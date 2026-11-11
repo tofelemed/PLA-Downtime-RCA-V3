@@ -42,6 +42,12 @@ One entry per page phase: why, what changed, services updated, what to run, test
   - Four allow-list entries, each with its file, gate and reason.
 - `.gitattributes`: the token copy stays LF.
 
+**Follow-up (owner D5, "go ahead", 11 Nov).**
+- Deleted `src/App.css`, the Vite template leftover that nothing imported (C1-23).
+- Deleted `src/features/shell/brand-colors.ts`, the colour maths on stored brand colours, used by nothing after PD-001.
+- Removed their allow-list entries and the helper test.
+- Rebuilt the frontend Docker image (frontend only).
+
 **Services updated.** Frontend only. No API, DTO, route or database change.
 
 **To run on deploy.** Rebuild the frontend image; `npm run build` now runs the token gate first. No migration, no config or env change, no backend restart. Users with a stored "dark" choice keep Night: it is rewritten to "night" on their next load.

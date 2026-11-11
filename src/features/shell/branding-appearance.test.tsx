@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { BrandingView } from '@/api/v2/types/administration';
-import { contrastRatio, hslTokenOf, readableTextOn } from './brand-colors';
 import { BrandMark, initialsOf } from './brand-mark';
 import { useBrandAppearance } from './use-brand-appearance';
 
@@ -12,12 +11,6 @@ const COLOUR_VARIABLES = ['--primary', '--ring', '--primary-foreground', '--bran
 
 describe('branding: name, logo and icon apply; colours come from the Traverse tokens (owner D3, 11 Nov 2026)', () => {
   afterEach(() => COLOUR_VARIABLES.forEach((name) => document.documentElement.style.removeProperty(name)));
-
-  it('the colour helpers still read the stored values (the Admin panel shows them)', () => {
-    expect(hslTokenOf('#0f172a')).toBe('222.2 47.4% 11.2%');
-    expect(readableTextOn('#ffff00')).toBe('#0f172a');
-    expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21);
-  });
 
   it('a stored primary or secondary colour never reaches the theme; the browser icon still follows the branding', () => {
     renderHook(() => useBrandAppearance(stored({ primaryColor: '#2262e2', secondaryColor: '#ec4899', faviconUrl: 'https://cdn.test/icon.png' })));

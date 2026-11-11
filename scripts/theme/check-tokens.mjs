@@ -23,8 +23,6 @@ const TOKENS = join(SRC, 'styles', 'traverse', 'tokens.css');
 const ALLOW = [
   { file: 'src/features/admin/branding/branding-section.tsx', gate: 'hex', reason: 'defaults of the stored brand colour inputs (data, disabled on the form)' },
   { file: 'src/features/master-data/rca/checklist-detail-page.tsx', gate: 'hex', reason: "a checklist's user-picked colour (data)" },
-  { file: 'src/features/shell/brand-colors.ts', gate: 'hex', reason: 'contrast maths on stored colour values (data)' },
-  { file: 'src/App.css', gate: 'hex', reason: 'Vite template leftover that nothing imports (C1-23); deletion waits for the owner' },
 ];
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
