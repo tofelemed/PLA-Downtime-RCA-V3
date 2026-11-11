@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adjustment form sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const d = document.documentElement;
+  if (q.get('theme') === 'night') d.setAttribute('data-theme', 'night');
+  const states = ['invalid', 'refused', 'pending', 'saved', 'computed', 'noaccess', 'loading', 'error'];
+  d.dataset.state = states.includes(q.get('state')) ? q.get('state') : 'ready';
+  if (q.get('help') === 'open') d.dataset.help = 'open';
+  if (q.get('select') === 'open') d.dataset.select = 'open';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; }
+  .frame { max-width: 72rem; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field.ro { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-primary); min-width: 9rem; }
+  .meta { font-size: 0.875rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .outline { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .note svg, .alert svg, .err svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .help { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  /* form */
+  .form { padding: 0; gap: 0; }
+  .part { margin: 0; padding: 16px; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  .part:first-of-type { border-top: 0; }
+  .part:first-of-type > legend { padding-right: 48px; }
+  .part > legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-size: 0.875rem; font-weight: 600; }
+  .part .sub { clear: both; margin: 0 0 10px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .cols { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 6px; }
+  .full { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .lbl { font-size: 0.875rem; font-weight: 500; }
+  .req { margin-left: 2px; color: var(--traverse-status-danger-fg); }
+  .inp, .sel, .ta { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font: inherit; font-size: 0.875rem; }
+  [data-theme="night"] .inp, [data-theme="night"] .sel, [data-theme="night"] .ta { background: var(--traverse-surface-raised); }
+  .inp::placeholder, .ta::placeholder { color: var(--traverse-text-muted); }
+  .sel { display: flex; align-items: center; justify-content: space-between; }
+  .sel .chev { color: var(--traverse-text-secondary); }
+  .ta { min-height: 80px; padding: 8px 12px; resize: vertical; }
+  .inp[disabled] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .dt { display: flex; gap: 8px; } .dt .inp:first-child { flex: 1; } .dt .inp:last-child { width: 8rem; flex: none; }
+  .err { display: none; gap: 6px; align-items: flex-start; margin: 0; font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  [data-state="invalid"] .err { display: flex; }
+  [data-state="invalid"] .bad { border-color: var(--traverse-status-danger-fg); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; border-top: 1px solid var(--traverse-border-subtle); }
+  .btn { height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.primary[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 0.8125rem; }
+  .alert { display: flex; gap: 10px; margin: 0 16px 0; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .alert b { display: block; }
+  .hint { display: block; margin: 0; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .info { background: var(--traverse-status-info-bg); color: var(--traverse-status-info-fg); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  tr.hl td { background: var(--traverse-surface-selected); }
+  tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  .tablewrap { min-width: 0; overflow-x: auto; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .head h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .help.inline { position: static; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .tabs a { padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--traverse-text-secondary); }
+  .tabs a.on { border-color: var(--traverse-action-primary); color: var(--traverse-text-primary); font-weight: 600; }
+  .skel { display: block; border-radius: 6px; background: var(--traverse-surface-raised); }
+  .empty { display: grid; justify-items: center; gap: 6px; padding: 28px 16px; text-align: center; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .empty b { color: var(--traverse-text-primary); font-size: 1rem; }
+  .empty svg { width: 22px; height: 22px; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  /* product list: &select=open (two-product period, illustrative) */
+  .dropdown { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 65; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); box-shadow: 0 6px 20px color-mix(in srgb, var(--traverse-text-primary) 15%, transparent); }
+  [data-select="open"] .dropdown { display: block; }
+  .dropdown div { padding: 7px 10px; border-radius: 4px; font-size: 0.875rem; }
+  .dropdown .sel-on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .w-two, [data-select="open"] .w-one { display: none; } [data-select="open"] .w-two { display: inline; }
+  .p-two, [data-select="open"] .p-one { display: none; } [data-select="open"] .p-two { display: inline; }
+  /* states */
+  .s { display: none !important; }
+  [data-state="ready"] .s-form, [data-state="invalid"] .s-form, [data-state="refused"] .s-form, [data-state="pending"] .s-form, [data-state="computed"] .s-form { display: grid !important; }
+  [data-state="ready"] .s-declared, [data-state="invalid"] .s-declared, [data-state="refused"] .s-declared, [data-state="pending"] .s-declared { display: flex !important; }
+  [data-state="refused"] .s-refused { display: flex !important; }
+  [data-state="ready"] .s-formtext, [data-state="invalid"] .s-formtext, [data-state="refused"] .s-formtext, [data-state="pending"] .s-formtext, [data-state="computed"] .s-formtext { display: block !important; }
+  [data-state="pending"] .s-pending { display: inline-flex !important; }
+  [data-state="ready"] .s-idle, [data-state="invalid"] .s-idle, [data-state="refused"] .s-idle, [data-state="computed"] .s-idle { display: inline-flex !important; }
+  [data-state="noaccess"] .s-noaccess, [data-state="error"] .s-error, [data-state="loading"] .s-loading, [data-state="saved"] .s-saved { display: grid !important; }
+  [data-state="noaccess"] .s-exit, [data-state="error"] .s-exit { display: flex !important; }
+  [data-state="ready"] .s-period, [data-state="invalid"] .s-period, [data-state="refused"] .s-period, [data-state="pending"] .s-period, [data-state="computed"] .s-period, [data-state="noaccess"] .s-period { display: inline-flex !important; }
+  [data-state="loading"] .s-bandskel { display: inline-flex !important; }
+  [data-state="saved"] .s-formpage { display: none !important; }
+  /* help dialog: &help=open */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="open"] .overlay { display: flex; }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  @media (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; }
+    .cols { grid-template-columns: 1fr; }
+    .end { margin-left: 0; }
+    .dlg dl { grid-template-columns: 1fr; }
+    header .n { left: -14px !important; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 11v6M12 7.5h.01" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-err" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m9 9 6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="position:relative;margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30<span class="n" style="left:-28px;top:-3px">14</span></span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Period accounting (selected)"></i><i></i><i></i></nav>
+<main><div class="frame">
+
+  <!-- ===================== Form page ===================== -->
+  <header class="rel s-formpage"><div class="eyebrow">Production loss analysis</div><h1>Propose an actuals adjustment</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card band rel s-formpage" style="display:flex" role="group" aria-label="Period">
+    <span class="s s-period rel" style="gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="field ro" aria-label="Period" aria-readonly="true">29 Oct · Day</span>
+      <span class="meta">HDPE Extruder 1</span>
+      <span class="n" style="left:-12px;top:-12px">2</span>
+    </span>
+    <span class="s s-bandskel" style="gap:12px;align-items:center" role="status" aria-label="Loading the period"><span class="skel" style="width:9rem;height:36px"></span><span class="skel" style="width:7rem;height:14px"></span></span>
+    <span class="end rel s s-exit"><a class="outline" href="#">Actuals &amp; quality ↗</a><span class="n" style="left:-28px;top:6px">3</span></span>
+  </section>
+
+  <p class="note rel s s-declared" role="status"><svg><use href="#g-warn"/></svg><span><b>Declared basis:</b> the statement takes its actual from the production loss event, not from the measured actuals this adjustment corrects.</span><span class="n" style="right:-10px;top:-10px">4</span></p>
+
+  <!-- ===================== The form card ===================== -->
+  <form class="card form s s-form" aria-label="Actuals adjustment" data-testid="adjustment-form" onsubmit="return false">
+    <button class="help" type="button" aria-label="About this card: Actuals adjustment" aria-haspopup="dialog"><span class="ring">?</span></button>
+    <span class="n" style="right:-10px;top:-10px">5</span>
+
+    <fieldset class="part rel">
+      <legend>Correction</legend>
+      <span class="n" style="left:-10px;top:12px">6</span>
+      <div class="cols">
+        <div class="fld rel">
+          <label class="lbl" for="adjSlice">Product<span class="req" aria-hidden="true">*</span></label>
+          <span class="sel" id="adjSlice" role="combobox" aria-required="true" aria-expanded="false"><span><span class="p-one">HDPE grade A</span><span class="p-two">HDPE grade A · 00:00 – 14:00</span></span><span class="chev">▾</span></span>
+          <span class="dropdown" role="listbox" aria-label="Product">
+            <div class="sel-on" role="option" aria-selected="true">HDPE grade A · 00:00 – 14:00</div>
+            <div role="option" aria-selected="false">HDPE grade B · 14:00 – 00:00</div>
+          </span>
+          <span class="n" style="left:-26px;top:32px">8</span>
+        </div>
+        <div class="fld">
+          <label class="lbl" for="adjKind">Corrects<span class="req" aria-hidden="true">*</span></label>
+          <span class="sel" id="adjKind" role="combobox" aria-required="true">Good output<span class="chev">▾</span></span>
+        </div>
+        <div class="fld rel">
+          <label class="lbl" for="adjQuantity">Change (t)<span class="req" aria-hidden="true">*</span></label>
+          <input class="inp bad" id="adjQuantity" inputmode="decimal" placeholder="e.g. -5" aria-required="true">
+          <p class="err" data-testid="field-error-adjQuantity"><svg><use href="#g-err"/></svg>Enter the correction, e.g. -5 (not zero)</p>
+          <span class="n" style="left:-26px;top:32px">7</span>
+        </div>
+        <div class="fld">
+          <label class="lbl" for="adjBasis">Basis<span class="req" aria-hidden="true">*</span></label>
+          <span class="sel" id="adjBasis" role="combobox" aria-required="true">Measured<span class="chev">▾</span></span>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="part">
+      <legend>Reason and evidence</legend>
+      <div class="cols">
+        <div class="fld full">
+          <label class="lbl" for="adjReason">Reason<span class="req" aria-hidden="true">*</span></label>
+          <textarea class="ta bad" id="adjReason" rows="2" aria-required="true"></textarea>
+          <p class="err" data-testid="field-error-adjReason"><svg><use href="#g-err"/></svg>Enter a reason</p>
+        </div>
+        <div class="fld">
+          <label class="lbl" for="adjEvidence">Evidence<span class="req" aria-hidden="true">*</span></label>
+          <input class="inp bad" id="adjEvidence" placeholder="Ticket, report or sample number" aria-required="true">
+          <p class="err" data-testid="field-error-adjEvidence"><svg><use href="#g-err"/></svg>Enter the evidence, e.g. the weighbridge ticket</p>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="part rel">
+      <legend>Measurement window (optional)</legend>
+      <p class="sub">Within <span class="w-one">29 Oct 00:00 – 30 Oct 00:00</span><span class="w-two">29 Oct 00:00 – 14:00</span></p>
+      <span class="n" style="left:-10px;top:12px">9</span>
+      <div class="cols">
+        <fieldset class="fld" style="border:0;margin:0;padding:0;min-width:0">
+          <legend class="lbl" style="padding:0;margin-bottom:6px">Measured from</legend>
+          <div class="dt"><input class="inp" id="winFromDate" aria-label="Measured from date" placeholder="dd/mm/yyyy"><input class="inp" id="winFromTime" aria-label="Measured from time" placeholder="--:--" disabled title="Choose the date first" aria-describedby="why-time"></div>
+        </fieldset>
+        <fieldset class="fld" style="border:0;margin:0;padding:0;min-width:0">
+          <legend class="lbl" style="padding:0;margin-bottom:6px">Measured to</legend>
+          <div class="dt"><input class="inp" id="winToDate" aria-label="Measured to date" placeholder="dd/mm/yyyy"><input class="inp" id="winToTime" aria-label="Measured to time" placeholder="--:--" disabled title="Choose the date first" aria-describedby="why-time"></div>
+        </fieldset>
+      </div>
+      <span class="sr" id="why-time">Choose the date first</span>
+    </fieldset>
+
+    <div class="alert s s-refused rel" role="alert" data-code="ADJUSTMENT_NEGATIVE_GOOD"><svg><use href="#g-err"/></svg><div><b>The adjustment makes good quantity negative</b><span>Correct the adjusted quantities.</span><div style="margin-top:8px"><span class="btn sm">Copy support reference</span></div></div><span class="n" style="right:-10px;top:-10px">11</span></div>
+
+    <div class="foot rel">
+      <span class="btn primary s s-idle" data-testid="adjustment-save">Propose adjustment</span>
+      <span class="btn primary s s-pending" data-testid="adjustment-save" aria-disabled="true" aria-busy="true">Proposing…</span>
+      <a class="btn" href="#">Cancel</a>
+      <span class="n" style="left:-10px;top:8px">10</span>
+    </div>
+  </form>
+  <p class="hint s s-formtext">Product list: one product reads "HDPE grade A" (was "HDPE grade A (t)"); with several product slices each option adds its time in the period, see <code>&amp;select=open</code> (illustrative grade B). On a period without a product slice "Propose adjustment" is disabled and says "No product in this period to adjust.". The time fields stay disabled until a date is chosen and say "Choose the date first" on hover and to screen readers. "Propose adjustment" and "Cancel" are the only buttons; the band end stays empty while the form is on screen.</p>
+
+  <!-- ===================== Loading ===================== -->
+  <section class="card s s-loading" role="status" aria-label="Loading"><span class="skel" style="width:30%;height:22px"></span><span class="skel" style="width:100%;height:96px"></span><span class="n" style="right:-10px;top:-10px">13</span></section>
+
+  <!-- ===================== Load error (illustrative) ===================== -->
+  <div class="s s-error rel" style="gap:8px">
+    <div class="alert" style="margin:0" role="alert"><svg><use href="#g-err"/></svg><div><b>Could not load</b><span>The request failed. Wording from the shared error for this failure.</span><div style="display:flex;gap:8px;margin-top:8px"><span class="btn sm">Retry</span><span class="btn sm">Copy support reference</span></div></div></div>
+    <span class="n" style="left:-12px;top:-10px">13</span>
+    <p class="hint">Illustrative. Retry is new. On "not found" the button reads "Back to Period accounting" (the plan's period grid) instead. The band end holds "Actuals &amp; quality ↗" because the form is not on screen.</p>
+  </div>
+
+  <!-- ===================== No access (farid, illustrative) ===================== -->
+  <section class="card s s-noaccess rel">
+    <div class="empty"><svg><use href="#g-lock"/></svg><b>No access</b><span>Production engineers, production accountants and manager approvers propose adjustments.</span></div>
+    <span class="n" style="right:-10px;top:-10px">13</span>
+    <p class="hint">farid (reliability engineer) typing the address. Was "Production engineers and manager approvers propose adjustments." (production accountants were missing). The band end offers the way back.</p>
+  </section>
+
+  <!-- ===================== Saved: where the form returns (period page, illustrative) ===================== -->
+  <div class="s s-saved rel" style="gap:16px">
+    <header><div class="eyebrow">Production loss analysis</div><h1>Production period</h1></header>
+    <nav class="tabs" aria-label="Period sections"><a href="#">Reconciliation</a><a class="on" href="#">Actuals &amp; quality</a><a href="#">Review &amp; close</a><a href="#">Value</a><a href="#">History &amp; exports</a></nav>
+    <section class="card rel" aria-labelledby="h-adj"><div class="head"><h3 id="h-adj">Actuals adjustments</h3><span class="acts"><span class="btn sm">+ Propose adjustment</span><button class="help inline" type="button" aria-label="About this card: Actuals adjustments"><span class="ring">?</span></button></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Corrects</th><th class="num">Change</th><th>Basis</th><th>Reason</th><th>Evidence</th><th>Proposed by</th><th>State</th><th>Decision</th></tr></thead><tbody>
+        <tr class="hl" id="adjustment-adj-1" tabindex="-1"><td>Good output</td><td class="num">−2.50 t</td><td>Measured</td><td>Silo 3 recount after the weighbridge fault</td><td>WB-1029</td><td>Leila Engineer</td><td><span class="badge info"><svg><use href="#g-info"/></svg>Waiting for approval</span></td><td>—</td></tr>
+      </tbody></table></div>
+      <p class="sr" role="status">Showing adjustment.</p>
+      <span class="n" style="right:-10px;top:-10px">12</span>
+      <p class="hint">Illustrative row (leila proposed it, so no decision controls for her). The form returned to <code>…/actuals?view=current#adjustment-adj-1</code>: the row is scrolled to, highlighted for a moment and announced. The period page's band exits ("Back to the event ↗" when it was opened from an event, the grid's filters for "Period accounting ↗") are as they were before the form opened; Cancel returns the same way.</p>
+    </section>
+  </div>
+
+  <!-- ===================== Legend ===================== -->
+  <section class="legend">
+    <h2>Changes on page 11 (Propose an actuals adjustment) · this sample: ?state=ready | invalid | refused | pending | saved | computed | noaccess | loading | error · &amp;select=open · &amp;help=open · &amp;theme=night</h2>
+    <ol>
+      <li>Header: the eyebrow "Production loss analysis" and the title. The breadcrumb "Plans › Actuals &amp; quality › …", the back link and the sentence under the title go.</li>
+      <li>The band states the period once, read-only, as on the period page ("29 Oct · Day"), then the unit "HDPE Extruder 1" (not named before). No selector: the form belongs to the period it was opened from.</li>
+      <li>One way back: "Cancel" while the form is on screen (the breadcrumb led to the same place). When the form is not shown (no access, load error), "Actuals &amp; quality ↗" stands at the band end.</li>
+      <li>Declared periods: one warning note says the statement takes its actual from the production loss event, so the adjustment changes the measured actuals (all HDPE-TRAIN Extruder 1 days). No note on computed periods (<code>?state=computed</code>).</li>
+      <li>The fields sit in one card with one help button at its top right: what an adjustment does, each field, who decides ("a manager approver who is not you", was the sentence under the title), when it is refused, declared periods (<code>&amp;help=open</code>).</li>
+      <li>Three titled parts with aligned columns: Correction · Reason and evidence · Measurement window (optional). The selects take the 40 px height of the inputs beside them (rows were out of line), Reason spans both columns.</li>
+      <li>Labels name the field: "Change (t)" (was "Change (t), e.g. -5"), "Evidence" (was "Evidence (ticket, report, sample number)"); the examples become placeholders; "(optional)" once, in the part title.</li>
+      <li>Product options name the product; the unit stands once, in "Change (t)". With several product slices each option adds its time in the period, so a product that comes back can be told apart (<code>&amp;select=open</code>).</li>
+      <li>"Within 29 Oct 00:00 – 30 Oct 00:00": the chosen product's time, which the server requires the measurement window to lie in (was the period line under the title). The disabled time field says why: "Choose the date first" (shared date-time field, every form).</li>
+      <li>Buttons keep their words. While sending, "Proposing…" (<code>?state=pending</code>); on a period without a product slice, disabled with "No product in this period to adjust.".</li>
+      <li>A refusal shows the server's reason as its title (<code>?state=refused</code>; the fixed "The adjustment was not saved" hid it), three codes in this form's words (a zero change, a window outside the product's time, a replaced product slice) and refused fields under the form's labels.</li>
+      <li>After proposing, the page returns to Actuals &amp; quality at the new row, highlighted, "Waiting for approval" (<code>?state=saved</code>). The period page's context (event origin, grid filters) survives the round trip, Cancel included.</li>
+      <li>States: the band and card show labelled skeletons while loading (<code>?state=loading</code>); a load error gets Retry (<code>?state=error</code>); the no-access text names production accountants too (<code>?state=noaccess</code>).</li>
+      <li>Dates in the short form ("29 Oct 00:00"), the time zone named once, in the shell (was "(+03:30 Asia/Tehran)" after each time).</li>
+      <li class="kept">Kept: every field (Product, Corrects, Change, Basis, Reason, Evidence, Measured from, Measured to), their ids, defaults (first product, Good output, Measured), required markers and the six validation messages; the payload with exactly the API's fields and the window only with both ends; the idempotent request; "Propose adjustment" and "Cancel" with the unsaved-changes guard on every in-app link and on reload; "Copy support reference"; who may propose (production engineers, production accountants, manager approvers) and that approval stays on the period page with separation of duties; the route, the query carried back, every test id.</li>
+      <li class="kept">Not added: the product's current actuals (the Actuals card stands right above "Propose adjustment" on the period page), tabs, a foot strip, a toast.</li>
+    </ol>
+  </section>
+</div></main></div>
+
+<!-- help dialog -->
+<div class="overlay" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-adj">
+    <header><div class="eyebrow">Production period</div><h2 id="d-adj">About actuals adjustments</h2></header>
+    <div class="body">
+      <h3>What it does</h3>
+      <p>Proposes a correction of one product's measured actuals in this period, for example after a weighbridge recount or a lab result. The measured data never change: once approved, the period is recalculated and the adjustment counts as its own part of the product's actuals.</p>
+      <h3>Fields</h3>
+      <dl>
+        <dt>Product</dt><dd>The product whose actuals you correct. A period holds one part per product run; a product that runs twice shows its time in the period.</dd>
+        <dt>Corrects: Gross output</dt><dd>Everything made. Where the product's actuals are measured as gross, good output follows (gross − rejects).</dd>
+        <dt>Corrects: Good output</dt><dd>First-pass conforming output; changes good output directly.</dd>
+        <dt>Corrects: Rejects</dt><dd>Non-conforming output. Where the actuals are measured as gross, good output moves by the same quantity the other way.</dd>
+        <dt>Corrects: Rework</dt><dd>Rework accepted after the fact. It is recovered output, never first-pass good, so it changes neither good nor gross output.</dd>
+        <dt>Change</dt><dd>The correction in the product's unit, with its sign: a negative number lowers the figure, a positive one raises it. Not zero.</dd>
+        <dt>Basis</dt><dd>Measured (a recount, a weighing, a lab result) or Estimated. It is recorded with the adjustment and shown to the approver.</dd>
+        <dt>Reason, Evidence</dt><dd>Why the measured figure is wrong, and where the proof is: a ticket, report or sample number.</dd>
+        <dt>Measured from, to</dt><dd>Optional: when the corrected quantity was measured, both ends or neither, inside the product's time in the period. The end is not included.</dd>
+      </dl>
+      <h3>Who decides</h3>
+      <p>A manager approver who is not you approves or rejects it on the period's Actuals &amp; quality tab; the author can never decide their own adjustment. Until then it waits for approval and changes nothing.</p>
+      <h3>When it is refused</h3>
+      <p>When the correction would make the product's actuals impossible (negative gross, good or rejects, or good above gross, counting adjustments already approved), when the measurement window lies outside the product's time, or when a recalculation has replaced the product's part of the period. The message names which.</p>
+      <h3>Declared periods</h3>
+      <p>On a period accounted on the declared basis, the statement takes actual good production from the day's production loss event. The measured actuals that an adjustment corrects count there only when that event carries no actual.</p>
+    </div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+
+<script>
+  /* typed values for the states that show them (illustrative) */
+  const st = document.documentElement.dataset.state;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  if (st === 'refused' || st === 'pending') {
+    set('adjQuantity', st === 'refused' ? '-300' : '-2.5');
+    set('adjReason', 'Silo 3 recount after the weighbridge fault');
+    set('adjEvidence', 'WB-1029');
+    set('winFromDate', '29/10/2026'); set('winFromTime', '08:00');
+    set('winToDate', '29/10/2026'); set('winToTime', '12:00');
+    ['winFromTime', 'winToTime'].forEach((id) => { const el = document.getElementById(id); el.disabled = false; el.removeAttribute('title'); el.removeAttribute('aria-describedby'); });
+  }
+  if (st === 'invalid') set('adjReason', '');
+</script>
+</body>
+</html>

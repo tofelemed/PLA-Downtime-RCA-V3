@@ -155,13 +155,18 @@ export function coverageText(coverage: string, approvedOnly: boolean): string {
 /** "87.5 %" from a server ratio; null → "—". */
 export const shareText = (value: string | null, digits?: DigitSystem) => formatRatio(value, 1, digits);
 
+/** The first letter lower-cased for use after "Not available:", acronyms kept ("OEE", "MTBF"). */
+function lowerFirst(text: string): string {
+  return /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /**
  * OEE tile text (T41, KPI04): the server's value as a percentage, or "Not available: <reason>" — never a
  * fabricated 87 % or a default 100 % quality.
  */
 export function kpiText(view: KpiAggregateView | undefined, digits?: DigitSystem): string {
   if (!view) return 'Not available: no calculated periods';
-  if (view.value === null) return `Not available: ${(reasonText(view.reason) ?? 'no data').toLowerCase()}`;
+  if (view.value === null) return `Not available: ${lowerFirst(reasonText(view.reason) ?? 'no data')}`;
   return formatRatio(view.value, 1, digits);
 }
 

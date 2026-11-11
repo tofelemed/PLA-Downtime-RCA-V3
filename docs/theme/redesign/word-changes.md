@@ -84,3 +84,17 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Unaccounted chart | — | Show what is behind a bar: Unaccounted · Over-accounted |
 | OEE by unit | Unit name as text | Unit name opens its loss events |
 | Foot strip | Next: OEE → from every view | Next: Unaccounted over time → … Next: OEE →; declared: Next: Reconciliation & data quality → |
+
+## Page 5 — OEE (12 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| OEE page, above the cards | "Incomplete data: only calculated periods are counted (98 % of periods calculated)." + "Details" in each card | "Totals are incomplete: 98 % of periods calculated (3 periods missing)." once above both cards ("approved" with Approved only) |
+| OEE cards, empty window | four "—" tiles + "No groups in this scope." | No calculated period in this window. (one per card) |
+| OEE tiles, missing figure | "—" / "Not available" (reason in the ⓘ) | "—" / "Not available: <reason>" in the tile; when all four share it, once under the tiles |
+| OEE tiles, drills | — | Loss events ↗ (Availability, Performance), Dispositions ↗ (Quality) |
+| OEE tiles, flag | red badge "Above 100 %" | danger status badge, glyph + "Above 100 %" |
+| OEE tiles, ⓘ | "Operational OEE (ISO 22400) · run time ÷ scheduled time" (etc.) | Removed; card help "About OEE" / "About Reconciled PLA OEE" |
+| OEE per-unit table | Unit name as text | Opens that unit's loss events; the table is hidden when one unit is in scope |
+| OEE tile captions (shared `kpiText`) | Not available: no slices · different oee policies: not combined | Not available: no approved plan covers these periods · different OEE policies: not combined |
+| Trends help › Performance | Output at the sustained rate divided by run time: slowdowns and micro-stops. … | Output at the sustained rate divided by run time. Stops shorter than the micro-stop threshold of the unit's OEE policy and slowdowns stay in run time and lower this figure; they are never added to Availability. |

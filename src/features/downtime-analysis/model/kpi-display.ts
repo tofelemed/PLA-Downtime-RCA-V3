@@ -87,6 +87,8 @@ const REASONS: Readonly<Record<string, string>> = {
   above_100_percent: 'Above 100 % (kept as an exception)',
   input_missing: 'Inputs missing',
   not_by_schedule_class: 'Not split by schedule class',
+  no_slices: 'No approved plan covers these periods',
+  no_downtime: 'No downtime in the window',
 };
 
 /** Human text of a server reason code (unknown codes are shown as they are). */

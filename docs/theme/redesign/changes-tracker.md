@@ -141,3 +141,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** `page4-trends.test.tsx` (15) and 12 new or extended unit test files (view-modes, trend-drills, oee-trend-help, unaccounted-trend-help, slices-left-out, buckets, chart-drills, oee-group-table, series-values-table, snapshot-status); typecheck 0 errors; lint 0 errors. Commit f50ebf45. Screenshots on :8071 at 1440 / 1000 / 390, day and night, six roles: HDPE-TRAIN shows the declared layout; no sideways scroll. The four OEE views need a computed plant and were not seen on screen.
+
+## Page 5 — OEE (12 Nov 2026)
+
+**Why.** Standing approval D12, rulings 1–15 in `pages/05-oee/`; D10 help per card; one note instead of repeats; every KPI drills down; missing-data reasons visible; no "ISO 22400" on screen. Built by an implementer agent (commit 7ffdcc02), checked by the controller.
+
+**What changed.** Card help (`model/oee-help.ts`), tile drills (`model/oee-card.ts`), reason in the tile, "Above 100 %" as a danger status badge with glyph, one incomplete note above both cards (`AnalyticsCard.sharedNote`), unit rows open their loss events (`OeeGroupTable.rowLink`), the per-unit table hidden with one unit, one empty message per card; OEE definitions in one module (`model/oee-definitions.ts`, Trends' Performance term reworded); `AnalyticsCard` merges its data basis into a help part named "Data basis" when the card has one. Controller fix: the shared `kpiText` keeps acronyms and has words for `no_slices` and `no_downtime` (`downtime-analysis/model/kpi-display.ts`).
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** oee-help (8), oee-card (5), oee-tile (6), analytics-card (3), oee-tab (11), analysis-page-flows (+3), cleanup and flows updated, kpiText (+2). Typecheck and lint clean. Screenshots on :8071 (1440 / 390, day and night, six roles): HDPE-TRAIN shows the declared note (unchanged, ruling 13); the cards need a computed plant and were checked by tests only. E2E to update at the section's end: `e2e/pla-analytics-an02.spec.ts` T41 line 148 (the per-unit table is hidden with one unit).

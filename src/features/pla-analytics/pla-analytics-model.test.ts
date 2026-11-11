@@ -95,6 +95,9 @@ describe('PLA analytics display (plan 3.6, T41)', () => {
   it('T41: a null OEE reads "Not available: <reason>", never 87 % or 100 %', () => {
     expect(kpiText(kpi({ reason: 'no_scheduled_time' }))).toBe('Not available: no scheduled time');
     expect(kpiText(undefined)).toBe('Not available: no calculated periods');
+    // page 5: a reason keeps its acronyms and has words for every server code
+    expect(kpiText(kpi({ reason: 'incompatible_policies' }))).toBe('Not available: different OEE policies: not combined');
+    expect(kpiText(kpi({ reason: 'no_slices' }))).toBe('Not available: no approved plan covers these periods');
     expect(kpiText(kpi({ value: '0.875', quality: 'ok' }))).toBe('87.5 %');
   });
 

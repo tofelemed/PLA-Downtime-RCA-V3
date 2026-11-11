@@ -50,7 +50,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 2. Accounting statement. Built 12 Nov 2026 (D8, D10, D11)
 - [x] 3. Loss breakdown. Built 12 Nov 2026 (D8, D10, D11)
 - [x] 4. PLA trends. Built 12 Nov 2026 (D12)
-- [ ] 5. OEE
+- [x] 5. OEE. Built 12 Nov 2026 (D12)
 - [ ] 6. Reconciliation & data quality
 - [ ] 7. Loss valuation
 - [ ] 8. Capacity gap

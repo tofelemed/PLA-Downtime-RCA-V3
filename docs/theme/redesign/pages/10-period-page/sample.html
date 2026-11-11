@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Period page sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const d = document.documentElement;
+  if (q.get('theme') === 'night') d.setAttribute('data-theme', 'night');
+  const tab = q.get('tab');
+  d.dataset.tab = ['actuals', 'review', 'value', 'history'].includes(tab) ? tab : 'reconciliation';
+  const state = q.get('state');
+  d.dataset.state = ['draft', 'error'].includes(state) ? state : 'live';
+  if (q.get('help') === 'statement') d.dataset.help = 'statement';
+  if (q.get('select') === 'open') d.dataset.select = 'open';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .search { min-width: 14rem; padding-left: 8px; }
+  .step { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); font-size: 1rem; }
+  .step[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .meta { font-size: 0.875rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .outline { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); }
+  .strip { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .btn { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.8125rem; font-weight: 500; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .note svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .tabs a { padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--traverse-text-secondary); }
+  [data-tab="reconciliation"] .tabs a.k-reconciliation, [data-tab="actuals"] .tabs a.k-actuals, [data-tab="review"] .tabs a.k-review, [data-tab="value"] .tabs a.k-value, [data-tab="history"] .tabs a.k-history { border-color: var(--traverse-action-primary); color: var(--traverse-text-primary); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .head h2, .head h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .success { background: var(--traverse-status-success-bg); color: var(--traverse-status-success-fg); }
+  .danger { background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); }
+  .info { background: var(--traverse-status-info-bg); color: var(--traverse-status-info-fg); }
+  .neutral { background: var(--traverse-surface-raised); color: var(--traverse-text-primary); border-color: var(--traverse-border-subtle); }
+  .plain { border-color: var(--traverse-border-subtle); color: var(--traverse-text-secondary); font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .stmt { max-width: 36rem; }
+  .stmt th { background: transparent; }
+  .stmt tr.tot td { font-weight: 600; }
+  .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding-top: 10px; border-top: 1px solid var(--traverse-border-subtle); font-size: 0.8125rem; }
+  .checks dl { margin: 0; } .checks dt { font-size: 0.75rem; color: var(--traverse-text-secondary); } .checks dd { margin: 0; font-weight: 500; }
+  .small { font-size: 0.8125rem; color: var(--traverse-text-secondary); margin: 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.875rem; }
+  .row .sub { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .disc { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .legendbar { display: flex; gap: 14px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .legendbar i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .alert { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .hint { display: block; margin: 0; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .tablewrap { min-width: 0; overflow-x: auto; }
+  .grid2 { display: grid; gap: 16px; }
+  [data-tab="review"] .strip-submit { display: none; } /* compact strip on Review & close: Submit is in the Approval card */
+  /* tabs and states */
+  .t, .s { display: none !important; }
+  [data-tab="reconciliation"] .t-reconciliation, [data-tab="actuals"] .t-actuals, [data-tab="review"] .t-review, [data-tab="value"] .t-value, [data-tab="history"] .t-history { display: grid !important; }
+  [data-tab="reconciliation"] .f-reconciliation, [data-tab="actuals"] .f-actuals, [data-tab="review"] .f-review, [data-tab="value"] .f-value, [data-tab="history"] .f-history { display: inline !important; }
+  [data-state="live"] .s-live, [data-state="draft"] .s-draft { display: inline-flex !important; }
+  [data-state="live"] .b-live, [data-state="draft"] .b-draft, [data-state="error"] .b-error { display: flex !important; }
+  [data-state="error"] .ready { display: none !important; }
+  [data-state="error"] .t { display: none !important; }
+  /* period selector: &select=open */
+  .dropdown { display: none; position: absolute; left: 0; top: 40px; z-index: 65; width: max(100%, 18rem); padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); box-shadow: 0 6px 20px color-mix(in srgb, var(--traverse-text-primary) 15%, transparent); }
+  [data-select="open"] .dropdown { display: block; }
+  .dropdown div { padding: 7px 10px; border-radius: 4px; font-size: 0.875rem; }
+  .dropdown .sel { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .dropdown .ill { color: var(--traverse-text-secondary); }
+  /* help dialog: &help=statement */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="statement"] .o-statement { display: flex; }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  @media (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; }
+    .search { min-width: 0; flex: 1 1 100%; } .end { margin-left: 0; }
+    .dlg dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m8 12 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 11v6M12 7.5h.01" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-err" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m9 9 6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="position:relative;margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30<span class="n" style="left:-28px;top:-3px">10</span></span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Period accounting (selected)"></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Production loss analysis</div><h1>Production period</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- ===================== Band: period selector first ===================== -->
+  <section class="card band" style="display:flex" role="group" aria-label="Period">
+    <span class="rel">
+      <span class="field search" role="combobox" aria-label="Period" aria-expanded="false"><svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#g-search"/></svg><span>29 Oct · Day</span><span class="chev">▾</span></span>
+      <span class="n" style="left:-12px;top:-12px">2</span>
+      <span class="dropdown" role="listbox" aria-label="Period" aria-multiselectable="false">
+        <div class="sel" role="option" aria-selected="true">29 Oct · Day</div>
+        <div role="option" aria-selected="false">28 Oct · Day</div>
+        <div class="ill" role="option" aria-selected="false">27 Oct · Day (illustrative)</div>
+        <div class="ill" role="option" aria-selected="false">26 Oct · Day (illustrative)</div>
+        <div class="ill">… newest first, 50 a page, more load as the list scrolls</div>
+      </span>
+    </span>
+    <span class="rel" style="display:inline-flex;gap:6px">
+      <span class="step" role="button" aria-label="Newer period" aria-disabled="true" title="No newer period of this unit in the plan">‹</span>
+      <span class="step" role="button" aria-label="Older period: 28 Oct · Day" title="Older period: 28 Oct · Day">›</span>
+      <span class="n" style="right:-12px;top:-12px">3</span>
+    </span>
+    <span class="meta rel">HDPE Extruder 1<span class="n" style="right:-24px;top:-12px">4</span></span>
+    <span class="rel" style="display:inline-flex;gap:12px;flex-wrap:wrap">
+      <span class="field" aria-label="Revision shown">Current revision <span class="chev">▾</span></span>
+      <span class="field" aria-label="Ledger">Plan ledger <span class="chev">▾</span></span>
+      <span class="n" style="right:-12px;top:-12px">5</span>
+    </span>
+    <span class="end rel"><a class="outline" href="#">Period accounting ↗</a><span class="n" style="left:-28px;top:6px">6</span></span>
+  </section>
+  <p class="hint">Ledger options: "Plan ledger" · "Capacity ledger — not computed (declared basis)" (disabled on this declared period). Revision options: "Current revision" · "Approved revision" ("Approved revision — none yet", disabled, before any approval). Opened from an event, the end reads "Back to the event ↗" (outlined) then "Period accounting ↗"; an operator sees "Events ↗". "Period accounting ↗" returns to the plan's grid with the filters it was left with.</p>
+
+  <!-- ===================== Error state (illustrative) ===================== -->
+  <div class="s b-error rel" style="flex-direction:column;gap:8px">
+    <div class="alert" role="alert"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#g-err"/></svg><div><b>The period could not be loaded.</b><div>Wording from the shared error state for this failure.</div><div style="display:flex;gap:8px;margin-top:8px"><span class="btn">Retry</span><span class="btn">Copy support reference</span></div></div></div>
+    <span class="n" style="left:-12px;top:-10px">7</span>
+    <p class="hint">Illustrative. The band stays so another period can be chosen; Retry is new. "No accounting revision for this view yet (the period is not calculated, or nothing is approved)." shows only when the server answers "not found".</p>
+  </div>
+
+  <!-- ===================== Workflow strip (pinned) ===================== -->
+  <div class="strip rel ready" role="region" aria-label="Period workflow">
+    <span class="s s-live"><span class="badge success" data-testid="sticky-lifecycle"><svg><use href="#g-ok"/></svg>Revision 2 · Approved</span></span>
+    <span class="s s-draft" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="badge neutral">Revision 3 · Draft</span><span class="small">Approved revision 2 in force</span><span class="btn primary strip-submit" aria-disabled="true" aria-describedby="why">Submit for approval</span><span class="reason strip-submit" id="why">Not calculated yet: recompute first.</span></span>
+    <span class="n" style="right:-10px;top:-10px">8</span>
+  </div>
+  <p class="note s s-draft rel"><svg><use href="#g-warn"/></svg><span><b>Returned by Sara Accountant:</b> the 12 t feed-starved share needs the OT confirmation (illustrative).</span><span class="n" style="right:-10px;top:-10px">9</span></p>
+
+  <!-- ===================== Tabs ===================== -->
+  <nav class="tabs rel" aria-label="Period sections"><a class="k-reconciliation" href="?tab=reconciliation">Reconciliation</a><a class="k-actuals" href="?tab=actuals">Actuals &amp; quality</a><a class="k-review" href="?tab=review">Review &amp; close</a><a class="k-value" href="?tab=value">Value</a><a class="k-history" href="?tab=history">History &amp; exports</a><span class="n" style="right:-6px;top:-6px">11</span></nav>
+  <h2 class="sr" data-testid="period-section-heading">Section name (screen readers only)</h2>
+
+  <!-- ===================== Reconciliation (live figures) ===================== -->
+  <div class="t t-reconciliation grid2">
+    <section class="card" aria-label="Accounting result">
+      <div class="head"><span class="s s-live"><span class="badge success" data-testid="statement-marker"><svg><use href="#g-ok"/></svg>Approved</span></span><span class="s s-draft"><span class="badge warning"><svg><use href="#g-info"/></svg>Provisional</span></span>
+        <span class="acts rel"><button class="help" type="button" aria-label="About this card: Accounting result" aria-haspopup="dialog"><span class="ring">?</span></button><span class="n" style="right:-10px;top:-12px">13</span></span></div>
+      <table class="stmt" aria-label="Accounting result"><thead><tr><th>Accounting result</th><th class="num">t</th></tr></thead><tbody>
+        <tr><td>Planned production</td><td class="num">240.000</td></tr>
+        <tr><td>Actual good production</td><td class="num">208.000</td></tr>
+        <tr><td>Production shortfall</td><td class="num">32.000</td></tr>
+        <tr><td>Equipment downtime loss</td><td class="num">32.000</td></tr>
+        <tr><td>Reduced throughput loss</td><td class="num">0.000</td></tr>
+        <tr><td>Quality loss</td><td class="num">0.000</td></tr>
+        <tr class="tot"><td>Gross attributed loss</td><td class="num">32.000</td></tr>
+        <tr><td>Verified recovery</td><td class="num">0.000</td></tr>
+        <tr class="tot"><td>Net accounted loss</td><td class="num">32.000</td></tr>
+        <tr><td>Unaccounted loss</td><td class="num">0.000</td></tr>
+      </tbody></table>
+      <div class="checks rel" role="group" aria-label="Checks"><b style="color:var(--traverse-text-secondary)">Checks</b>
+        <span class="badge neutral">Tolerance: none</span>
+        <dl><dt>Over-accounted</dt><dd>0.00 t</dd></dl><dl><dt>Overproduction</dt><dd>0.00 t</dd></dl><dl><dt>Tolerance threshold</dt><dd>0.00 t</dd></dl>
+        <span class="n" style="left:-12px;top:2px">14</span></div>
+      <p class="small">Capacity figures not available (declared basis)</p>
+      <p class="small rel"><a href="#" data-testid="stops-cross-check">Stops cross-check: 41.53 t recorded in stops</a><span class="n" style="left:-28px;top:-2px">15</span></p>
+      <details class="disc rel"><summary>Raw calculation (before loss-line decisions)</summary><p class="small">Plan ledger and Capacity ledger table, 12 rows, as today (capacity column: "Not available: this plant accounts declared losses").</p><span class="n" style="left:-28px;top:-2px">16</span></details>
+      <p class="hint">Live figures: HDPE-TRAIN, 29 Oct day period, admin, baseline of 10 Nov. The unit is the column heading (page 2). Tolerance moves here from the header, beside its threshold. This slice's flags carry no residual state, so no residual badge shows (as today); with one it reads the grid's word, e.g. "Balanced ✓" or "Unaccounted ⚠". "Capacity figures not available" is an information flag (text); review flags such as "Planned − actual ≠ shortfall (review)" become warning badges. The cross-check opens the period's stops in the Event Hub.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-lines">
+      <div class="head"><h3 id="h-lines">Loss lines (plan ledger)</h3><span class="acts rel"><span class="s s-draft" style="gap:8px;align-items:center"><span class="btn" aria-disabled="true">Discard changes</span><span class="btn primary" aria-disabled="true">Save lines</span></span><button class="help" type="button" aria-label="About this card: Loss lines (plan ledger)"><span class="ring">?</span></button><span class="n" style="right:-10px;top:-12px">18</span></span></div>
+      <p class="reason s s-draft" style="justify-content:flex-end">Not calculated yet: recompute first.</p>
+      <div class="eyebrow">Automatic candidates</div>
+      <div class="row"><span class="badge plain">Availability</span><b>20.00 t</b><span class="sub">Declared · <a href="#">from production loss event</a></span><span class="sub">Reason: MECH-GEARBOX · Gearbox failure</span><span class="badge neutral">Accepted</span><a class="sub" href="#">Start investigation for this loss line</a><details class="disc" style="flex-basis:100%"><summary>How was this calculated?</summary>Basis · Shortfall 32.00 t declared by OT · Share 62.5 % of the shortfall · Quantity shortfall × share · Stops cross-check 41.53 t recorded in stops · Source event</details></div>
+      <div class="row"><span class="badge plain">Availability</span><b>12.00 t</b><span class="sub">Declared · <a href="#">from production loss event</a></span><span class="sub">Reason: FEED-STARVED · Feed starved</span><span class="badge neutral">Accepted</span><a class="sub" href="#">Start investigation for this loss line</a><details class="disc" style="flex-basis:100%"><summary>How was this calculated?</summary>Share 37.5 % of the shortfall …</details></div>
+      <div class="row"><span class="badge plain">Performance</span><b>4.00 t</b><span class="sub">Automatic (computed) · <a href="#">from a recorded event</a></span><span class="badge warning"><svg><use href="#g-warn"/></svg>Not coded</span><span class="badge neutral">Proposed</span><span class="badge danger"><svg><use href="#g-warn"/></svg>Candidate changed since the decision — save again</span><span class="sub" style="margin-left:auto">(illustrative row of a computed period)</span></div>
+      <div class="head"><div class="eyebrow">Manual lines</div></div>
+      <p class="small">No manual lines.</p>
+      <p class="hint">Two declared lines from the 29 Oct production loss event (20 t + 12 t = the 32 t equipment downtime loss); reason names and states illustrative. The approved revision is read only, so no decision field, Save or Add manual line shows (as today). The third row only shows the new badge looks. The candidate help holds the decisions, manual line kinds, the tolerance line and the save rules.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-wf">
+      <div class="head"><h3 id="h-wf">Waterfall · plan ledger</h3><span class="badge success"><svg><use href="#g-ok"/></svg>Closes to actual</span><span class="acts rel"><button class="help" type="button" aria-label="About this card: Waterfall · plan ledger"><span class="ring">?</span></button><span class="n" style="right:-10px;top:-12px">19</span></span></div>
+      <div class="legendbar"><span><i style="background:var(--traverse-status-danger-fg)"></i>Loss</span><span><i style="background:var(--traverse-status-success-fg)"></i>Gain</span><span><i style="background:var(--traverse-chart-axis)"></i>Total</span></div>
+      <svg viewBox="0 0 560 150" style="width:100%;max-width:640px;height:auto" role="img" aria-label="Waterfall of 6 bars from Plan target (240) to Actual (good) (208), illustrative drawing">
+        <line x1="30" y1="130" x2="550" y2="130" style="stroke:var(--traverse-chart-grid)"/>
+        <rect x="45" y="20" width="56" height="110" style="fill:var(--traverse-chart-axis)"/><rect x="130" y="20" width="56" height="15" style="fill:var(--traverse-status-danger-fg)"/>
+        <rect x="215" y="34" width="56" height="1" style="fill:var(--traverse-status-danger-fg)"/><rect x="300" y="34" width="56" height="1" style="fill:var(--traverse-status-danger-fg)"/><rect x="385" y="34" width="56" height="1" style="fill:var(--traverse-status-danger-fg)"/>
+        <rect x="470" y="35" width="56" height="95" style="fill:var(--traverse-chart-axis)"/>
+        <g font-size="10" style="fill:var(--traverse-chart-tick)"><text x="58" y="146">Plan target</text><text x="137" y="146">Availability</text><text x="218" y="146">Performance</text><text x="312" y="146">Quality</text><text x="386" y="146">Unaccounted</text><text x="468" y="146">Actual (good)</text></g>
+      </svg>
+      <div class="tablewrap"><table aria-label="Waterfall bars"><thead><tr><th>Bar</th><th class="num">Change (t)</th><th class="num">Running total (t)</th></tr></thead><tbody>
+        <tr><td>Plan target</td><td class="num">—</td><td class="num">240.00</td></tr>
+        <tr><td>Availability</td><td class="num">−32.00</td><td class="num">208.00</td></tr>
+        <tr><td>Performance</td><td class="num">0.00</td><td class="num">208.00</td></tr>
+        <tr><td>Quality</td><td class="num">0.00</td><td class="num">208.00</td></tr>
+        <tr><td>Unaccounted</td><td class="num">0.00</td><td class="num">208.00</td></tr>
+        <tr><td>Actual (good)</td><td class="num">—</td><td class="num">208.00</td></tr>
+      </tbody></table></div>
+      <p class="hint">Bar labels and drawing illustrative; the chart keeps today's design and colours (D4-C), only the badges change. "Unit: t" went into the headings. With slices left out the card shows one note: "Totals are incomplete: slices left out: no target." and the badge "Does not close — check the excluded slices" in danger.</p>
+    </section>
+  </div>
+
+  <!-- ===================== Actuals & quality (illustrative) ===================== -->
+  <div class="t t-actuals grid2">
+    <section class="card rel" aria-labelledby="h-act"><div class="head"><h3 id="h-act">Actuals</h3><span class="acts"><button class="help" type="button" aria-label="About this card: Actuals"><span class="ring">?</span></button></span></div>
+      <b style="font-size:0.875rem">HDPE 5502</b>
+      <p class="small" style="color:var(--traverse-text-primary)">Good 208.00 t · gross 210.50 t · from OT system · coverage 100 % · Complete</p>
+      <details class="disc"><summary>OT production record · OT · coverage 100 % · 1 segments (1 measured) · 00:00 → 00:00</summary>segments as today</details>
+      <span class="n" style="left:-10px;top:-10px">20</span>
+      <p class="hint">Was a closed disclosure "Actuals provenance". Figures illustrative.</p>
+    </section>
+    <section class="card" aria-labelledby="h-adj"><div class="head"><h3 id="h-adj">Actuals adjustments</h3><span class="acts"><span class="btn">+ Propose adjustment</span><button class="help" type="button" aria-label="About this card: Actuals adjustments"><span class="ring">?</span></button></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Corrects</th><th class="num">Change</th><th>Basis</th><th>Reason</th><th>Evidence</th><th>Proposed by</th><th>State</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Good output</td><td class="num">−2.50 t</td><td>Weighbridge recount</td><td>Recount of silo 3</td><td>WB-1029</td><td>Leila Engineer</td><td><span class="badge info"><svg><use href="#g-info"/></svg>Waiting for approval</span></td><td><span class="btn">Approve</span> <span class="btn">Reject…</span></td></tr>
+      </tbody></table></div>
+      <p class="hint">Illustrative row. The description moved into the help. No Product column: the period has one product (named in the Actuals card).</p>
+    </section>
+    <section class="card" aria-labelledby="h-disp"><div class="head"><h3 id="h-disp">Product dispositions</h3><span class="acts"><span class="btn">+ Record disposition</span><button class="help" type="button" aria-label="About this card: Product dispositions"><span class="ring">?</span></button></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Lot</th><th>Disposition</th><th class="num">Quantity</th><th>Produced</th><th>Evidence</th><th>Recorded by</th><th>State</th><th>Action</th></tr></thead><tbody>
+        <tr><td>L-1029-04</td><td>Downgrade / off-grade</td><td class="num">1.20 t</td><td>29 Oct 08:00 → 12:00</td><td>LAB-77</td><td>Neda Quality</td><td><span class="badge success"><svg><use href="#g-ok"/></svg>Approved</span></td><td><a href="#">Correct this disposition…</a></td></tr>
+      </tbody></table></div>
+      <p class="hint">Illustrative row.</p>
+    </section>
+  </div>
+
+  <!-- ===================== Review & close (illustrative counts) ===================== -->
+  <div class="t t-review grid2">
+    <section class="card rel" id="period-review" aria-labelledby="h-appr"><div class="head"><h3 id="h-appr">Approval</h3><span class="acts"><button class="help" type="button" aria-label="About this card: Approval"><span class="ring">?</span></button></span></div>
+      <div class="s s-live" style="gap:8px;flex-wrap:wrap"><span class="btn">Reopen for revision…</span></div>
+      <div class="s s-draft" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="btn">Recompute</span><span class="btn primary" aria-disabled="true">Submit for approval</span><span class="btn" style="border-color:transparent">Cancel draft…</span><span class="reason">Not calculated yet: recompute first.</span></div>
+      <span class="n" style="left:-10px;top:-10px">21</span>
+      <p class="hint">The sentence "Submitting checks codes, unaccounted quantity, tolerance and coverage on the server …" moved into the help. Approve… and Reject… show on a revision in review; for its submitter both say why ("You submitted this revision: …").</p>
+    </section>
+    <section class="card" aria-labelledby="h-code"><div class="head"><h3 id="h-code">Production loss coding</h3><span class="badge success"><svg><use href="#g-ok"/></svg>Production loss coding complete</span><span class="acts"><button class="help" type="button" aria-label="About this card: Production loss coding"><span class="ring">?</span></button></span></div>
+      <p class="small" style="color:var(--traverse-text-primary)">1 loss event: 1 with a reason, 0 investigation pending, 0 uncoded · coded share of the shortfall 100 % (target 95 %)</p>
+      <p class="small">Verified by a supervisor: 1 · waiting: 0</p>
+      <div><span class="btn" aria-disabled="true">Verify this day’s loss coding</span> <span class="reason">Every production loss event of this day is already verified.</span></div>
+      <p class="hint">Declared period: the gate counts the day's production loss event (illustrative counts). "Stop coding" on computed periods. Shown on the current revision only, as today.</p>
+    </section>
+    <section class="card" aria-labelledby="h-day"><div class="head"><h3 id="h-day">Production day 29 Oct</h3><span class="badge success"><svg><use href="#g-ok"/></svg>Day certified</span><span class="acts"><button class="help" type="button" aria-label="About this card: Production day 29 Oct"><span class="ring">?</span></button></span></div>
+      <p class="small">Day: Approved</p>
+      <p class="small" style="color:var(--traverse-text-primary)">Day total (approved period): 208.00 of 240.00 t</p>
+      <p class="small">Day accounting statement with its own marker and help button, as today (D11).</p>
+      <p class="hint">The 29 Oct day was certified at revision 2 (demo record). The Deadlines card is left out: its stage is done and nothing is held or returned, so it would only repeat "Approved".</p>
+    </section>
+  </div>
+
+  <!-- ===================== Value (illustrative) ===================== -->
+  <div class="t t-value grid2">
+    <section class="card rel" aria-labelledby="h-val"><div class="head"><h3 id="h-val">Loss value · Economic impact</h3><span class="acts"><button class="help" type="button" aria-label="About this card: Loss value · Economic impact"><span class="ring">?</span></button></span></div>
+      <div class="card" style="max-width:20rem;gap:6px"><b style="font-size:1.125rem">5,120.00 USD</b><span><span class="badge neutral">Valued</span></span></div>
+      <span><span class="s s-live"><span class="badge success"><svg><use href="#g-ok"/></svg>Approved, reconciled value</span></span><span class="s s-draft"><span class="badge warning"><svg><use href="#g-info"/></svg>Provisional value</span></span></span>
+      <span><span class="btn">Breakdown</span></span>
+      <span class="n" style="left:-10px;top:-10px">22</span>
+      <p class="hint">Illustrative amount. One tile, so no "USD" tile title (the amount names it). On a draft the badge reads "Provisional value" (warning) and the sentence "Provisional: includes a revision that is not approved." is in the help.</p>
+    </section>
+  </div>
+
+  <!-- ===================== History & exports (illustrative) ===================== -->
+  <div class="t t-history grid2">
+    <section class="card" aria-labelledby="h-hist"><div class="head"><h3 id="h-hist">Revision history</h3></div>
+      <div class="tablewrap"><table><thead><tr><th>When</th><th>Action</th><th>State</th><th>By</th><th>Reason</th></tr></thead><tbody>
+        <tr><td class="rel">29 Oct 10:41<span class="n" style="right:-6px;top:-6px">24</span></td><td>Submitted</td><td>Draft → In review</td><td>Leila Engineer</td><td>—</td></tr>
+        <tr><td>29 Oct 11:05</td><td>Approved</td><td>In review → Approved</td><td>Sara Accountant</td><td>—</td></tr>
+      </tbody></table></div>
+      <p class="hint">Illustrative rows; dates in the short form.</p>
+    </section>
+    <section class="card" aria-labelledby="h-prop"><div class="head"><h3 id="h-prop">Change proposals</h3></div>
+      <div class="row"><span class="badge info"><svg><use href="#g-info"/></svg>Open</span><span>Actuals changed after approval</span><span class="sub">· 2 Nov 09:12</span><span class="sub" style="margin-left:auto">(illustrative; was red)</span></div>
+    </section>
+    <section class="card rel" aria-labelledby="h-exp"><div class="head"><h3 id="h-exp">Export (approved figures only)</h3></div>
+      <div class="s s-live" style="gap:8px;flex-wrap:wrap"><span class="btn">Export approved loss lines (CSV)</span><span class="btn">Export approved loss lines (PDF)</span></div>
+      <div class="s s-draft" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="btn" aria-disabled="true">Export approved loss lines (CSV)</span><span class="btn" aria-disabled="true">Export approved loss lines (PDF)</span><span class="reason">Exports carry approved figures only: choose "Approved revision" in the band.</span></div>
+      <span class="n" style="left:-10px;top:-10px">23</span>
+      <p class="hint">Today the export section is absent on a draft; now it shows and says why (try ?state=draft).</p>
+    </section>
+  </div>
+
+  <footer class="foot rel ready"><span>29 Oct 2026 00:00 – 30 Oct 2026 00:00 · plan Extruder1 HD5502 — 17 Oct 2026, version 1 · calculated 29 Oct 10:33</span>
+    <span><a class="t f-reconciliation" href="?tab=actuals">Next: Actuals &amp; quality →</a><a class="t f-actuals" href="?tab=review">Next: Review &amp; close →</a><a class="t f-review" href="?tab=value">Next: Value →</a><a class="t f-value" href="?tab=history">Next: History &amp; exports →</a><a class="t f-history" href="#">Next: Month close →</a></span>
+    <span class="n" style="right:-10px;top:-10px">12</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 10 (Period page) · this sample: ?tab=reconciliation | actuals | review | value | history · &amp;state=live | draft | error · &amp;help=statement · &amp;select=open · &amp;theme=night</h2>
+    <ol>
+      <li>Header: the eyebrow "Production loss analysis" and the title "Production period". Breadcrumb, back link and the plan line under the title go; the browser tab still names the period ("HDPE Extruder 1 — 29 Oct 2026 · Day").</li>
+      <li>The band starts with the period selector: a search field listing the unit's periods in the plan, newest first; one choice, applied when picked, keeping the tab, the revision and ledger choice and the grid's filters.</li>
+      <li>‹ newer and › older period (were "‹ 2026-10-28 Day" and "Next period ›"). A disabled stepper says why: "No newer period of this unit in the plan" (the old "within the 7 days" text was wrong).</li>
+      <li>The unit name once, in the band (was in the h1, the breadcrumb and the scope line).</li>
+      <li>Revision and Ledger become band selects named by their options. A disabled option says why: "Approved revision — none yet"; on declared periods "Capacity ledger — not computed (declared basis)".</li>
+      <li>Band end: "Period accounting ↗" back to the plan's grid with its filters (or "Back to the event ↗" first; "Events ↗" for an operator). It replaces the back link and the breadcrumb.</li>
+      <li>While the period loads or fails, the band stays; errors get Retry; the "no accounting revision" detail only on "not found".</li>
+      <li>The workflow strip, pinned under the band, says the revision state once with tone, glyph and word; "Approved revision 2 in force" only while another revision is shown; Submit keeps its reason. The header's revision badges, "Approved: revision 2", the scope line's Approved / Provisional and the strip's "Review &amp; close" link (the tab below is the same target) go.</li>
+      <li>Stale, returned and month-lock texts become notes under the strip in one warning look; the SLA card no longer repeats the returned reason.</li>
+      <li>The time zone is named once (shell); "As of" and the policy versions go into the statement's help; the calculation engine version leaves the screen.</li>
+      <li>The five tabs stay, same order, words and URLs; the heading that repeated the tab name is kept for screen readers only.</li>
+      <li>Foot strip: the period's window, plan and version, and calculation time once, and the next tab ("Next: Month close →" after History &amp; exports; none for an operator).</li>
+      <li>The statement's help speaks of this period (it described a window with "Include drafts"): checks, the stops cross-check, the raw calculation, the ledger, missing figures and the data basis.</li>
+      <li>Checks line: the tolerance badge (moved from the header, with its justification and red tone when the budget fails) beside its threshold; residual words of the grid with glyphs; review flags as warning badges; the residual flag no longer repeated under "Status".</li>
+      <li>The stops cross-check opens the period's stops in the Event Hub.</li>
+      <li>Raw calculation stays a closed disclosure; its sentence moved into the help.</li>
+      <li>The capacity-ledger note stays one line above the statement while Capacity ledger is chosen (the statement's basis).</li>
+      <li>Loss lines: one help button; "Not coded" warning badge, "Candidate changed …" danger badge, states as neutral badges; Save and Add manual line say why when disabled.</li>
+      <li>Waterfall: "Unit: t" into the headings; the closing check as a success or danger badge with glyph; one warning note for left-out slices; one help button.</li>
+      <li>Actuals &amp; quality: "Actuals provenance" opens into the card "Actuals"; descriptions into help buttons; states as badges; the Product column only with several products; short dates.</li>
+      <li>Review &amp; close: titled cards Approval, Bridge review, Stop coding (Production loss coding), Deadlines, restatement, Production day; verdict and day state as badges; Submit, Reject and Certify say why when disabled; Deadlines left out when it would only say "Approved"; verify wording follows the regime.</li>
+      <li>Value: one provisional marker (the sentence into the help); no tile title with one tile; one help button.</li>
+      <li>History &amp; exports: the export card always shows and says why it is disabled; proposal states with tones (open was red).</li>
+      <li>Dates everywhere in the short form ("29 Oct 10:33"), no zone per value.</li>
+      <li>Dialogs keep their titles, fields, validation and buttons; only badges get glyphs.</li>
+      <li>Nothing added: no tiles, no new figures, no capacity figure on declared periods; sizes and density as today.</li>
+      <li class="kept">Kept: the statement (rows, signs, marker, help, unit heading), checks, flags, the stops cross-check figure, the capacity note, the raw calculation table, every loss-line field, decision, derivation, manual line form, Save / Discard / Rebase, Start investigation and event links; the waterfall chart, legend, table and planned-transition line; actuals per product, substitution, quality classes, segments and findings; adjustments and dispositions with Propose / Record / Approve / Reject / Correct; Recompute, Submit, Approve, Reject, Cancel draft, Reopen for revision, Propose a correction, Accept / Dismiss, bridge review, coding gate with its drills and Verify, holds, SLA figures, restatement and posting, day certification with roll-up, day statement and coding gate; valuation tiles, reasons, view toggle, breakdown; revision history, proposals, export jobs and checksum; retained-draft notices, the unsaved note, every role and separation-of-duties gate, the operator redirect, the section paths and query parameters, every anchor and test id.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: statement -->
+<div class="overlay o-statement" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-st">
+    <header><div><div class="eyebrow">Production period</div><h2 id="d-st">About Accounting result</h2></div></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The accounting of this period on the revision chosen in the band (now revision 2, approved), on the plan ledger: what was planned, what was made, the shortfall, the losses by kind, the recovery that offsets them and what nobody has explained yet. Every figure is the server's.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq"><span>Planned 240.000 t − actual good 208.000 t = shortfall 32.000 t</span><span>Equipment downtime loss 32.000 t + reduced throughput loss 0.000 t + quality loss 0.000 t = gross attributed 32.000 t</span><span>Gross attributed 32.000 t − verified recovery 0.000 t = net accounted 32.000 t</span><span>Net accounted 32.000 t + unaccounted 0.000 t = shortfall 32.000 t</span></div>
+      <h3>Figures</h3>
+      <dl><dt>Planned production</dt><dd>What the plan (or the OT system) expected the unit to produce in this time.</dd><dt>…</dt><dd>One line per row, as page 2.</dd></dl>
+      <h3>Checks</h3>
+      <dl><dt>Tolerance</dt><dd>The revision's closing tolerance ("none" = zero), with its uncertainty budget when one is adopted.</dd><dt>Tolerance threshold</dt><dd>The quantity that tolerance allows for this period.</dd><dt>Over-accounted, Overproduction</dt><dd>Causes claiming more than the shortfall; output above plan.</dd></dl>
+      <h3>Stops cross-check</h3>
+      <p>Declared periods: the stop time recorded in the period × the planned rate, for comparison with the OT shortfall. It is never a loss line. The link opens those stops.</p>
+      <h3>Raw calculation</h3>
+      <p>Run ledgers (plan vs capacity) as calculated, before loss-line decisions. The statement includes saved decisions and manual lines.</p>
+      <h3>Ledger</h3>
+      <p>The statement and the loss lines are always on the plan ledger (against the target); the capacity ledger shows in the raw calculation and the waterfall.</p>
+      <h3>When figures are missing</h3>
+      <p>"—" means the server has no figure: no target, no actuals yet, product slices with different units, or no calculation. A missing figure is never shown as 0.</p>
+      <h3>Data basis</h3>
+      <p>Revision 2 (approved) · calculation run of 29 Oct 10:33 · policies: loss accounting, tolerance (versions as the server lists them) · as of 10 Nov 14:11 · plant time, Asia/Tehran.</p>
+    </div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+</body>
+</html>
