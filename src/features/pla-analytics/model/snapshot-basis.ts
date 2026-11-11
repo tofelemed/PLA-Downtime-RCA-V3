@@ -24,10 +24,23 @@ export function isIncomplete(response: Snapshot | undefined): response is Snapsh
   return response !== undefined && (response.coverage.ratio < 1 || response.dataQuality.missingCount > 0);
 }
 
-/** The incomplete note's facts, said once: the share counted and how many periods are missing (owner D11-3b). */
-export function incompleteNoteText(response: Snapshot, approvedOnly: boolean, digits?: DigitSystem): string {
+/** The incomplete figures' facts, said once: the share counted and how many periods are missing (owner D11-3b). */
+function coverageFacts(response: Snapshot, approvedOnly: boolean, digits?: DigitSystem): string {
   const missing = response.dataQuality.missingCount;
-  return `${coverageOf(response, approvedOnly, digits)}${missing > 0 ? ` (${plural(missing, 'period', 'periods')} missing)` : ''}.`;
+  return `${coverageOf(response, approvedOnly, digits)}${missing > 0 ? ` (${plural(missing, 'period', 'periods')} missing)` : ''}`;
+}
+
+export interface NoteOptions {
+  approvedOnly: boolean;
+  digits?: DigitSystem;
+  /** the card's own clause after the coverage, e.g. the slices its figures leave out (page 4 ruling 7) */
+  extra?: string | null;
+}
+
+/** The warning note's text: the coverage when incomplete and the card's own clause, joined by "; "; null when neither. */
+export function snapshotNoteText(response: Snapshot | undefined, { approvedOnly, digits, extra }: NoteOptions): string | null {
+  const parts = [isIncomplete(response) ? coverageFacts(response, approvedOnly, digits) : null, extra || null].filter((part): part is string => part !== null);
+  return parts.length > 0 ? `${parts.join('; ')}.` : null;
 }
 
 /**

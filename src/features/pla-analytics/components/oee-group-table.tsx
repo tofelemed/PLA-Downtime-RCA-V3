@@ -1,3 +1,4 @@
+import { Link, type To } from 'react-router-dom';
 import type { OeeReportView, ReportGroupView } from '@/api/v2/types/reports';
 import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
@@ -19,11 +20,22 @@ export interface OeeGroupTableProps {
   caption?: string;
   /** default true: rows the server marks provisional say so; false when the card's one marker covers them */
   rowMarks?: boolean;
+  /** where a group's name leads (e.g. a unit's loss events); without it, or when it returns null, the name is plain text */
+  rowLink?: (key: string | null) => To | null;
 }
 
 const metricLabel = (metric: string) => OEE_METRIC_LABELS[metric.replace('reconciled_', '')] ?? metric;
 
 type OeeGroup = ReportGroupView;
+
+function GroupName({ label, to }: { label: string; to: To | null }) {
+  if (!to) return <>{label}</>;
+  return (
+    <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row">
+      {label}
+    </Link>
+  );
+}
 
 function RowNote({ note }: { note: OeeRowNote }) {
   if (!note) return null;
@@ -36,9 +48,10 @@ interface ColumnsInput {
   labelOf: OeeGroupTableProps['labelOf'];
   digits: DigitSystem;
   rowMarks: boolean;
+  rowLink?: OeeGroupTableProps['rowLink'];
 }
 
-function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks }: ColumnsInput): Array<DataTableColumn<OeeGroup>> {
+function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink }: ColumnsInput): Array<DataTableColumn<OeeGroup>> {
   return [
     {
       id: 'group',
@@ -46,7 +59,7 @@ function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks }: ColumnsIn
       nowrap: true,
       cell: (group) => (
         <span data-testid="oee-group" data-key={group.key ?? ''}>
-          {labelOf(group.key)}
+          <GroupName label={labelOf(group.key)} to={rowLink?.(group.key) ?? null} />
           <ProvisionalMark when={rowMarks && anyProvisional(group.metrics)} />
           <RowNote note={oeeRowNote(group, metrics, digits)} />
         </span>
@@ -73,9 +86,10 @@ function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks }: ColumnsIn
  * OEE components per server group (20 per page): "Not available: <reason>" when the server has no value (T41),
  * said once per row when the whole row shares it or no approved plan covers the row (QA re-test N4). On the
  * Reports page and the PLA pages (`ReportChrome`) the columns read OEE, Availability, Performance, Quality and,
- * with Revision = Provisional, a row the server marks provisional says so (unless `rowMarks` is false).
+ * with Revision = Provisional, a row the server marks provisional says so (unless `rowMarks` is false). A host may
+ * pass `rowLink` so each group's name opens the records behind it (page 4 ruling 9, page 5 ruling 6).
  */
-export function OeeGroupTable({ report, groupTitle, labelOf, testId, caption, rowMarks = true }: OeeGroupTableProps) {
+export function OeeGroupTable({ report, groupTitle, labelOf, testId, caption, rowMarks = true, rowLink }: OeeGroupTableProps) {
   const { digits } = useCalendarPreference();
   const onReports = useReportChrome();
   const serverOrder = report.total.map((t) => t.metric);
@@ -84,7 +98,7 @@ export function OeeGroupTable({ report, groupTitle, labelOf, testId, caption, ro
     <div data-testid={testId}>
       <DataTable
         caption={caption ?? `${onReports && report.label ? reportText(report.label) : report.label} by ${inSentence(groupTitle)}`}
-        columns={columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks })}
+        columns={columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink })}
         rows={report.groups}
         getRowKey={(group) => group.key ?? '-'}
         empty={{ text: 'No groups in this scope.' }}

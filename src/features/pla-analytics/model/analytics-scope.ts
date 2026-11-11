@@ -42,6 +42,8 @@ export const LOSS_GROUPS: readonly LossTreeGroupBy[] = ['reason', 'impact', 'oee
 export const LOSS_METRICS: readonly LossTreeMetricParam[] = ['qty', 'value', 'economic_impact', 'margin', 'standard_cost', 'operational_cost'];
 export const VALUE_METRICS: readonly LossTreeMetricParam[] = ['value', 'economic_impact', 'margin', 'standard_cost', 'operational_cost'];
 export type OeePolicy = 'operational' | 'reconciled';
+/** The OEE policies a trend can show, in the band's order (never mixed on one chart). */
+export const OEE_POLICIES: readonly OeePolicy[] = ['operational', 'reconciled'];
 
 /**
  * Everything the PLA Analytics page is filtered by (plan 3.6 `AnalyticsScope`): units, the UTC window

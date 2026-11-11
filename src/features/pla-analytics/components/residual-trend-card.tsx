@@ -1,18 +1,18 @@
 import { lazy, Suspense } from 'react';
 import { useReconciliationTrend } from '@/api/v2/queries/pla-analytics';
-import type { ReconciliationTrendView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { Quantity } from '@/features/ux-kit/quantity';
-import { formatNumber } from '@/features/ux-kit/format/decimal';
+import { useCalendarPreference } from '@/lib/dates';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { trendQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { bucketLabel } from '../model/buckets';
-import { inSentence, TREND_LABELS } from '../model/display';
+import { NO_CALCULATED_PERIOD } from '../model/display';
 import { residualRows, trendUnits } from '../model/series';
-import { formatRatioPercent } from '@/features/plan-dashboard/model/display';
+import { slicesLeftOutText } from '../model/slices-left-out';
+import { seriesDrills } from '../model/trend-drills';
+import { unaccountedTrendHelp } from '../model/unaccounted-trend-help';
 import { AnalyticsCard } from './analytics-card';
+import { ChartDrills } from './chart-drills';
+import { ResidualTrendTable } from './residual-trend-table';
 
 const SeriesChart = lazy(() => import('../charts/series-chart').then((m) => ({ default: m.SeriesChart })));
 
@@ -23,73 +23,47 @@ const SERIES = [
   { key: 'overproduction', label: 'Overproduction', colour: 'hsl(var(--chart-success))' },
 ] as const;
 
-type Bucket = ReconciliationTrendView['buckets'][number];
-
-/** SME R7: unexplained loss against the shortfall, flagged when above the policy's improvement target. */
-function UnexplainedShare({ bucket }: { bucket: Bucket }) {
-  const { digits } = useCalendarPreference();
-  const above = bucket.unexplainedAboveTarget === true;
-  const target = bucket.unexplainedTarget === null ? '' : ` (target < ${formatRatioPercent(bucket.unexplainedTarget, digits)})`;
-  return (
-    <span data-testid="unexplained-share" data-above-target={above ? 'true' : 'false'} className={above ? 'font-medium text-destructive' : undefined} title={`Unaccounted loss / gap${target}`}>
-      {formatRatioPercent(bucket.unexplainedOfShortfall, digits)}
-    </span>
-  );
-}
-
-function columnsOf(label: (key: string) => string, digits: DigitSystem): Array<DataTableColumn<Bucket>> {
-  return [
-    {
-      id: 'bucket',
-      header: 'Bucket',
-      nowrap: true,
-      cell: (b) => (
-        <span data-testid="residual-bucket" data-key={b.key} data-unaccounted={b.unaccounted ?? ''}>
-          {label(b.key)}
-        </span>
-      ),
-    },
-    ...SERIES.map<DataTableColumn<Bucket>>((s) => ({ id: s.key, header: s.label, align: 'right', nowrap: true, cell: (b) => <Quantity value={b[s.key]} uom={b.uom} /> })),
-    { id: 'unexplainedOfShortfall', header: 'Unaccounted / gap', align: 'right', nowrap: true, cell: (b) => <UnexplainedShare bucket={b} /> },
-    { id: 'unexplainedOfPlan', header: 'Unaccounted / plan', align: 'right', nowrap: true, cell: (b) => formatRatioPercent(b.unexplainedOfPlan, digits) },
-    { id: 'periods', header: 'Periods', align: 'right', cell: (b) => formatNumber(b.periods, 0, digits) },
-  ];
+export interface ResidualTrendCardProps {
+  scope: AnalyticsScope;
+  /** the plant accounts declared losses: the help says why the OEE views are missing */
+  declared?: boolean;
 }
 
 /**
- * Unaccounted and over-accounted trend (AN02): the plan-ledger residual steps of the waterfall per bucket
- * and unit of measure (server `groupBy`), so the buckets add up to the waterfall bars.
+ * Unaccounted and over-accounted trend (AN02): the plan-ledger residual steps of the waterfall per bucket and unit of
+ * measure (server `groupBy`), so the buckets add up to the waterfall bars. The title keeps the ledger, which no band
+ * field shows (page 4 ruling 4); the one warning note adds the slices left out (ruling 7); the bars drill to
+ * reconciliation (ruling 8).
  */
-export function ResidualTrendCard({ scope }: { scope: AnalyticsScope }) {
+export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCardProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const query = useReconciliationTrend(trendQuery(scope), env.timezone);
   const data = query.data?.data;
-  const label = (key: string) => bucketLabel(key, scope.trendBy, pref);
-  const columns = columnsOf(label, pref.digits);
+  const { info, help } = unaccountedTrendHelp({ declared, approvedOnly: scope.approvedOnly });
+  const label = (key: string) => bucketLabel(key, scope.trendBy, pref, { style: 'short' });
+  const drills = <ChartDrills lead="Show what is behind a bar:" items={seriesDrills(scope, SERIES.map((entry) => entry.key))} testId="trend-drills" itemTestId="trend-drill" />;
   return (
     <AnalyticsCard
-      title={`Unaccounted / over-accounted by ${inSentence(TREND_LABELS[scope.trendBy])} (plan ledger)`}
+      title="Unaccounted / over-accounted (plan ledger)"
       testId="pla-residual-trend"
       query={query}
       response={query.data}
+      approvedOnly={scope.approvedOnly}
       isEmpty={data?.buckets.length === 0}
-      info="After the saved decisions of each period; buckets without a computable slice show —. Unaccounted loss counts the open remainder, tolerance adjustments and classified Unaccounted lines; it is shown against the gap (shortfall) and the plan, in red above the policy's improvement target."
+      emptyText={NO_CALCULATED_PERIOD}
+      info={info}
+      help={help}
+      incompleteExtra={data ? slicesLeftOutText(data.totals, pref.digits) : null}
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>
           {trendUnits(data).map((uom) => (
             <div key={uom ?? '-'} className="space-y-2">
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <SeriesChart rows={residualRows(data, uom).map((row) => ({ ...row, label: label(row.label) }))} series={SERIES} kind="bar" />
+                <SeriesChart rows={residualRows(data, uom).map((row) => ({ ...row, label: label(row.label) }))} series={SERIES} kind="bar" below={drills} />
               </Suspense>
-              <DataTable
-                caption={`Unaccounted trend in ${uom ?? 'unknown unit'}`}
-                columns={columns}
-                rows={data.buckets.filter((b) => b.uom === uom)}
-                getRowKey={(b) => `${b.key}|${b.uom ?? ''}`}
-                density="compact"
-              />
+              <ResidualTrendTable buckets={data.buckets.filter((b) => b.uom === uom)} uom={uom} grain={scope.trendBy} labelOf={label} />
             </div>
           ))}
         </div>

@@ -39,6 +39,8 @@ export interface AnalyticsCardProps {
   titleHidden?: boolean;
   /** the page states the incomplete note and the Provisional badge once for several cards (Repeat causes) */
   sharedStatus?: boolean;
+  /** the card's own clause in the incomplete note (e.g. the slices its figures leave out); none by default */
+  incompleteExtra?: string | null;
   children: ReactNode;
 }
 
@@ -92,7 +94,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
     >
-      <CardBody {...props} refreshing={refreshing} lead={sharedStatus ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} />} />
+      <CardBody {...props} refreshing={refreshing} lead={sharedStatus ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} extra={props.incompleteExtra} />} />
     </ReportCard>
   );
 }
@@ -116,7 +118,7 @@ function PlainAnalyticsCard(props: AnalyticsCardProps) {
           refreshing={refreshing}
           lead={
             <>
-              <CalculationDetails response={response} approvedOnly={approvedOnly} />
+              <CalculationDetails response={response} approvedOnly={approvedOnly} extra={props.incompleteExtra} />
               {note && <p className="text-xs text-muted-foreground">{note}</p>}
             </>
           }
@@ -148,8 +150,8 @@ function hasSnapshot(response: Pick<AnalyticsResponse<unknown>, 'isProvisional'>
  * PLA analysis pages (`AnalysisSnapshotContext` set): the incomplete-data note and the runs / policies behind
  * "Details". Not on the Reports page and not on the PLA overview, whose header says it once for the page.
  */
-function CalculationDetails({ response, approvedOnly }: Pick<AnalyticsCardProps, 'response' | 'approvedOnly'>) {
+function CalculationDetails({ response, approvedOnly, extra }: Pick<AnalyticsCardProps, 'response' | 'approvedOnly'> & { extra?: string | null }) {
   const scope = useContext(AnalysisSnapshotContext);
   if (!scope || !response || !hasSnapshot(response)) return null;
-  return <SnapshotStatus response={response} approvedOnly={approvedOnly} />;
+  return <SnapshotStatus response={response} approvedOnly={approvedOnly} extra={extra} />;
 }

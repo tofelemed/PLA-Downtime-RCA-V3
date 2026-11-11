@@ -8,6 +8,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
+import { ChartDrills, type ChartDrillItem } from '../components/chart-drills';
 import { KpiTile, type KpiTileSpec } from '../dashboard/kpi-tile';
 import { waterfallQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { capacityGapLink, statementLink, waterfallBarLink } from '../model/links';
@@ -25,23 +26,12 @@ function BarLabel({ bar, to }: { bar: Bar; to: To | null }) {
   return to ? <Link to={to} className="text-primary underline underline-offset-4" {...testProps}>{waterfallBarLabel(bar)}</Link> : <span {...testProps}>{waterfallBarLabel(bar)}</span>;
 }
 
-/** The bars that lead somewhere (loss events of an OEE component, reconciliation), as keyboard-reachable links. */
-function BarDrills({ bars, linkOf }: { bars: readonly Bar[]; linkOf: (bar: Bar) => To | null }) {
-  const linked = bars.flatMap((bar) => {
+/** The bars that lead somewhere (loss events of an OEE component, reconciliation), for the drill row under the chart. */
+function barDrills(bars: readonly Bar[], linkOf: (bar: Bar) => To | null): ChartDrillItem[] {
+  return bars.flatMap((bar) => {
     const to = linkOf(bar);
-    return to ? [{ bar, to }] : [];
+    return to ? [{ key: bar.key, label: waterfallBarLabel(bar), to }] : [];
   });
-  if (linked.length === 0) return null;
-  return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-testid="waterfall-drills">
-      <span className="text-muted-foreground">Show what is behind a bar:</span>
-      {linked.map(({ bar, to }) => (
-        <Link key={bar.key} to={to} className="text-primary underline underline-offset-4" data-testid="waterfall-drill" data-key={bar.key}>
-          {waterfallBarLabel(bar)}
-        </Link>
-      ))}
-    </p>
-  );
 }
 
 function columnsOf(uom: string | null, linkOf: (bar: Bar) => To | null): Array<DataTableColumn<Bar>> {
@@ -91,7 +81,7 @@ function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <WaterfallChart bars={data.bars} uom={data.uom} barLink={linkOf} />
           </Suspense>
-          <BarDrills bars={data.bars} linkOf={linkOf} />
+          <ChartDrills lead="Show what is behind a bar:" items={barDrills(data.bars, linkOf)} testId="waterfall-drills" itemTestId="waterfall-drill" />
           <details><summary className="cursor-pointer text-sm text-primary">View waterfall values</summary>
             <DataTable caption="Waterfall bars" columns={columnsOf(data.uom, linkOf)} rows={data.bars} getRowKey={(bar) => bar.key} pager="none" density="compact" />
           </details>

@@ -27,6 +27,15 @@ describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', (
     expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('one view is no choice: no row (a declared plant\'s Trends, page 4 ruling 2)', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/pla-analytics/trends']}>
+        <ViewRow param="series" options={BREAKDOWN_MODES.slice(0, 1)} label="Trends views" />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('the next view for the foot strip, none after the last', () => {
     expect(nextViewMode(BREAKDOWN_MODES, null)?.label).toBe('Top opportunities');
     expect(nextViewMode(BREAKDOWN_MODES, 'repeat-causes')?.label).toBe('Loss events');

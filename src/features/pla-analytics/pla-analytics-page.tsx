@@ -14,16 +14,16 @@ import { AnalyticsFilters } from './components/analytics-filters';
 import { AnalyticsHeader } from './components/analytics-header';
 import { useAnalyticsScope } from './hooks/use-analytics-scope';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { breakdownModesFor, plaPagesFor } from './model/money-access';
+import { plaPagesFor } from './model/money-access';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DeclaredUnavailable } from './components/declared-unavailable';
-import { declaredPagesFor, isCapacityBasedPage } from './model/declared-access';
+import { declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
 import { ScopeActions } from './components/scope-actions';
 import { PlaFootStrip } from './components/pla-foot-strip';
 import { ViewRow } from './components/view-row';
-import { BREAKDOWN_MODES } from './model/view-modes';
+import { pageViewsOf } from './model/page-views';
 
 const PAGES = {
   overview: lazy(() => import('./tabs/waterfall-tab').then((module) => ({ default: module.WaterfallTab }))),
@@ -53,7 +53,7 @@ export function PlaAnalyticsPage() {
     return <Navigate to={{ pathname: legacy, search: `?${next}` }} replace />;
   }
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to analyse its production losses." />;
-  return <EventHubEnvProvider tenantId={tenantId}><PlaAnalyticsScreen view={view} /></EventHubEnvProvider>;
+  return <EventHubEnvProvider tenantId={tenantId}><AccountingModeGate view={view} /></EventHubEnvProvider>;
 }
 
 /**
@@ -72,6 +72,23 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
 }
 
 /**
+ * A page whose content depends on the accounting mode (capacity-based pages, Trends) shows its title and a skeleton until
+ * the mode is known (page 4 ruling 2, page 5 ruling 14): no OEE card, view or request appears on a declared plant.
+ */
+function AccountingModeGate({ view }: { view: PlaView }) {
+  const { isLoading } = useLossAccountingMode();
+  if (!isLoading || !waitsForAccountingMode(view)) return <PlaAnalyticsScreen view={view} />;
+  return (
+    <Page width="wide">
+      <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
+        <AnalyticsHeader title={PLA_PAGES.find((entry) => entry.key === view)?.label ?? ''} />
+        <Skeleton className="h-64 w-full" data-testid="pla-mode-loading" />
+      </div>
+    </Page>
+  );
+}
+
+/**
  * The PLA pages share the owner's page pattern (11 Nov 2026): eyebrow and title, the tab row, the band (scope, and the
  * export or exit at its far end), the page's content in the Reports look (`ReportChrome`: report cards and tables,
  * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
@@ -86,7 +103,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const { isDeclared } = useLossAccountingMode();
   const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared);
-  const views = view === 'losses' ? { param: 'breakdown', options: breakdownModesFor(BREAKDOWN_MODES, canViewMoney) } : undefined;
+  const views = pageViewsOf(view, { canViewMoney, isDeclared });
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>

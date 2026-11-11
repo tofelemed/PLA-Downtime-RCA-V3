@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
@@ -21,6 +22,10 @@ export interface SeriesChartProps {
   valuesTable?: boolean;
   /** the chart's own legend (default on); off when the caller draws its own */
   legend?: boolean;
+  /** the values table's first heading, e.g. the grain "Day" (default "Bucket") */
+  labelHeader?: string;
+  /** under the drawing, before "View values": e.g. the row of links to what is behind each series */
+  below?: ReactNode;
 }
 
 const COLOURS = ['hsl(var(--chart-1))', 'hsl(var(--chart-5))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))'];
@@ -36,7 +41,7 @@ const TOOLTIP_STYLE = {
  * Time series of server values (lazy chunk, plan 3.6): each point is a server figure converted to a number
  * for drawing only; nothing is summed or averaged here.
  */
-export function SeriesChart({ rows, series, kind, ratio, valuesTable = false, legend = true }: SeriesChartProps) {
+export function SeriesChart({ rows, series, kind, ratio, valuesTable = false, legend = true, labelHeader, below }: SeriesChartProps) {
   const points = rows.map((row) => ({
     label: row.label,
     ...Object.fromEntries(series.map((s) => [s.key, row.values[s.key] === null || row.values[s.key] === undefined ? null : Number(row.values[s.key])])),
@@ -52,7 +57,8 @@ export function SeriesChart({ rows, series, kind, ratio, valuesTable = false, le
       chartClassName="h-64 w-full"
       testId="series-chart"
       tableLabel="View values"
-      table={valuesTable ? <SeriesValuesTable rows={rows} series={series} ratio={ratio} caption={`Values of the ${series.map((s) => s.label).join(', ')} chart`} /> : undefined}
+      below={below}
+      table={valuesTable ? <SeriesValuesTable rows={rows} series={series} ratio={ratio} labelHeader={labelHeader} caption={`Values of the ${series.map((s) => s.label).join(', ')} chart`} /> : undefined}
     >
       <ResponsiveContainer>
         <Chart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>

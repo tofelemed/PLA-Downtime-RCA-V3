@@ -77,6 +77,18 @@ describe('ChartFigure (H-6)', () => {
     expect(screen.getByText('Visible summary')).not.toHaveClass('sr-only');
     expect(screen.queryByText('View as table')).not.toBeInTheDocument();
   });
+
+  it('puts what belongs to the drawing under it and before the table disclosure (page 4 drill rows)', () => {
+    render(
+      <ChartFigure caption="Trend" table={<table aria-label="Values" />} below={<p data-testid="below">Show what is behind a line:</p>}>
+        <svg data-testid="drawing" />
+      </ChartFigure>,
+    );
+    const below = screen.getByTestId('below');
+    expect(below.parentElement).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByTestId('drawing').compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(below.compareDocumentPosition(screen.getByText('View as table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe('ConfirmDialog disabled reason (H-5)', () => {

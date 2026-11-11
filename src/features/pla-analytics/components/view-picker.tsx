@@ -1,13 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
-import { Label } from '@/components/ui/label';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
+import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
-import { TREND_LABELS } from '../model/display';
+import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
+import { TREND_BAND_LABELS } from '../model/display';
 import { breakdownModesFor } from '../model/money-access';
-import { BREAKDOWN_MODES, INSPECTION_MODES, SERIES_MODES, TREND_POLICY_LABELS, VALUATION_MODES } from '../model/view-modes';
-import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
+import { BREAKDOWN_MODES, INSPECTION_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
+import { BandSelect } from './band-select';
 import { LossBreakdownFields } from './loss-breakdown-fields';
 import { ModeField } from './mode-field';
 
@@ -29,41 +29,28 @@ export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
 
 function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'view'> & { canViewMoney: boolean }) {
   const [params] = useSearchParams();
-  const modes = breakdownModesFor(BREAKDOWN_MODES, canViewMoney);
-  const breakdown = modes.find((mode) => mode.value === params.get('breakdown'))?.value ?? modes[0].value;
+  const breakdown = resolveView(breakdownModesFor(BREAKDOWN_MODES, canViewMoney), params.get('breakdown'));
   return (
     // the views themselves are the row under the tabs (owner D8); the band keeps each view's own fields
     <LossBreakdownFields breakdown={breakdown} scope={scope} onChange={onChange} />
   );
 }
 
+/**
+ * The Trends band fields (page 4 rulings 1–3), named by their options: Trend by on the two "over time" views, the OEE
+ * policy on the three OEE views. The views are the row under the tabs; a declared plant has the unaccounted view only.
+ */
 function TrendFields({ scope, onChange }: Omit<ViewPickerProps, 'view'>) {
   const [params] = useSearchParams();
-  const mode = params.get('series');
-  const grouping = mode !== 'units' && mode !== 'products';
+  const { isDeclared } = useLossAccountingMode();
+  const view = resolveView(trendViewsFor(isDeclared), params.get('series'));
   return (
     <>
-      <ModeField param="series" label="Show" options={SERIES_MODES} />
-      {grouping && (
-        <div className={FIELD_CLASS}>
-          <Label htmlFor="trend-by">Trend by</Label>
-          <select id="trend-by" data-testid="trend-by" className={SELECT_CLASS} value={scope.trendBy} onChange={(event) => onChange({ trendBy: event.target.value as TrendGroup })}>
-            {TREND_GROUPS.map((group) => (
-              <option key={group} value={group}>
-                {TREND_LABELS[group]}
-              </option>
-            ))}
-          </select>
-        </div>
+      {(view === 'oee' || view === 'residual') && (
+        <BandSelect<TrendGroup> id="trend-by" label="Trend by" value={scope.trendBy} options={TREND_GROUPS} labelOf={(group) => TREND_BAND_LABELS[group]} onChange={(trendBy) => onChange({ trendBy })} />
       )}
-      {mode !== 'residual' && (
-        <div className={FIELD_CLASS}>
-          <Label htmlFor="trend-policy">OEE</Label>
-          <select id="trend-policy" data-testid="trend-policy" className={SELECT_CLASS} value={scope.policy} onChange={(event) => onChange({ policy: event.target.value as OeePolicy })}>
-            <option value="operational">{TREND_POLICY_LABELS.operational}</option>
-            <option value="reconciled">{TREND_POLICY_LABELS.reconciled}</option>
-          </select>
-        </div>
+      {view !== 'residual' && (
+        <BandSelect<OeePolicy> id="trend-policy" label="OEE policy" value={scope.policy} options={OEE_POLICIES} labelOf={(policy) => TREND_POLICY_LABELS[policy]} onChange={(policy) => onChange({ policy })} />
       )}
     </>
   );

@@ -154,4 +154,18 @@ describe('PLA analytics views and dashboard window (UI guidelines §2, §8)', ()
     // a Persian-calendar plant's months are keyed in that calendar by the server (21 Oct 2026)
     expect(bucketLabel('1405-07', 'month', { calendar: 'persian', digits: 'latin' })).toBe('Mehr 1405');
   });
+
+  it('the short style reads the plant short date (page 4 ruling 14); without it every label is unchanged', () => {
+    const short = { style: 'short' } as const;
+    expect(bucketLabel('2026-10-17', 'day', {}, short)).toBe('17 Oct 2026');
+    expect(bucketLabel('2026-10-17', 'day', { calendar: 'persian' }, short)).toBe('25 Mehr 1405');
+    expect(bucketLabel('2026-10-17 A', 'shift', {}, short)).toBe('17 Oct 2026 A');
+    expect(bucketLabel('2026-10', 'month', {}, short)).toBe('1 – 31 Oct 2026');
+    expect(bucketLabel('2026-10-17', 'week', {}, short)).toBe('Week from 17 Oct 2026');
+    expect(bucketLabel('2026-W41', 'week', {}, short)).toBe('Week 41 of 2026');
+    expect(bucketLabel('1405-07', 'month', { calendar: 'persian', digits: 'latin' }, short)).toBe('Mehr 1405');
+    expect(bucketLabel(null, 'day', {}, short)).toBe('—');
+    expect(bucketLabel('2026-10-17', 'day', {})).toBe('2026-10-17');
+    expect(bucketLabel('2026-10', 'month', {})).toBe('2026-10-01 – 2026-10-31');
+  });
 });

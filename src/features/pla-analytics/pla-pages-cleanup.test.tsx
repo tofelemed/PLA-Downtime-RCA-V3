@@ -145,12 +145,15 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(within(screen.getByTestId('analytics-filters')).getByLabelText('Event type')).toHaveValue('all');
   });
 
-  it('Trends: Show, Trend by and the OEE policy are filter-bar fields; no "Operational" or "(ISO 22400)"', async () => {
+  it('Trends: the views are a row under the tabs; Trend by and the OEE policy are filter-bar fields; no "Operational" or "(ISO 22400)"', async () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     const bar = await screen.findByTestId('analytics-filters');
-    expect(within(bar).getByLabelText('Show')).toHaveValue('oee');
+    expect(within(bar).queryByLabelText('Show')).toBeNull();
+    const views = screen.getByRole('navigation', { name: 'Trends views' });
+    expect(within(views).getByRole('link', { name: 'OEE over time' })).toHaveAttribute('aria-current', 'page');
+    expect(before(views, bar)).toBe(true);
     expect(within(bar).getByLabelText('Trend by')).toBeInTheDocument();
-    const policy = within(bar).getByLabelText('OEE');
+    const policy = within(bar).getByLabelText('OEE policy');
     expect(within(policy).getAllByRole('option').map((option) => option.textContent)).toEqual(['OEE', 'Reconciled PLA OEE']);
     expect(await screen.findByTestId('pla-oee-trend')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Operational|ISO 22400|Buckets use the plant/);

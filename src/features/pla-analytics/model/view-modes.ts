@@ -33,6 +33,16 @@ export const VALUATION_MODES: readonly ViewMode[] = [
 /** The OEE policies a trend can show, named without "Operational" or "(ISO 22400)" (owner, 24 Oct 2026). */
 export const TREND_POLICY_LABELS = { operational: 'OEE', reconciled: 'Reconciled PLA OEE' } as const;
 
+/** The Trends views a plant gets: a declared plant has no capacity ledger, so no OEE view (page 4 ruling 2, as the OEE tab). */
+export function trendViewsFor(isDeclared: boolean): ViewMode[] {
+  return isDeclared ? SERIES_MODES.filter((mode) => mode.value === 'residual') : [...SERIES_MODES];
+}
+
+/** The view a page shows: the asked one when it is offered, else the first (an unknown or hidden view falls back). */
+export function resolveView(options: readonly ViewMode[], asked: string | null): string {
+  return options.find((option) => option.value === asked)?.value ?? options[0].value;
+}
+
 /** The view after the current one (`null` or unknown = the first), for the foot strip; null after the last. */
 export function nextViewMode<T extends ViewMode>(options: readonly T[], current: string | null): T | null {
   const index = Math.max(0, options.findIndex((option) => option.value === current));

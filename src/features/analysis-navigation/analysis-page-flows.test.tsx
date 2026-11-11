@@ -153,7 +153,7 @@ describe('focused analysis pages and their server reads', () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     expect(await screen.findByTestId('pla-oee-trend')).toBeInTheDocument();
     await waitFor(() => expect(reads()).toHaveLength(1));
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'residual' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Unaccounted over time' }));
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/reconciliation-trend'))).toBe(true));
     expect(reads().some((url) => url.pathname.endsWith('/scope-waterfall'))).toBe(false);
     expect(reads().filter((url) => url.pathname.endsWith('/oee'))).toHaveLength(1);

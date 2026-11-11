@@ -10,15 +10,16 @@ export interface ViewRowProps {
   label: string;
 }
 
-
 /**
  * A page's distinct questions as a row of views under the tab row (owner page rules: tabs only for distinct
  * questions, in the URL): links that keep the scope, the current one in `surface.selected` with `aria-current`.
+ * One view is no choice, so no row (a declared plant's Trends).
  */
 export function ViewRow({ param, options, label }: ViewRowProps) {
   const location = useLocation();
+  if (options.length < 2) return null;
   const asked = new URLSearchParams(location.search).get(param);
-  const current = options.find((option) => option.value === asked)?.value ?? options[0]?.value;
+  const current = options.find((option) => option.value === asked)?.value ?? options[0].value;
   return (
     <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border bg-card p-1" data-testid="view-row">
       {options.map((option) => {

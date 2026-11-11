@@ -105,6 +105,17 @@ describe('QA Reports N4: days without an approved plan', () => {
     expect(within(noPlan).getAllByText('—')).toHaveLength(4);
     expect(within(unavailable).getAllByText(/Not available/)).toHaveLength(1);
   });
+
+  it('a group links to its records only when the host passes a row link (page 4 ruling 9, page 5 ruling 6)', () => {
+    const { unmount } = wrap(<OeeGroupTable report={report} groupTitle="Plant date" labelOf={(key) => key ?? ''} testId="t" />);
+    expect(within(screen.getByTestId('t')).queryAllByRole('link').filter((link) => link.textContent === '2026-10-17')).toHaveLength(0);
+    unmount();
+    wrap(<OeeGroupTable report={report} groupTitle="Unit" labelOf={(key) => key ?? ''} testId="t" rowLink={(key) => (key === '2026-10-17' ? `/records?key=${key}` : null)} />);
+    const [linked, noPlan] = screen.getAllByTestId('oee-group');
+    expect(within(linked).getByRole('link', { name: '2026-10-17' })).toHaveAttribute('href', '/records?key=2026-10-17');
+    expect(within(noPlan).queryByRole('link', { name: '2026-10-18' })).toBeNull();
+    expect(within(noPlan).getByTestId('no-plan')).toBeInTheDocument();
+  });
 });
 
 describe('QA Reports: "Provisional" follows the revisions choice on every card', () => {

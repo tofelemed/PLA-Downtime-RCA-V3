@@ -56,6 +56,12 @@ export const LOSS_GROUP_BAND_LABELS: Record<LossTreeGroupBy, string> = {
   qualityClass: 'By quality class',
 };
 
+/** Trend by as band options (page 4 ruling 3), beside the loss tree's. */
+export const TREND_BAND_LABELS: Record<TrendGroup, string> = { shift: 'By shift', day: 'By day', week: 'By week', month: 'By month' };
+
+/** An empty trend or OEE card: what is missing, not a generic "no data" (page 4 ruling 15, page 5 ruling 9). */
+export const NO_CALCULATED_PERIOD = 'No calculated period in this window.';
+
 /** The loss events' OEE component filter as band options (owner D8). */
 export const LOSS_EVENT_OEE_LABELS = { all: 'All components', availability: 'Availability', performance: 'Performance', quality: 'Quality' } as const;
 
