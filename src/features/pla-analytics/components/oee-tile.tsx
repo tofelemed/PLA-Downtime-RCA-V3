@@ -1,71 +1,63 @@
+import { Link } from 'react-router-dom';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useCalendarPreference } from '@/lib/dates';
-import { labelOf } from '@/features/ux-kit/labels';
-import { KpiInfo } from '../dashboard/kpi-info';
+import { StatusIcon } from '@/lib/icons';
 import { unavailableReason } from '../dashboard/kpi-unavailable';
 import { kpiText, QUALITY_STATE_LABELS } from '../model/display';
+import type { TileDrill } from '../model/oee-card';
 
 export interface OeeTileProps {
   title: string;
-  /** policy label from the server ("Operational OEE (ISO 22400)" / "Reconciled PLA OEE") */
-  label: string;
   view: KpiAggregateView | undefined;
-  /** what the denominator is (KPI04: a tile never changes definition without saying so) */
-  denominator: string;
   testId: string;
-  /** default true; false when the group says the shared reason once (`sharedUnavailableReason`) */
+  /** default true; false when the card says the shared reason once under the tiles (`sharedUnavailableReason`) */
   showReason?: boolean;
+  /** the rows behind the figure (owner rule: every KPI drills down), a flat "<label> ↗" link as on `KpiTile` */
+  drill?: TileDrill;
 }
 
-/** Quality flags said once for the page (provisional) or not worth a flag (ok). */
-const QUIET_QUALITY = new Set(['ok', 'provisional']);
-
-/** "—" and a small "Not available"; the server's reason is said in the tile's ⓘ. */
-function Unavailable() {
+/** "Above 100 %": the one flag a shown value can carry (provisional is said once per card, ok needs none). */
+function AboveHundred({ view }: { view: KpiAggregateView | undefined }) {
+  if (!view || view.value === null || view.quality !== 'exception') return null;
   return (
-    <>
-      <p className="mt-2 text-2xl font-semibold" data-testid="oee-tile-value">
-        <span aria-hidden="true">—</span>
-      </p>
-      <p className="text-xs font-medium text-muted-foreground">Not available</p>
-    </>
+    <StatusBadge tone="danger" icon={StatusIcon.error} className="mt-1">
+      {QUALITY_STATE_LABELS.exception}
+    </StatusBadge>
   );
 }
 
-/** The quality flag of a shown value (exception / incomplete), none for ok and provisional. */
-function QualityBadge({ view }: { view: KpiAggregateView | undefined }) {
-  if (!view || view.value === null || QUIET_QUALITY.has(view.quality)) return null;
+/** The value (or "—" when missing) and its drill; the value stays on one line, on a narrow tile the link wraps below it. */
+function ValueRow({ text, drill }: { text: string | null; drill?: TileDrill }) {
   return (
-    <Badge variant={view.quality === 'exception' ? 'destructive' : 'secondary'} className="mt-1">
-      {labelOf(QUALITY_STATE_LABELS, view.quality)}
-    </Badge>
+    <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+      <span className="whitespace-nowrap text-2xl font-semibold tabular-nums" data-testid="oee-tile-value">
+        {text ?? <span aria-hidden="true">—</span>}
+      </span>
+      {drill && (
+        <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
+          {drill.label} ↗
+        </Link>
+      )}
+    </div>
   );
 }
 
 /**
- * One OEE figure in the dashboard's tile look (cleanup 24 Oct 2026): small uppercase label with an ⓘ that says
- * the policy label and denominator (KPI04) and, without a server value, why (T41); the value, or "—" with
- * "Not available" — never a default 87 % or 100 %. No caption under the value.
+ * One OEE figure in the dashboard's tile look: small uppercase label, the value (or "—") with its drill, and without
+ * a value "Not available" with the server's reason in the `kpiText` wording — unless the card says one shared reason
+ * once (page 5 ruling 7). Never a default 87 % or 100 %. The meaning of the figure is in the card's help (owner D10).
  */
-export function OeeTile({ title, label, view, denominator, testId, showReason = true }: OeeTileProps) {
+export function OeeTile({ title, view, testId, showReason = true, drill }: OeeTileProps) {
   const { digits } = useCalendarPreference();
   const reason = unavailableReason(view);
-  const info = `${label} · ${denominator}${reason !== null && showReason ? `. Not available: ${reason}` : ''}`;
+  const missing = reason !== null;
   return (
     <div className="min-w-0 rounded-md border bg-canvas p-3" data-testid={testId} data-value={view?.value ?? ''} data-reason={view?.reason ?? ''} data-reason-text={reason ?? ''}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</span>
-        <KpiInfo label={title} text={info} />
-      </div>
-      {reason !== null ? (
-        <Unavailable />
-      ) : (
-        <p className="mt-2 text-2xl font-semibold tabular-nums" data-testid="oee-tile-value">
-          {kpiText(view, digits)}
-        </p>
-      )}
-      <QualityBadge view={view} />
+      <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</span>
+      <ValueRow text={missing ? null : kpiText(view, digits)} drill={drill} />
+      {missing && <p className="text-xs font-medium text-muted-foreground">{showReason ? kpiText(view, digits) : 'Not available'}</p>}
+      <AboveHundred view={view} />
     </div>
   );
 }

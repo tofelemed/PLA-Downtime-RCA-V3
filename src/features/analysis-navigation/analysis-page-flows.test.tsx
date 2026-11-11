@@ -44,6 +44,13 @@ function EventReturn() {
   return <output data-testid="event-return">{state?.listSearch}</output>;
 }
 
+/** The loss accounting policy in force: declared or computed, answered at once or held until the test releases it. */
+const accounting: { declared: boolean; hold: Promise<void> | null } = { declared: false, hold: null };
+const policyInForce = (declared: boolean) => ({
+  policyId: 'p1', version: 1, unitId: null, effectiveFrom: FROM, notes: null,
+  policy: { grain: declared ? 'day' : 'shift', dayStart: '06:00', lossBasis: declared ? 'declared' : 'computed', targetSource: declared ? 'declared' : 'plan', accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0 },
+});
+
 describe('focused analysis pages and their server reads', () => {
   let calls: URL[];
   let client: QueryClient;
@@ -58,11 +65,17 @@ describe('focused analysis pages and their server reads', () => {
   beforeEach(() => {
     calls = [];
     includeEvent = false;
+    Object.assign(accounting, { declared: false, hold: null });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
       const url = new URL(input);
       calls.push(url);
+      if (url.pathname.endsWith('/loss-accounting') && (accounting.declared || accounting.hold)) {
+        await accounting.hold;
+        return json(policyInForce(accounting.declared));
+      }
+      if (url.pathname.endsWith('/reports/capacity-gap')) return json({ at: TO, items: [], limit: 200, truncated: false, asOf: TO });
       if (url.pathname.includes('/reports/')) return json(envelope(reportData(url)));
       const events = includeEvent && url.pathname.endsWith('/production-events') ? [{ id: 'event-1', unitId: 'u1', startTime: FROM, reasonCodeId: null, classification: { physicalType: 'downtime' }, durationSeconds: 3600, quantity: null, quantityUom: null, rcaId: null, states: { physical: 'closed', coding: 'uncoded', rca: 'none' } }] : [];
       return json({ items: events, nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
@@ -147,6 +160,39 @@ describe('focused analysis pages and their server reads', () => {
     expect(reads().every((url) => url.pathname.endsWith('/oee') && url.searchParams.get('groupBy') === 'unit')).toBe(true);
     expect(reads().map((url) => url.searchParams.get('policy')).sort()).toEqual(['operational', 'reconciled']);
     expect(screen.queryByRole('radiogroup', { name: 'Ledger' })).not.toBeInTheDocument();
+  });
+
+  it('declared plant: the OEE page shows the declared note and sends no OEE request (page 5 ruling 13)', async () => {
+    accounting.declared = true;
+    open(`/pla-analytics/oee?${WINDOW}`);
+    expect(await screen.findByTestId('declared-unavailable')).toHaveTextContent('Not available: this plant accounts declared losses');
+    expect(screen.queryByTestId('pla-oee-operational')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('analytics-filters')).not.toBeInTheDocument();
+    expect(reads().some((url) => url.pathname.endsWith('/oee'))).toBe(false);
+  });
+
+  it('while the accounting mode loads, the OEE page shows the skeleton and sends no OEE request (page 5 ruling 14)', async () => {
+    let release = () => undefined as void;
+    accounting.hold = new Promise<void>((resolve) => { release = resolve; });
+    open(`/pla-analytics/oee?${WINDOW}`);
+    expect(await screen.findByTestId('pla-mode-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('pla-oee-operational')).not.toBeInTheDocument();
+    expect(reads().some((url) => url.pathname.endsWith('/oee'))).toBe(false);
+    release();
+    expect(await screen.findByTestId('pla-oee-operational')).toBeInTheDocument();
+    await waitFor(() => expect(reads().filter((url) => url.pathname.endsWith('/oee'))).toHaveLength(2));
+  });
+
+  it('the Capacity gap page waits the same way', async () => {
+    let release = () => undefined as void;
+    accounting.hold = new Promise<void>((resolve) => { release = resolve; });
+    open(`/pla-analytics/capacity-gap?${WINDOW}`);
+    expect(await screen.findByTestId('pla-mode-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('pla-capacity-gap')).not.toBeInTheDocument();
+    expect(calls.some((url) => url.pathname.endsWith('/capacity-gap'))).toBe(false);
+    release();
+    expect(await screen.findByTestId('pla-capacity-gap')).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((url) => url.pathname.endsWith('/capacity-gap'))).toBe(true));
   });
 
   it('requests just the chosen trend and switches to residuals on demand', async () => {

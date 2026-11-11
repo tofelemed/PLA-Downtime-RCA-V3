@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
-import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { snapshotBasisText } from '../model/snapshot-basis';
 
@@ -39,6 +39,8 @@ export interface AnalyticsCardProps {
   titleHidden?: boolean;
   /** the page states the incomplete note and the Provisional badge once for several cards (Repeat causes) */
   sharedStatus?: boolean;
+  /** the page states the incomplete note once above several cards; each card keeps its own Provisional badge (OEE) */
+  sharedNote?: boolean;
   /** the card's own clause in the incomplete note (e.g. the slices its figures leave out); none by default */
   incompleteExtra?: string | null;
   children: ReactNode;
@@ -61,8 +63,17 @@ export function AnalyticsCard(props: AnalyticsCardProps) {
 
 const isRefreshing = (query: AnalyticsCardProps['query']) => Boolean(query.isPlaceholderData || (query.isFetching && !query.isLoading));
 
+const DATA_BASIS = 'Data basis';
+
+/** The card's facts go into the help's own "Data basis" part when it has one (its revision and window words first), else last. */
+function withBasis(sections: readonly HelpSection[], basis: string | null): HelpSection[] {
+  if (!sections.some((section) => section.heading === DATA_BASIS)) return [...sections, ...(basis ? [{ heading: DATA_BASIS, text: basis }] : [])];
+  if (!basis) return [...sections];
+  return sections.map((section) => (section.heading === DATA_BASIS ? { ...section, text: <>{section.text} {basis}.</> } : section));
+}
+
 /**
- * The card's help on the PLA pages (owner D10): what it shows (`info`), the card's own parts, then the data basis —
+ * The card's help on the PLA pages (owner D10): what it shows (`info`), the card's own parts and the data basis —
  * runs, policy versions, coverage and when the server produced the figures. Elsewhere only the card's own parts.
  */
 function useCardHelp({ info, help, response, approvedOnly }: Pick<AnalyticsCardProps, 'info' | 'help' | 'response' | 'approvedOnly'>): CardHelpContent | undefined {
@@ -70,14 +81,14 @@ function useCardHelp({ info, help, response, approvedOnly }: Pick<AnalyticsCardP
   const pref = useCalendarPreference();
   if (!scope) return help;
   const basis = response && hasSnapshot(response)
-    ? [{ heading: 'Data basis', text: snapshotBasisText(response, { approvedOnly: approvedOnly ?? false, asOf: response.asOf ? formatShortDateTime(response.asOf, { timeZone: scope.timezone, ...pref }) : null, digits: pref.digits }) }]
-    : [];
-  const sections = [...(info ? [{ heading: 'What it shows', text: info }] : []), ...(help?.sections ?? []), ...basis];
+    ? snapshotBasisText(response, { approvedOnly: approvedOnly ?? false, asOf: response.asOf ? formatShortDateTime(response.asOf, { timeZone: scope.timezone, ...pref }) : null, digits: pref.digits })
+    : null;
+  const sections = withBasis([...(info ? [{ heading: 'What it shows', text: info }] : []), ...(help?.sections ?? [])], basis);
   return sections.length > 0 ? { ...help, sections } : undefined;
 }
 
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus } = props;
+  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
   const onPlaPage = useContext(AnalysisSnapshotContext) !== null;
@@ -94,7 +105,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
     >
-      <CardBody {...props} refreshing={refreshing} lead={sharedStatus ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} extra={props.incompleteExtra} />} />
+      <CardBody {...props} refreshing={refreshing} lead={sharedStatus || sharedNote ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} extra={props.incompleteExtra} />} />
     </ReportCard>
   );
 }

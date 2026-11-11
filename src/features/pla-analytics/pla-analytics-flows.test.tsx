@@ -88,13 +88,14 @@ describe('PLA analytics data flows (plan 3.6)', () => {
   });
 
   it('T41: an OEE tile without a server value says why, never 87 % / 100 %', () => {
-    render(<OeeTile title="OEE" label="Operational OEE (ISO 22400)" denominator="over scheduled time" testId="tile" view={{ metric: 'oee', numerator: '0', denominator: '0', value: null, unit: 'ratio', quality: 'unavailable', reason: 'no_scheduled_time', rows: 1, missing: 0 }} />);
+    render(<OeeTile title="OEE" testId="tile" view={{ metric: 'oee', numerator: '0', denominator: '0', value: null, unit: 'ratio', quality: 'unavailable', reason: 'no_scheduled_time', rows: 1, missing: 0 }} />);
     expect(screen.getByTestId('oee-tile-value').textContent).toBe('—');
     // QA PLA (24 h dashboard): "Not available" is said once, not twice
     expect(screen.getByTestId('tile').textContent?.match(/Not available/g)).toHaveLength(1);
-    // the reason and the policy label are in the ⓘ, not a caption under the value
+    // the reason is on screen in the tile's caption (page 5 ruling 7); the definitions are in the card's help (D10)
+    expect(screen.getByText('Not available: no scheduled time')).toBeInTheDocument();
     expect(screen.getByTestId('tile')).toHaveAttribute('data-reason-text', 'No scheduled time');
-    expect(screen.getByRole('button', { name: 'About OEE' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'About OEE' })).toBeNull();
     expect(screen.getByTestId('tile')).not.toHaveTextContent(/ISO 22400|over scheduled time/);
     expect(screen.getByText('OEE')).toHaveClass('uppercase');
   });

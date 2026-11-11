@@ -36,7 +36,9 @@ function reportData(url: URL): object {
   }
   if (url.pathname.endsWith('/oee')) {
     const total = ['availability', 'performance', 'quality', 'oee'].map((metric) => ({ metric, value: '0.9', numerator: '9', denominator: '10', unit: 'ratio', quality: 'provisional', reason: null, rows: 1, missing: 0 }));
-    return { ...base, label: 'Operational OEE (ISO 22400)', policy: 'operational', groupBy: url.searchParams.get('groupBy'), groups: [{ key: '2026-10-01', metrics: total }], total };
+    // two units: with one unit the OEE page shows no table, its row is the tiles (page 5 ruling 8)
+    const groups = url.searchParams.get('groupBy') === 'unit' ? [{ key: 'u1', metrics: total }, { key: 'u2', metrics: total }] : [{ key: '2026-10-01', metrics: total }];
+    return { ...base, label: 'Operational OEE (ISO 22400)', policy: 'operational', groupBy: url.searchParams.get('groupBy'), groups, total };
   }
   return { ...base, groupBy: url.searchParams.get('groupBy'), metric: 'qty' };
 }
@@ -176,6 +178,9 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(headers.slice(1)).toEqual(['OEE', 'Availability', 'Performance', 'Quality']);
     expect(within(card).getAllByTestId('provisional-mark')).toHaveLength(1);
     expect(card).not.toHaveTextContent(/ISO 22400|run time ÷ scheduled time|good ÷ total output/);
+    // no "?" on a tile: one help button per card (owner D10, page 5)
+    for (const tile of within(card).getAllByTestId(/^oee-operational-(oee|availability|performance|quality)$/)) expect(within(tile).queryByRole('button')).toBeNull();
+    expect(within(card).getAllByRole('button', { name: /^About / })).toHaveLength(1);
   });
 
   it('Reconciliation: the period count is in the title, waiting / escalated are badges, no counts sentence, no "revision 1" on every row', async () => {
