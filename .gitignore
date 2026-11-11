@@ -46,3 +46,6 @@ deploy/seed-users.csv
 # Release bundles and the last built version (deploy/build/)
 dist/bundle/
 deploy/build/.last-version
+
+# Redesign screenshots show plant figures and the repository is public (C1-19): kept local, never committed
+docs/theme/redesign/evidence/
