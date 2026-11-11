@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement total options</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');
+  document.documentElement.dataset.option = q.get('option') || 'a';
+  if (q.get('help')) document.documentElement.dataset.help = 'open';
+</script>
+<style>
+  /* chart palette unchanged (owner D4-C): the loss colour of the page 1 waterfall */
+  :root, [data-theme="day"] { --chart-danger: 0 70% 48%; } [data-theme="night"] { --chart-danger: 0 90.6% 70.8%; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  main { max-width: 1376px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .optname { font-size: 0.875rem; color: var(--traverse-text-secondary); margin: 4px 0 0; }
+  .card { padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .q { width: 15px; height: 15px; flex-shrink: 0; border: 1px solid var(--traverse-text-secondary); border-radius: 50%; display: inline-grid; place-items: center; font: 400 0.625rem/1 ui-sans-serif; color: var(--traverse-text-secondary); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .success { background: var(--traverse-status-success-bg); color: var(--traverse-status-success-fg); }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .unit { font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); margin-left: 4px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .opt { display: none; } [data-option="a"] .opt-a, [data-option="b"] .opt-b, [data-option="c"] .opt-c { display: block; }
+
+  /* A: tiles + explained shortfall */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tile { min-width: 0; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .val { margin-top: 8px; font-size: 1.5rem; font-weight: 600; white-space: nowrap; }
+  .tile .sub { margin-top: 2px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .tile.key { border-color: var(--traverse-action-primary); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--traverse-border-subtle); }
+  .sec { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); margin: 0 0 8px; }
+  .meter { display: grid; grid-template-columns: 220px minmax(0, 1fr) 110px; align-items: center; gap: 12px; padding: 6px 0; font-size: 0.875rem; }
+  .meter .name { display: flex; align-items: center; gap: 6px; }
+  .track { height: 8px; border-radius: 4px; background: var(--traverse-surface-raised); overflow: hidden; }
+  .fill { height: 100%; border-radius: 4px; background: hsl(var(--chart-danger)); }
+  .ledger { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .ledger td { padding: 6px 0; }
+  .ledger .op { width: 18px; color: var(--traverse-text-secondary); }
+  .ledger tr.sum td { font-weight: 600; border-top: 1px solid var(--traverse-border-strong); }
+  .closes { margin-top: 8px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+
+  /* B: restyled ledger */
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .grp { border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; }
+  .grp h3 { margin: 0; padding: 7px 12px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); border-bottom: 1px solid var(--traverse-border-subtle); }
+  .grp table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .grp td { padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .grp tr:last-child td { border-bottom: 0; }
+  .grp tr.sum td { font-weight: 600; border-top: 1px solid var(--traverse-border-strong); }
+  .grp tr.final td { border-bottom: 3px double var(--traverse-border-strong); }
+  .lbl { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* C: total row in the per-day table */
+  .wide { overflow-x: auto; }
+  table.day { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  table.day th { text-align: right; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 8px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  table.day th:first-child, table.day th:nth-child(2) { text-align: left; }
+  table.day td { padding: 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  table.day tr.total td { font-weight: 600; background: var(--traverse-surface-selected); border-bottom: 2px solid var(--traverse-border-strong); }
+  table.day tr.dayh td { font-size: 0.75rem; font-weight: 600; color: var(--traverse-text-secondary); background: var(--traverse-surface-page); }
+  .hq { display: inline-flex; align-items: center; gap: 4px; }
+
+
+  .help { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .overlay { display: none; position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="open"] .overlay { display: flex; }
+  .dlg { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-subtle); border-radius: 12px; background: var(--traverse-surface-panel); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; cursor: pointer; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--traverse-text-primary); }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .eq b { font-weight: 600; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  @media (max-width: 560px) { .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+  .why { padding: 14px 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .why b { color: var(--traverse-text-primary); }
+  .why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
+  @media (max-width: 1000px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split, .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    main { padding: 16px; }
+    .meter { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+    .meter .track { grid-column: 1 / -1; grid-row: 2; }
+    .tile .val { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Accounting statement</h1>
+    <p class="optname opt opt-a">Option A — headline tiles and the explained shortfall (recommended)</p>
+    <p class="optname opt opt-b">Option B — the statement as an accounting ledger, in three groups</p>
+    <p class="optname opt opt-c">Option C — no Total card: a Total row at the top of the per-day table</p>
+  </header>
+
+  <!-- A -->
+  <section class="card opt opt-a" aria-label="Total">
+    <div class="head"><h2>Total</h2><span class="badge warning">◌ Provisional</span><button class="help" type="button" aria-haspopup="dialog" aria-label="About this card: Total" title="About this card"><span class="ring">?</span></button></div>
+    <div class="note" style="margin:0 0 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 37 periods not in the total (no approved revision in this selection, or no calculation, target or actuals yet).</span></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Planned production</div><div class="val">1,392.000<span class="unit">t</span></div></div>
+      <div class="tile"><div class="lab">Actual good production</div><div class="val">1,252.000<span class="unit">t</span></div></div>
+      <div class="tile key"><div class="lab">Production shortfall</div><div class="val">140.000<span class="unit">t</span></div></div>
+      <div class="tile"><div class="lab">Unaccounted loss</div><div class="val">0.000<span class="unit">t</span></div></div>
+    </div>
+    <div class="split">
+      <div>
+        <p class="sec">Losses by kind</p>
+        <div class="meter"><span class="name">Equipment downtime loss</span><span class="track"><span class="fill" style="display:block;width:86.4%"></span></span><span class="num">121.000 t</span></div>
+        <div class="meter"><span class="name">Reduced throughput loss</span><span class="track"><span class="fill" style="display:block;width:2.9%"></span></span><span class="num">4.000 t</span></div>
+        <div class="meter"><span class="name">Quality loss</span><span class="track"><span class="fill" style="display:block;width:10.7%"></span></span><span class="num">15.000 t</span></div>
+      </div>
+      <div>
+        <p class="sec">How it is accounted</p>
+        <table class="ledger">
+          <tr><td class="op"></td><td><span class="lbl">Gross attributed loss</span></td><td class="num">140.000 t</td></tr>
+          <tr><td class="op">−</td><td><span class="lbl">Verified recovery</span></td><td class="num">0.000 t</td></tr>
+          <tr class="sum"><td class="op">=</td><td><span class="lbl">Net accounted loss</span></td><td class="num">140.000 t</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="card opt opt-b" aria-label="Total">
+    <div class="head"><h2>Total</h2><span class="q">?</span><span class="badge warning">◌ Provisional</span><span style="margin-left:auto;font-size:0.75rem;color:var(--traverse-text-secondary)">All figures in t</span></div>
+    <div class="cols">
+      <div class="grp"><h3>Production</h3><table>
+        <tr><td><span class="lbl">Planned production <span class="q">?</span></span></td><td class="num">1,392.000</td></tr>
+        <tr><td><span class="lbl">Actual good production <span class="q">?</span></span></td><td class="num">1,252.000</td></tr>
+        <tr class="sum final"><td><span class="lbl">Production shortfall <span class="q">?</span></span></td><td class="num">140.000</td></tr>
+      </table></div>
+      <div class="grp"><h3>Losses by kind</h3><table>
+        <tr><td><span class="lbl">Equipment downtime loss <span class="q">?</span></span></td><td class="num">121.000</td></tr>
+        <tr><td><span class="lbl">Reduced throughput loss <span class="q">?</span></span></td><td class="num">4.000</td></tr>
+        <tr><td><span class="lbl">Quality loss <span class="q">?</span></span></td><td class="num">15.000</td></tr>
+        <tr class="sum"><td><span class="lbl">Gross attributed loss <span class="q">?</span></span></td><td class="num">140.000</td></tr>
+      </table></div>
+      <div class="grp"><h3>Accounted</h3><table>
+        <tr><td><span class="lbl">Verified recovery <span class="q">?</span></span></td><td class="num">0.000</td></tr>
+        <tr class="sum"><td><span class="lbl">Net accounted loss <span class="q">?</span></span></td><td class="num">140.000</td></tr>
+        <tr class="final"><td><span class="lbl">Unaccounted loss <span class="q">?</span></span></td><td class="num">0.000</td></tr>
+      </table></div>
+    </div>
+    <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 37 periods not in the total (no approved revision in this selection, or no calculation, target or actuals yet).</span></div>
+  </section>
+
+  <!-- C -->
+  <section class="card opt opt-c" aria-label="Per day">
+    <div class="head"><h2>Statement</h2><span class="q">?</span><span class="badge warning">◌ Provisional</span><span style="margin-left:auto;font-size:0.75rem;color:var(--traverse-text-secondary)">All figures in t</span></div>
+    <div class="wide"><table class="day">
+      <thead><tr><th>Period</th><th>Revision</th><th><span class="hq">Planned <span class="q">?</span></span></th><th><span class="hq">Actual <span class="q">?</span></span></th><th><span class="hq">Shortfall <span class="q">?</span></span></th><th><span class="hq">Downtime <span class="q">?</span></span></th><th><span class="hq">Throughput <span class="q">?</span></span></th><th><span class="hq">Quality <span class="q">?</span></span></th><th><span class="hq">Gross <span class="q">?</span></span></th><th><span class="hq">Recovery <span class="q">?</span></span></th><th><span class="hq">Net <span class="q">?</span></span></th><th><span class="hq">Unaccounted <span class="q">?</span></span></th></tr></thead>
+      <tbody>
+        <tr class="total"><td>Total · 12 Oct – 11 Nov</td><td></td><td class="num">1,392.000</td><td class="num">1,252.000</td><td class="num">140.000</td><td class="num">121.000</td><td class="num">4.000</td><td class="num">15.000</td><td class="num">140.000</td><td class="num">0.000</td><td class="num">140.000</td><td class="num">0.000</td></tr>
+        <tr class="dayh"><td colspan="12">17 Oct 2026</td></tr>
+        <tr><td>▸ HDPE Extruder 1 · A</td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">189.000</td><td class="num">35.000</td><td class="num">28.000</td><td class="num">4.000</td><td class="num">3.000</td><td class="num">35.000</td><td class="num">0.000</td><td class="num">35.000</td><td class="num">0.000</td></tr>
+        <tr><td>▸ HDPE Extruder 1 · B</td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">223.000</td><td class="num">1.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">0.000</td></tr>
+        <tr><td>▸ HDPE Extruder 1 · C</td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">209.000</td><td class="num">15.000</td><td class="num">14.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">15.000</td><td class="num">0.000</td><td class="num">15.000</td><td class="num">0.000</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 37 periods not in the total (…).</span></div>
+  </section>
+
+  <section class="why opt opt-a"><b>A: why.</b> The four figures a manager reads first are tiles, in the same style as the overview tiles. The shortfall has a highlighted edge because it is the figure the rest of the card explains. Under the tiles, the left side splits the losses by kind, using one bar colour (the loss colour of the overview waterfall). The right side runs gross − recovery = net. Every figure appears once. One "?" button per card (top right) opens a dialog with everything that explains the card: what it shows, how the figures fit together, each figure's meaning and what happens when figures are missing (add &amp;help=1 to the address to see it).
+    <ul><li>At 1000 px the tiles go two by two and the two halves stack. At 390 px each bar drops under its name.</li><li>Transition loss and Classified as unaccounted join the bars when they are not zero, and Tolerance adjustment joins the right side, as today. Bar lengths are drawn from the server's figures. No new number is calculated or printed: shares stay on the Loss breakdown page.</li><li>An opened per-day row, the Event Hub day card, the reconciliation summary and the day statement keep the compact list, with the approved cleanups (decision).</li></ul></section>
+  <section class="why opt opt-b"><b>B: why.</b> Laid out like a financial statement: three groups (Production, Losses by kind, Accounted), each total above a rule, and the final figure of a group above a double rule. "t" is said once for the card. It keeps the shared statement, just laid out better, so the four screens that use it change together. It is calmer than A, but it gives no picture of where the loss went.</section>
+  <section class="why opt opt-c"><b>C: why.</b> One table: the window's total is the first row of the per-day table, using the same ten columns, so each day reads against the total. The ten "?" explanations move to the column headings. It is the most compact option, but at 390 px the table scrolls inside its card, and the total sits among paged rows ("Show more" loads more days, while the total row already covers all of them).</section>
+</main>
+<div class="overlay" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <header><div><div class="eyebrow">Accounting statement</div><h2 id="help-title">About the total</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The production accounting of the selected units and dates as one statement: what was planned, what was made, the shortfall, and how the shortfall is explained. The server adds up the periods. With "Approved only" it uses approved revisions only; with "Include drafts" it uses drafts too, and the card says Provisional.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Planned 1,392.000 − actual good 1,252.000 = <b>shortfall 140.000 t</b></span>
+        <span>Downtime 121.000 + throughput 4.000 + quality 15.000 = <b>gross attributed 140.000 t</b></span>
+        <span>Gross attributed 140.000 − recovery 0.000 = <b>net accounted 140.000 t</b></span>
+        <span>Net accounted 140.000 + unaccounted 0.000 = <b>shortfall 140.000 t</b></span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Planned production</dt><dd>What the plan (or the OT system) expected the unit to produce in this time.</dd>
+        <dt>Actual good production</dt><dd>What the unit actually produced to specification.</dd>
+        <dt>Production shortfall</dt><dd>Planned minus actual: the production that is missing and must be explained.</dd>
+        <dt>Unaccounted loss</dt><dd>Shortfall nobody has explained yet: shortfall minus net accounted loss and tolerance adjustment.</dd>
+        <dt>Equipment downtime loss</dt><dd>Production lost while equipment was stopped (availability).</dd>
+        <dt>Reduced throughput loss</dt><dd>Production lost while the unit ran slower than planned (performance).</dd>
+        <dt>Quality loss</dt><dd>Production made off-specification, scrapped or downgraded.</dd>
+        <dt>Gross attributed loss</dt><dd>All the loss given a cause, before any recovery.</dd>
+        <dt>Verified recovery</dt><dd>Production recovered (for example catching up later in the day); it offsets the losses. Unverified until a supervisor verifies the event coding.</dd>
+        <dt>Net accounted loss</dt><dd>Gross attributed loss minus the recovery.</dd>
+      </dl>
+      <h3>When figures are missing</h3>
+      <p>A period with no approved revision in this selection, or with no calculation, target or actuals yet, is left out of the total and counted in the warning note. When the selected units report in different units of measure, no total is shown.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+</body>
+</html>

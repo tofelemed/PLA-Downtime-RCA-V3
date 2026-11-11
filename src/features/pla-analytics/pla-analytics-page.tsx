@@ -14,7 +14,7 @@ import { AnalyticsFilters } from './components/analytics-filters';
 import { AnalyticsHeader } from './components/analytics-header';
 import { useAnalyticsScope } from './hooks/use-analytics-scope';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { plaPagesFor } from './model/money-access';
+import { breakdownModesFor, plaPagesFor } from './model/money-access';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DeclaredUnavailable } from './components/declared-unavailable';
 import { declaredPagesFor, isCapacityBasedPage } from './model/declared-access';
@@ -22,6 +22,8 @@ import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
 import { ScopeActions } from './components/scope-actions';
 import { PlaFootStrip } from './components/pla-foot-strip';
+import { ViewRow } from './components/view-row';
+import { BREAKDOWN_MODES } from './model/view-modes';
 
 const PAGES = {
   overview: lazy(() => import('./tabs/waterfall-tab').then((module) => ({ default: module.WaterfallTab }))),
@@ -84,21 +86,23 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const { isDeclared } = useLossAccountingMode();
   const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared);
+  const views = view === 'losses' ? { param: 'breakdown', options: breakdownModesFor(BREAKDOWN_MODES, canViewMoney) } : undefined;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
         <AnalyticsHeader title={page.label} />
         <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
+        {views && <ViewRow param={views.param} options={views.options} label={`${page.label} views`} />}
         {/* capacity gap: no window or ledger, it has its own unit / product / as-of filters */}
-        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} overview={view === 'overview'} />} />}
+        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} view={view} />} />}
         {/* no band (capacity gap, unavailable page): its exit stays reachable until the page's own phase */}
-        {!banded && <div className="flex justify-end"><ScopeActions scope={scope} overview={false} /></div>}
+        {!banded && <div className="flex justify-end gap-3"><ScopeActions scope={scope} view={view} /></div>}
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {unavailable ? <DeclaredUnavailable /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
-        {banded && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} />}
+        {banded && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} />}
       </div>
     </Page>
   );

@@ -1,0 +1,42 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { LossStatementView } from '@/api/v2/types/loss-statement';
+import { LossAccountingStatement } from './loss-accounting-statement';
+
+const statement = (patch: Partial<LossStatementView> = {}): LossStatementView =>
+  ({
+    uom: 't', planned: '1392', actual: '1252', shortfall: '140', availability: '121', performance: '4', quality: '15',
+    transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '140', recovery: '8', recoveryVerified: true,
+    netAccounted: '132', toleranceAdjustment: '0', unaccounted: '8', revisionState: 'provisional', ...patch,
+  }) as LossStatementView;
+
+describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () => {
+  it('stand-alone: one marker and one help button; the unit only in the heading; no "?" per row; no identity line on screen', () => {
+    render(<LossAccountingStatement statement={statement()} title="Day accounting" testId="s" />);
+    const s = within(screen.getByTestId('s'));
+    expect(s.getAllByTestId('statement-marker')).toHaveLength(1);
+    expect(s.getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
+    expect(s.queryAllByRole('button', { name: /^About (?!this card)/ })).toHaveLength(0);
+    expect(s.getByRole('columnheader', { name: 't' })).toBeInTheDocument();
+    const availability = s.getAllByTestId('statement-row').find((r) => r.dataset.key === 'availability');
+    expect(availability).toHaveTextContent(/121\.000$/);
+    expect(s.getAllByTestId('statement-row').find((r) => r.dataset.key === 'recovery')).toHaveTextContent(/−8\.000$/);
+    expect(s.queryByTestId('statement-identity')).not.toBeInTheDocument();
+  });
+
+  it('its help holds the identity with the figures and every row meaning', async () => {
+    render(<LossAccountingStatement statement={statement()} title="Day accounting" />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Day accounting' }));
+    const dialog = screen.getByRole('dialog', { name: 'About Day accounting' });
+    expect(dialog).toHaveTextContent('Net accounted 132.000 t + unaccounted 8.000 t = shortfall 140.000 t');
+    expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toContain('Verified recovery');
+  });
+
+  it('embedded in a card that carries the marker and the help (an opened per-day row): neither is repeated', () => {
+    render(<LossAccountingStatement statement={statement()} embedded testId="s" />);
+    const s = within(screen.getByTestId('s'));
+    expect(s.queryByTestId('statement-marker')).not.toBeInTheDocument();
+    expect(s.queryByRole('button', { name: /About this card/ })).not.toBeInTheDocument();
+  });
+});

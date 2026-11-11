@@ -105,7 +105,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(screen.getAllByText('Provisional', { selector: '[data-testid="provisional-mark"]' })).toHaveLength(1);
   });
 
-  it('Overview: the waterfall title does not repeat the ledger; its totals are KPI tiles with an ⓘ definition', async () => {
+  it('Overview: the waterfall title does not repeat the ledger; its totals are KPI tiles, their meanings in the card help (D10)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const card = screen.getByTestId('pla-waterfall');
@@ -113,15 +113,17 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     const tiles = within(card).getAllByTestId(/^waterfall-total-/);
     expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['Plan target', 'Actual good output']);
     expect(tiles[0].querySelector('span')).toHaveClass('uppercase');
-    expect(within(card).getByRole('button', { name: 'About Plan target' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'About Plan target' })).toBeNull();
+    expect(within(card).getByRole('button', { name: /^About this card: Waterfall/ })).toBeInTheDocument();
   });
 
-  it('Loss breakdown: "Explore" is a filter-bar field after Units and before the window; no loss-events note', async () => {
+  it('Loss breakdown: the four views are a row under the tabs, not a band field (owner D8); no loss-events note', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
     const bar = await screen.findByTestId('analytics-filters');
-    const explore = within(bar).getByLabelText('Explore');
-    expect(explore).toHaveValue('loss-events');
-    expect(before(within(bar).getByTestId('filter-units'), explore) && before(explore, within(bar).getByLabelText('Window'))).toBe(true);
+    expect(within(bar).queryByLabelText('Explore')).toBeNull();
+    const views = screen.getByRole('navigation', { name: 'Loss breakdown views' });
+    expect(within(views).getByRole('link', { name: 'Loss events' })).toHaveAttribute('aria-current', 'page');
+    expect(before(views, bar)).toBe(true);
     expect(document.body.textContent).not.toMatch(/Events are current operational records/);
   });
 
@@ -129,9 +131,8 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     open(`/pla-analytics/losses?${WINDOW}`);
     const card = await screen.findByTestId('pla-loss-tree');
     const bar = screen.getByTestId('analytics-filters');
-    const explore = within(bar).getByLabelText('Explore');
     const groupBy = within(bar).getByLabelText('Group by');
-    expect(before(explore, groupBy) && before(groupBy, within(bar).getByLabelText('Metric'))).toBe(true);
+    expect(before(within(bar).getByTestId('filter-units'), groupBy) && before(groupBy, within(bar).getByLabelText('Metric'))).toBe(true);
     expect(within(card).queryByLabelText('Group by')).toBeNull();
     expect(within(card).getByRole('heading', { level: 2 })).not.toHaveTextContent(/ledger/);
     expect(card).not.toHaveTextContent(/From the calculated loss lines/);
@@ -181,7 +182,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Reconciliation status and age (3 periods)');
     expect(within(status).getByText('Waiting for data: 2')).toBeInTheDocument();
     expect(card).not.toHaveTextContent(/overdue = not submitted|revision 1/);
-    expect(within(card).getByRole('button', { name: 'About Reconciliation status and age (3 periods)' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Reconciliation status and age (3 periods)' })).toBeInTheDocument();
     expect(within(screen.getByTestId('analytics-filters')).getByLabelText('Inspect')).toHaveValue('status');
   });
 
@@ -212,7 +213,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(document.body.textContent).not.toMatch(/Values use the approved policy/);
     const card = await screen.findByTestId('report-loss-value');
     expect(within(card).getByRole('heading', { level: 2 })).not.toHaveTextContent(/ledger/);
-    expect(within(card).getByRole('button', { name: /^About Loss value/ })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /^About this card: Loss value/ })).toBeInTheDocument();
     expect(card).not.toHaveTextContent(/Valued from each period/);
   });
 });

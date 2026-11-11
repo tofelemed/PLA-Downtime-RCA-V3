@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounting statement sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>if (new URLSearchParams(location.search).get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .tile { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-muted); background: var(--traverse-surface-raised); }
+  .flat { font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .q { width: 15px; height: 15px; border: 1px solid var(--traverse-text-secondary); border-radius: 50%; display: inline-grid; place-items: center; font: 400 0.625rem/1 ui-sans-serif; color: var(--traverse-text-secondary); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .success { background: var(--traverse-status-success-bg); color: var(--traverse-status-success-fg); }
+  .unknown { background: var(--traverse-status-unknown-bg); color: var(--traverse-status-unknown-fg); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .num { text-align: right; }
+  .total td { font-weight: 600; }
+  .stmt { max-width: 560px; }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .day td { font-weight: 600; background: var(--traverse-surface-raised); }
+  .rowbtn { display: inline-flex; gap: 6px; align-items: center; color: var(--traverse-text-primary); }
+  .sel td { background: var(--traverse-surface-selected); }
+  .foot { display: flex; justify-content: space-between; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+</style>
+</head>
+<body>
+<div class="shell"><span class="tile">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Accounting statement</h1></header>
+  <nav class="tabs"><a class="tab" href="#">Overview</a><a class="tab on" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab" href="#">Loss valuation</a></nav>
+
+  <section class="card band">
+    <span class="field" style="min-width:220px">⌕ All units <span style="margin-left:auto">▾</span></span>
+    <span class="field">Last 30 days ▾</span><span class="field">2026-10-12 ▣</span><span>–</span><span class="field">2026-11-11 ▣</span><span class="field">Include drafts ▾</span>
+    <span class="end rel">
+      <span class="btn" title="Exports contain approved figures only: choose “Approved only” first.">⤓ Export statement (CSV)</span>
+      <a class="flat" href="#">Reports &amp; exports ↗</a>
+      <span class="n" style="left:-14px;top:-12px">1</span>
+    </span>
+  </section>
+
+  <section class="card">
+    <div class="head rel"><h2>Total</h2><span class="q" title="The production accounting of the selected units and dates as one statement … Shortfall 140.000 = net accounted 140.000 + unaccounted 0.000; net accounted = gross attributed 140.000 − recovery 0.000">?</span><span class="badge warning">◌ Provisional</span>
+      <span class="n" style="left:-30px;top:-2px">2</span><span class="n" style="left:150px;top:-8px">3</span></div>
+    <table class="stmt rel">
+      <thead><tr><th>Accounting result</th><th class="num">t</th></tr></thead>
+      <tbody>
+        <tr><td>Planned production <span class="q">?</span></td><td class="num">1,392.000</td></tr>
+        <tr><td>Actual good production <span class="q">?</span></td><td class="num">1,252.000</td></tr>
+        <tr><td>Production shortfall <span class="q">?</span></td><td class="num">140.000</td></tr>
+        <tr><td>Equipment downtime loss <span class="q">?</span></td><td class="num">121.000</td></tr>
+        <tr><td>Reduced throughput loss <span class="q">?</span></td><td class="num">4.000</td></tr>
+        <tr><td>Quality loss <span class="q">?</span></td><td class="num">15.000</td></tr>
+        <tr class="total"><td>Gross attributed loss <span class="q">?</span></td><td class="num">140.000</td></tr>
+        <tr><td>Verified recovery <span class="q">?</span></td><td class="num">0.000</td></tr>
+        <tr class="total"><td>Net accounted loss <span class="q">?</span></td><td class="num">140.000</td></tr>
+        <tr><td>Unaccounted loss <span class="q">?</span></td><td class="num">0.000</td></tr>
+      </tbody>
+    </table>
+    <span class="n" style="left:540px;top:52px">4</span>
+    <div class="note rel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 37 periods not in the total (no approved revision in this selection, or no calculation, target or actuals yet).</span><span class="n" style="left:-12px;top:-10px">5</span></div>
+  </section>
+
+  <section class="card">
+    <div class="head rel"><h2>Per day</h2><span class="q">?</span></div>
+    <table>
+      <thead><tr><th>Period</th><th class="rel">Revision<span class="n" style="left:62px;top:-4px">6</span></th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Shortfall</th><th class="num">Downtime</th><th class="num">Throughput</th><th class="num">Quality</th><th class="num">Gross</th><th class="num">Recovery</th><th class="num">Net</th><th class="num">Unaccounted</th></tr></thead>
+      <tbody>
+        <tr class="day"><td colspan="12" style="position:relative">17 Oct 2026<span class="n" style="left:120px;top:5px">7</span></td></tr>
+        <tr><td><span class="rowbtn">▸ HDPE Extruder 1 · A</span></td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">189.000</td><td class="num">35.000</td><td class="num">28.000</td><td class="num">4.000</td><td class="num">3.000</td><td class="num">35.000</td><td class="num">0.000</td><td class="num">35.000</td><td class="num">0.000</td></tr>
+        <tr><td><span class="rowbtn">▸ HDPE Extruder 1 · B</span></td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">223.000</td><td class="num">1.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">0.000</td></tr>
+        <tr><td><span class="rowbtn">▸ HDPE Extruder 1 · C</span></td><td><span class="badge success">✓ Approved</span></td><td class="num">224.000</td><td class="num">209.000</td><td class="num">15.000</td><td class="num">14.000</td><td class="num">0.000</td><td class="num">1.000</td><td class="num">15.000</td><td class="num">0.000</td><td class="num">15.000</td><td class="num">0.000</td></tr>
+        <tr class="day"><td colspan="12">18 Oct 2026</td></tr>
+        <tr><td><span class="rowbtn">▸ HDPE Extruder 1 · A</span></td><td><span class="badge warning">◌ Provisional</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">—</td></tr>
+        <tr class="day"><td colspan="12">29 Oct 2026</td></tr>
+        <tr class="sel"><td class="rel"><span class="rowbtn">▾ HDPE Extruder 1</span><span class="n" style="left:150px;top:6px">8</span></td><td><span class="badge success">✓ Approved</span></td><td class="num">240.000</td><td class="num">208.000</td><td class="num">32.000</td><td class="num">32.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">32.000</td><td class="num">0.000</td><td class="num">32.000</td><td class="num">0.000</td></tr>
+        <tr class="sel"><td colspan="12" style="padding-left:28px">Full statement of the period (as the Total, without its own badge) · <a href="#" class="rel">Open the period ↗<span class="n" style="left:128px;top:-4px">9</span></a></td></tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0"><span class="btn" style="color:var(--traverse-text-primary);background:transparent">Show more</span></p>
+  </section>
+
+  <footer class="foot rel"><span>12 Oct – 11 Nov 2026</span><a href="#">Next: Loss breakdown →</a></footer>
+
+  <section class="legend">
+    <h2>Changes on page 2 (Accounting statement)</h2>
+    <ol>
+      <li>Export statement (CSV) moves to the band's far end beside "Reports &amp; exports ↗"; its reason shows on hover and focus only (was also a paragraph under it). When the page is opened from an event, "Back to the event ↗" sits there too, as the main exit.</li>
+      <li>The first card is titled "Total": the page and the tab already say "Accounting statement".</li>
+      <li>"Provisional" (or "Approved") once, as the card's status badge with its glyph; the second badge inside the card goes.</li>
+      <li>The unit "t" is the column heading only (was after every figure). The identity line "Shortfall … = net accounted … + unaccounted …" moves into the card's "?".</li>
+      <li>"37 periods are not in the total …" becomes the warning note used on the overview.</li>
+      <li>Revision is a status badge with tone, glyph and word. When every row reads the same (e.g. all approved), the column is dropped and the card's badge says it once.</li>
+      <li>Day headers read "17 Oct 2026" (was 2026-10-17).</li>
+      <li>On day-grain days the row reads the unit only (was "HDPE Extruder 1 · Day" on every row); with one unit selected the rows read the shift only. An opened row and the row you arrived at use the selected-row colour.</li>
+      <li>Inside an opened row: "Open the period ↗", and no second Approved / Provisional badge.</li>
+      <li style="list-style:none;margin-left:-22px">Kept: every figure, both cards, the row statements, "Show more", the export and its rules, the role rules. A failed request shows one error with Retry, not one per card.</li>
+    </ol>
+  </section>
+</main></div>
+</body>
+</html>

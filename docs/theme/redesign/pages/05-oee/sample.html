@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OEE sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');
+  document.documentElement.dataset.state = q.get('state') || 'full';
+  if (q.get('help')) document.documentElement.dataset.help = q.get('help');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 18px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .help { margin-left: auto; width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .danger { background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tile { min-width: 0; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .lab { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .row { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 8px; }
+  .tile .val { font-size: 1.5rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tile .row a { font-size: 0.875rem; white-space: nowrap; }
+  .tile .na { font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tile .flag { margin-top: 4px; }
+  .line { margin: 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .num { text-align: right; }
+  .rownote { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .empty { margin: 0; padding: 24px 12px; text-align: center; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .declared { margin: 0; padding: 16px; border: 1px dashed var(--traverse-border-subtle); border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+
+  /* states: ?state=full | missing | empty | declared */
+  .only { display: none !important; }
+  [data-state="full"] .s-full, [data-state="missing"] .s-missing, [data-state="empty"] .s-empty, [data-state="declared"] .s-declared { display: revert !important; }
+  [data-state="full"] .s-full.grid, [data-state="missing"] .s-missing.grid, [data-state="empty"] .s-empty.grid { display: grid !important; }
+  [data-state="full"] .s-full.flex, [data-state="missing"] .s-missing.flex, [data-state="empty"] .s-empty.flex, [data-state="declared"] .s-declared.flex { display: flex !important; }
+  [data-state="full"] .s-full.badge, [data-state="missing"] .s-missing.badge { display: inline-flex !important; }
+  [data-state="declared"] .computed { display: none !important; }
+
+  /* help dialog: &help=oee | reconciled */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="oee"] .o-oee, [data-help="reconciled"] .o-reconciled { display: flex; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+
+  @media (max-width: 1279px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 639px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rail { display: none; } main { padding: 16px; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<div class="shell"><span class="brand">TF</span><span class="computed">Computed-accounting plant <span class="hint" style="display:inline">(figures illustrative)</span></span><span class="only s-declared">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>OEE</h1></header>
+  <nav class="tabs computed"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab on" href="#">OEE</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab" href="#">Loss valuation</a><a class="tab" href="#">Capacity gap</a></nav>
+  <nav class="tabs only s-declared flex"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab" href="#">Loss valuation</a></nav>
+
+  <!-- band (not on a declared plant) -->
+  <section class="card band computed" style="display:flex">
+    <span class="field" style="min-width:200px">⌕ <span class="only s-full s-empty">All units</span><span class="only s-missing">Extruder 1</span> <span style="margin-left:auto">▾</span></span>
+    <span class="field">Last 30 days ▾</span><span class="field">2026-10-12 ▣</span><span>–</span><span class="field">2026-11-11 ▣</span><span class="field">Include drafts ▾</span>
+    <span class="end"><a href="#">Reports &amp; exports ↗</a></span>
+  </section>
+
+  <!-- one note above both cards (2) -->
+  <div class="note rel only s-full flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated (3 periods missing).</span><span class="n" style="left:-12px;top:-10px">2</span></div>
+  <div class="note only s-empty flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 0 % of periods calculated (31 periods missing).</span></div>
+
+  <div class="cards computed">
+    <!-- OEE card -->
+    <section class="card" aria-labelledby="c1">
+      <div class="head rel"><h2 id="c1">OEE</h2><span class="badge warning only s-full s-missing">◌ Provisional</span><button class="help rel" type="button" aria-label="About this card: OEE"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">1</span></button></div>
+
+      <!-- full -->
+      <div class="tiles rel only s-full grid">
+        <div class="tile"><div class="lab">OEE</div><div class="row"><span class="val">62.1 %</span></div></div>
+        <div class="tile"><div class="lab">Availability</div><div class="row"><span class="val">85.0 %</span><a href="#" class="rel">Loss events ↗<span class="n" style="right:-26px;top:-2px">4</span></a></div></div>
+        <div class="tile"><div class="lab">Performance</div><div class="row"><span class="val">80.0 %</span><a href="#">Loss events ↗</a></div></div>
+        <div class="tile"><div class="lab">Quality</div><div class="row"><span class="val">91.3 %</span><a href="#">Dispositions ↗</a></div></div>
+        <span class="n" style="left:-12px;top:-10px">3</span>
+      </div>
+      <table class="only s-full">
+        <thead><tr><th>Unit</th><th class="num">OEE</th><th class="num">Availability</th><th class="num">Performance</th><th class="num">Quality</th></tr></thead>
+        <tbody>
+          <tr><td class="rel"><a href="#">Extruder 1</a><span class="n" style="left:-28px;top:2px">7</span></td><td class="num">65.4 %</td><td class="num">87.2 %</td><td class="num">81.5 %</td><td class="num">92.0 %</td></tr>
+          <tr><td><a href="#">Extruder 2</a></td><td class="num">58.5 %</td><td class="num">82.6 %</td><td class="num">78.3 %</td><td class="num">90.4 %</td></tr>
+          <tr><td class="rel"><a href="#">Pelletizer 1</a><span class="rownote">No approved plan · <a href="#">Plans ↗</a></span><span class="n" style="left:-28px;top:16px">12</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+
+      <!-- missing: one unit, differing reasons, above 100 % -->
+      <div class="tiles only s-missing grid">
+        <div class="tile"><div class="lab">OEE</div><div class="row"><span class="val">—</span></div><div class="na rel">Not available: inputs missing<span class="n" style="right:-6px;top:-30px">5</span></div></div>
+        <div class="tile"><div class="lab">Availability</div><div class="row"><span class="val">88.4 %</span><a href="#">Loss events ↗</a></div></div>
+        <div class="tile"><div class="lab">Performance</div><div class="row"><span class="val">101.3 %</span><a href="#">Loss events ↗</a></div><div class="flag rel"><span class="badge danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Above 100 %</span><span class="n" style="right:-6px;top:-4px">6</span></div></div>
+        <div class="tile"><div class="lab">Quality</div><div class="row"><span class="val">—</span><a href="#">Dispositions ↗</a></div><div class="na">Not available: inputs missing</div></div>
+      </div>
+      <p class="hint rel only s-missing">One unit in scope: no per-unit table, its one row is these tiles (sample note).<span class="n" style="left:-28px;top:-4px">8</span></p>
+
+      <!-- empty -->
+      <p class="empty rel only s-empty">No calculated period in this window.<span class="n" style="left:8px;top:8px">9</span></p>
+    </section>
+
+    <!-- Reconciled PLA OEE card -->
+    <section class="card" aria-labelledby="c2">
+      <div class="head"><h2 id="c2">Reconciled PLA OEE</h2><span class="badge warning only s-full">◌ Provisional</span><button class="help" type="button" aria-label="About this card: Reconciled PLA OEE"><span class="ring">?</span></button></div>
+
+      <div class="tiles only s-full grid">
+        <div class="tile"><div class="lab">OEE</div><div class="row"><span class="val">58.6 %</span></div></div>
+        <div class="tile"><div class="lab">Availability</div><div class="row"><span class="val">83.1 %</span><a href="#">Loss events ↗</a></div></div>
+        <div class="tile"><div class="lab">Performance</div><div class="row"><span class="val">77.4 %</span><a href="#">Loss events ↗</a></div></div>
+        <div class="tile"><div class="lab">Quality</div><div class="row"><span class="val">91.1 %</span><a href="#">Dispositions ↗</a></div></div>
+      </div>
+      <table class="only s-full">
+        <thead><tr><th>Unit</th><th class="num">OEE</th><th class="num">Availability</th><th class="num">Performance</th><th class="num">Quality</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">Extruder 1</a></td><td class="num">61.6 %</td><td class="num">85.0 %</td><td class="num">78.9 %</td><td class="num">91.8 %</td></tr>
+          <tr><td><a href="#">Extruder 2</a></td><td class="num">55.2 %</td><td class="num">80.9 %</td><td class="num">75.6 %</td><td class="num">90.2 %</td></tr>
+          <tr><td><a href="#">Pelletizer 1</a><span class="rownote">No approved plan · <a href="#">Plans ↗</a></span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+
+      <!-- missing: all four share one reason -->
+      <div class="tiles only s-missing grid">
+        <div class="tile"><div class="lab">OEE</div><div class="row"><span class="val">—</span></div><div class="na">Not available</div></div>
+        <div class="tile"><div class="lab">Availability</div><div class="row"><span class="val">—</span><a href="#">Loss events ↗</a></div><div class="na">Not available</div></div>
+        <div class="tile"><div class="lab">Performance</div><div class="row"><span class="val">—</span><a href="#">Loss events ↗</a></div><div class="na">Not available</div></div>
+        <div class="tile"><div class="lab">Quality</div><div class="row"><span class="val">—</span><a href="#">Dispositions ↗</a></div><div class="na">Not available</div></div>
+      </div>
+      <p class="line rel only s-missing">Not available: loss basis incomplete.<span class="n" style="left:-28px;top:-2px">5</span></p>
+
+      <p class="empty only s-empty">No calculated period in this window.</p>
+    </section>
+  </div>
+
+  <!-- declared plant (HDPE-TRAIN): unchanged -->
+  <div class="only s-declared flex" style="justify-content:flex-end;font-size:0.875rem;font-weight:500"><a href="#">Reports &amp; exports ↗</a></div>
+  <p class="declared rel only s-declared" role="status">Not available: this plant accounts declared losses<span class="n" style="left:-12px;top:-10px">11</span></p>
+
+  <footer class="foot computed"><span>12 Oct – 11 Nov 2026</span><a href="#">Next: Reconciliation &amp; data quality →</a></footer>
+
+  <section class="legend">
+    <h2>Changes on page 5 (OEE) · this sample: ?state=full | missing | empty | declared · &amp;help=oee | reconciled opens a card's help · &amp;theme=night</h2>
+    <ol>
+      <li>One help button ("?", outlined, top right) per card opens all of the card's help: what it shows, how the figures fit together, each figure, where each figure leads, data basis (runs, policy, coverage, as of) and missing-data rules. It replaces the eight tile toggletips and the two "Details".</li>
+      <li>One warning note above both cards: "Totals are incomplete: 98 % of periods calculated (3 periods missing)." (was one "Incomplete data …" line per card). With "Approved only" it says "approved" (today it says "calculated", a defect).</li>
+      <li>Tiles have no "?" of their own. Titles, order and values as today.</li>
+      <li>Tiles drill to their rows: Availability and Performance "Loss events ↗" (that component's loss events, same scope), Quality "Dispositions ↗" (the periods with their lot dispositions). OEE has no link: its rows are the table below; the help says so. Both cards.</li>
+      <li>The "Not available" reason is on screen: once under the tiles when all four share it ("Not available: loss basis incomplete."), otherwise in each tile's caption ("Not available: inputs missing"). Today it is only in the toggletip.</li>
+      <li>"Above 100 %" is a status badge: danger tone, glyph and word (was a plain red badge).</li>
+      <li>Unit names link to that unit's loss events (the same target as the loss tree's unit rows).</li>
+      <li>With one unit in scope the per-unit table is not shown: its one row would repeat the tiles. A "No approved plan" note on that row moves under the tiles.</li>
+      <li>An empty window shows one message per card, "No calculated period in this window." (was four "—" tiles and "No groups in this scope.").</li>
+      <li>Inside the help: "OEE" and "Reconciled PLA OEE" only, never "Operational" or "ISO 22400" (today's toggletips print the server label "Operational OEE (ISO 22400)"); Availability named with its denominator; the identity in words with the four live figures.</li>
+      <li>Declared plant (HDPE-TRAIN): unchanged — header, tab row, "Reports &amp; exports ↗" for money roles and the note. New: the page waits for the accounting mode, so no OEE cards flash before the note.</li>
+      <li>"No approved plan · Plans ↗" (was "· Open Plans"), from page 3's shared change. The pager drops "1–20 of N" where "Page x of y" shows (page 3); it appears only above 20 units.</li>
+      <li class="kept">Kept: both cards side by side, their titles "OEE" and "Reconciled PLA OEE", one Provisional badge per card, the four tiles and their order, "—" and "Not available", the per-unit tables with every column and row note, "%" in each cell, the band and its exit for money roles, the foot strip "Next: Reconciliation &amp; data quality →", the loading, refreshing and error states with Retry, the declared note, role rules, routes, sizes and density. No chart is on this page (the Dashboard's OEE charts are not touched). Figures in the computed states are illustrative.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: OEE -->
+<div class="overlay o-oee" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-oee">
+    <header><div><div class="eyebrow">OEE</div><h2 id="h-oee">About OEE</h2></div><button class="x" type="button" aria-label="Close">✕</button><span class="n" style="left:4px;top:4px">10</span></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>How much of the scheduled time of the selected units became good output at the sustained rate, for the selected dates, with one row per unit. The server adds up the stored results of each period's calculation (sums of times, never an average of percentages). With "Include drafts" draft periods count too, and the card says Provisional.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>OEE = Availability × Performance × Quality</span>
+        <span>Availability, performance and quality count the same periods as OEE, so the three multiply to it over the whole window.</span>
+        <span>With these figures: OEE 62.1 % · Availability 85.0 % · Performance 80.0 % · Quality 91.3 %</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>OEE</dt><dd>Good output at the sustained rate, as time, ÷ scheduled time.</dd>
+        <dt>Availability</dt><dd>Run time ÷ scheduled time. Scheduled time is the planned production time after calendar exclusions; planned, unplanned and external stops inside the schedule all count as lost time, so this reads lower than an availability that leaves planned stops out.</dd>
+        <dt>Performance</dt><dd>Output at the sustained rate ÷ run time. Stops shorter than the OEE policy's micro-stop threshold and slowdowns stay in run time and lower this figure.</dd>
+        <dt>Quality</dt><dd>Good output ÷ total output. Off-specification, scrapped or downgraded output lowers it.</dd>
+        <dt>Unit rows</dt><dd>The same four figures for each unit.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>Availability, Performance</dt><dd>Loss events ↗ opens the loss events of that component for the same units and dates (Loss breakdown › Loss events).</dd>
+        <dt>Quality</dt><dd>Dispositions ↗ opens the periods with their lot dispositions (Reconciliation &amp; data quality).</dd>
+        <dt>OEE</dt><dd>No link of its own: its rows are the units in the table; OEE over time is on Trends.</dd>
+        <dt>A unit</dt><dd>Opens that unit's loss events.</dd>
+        <dt>Differences</dt><dd>Event lists show events overlapping the dates, these figures periods starting in them, so the edges can differ. The lost quantities in the event list are the plan ledger's loss lines.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Approved revision, else the open draft (provisional). Periods whose start falls in the window, from their stored OEE results. 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 11 Nov 23:01.</p>
+      <h3>When figures are missing</h3>
+      <p>A figure the server cannot compute reads "—" with "Not available" and the reason (for example no scheduled time, different OEE policies that cannot be combined, or missing inputs); never 0 % or 100 %. A figure above 100 % is kept and flagged "Above 100 %". A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. A plant that accounts declared losses has no OEE.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: Reconciled PLA OEE -->
+<div class="overlay o-reconciled" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-rec">
+    <header><div><div class="eyebrow">OEE</div><h2 id="h-rec">About Reconciled PLA OEE</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>OEE from the loss accounting on the capacity ledger, named separately and never mixed with OEE: how much of the capacity of the selected units became good output, judged by the classified losses.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Capacity = good + availability loss + performance loss + quality loss</span>
+        <span>Availability = (good + performance loss + quality loss) ÷ capacity</span>
+        <span>Performance = (good + quality loss) ÷ (good + performance loss + quality loss)</span>
+        <span>Quality = good ÷ (good + quality loss)</span>
+        <span>Reconciled PLA OEE = good ÷ capacity = Availability × Performance × Quality</span>
+        <span>With these figures: Reconciled PLA OEE 58.6 % · Availability 83.1 % · Performance 77.4 % · Quality 91.1 %</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Reconciled PLA OEE</dt><dd>Good output ÷ capacity, both quantities on the capacity ledger.</dd>
+        <dt>Availability</dt><dd>The share of capacity not lost to availability losses.</dd>
+        <dt>Performance</dt><dd>The share left after performance losses.</dd>
+        <dt>Quality</dt><dd>Good output ÷ (good output + quality loss).</dd>
+        <dt>Unit rows</dt><dd>The same four figures for each unit.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>Availability, Performance</dt><dd>Loss events ↗ opens the loss events of that component for the same units and dates. Their lost quantities are plan-ledger lines; these ratios use the capacity ledger's quantities.</dd>
+        <dt>Quality</dt><dd>Dispositions ↗ opens the periods with their lot dispositions.</dd>
+        <dt>Reconciled PLA OEE</dt><dd>No link of its own: the quantities behind it are the Overview waterfall with Ledger "Capacity".</dd>
+        <dt>A unit</dt><dd>Opens that unit's loss events.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Approved revision, else the open draft (provisional). Periods whose start falls in the window, from their stored results. 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 11 Nov 23:01.</p>
+      <h3>When figures are missing</h3>
+      <p>The figures need a fully classified capacity ledger (nothing unaccounted); otherwise all four read "Not available" with the reason. Idle or no-planned-production quantity is kept out of the ratios. A unit that no approved plan covers says so. A plant that accounts declared losses has no reconciled OEE.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+</body>
+</html>

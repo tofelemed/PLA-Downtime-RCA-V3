@@ -133,7 +133,7 @@ describe('focused analysis pages and their server reads', () => {
 
   it('redirects a bookmarked repeat-cause drill into its focused page and preserves its dates', async () => {
     open(`/pla-analytics?${WINDOW}&tab=losses#repeat-causes`);
-    expect(await screen.findByLabelText('Explore')).toHaveValue('repeat-causes');
+    expect(await screen.findByRole('link', { name: 'Repeat causes' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/downtime'))).toBe(true));
     expect(screen.getByTestId('location').textContent).toMatch(/^\/pla-analytics\/losses\?/);
     expect(screen.getByTestId('location').textContent).toContain('breakdown=repeat-causes');

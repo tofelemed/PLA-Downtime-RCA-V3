@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { configureV2Session } from '@/api/v2/config';
+import { PLA_PAGES } from '@/features/analysis-navigation/analysis-pages';
+
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
+vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
+vi.mock('@/features/event-hub/use-event-hub-env', () => ({
+  useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, allReasonCodes: [], reasonCodes: [], unitName: (id: string) => id, reasonName: (id: string) => id }),
+}));
+vi.mock('@/features/pla-analytics/charts/loss-treemap', () => ({ LossTreemap: () => <div>Treemap</div> }));
+vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+
+const { PlaAnalyticsPage } = await import('./pla-analytics-page');
+const FROM = '2026-10-01T00:00:00.000Z';
+const TO = '2026-10-08T00:00:00.000Z';
+const WINDOW = `from=${FROM}&to=${TO}&units=u1`;
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+const envelope = (data: unknown) => ({ data, asOf: TO, calculationRunId: null, policyVersion: null, scope: { tenantId: 'tenant-a' }, coverage: { from: FROM, to: TO, ratio: 0.98 }, dataQuality: { missingCount: 3, provisionalCount: 1 }, isProvisional: true });
+
+const group = (key: string | null, label: string | null, amount: string, unit = 't') => ({ key, label, unit, amount, share: '0.5', cumulativeShare: '0.5', lines: 3, eventLines: 3, status: 'valued', fxProvisional: false });
+
+function reportData(url: URL): object {
+  const base = { calculationRunIds: ['run-1'], groups: [], totals: [] };
+  if (url.pathname.endsWith('/lines-without-event')) return { items: [], total: 0 };
+  if (url.pathname.endsWith('/loss-tree')) {
+    const value = url.searchParams.get('metric') !== 'qty';
+    const unit = value ? 'USD' : 't';
+    return {
+      ...base, groupBy: url.searchParams.get('groupBy') ?? 'reason', metric: value ? 'margin' : 'qty', view: value ? 'margin' : null, defaultView: false, valuationStatus: 'provisional', approvedPeriods: 0, periods: 7, ledger: 'plan', truncated: 2,
+      groups: [group('MECH', 'MECH-GEARBOX Gearbox failure', '68', unit), group(null, null, '14', unit)],
+      totals: [{ unit, amount: '140', lines: 12, groups: 6, status: 'valued', fxProvisional: false, reasons: [] }],
+    };
+  }
+  if (url.pathname.endsWith('/downtime')) {
+    return { ...base, groups: [{ key: 'MECH', label: 'MECH-GEARBOX Gearbox failure', value: '9', periods: 4, cumulativeShare: '0.4' }, { key: null, label: null, value: '7', periods: 5, cumulativeShare: '1' }] };
+  }
+  return base;
+}
+
+const event = (id: string, startTime: string, durationSeconds: number | null) => ({
+  id, unitId: 'u1', startTime, endTime: null, durationSeconds, elapsedSeconds: 2700, reasonCodeId: null, rcaId: null,
+  classification: { physicalType: 'downtime' }, states: { rca: 'none' },
+});
+const EVENTS = [event('e1', '2026-10-05T06:00:00.000Z', null), event('e2', '2026-10-04T05:00:00.000Z', 720)];
+
+describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
+  let client: QueryClient;
+  const open = (path: string) =>
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            {PLA_PAGES.map((page) => (
+              <Route key={page.path} path={page.path} element={<PlaAnalyticsPage />} />
+            ))}
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  beforeEach(() => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname.includes('/reports/')) return json(envelope(reportData(url)));
+      if (url.pathname.endsWith('/production-events')) return json({ items: EVENTS, nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
+      return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
+    }));
+  });
+  afterEach(() => {
+    client.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('loss tree: the title that repeats the band is for screen readers only; one note with the missing count; no in-card downtime sentence', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&approved=1`);
+    const card = await screen.findByTestId('pla-loss-tree');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
+    expect(await within(card).findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(card).not.toHaveTextContent(/Drill into the stops/);
+    expect(within(card).getByRole('button', { name: /^About this card: / })).toBeInTheDocument();
+  });
+
+  it('loss tree table: the unit in the Amount heading, the total as a footer "Total (6 groups)" on every page, no browser-made share', async () => {
+    open(`/pla-analytics/losses?${WINDOW}`);
+    const table = await screen.findByTestId('loss-table');
+    expect(await within(table).findByRole('columnheader', { name: 'Amount (t)' })).toBeInTheDocument();
+    const footer = within(table).getByTestId('loss-total');
+    expect(footer.tagName).toBe('TR');
+    expect(footer).toHaveTextContent(/^Total \(6 groups\)140\.00\s*12$/);
+    expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+  });
+
+  it('top opportunities: "Reason (top 10)", the currency and the view in use in the Amount heading, no lone "USD" sub-heading', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
+    const card = await screen.findByTestId('pla-opportunities');
+    expect(await within(card).findByRole('columnheader', { name: 'Reason (top 10)' })).toBeInTheDocument();
+    expect(within(card).getByRole('columnheader', { name: /^Amount \(USD\) · Contribution margin/ })).toBeInTheDocument();
+    expect(within(card).queryByRole('heading', { level: 4, name: 'USD' })).toBeNull();
+    expect(card).toHaveTextContent('2 smaller groups not listed; totals cover every group.');
+  });
+
+  it('repeat causes: one note and one Provisional badge above both cards; a coded reason opens its events, "Not coded" says why it has no list', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=repeat-causes`);
+    await screen.findByTestId('pla-repeat-reasons');
+    expect(await screen.findAllByTestId('snapshot-incomplete')).toHaveLength(1);
+    expect(screen.getAllByText('Provisional')).toHaveLength(1);
+    const reasons = screen.getByTestId('pla-repeat-reasons');
+    const link = await within(reasons).findByRole('link', { name: 'MECH-GEARBOX Gearbox failure' });
+    expect(link.getAttribute('href')).toContain('/events?');
+    expect(link.getAttribute('href')).toContain('reasons=MECH');
+    expect(within(reasons).getByText('Not coded')).not.toHaveAttribute('href');
+  });
+
+  it('loss events: the OEE component is a band field, not a line in the card; the card title is for screen readers only', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events&oee=availability`);
+    const card = await screen.findByTestId('loss-events-card');
+    expect(within(screen.getByTestId('analytics-filters')).getByLabelText('OEE component')).toHaveValue('availability');
+    expect(card).not.toHaveTextContent(/OEE component:|Show all components/);
+    expect(within(card).getByRole('heading', { level: 2, name: 'Loss events' })).toHaveClass('sr-only');
+  });
+
+  it('loss events: dates "5 Oct 09:30" on the plant clock, "Ongoing" with its elapsed time, "Not coded"; no Unit column with one unit, no Type column with one type picked', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events&events=downtime`);
+    const card = await screen.findByTestId('loss-events-card');
+    await within(card).findByText('5 Oct 09:30');
+    const rows = within(card).getAllByRole('row');
+    const headers = within(card).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['Start', 'Reason', 'Duration', 'Lost quantity (attributed)', 'RCA']);
+    expect(rows[1]).toHaveTextContent('5 Oct 09:30');
+    expect(rows[1]).toHaveTextContent('Ongoing 45 min');
+    expect(rows[1]).toHaveTextContent('Not coded');
+  });
+});

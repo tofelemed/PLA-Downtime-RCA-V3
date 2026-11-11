@@ -46,6 +46,19 @@ export const EXPORT_STATE_LABELS: Readonly<Record<string, string>> = {
   expired: 'expired',
 };
 
+/** Group by as band options (owner page rules: unlabelled fields named by their options). */
+export const LOSS_GROUP_BAND_LABELS: Record<LossTreeGroupBy, string> = {
+  reason: 'By reason',
+  impact: 'By impact',
+  oee: 'By OEE component',
+  kind: 'By loss kind',
+  unit: 'By unit',
+  qualityClass: 'By quality class',
+};
+
+/** The loss events' OEE component filter as band options (owner D8). */
+export const LOSS_EVENT_OEE_LABELS = { all: 'All components', availability: 'Availability', performance: 'Performance', quality: 'Quality' } as const;
+
 export const LOSS_GROUP_LABELS: Record<LossTreeGroupBy, string> = {
   reason: 'Reason',
   impact: 'Impact',
@@ -99,6 +112,18 @@ export function amountText(
   if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
   const digits = metric === 'qty' ? 2 : currencyDigits(row.unit);
   return `${formatDecimal(row.amount, digits, digitSystem)} ${unit}`;
+}
+
+/** The Amount heading with the unit or currency once (owner D8 item 4): "Amount (t)", "Amount (USD)"; the unknown-unit words as `amountText`. */
+export function amountHeading(unit: string | null, metric: LossTreeMetric, view?: string): string {
+  const named = unit ?? (metric === 'qty' ? 'unit unknown' : 'no currency');
+  return `Amount (${named})${view ? ` · ${view}` : ''}`;
+}
+
+/** An amount without its unit, for a column whose heading names it; "Not valued (reason)" stays in the cell. */
+export function amountFigure(row: Pick<LossTreeGroupView | LossTreeTotalView, 'amount' | 'unit' | 'reasons' | 'status'>, metric: LossTreeMetric, digitSystem?: DigitSystem): string {
+  if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
+  return formatDecimal(row.amount, metric === 'qty' ? 2 : currencyDigits(row.unit), digitSystem);
 }
 
 export function notValuedReason(reasons: readonly string[]): string {

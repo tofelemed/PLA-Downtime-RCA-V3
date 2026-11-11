@@ -33,3 +33,33 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Waterfall tooltip (PLA overview and the plan dashboard) | range : -15.00 t | Quality loss: -15.00 t |
 | PLA foot strip (new, every banded PLA page) | — | 12 Oct – 11 Nov 2026 · Next: Accounting statement → (the next tab's name) |
 | Explanations (every ⓘ in the app) | ⓘ icon | "?" in a thin ring; same accessible name "About …" and the same texts |
+
+## Pages 2 and 3 (Accounting statement, Loss breakdown) and the shared parts they changed — 12 Nov 2026
+
+| Where | Was | Now |
+|---|---|---|
+| Card help (pages 1–3; every PLA analytics card) | "?" beside the title, beside every tile, statement row and column | One outlined "?" button at the card's top right, named "About this card: <title>"; the dialog says what it shows, how the figures fit together, each figure's meaning, where figures lead, the data basis and the missing-data rules |
+| PLA analytics cards | "Incomplete data: only calculated periods are counted (98 % of periods calculated)." + "Details" | "Totals are incomplete: 98 % of periods calculated (3 periods missing)." (approved with "Approved only"); runs, policy, coverage and as-of in the help |
+| Statement, first card | Accounting statement | Total |
+| Statement Total | Table "Accounting result · t" with the unit after every figure | Tiles Planned production · Actual good production · Production shortfall · Unaccounted loss; "Losses by kind · t"; "How it is accounted · t" (gross, recovery, = net) |
+| Statement Total tiles | — | Per day ↗ (planned, actual, shortfall); Reconciliation ↗ (unaccounted) |
+| Statement notes | "37 periods are not in the total: no approved revision …" | "Totals are incomplete: 37 periods not in the total (no approved revision …)." |
+| Statement mixed units | The selected units report in different units of measure, so no total is shown; see each period below. | No total: the selected units report in different units of measure; see each period below. |
+| Per day card | Revision: Approved / Provisional (grey text) | Badges ✓ Approved / ◌ Provisional / Not in selection; column dropped when the whole window is approved |
+| Per day card | 2026-10-17 | 17 Oct 2026 (plant calendar and digits) |
+| Per day rows | HDPE Extruder 1 · Day (always) | Day / A (one unit chosen); HDPE Extruder 1 · Day (several units) |
+| Per day card | — | Figures in t (once; per cell when the units differ) |
+| Opened row | Open the period | Open the period ↗ |
+| Statement band end | ← Back to the event (above the cards); export in the card | Back to the event ↗ · Export statement (CSV) at the band's far end, for every role |
+| Loss breakdown | "Explore" select | Views row: Loss tree · Top opportunities · Repeat causes · Loss events |
+| Loss breakdown band | Group by: Reason / Impact / OEE component / Loss kind / Unit (labelled) | By reason / By impact / By OEE component / By loss kind / By unit (label for screen readers) |
+| Loss events | "OEE component: Availability" + "Show all components" in the card | Band select: All components / Availability / Performance / Quality |
+| Loss tree | "Drill into the stops of this scope (Downtime Analysis)" in the card | Downtime stops ↗ at the band's far end (every role) |
+| Loss tables (loss tree, opportunities, downtime Pareto, ops reports) | Amount (unit after every figure); "Total (6 groups, 12 lines): 140.00 t" under the table | Amount (t) / Amount (USD) · <view in use>; footer row "Total (6 groups) · 140.00 · · 12" |
+| Top opportunities | Reason; "USD" sub-heading | Reason (top 10); no sub-heading with one currency |
+| Loss tree rows without a list | (no text) | Not coded: no list of its own · Impact groups have no list of their own |
+| Loss events | 2026-10-29 09:30 (+ zone); Ongoing | 29 Oct 09:30 (year when the window crosses one); Ongoing 45 min |
+| Loss lines with no event | No reason code; count also in the ⓘ | Not coded; "Loss lines with no event (120, the 50 largest)" |
+| No-plan cells (loss lines, month close, My work) | No approved plan · Open Plans | No approved plan · Plans ↗ |
+| Pagers (every paged table) | Rows per page · 1–20 of 47 · Page 1 of 3 | Rows per page · Page 1 of 3 (the range stays only where no page count exists) |
+| PLA foot strip, Loss breakdown | Next: Trends → | Next: Top opportunities → … Next: Loss events → then Next: Trends → |

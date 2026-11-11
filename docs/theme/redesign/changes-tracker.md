@@ -114,3 +114,20 @@ One entry per page phase: why, what changed, services updated, what to run, test
   - Typecheck: 0 errors.
   - Lint: 0 errors, 257 warnings (baseline 258).
   - Build and token gate: clean.
+
+## Pages 2 and 3 — Accounting statement and Loss breakdown, with card help, the views row and the shared table rules (12 Nov 2026)
+
+**Why.** Owner decisions D8 (pages 2 and 3 approved with every recommendation; Total = Option A), D10 (one help button per card instead of a "?" on every item), D11 (SME check answers: drill-downs, eight corrections, declared note and missing-period count), D12 (standing approval for PLA and Downtime). SME & functional checks: `pages/02-statement/sme-check.md`, `pages/03-loss-breakdown/sme-check.md` (made with the new `pla-sme` and `downtime-sme` skills).
+
+**What changed.**
+- Page 2: Total card (`statement/statement-total-card.tsx`, `statement-total.tsx`, `model/statement-total.ts`): tiles, losses by kind as bars drawn from server figures, gross − recovery = net, each figure leading to its rows; help built from the statement (`plan-dashboard/model/statement-help.ts`, `model/statement-help.ts`, `model/statement-page-help.ts`). Per day card (`statement-rows-card.tsx`): `#per-day` anchor, Revision badges, column dropped when the server counts say the window is approved, plant-calendar day headers, grain kept in row labels, `surface.selected` rows, unit once. One error for the page. Export and "Back to the event ↗" at the band end (`statement-band-end.tsx`; export focusable while blocked, reason via `aria-describedby`).
+- Page 3: views row (`components/view-row.tsx`, `model/view-modes.ts`: `nextViewMode`, `viewHref`), foot strip steps through views; band fields unlabelled with "By …" options and the OEE component select; one warning note per card (`snapshot-status.tsx`, `model/snapshot-basis.ts`) and data basis in the help; titles that repeat the band hidden; Repeat causes one note and badge, reason rows open their events; treemap tiles open the table row's target; rows without a list say why (`noLinkReason`); Loss events hides fixed columns, plant dates (year across a new year), "Ongoing <elapsed>", empty text names type and component.
+- Shared: `ux-kit/card-help/` (button + dialog); `ReportCard` `help`, `titleHidden`, `id`; `AnalyticsCard` `help`, `titleHidden`, `sharedStatus` (on PLA pages `info` becomes the help's "What it shows" plus "Data basis"); `KpiTile` info optional; `LossAccountingStatement` (unit in heading only, no row "?", identity in its help, `embedded`; Event Hub day card, reconciliation summary and day statement keep one marker and one help button); `StatementMarker` with glyphs; `ux-kit/report-look/warning-note.tsx`; `DataTable` `footer`; `LossTable` Amount heading and footer total (downtime Pareto and ops reports too); pager range only without a page count (every paged table); `ScopeActions(view)` — only "Reports & exports ↗" money-gated; `formatShortDateTime(…, withYear)`; `NoPlanLink` "Plans ↗"; page 1 waterfall card help (tile "?" removed).
+- Tooling: `scripts/redesign/page-shots.mjs` signs in once per user (the login endpoint is rate limited).
+- Skills: `.claude/Skills/pla-sme`, `downtime-sme`, `rca-sme` (D9), with references.
+
+**Services updated.** Frontend only. No API, DTO, route or database change.
+
+**To run on deploy.** Rebuild the frontend image (at the end of the PLA section, D7). No migration, no config.
+
+**Tests.** New: `ux-kit/card-help/card-help.test.tsx` (4), `components/report-card.test.tsx` (2), `model/statement-total.test.ts` (4), `model/statement-help.test.ts` (3), `statement/statement-total.test.tsx` (5), `plan-dashboard/components/loss-accounting-statement.test.tsx` (3), `components/scope-actions.test.tsx` (4), `components/view-row.test.tsx` (3), `components/loss-breakdown-fields.test.tsx` (2), `page3-loss-breakdown.test.tsx` (6). Rewritten: `statement/statement-page.test.tsx` (7). Updated: `pla-pages-cleanup`, `qa-pla-fixes`, `pla-analytics-flows`, `model/links.test.ts`, `lib/dates/short-date.test.ts`, `ux-kit/data-table/data-table.test.tsx`, three month-close tests ("Plans ↗").

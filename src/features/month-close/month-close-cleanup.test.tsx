@@ -62,7 +62,7 @@ describe('month close page cleanup', () => {
     expect(note).not.toHaveTextContent('Their periods are not counted');
     expect(screen.getByRole('columnheader', { name: 'Date' })).toBeVisible();
     expect(screen.queryByRole('columnheader', { name: 'Operational date' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Plans' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Plans ↗' })).toBeVisible();
   });
 
   it('removes the section descriptions of the list tabs but keeps counts and the My work link', async () => {

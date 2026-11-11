@@ -101,3 +101,9 @@ export function statementHref(target: StatementLinkTarget): string {
   if (target.eventId) params.set('source', `event:${target.eventId}`);
   return `${STATEMENT_PATH}?${params}`;
 }
+
+/** The row's unit (unless one unit is chosen) and its grain, never empty: the grain is the row's regime marker (owner D11). */
+export function rowLabel(row: LossStatementRowView, oneUnit: boolean): string {
+  const grain = row.grain === 'day' ? 'Day' : (row.shiftName ?? 'Shift');
+  return oneUnit ? grain : [row.unitName ?? 'Unit', grain].join(' · ');
+}

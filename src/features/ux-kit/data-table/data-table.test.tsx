@@ -33,20 +33,19 @@ beforeAll(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('DataTable client paging', () => {
-  it('shows 20 of 45 rows, pages forward and resets to page 1 when the page size changes', async () => {
+  it('shows 20 of 45 rows, pages forward and resets to page 1 when the page size changes; "Page x of y" without the range (owner D11)', async () => {
     const user = userEvent.setup();
     render(<DataTable caption="Items" columns={columns} rows={items(45)} getRowKey={(row) => row.id} />);
     expect(bodyRows()).toHaveLength(20);
-    expect(screen.getByText('1–20 of 45')).toBeInTheDocument();
+    expect(screen.queryByText('1–20 of 45')).not.toBeInTheDocument();
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next page' }));
-    expect(screen.getByText('21–40 of 45')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
     expect(screen.getByText('Row 21')).toBeInTheDocument();
     expect(screen.queryByText('Row 20')).not.toBeInTheDocument();
     await user.click(screen.getByRole('combobox', { name: 'Rows per page' }));
     await user.click(screen.getByRole('option', { name: '50' }));
     expect(bodyRows()).toHaveLength(45);
-    expect(screen.getByText('1–45 of 45')).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
   });
 

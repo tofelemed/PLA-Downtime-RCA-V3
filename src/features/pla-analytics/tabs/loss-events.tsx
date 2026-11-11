@@ -3,18 +3,17 @@ import { useEventLosses, useLinesWithoutEvent } from '@/api/v2/queries/pla-analy
 import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { QueryParams } from '@/api/v2/request-url';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
-import { humanize } from '@/features/ux-kit/labels';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { labelOf, PHYSICAL_TYPE_LABELS } from '@/features/ux-kit/labels';
-import { PlantTime } from '@/features/ux-kit/plant-time';
+import { formatShortDateTime, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useEventHubEnv, type EventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { ReportCard } from '../components/report-card';
 import { eventLossQuery, lossEventsQuery, type AnalyticsScope } from '../model/analytics-scope';
+import { LOSS_EVENT_OEE_LABELS, LOSS_EVENT_TYPE_LABELS } from '../model/display';
 import { eventLossesOf, type EventLoss } from '../model/event-losses';
 import { linesWithoutEventQuery } from '../model/lines-without-event';
 import { LinesWithoutEvent } from './lines-without-event';
@@ -33,13 +32,37 @@ function AttributedLoss({ losses }: { losses: readonly EventLoss[] | undefined }
   );
 }
 
-function columnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>): Array<DataTableColumn<ProductionEventView>> {
+/** Columns the band has already fixed are left out (owner page rules, D8): one unit in scope, one event type picked. */
+interface ColumnOptions {
+  oneUnit: boolean;
+  oneType: boolean;
+  /** the window crosses a new year: dates carry the year */
+  withYear: boolean;
+  pref: CalendarPreference;
+}
+
+function durationCell(e: ProductionEventView) {
+  if (e.durationSeconds !== null) return <DurationText seconds={e.durationSeconds} />;
+  return (
+    <>
+      Ongoing <DurationText seconds={e.elapsedSeconds} />
+    </>
+  );
+}
+
+function columnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>, opts: ColumnOptions): Array<DataTableColumn<ProductionEventView>> {
+  const start: DataTableColumn<ProductionEventView> = {
+    id: 'start',
+    header: 'Start',
+    nowrap: true,
+    cell: (e) => <time dateTime={e.startTime}>{formatShortDateTime(e.startTime, { timeZone: env.timezone, ...opts.pref }, opts.withYear)}</time>,
+  };
   return [
-    { id: 'start', header: 'Start', nowrap: true, cell: (e) => <PlantTime iso={e.startTime} tz={env.timezone} withDate /> },
-    { id: 'unit', header: 'Unit', cell: (e) => env.unitName(e.unitId) },
-    { id: 'type', header: 'Type', cell: (e) => labelOf(PHYSICAL_TYPE_LABELS, e.classification.physicalType) },
+    start,
+    ...(opts.oneUnit ? [] : [{ id: 'unit', header: 'Unit', cell: (e: ProductionEventView) => env.unitName(e.unitId) }]),
+    ...(opts.oneType ? [] : [{ id: 'type', header: 'Type', cell: (e: ProductionEventView) => labelOf(PHYSICAL_TYPE_LABELS, e.classification.physicalType) }]),
     { id: 'reason', header: 'Reason', cell: (e) => (e.reasonCodeId ? env.reasonName(e.reasonCodeId) : 'Not coded') },
-    { id: 'duration', header: 'Duration', align: 'right', nowrap: true, cell: (e) => (e.durationSeconds === null ? 'Ongoing' : <DurationText seconds={e.durationSeconds} />) },
+    { id: 'duration', header: 'Duration', align: 'right', nowrap: true, cell: durationCell },
     { id: 'quantity', header: 'Lost quantity (attributed)', align: 'right', nowrap: true, cell: (e) => <AttributedLoss losses={losses.get(e.id)} /> },
     {
       id: 'rca',
@@ -56,17 +79,11 @@ function columnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>): 
 
 const EVENTS_INFO = "Stops, slowdowns, quality losses and declared production losses of these units overlapping the window, newest first. Lost quantity is what the periods' loss lines attribute to the event (approved, else the draft).";
 
-/** The OEE component the events were opened for (a waterfall drill), with the way back to all components. */
-function OeeFilterChip({ scope, onChange }: LossEventsProps) {
-  if (scope.eventOee === 'all') return null;
-  return (
-    <span className="flex items-center gap-1 whitespace-nowrap text-sm" data-testid="loss-event-oee" data-oee={scope.eventOee}>
-      OEE component: {humanize(scope.eventOee)}
-      <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ eventOee: 'all' })}>
-        Show all components
-      </Button>
-    </span>
-  );
+/** The empty list names what the band narrowed it to, so a type-and-component pair with no events reads as such. */
+function emptyText(scope: AnalyticsScope, eventless: number): string {
+  const narrowed = [scope.eventType !== 'all' ? LOSS_EVENT_TYPE_LABELS[scope.eventType].toLowerCase() : null, scope.eventOee !== 'all' ? `booked as ${LOSS_EVENT_OEE_LABELS[scope.eventOee].toLowerCase()} loss` : null].filter(Boolean).join(', ');
+  const what = narrowed ? `No loss events (${narrowed}) in this window` : 'No loss events in this window';
+  return eventless > 0 ? `${what}: the loss is in the loss lines with no event below.` : `${what}.`;
 }
 
 export interface LossEventsProps {
@@ -80,8 +97,15 @@ export interface LossEventsProps {
  * Lost quantity is the loss attributed to the event by the periods' loss lines (approved, else the draft),
  * the same lines as the loss tree. A row opens the event's page in the Event Hub.
  */
-export function LossEvents({ scope, onChange }: LossEventsProps) {
+export function LossEvents({ scope }: LossEventsProps) {
   const env = useEventHubEnv();
+  const pref = useCalendarPreference();
+  const columnOptions = {
+    oneUnit: scope.unitIds.length === 1 || env.units.length === 1,
+    oneType: scope.eventType !== 'all',
+    withYear: new Date(scope.from).getUTCFullYear() !== new Date(scope.to).getUTCFullYear(),
+    pref,
+  };
   const navigate = useNavigate();
   const location = useLocation();
   const { from, to, unitIds, ...filters } = lossEventsQuery(scope);
@@ -95,15 +119,15 @@ export function LossEvents({ scope, onChange }: LossEventsProps) {
   });
   return (
     <div className="space-y-4" data-testid="loss-events">
-      <ReportCard title="Loss events" testId="loss-events-card" info={EVENTS_INFO} provisional={losses.data?.isProvisional === true} actions={<OeeFilterChip scope={scope} onChange={onChange} />}>
+      <ReportCard title="Loss events" testId="loss-events-card" titleHidden help={{ sections: [{ heading: 'What it shows', text: EVENTS_INFO }] }} provisional={losses.data?.isProvisional === true}>
         <DataTable
           caption="Loss events of this scope"
-          columns={columnsOf(env, eventLossesOf(losses.data?.data))}
+          columns={columnsOf(env, eventLossesOf(losses.data?.data), columnOptions)}
           rows={events.rows}
           getRowKey={(e) => e.id}
           pager={events.pager}
           status={events.status}
-          empty={{ text: eventless > 0 ? 'No loss events in this window: the loss is in the loss lines with no event below.' : 'No loss events in this window.' }}
+          empty={{ text: emptyText(scope, eventless) }}
           onRowClick={(e) => navigate(`/events/${e.id}`, { state: { listSearch: `${location.pathname}${location.search}` } })}
           rowLabel={(e) => `${labelOf(PHYSICAL_TYPE_LABELS, e.classification.physicalType)} on ${env.unitName(e.unitId)}`}
           density="compact"

@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { BREAKDOWN_MODES, nextViewMode } from '../model/view-modes';
+import { ViewRow } from './view-row';
+
+const renderRow = (search: string) =>
+  render(
+    <MemoryRouter initialEntries={[`/pla-analytics/losses?${search}`]}>
+      <ViewRow param="breakdown" options={BREAKDOWN_MODES} label="Loss breakdown views" />
+    </MemoryRouter>,
+  );
+
+describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', () => {
+  it('names every view, marks the current one, and keeps the scope in each link', () => {
+    renderRow('units=u1&breakdown=repeat-causes');
+    const nav = screen.getByRole('navigation', { name: 'Loss breakdown views' });
+    expect(nav).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Loss tree', 'Top opportunities', 'Repeat causes', 'Loss events']);
+    expect(screen.getByRole('link', { name: 'Repeat causes' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Loss events' })).toHaveAttribute('href', '/pla-analytics/losses?units=u1&breakdown=loss-events');
+    expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('href', '/pla-analytics/losses?units=u1');
+  });
+
+  it('the first view is current when the parameter is absent or unknown', () => {
+    renderRow('breakdown=nonsense');
+    expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('the next view for the foot strip, none after the last', () => {
+    expect(nextViewMode(BREAKDOWN_MODES, null)?.label).toBe('Top opportunities');
+    expect(nextViewMode(BREAKDOWN_MODES, 'repeat-causes')?.label).toBe('Loss events');
+    expect(nextViewMode(BREAKDOWN_MODES, 'loss-events')).toBeNull();
+    expect(nextViewMode(BREAKDOWN_MODES.filter((m) => m.value !== 'opportunities'), 'tree')?.label).toBe('Repeat causes');
+  });
+});

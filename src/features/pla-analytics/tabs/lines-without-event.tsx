@@ -5,7 +5,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { displayCount, plural } from '@/features/ux-kit/format/plural';
+import { displayCount } from '@/features/ux-kit/format/plural';
 import { humanize } from '@/features/ux-kit/labels';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
@@ -14,7 +14,13 @@ import { lineEvidenceText, linesWithoutEventQuery } from '../model/lines-without
 import { periodLabel } from '../model/period-label';
 import { ReportCard } from '../components/report-card';
 
-function columnsOf(env: { timezone: string; unitName: (id: string) => string }, pref: CalendarPreference): Array<DataTableColumn<LineWithoutEventView>> {
+/** Columns the band has already fixed are left out (owner page rules): one unit in scope, one loss kind left by the component. */
+interface LineColumns {
+  oneUnit: boolean;
+  oneKind: boolean;
+}
+
+function columnsOf(env: { timezone: string; unitName: (id: string) => string }, pref: CalendarPreference, hide: LineColumns): Array<DataTableColumn<LineWithoutEventView>> {
   return [
     {
       id: 'period',
@@ -30,10 +36,10 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
         );
       },
     },
-    { id: 'unit', header: 'Unit', cell: (line) => env.unitName(line.unitId) },
-    { id: 'kind', header: 'Loss kind', cell: (line) => humanize(line.kind) },
+    ...(hide.oneUnit ? [] : [{ id: 'unit', header: 'Unit', cell: (line: LineWithoutEventView) => env.unitName(line.unitId) }]),
+    ...(hide.oneKind ? [] : [{ id: 'kind', header: 'Loss kind', cell: (line: LineWithoutEventView) => humanize(line.kind) }]),
     { id: 'quantity', header: 'Lost quantity', align: 'right', nowrap: true, cell: (line) => <Quantity value={line.quantity} uom={line.uom} /> },
-    { id: 'reason', header: 'Reason', cell: (line) => line.reasonLabel ?? 'No reason code' },
+    { id: 'reason', header: 'Reason', cell: (line) => line.reasonLabel ?? 'Not coded' },
     { id: 'evidence', header: 'Evidence', cell: (line) => <span className="break-words">{lineEvidenceText(line)}</span> },
   ];
 }
@@ -49,11 +55,13 @@ export function LinesWithoutEvent({ scope }: { scope: AnalyticsScope }) {
   const query = useLinesWithoutEvent(linesWithoutEventQuery(scope), env.timezone);
   const data = query.data?.data;
   if (!data || data.total === 0) return null;
-  const shown = data.items.length < data.total ? ` (the ${displayCount(data.items.length)} largest)` : '';
-  const info = `${plural(data.total, 'loss line', 'loss lines')}${shown} of this ${scope.eventOee === 'all' ? 'scope' : `component (${humanize(scope.eventOee)})`} explain no stop or event: they were entered on the period with their reason and evidence.`;
+  // the count and the truncation stay in the title; the help explains, without repeating them (owner page rules)
+  const shown = data.items.length < data.total ? `, the ${displayCount(data.items.length)} largest` : '';
+  const what = `Loss lines of this ${scope.eventOee === 'all' ? 'scope' : `component (${humanize(scope.eventOee)})`} that explain no stop or event: they were entered on the period with their reason and evidence. Each opens its period.`;
+  const hide = { oneUnit: scope.unitIds.length === 1 || env.units.length === 1, oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1 };
   return (
-    <ReportCard title={`Loss lines with no event (${displayCount(data.total)})`} testId="lines-without-event" info={info}>
-      <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />
+    <ReportCard title={`Loss lines with no event (${displayCount(data.total)}${shown})`} testId="lines-without-event" help={{ sections: [{ heading: 'What it shows', text: what }] }}>
+      <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref, hide)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />
     </ReportCard>
   );
 }

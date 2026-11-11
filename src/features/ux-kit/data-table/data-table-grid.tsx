@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useReportLook } from '../report-look/use-report-look';
@@ -7,6 +8,8 @@ import type { DataTableColumn, DataTableDensity, DataTableEmpty } from './data-t
 
 export interface DataTableGridProps<T> {
   caption: string;
+  /** a footer row (server total), shown with the rows */
+  footer?: ReactNode;
   columns: ReadonlyArray<DataTableColumn<T>>;
   rows: readonly T[];
   getRowKey: (row: T) => string;
@@ -83,6 +86,7 @@ export function DataTableGrid<T>(props: DataTableGridProps<T>) {
         <caption className="sr-only">{caption}</caption>
         <GridHeader columns={columns} density={density} sticky={stickyHeader} />
         <TableBody>{body}</TableBody>
+        {props.footer && !isLoading && rows.length > 0 && <tfoot className="border-t-2 border-border-strong font-semibold">{props.footer}</tfoot>}
       </table>
     </div>
   );

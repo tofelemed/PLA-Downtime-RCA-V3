@@ -34,6 +34,8 @@ export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
       isEmpty={data !== undefined && data.groups.length === 0}
       emptyText="No loss lines in this scope."
       info={`${lossLinesNote(scope.approvedOnly)} Valuation views are never added to each other.`}
+      approvedOnly={scope.approvedOnly}
+      titleHidden
     >
       {data && <Currencies data={data} scope={scope} />}
     </AnalyticsCard>
@@ -44,11 +46,11 @@ function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope
   const { currency } = useDisplayCurrency();
   const totals = entriesInCurrency(data.totals, (t) => t.unit, currency);
   return (
-    <div className="grid gap-4 lg:grid-cols-2" data-testid="opportunities" data-metric={data.metric}>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2" data-testid="opportunities" data-metric={data.metric}>
       {totals.map((total) => (
-        <section key={total.unit ?? '-'} className="space-y-1" data-testid="opportunity-currency" data-currency={total.unit ?? ''} data-status={total.status}>
-          <h4 className="text-sm font-medium">{total.unit ?? 'Not valued'}</h4>
-          <LossTable groups={data.groups.filter((g) => g.unit === total.unit)} total={total} metric={data.metric} groupTitle="Reason" testId="opportunity-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
+        <section key={total.unit ?? '-'} className="min-w-0 space-y-1" data-testid="opportunity-currency" data-currency={total.unit ?? ''} data-status={total.status}>
+          {totals.length > 1 && <h4 className="text-sm font-medium">{total.unit ?? 'Not valued'}</h4>}
+          <LossTable groups={data.groups.filter((g) => g.unit === total.unit)} total={total} metric={data.metric} groupTitle={`Reason (top ${TOP})`} viewLabel={shownMetricLabel(scope.valueMetric, data)} testId="opportunity-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
         </section>
       ))}
       {data.truncated > 0 && <p className="text-xs text-muted-foreground">{data.truncated} smaller groups not listed; totals cover every group.</p>}

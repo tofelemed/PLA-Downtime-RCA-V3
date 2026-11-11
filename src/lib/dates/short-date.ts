@@ -59,11 +59,12 @@ function rangeText(from: DayParts, to: DayParts, calendar: CalendarSystem): stri
   return `${dayMonth(from, calendar)} – ${dayMonth(to, calendar)} ${to.year}`;
 }
 
-/** An instant on the plant clock: `11 Nov 13:25` (no year, no zone: the header names the zone once). */
-export function formatShortDateTime(value: string | null | undefined, opts: DateDisplayOptions): string {
+/** An instant on the plant clock: `11 Nov 13:25` (no zone: the header names it once); `withYear` for lists whose window crosses a new year. */
+export function formatShortDateTime(value: string | null | undefined, opts: DateDisplayOptions, withYear = false): string {
   const instant = toInstant(value);
   if (!instant) return NO_DATE;
   const calendar = opts.calendar ?? 'gregorian';
   const parts = zonedParts(instant, opts.timeZone, calendar);
-  return toDigits(`${Number(parts.day)} ${monthName(Number(parts.month), calendar)} ${parts.hour}:${parts.minute}`, opts.digits);
+  const year = withYear ? ` ${parts.year}` : '';
+  return toDigits(`${Number(parts.day)} ${monthName(Number(parts.month), calendar)}${year} ${parts.hour}:${parts.minute}`, opts.digits);
 }

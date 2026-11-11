@@ -101,8 +101,8 @@ function AppendControls({ pager }: { pager: PagerModel }) {
 }
 
 /**
- * Pager bar under a long list: "Rows per page", "21–40 of 135", First / Previous / "Page 2 of 7" / Next
- * (/ Last when the page count is known); in `append` mode "Showing 40" and "Show more". Renders nothing
+ * Pager bar under a long list: "Rows per page", First / Previous / "Page 2 of 7" / Next (/ Last when the page
+ * count is known; without one the range "21–40" stands in for the position); in `append` mode "Showing 40" and "Show more". Renders nothing
  * when everything fits on the first page (see `isPagerHidden`). `DataTable` renders it for you.
  *
  * @example <ListPager pager={pager} label="Audit entries pages" />
@@ -117,9 +117,12 @@ export function ListPager({ pager, label = 'Pagination', className }: ListPagerP
       ) : (
         <>
           <PageSizeSelect pager={pager} />
-          <span className="tabular-nums text-muted-foreground" aria-live="polite">
-            {rangeText(pager, number)}
-          </span>
+          {/* "1–20 of 47" beside "Page 1 of 3" says the position twice (owner text rule, D11): the range stays only where no page count exists */}
+          {pager.pageCount === null && (
+            <span className="tabular-nums text-muted-foreground" aria-live="polite">
+              {rangeText(pager, number)}
+            </span>
+          )}
           <PageButtons pager={pager} />
         </>
       )}

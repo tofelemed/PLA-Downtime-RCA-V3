@@ -11,6 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
+import { snapshotBasisText } from '../model/snapshot-basis';
 
 export interface AnalyticsCardProps {
   title: string;
@@ -30,6 +33,12 @@ export interface AnalyticsCardProps {
   attributes?: CardDataAttributes;
   /** the rows or figures carry their own "Provisional" markers, so none beside the title */
   provisionalRows?: boolean;
+  /** further parts of the card's help dialog (owner D10), after "What it shows" (`info`) */
+  help?: CardHelpContent;
+  /** the title repeats the band's choices: read by screen readers only (owner page rules) */
+  titleHidden?: boolean;
+  /** the page states the incomplete note and the Provisional badge once for several cards (Repeat causes) */
+  sharedStatus?: boolean;
   children: ReactNode;
 }
 
@@ -40,7 +49,8 @@ export interface AnalyticsCardProps {
  * figures stay, under a thin refreshing bar. On the Reports page and the PLA analysis pages (`ReportChrome`)
  * it is a `ReportCard`: the title and ⓘ only (no chip or caption), and with Revision = Provisional one marker
  * beside the title when the response is provisional and its rows do not say so themselves. On the PLA pages
- * (`AnalysisSnapshotContext`) the card also says when its data is incomplete, with the runs behind "Details".
+ * (`AnalysisSnapshotContext`) the card says when its data is incomplete in one warning note, and its help dialog
+ * holds what it shows and the data basis (owner D10, D11).
  */
 export function AnalyticsCard(props: AnalyticsCardProps) {
   const report = useReportChrome();
@@ -49,13 +59,40 @@ export function AnalyticsCard(props: AnalyticsCardProps) {
 
 const isRefreshing = (query: AnalyticsCardProps['query']) => Boolean(query.isPlaceholderData || (query.isFetching && !query.isLoading));
 
+/**
+ * The card's help on the PLA pages (owner D10): what it shows (`info`), the card's own parts, then the data basis —
+ * runs, policy versions, coverage and when the server produced the figures. Elsewhere only the card's own parts.
+ */
+function useCardHelp({ info, help, response, approvedOnly }: Pick<AnalyticsCardProps, 'info' | 'help' | 'response' | 'approvedOnly'>): CardHelpContent | undefined {
+  const scope = useContext(AnalysisSnapshotContext);
+  const pref = useCalendarPreference();
+  if (!scope) return help;
+  const basis = response && hasSnapshot(response)
+    ? [{ heading: 'Data basis', text: snapshotBasisText(response, { approvedOnly: approvedOnly ?? false, asOf: response.asOf ? formatShortDateTime(response.asOf, { timeZone: scope.timezone, ...pref }) : null, digits: pref.digits }) }]
+    : [];
+  const sections = [...(info ? [{ heading: 'What it shows', text: info }] : []), ...(help?.sections ?? []), ...basis];
+  return sections.length > 0 ? { ...help, sections } : undefined;
+}
+
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, info, actions, attributes, provisionalRows } = props;
+  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
+  const onPlaPage = useContext(AnalysisSnapshotContext) !== null;
+  const help = useCardHelp(props);
   return (
-    <ReportCard title={title} testId={testId} info={info} actions={actions} attributes={attributes} provisional={!provisionalRows && response?.isProvisional === true} aria-busy={refreshing || undefined}>
-      <CardBody {...props} refreshing={refreshing} lead={<CalculationDetails response={response} approvedOnly={props.approvedOnly} />} />
+    <ReportCard
+      title={title}
+      testId={testId}
+      info={onPlaPage ? undefined : info}
+      help={help}
+      titleHidden={titleHidden}
+      actions={actions}
+      attributes={attributes}
+      provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
+      aria-busy={refreshing || undefined}
+    >
+      <CardBody {...props} refreshing={refreshing} lead={sharedStatus ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} />} />
     </ReportCard>
   );
 }
@@ -114,5 +151,5 @@ function hasSnapshot(response: Pick<AnalyticsResponse<unknown>, 'isProvisional'>
 function CalculationDetails({ response, approvedOnly }: Pick<AnalyticsCardProps, 'response' | 'approvedOnly'>) {
   const scope = useContext(AnalysisSnapshotContext);
   if (!scope || !response || !hasSnapshot(response)) return null;
-  return <SnapshotStatus response={response} approvedOnly={approvedOnly} timezone={scope.timezone} />;
+  return <SnapshotStatus response={response} approvedOnly={approvedOnly} />;
 }

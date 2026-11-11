@@ -25,9 +25,11 @@ mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const blocked = {};
 const notes = {};
+/** one sign-in per user, its session reused for every width and theme (the login endpoint is rate limited) */
+const sessions = {};
 
 async function open(browser, theme, width, user) {
-  const context = await browser.newContext({ viewport: { width, height: 1024 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width, height: 1024 }, deviceScaleFactor: 1, storageState: sessions[user] });
   await context.addInitScript((t) => { try { localStorage.setItem('proact.theme', t); } catch { /* blocked */ } }, theme);
   await context.route('**/*', (route) => {
     const req = route.request();
@@ -40,13 +42,16 @@ async function open(browser, theme, width, user) {
   });
   const page = await context.newPage();
   await page.goto(`${BASE}${plan.path}`, { waitUntil: 'domcontentloaded' });
-  await page.locator('#email').waitFor({ timeout: 20000 });
-  await page.fill('#email', user);
-  await page.fill('#password', PASSWORD);
-  await page.click('button[type="submit"]');
-  // a timeout's call log would print the password field's value: report a plain message instead
-  const signedIn = await page.locator('#password').waitFor({ state: 'detached', timeout: 30000 }).then(() => true, () => false);
-  if (!signedIn) throw new Error(`Sign-in did not complete for ${user.split('@')[0]}`);
+  if (!sessions[user]) {
+    await page.locator('#email').waitFor({ timeout: 20000 });
+    await page.fill('#email', user);
+    await page.fill('#password', PASSWORD);
+    await page.click('button[type="submit"]');
+    // a timeout's call log would print the password field's value: report a plain message instead
+    const signedIn = await page.locator('#password').waitFor({ state: 'detached', timeout: 30000 }).then(() => true, () => false);
+    if (!signedIn) throw new Error(`Sign-in did not complete for ${user.split('@')[0]}`);
+    sessions[user] = await context.storageState();
+  }
   await settle(page);
   return { context, page };
 }

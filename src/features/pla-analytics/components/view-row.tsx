@@ -1,0 +1,39 @@
+import { Link, useLocation } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+import { viewHref, type ViewMode } from '../model/view-modes';
+
+export interface ViewRowProps {
+  /** the URL parameter that holds the view; the first option leaves it out */
+  param: string;
+  options: readonly ViewMode[];
+  /** the row's accessible name, e.g. "Loss breakdown views" */
+  label: string;
+}
+
+
+/**
+ * A page's distinct questions as a row of views under the tab row (owner page rules: tabs only for distinct
+ * questions, in the URL): links that keep the scope, the current one in `surface.selected` with `aria-current`.
+ */
+export function ViewRow({ param, options, label }: ViewRowProps) {
+  const location = useLocation();
+  const asked = new URLSearchParams(location.search).get(param);
+  const current = options.find((option) => option.value === asked)?.value ?? options[0]?.value;
+  return (
+    <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border bg-card p-1" data-testid="view-row">
+      {options.map((option) => {
+        const selected = option.value === current;
+        return (
+          <Link
+            key={option.value}
+            to={viewHref(location, param, option.value, options[0].value)}
+            aria-current={selected ? 'page' : undefined}
+            className={cn('rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
+          >
+            {option.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

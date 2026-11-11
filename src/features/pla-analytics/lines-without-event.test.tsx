@@ -58,9 +58,9 @@ describe('QA PLA M3 re-test: the Performance drill of a manual line', () => {
     expect(section).toHaveTextContent('SPEED-LOSS Reduced extrusion rate');
     expect(section).toHaveTextContent('4.00 t');
     expect(section).toHaveTextContent('Observed rate deficit after the 09:00 restart · Log: shift log');
-    // a titled report card with its count; the explanation is behind the ⓘ, not a paragraph
+    // a titled report card with its count; the explanation is in the card's help (owner D10), not a paragraph
     expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Loss lines with no event (1)');
-    expect(within(section).getByRole('button', { name: /^About Loss lines with no event/ })).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: /^About this card: Loss lines with no event/ })).toBeInTheDocument();
     expect(section).not.toHaveTextContent('explain no stop or event');
     expect(screen.getByTestId('line-without-event-period')).toHaveAttribute('href', '/plans/plan-1/periods/p-a');
   });

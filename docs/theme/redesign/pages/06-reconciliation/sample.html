@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconciliation sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');
+  document.documentElement.dataset.view = q.get('view') || 'status';
+  document.documentElement.dataset.role = q.get('role') === 'operator' ? 'operator' : 'admin';
+  if (q.get('help')) document.documentElement.dataset.help = q.get('help');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 18px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); justify-self: start; }
+  .seg a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 0.875rem; font-weight: 500; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .success { background: var(--traverse-status-success-bg); color: var(--traverse-status-success-fg); }
+  .danger { background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); }
+  .neutral { background: var(--traverse-surface-raised); color: var(--traverse-text-primary); border-color: var(--traverse-border-subtle); }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  /* count rows: label column + chips (status and quality cards share this look) */
+  .rows { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 10px 12px; align-items: center; font-size: 0.875rem; }
+  .rows .lab { color: var(--traverse-text-secondary); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); color: var(--traverse-text-primary); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip.zero { background: transparent; color: var(--traverse-text-muted); }
+  a.chip { color: var(--traverse-action-primary); font-weight: 600; }
+  a.chip:hover { text-decoration: underline; }
+  .val { font-variant-numeric: tabular-nums; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: middle; }
+  .num { text-align: right; }
+  td a { text-decoration: underline; text-underline-offset: 2px; }
+  .rev { margin-left: 6px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .line { margin: 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .pager .steps { display: flex; align-items: center; gap: 6px; }
+  .step { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; }
+  .btn { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); font-size: 0.8125rem; font-weight: 500; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+
+  /* views: ?view=status | quality | list */
+  .view { display: none; }
+  [data-view="status"] .v-status, [data-view="quality"] .v-quality, [data-view="list"] .v-list { display: grid; gap: 18px; }
+  [data-view="status"] .s-status, [data-view="list"] .s-status, [data-view="quality"] .s-quality { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .nx { display: none; }
+  [data-view="status"] .nx-status, [data-view="list"] .nx-status { display: inline; }
+  [data-view="quality"][data-role="admin"] .nx-quality { display: inline; }
+  /* role: &role=operator hides money and analysis-only links */
+  [data-role="operator"] .money, [data-role="operator"] .analysis { display: none !important; }
+
+  /* help dialogs: &help=status | overdue | quality | list */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="status"] .o-status, [data-help="overdue"] .o-overdue, [data-help="quality"] .o-quality, [data-help="list"] .o-list { display: flex; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+
+  @media (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; }
+    .rows { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rows .lab { margin-top: 8px; }
+    .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+    .tablewrap { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m8 12 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Reconciliation &amp; data quality</h1></header>
+  <!-- HDPE-TRAIN accounts declared losses: no OEE and Capacity gap tabs (unchanged) -->
+  <nav class="tabs"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab on" href="#">Reconciliation &amp; data quality</a><a class="tab money" href="#">Loss valuation</a></nav>
+
+  <!-- 1 views row (was the "Inspect" select in the band) -->
+  <div class="rel" style="justify-self:start"><nav class="seg" aria-label="Reconciliation & data quality views"><a class="s-status" href="?view=status">Reconciliation status</a><a class="s-quality" href="?view=quality">Actuals quality coverage</a></nav><span class="n" style="left:-12px;top:-10px">1</span></div>
+
+  <section class="card band" style="display:flex" aria-label="Analytics scope">
+    <span class="field" style="min-width:200px">⌕ All units <span style="margin-left:auto">▾</span></span>
+    <span class="field">Last 30 days ▾</span><span class="field">2026-10-11 ▣</span><span>–</span><span class="field">2026-11-10 ▣</span><span class="field">Include drafts ▾</span>
+    <span class="end"><a class="money" href="#">Reports &amp; exports ↗</a></span>
+  </section>
+
+  <!-- ===================== Reconciliation status (live HDPE-TRAIN figures, 10 Nov baseline) ===================== -->
+  <div class="view v-status">
+    <section class="card" aria-labelledby="h-st" data-testid="pla-reconciliation">
+      <div class="head rel">
+        <h2 id="h-st" class="sr">Reconciliation status and age</h2><span class="n" style="left:-28px;top:-4px">2</span>
+        <span class="badge warning"><svg width="12" height="12"><use href="#g-pending"/></svg>Provisional</span>
+        <span class="acts"><button class="help rel" type="button" aria-label="About this card: Reconciliation status and age"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">5</span></button></span>
+      </div>
+      <div class="rows rel">
+        <span class="lab rel">Workflow (43 periods)</span>
+        <span class="chips"><a class="chip rel" href="?view=list" aria-label="List the 1 period: Not calculated">Not calculated: 1<span class="n" style="right:-12px;top:-14px">4</span></a><a class="chip" href="?view=list" aria-label="List the 37 periods: Draft">Draft: 37</a><span class="chip zero">In review: 0</span><span class="chip zero">In review (inputs changed): 0</span><a class="chip" href="?view=list" aria-label="List the 5 periods: Approved">Approved: 5</a></span>
+        <span class="lab">Unaccounted</span>
+        <span class="chips"><a class="chip" href="?view=list">Balanced: 6</a><span class="chip zero">Within tolerance: 0</span><span class="chip zero">Unaccounted: 0</span><span class="chip zero">Over-accounted: 0</span><span class="chip zero">Overproduction: 0</span><span class="chip zero">Conflict (loss on overproduction): 0</span><a class="chip" href="?view=list">Not computable: 37</a></span>
+        <span class="lab">Age (not approved)</span>
+        <span class="chips"><span class="chip zero">Not ended yet: 0</span><span class="chip zero">Under 24 h: 0</span><span class="chip zero">24–72 h: 0</span><span class="chip">3–7 days: 4</span><span class="chip">Over 7 days: 34</span></span>
+        <span class="lab">Held up</span>
+        <span class="chips"><span class="chip zero">Waiting for data: 0</span><span class="chip zero">Escalated after rejections: 0</span></span>
+      </div>
+      <p class="hint rel" style="margin:0">No "Totals are incomplete" note on these counts: the one period without a calculation is "Not calculated: 1" (and its balance "Not computable"). The share is in the help's data basis.<span class="n" style="left:-28px;top:-4px">3</span></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-od">
+      <div class="head rel"><h2 id="h-od">Overdue (38)</h2><span class="n" style="left:-28px;top:-4px">6</span>
+        <span class="acts"><button class="help" type="button" aria-label="About this card: Overdue (38)"><span class="ring">?</span></button></span>
+      </div>
+      <p class="line rel" data-testid="no-plan">No approved plan covers these periods<span class="analysis"> · <a href="#">Plans ↗</a></span><span class="n" style="left:-28px;top:-2px">10</span></p>
+      <div class="tablewrap rel"><span class="n" style="left:-12px;top:-10px">7</span>
+      <table>
+        <caption class="sr">Overdue periods</caption>
+        <thead><tr><th class="rel">Period<span class="n" style="left:58px;top:3px">8</span></th><th class="rel">State<span class="n" style="left:52px;top:3px">9</span></th><th>Unaccounted</th><th class="num">Age</th></tr></thead>
+        <tbody>
+          <tr><td>18 Oct A · 06:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">22 d 22 h</td></tr>
+          <tr><td>18 Oct B · 14:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">22 d 14 h</td></tr>
+          <tr><td>18 Oct C · 22:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">22 d 6 h</td></tr>
+          <tr><td>19 Oct A · 06:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">21 d 22 h</td></tr>
+          <tr><td>19 Oct B · 14:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">21 d 14 h</td></tr>
+          <tr><td>19 Oct C · 22:00</td><td><span class="badge neutral">Draft</span></td><td>—</td><td class="num">21 d 6 h</td></tr>
+        </tbody>
+      </table></div>
+      <p class="hint" style="margin:0">14 more rows on this page are not drawn in the sample. The Unit column is hidden: the plant has one unit (HDPE Extruder 1). No row has a plan, so the note says it once above the table. A period with a plan is underlined and opens its page, for example <a href="#" style="text-decoration:underline">18 Oct A · 06:00</a>.</p>
+      <div class="pager"><span>Rows per page <span class="field" style="height:28px">20 ▾</span></span><span class="steps"><span class="step">«</span><span class="step">‹</span><span>Page 1 of 2</span><span class="step">›</span><span class="step">»</span></span></div>
+    </section>
+  </div>
+
+  <!-- ===================== Period list (?periods=draft) — rows illustrative ===================== -->
+  <div class="view v-list">
+    <section class="card" aria-labelledby="h-pl" data-testid="pla-period-list">
+      <div class="head"><h2 id="h-pl">Periods · Draft</h2>
+        <span class="acts"><a href="?view=status" data-testid="period-list-back">Back to the counts</a><button class="help rel" type="button" aria-label="About this card: Periods · Draft"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">13</span></button></span>
+      </div>
+      <p class="line" data-testid="no-plan">No approved plan covers these periods<span class="analysis"> · <a href="#">Plans ↗</a></span></p>
+      <div class="tablewrap">
+      <table>
+        <caption class="sr">Periods · Draft</caption>
+        <thead><tr><th>Period</th><th>State</th><th>Unaccounted</th></tr></thead>
+        <tbody>
+          <tr><td>9 Nov C · 22:00</td><td><span class="badge neutral">Draft</span></td><td>—</td></tr>
+          <tr><td>9 Nov B · 14:00</td><td><span class="badge neutral">Draft</span></td><td>—</td></tr>
+          <tr><td>9 Nov A · 06:00</td><td><span class="badge neutral">Draft</span></td><td><span class="badge success"><svg width="12" height="12"><use href="#g-ok"/></svg>Balanced</span></td></tr>
+          <tr><td>8 Nov C · 22:00</td><td><span class="badge neutral">Draft</span></td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <div class="pager"><span>Showing 20</span><span class="btn">Show more</span></div>
+      <p class="hint" style="margin:0">Rows and the Balanced badge are illustrative. The views row still marks "Reconciliation status": the list is a drill of a count. Choosing a view closes the list.</p>
+    </section>
+  </div>
+
+  <!-- ===================== Actuals quality coverage — figures illustrative ===================== -->
+  <div class="view v-quality">
+    <section class="card" aria-labelledby="h-q" data-testid="pla-quality">
+      <div class="head rel">
+        <h2 id="h-q" class="sr">Actuals quality coverage</h2>
+        <span class="badge warning"><svg width="12" height="12"><use href="#g-pending"/></svg>Provisional</span>
+        <span class="acts rel"><a href="#" class="rel">Periods ↗<span class="n" style="left:-28px;top:-2px">11</span></a><button class="help" type="button" aria-label="About this card: Actuals quality coverage"><span class="ring">?</span></button></span>
+      </div>
+      <div class="note rel"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#g-warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated (1 period missing).</span><span class="n" style="left:-12px;top:-10px">12</span></div>
+      <div class="rows" data-testid="quality-coverage">
+        <span class="lab">Periods (43)</span>
+        <span class="chips"><span class="chip">Without actuals: 3</span></span>
+        <span class="lab">Quality state (40 slices)</span>
+        <span class="chips"><span class="chip">Complete: 31</span><span class="chip">Partial: 7</span><span class="chip">Missing: 1</span><span class="chip">Conflict: 1</span></span>
+        <span class="lab">Coverage</span>
+        <span class="chips"><span class="chip">100 %: 30</span><span class="chip">90–99 %: 6</span><span class="chip">50–89 %: 3</span><span class="chip zero">Under 50 %: 0</span><span class="chip">Not recorded: 1</span></span>
+        <span class="lab">Lowest coverage</span>
+        <span class="val">62 %</span>
+        <span class="lab">Output (t)</span>
+        <span>Measured <span class="val">1,826.40</span> · Estimated <span class="val">41.20</span></span>
+      </div>
+      <p class="hint" style="margin:0">Figures illustrative (HDPE-TRAIN's quality view was not captured; on this declared plant the build checks whether its periods count as "without actuals"). One "Output" row per unit of measure, never added.</p>
+    </section>
+  </div>
+
+  <footer class="foot rel"><span>11 Oct – 10 Nov 2026</span><span><a href="?view=quality" class="nx nx-status">Next: Actuals quality coverage →</a><a href="#" class="nx nx-quality">Next: Loss valuation →</a></span><span class="n" style="right:-10px;top:-10px">14</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 6 (Reconciliation &amp; data quality) · this sample: ?view=status | quality | list · &amp;help=status | overdue | quality | list · &amp;role=operator · &amp;theme=night</h2>
+    <ol>
+      <li>The "Inspect" dropdown becomes a row of two views: Reconciliation status · Actuals quality coverage. Same URL parameter (?inspection=), same order and labels.</li>
+      <li>The card title "Reconciliation status and age" repeated the view, so screen readers read it and it is not shown. The period count moves from the title to the first row: "Workflow (43 periods)".</li>
+      <li>No "Totals are incomplete" note on the counts: they include every period. The one without a calculation is "Not calculated: 1", so the note said the same period twice. The Actuals quality card keeps its note.</li>
+      <li>Count chips keep their words in one neutral look. A non-zero Workflow or Unaccounted count looks like a link and opens its period list, as today. Zero counts are muted; age and held-up counts are plain.</li>
+      <li>One help button per card (status, overdue, quality, period list) opens all of the card's help: what it shows, how the counts add up, each state's meaning, where each figure leads or why it cannot, missing-data rules and data basis.</li>
+      <li>Overdue becomes its own card, "Overdue (38)". With more than 50 it reads "Overdue (120, the 50 oldest)", which replaces the sentence "Listing the 50 oldest; the count covers all of them."</li>
+      <li>The Unit column is hidden while the scope holds one unit (this plant has one), in the overdue table and the period list.</li>
+      <li>Periods read "18 Oct A · 06:00" (was "2026-10-18 A · 06:00"; the year is added when the window crosses a year). The period itself opens its page; the "Plan dashboard · Open" column goes.</li>
+      <li>State and Unaccounted are status badges with tone, glyph and word, from shared maps. Workflow uses the period grid's tones; Unaccounted, Over-accounted and Conflict are danger, Balanced and Within tolerance success.</li>
+      <li>"no plan" on every row becomes the shared wording. When no row has a plan it shows once above the table: "No approved plan covers these periods · Plans ↗" (no "Plans ↗" for operators).</li>
+      <li>Actuals quality: the title repeated the view and is read by screen readers only. The sentence and badge rows become the same rows as the status card, with the unit in the "Output (t)" label. "Periods ↗" opens every period of the window at its Actuals &amp; quality section, where each slice's figures are listed.</li>
+      <li>Under "Approved only" the quality note says "approved", not "calculated" (today's defect).</li>
+      <li>The period list keeps "Back to the counts" and "Show more". Its ⓘ joins the help button. The quality list's title becomes "Periods · Actuals &amp; quality".</li>
+      <li>The foot strip steps through the views ("Next: Actuals quality coverage →"), then to the next tab: Loss valuation for money roles. An operator on this declared plant has no next tab.</li>
+      <li class="kept">Kept: every count and its words, the drills from non-zero counts, the Held up row, the overdue rows with State (with "revision n" from the second revision), Unaccounted and Age ("22 d 22 h" until the duration format changes app-wide), the 20-row pager, "Nothing overdue.", the period list and its titles per state, "Show more", every actuals quality figure, one Provisional badge per card, the band with its Revision field, "Reports &amp; exports ↗" for money roles, loading, refreshing and error states with Retry, the empty texts, role rules, routes, URLs, sizes and density. No chart on this page. Live figures: the status counts and overdue rows (HDPE-TRAIN, 10 Nov baseline); everything else is illustrative.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: status -->
+<div class="overlay o-status" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-st">
+    <header><div><div class="eyebrow">Reconciliation &amp; data quality</div><h2 id="d-st">About Reconciliation status and age</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Every period of the selected units whose start falls in the window, counted by the state of its current revision (the newest one, approved or not). The rows give its place in the workflow, the state of its plan-ledger balance, how long the periods not yet approved have waited since their production day ended, and which periods are held up.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq"><span>Workflow counts add up to the 43 periods.</span><span>Unaccounted counts add up to the same 43 periods.</span><span>Age counts add up to the periods that are not approved.</span></div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Workflow</dt><dd>Not calculated: no calculation yet. Draft: calculated, not submitted. In review: submitted, waiting for approval. In review (inputs changed): submitted, but its inputs changed since. Approved: closed.</dd>
+        <dt>Unaccounted</dt><dd>The state of each period's plan-ledger balance, counted in periods. Balanced; Within tolerance; Unaccounted means shortfall that no cause explains, above tolerance; Over-accounted means causes claim more than the shortfall; Overproduction means actual above plan; Conflict means a loss booked on overproduction; Not computable means no calculation, target or actual.</dd>
+        <dt>Age (not approved)</dt><dd>Time since the production day ended, for periods not approved. "Not ended yet": the period is still running.</dd>
+        <dt>Held up</dt><dd>Waiting for data: the period waits for data and its clocks are paused. Escalated after rejections: its current revision was rejected as often as the SLA policy allows.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>A Workflow or Unaccounted count</dt><dd>Opens the list of those periods (current revision, every plan, newest first). Each period opens its page.</dd>
+        <dt>Age, Held up, zero counts</dt><dd>No list of their own: the period list filters only by workflow and Unaccounted state. Overdue periods are listed in the Overdue card.</dd>
+      </dl>
+      <h3>When figures are missing</h3>
+      <p>A period with no calculation counts as "Not calculated", and its balance as "Not computable". No period is left out of these counts, so no incomplete note shows here.</p>
+      <h3>Data basis</h3>
+      <p>Each period's current revision. The Revision choice does not change these counts; it decides only whether the Provisional mark shows. Periods whose start falls in the window. 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 15:20 (illustrative).</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: overdue -->
+<div class="overlay o-overdue" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-od">
+    <header><div><div class="eyebrow">Reconciliation &amp; data quality</div><h2 id="d-od">About Overdue</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The periods past the due time of their current stage, oldest due first: not submitted within 12 h, or not approved within 24 h, after their production day ended. Time waiting for data is not counted.</p>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Period</dt><dd>Operational date, shift and start time on the plant clock. A period an approved plan covers opens its page, where it is submitted or approved.</dd>
+        <dt>State</dt><dd>Workflow state of its current revision. A revision after the first is named.</dd>
+        <dt>Unaccounted</dt><dd>State of its plan-ledger balance; "—" when not known.</dd>
+        <dt>Age</dt><dd>Time since its production day ended.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <p>Each period opens its period page. A period no approved plan covers has no page to open. The note says so, with Plans ↗ for those who can open Plans. At most the 50 oldest are listed; the count covers all of them, and there is no list of the rest.</p>
+      <h3>When figures are missing</h3>
+      <p>"Nothing overdue." when no period is past its due time.</p>
+      <h3>Data basis</h3>
+      <p>Reconciliation SLA policy version 3, in force now: submit within 12 h, approve within 24 h (illustrative). Current revision of each period.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: actuals quality -->
+<div class="overlay o-quality" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-q">
+    <header><div><div class="eyebrow">Reconciliation &amp; data quality</div><h2 id="d-q">About Actuals quality coverage</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>For the periods of the window, the stored actuals results behind the shown calculations, one per product slice: their quality state, how much of the period measured data covers, and the measured and estimated output per unit of measure. The server counts and sums; nothing is estimated on this page.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq"><span>Quality state and Coverage each count the same 40 product slices.</span><span>Periods without actuals: no shown calculation, or one without an actuals result.</span></div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Quality state</dt><dd>Complete: a quantity with full coverage and no problem found. Partial: the quantity is missing, a problem was found, or coverage is below 100 %. Missing: no quantity and no source. Conflict: sources disagree.</dd>
+        <dt>Coverage</dt><dd>Share of the slice's period time backed by measured data, in bands; "Not recorded": no share stored. This is not the share of periods calculated in the note above.</dd>
+        <dt>Lowest coverage</dt><dd>The lowest share of any slice.</dd>
+        <dt>Output</dt><dd>Measured and estimated output, one row per unit of measure, never added across units.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <p>Periods ↗ opens every period of the window, each at its Actuals &amp; quality section, where each slice's state, coverage and quantities are listed. The counts have no list of their own.</p>
+      <h3>When figures are missing</h3>
+      <p>Periods without a calculation are left out and counted in the note. Lowest coverage reads "—" when no slice has a share. A plant that accounts declared losses takes each period's actual from its production loss event, not from an actuals result.</p>
+      <h3>Data basis</h3>
+      <p>Approved revision, else the open draft (provisional). Periods whose start falls in the window. 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 15:20 (illustrative).</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: period list -->
+<div class="overlay o-list" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-pl">
+    <header><div><div class="eyebrow">Reconciliation &amp; data quality</div><h2 id="d-pl">About Periods · Draft</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Every period of the selected units in the last 30 days whose current revision is Draft, from every plan, newest first. In the Actuals &amp; quality list: every period of the window. Quality losses are recorded as lot dispositions on each period's Actuals &amp; quality, not as events.</p>
+      <h3>Where the rows lead</h3>
+      <p>Each period opens its page (its Actuals &amp; quality section in the Actuals &amp; quality list). "Show more" loads the next periods. A period no approved plan covers has no page to open.</p>
+      <h3>Data basis</h3>
+      <p>Current revision of each period; all plans of the whole plant.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss valuation sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  root.dataset.basis = q.get('basis') === 'economic' ? 'economic' : 'margin';
+  root.dataset.state = ['notvalued', 'empty'].includes(q.get('state')) ? q.get('state') : 'full';
+  root.dataset.plant = q.get('plant') === 'declared' ? 'declared' : 'computed';
+  if (q.get('help')) root.dataset.help = '1';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 18px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .seg { height: 36px; display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; }
+  .seg span { display: inline-grid; place-items: center; padding: 0 10px; border-radius: 4px; color: var(--traverse-text-secondary); }
+  .seg .on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { margin-left: auto; width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .flag { display: inline-flex; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); color: var(--traverse-text-primary); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+  .flag.outline { background: transparent; border-color: var(--traverse-border-strong); }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td a { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .num { text-align: right; white-space: nowrap; }
+  tfoot td { font-weight: 600; border-top: 2px solid var(--traverse-border-strong); border-bottom: 0; }
+  .notes { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .empty { margin: 0; padding: 24px 12px; text-align: center; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+
+  /* sample states: an element with x-<value> is hidden while that value is chosen */
+  [data-basis="margin"] .x-margin, [data-basis="economic"] .x-economic,
+  [data-state="full"] .x-full, [data-state="notvalued"] .x-notvalued, [data-state="empty"] .x-empty,
+  [data-plant="computed"] .x-computed, [data-plant="declared"] .x-declared { display: none !important; }
+
+  /* help dialog: &help=1 opens the help of the card on screen */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="1"][data-basis="margin"] .o-margin, [data-help="1"][data-basis="economic"] .o-economic { display: flex; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+
+  @media (max-width: 639px) { .tw { overflow-x: auto; } .rail { display: none; } main { padding: 16px; } .end { margin-left: 0; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v5M12 18h.01" fill="none" stroke="currentColor" stroke-width="2"/></symbol></svg>
+<div class="shell"><span class="brand">TF</span><span class="x-declared">Computed-accounting plant <span class="hint" style="display:inline">(figures illustrative)</span></span><span class="x-computed">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Loss valuation</h1></header>
+  <nav class="tabs x-declared"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">OEE</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab on" href="#">Loss valuation</a><a class="tab" href="#">Capacity gap</a></nav>
+  <nav class="tabs x-computed"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab on" href="#">Loss valuation</a></nav>
+
+  <!-- band: units, the valuation view (1), window, ledger (computed plants), revision; exit at the far end -->
+  <section class="card band" style="display:flex" aria-label="Analytics scope">
+    <span class="field" style="min-width:200px">⌕ All units <span style="margin-left:auto">▾</span></span>
+    <span class="field rel" aria-label="Valuation view"><span class="x-economic x-notvalued">Contribution margin</span><span class="x-economic x-full x-empty">Standard cost</span><span class="x-margin">Economic impact components</span> ▾<span class="n" style="left:-12px;top:-14px">1</span></span>
+    <span class="field">Last 30 days ▾</span><span class="field">2026-10-12 ▣</span><span>–</span><span class="field">2026-11-11 ▣</span>
+    <span class="seg x-declared"><span class="on">Plan</span><span>Capacity</span></span>
+    <span class="field"><span class="x-notvalued">Include drafts</span><span class="x-full x-empty">Approved only</span> ▾</span>
+    <span class="end"><a href="#">Reports &amp; exports ↗</a></span>
+  </section>
+
+  <!-- Loss value card: the three cost views -->
+  <section class="card x-economic" aria-labelledby="v-title">
+    <div class="head rel">
+      <h2 id="v-title" class="sr"><span class="x-notvalued">Loss value · Contribution margin</span><span class="x-full x-empty">Loss value · Standard cost</span></h2>
+      <span class="badge warning x-notvalued rel">◌ Provisional<span class="n" style="left:-26px;top:-4px">2</span></span>
+      <span class="badge warning x-full x-empty rel"><svg width="12" height="12"><use href="#warn"/></svg>Not valued<span class="n" style="left:-26px;top:-4px">8</span></span>
+      <button class="help rel" type="button" aria-label="About this card: Loss value · Contribution margin"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">3</span></button>
+    </div>
+    <div class="note"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods <span class="x-notvalued">calculated</span><span class="x-full x-empty">approved</span> (<span class="x-declared">3 periods</span><span class="x-computed">1 period</span> missing).</span></div>
+
+    <!-- full, computed plant (illustrative figures) -->
+    <div class="tw x-notvalued x-empty x-declared">
+      <table>
+        <caption class="sr">Loss value by unit</caption>
+        <thead><tr><th>Unit</th><th class="num"><span class="rel">Value (USD) · Contribution margin<span class="n" style="left:-30px;top:-4px">4</span></span></th></tr></thead>
+        <tbody>
+          <tr><td class="rel"><a href="#">Extruder 1</a><span class="n" style="left:-28px;top:2px">5</span></td><td class="num">10,200.00</td></tr>
+          <tr><td><a href="#">Extruder 2</a></td><td class="num">5,850.00<span class="flag outline">provisional rate</span></td></tr>
+          <tr><td><a href="#">Pelletizer 1</a></td><td class="num"><span class="rel">1,500.00<span class="flag">partly valued</span><span class="n" style="left:-30px;top:-2px">6</span></span></td></tr>
+        </tbody>
+        <tfoot><tr><td class="rel">Total (3 units)<span class="n" style="left:-28px;top:4px">7</span></td><td class="num">17,550.00<span class="flag outline">provisional rate</span><span class="flag">partly valued</span></td></tr></tfoot>
+      </table>
+    </div>
+
+    <!-- not valued, computed plant: Standard cost with no standard cost in the policy (illustrative) -->
+    <div class="tw x-full x-empty x-declared">
+      <table>
+        <caption class="sr">Loss value by unit</caption>
+        <thead><tr><th>Unit</th><th class="num">Value (USD) · Standard cost</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">Extruder 1</a></td><td class="num">Not valued (No approved valuation rate)</td></tr>
+          <tr><td><a href="#">Extruder 2</a></td><td class="num">Not valued (No approved valuation rate)</td></tr>
+          <tr><td><a href="#">Pelletizer 1</a></td><td class="num">Not valued (No approved valuation rate)</td></tr>
+        </tbody>
+        <tfoot><tr><td>Total (3 units)</td><td class="num">Not valued (No approved valuation rate)</td></tr></tfoot>
+      </table>
+    </div>
+
+    <!-- declared plant, HDPE-TRAIN: one unit, so no footer (live baseline figure, 11 Oct – 10 Nov) -->
+    <div class="tw x-computed x-notvalued x-empty">
+      <table>
+        <caption class="sr">Loss value by unit</caption>
+        <thead><tr><th>Unit</th><th class="num">Value (USD) · Contribution margin</th></tr></thead>
+        <tbody><tr><td class="rel"><a href="#">HDPE Extruder 1</a></td><td class="num">21,000.00</td></tr></tbody>
+      </table>
+      <span class="hint" style="margin-top:6px">One unit: the row is the total, so no footer (was "Total: 21,000.00 USD" under the same figure).</span>
+    </div>
+    <div class="tw x-computed x-full x-empty">
+      <table>
+        <caption class="sr">Loss value by unit</caption>
+        <thead><tr><th>Unit</th><th class="num">Value (USD) · Standard cost</th></tr></thead>
+        <tbody><tr><td><a href="#">HDPE Extruder 1</a></td><td class="num">Not valued (No approved valuation rate)</td></tr></tbody>
+      </table>
+    </div>
+
+    <p class="empty x-full x-notvalued">Nothing valued in these periods.</p>
+  </section>
+
+  <!-- Economic impact card -->
+  <section class="card x-margin" aria-labelledby="e-title">
+    <div class="head">
+      <h2 id="e-title" class="sr">Economic impact by component</h2>
+      <span class="badge warning x-notvalued">◌ Provisional</span>
+      <button class="help" type="button" aria-label="About this card: Economic impact by component"><span class="ring">?</span></button>
+    </div>
+    <div class="note"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods <span class="x-notvalued">calculated</span><span class="x-full x-empty">approved</span> (<span class="x-declared">3 periods</span><span class="x-computed">1 period</span> missing).</span></div>
+
+    <!-- full (illustrative figures, also on the declared layout) -->
+    <div class="tw x-notvalued x-empty">
+      <table>
+        <caption class="sr">Economic impact by component</caption>
+        <thead><tr><th>Component</th><th class="num"><span class="rel">Value (USD) · Economic impact<span class="n" style="left:-30px;top:-4px">9</span></span></th><th class="num">Quantity</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="rel"><a href="#">Lost contribution (sales forgone)</a><span class="n" style="left:-28px;top:2px">10</span></td><td class="num">12,400.00</td><td class="num">140.00 t</td><td class="notes"></td></tr>
+          <tr><td><a href="#">Variable cost already spent (scrap)</a></td><td class="num">1,120.00</td><td class="num">3.20 t</td><td class="notes"></td></tr>
+          <tr><td><a href="#">Salvage recovered (scrap)</a></td><td class="num">−160.00</td><td class="num">3.20 t</td><td class="notes"></td></tr>
+          <tr><td><a href="#">Disposal / handling</a></td><td class="num">90.00</td><td class="num">3.20 t</td><td class="notes"></td></tr>
+          <tr><td><a href="#">Downgrade price difference</a></td><td class="num">650.00</td><td class="num">10.00 t</td><td class="notes">provisional FX rate</td></tr>
+          <tr><td><a href="#">Rework cost</a></td><td class="num">300.00</td><td class="num">2.00 t</td><td class="notes"></td></tr>
+          <tr><td>Not valued</td><td class="num">—</td><td class="num">4.00 t</td><td class="notes">No approved demand status for the product (lost sale unknown)</td></tr>
+        </tbody>
+        <tfoot><tr><td class="rel">Total (7 components)<span class="n" style="left:-28px;top:4px">11</span></td><td class="num">14,400.00</td><td></td><td class="notes">partly valued · provisional FX rate</td></tr></tfoot>
+      </table>
+    </div>
+
+    <!-- not valued: one row, so no footer -->
+    <div class="tw x-full x-empty">
+      <table>
+        <caption class="sr">Economic impact by component</caption>
+        <thead><tr><th>Component</th><th class="num">Value (USD) · Economic impact</th><th class="num">Quantity</th><th>Notes</th></tr></thead>
+        <tbody><tr><td>Not valued</td><td class="num">—</td><td class="num">144.00 t</td><td class="notes">Valuation policy not approved by finance</td></tr></tbody>
+      </table>
+    </div>
+
+    <p class="empty rel x-full x-notvalued">No economic value in these periods.<span class="n" style="left:8px;top:8px">12</span></p>
+  </section>
+
+  <footer class="foot rel"><span>12 Oct – 11 Nov 2026</span><a href="#" class="x-declared">Next: Capacity gap →</a><span class="n x-computed" style="right:-10px;top:-10px">13</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 7 (Loss valuation) · this sample: ?basis=margin | economic · &amp;state=full | notvalued | empty · &amp;plant=declared · &amp;help=1 opens the shown card's help · &amp;theme=night</h2>
+    <ol>
+      <li>The valuation select loses its visible label ("Valuation basis") and is named by its options; screen readers hear "Valuation view". Same four options in the same order, the same <code>?valuation=</code> values, Contribution margin still first. It stays a band choice: four costings of one question, never added together.</li>
+      <li>The card title that repeated the band is read by screen readers only, in the band's words: "Loss value · Contribution margin" (not the server's "Commercial opportunity (contribution margin)"). The Provisional badge stays beside it and now means only "a draft period is included", not "an exchange rate is provisional".</li>
+      <li>One help button per card. Its dialog (add <code>&amp;help=1</code>) holds what the card shows, how the figures fit together, each figure, where each leads, the view and currency, the ledger and revisions, the missing-data rules and the data basis. Today's line "The currency follows the choice in the page header" is gone: there is no such choice.</li>
+      <li>The currency and the view sit in the heading: "Value (USD) · Contribution margin". Figures appear without "USD", and a missing value reads "Not valued (reason)" without "in USD". Reports and the monthly statement get "Value (USD)" too.</li>
+      <li>Unit names open that unit's loss events, the same target as the loss tree's unit rows. The total has no link: its rows are the units above.</li>
+      <li>The loss tree's "provisional rate" and "partly valued" flags appear on rows and on the total. Today the unit table shows neither, even when a value rests on a provisional exchange rate.</li>
+      <li>The total is the table's footer, "Total (3 units)". It was the sentence "Total: 17,550.00 USD". With one row there is no footer, because the row is the total (HDPE-TRAIN: add <code>&amp;plant=declared</code>).</li>
+      <li>"Not valued", when nothing in the view is valued, is a status badge beside the title: warning tone, glyph and word. It was an outline badge at the card's right. Add <code>&amp;state=notvalued</code>.</li>
+      <li>Economic view: figures appear without "USD". A part with a missing value reads "Not valued" (the "Not valued" row itself shows "—", its name says it), and the reasons appear once, in Notes. It was "— USD (FX rate missing)" or "— USD (not valued)" with the reason again in Notes.</li>
+      <li>Economic parts open their rows. The quality parts (scrap, salvage, disposal, downgrade, rework, yield loss, displaced output) open the periods with their lot dispositions; lost contribution opens all loss events. Not broken down and Not valued have no link; the help says why.</li>
+      <li>Economic view: the server's economic-impact total becomes the footer, "Total (7 components)". It is a decision, taken under the standing approval: the parts add up to it on the server, and today the view states no total.</li>
+      <li>An empty economic view says "No economic value in these periods.". The guess "(the valuation policy may have no economic view)" moves into the help. Add <code>&amp;state=empty</code>.</li>
+      <li>Declared plant (HDPE-TRAIN): no Ledger toggle and no "Next" link (Loss valuation is its last tab), as today. The help adds a "Declared accounting" part.</li>
+      <li class="kept">Kept: the four views and their order; the band's fields and order; "Reports &amp; exports ↗"; one card at a time with its incomplete note, Provisional badge and "Not valued" badge; every unit row, with one column per currency when no dollar value exists; the economic table's four columns, the server's order of parts, quantities with their unit in each cell, the "Not broken down" and "Not valued" rows and every reason in Notes; signs as the server sends them (salvage negative); compact rows and 20 rows a page; loading, refreshing, empty and error states with Retry; the foot strip "Next: Capacity gap →"; the money gate (no tab, no route for operators); no Ledger on a declared plant; routes and URLs. No chart is on this page. The computed-plant figures are illustrative. The HDPE-TRAIN row (21,000.00 USD) and its 98 % come from the baseline capture of 10 Nov; the missing-period counts are illustrative.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: Loss value (three cost views) -->
+<div class="overlay o-margin" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-value">
+    <header><div><div class="eyebrow">Loss valuation</div><h2 id="h-value">About Loss value · Contribution margin</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>What the losses of the selected units and dates are worth on the contribution margin view, one row per unit. Each value prices a period's loss lines with the valuation policy, rates and exchange rates its calculation captured, and the server adds them up. Contribution margin, standard cost, operational cost and economic impact are alternative costings of the same losses: one is shown at a time, and they are never added together.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Total = the unit rows, added up by the server over the same periods and loss kinds</span>
+        <span>A unit = its valued loss lines: equipment downtime, reduced throughput, quality, transition, loss classified as unaccounted, and bridges</span>
+        <span>Recovery is not subtracted, and unaccounted loss that no line explains carries no value, so this total is neither the accounting statement's nor the loss tree's figure</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Unit</dt><dd>A unit in the band's scope. Its name opens its loss events.</dd>
+        <dt>Value (USD) · Contribution margin</dt><dd>Price minus variable cost per tonne, times the tonnes lost: the cash forgone on output not sold.</dd>
+        <dt>Total (3 units)</dt><dd>The server's total of the rows, shown on every page of the table. Not shown when the table has a single row: that row is the total.</dd>
+        <dt>partly valued</dt><dd>Some loss lines of the row have no price. The amount covers the priced lines only.</dd>
+        <dt>provisional rate</dt><dd>Converted with a provisional exchange rate authorised by finance. Revalued when the final rate is approved.</dd>
+        <dt>Not valued (reason)</dt><dd>No amount could be given; the reason names the missing input. Never shown as 0. The "Not valued" badge beside the title means nothing in this view is valued for these periods.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>A unit</dt><dd>Opens the loss events of that unit for the same dates (Loss breakdown › Loss events). The list shows lost quantities, not values. Values by reason are on Loss breakdown › Loss tree, with this view as the metric.</dd>
+        <dt>Total</dt><dd>No link of its own: its rows are the units above.</dd>
+        <dt>Differences</dt><dd>The event list shows events overlapping the dates; these values count periods starting in them, so the edges can differ. Loss lines with no event (manual lines, bridges, loss classified as unaccounted) are valued here but are not in the event list.</dd>
+      </dl>
+      <h3>Valuation view and currency</h3>
+      <p>Contribution margin: cash forgone on output not sold. Standard cost: what the lost tonnes would have cost at standard, an absorption figure, not cash lost. Operational cost: the cost per hour of downtime from the impact codes, times the hours stopped. Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework, shown by component. Amounts are in US dollars. Every value is stored in US dollars and Iranian rials, from approved, dated exchange rates; the page picks the dollar figures and converts nothing. When no dollar value exists, each reported currency has its own column.</p>
+      <h3>Ledger and revisions</h3>
+      <p>Plan ledger (the band's Ledger is Plan): approved periods keep the values stored when they were approved; other periods use their calculation's values. Capacity ledger: always the calculation's values. Approved revision, else the open draft (provisional). Provisional shows when a draft period is included. Periods whose start falls in the window.</p>
+      <h3 class="x-computed">Declared accounting</h3>
+      <p class="x-computed">This plant accounts declared losses. Each loss line is a reason's share of the day's shortfall, and its value prices that share. The plant has no capacity ledger.</p>
+      <h3>When figures are missing</h3>
+      <p>A line without an approved valuation policy, rate, exchange rate or demand status stays unvalued, with its reason. Nothing is valued before finance approves the policy. Finance maintains policies, rates, exchange rates and demand status under Configuration › Valuation. Periods without a calculation are left out and counted in the note above the table.</p>
+      <h3>Data basis</h3>
+      <p>42 calculation runs · Valuation basis v3 · 98 % of periods calculated · as of 11 Nov 23:01</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: Economic impact by component -->
+<div class="overlay o-economic" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-eco">
+    <header><div><div class="eyebrow">Loss valuation</div><h2 id="h-eco">About Economic impact by component</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The economic impact of the losses of the selected units and dates, split into parts that do not overlap. The server adds up each part from the stored line values.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Total = the parts, added up by the server (the economic-impact total)</span>
+        <span>Output never made → lost contribution, only when demand was not met: the lost tonnes were a lost sale</span>
+        <span>Scrap → lost contribution + variable cost already spent − salvage + disposal</span>
+        <span>Downgrade → price difference + disposal</span>
+        <span>Successful rework → rework cost + yield loss + output displaced at a sold-out unit, never the lost contribution of the recovered sale</span>
+        <span>Not broken down: values stored before the breakdown existed, kept so that the parts still add up to the total</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Component</dt><dd>One economic part, in the server's order. "Not broken down" and "Not valued" come last.</dd>
+        <dt>Value (USD) · Economic impact</dt><dd>The part's value in US dollars. Salvage is negative: it reduces the cost of scrap.</dd>
+        <dt>Quantity</dt><dd>The tonnes the part applies to, in each unit of measure.</dd>
+        <dt>Notes</dt><dd>"partly valued", "provisional FX rate", and the reasons a value is missing.</dd>
+        <dt>Total (7 components)</dt><dd>The server's economic-impact total. Not shown when the table has a single row.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>Lost contribution</dt><dd>Opens the loss events of every component for the same dates. Scrapped lots' lost sales are listed under the dispositions. Lines with no event are not in the list. The list shows quantities, not values.</dd>
+        <dt>Scrap, downgrade, rework and yield-loss parts</dt><dd>Open the periods with their lot dispositions (Reconciliation &amp; data quality).</dd>
+        <dt>Not broken down</dt><dd>No list of its own: these values were stored before the breakdown existed.</dd>
+        <dt>Not valued</dt><dd>No amount. The reasons are in Notes.</dd>
+        <dt>Total</dt><dd>No link of its own: its rows are the parts above.</dd>
+      </dl>
+      <h3>Valuation view and currency</h3>
+      <p>Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework. It is never added to contribution margin, standard cost or operational cost. Amounts are in US dollars, picked from values stored in US dollars and Iranian rials; nothing is converted on the page.</p>
+      <h3>Ledger and revisions</h3>
+      <p>Plan ledger: approved periods keep the line values stored when they were approved; other periods use their calculation's values. Capacity ledger: always the calculation's values. Approved revision, else the open draft (provisional). Periods whose start falls in the window.</p>
+      <h3 class="x-computed">Declared accounting</h3>
+      <p class="x-computed">This plant accounts declared losses. Each loss line is a reason's share of the day's shortfall, and its parts price that share. The plant has no capacity ledger.</p>
+      <h3>When figures are missing</h3>
+      <p>A part with a line that lacks an approved exchange rate reads "Not valued", never a partial sum. "No economic value in these periods" means the valuation policy has no economic view, or no loss line was valued in it. Finance maintains policies, rates, exchange rates and demand status under Configuration › Valuation. Periods without a calculation are left out and counted in the note above the table.</p>
+      <h3>Data basis</h3>
+      <p>42 calculation runs · Valuation basis v3 · 98 % of periods calculated · as of 11 Nov 23:01</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+</body>
+</html>

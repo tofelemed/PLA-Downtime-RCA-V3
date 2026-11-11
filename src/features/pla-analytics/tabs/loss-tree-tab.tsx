@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,7 +10,13 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { scopeForMoneyAccess } from '../model/money-access';
 import { inSentence, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
-import { downtimeLink, lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
+import { lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
+
+/** What the total and the shares cover, and why it is not the statement's figure (pla-sme §3.10, SME check D4). */
+const TREE_TOTALS = {
+  heading: 'Totals and shares',
+  text: 'Share and Cumulative are of the total of all groups in the chosen unit or currency. The total is the sum of these loss lines; it is not the Accounting statement’s gross attributed loss, which is taken after each period’s decisions. A row opens the records behind it; rows of manual lines with no event, impact rows and "Not coded" have no list of their own. The stops of this scope: "Downtime stops ↗" at the end of the band.',
+};
 
 const LossTreemap = lazy(() => import('../charts/loss-treemap').then((m) => ({ default: m.LossTreemap })));
 
@@ -39,13 +44,11 @@ export function LossTreeTab({ scope: shown }: LossTreeTabProps) {
       isEmpty={data !== undefined && data.groups.length === 0}
       emptyText="No loss lines in this scope."
       info={lossLinesNote(scope.approvedOnly)}
+      approvedOnly={scope.approvedOnly}
+      titleHidden
+      help={{ sections: [TREE_TOTALS] }}
     >
       {data && <LossTreeBody data={data} scope={scope} />}
-      <p className="text-xs">
-        <Link className="underline" to={downtimeLink(scope)}>
-          Drill into the stops of this scope (Downtime Analysis)
-        </Link>
-      </p>
     </AnalyticsCard>
   );
 }
@@ -70,7 +73,7 @@ function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsSco
         </div>
       )}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <LossTreemap groups={groups} unit={unit} />
+        <LossTreemap groups={groups} unit={unit} linkOf={(group) => lossGroupLink(scope, data.groupBy, group)} />
       </Suspense>
       <LossTable groups={groups} total={data.totals.find((t) => t.unit === unit)} metric={data.metric} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
     </div>

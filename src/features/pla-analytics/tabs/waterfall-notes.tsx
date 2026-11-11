@@ -4,6 +4,7 @@ import { policyVersionsLabel } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { formatShortDateTime, localizeNumber, useCalendarPreference } from '@/lib/dates';
 import { StatusIcon } from '@/lib/icons';
+import { WarningNote } from '@/features/ux-kit/report-look';
 import { incompleteText } from '../model/waterfall-incomplete';
 
 type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
@@ -14,12 +15,9 @@ export function IncompleteNote({ response, approvedOnly }: { response: Waterfall
   const text = incompleteText(response, approvedOnly, digits);
   if (!text) return null;
   return (
-    <p data-testid="waterfall-incomplete" role="status" className="flex items-start gap-2 rounded-md border-l-[3px] border-status-warning-fg bg-status-warning-bg px-3 py-2 text-sm text-status-warning-fg">
-      <StatusIcon.warning aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>
-        <strong>Totals are incomplete:</strong> {text}.
-      </span>
-    </p>
+    <WarningNote lead="Totals are incomplete:" testId="waterfall-incomplete">
+      {text}.
+    </WarningNote>
   );
 }
 

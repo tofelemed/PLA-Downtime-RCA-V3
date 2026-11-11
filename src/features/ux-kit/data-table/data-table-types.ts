@@ -67,4 +67,6 @@ export interface DataTableProps<T> {
   virtualize?: { rowHeight: number; height: number };
   density?: DataTableDensity;
   className?: string;
+  /** one `<tr>` in a `<tfoot>`, aligned with the columns and shown on every page (e.g. a server total) */
+  footer?: ReactNode;
 }

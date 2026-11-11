@@ -96,9 +96,11 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(screen.getByTestId('waterfall-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated; 2 slices left out (capacity not applicable, no calculation run).');
     expect(screen.queryByTestId('waterfall-excluded')).toBeNull();
     expect(screen.queryByText(/Incomplete data/)).toBeNull();
-    const about = screen.getByRole('button', { name: /^About Waterfall/ });
-    await userEvent.hover(about);
-    expect((await screen.findAllByTestId('waterfall-details'))[0]).toHaveTextContent('2 calculation runs · OEE policy v2 · as of 11 Nov 13:25');
+    expect(screen.queryByRole('button', { name: 'About Plan target' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toEqual(['Plan target', 'Actual good output']);
+    expect(within(dialog).getByTestId('waterfall-details')).toHaveTextContent('2 calculation runs · OEE policy v2 · as of 11 Nov 13:25');
   });
 
   it('7–8 · "Closes to actual" is a success badge with its glyph; each tile drills down to the statement rows', async () => {

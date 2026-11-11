@@ -5,7 +5,8 @@ import { KpiInfo } from './kpi-info';
 
 export interface KpiTileSpec {
   title: string;
-  info: string;
+  /** a toggletip beside the title; absent on cards whose help is one card-level dialog (owner D10) */
+  info?: string;
   highlight?: boolean;
 }
 
@@ -23,7 +24,7 @@ export function KpiTileRow({ children, className }: { children: ReactNode; class
   return <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5', className)}>{children}</div>;
 }
 
-/** One figure: small uppercase label with its ⓘ, large value. No change/previous-period line. */
+/** One figure: small uppercase label (with its ⓘ when the card has no card help), large value. No change/previous-period line. */
 export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
   return (
     <div
@@ -35,7 +36,7 @@ export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
     >
       <div className="flex items-start justify-between gap-2">
         <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{spec.title}</span>
-        <KpiInfo label={spec.title} text={spec.info} />
+        {spec.info && <KpiInfo label={spec.title} text={spec.info} />}
       </div>
       {/* the value stays on one line; on a narrow tile the drill link wraps below it */}
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">

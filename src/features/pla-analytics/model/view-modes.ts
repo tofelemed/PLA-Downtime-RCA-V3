@@ -32,3 +32,18 @@ export const VALUATION_MODES: readonly ViewMode[] = [
 
 /** The OEE policies a trend can show, named without "Operational" or "(ISO 22400)" (owner, 24 Oct 2026). */
 export const TREND_POLICY_LABELS = { operational: 'OEE', reconciled: 'Reconciled PLA OEE' } as const;
+
+/** The view after the current one (`null` or unknown = the first), for the foot strip; null after the last. */
+export function nextViewMode<T extends ViewMode>(options: readonly T[], current: string | null): T | null {
+  const index = Math.max(0, options.findIndex((option) => option.value === current));
+  return options[index + 1] ?? null;
+}
+
+/** The page's URL with one view chosen, the rest of the scope kept. */
+export function viewHref(location: { pathname: string; search: string }, param: string, value: string, first: string): string {
+  const params = new URLSearchParams(location.search);
+  if (value === first) params.delete(param);
+  else params.set(param, value);
+  const search = params.toString();
+  return search ? `${location.pathname}?${search}` : location.pathname;
+}

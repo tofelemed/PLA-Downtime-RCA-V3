@@ -203,7 +203,7 @@ describe('month-close contracts retained during section restructuring', () => {
     const notice = await screen.findByTestId('uncovered-days');
     expect(notice).toHaveTextContent('2 production days have no approved plan.');
     expect(within(notice).getByRole('button', { name: /About days without an approved plan/ })).toBeVisible();
-    expect(within(notice).getByRole('link', { name: 'Open Plans' })).toHaveAttribute('href', '/planning');
+    expect(within(notice).getByRole('link', { name: 'Plans ↗' })).toHaveAttribute('href', '/planning');
     expect(within(notice).getAllByRole('row')).toHaveLength(3);
     await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));
     expect(await screen.findByTestId('pending-open')).toHaveAttribute('href', '/plans/plan-a/periods/p-9');

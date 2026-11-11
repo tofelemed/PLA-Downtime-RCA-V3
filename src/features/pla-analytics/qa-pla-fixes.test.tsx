@@ -46,12 +46,12 @@ describe('QA PLA fixes', () => {
     const rows = screen.getAllByTestId('loss-group');
     expect(rows.map((row) => row.firstChild?.textContent)).toEqual(['Quality (dispositions)', 'Not coded', 'SPEED-LOSS']);
     expect(within(rows[2]).getByTestId('loss-group-no-link')).toHaveTextContent('no event');
-    expect(screen.getByTestId('loss-total')).toHaveTextContent('Total (3 groups, 3 lines)');
+    expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(3 groups\).*3$/);
   });
 
   it('lows: plurals, acronyms keep their case, period labels without nested brackets', () => {
     wrap(<LossTable groups={[group({ key: 'r1', label: 'R' })]} total={{ unit: 't', amount: '1', lines: 1, groups: 1, status: 'quantity', fxProvisional: false, reasons: [] }} metric="qty" groupTitle="Reason" testId="t" />);
-    expect(screen.getByTestId('loss-total')).toHaveTextContent('Total (1 group, 1 line)');
+    expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(1 group\)1\.00\s*1$/);
     expect(inSentence('OEE component')).toBe('OEE component');
     expect(inSentence('Reason')).toBe('reason');
     expect(periodLabel({ localDate: '2026-10-17', shiftName: 'C', utcStart: '2026-10-17T18:30:00.000Z' }, 'Asia/Tehran', GREGORIAN)).toBe('2026-10-17 C · 22:00');
@@ -70,7 +70,7 @@ describe('QA PLA fixes', () => {
     expect(coverageText('86 %', false)).toBe('86 % of periods calculated');
     const response = { data: { calculationRunIds: ['r1'] }, calculationRunId: 'r1', policyVersion: null, dataQuality: { missingCount: 4, provisionalCount: 0, notes: [] }, coverage: { from: SCOPE.from, to: SCOPE.to, ratio: 3 / 7 }, isProvisional: true, asOf: SCOPE.to, scope: { tenantId: 'tenant-a' } } as AnalyticsResponse<{ calculationRunIds: string[] }>;
     render(<SnapshotStatus response={response} approvedOnly />);
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent('only approved periods are counted (43 % of periods approved)');
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 43 % of periods approved (4 periods missing).');
     expect(screen.queryByText('Provisional')).toBeNull();
   });
 

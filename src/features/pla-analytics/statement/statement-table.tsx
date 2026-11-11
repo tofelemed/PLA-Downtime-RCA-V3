@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { LossStatementRowView } from '@/api/v2/types/loss-statement';
 import { Button } from '@/components/ui/button';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { groupByDay, STATEMENT_COLUMNS } from '../model/statement-page';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
+import { groupByDay, rowLabel, STATEMENT_COLUMNS } from '../model/statement-page';
 import { StatementRow } from './statement-row';
 
 export interface StatementTableProps {
@@ -12,15 +12,20 @@ export interface StatementTableProps {
   hasMore: boolean;
   loadingMore: boolean;
   onMore: () => void;
+  /** the whole window reads the same revision (server counts): the column is dropped, the card badge says it */
+  showRevision: boolean;
+  /** one unit chosen in the band: rows name the shift (or "Day") only */
+  oneUnit: boolean;
+  /** the units report in different units of measure: each figure carries its own */
+  mixedUnits: boolean;
 }
 
-const rowLabel = (row: LossStatementRowView) => [row.unitName ?? 'Unit', row.grain === 'day' ? 'Day' : (row.shiftName ?? 'Shift')].join(' · ');
 
 /**
  * The statement per period of the window: one row per day (per shift on shift grain, grouped under the
  * day) with the ten figures as columns; a row expands to the full statement. Keyset pages: "Show more".
  */
-export function StatementTable({ rows, focus, hasMore, loadingMore, onMore }: StatementTableProps) {
+export function StatementTable({ rows, focus, hasMore, loadingMore, onMore, showRevision, oneUnit, mixedUnits }: StatementTableProps) {
   const pref = useCalendarPreference();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(focus ? [focus] : []));
   const toggle = (id: string) =>
@@ -37,7 +42,7 @@ export function StatementTable({ rows, focus, hasMore, loadingMore, onMore }: St
           <thead>
             <tr className="border-b text-xs text-muted-foreground">
               <th scope="col" className="px-2 py-1 text-left font-medium">Period</th>
-              <th scope="col" className="px-2 py-1 text-left font-medium">Revision</th>
+              {showRevision && <th scope="col" className="px-2 py-1 text-left font-medium">Revision</th>}
               {STATEMENT_COLUMNS.map((column) => (
                 <th key={column.key} scope="col" className="px-2 py-1 text-right font-medium">
                   {column.header}
@@ -48,12 +53,12 @@ export function StatementTable({ rows, focus, hasMore, loadingMore, onMore }: St
           {groupByDay(rows).map((day) => (
             <tbody key={day.localDate} data-testid="statement-day" data-local-date={day.localDate}>
               <tr className="border-b bg-muted/40">
-                <th scope="rowgroup" colSpan={STATEMENT_COLUMNS.length + 2} className="px-2 py-1 text-left text-xs font-semibold">
-                  {formatOperationalDate(day.localDate, pref)}
+                <th scope="rowgroup" colSpan={STATEMENT_COLUMNS.length + (showRevision ? 2 : 1)} className="px-2 py-1 text-left text-xs font-semibold">
+                  {formatShortDate(day.localDate, pref)}
                 </th>
               </tr>
               {day.rows.map((row) => (
-                <StatementRow key={row.periodId} row={row} label={rowLabel(row)} expanded={expanded.has(row.periodId)} focused={row.periodId === focus} onToggle={() => toggle(row.periodId)} />
+                <StatementRow key={row.periodId} row={row} label={rowLabel(row, oneUnit)} expanded={expanded.has(row.periodId)} focused={row.periodId === focus} onToggle={() => toggle(row.periodId)} showRevision={showRevision} mixedUnits={mixedUnits} />
               ))}
             </tbody>
           ))}

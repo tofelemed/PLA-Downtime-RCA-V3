@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { amountText, shareText } from '../model/display';
+import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -16,6 +16,8 @@ export interface LossTableProps {
   rowLink?: (group: LossTreeGroupView) => To | null;
   /** why a row without a link has none (e.g. manual lines with no event), shown on the row */
   noLinkReason?: (group: LossTreeGroupView) => string | null;
+  /** the valuation view in use, named beside the currency in the Amount heading (owner D11-5) */
+  viewLabel?: string;
 }
 
 /** SME V7: the amount rests on a provisional exchange rate (said in words, revalued with the final rate). */
@@ -45,7 +47,36 @@ function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | 
 
 type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;
 
-function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFormat, links: Links): Array<DataTableColumn<LossTreeGroupView>> {
+/** The one unit every row and the total share, or undefined when they differ (then each amount keeps its unit). */
+function sharedUnit(groups: readonly LossTreeGroupView[], total: LossTreeTotalView | undefined): string | null | undefined {
+  const units = new Set([...groups.map((g) => g.unit), ...(total ? [total.unit] : [])]);
+  return units.size === 1 ? [...units][0] : undefined;
+}
+
+interface AmountColumn {
+  /** the heading as words, for its accessible name: "Amount (USD) · Economic impact (policy default)" */
+  label: string;
+  /** the unit or currency in the heading; undefined when the rows differ */
+  unit: string | null | undefined;
+  view?: string;
+  /** the unit is in the heading, so cells show the figure only */
+  bare: boolean;
+}
+
+/** The Amount heading: the unit keeps its own case in the uppercase header ("t", not "T"); the view on its own line. */
+function AmountHeader({ amount, metric }: { amount: AmountColumn; metric: LossTreeMetric }) {
+  const unit = amount.unit === undefined ? null : (amount.unit ?? (metric === 'qty' ? 'unit unknown' : 'no currency'));
+  return (
+    <span className="inline-flex flex-col items-end">
+      <span>
+        Amount{unit && <span className="normal-case"> ({unit})</span>}
+      </span>
+      {amount.view && <span className="text-xs font-normal normal-case tracking-normal">{amount.view}</span>}
+    </span>
+  );
+}
+
+function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFormat, { amount, ...links }: Links & { amount: AmountColumn }): Array<DataTableColumn<LossTreeGroupView>> {
   const { digits } = format;
   return [
     {
@@ -58,12 +89,13 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
     },
     {
       id: 'amount',
-      header: 'Amount',
+      header: <AmountHeader amount={amount} metric={metric} />,
+      headerLabel: amount.label,
       align: 'right',
       nowrap: true,
       cell: (group) => (
         <>
-          {amountText(group, metric, digits)}
+          {amount.bare ? amountFigure(group, metric, digits) : amountText(group, metric, digits)}
           {group.status === 'mixed' && (
             <Badge variant="secondary" className="ml-1">
               partly valued
@@ -79,25 +111,48 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
   ];
 }
 
-/** Pareto table of server groups (20 per page): amount, share and the cumulative share; unvalued rows say why. */
-export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, noLinkReason }: LossTableProps) {
+/** The server total as the table's footer, aligned with the columns and on every page (owner D8, D11): no share printed. */
+function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; metric: LossTreeMetric; format: NumberFormat; bare: boolean }) {
+  return (
+    <tr data-testid="loss-total" data-amount={total.amount ?? ''} data-unit={total.unit ?? ''}>
+      <td className="px-2 py-1.5">Total ({plural(total.groups, 'group', 'groups', format.number)})</td>
+      <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+        {bare ? amountFigure(total, metric, format.digits) : amountText(total, metric, format.digits)}
+        <ProvisionalFxBadge show={total.fxProvisional} />
+        {total.status === 'mixed' && (
+          <Badge variant="secondary" className="ml-1">
+            partly valued
+          </Badge>
+        )}
+      </td>
+      <td className="px-2 py-1.5" />
+      <td className="px-2 py-1.5" />
+      <td className="px-2 py-1.5 text-right tabular-nums">{format.number(total.lines)}</td>
+    </tr>
+  );
+}
+
+/**
+ * Pareto table of server groups (20 per page): amount, share and the cumulative share; unvalued rows say why. The
+ * unit or currency is in the Amount heading when every row shares it (with the valuation view in use), and the
+ * server total is the footer (owner D8 item 4, D11).
+ */
+export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, noLinkReason, viewLabel }: LossTableProps) {
   const format = useNumberFormat();
+  const unit = sharedUnit(groups, total);
+  const bare = unit !== undefined;
+  const amount = { label: bare ? amountHeading(unit, metric, viewLabel) : viewLabel ? `Amount · ${viewLabel}` : 'Amount', unit, view: viewLabel, bare };
   return (
     <div className="space-y-2" data-testid={testId}>
       <DataTable
         caption={`${groupTitle} losses`}
-        columns={columnsOf(metric, groupTitle, format, { rowLink, noLinkReason })}
+        columns={columnsOf(metric, groupTitle, format, { rowLink, noLinkReason, amount })}
         rows={groups}
         getRowKey={(group) => `${group.key ?? '-'}|${group.unit ?? '-'}`}
         empty={{ text: 'No loss lines in this scope.' }}
         density="compact"
+        footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} /> : undefined}
       />
-      {total && (
-        <p className="text-sm font-medium" data-testid="loss-total" data-amount={total.amount ?? ''} data-unit={total.unit ?? ''}>
-          Total ({plural(total.groups, 'group', 'groups', format.number)}, {plural(total.lines, 'line', 'lines', format.number)}): {amountText(total, metric, format.digits)}
-          <ProvisionalFxBadge show={total.fxProvisional} />
-        </p>
-      )}
     </div>
   );
 }

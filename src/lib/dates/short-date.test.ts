@@ -21,5 +21,7 @@ describe('short dates', () => {
   it('writes an instant on the plant clock as day, short month and time, no year', () => {
     expect(formatShortDateTime('2026-11-11T09:55:00.000Z', { timeZone: 'Asia/Tehran' })).toBe('11 Nov 13:25');
     expect(formatShortDateTime(null, { timeZone: 'Asia/Tehran' })).toBe('—');
+    // a list whose window crosses a new year shows the year (SME check M8)
+    expect(formatShortDateTime('2026-12-31T21:00:00.000Z', { timeZone: 'Asia/Tehran' }, true)).toBe('1 Jan 2027 00:30');
   });
 });

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss breakdown sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');
+  document.documentElement.dataset.view = q.get('view') || 'tree';
+</script>
+<style>
+  /* chart palette unchanged (owner D4-C), as in src/index.css */
+  :root, [data-theme="day"] { --chart-danger: 0 70% 48%; } [data-theme="night"] { --chart-danger: 0 90.6% 70.8%; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .tile { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 18px; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .seg a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .card { position: relative; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .q { width: 15px; height: 15px; border: 1px solid var(--traverse-text-secondary); border-radius: 50%; display: inline-grid; place-items: center; font: 400 0.625rem/1 ui-sans-serif; color: var(--traverse-text-secondary); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .info { background: var(--traverse-status-info-bg); color: var(--traverse-status-info-fg); }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .num { text-align: right; }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .tm { display: grid; grid-template-columns: 48.6fr 27.9fr 23.5fr; height: 200px; gap: 2px; margin-bottom: 12px; }
+  .tm div { background: hsl(var(--chart-danger)); color: var(--traverse-action-on); font-weight: 600; font-size: 0.875rem; padding: 10px; }
+  .tm .stack { display: grid; grid-template-rows: 2fr 1.5fr 1fr; gap: 2px; padding: 0; background: transparent; }
+  .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .foot { display: flex; justify-content: space-between; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .view { display: none; } [data-view="tree"] .v-tree, [data-view="opportunities"] .v-opportunities, [data-view="repeat"] .v-repeat, [data-view="events"] .v-events { display: grid; gap: 18px; }
+  [data-view="tree"] .s-tree, [data-view="opportunities"] .s-opportunities, [data-view="repeat"] .s-repeat, [data-view="events"] .s-events { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .nx-tree, .nx-opportunities, .nx-repeat, .nx-events { display: none; }
+  [data-view="tree"] .nx-tree, [data-view="opportunities"] .nx-opportunities, [data-view="repeat"] .nx-repeat, [data-view="events"] .nx-events { display: inline; }
+  .only { display: none; } [data-view="tree"] .b-tree, [data-view="opportunities"] .b-opp, [data-view="events"] .b-events { display: inline-flex; }
+</style>
+</head>
+<body>
+<div class="shell"><span class="tile">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Loss breakdown</h1></header>
+  <nav class="tabs"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab on" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab" href="#">Loss valuation</a></nav>
+
+  <div class="rel"><nav class="seg" aria-label="Loss breakdown views"><a class="s-tree" href="?view=tree">Loss tree</a><a class="s-opportunities" href="?view=opportunities">Top opportunities</a><a class="s-repeat" href="?view=repeat">Repeat causes</a><a class="s-events" href="?view=events">Loss events</a></nav><span class="n" style="left:-12px;top:-10px">1</span></div>
+
+  <section class="card band">
+    <span class="field" style="min-width:200px">⌕ All units <span style="margin-left:auto">▾</span></span>
+    <span class="field only b-tree rel">By reason ▾<span class="n" style="left:-12px;top:-14px">2</span></span><span class="field only b-tree">Lost quantity ▾</span>
+    <span class="field only b-opp">Contribution margin ▾</span>
+    <span class="field only b-events">All loss events ▾</span><span class="field only b-events rel">Availability ▾<span class="n" style="left:-12px;top:-14px">9</span></span>
+    <span class="field">Last 30 days ▾</span><span class="field">2026-10-12 ▣</span><span>–</span><span class="field">2026-11-11 ▣</span><span class="field">Include drafts ▾</span>
+    <span class="end rel"><a class="only b-tree" href="#">Downtime stops ↗</a><a href="#">Reports &amp; exports ↗</a><span class="n" style="left:-30px;top:-2px">3</span></span>
+  </section>
+
+  <!-- Loss tree -->
+  <div class="view v-tree">
+    <section class="card">
+      <div class="head rel"><h2 class="sr">Lost quantity by reason</h2><span class="badge warning">◌ Provisional</span><span class="q" title="From the calculated loss lines of each period … · 42 calculation runs · OEE policy v2 · as of 11 Nov 23:01">?</span><span class="n" style="left:-28px;top:-4px">4</span></div>
+      <div class="note rel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated.</span><span class="n" style="left:-12px;top:-10px">5</span></div>
+      <div class="tm"><div>MECH-GEARBOX Gearbox failure</div><div>FEED-STARVED No upstream feed</div><div class="stack"><div>Not coded</div><div></div><div></div></div></div>
+      <table class="rel">
+        <thead><tr><th>Reason</th><th class="num rel">Amount (t)<span class="n" style="left:-20px;top:3px">6</span></th><th class="num">Share</th><th class="num">Cumulative</th><th class="num">Lines</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">MECH-GEARBOX Gearbox failure</a></td><td class="num">68.00</td><td class="num">48.6 %</td><td class="num">48.6 %</td><td class="num">3</td></tr>
+          <tr><td><a href="#">FEED-STARVED No upstream feed</a></td><td class="num">39.00</td><td class="num">27.9 %</td><td class="num">76.4 %</td><td class="num">3</td></tr>
+          <tr><td>Not coded</td><td class="num">14.00</td><td class="num">10.0 %</td><td class="num">86.4 %</td><td class="num">1</td></tr>
+          <tr><td><a href="#">QUALITY-DOWNGRADE Quality downgrade</a></td><td class="num">10.00</td><td class="num">7.1 %</td><td class="num">93.6 %</td><td class="num">1</td></tr>
+          <tr><td><a href="#">Quality (dispositions)</a></td><td class="num">5.00</td><td class="num">3.6 %</td><td class="num">97.1 %</td><td class="num">3</td></tr>
+          <tr><td>SPEED-LOSS Reduced extrusion rate<span class="hint">Manual loss lines with no event: nothing to open</span></td><td class="num">4.00</td><td class="num">2.9 %</td><td class="num">100.0 %</td><td class="num">1</td></tr>
+        </tbody>
+        <tfoot><tr class="rel"><td>Total</td><td class="num">140.00</td><td class="num">100 %</td><td></td><td class="num">12</td></tr></tfoot>
+      </table>
+      <span class="n" style="left:-12px;bottom:18px">7</span>
+    </section>
+  </div>
+
+  <!-- Top opportunities (figures illustrative until the live capture) -->
+  <div class="view v-opportunities">
+    <section class="card">
+      <div class="head"><h2 class="sr">Top 10 opportunities · Contribution margin</h2><span class="badge warning">◌ Provisional</span><span class="q">?</span></div>
+      <table>
+        <thead><tr><th class="rel">Reason (top 10)<span class="n" style="left:118px;top:3px">8</span></th><th class="num">Amount (USD)</th><th class="num">Share</th><th class="num">Cumulative</th><th class="num">Lines</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">MECH-GEARBOX Gearbox failure</a></td><td class="num">10,200.00</td><td class="num">56.2 %</td><td class="num">56.2 %</td><td class="num">3</td></tr>
+          <tr><td><a href="#">FEED-STARVED No upstream feed</a></td><td class="num">5,850.00</td><td class="num">32.2 %</td><td class="num">88.4 %</td><td class="num">3</td></tr>
+          <tr><td><a href="#">QUALITY-DOWNGRADE Quality downgrade</a></td><td class="num">1,500.00</td><td class="num">8.3 %</td><td class="num">96.7 %</td><td class="num">1</td></tr>
+        </tbody>
+        <tfoot><tr><td>Total</td><td class="num">18,150.00</td><td class="num">100 %</td><td></td><td class="num">9</td></tr></tfoot>
+      </table>
+      <p class="hint" style="margin:8px 0 0">2 smaller groups not listed; totals cover every group. (kept as today) · Figures illustrative until the live capture.</p>
+    </section>
+  </div>
+
+  <!-- Repeat causes (counts illustrative until the live capture) -->
+  <div class="view v-repeat">
+    <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated. <span class="badge warning" style="margin-left:6px">◌ Provisional</span></span></div>
+    <div class="grid2">
+      <section class="card"><div class="head"><h2>By reason</h2><span class="q">?</span></div>
+        <table><thead><tr><th>Reason</th><th class="num">Stops</th><th class="num">Periods</th><th class="num">Cumulative</th></tr></thead>
+        <tbody><tr><td>MECH-GEARBOX Gearbox failure</td><td class="num">9</td><td class="num">4</td><td class="num">40.9 %</td></tr><tr><td>ELEC-TRIP Electrical trip</td><td class="num">6</td><td class="num">3</td><td class="num">68.2 %</td></tr><tr><td>Not coded</td><td class="num">7</td><td class="num">5</td><td class="num">100.0 %</td></tr></tbody></table></section>
+      <section class="card"><div class="head"><h2>By asset</h2><span class="q">?</span></div>
+        <table><thead><tr><th>Asset</th><th class="num">Stops</th><th class="num">Periods</th><th class="num">Cumulative</th></tr></thead>
+        <tbody><tr><td>Main drive and gearbox</td><td class="num">9</td><td class="num">4</td><td class="num">40.9 %</td></tr><tr><td>No asset recorded</td><td class="num">13</td><td class="num">8</td><td class="num">100.0 %</td></tr></tbody></table></section>
+    </div>
+    <p class="hint rel" style="margin:0">One note and one Provisional badge for both cards (was one each, with two "Details"). Counts illustrative until the live capture.<span class="n" style="left:-28px;top:-2px">10</span></p>
+  </div>
+
+  <!-- Loss events -->
+  <div class="view v-events">
+    <section class="card">
+      <div class="head"><h2 class="sr">Loss events</h2><span class="badge warning">◌ Provisional</span><span class="q">?</span></div>
+      <table class="rel">
+        <thead><tr><th class="rel">Start<span class="n" style="left:46px;top:3px">11</span></th><th>Type</th><th>Reason</th><th class="num">Duration</th><th class="num">Lost quantity (attributed)</th><th>RCA</th></tr></thead>
+        <tbody>
+          <tr><td>29 Oct 09:30</td><td>Stop</td><td>ELEC-TRIP Electrical trip</td><td class="num">12 min</td><td class="num">1.10 t</td><td><a href="#">Start investigation</a></td></tr>
+          <tr><td>29 Oct 08:00</td><td>Stop</td><td>FEED-STARVED No upstream feed</td><td class="num">30 min</td><td class="num">2.75 t</td><td><a href="#">Start investigation</a></td></tr>
+          <tr><td>29 Oct 06:12</td><td>Stop</td><td>MECH-GEARBOX Gearbox failure</td><td class="num">35 min</td><td class="num">3.20 t</td><td><span class="badge info">Investigation linked</span></td></tr>
+        </tbody>
+      </table>
+      <div class="pager rel"><span>Rows per page</span><span class="field" style="height:28px">20 ▾</span><span style="margin-left:12px">«</span><span>‹</span><span>Page 1 of 3</span><span>›</span><span class="n" style="left:-28px;top:-3px">12</span></div>
+      <p class="hint" style="margin:6px 0 0">The Unit column is hidden while the scope holds one unit (this plant has one). Type stays because the band shows all event types; it hides when one type is picked. Attributed quantities keep their unit per cell, since a row can carry two units. Figures illustrative until the live capture.</p>
+    </section>
+    <section class="card"><div class="head"><h2>Loss lines with no event</h2><span class="hint">12</span><span class="q">?</span></div>
+      <table><thead><tr><th>Period</th><th class="num">Lost quantity</th><th>Reason</th><th>Evidence</th></tr></thead>
+      <tbody><tr><td><a href="#">18 Oct · A ↗</a></td><td class="num">4.00 t</td><td>SPEED-LOSS Reduced extrusion rate</td><td>No evidence recorded</td></tr></tbody></table></section>
+  </div>
+
+  <footer class="foot"><span>12 Oct – 11 Nov 2026</span><a href="#" class="rel"><span class="nx-tree">Next: Top opportunities →</span><span class="nx-opportunities">Next: Repeat causes →</span><span class="nx-repeat">Next: Loss events →</span><span class="nx-events">Next: Trends →</span><span class="n" style="left:-30px;top:-2px">13</span></a></footer>
+
+  <section class="legend">
+    <h2>Changes on page 3 (Loss breakdown) · this sample: add ?view=tree | opportunities | repeat | events</h2>
+    <ol>
+      <li>The "Explore" dropdown becomes a row of views: Loss tree · Top opportunities · Repeat causes · Loss events. Same URL parameter (?breakdown=), same order; an operator still has no Top opportunities.</li>
+      <li>Band fields without labels, named by short options: "By reason", "By impact", "By OEE component", "By loss kind", "By unit", "By quality class"; metric, value and event-type names as today ("Lost quantity", "Contribution margin", "All loss events").</li>
+      <li>"Drill into the stops of this scope (Downtime Analysis)" moves to the band's far end as "Downtime stops ↗" (loss tree), beside "Reports &amp; exports ↗".</li>
+      <li>The card title that repeated the band ("Lost quantity by reason") is read by screen readers only; the card keeps its Provisional badge and "?". The runs, policy and as-of time ("Details") join the "?".</li>
+      <li>One warning note: "Totals are incomplete: 98 % of periods calculated." (was "Incomplete data …" plus the coverage again in Details). With "Approved only" it says "approved", not "calculated" (today's wording bug).</li>
+      <li>The unit or currency sits in the Amount heading, not after every figure.</li>
+      <li>The total is the table's last row, aligned with its columns: "Total · 140.00 · 100 % · 12" (was "Total (6 groups, 12 lines): 140.00 t").</li>
+      <li>Top opportunities: the limit goes in the column heading, "Reason (top 10)"; the "USD" sub-heading goes when there is one table (it is in the Amount heading). Beside a "Not valued" table, each keeps its heading.</li>
+      <li>Loss events: the OEE component is a band dropdown (All / Availability / Performance / Quality) instead of the "OEE component: Availability" line and its "Show all components" button (decision).</li>
+      <li>Repeat causes: one note and one Provisional badge above both cards.</li>
+      <li>Dates read "29 Oct 09:30". A column the band has already fixed is hidden: Unit while the scope holds one unit, Type when one event type is picked, Loss kind (lines with no event) when the component leaves one kind.</li>
+      <li>Pagers drop the "1–20 of 47" range and keep "Rows per page", First, Previous, "Page 1 of 3" and Next (owner text rule; every paged table in the app, decision).</li>
+      <li>The foot strip steps through the views, then to the next page: "Next: Top opportunities →" … "Next: Trends →".</li>
+      <li style="list-style:none;margin-left:-22px">Kept: every view, field, metric, chart (one colour, as today), table column with information, row link, the RCA chips and "Start investigation", row click to the event, the lines-without-event card, the role and declared-mode rules.</li>
+    </ol>
+  </section>
+</main></div>
+</body>
+</html>

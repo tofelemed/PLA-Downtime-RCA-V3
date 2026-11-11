@@ -96,7 +96,7 @@ describe('RCA QA re-test round 3', () => {
     expect(fieldChangeText({ detail: {} }, 'title', 'Title')).toBe('Title');
   });
 
-  it('L8: the pager names the total on the first page from the server count', async () => {
+  it('L8: the pager pages by the server count on the first page ("Page 1 of 3"; the range text goes where a page count exists, owner D11)', async () => {
     const pager = { pageIndex: 0, pageSize: 20, totalCount: null, pageCount: null } as PagerModel;
     expect(withTotal(pager, historyTotalOf([{ totalCount: 43 }]))).toMatchObject({ totalCount: 43, pageCount: 3 });
     expect(historyTotalOf([{}])).toBeNull();
@@ -108,8 +108,8 @@ describe('RCA QA re-test round 3', () => {
     wrap(<HistoryPage />);
     const [entry] = await screen.findAllByTestId('history-entry');
     expect(within(entry).getByTestId('history-fields').textContent).toBe('Changed: Evidence: “Oil sample” edited (verified)');
-    await waitFor(() => expect(screen.getByText(/of 43/)).toBeInTheDocument());
-    expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument());
+    expect(screen.queryByText(/1–20 of 43/)).not.toBeInTheDocument();
   });
 
   it('L11: the thresholds name the policy version the server reports for an older baseline', () => {

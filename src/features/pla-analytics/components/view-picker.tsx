@@ -32,10 +32,8 @@ function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'vi
   const modes = breakdownModesFor(BREAKDOWN_MODES, canViewMoney);
   const breakdown = modes.find((mode) => mode.value === params.get('breakdown'))?.value ?? modes[0].value;
   return (
-    <>
-      <ModeField param="breakdown" label="Explore" options={modes} />
-      <LossBreakdownFields breakdown={breakdown} scope={scope} onChange={onChange} />
-    </>
+    // the views themselves are the row under the tabs (owner D8); the band keeps each view's own fields
+    <LossBreakdownFields breakdown={breakdown} scope={scope} onChange={onChange} />
   );
 }
 
