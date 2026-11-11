@@ -1,0 +1,40 @@
+/*
+ * shadcn/ui colour names → Traverse tokens, for Tailwind 3 (FORGE redesign page 0, owner D2-1, C1-05 option A).
+ * Mirrors the skill's references/shadcn-bridge.css, which is written for Tailwind 4 (@custom-variant, @theme
+ * inline) and cannot load here: Tailwind 3 reads these variables through tailwind.config.ts, the `dark:` variant
+ * points at [data-theme="night"] there. Colour only; --radius and fonts stay (owner D2-2).
+ *
+ * One deliberate difference: --background is the panel surface, not the page. The page canvas is Forge's own
+ * --canvas (forge-aliases.css); shadcn inputs, dialogs and popovers use bg-background and the Traverse contracts
+ * put them on surface.panel (references/components.md).
+ */
+:root,
+[data-theme="day"],
+[data-theme="night"] {
+  --background: var(--traverse-surface-panel);
+  --foreground: var(--traverse-text-primary);
+
+  --card: var(--traverse-surface-panel);
+  --card-foreground: var(--traverse-text-primary);
+  --popover: var(--traverse-surface-panel);
+  --popover-foreground: var(--traverse-text-primary);
+
+  --primary: var(--traverse-action-primary);
+  --primary-foreground: var(--traverse-action-on);
+
+  --secondary: var(--traverse-surface-raised);
+  --secondary-foreground: var(--traverse-text-primary);
+
+  --muted: var(--traverse-surface-raised);
+  --muted-foreground: var(--traverse-text-secondary);
+
+  --accent: var(--traverse-surface-hover);
+  --accent-foreground: var(--traverse-text-primary);
+
+  --destructive: var(--traverse-status-danger-fg);
+  --destructive-foreground: var(--traverse-action-on);
+
+  --border: var(--traverse-border-subtle);
+  --input: var(--traverse-border-strong);
+  --ring: var(--traverse-focus);
+}

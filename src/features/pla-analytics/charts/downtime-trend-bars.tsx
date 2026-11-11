@@ -15,15 +15,15 @@ export interface DowntimeBar {
 
 /** Unplanned = danger, planned = neutral slate, external and unknown = muted greys, stops = the heading colour. */
 const DOWNTIME_CLASS_COLOURS: Readonly<Record<ScheduleClass, string>> = {
-  unplanned: 'hsl(var(--danger))',
+  unplanned: 'hsl(var(--chart-danger))',
   planned: 'hsl(var(--chart-8))',
   external: 'hsl(var(--state-not-scheduled))',
   unknown: 'hsl(var(--state-unknown))',
 };
-const STOPS_COLOUR = 'hsl(var(--heading))';
+const STOPS_COLOUR = 'var(--heading)';
 
 /** Legend text in the foreground token (the series colour stays on the swatch only, so grey series stay readable in dark mode). */
-export const legendText = (value: string) => <span style={{ color: 'hsl(var(--foreground))' }}>{value}</span>;
+export const legendText = (value: string) => <span style={{ color: 'var(--foreground)' }}>{value}</span>;
 
 const toNumber = (value: string | null | undefined) => (value === null || value === undefined ? null : Number(value));
 

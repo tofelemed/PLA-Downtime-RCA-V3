@@ -11,6 +11,6 @@ describe('dashboard chart labels', () => {
 
   it('draws legend text in the foreground token', () => {
     render(<>{legendText('Not classified')}</>);
-    expect(screen.getByText('Not classified')).toHaveStyle({ color: 'hsl(var(--foreground))' });
+    expect(screen.getByText('Not classified')).toHaveStyle({ color: 'var(--foreground)' });
   });
 });

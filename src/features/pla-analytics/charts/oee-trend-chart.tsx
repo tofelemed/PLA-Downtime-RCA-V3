@@ -16,7 +16,7 @@ const OEE_SERIES = { key: 'oee', label: OEE_METRIC_LABELS.oee, colour: 'hsl(var(
 const COMPONENT_SERIES = [
   { key: 'availability', label: OEE_METRIC_LABELS.availability, colour: 'hsl(var(--chart-8))' },
   { key: 'performance', label: OEE_METRIC_LABELS.performance, colour: 'hsl(var(--chart-2))' },
-  { key: 'quality', label: OEE_METRIC_LABELS.quality, colour: 'hsl(var(--warning))' },
+  { key: 'quality', label: OEE_METRIC_LABELS.quality, colour: 'hsl(var(--chart-warning))' },
 ] as const;
 
 /** Legend and toggles: OEE is always drawn; each component line is switched on by its button. */

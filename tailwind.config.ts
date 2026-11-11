@@ -1,8 +1,25 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
+/**
+ * A colour variable that holds a Traverse token (src/styles/traverse, owner D2-1). Tokens are hex, so the
+ * opacity modifiers (`bg-warning/10`) go through color-mix; Tailwind 3 fills <alpha-value> (1 when none).
+ */
+const token = (name: string) => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`;
+
+/** Traverse token names as utilities, as the skill's bridge exposes them (bg-surface-raised, text-status-warning-fg …). */
+const TRAVERSE = Object.fromEntries(
+	[
+		'surface-page', 'surface-panel', 'surface-raised', 'surface-hover', 'surface-selected',
+		'border-subtle', 'border-strong', 'text-primary', 'text-secondary', 'text-muted',
+		'action-primary', 'action-hover', 'action-active', 'action-on', 'focus', 'ai-fg', 'ai-bg',
+		...['danger', 'warning', 'success', 'info', 'unknown'].flatMap((tone) => [`status-${tone}-fg`, `status-${tone}-bg`]),
+	].map((name) => [name, token(`traverse-${name}`)]),
+);
+
 export default {
-	darkMode: ["class"],
+	// the Traverse themes: <html data-theme="day|night"> (skill §1); `dark:` is Night
+	darkMode: ["selector", '[data-theme="night"]'],
 	content: [
 		"./pages/**/*.{ts,tsx}",
 		"./components/**/*.{ts,tsx}",
@@ -27,62 +44,63 @@ export default {
 				toast: '100',
 			},
 			colors: {
-				border: 'hsl(var(--border))',
-				input: 'hsl(var(--input))',
-				ring: 'hsl(var(--ring))',
-				background: 'hsl(var(--background))',
-				foreground: 'hsl(var(--foreground))',
-				// page canvas behind cards and the colour of page / section titles (light and dark, src/index.css)
-				canvas: 'hsl(var(--canvas))',
-				heading: 'hsl(var(--heading))',
+				...TRAVERSE,
+				border: token('border'),
+				input: token('input'),
+				ring: token('ring'),
+				background: token('background'),
+				foreground: token('foreground'),
+				// page canvas behind cards and the colour of page / section titles (src/styles/traverse/forge-aliases.css)
+				canvas: token('canvas'),
+				heading: token('heading'),
 				primary: {
-					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					DEFAULT: token('primary'),
+					foreground: token('primary-foreground')
 				},
 				secondary: {
-					DEFAULT: 'hsl(var(--secondary))',
-					foreground: 'hsl(var(--secondary-foreground))'
+					DEFAULT: token('secondary'),
+					foreground: token('secondary-foreground')
 				},
 				destructive: {
-					DEFAULT: 'hsl(var(--destructive))',
-					foreground: 'hsl(var(--destructive-foreground))'
+					DEFAULT: token('destructive'),
+					foreground: token('destructive-foreground')
 				},
 				muted: {
-					DEFAULT: 'hsl(var(--muted))',
-					foreground: 'hsl(var(--muted-foreground))'
+					DEFAULT: token('muted'),
+					foreground: token('muted-foreground')
 				},
 				accent: {
-					DEFAULT: 'hsl(var(--accent))',
-					foreground: 'hsl(var(--accent-foreground))'
+					DEFAULT: token('accent'),
+					foreground: token('accent-foreground')
 				},
 				popover: {
-					DEFAULT: 'hsl(var(--popover))',
-					foreground: 'hsl(var(--popover-foreground))'
+					DEFAULT: token('popover'),
+					foreground: token('popover-foreground')
 				},
 				card: {
-					DEFAULT: 'hsl(var(--card))',
-					foreground: 'hsl(var(--card-foreground))'
+					DEFAULT: token('card'),
+					foreground: token('card-foreground')
 				},
-				// semantic status tones, chart palette and unit states (src/index.css, UX_AUDIT C-1)
+				// semantic status tones (Traverse status colours); the chart palette and unit states stay H S L (owner D4-C)
 				success: {
-					DEFAULT: 'hsl(var(--success))',
-					foreground: 'hsl(var(--success-foreground))'
+					DEFAULT: token('success'),
+					foreground: token('success-foreground')
 				},
 				warning: {
-					DEFAULT: 'hsl(var(--warning))',
-					foreground: 'hsl(var(--warning-foreground))'
+					DEFAULT: token('warning'),
+					foreground: token('warning-foreground')
 				},
 				info: {
-					DEFAULT: 'hsl(var(--info))',
-					foreground: 'hsl(var(--info-foreground))'
+					DEFAULT: token('info'),
+					foreground: token('info-foreground')
 				},
 				neutral: {
-					DEFAULT: 'hsl(var(--neutral))',
-					foreground: 'hsl(var(--neutral-foreground))'
+					DEFAULT: token('neutral'),
+					foreground: token('neutral-foreground')
 				},
 				danger: {
-					DEFAULT: 'hsl(var(--danger))',
-					foreground: 'hsl(var(--danger-foreground))'
+					DEFAULT: token('danger'),
+					foreground: token('danger-foreground')
 				},
 				chart: {
 					'1': 'hsl(var(--chart-1))',
@@ -93,6 +111,9 @@ export default {
 					'6': 'hsl(var(--chart-6))',
 					'7': 'hsl(var(--chart-7))',
 					'8': 'hsl(var(--chart-8))',
+					danger: 'hsl(var(--chart-danger))',
+					warning: 'hsl(var(--chart-warning))',
+					success: 'hsl(var(--chart-success))',
 					grid: 'hsl(var(--chart-grid))',
 					axis: 'hsl(var(--chart-axis))'
 				},
@@ -109,17 +130,17 @@ export default {
 					'unknown-stripe': 'hsl(var(--state-unknown-stripe))'
 				},
 				sidebar: {
-					DEFAULT: 'hsl(var(--sidebar-background))',
-					foreground: 'hsl(var(--sidebar-foreground))',
-					primary: 'hsl(var(--sidebar-primary))',
-					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-					accent: 'hsl(var(--sidebar-accent))',
-					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
-					border: 'hsl(var(--sidebar-border))',
-					ring: 'hsl(var(--sidebar-ring))',
-					'active-bg': 'hsl(var(--sidebar-active-bg))',
-					'active-fg': 'hsl(var(--sidebar-active-fg))',
-					'active-bar': 'hsl(var(--sidebar-active-bar))'
+					DEFAULT: token('sidebar-background'),
+					foreground: token('sidebar-foreground'),
+					primary: token('sidebar-primary'),
+					'primary-foreground': token('sidebar-primary-foreground'),
+					accent: token('sidebar-accent'),
+					'accent-foreground': token('sidebar-accent-foreground'),
+					border: token('sidebar-border'),
+					ring: token('sidebar-ring'),
+					'active-bg': token('sidebar-active-bg'),
+					'active-fg': token('sidebar-active-fg'),
+					'active-bar': token('sidebar-active-bar')
 				}
 			},
 			borderRadius: {

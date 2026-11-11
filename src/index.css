@@ -1,84 +1,29 @@
+/*
+ * Colours come from the Traverse design system (owner D2-1 / D3, 11 Nov 2026): the skill's token file, copied
+ * byte-identical, then the shadcn and Forge colour names aliased to those tokens. Tailwind reads the aliases
+ * through tailwind.config.ts. Themes: <html data-theme="day|night">, set before the first frame by
+ * public/theme-init.js.
+ */
+@import './styles/traverse/tokens.css';
+@import './styles/traverse/shadcn-bridge-tw3.css';
+@import './styles/traverse/forge-aliases.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
-
+/*
+ * Kept as they were (owner D4-C, 11 Nov 2026): the corner radius (owner D2-2) and the chart and unit-state
+ * palettes, as H S L triples read with hsl(var(--x)). A chart changes colour only when the owner asks.
+ */
 @layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    /* WCAG AA: ≥ 4.5:1 on white (5.7) and on --muted (5.2); was 46.9 % (4.3 on --muted) */
-    --muted-foreground: 215.4 16.3% 42%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    /* WCAG AA: error text on white 5.3:1 and white button text 5.1:1; was 60.2 % (3.8 / 3.6) */
-    --destructive: 0 70% 48%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-
+  :root,
+  [data-theme="day"] {
     --radius: 0.5rem;
 
-    /* page canvas behind the cards (was bg-muted/30 over white); headings one step stronger than body text */
-    --canvas: 210 50% 99.2%;
-    --heading: 222.2 84% 4.9%;
-
-    /* Sidebar (shell): white rail; the active item is a pale-blue row with a 3 px bar (dark-theme spec) */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 210 40% 96.1%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 214.3 31.8% 91.4%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-    /* #eff6ff / #1d4ed8 (6.2:1) / #1d4ed8 */
-    --sidebar-active-bg: 213.8 100% 96.9%;
-    --sidebar-active-fg: 224.3 76.3% 48%;
-    --sidebar-active-bar: 224.3 76.3% 48%;
-
-    /* Chart chrome (Recharts grid, axes, tick text, hover cursor) */
+    /* Chart chrome (Recharts grid, axes, tick text) */
     --chart-grid: 213.3 20% 82.4%;
     --chart-axis: 215.4 16.3% 42%;
-
-    /*
-     * Semantic status tones (UX_AUDIT C-1, §5.8). Text contrast on white / on the 10 % tint the
-     * StatusBadge uses: success 6.0 / 5.2, warning 6.0 / 5.2, info 6.8 / 5.8, neutral 7.4 / 6.4,
-     * danger (= destructive) 5.3 / 4.5. White text on each fill ≥ 5:1.
-     * Warning (amber) = data quality and provisional figures; danger (red) = overdue, above tolerance,
-     * failed; informational states (escalated, provisional) are never red.
-     */
-    --success: 142 72% 26%;
-    --success-foreground: 0 0% 100%;
-    --warning: 26 90% 33%;
-    --warning-foreground: 0 0% 100%;
-    --info: 221 83% 45%;
-    --info-foreground: 0 0% 100%;
-    --neutral: 215 19% 35%;
-    --neutral-foreground: 0 0% 100%;
-    --danger: var(--destructive);
-    --danger-foreground: var(--destructive-foreground);
 
     /*
      * Categorical chart palette: series order 1..8, every mark ≥ 3:1 on white
@@ -93,6 +38,11 @@ All colors MUST be HSL.
     --chart-6: 193 85% 33%;
     --chart-7: 45 90% 32%;
     --chart-8: 215 15% 45%;
+
+    /* Series drawn in the loss red, the amber and the green the charts used before page 0 */
+    --chart-danger: 0 70% 48%;
+    --chart-warning: 26 90% 33%;
+    --chart-success: 142 72% 26%;
 
     /*
      * Unit states (C-7): one colour per state on every timeline and chart, always with a text label.
@@ -112,85 +62,33 @@ All colors MUST be HSL.
     --state-unknown-stripe: 215 14% 45%;
   }
 
-  /*
-   * Dark theme: slate / navy control room (ISA-101: neutral, low-saturation surfaces; colour only for status).
-   * Screen only: printed pages keep the light tokens. Values verified with the WCAG formula against the card
-   * surface #111a2e and the 10 % status tint: body text 11.7:1, muted text 6.8:1, status text >= 5.5:1 on its
-   * tint, chart and state marks >= 3:1. Filled controls (primary, status fills) carry navy text, because white
-   * on a mid blue / red stays below 4.5:1.
-   */
-  @media screen {
-    .dark {
-      --background: 220 48.8% 8.4%; /* #0b1220 */
-      --foreground: 212.7 26.8% 83.9%; /* #cbd5e1 */
-      --canvas: 220 48.8% 8.4%;
-      --heading: 210 40% 98%; /* #f8fafc */
+  /* Night: same series order and hues as Day, one step lighter (marks ≥ 3:1 on the dark surfaces) */
+  [data-theme="night"] {
+    --chart-1: 213.1 93.9% 67.8%; /* #60a5fa */
+    --chart-2: 27 96% 61%; /* #fb923c */
+    --chart-3: 158.1 64.4% 51.6%; /* #34d399 */
+    --chart-4: 255.1 91.7% 76.3%; /* #a78bfa */
+    --chart-5: 351.3 94.5% 71.4%; /* #fb7185 */
+    --chart-6: 187.9 85.7% 53.3%; /* #22d3ee */
+    --chart-7: 47.9 95.8% 53.1%; /* #facc15 */
+    --chart-8: 215 20.2% 65.1%; /* #94a3b8 */
+    --chart-grid: 217.2 32.6% 17.5%;
+    --chart-axis: 215 20.2% 65.1%;
 
-      --card: 221.4 46% 12.4%; /* #111a2e */
-      --card-foreground: 212.7 26.8% 83.9%;
-      --popover: 220 39.5% 14.9%; /* #172135 */
-      --popover-foreground: 214.3 31.8% 91.4%; /* #e2e8f0 */
+    --chart-danger: 0 90.6% 70.8%; /* #f87171 */
+    --chart-warning: 43.3 96.4% 56.3%; /* #fbbf24 */
+    --chart-success: 141.9 69.2% 58%; /* #4ade80 */
 
-      --primary: 217.2 91.2% 59.8%; /* #3b82f6 */
-      --primary-foreground: 220 48.8% 8.4%; /* 5.1:1 */
-      --secondary: 217.2 32.6% 17.5%; /* #1e293b */
-      --secondary-foreground: 210 40% 98%;
-      --muted: 217.2 32.6% 17.5%;
-      --muted-foreground: 215 20.2% 65.1%; /* #94a3b8 */
-      --accent: 217.1 30.4% 22%; /* #273449: hover visible on cards and popovers */
-      --accent-foreground: 210 40% 98%;
-
-      --destructive: 0 90.6% 70.8%; /* #f87171 */
-      --destructive-foreground: 220 48.8% 8.4%;
-
-      --border: 217.2 32.6% 17.5%; /* #1e293b */
-      --input: 215.3 25% 26.7%; /* #334155 */
-      --ring: 213.1 93.9% 67.8%; /* #60a5fa */
-
-      --sidebar-background: 222.2 47.4% 11.2%; /* #0f172a */
-      --sidebar-foreground: 212.7 26.8% 83.9%;
-      --sidebar-primary: 217.2 91.2% 59.8%;
-      --sidebar-primary-foreground: 220 48.8% 8.4%;
-      --sidebar-accent: 217.2 32.6% 17.5%;
-      --sidebar-accent-foreground: 210 40% 98%;
-      --sidebar-border: 217.2 32.6% 17.5%;
-      --sidebar-ring: 213.1 93.9% 67.8%;
-      --sidebar-active-bg: 217.2 32.6% 17.5%; /* #1e293b */
-      --sidebar-active-fg: 0 0% 100%;
-      --sidebar-active-bar: 213.1 93.9% 67.8%; /* #60a5fa */
-
-      --success: 141.9 69.2% 58%; /* #4ade80 */
-      --success-foreground: 220 48.8% 8.4%;
-      --warning: 43.3 96.4% 56.3%; /* #fbbf24 amber */
-      --warning-foreground: 220 48.8% 8.4%;
-      --info: 213.1 93.9% 67.8%; /* #60a5fa */
-      --info-foreground: 220 48.8% 8.4%;
-      --neutral: 215 20.2% 65.1%; /* #94a3b8 */
-      --neutral-foreground: 220 48.8% 8.4%;
-
-      /* same series order and hues as light, one step lighter */
-      --chart-1: 213.1 93.9% 67.8%; /* #60a5fa */
-      --chart-2: 27 96% 61%; /* #fb923c */
-      --chart-3: 158.1 64.4% 51.6%; /* #34d399 */
-      --chart-4: 255.1 91.7% 76.3%; /* #a78bfa */
-      --chart-5: 351.3 94.5% 71.4%; /* #fb7185 */
-      --chart-6: 187.9 85.7% 53.3%; /* #22d3ee */
-      --chart-7: 47.9 95.8% 53.1%; /* #facc15 */
-      --chart-8: 215 20.2% 65.1%; /* #94a3b8 */
-      --chart-grid: 217.2 32.6% 17.5%;
-      --chart-axis: 215 20.2% 65.1%;
-
-      --state-running: 142.1 70.6% 45.3%; /* #22c55e */
-      --state-reduced: 83.7 80.5% 44.3%; /* #84cc16 */
-      --state-stopped: 0 84.2% 60.2%; /* #ef4444 */
-      --state-planned: 213.1 93.9% 67.8%;
-      --state-starved: 37.7 92.1% 50.2%; /* #f59e0b */
-      --state-blocked: 24.6 95% 53.1%; /* #f97316 */
-      --state-idle: 255.1 91.7% 76.3%;
-      --state-not-scheduled: 215.4 16.3% 46.9%; /* #64748b, 3.6:1 */
-      --state-unknown: 217.1 30.4% 22%; /* a dark gap, always hatched */
-      --state-unknown-stripe: 215.4 16.3% 46.9%;
-    }
+    --state-running: 142.1 70.6% 45.3%; /* #22c55e */
+    --state-reduced: 83.7 80.5% 44.3%; /* #84cc16 */
+    --state-stopped: 0 84.2% 60.2%; /* #ef4444 */
+    --state-planned: 213.1 93.9% 67.8%;
+    --state-starved: 37.7 92.1% 50.2%; /* #f59e0b */
+    --state-blocked: 24.6 95% 53.1%; /* #f97316 */
+    --state-idle: 255.1 91.7% 76.3%;
+    --state-not-scheduled: 215.4 16.3% 46.9%; /* #64748b, 3.6:1 */
+    --state-unknown: 217.1 30.4% 22%; /* a dark gap, always hatched */
+    --state-unknown-stripe: 215.4 16.3% 46.9%;
   }
 }
 
@@ -207,41 +105,19 @@ All colors MUST be HSL.
   h1,
   h2,
   h3 {
-    color: hsl(var(--heading));
+    color: var(--heading);
   }
 }
 
-/* Custom Scrollbar Styles */
-::-webkit-scrollbar {
-  width: 10px;
-  background: hsl(var(--background));
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted));
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary));
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: hsl(var(--input));
-}
-
-/* For Firefox */
+/* Scrollbar colours come from tokens.css; the width stays thin (owner D2-2: current sizes) */
 * {
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted)) hsl(var(--background));
-}
-
-.dark * {
-  scrollbar-color: hsl(var(--input)) hsl(var(--background));
 }
 
 /*
- * Recharts chrome from the tokens in both themes (its defaults are fixed greys and a white tooltip). Only the
- * library's own grid, axes, tick text, hover cursor and default tooltip; series colours stay with each chart.
- * The default tooltip sets inline styles, so it needs !important.
+ * Recharts chrome in both themes (its defaults are fixed greys and a white tooltip). Only the library's own grid,
+ * axes, tick text, hover cursor and default tooltip; series colours stay with each chart. The default tooltip sets
+ * inline styles, so it needs !important.
  */
 .recharts-cartesian-grid line,
 .recharts-polar-grid line,
@@ -260,32 +136,32 @@ All colors MUST be HSL.
 }
 .recharts-rectangle.recharts-tooltip-cursor,
 .recharts-sector.recharts-tooltip-cursor {
-  fill: hsl(var(--muted));
+  fill: var(--muted);
 }
 .recharts-curve.recharts-tooltip-cursor {
   stroke: hsl(var(--chart-axis));
 }
 .recharts-default-tooltip {
-  background-color: hsl(var(--popover)) !important;
-  border-color: hsl(var(--border)) !important;
-  color: hsl(var(--popover-foreground));
+  background-color: var(--popover) !important;
+  border-color: var(--border) !important;
+  color: var(--popover-foreground);
 }
 
 /* React Flow (RCA event diagram) controls and minimap on the theme surfaces; scoped, as its stylesheet loads later */
 .react-flow .react-flow__controls-button {
-  background: hsl(var(--card));
-  border-bottom-color: hsl(var(--border));
-  color: hsl(var(--foreground));
-  fill: hsl(var(--foreground));
+  background: var(--card);
+  border-bottom-color: var(--border);
+  color: var(--foreground);
+  fill: var(--foreground);
 }
 .react-flow .react-flow__controls-button:hover {
-  background: hsl(var(--accent));
+  background: var(--accent);
 }
 .react-flow .react-flow__minimap {
-  background: hsl(var(--card));
+  background: var(--card);
 }
 .react-flow .react-flow__attribution {
-  background: hsl(var(--card) / 0.5);
+  background: color-mix(in srgb, var(--card) 50%, transparent);
 }
 
 /* Unknown / unclassified time on the state timelines (C-7): hatched, so it never relies on colour alone. */

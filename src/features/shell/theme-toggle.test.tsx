@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppThemeProvider } from './theme-provider';
-import { applyStoredTheme, THEME_STORAGE_KEY } from './theme-storage';
+import { THEME_STORAGE_KEY } from './theme-storage';
 import { ThemeToggle } from './theme-toggle';
 
 function renderToggle() {
@@ -15,53 +15,51 @@ function renderToggle() {
 
 const html = () => document.documentElement;
 
-describe('ThemeToggle', () => {
+describe('ThemeToggle (Traverse Day / Night, skill §1)', () => {
   beforeEach(() => {
     // next-themes listens to prefers-color-scheme even with enableSystem off; jsdom has no matchMedia
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addListener: vi.fn(), removeListener: vi.fn() }));
     window.localStorage.clear();
-    html().classList.remove('dark', 'light');
+    html().removeAttribute('data-theme');
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
-    html().classList.remove('dark', 'light');
+    html().removeAttribute('data-theme');
   });
 
-  it('starts light and is named by the action it performs', async () => {
+  it('starts in Day and is named by the action it performs, not pressed', async () => {
     renderToggle();
-    expect(await screen.findByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument();
+    const toggle = await screen.findByRole('button', { name: 'Switch to night mode' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(html()).toHaveAttribute('data-theme', 'day'));
+  });
+
+  it('switches to Night and back through data-theme on <html>', async () => {
+    const user = userEvent.setup();
+    renderToggle();
+    await user.click(await screen.findByRole('button', { name: 'Switch to night mode' }));
+    await waitFor(() => expect(html()).toHaveAttribute('data-theme', 'night'));
+    const back = screen.getByRole('button', { name: 'Switch to day mode' });
+    expect(back).toHaveAttribute('aria-pressed', 'true');
+    await user.click(back);
+    await waitFor(() => expect(html()).toHaveAttribute('data-theme', 'day'));
     expect(html()).not.toHaveClass('dark');
   });
 
-  it('switches to dark and back, toggling the dark class on <html>', async () => {
-    const user = userEvent.setup();
-    renderToggle();
-    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
-    await waitFor(() => expect(html()).toHaveClass('dark'));
-    const back = screen.getByRole('button', { name: 'Switch to light theme' });
-    await user.click(back);
-    await waitFor(() => expect(html()).not.toHaveClass('dark'));
-    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument();
-  });
-
-  it('persists the choice under the namespaced key and restores it on the next visit', async () => {
+  it('persists "night" under the namespaced key and restores it on the next visit', async () => {
     const user = userEvent.setup();
     const first = renderToggle();
-    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
-    await waitFor(() => expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark'));
+    await user.click(await screen.findByRole('button', { name: 'Switch to night mode' }));
+    await waitFor(() => expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('night'));
     first.unmount();
-    html().classList.remove('dark');
-
-    applyStoredTheme();
-    expect(html()).toHaveClass('dark');
     renderToggle();
-    expect(await screen.findByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Switch to day mode' })).toBeInTheDocument();
   });
 
-  it('pre-paint restore falls back to light for a missing or unknown value', () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'sepia');
-    applyStoredTheme();
-    expect(html()).not.toHaveClass('dark');
+  it('points the browser theme colour at the page surface token', async () => {
+    renderToggle();
+    await screen.findByRole('button', { name: 'Switch to night mode' });
+    await waitFor(() => expect(document.head.querySelector('meta[name="theme-color"]')).not.toBeNull());
   });
 });

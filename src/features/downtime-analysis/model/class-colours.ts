@@ -13,7 +13,7 @@ export interface ClassColour {
  * not classified = light grey (hatched on the timeline, so it never relies on the fill alone).
  */
 export const CLASS_COLOURS: Readonly<Record<ScheduleClass, ClassColour>> = {
-  unplanned: { chart: 'hsl(var(--danger))', fill: 'bg-danger' },
+  unplanned: { chart: 'hsl(var(--chart-danger))', fill: 'bg-danger' },
   planned: { chart: 'hsl(var(--chart-8))', fill: 'bg-chart-8' },
   external: { chart: 'hsl(var(--state-starved))', fill: 'bg-state-starved' },
   unknown: { chart: 'hsl(var(--state-unknown))', fill: 'bg-state-unknown bg-hatch-unknown' },

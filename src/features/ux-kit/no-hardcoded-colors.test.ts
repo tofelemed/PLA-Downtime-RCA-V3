@@ -3,12 +3,13 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Colours come only from the semantic tokens (src/index.css, tailwind.config.ts — UX_AUDIT C-1):
- * `success / warning / info / neutral / danger`, `chart-1..8` and `state-*`. A hard-coded Tailwind palette
- * class, a raw `hsl()` / `rgb()` or a hex colour in feature code drifts from the tokens and breaks the
- * warning-vs-alarm rule (§5.8), so this scan fails on any new one. Generated shadcn files and tests are not
- * scanned; `hsl(var(--token))` is allowed. `bg-white` / `text-black` and friends are banned too: they do not follow
- * the light / dark theme (`.dark` tokens in src/index.css).
+ * Colours come only from the Traverse tokens (src/styles/traverse, read through tailwind.config.ts) and the
+ * chart / unit-state palettes kept in src/index.css (owner D4-C): `success / warning / info / neutral / danger`,
+ * the `surface-*` / `status-*` token classes, `chart-*` and `state-*`. A hard-coded Tailwind palette class, a raw
+ * `hsl()` / `rgb()` or a hex colour in feature code drifts from the tokens and breaks the warning-vs-alarm rule
+ * (§5.8), so this scan fails on any new one. Generated shadcn files and tests are not scanned; `var(--token)` and
+ * `hsl(var(--chart-…))` are allowed. `bg-white` / `text-black` and friends are banned too: they do not follow the
+ * Day / Night themes. The build runs the same rules on CSS too (scripts/theme/check-tokens.mjs, `prebuild`).
  */
 const ROOT = join(process.cwd(), 'src');
 const SCANNED = ['features/', 'components/', 'pages/', 'app/', 'contexts/', 'hooks/', 'lib/'];

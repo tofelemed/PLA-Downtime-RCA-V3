@@ -9,19 +9,23 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { AdminCard } from '../shared/admin-card';
 import { FormField } from '../shared/form-field';
 import { useCommandFeedback } from '../shared/use-command-feedback';
-import { contrastRatio, readableTextOn } from '@/features/shell/brand-colors';
-import { formatNumber } from '@/features/ux-kit/format/decimal';
 import { ImageField } from './image-field';
+
+/**
+ * Owner D3 / D4-3 (11 Nov 2026): every colour, branding included, comes from the Traverse design system. The
+ * colour settings stay on the form, disabled with this reason; their stored values are saved back unchanged.
+ */
+const DESIGN_SYSTEM_COLOURS = 'Colours come from the Traverse design system.';
 
 type NumberKey = 'logoSize' | 'logoBorderRadius' | 'logoContainerSize' | 'logoContainerRadius' | 'logoContainerPadding' | 'logoBackgroundOpacity';
 /** Label and the server's limits (`BrandingV2Dto`), so a value out of range is caught before saving. */
-const NUMBER_FIELDS: ReadonlyArray<{ key: NumberKey; label: string; min: number; max: number; step?: number }> = [
+const NUMBER_FIELDS: ReadonlyArray<{ key: NumberKey; label: string; min: number; max: number; step?: number; disabledReason?: string }> = [
   { key: 'logoSize', label: 'Logo size (px)', min: 8, max: 256 },
   { key: 'logoContainerSize', label: 'Logo frame size (px)', min: 8, max: 256 },
   { key: 'logoBorderRadius', label: 'Logo corner radius (px)', min: 0, max: 128 },
   { key: 'logoContainerRadius', label: 'Frame corner radius (px)', min: 0, max: 128 },
   { key: 'logoContainerPadding', label: 'Frame padding (px)', min: 0, max: 64 },
-  { key: 'logoBackgroundOpacity', label: 'Frame background opacity (0–1)', min: 0, max: 1, step: 0.05 },
+  { key: 'logoBackgroundOpacity', label: 'Frame background opacity (0–1)', min: 0, max: 1, step: 0.05, disabledReason: DESIGN_SYSTEM_COLOURS },
 ];
 
 /** Text fields that may be saved empty on purpose (no subtitle, no initials): sent as "", never dropped. */
@@ -33,7 +37,7 @@ function inputOf(view: BrandingView): BrandingInput {
 }
 
 const INFO =
-  'Name, logo and colors shown in the header of every plant. Initials show when there is no logo (up to 4 letters; empty = the first letters of the name). The primary color is used by buttons, links and the logo frame; the header shows the frame at most 48 px.';
+  'Name, logo and browser icon shown in every plant. Initials show when there is no logo (up to 4 letters; empty = the first letters of the name). The header shows the logo frame at most 48 px. Colours come from the Traverse design system.';
 
 const announce = () => window.dispatchEvent(new Event('brandingUpdated'));
 
@@ -90,11 +94,11 @@ function BrandingTextFields({ draft, set }: { draft: BrandingInput; set: (patch:
         <Input id={ids.initials} className="h-9" value={draft.logoInitials ?? ''} maxLength={4} onChange={(e) => set({ logoInitials: e.target.value })} />
       </FormField>
       <div className="grid grid-cols-2 gap-4">
-        <FormField htmlFor={ids.primary} label="Primary color" hint={contrastWarning(draft.primaryColor)}>
-          <Input id={ids.primary} type="color" className="h-9" value={draft.primaryColor ?? '#2563eb'} onChange={(e) => set({ primaryColor: e.target.value })} />
+        <FormField htmlFor={ids.primary} label="Primary color" hint={DESIGN_SYSTEM_COLOURS}>
+          <Input id={ids.primary} type="color" className="h-9" disabled value={draft.primaryColor ?? '#2563eb'} onChange={(e) => set({ primaryColor: e.target.value })} />
         </FormField>
-        <FormField htmlFor={ids.secondary} label="Secondary color">
-          <Input id={ids.secondary} type="color" className="h-9" value={draft.secondaryColor ?? '#ec4899'} onChange={(e) => set({ secondaryColor: e.target.value })} />
+        <FormField htmlFor={ids.secondary} label="Secondary color" hint={DESIGN_SYSTEM_COLOURS}>
+          <Input id={ids.secondary} type="color" className="h-9" disabled value={draft.secondaryColor ?? '#ec4899'} onChange={(e) => set({ secondaryColor: e.target.value })} />
         </FormField>
       </div>
     </>
@@ -105,15 +109,8 @@ function BrandingNumber({ field, value, onChange }: { field: (typeof NUMBER_FIEL
   const id = useId();
   const outside = value !== undefined && (value < field.min || value > field.max);
   return (
-    <FormField htmlFor={id} label={field.label} error={outside ? `Enter ${field.min}–${field.max}.` : null}>
-      <Input id={id} className="h-9" type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
+    <FormField htmlFor={id} label={field.label} hint={field.disabledReason} error={outside ? `Enter ${field.min}–${field.max}.` : null}>
+      <Input id={id} className="h-9" type="number" min={field.min} max={field.max} step={field.step ?? 1} disabled={Boolean(field.disabledReason)} value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
     </FormField>
   );
-}
-
-/** A warning when text on the chosen colour is hard to read (it is drawn black or white, whichever reads better); nothing otherwise. */
-function contrastWarning(color: string | undefined): string | undefined {
-  const ratio = contrastRatio(color ?? '', readableTextOn(color));
-  if (ratio === null || ratio >= 4.5) return undefined;
-  return `Low contrast (${formatNumber(ratio, 1)}:1): text on this colour is hard to read; choose a darker or lighter shade.`;
 }

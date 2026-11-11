@@ -10,9 +10,9 @@ import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { OEE_METRIC_LABELS } from '../model/display';
 
 const CATEGORY_COLOURS: Readonly<Record<string, string>> = {
-  availability: 'hsl(var(--danger))',
+  availability: 'hsl(var(--chart-danger))',
   performance: 'hsl(var(--chart-2))',
-  quality: 'hsl(var(--warning))',
+  quality: 'hsl(var(--chart-warning))',
 };
 const FALLBACK_COLOUR = 'hsl(var(--chart-8))';
 const LOSS_TITLE = 'Where production was lost';

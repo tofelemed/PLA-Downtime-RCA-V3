@@ -1,0 +1,38 @@
+/*
+ * Forge's own colour names → Traverse tokens (FORGE redesign page 0). TEMPORARY alias file (skill §13 rule 22):
+ * components move to the Traverse names page by page, and the final sweep deletes this file so an old name
+ * fails the build. Values are tokens only.
+ *
+ * The sidebar names keep Forge's meanings: sidebar-accent is the hover row, sidebar-active-* the selected item
+ * (surface.selected, action.primary text and its 3 px bar). Status tones: the solid colour is the status
+ * foreground, text on a solid fill is action.on (6.0:1 or better on every tone, Day and Night).
+ */
+:root,
+[data-theme="day"],
+[data-theme="night"] {
+  --canvas: var(--traverse-surface-page);
+  --heading: var(--traverse-text-primary);
+
+  --sidebar-background: var(--traverse-surface-page);
+  --sidebar-foreground: var(--traverse-text-secondary);
+  --sidebar-primary: var(--traverse-action-primary);
+  --sidebar-primary-foreground: var(--traverse-action-on);
+  --sidebar-accent: var(--traverse-surface-hover);
+  --sidebar-accent-foreground: var(--traverse-text-primary);
+  --sidebar-border: var(--traverse-border-subtle);
+  --sidebar-ring: var(--traverse-focus);
+  --sidebar-active-bg: var(--traverse-surface-selected);
+  --sidebar-active-fg: var(--traverse-action-primary);
+  --sidebar-active-bar: var(--traverse-action-primary);
+
+  --success: var(--traverse-status-success-fg);
+  --success-foreground: var(--traverse-action-on);
+  --warning: var(--traverse-status-warning-fg);
+  --warning-foreground: var(--traverse-action-on);
+  --info: var(--traverse-status-info-fg);
+  --info-foreground: var(--traverse-action-on);
+  --neutral: var(--traverse-status-unknown-fg);
+  --neutral-foreground: var(--traverse-action-on);
+  --danger: var(--traverse-status-danger-fg);
+  --danger-foreground: var(--traverse-action-on);
+}

@@ -151,9 +151,9 @@ describe('Downtime analysis cleanup: Overview', () => {
     expect(screen.getByText('More downtime figures')).toBeInTheDocument();
   });
 
-  it('chart colours: unplanned is the loss red, planned the neutral slate, from tokens', async () => {
+  it('chart colours: unplanned is the loss red, planned the neutral slate, from the chart palette (owner D4-C)', async () => {
     const { CLASS_COLOURS } = await import('./model/class-colours');
-    expect(CLASS_COLOURS.unplanned.chart).toBe('hsl(var(--danger))');
+    expect(CLASS_COLOURS.unplanned.chart).toBe('hsl(var(--chart-danger))');
     expect(CLASS_COLOURS.planned.chart).toBe('hsl(var(--chart-8))');
     expect(Object.values(CLASS_COLOURS).every((colour) => colour.chart.startsWith('hsl(var(--'))).toBe(true);
   });

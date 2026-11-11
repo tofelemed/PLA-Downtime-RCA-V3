@@ -1,8 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-import { applyStoredTheme } from './features/shell/theme-storage'
 
-applyStoredTheme();
-
+// the theme is on <html data-theme> already: public/theme-init.js runs in <head> before this bundle
 createRoot(document.getElementById("root")!).render(<App />);

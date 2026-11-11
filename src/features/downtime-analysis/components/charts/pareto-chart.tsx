@@ -54,10 +54,10 @@ export function ParetoChart({ groups, unit, labelOf, onBar }: ParetoChartProps) 
               name === 'cumulative' ? formatRatio(item.payload?.group.cumulativeShare, 1, digits) : format(value)
             }
           />
-          <Bar yAxisId="value" dataKey="value" fill="hsl(var(--danger))" onClick={(point: { payload?: Point }) => point.payload && onBar(point.payload.group)} cursor="pointer">
+          <Bar yAxisId="value" dataKey="value" fill="hsl(var(--chart-danger))" onClick={(point: { payload?: Point }) => point.payload && onBar(point.payload.group)} cursor="pointer">
             <LabelList dataKey="value" position="top" formatter={format} fontSize={11} />
           </Bar>
-          <Line yAxisId="share" dataKey="cumulative" stroke="hsl(var(--heading))" dot />
+          <Line yAxisId="share" dataKey="cumulative" stroke="var(--heading)" dot />
         </ComposedChart>
       </ResponsiveContainer>
     </ChartFigure>

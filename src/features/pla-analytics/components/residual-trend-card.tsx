@@ -18,9 +18,9 @@ const SeriesChart = lazy(() => import('../charts/series-chart').then((m) => ({ d
 
 /** Semantic colours: unaccounted loss red, over-accounted (a data-quality flag) amber, overproduction green. */
 const SERIES = [
-  { key: 'unaccounted', label: 'Unaccounted', colour: 'hsl(var(--danger))' },
-  { key: 'overAccounted', label: 'Over-accounted', colour: 'hsl(var(--warning))' },
-  { key: 'overproduction', label: 'Overproduction', colour: 'hsl(var(--success))' },
+  { key: 'unaccounted', label: 'Unaccounted', colour: 'hsl(var(--chart-danger))' },
+  { key: 'overAccounted', label: 'Over-accounted', colour: 'hsl(var(--chart-warning))' },
+  { key: 'overproduction', label: 'Overproduction', colour: 'hsl(var(--chart-success))' },
 ] as const;
 
 type Bucket = ReconciliationTrendView['buckets'][number];

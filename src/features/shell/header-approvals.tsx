@@ -15,11 +15,12 @@ function ApprovalsButton() {
           to="/approvals"
           aria-label={count ? `${LABEL}, ${count} pending` : LABEL}
           data-testid="header-approvals"
-          className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <EntityIcon.approvals className="h-5 w-5" aria-hidden />
+          {/* the one place the count shows (owner rule: each fact once); pending = the warning tone (skill §4) */}
           {count && (
-            <span aria-hidden className="absolute right-0 top-0 rounded-full bg-warning px-1.5 text-xs font-semibold text-warning-foreground">
+            <span aria-hidden className="absolute right-0 top-0 rounded-full border border-status-warning-fg bg-status-warning-bg px-1.5 text-xs font-semibold text-status-warning-fg">
               {count}
             </span>
           )}

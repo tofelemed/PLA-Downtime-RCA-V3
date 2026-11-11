@@ -16,7 +16,7 @@ export function SidebarCollapseButton({ collapsed, onToggle }: SidebarCollapseBu
         onClick={onToggle}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         aria-expanded={!collapsed}
-        className="rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
       >
         <ToggleIcon className="h-4 w-4" aria-hidden />
       </button>

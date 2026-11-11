@@ -32,6 +32,21 @@ describe('branding form (settings audit, 21 Oct 2026)', () => {
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ appSubtitle: '' }));
   });
 
+  it('the colour fields are disabled and say why: colours come from the design system (owner D3 / D4-3)', () => {
+    submit.mockClear();
+    render(<BrandingSection />);
+    for (const label of [/Primary color/, /Secondary color/, /Frame background opacity/]) {
+      const field = screen.getByLabelText(label);
+      expect(field).toBeDisabled();
+      const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '');
+      expect(described.join(' ')).toContain('Colours come from the Traverse design system');
+    }
+    expect(screen.queryByText(/primary color is used by buttons/i)).toBeNull();
+    // the stored values travel back unchanged: the API contract is untouched
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ primaryColor: '#2563eb', secondaryColor: '#ec4899' }));
+  });
+
   it('shows the server limits on the size fields', () => {
     render(<BrandingSection />);
     const size = screen.getByLabelText(/Logo size/);

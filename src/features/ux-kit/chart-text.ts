@@ -3,9 +3,9 @@
  * surface (axe colour-contrast: series colours are too light as text on white, QA L27).
  */
 export const CHART_TOOLTIP_STYLE = {
-  contentStyle: { backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--popover-foreground))' },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
+  contentStyle: { backgroundColor: 'var(--popover)', borderColor: 'var(--border)', color: 'var(--popover-foreground)' },
+  labelStyle: { color: 'var(--popover-foreground)' },
+  itemStyle: { color: 'var(--popover-foreground)' },
 } as const;
 
 /**

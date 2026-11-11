@@ -157,7 +157,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
   it('Trends: the OEE lines read OEE, Availability, Performance, Quality in the dashboard colours (server order reordered, nothing computed)', async () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     expect(await screen.findByTestId('chart-series')).toHaveTextContent(
-      'OEE=hsl(var(--chart-1));Availability=hsl(var(--chart-8));Performance=hsl(var(--chart-2));Quality=hsl(var(--warning))',
+      'OEE=hsl(var(--chart-1));Availability=hsl(var(--chart-8));Performance=hsl(var(--chart-2));Quality=hsl(var(--chart-warning))',
     );
   });
 

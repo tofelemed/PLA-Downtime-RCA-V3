@@ -27,7 +27,7 @@ export function KpiTile({ spec, value, testId }: KpiTileProps) {
       data-testid={testId}
       className={cn(
         'min-w-0 rounded-md border bg-canvas p-3',
-        spec.highlight && 'border-primary shadow-[inset_3px_0_0_hsl(var(--primary))]',
+        spec.highlight && 'border-primary shadow-[inset_3px_0_0_var(--primary)]',
       )}
     >
       <div className="flex items-start justify-between gap-2">

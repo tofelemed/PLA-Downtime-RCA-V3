@@ -15,7 +15,7 @@ interface Point {
 }
 
 // totals neutral, losses red, gains green (waterfall convention); never the branding colour (owner 21 Oct 2026)
-const COLOURS = { total: 'hsl(var(--chart-8))', loss: 'hsl(var(--destructive))', gain: 'hsl(var(--success))' } as const;
+const COLOURS = { total: 'hsl(var(--chart-8))', loss: 'hsl(var(--chart-danger))', gain: 'hsl(var(--chart-success))' } as const;
 
 const toneOf = (bar: WaterfallBarView): keyof typeof COLOURS => {
   if (bar.kind === 'total') return 'total';

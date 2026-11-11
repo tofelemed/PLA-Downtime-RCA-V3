@@ -1,7 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { IconButton } from '@/features/ux-kit/icon-button';
-import { ActionIcon, EntityIcon } from '@/lib/icons';
+import { ActionIcon, EntityIcon, StatusIcon } from '@/lib/icons';
 import { plantRoleSummary } from './plant-role-summary';
 
 /**
@@ -23,11 +23,13 @@ export function UserBadge() {
         <div className="truncate text-sm font-medium">{session.user.name}</div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="truncate" title={plantRoles.full} data-testid="user-plant-roles">{plantRoles.short}</span>
+          {/* a status badge carries tone, glyph and word (owner rule; skill components.md, badges) */}
           {isReadOnly && (
             <span
-              className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-warning"
+              className="inline-flex items-center gap-1 rounded-full bg-status-warning-bg px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-status-warning-fg"
               title="Every role you hold in the selected plant is read-only; changes are refused by the server"
             >
+              <StatusIcon.locked className="h-3 w-3 shrink-0" aria-hidden />
               Read-only
             </span>
           )}

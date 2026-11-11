@@ -31,7 +31,7 @@ function MenuButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
       aria-label="Open navigation"
       aria-expanded={open}
       aria-controls="navigation-drawer"
-      className="-ml-1 shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-ml-1 shrink-0 rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
     >
       <UiIcon.expandSidebar className="h-5 w-5" aria-hidden />
     </button>
@@ -74,13 +74,12 @@ function DrawerStart({ branding, navigation }: Pick<AppHeaderProps, 'branding' |
 
 export function AppHeader({ navigation, branding, rail }: AppHeaderProps) {
   return (
-    // the branding's secondary colour accents the header (the built-in border colour while none is stored)
+    // page surface with the border token edge, as the sidebar (skill components.md); no stored brand colour (owner D3)
     <header
       className={cn(
-        'sticky top-0 z-header flex h-14 items-center border-b bg-background print:hidden',
+        'sticky top-0 z-header flex h-14 items-center border-b bg-canvas print:hidden',
         rail ? 'pr-3 sm:pr-4' : 'gap-2 px-3 sm:gap-4 sm:px-4',
       )}
-      style={{ borderBottomColor: 'hsl(var(--brand-secondary, var(--border)))' }}
     >
       {rail ? <RailStart branding={branding} collapsed={rail.collapsed} /> : <DrawerStart branding={branding} navigation={navigation} />}
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">

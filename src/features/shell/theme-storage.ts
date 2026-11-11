@@ -1,26 +1,10 @@
-/** The two app themes; light is the default (owner decision, dark-theme spec). */
-export type AppTheme = 'light' | 'dark';
+/** The two Traverse themes (skill §1); Day is the default. Applied as <html data-theme>. */
+export type AppTheme = 'day' | 'night';
 
-export const DEFAULT_THEME: AppTheme = 'light';
-
-/** localStorage key of the user's theme choice (namespaced like the other `proact.*` preferences). */
-export const THEME_STORAGE_KEY = 'proact.theme';
-
-function storedTheme(): AppTheme {
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : DEFAULT_THEME;
-  } catch {
-    // storage blocked (private mode, policy): the default theme
-    return DEFAULT_THEME;
-  }
-}
+export const DEFAULT_THEME: AppTheme = 'day';
 
 /**
- * Puts the stored theme's class on `<html>` before React renders, so a dark-theme user never sees a light
- * first paint (the ThemeProvider only applies it after mount). Called once from `main.tsx`.
+ * localStorage key of the user's theme choice (namespaced like the other `proact.*` preferences). The pre-paint
+ * script `public/theme-init.js` reads it before React and rewrites the old "light" / "dark" values once.
  */
-export function applyStoredTheme(): void {
-  const dark = storedTheme() === 'dark';
-  document.documentElement.classList.toggle('dark', dark);
-  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-}
+export const THEME_STORAGE_KEY = 'proact.theme';

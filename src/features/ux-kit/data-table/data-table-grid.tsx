@@ -28,7 +28,7 @@ const REPORT_HEAD = 'text-xs uppercase tracking-wider';
 function GridHeader<T>({ columns, density, sticky }: { columns: ReadonlyArray<DataTableColumn<T>>; density: DataTableDensity; sticky: boolean }) {
   const report = useReportLook() !== null;
   return (
-    <TableHeader className={cn(sticky && 'sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_hsl(var(--border))]')}>
+    <TableHeader className={cn(sticky && 'sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]')}>
       <TableRow className="hover:bg-transparent">
         {columns.map((column) => (
           <TableHead key={column.id} scope="col" aria-label={column.headerLabel} className={cn(headClass(column, density), report && REPORT_HEAD)} style={{ width: column.width }}>

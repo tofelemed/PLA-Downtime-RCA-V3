@@ -4,8 +4,8 @@
   "description": "Production loss accounting, downtime analysis and root cause analysis",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#F3F6FA",
+  "theme_color": "#F3F6FA",
   "orientation": "portrait-primary",
   "icons": [
     {

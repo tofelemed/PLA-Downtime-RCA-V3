@@ -35,6 +35,13 @@ describe('AppHeader brand', () => {
     expect(screen.getByTestId('brand-mark')).toBeInTheDocument();
   });
 
+  it('sits on the page surface with the border token edge: no stored brand colour tints it (owner D3)', () => {
+    renderHeader({ appName: 'Traverse Forge', secondaryColor: '#ec4899', isStored: true } as BrandingView);
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('bg-canvas', 'border-b');
+    expect(header.getAttribute('style')).toBeNull();
+  });
+
   it('puts the brand after the drawer menu button', () => {
     renderHeader(undefined, { open: false, onOpen: vi.fn() });
     const menu = screen.getByRole('button', { name: 'Open navigation' });

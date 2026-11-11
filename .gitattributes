@@ -5,3 +5,6 @@ deploy/**/*.sh text eol=lf
 db/** text eol=lf
 deploy/**/*.py text eol=lf
 deploy/**/*.sql text eol=lf
+
+# Traverse token copy stays byte-identical to the skill file (FORGE redesign page 0, C1-24)
+src/styles/traverse/tokens.css text eol=lf

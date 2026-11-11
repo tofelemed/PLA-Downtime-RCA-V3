@@ -29,7 +29,8 @@ const APPROVALS_HREF = '/approvals';
 
 /**
  * One menu link: the label only, or on the collapsed rail the icon only (named by `aria-label`, with a
- * tooltip). The approvals link carries the pending count.
+ * tooltip). The approvals link names the pending count for screen readers; the number itself shows once, on the
+ * header's approvals icon (owner rule: each fact once).
  */
 export function SidebarLink(props: SidebarLinkProps) {
   return props.item.href === APPROVALS_HREF ? <ApprovalsLink {...props} /> : <MenuLink {...props} />;
@@ -57,16 +58,16 @@ function MenuLink({ item, collapsed, active, onNavigate, badge }: SidebarLinkPro
       onMouseEnter={() => preloadRoute(item.href)}
       onFocus={() => preloadRoute(item.href)}
       className={cn(
-        'relative flex items-center gap-3 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative flex items-center gap-3 rounded-md text-sm font-medium transition-colors',
         collapsed ? 'mx-auto h-10 w-10 justify-center' : 'px-3 py-2',
         active
           ? 'bg-sidebar-active-bg font-semibold text-sidebar-active-fg before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-active-bar'
-          : 'text-sidebar-foreground hover:bg-sidebar-accent',
+          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground',
       )}
     >
+      {/* the icon takes its label's colour in every state (skill §13 rule 2) */}
       {collapsed && <Icon className="h-5 w-5 shrink-0" aria-hidden />}
       {!collapsed && <span className="line-clamp-2 min-w-0 flex-1 break-words leading-snug">{sidebarNameOf(item)}</span>}
-      {badge && <span aria-hidden className={cn('shrink-0 rounded-full bg-warning px-1.5 text-xs font-semibold text-warning-foreground', collapsed && 'absolute right-0 top-0 -translate-y-1/4 translate-x-1/4')}>{badge}</span>}
     </NavLink>
   );
   if (!collapsed) return link;

@@ -20,7 +20,7 @@ const OEE_COLOURS: Readonly<Record<string, string>> = {
   oee: 'hsl(var(--chart-1))',
   availability: 'hsl(var(--chart-8))',
   performance: 'hsl(var(--chart-2))',
-  quality: 'hsl(var(--warning))',
+  quality: 'hsl(var(--chart-warning))',
 };
 const BUCKET_INFO = "Buckets are the plant's production dates and shifts; each value is the sum of numerators over the sum of denominators.";
 

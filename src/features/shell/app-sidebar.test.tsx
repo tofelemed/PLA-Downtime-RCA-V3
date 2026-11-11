@@ -31,12 +31,15 @@ const renderAt = (path: string) =>
   );
 
 describe('AppSidebar', () => {
-  it('keeps the analysis rail compact and opens every page in the expanded group with its scope', async () => {
+  it('the rail lists every PLA and Downtime page (owner D4-B) and the expanded group opens every page with its scope', async () => {
     window.localStorage.clear();
     renderAt('/downtime/causes?units=u1&products=p1');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     expect(within(nav).getByRole('link', { name: 'Causes & Pareto' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).queryByRole('link', { name: 'Downtime analysis' })).toBeNull();
+    // on the rail an item is named by its full name: the two overviews read "Downtime analysis" / "Production loss analysis"
+    for (const name of ['Downtime analysis', 'Stops & timeline', 'Trends & comparisons', 'Reliability (MTBF/MTTR)', 'Production loss analysis', 'Loss breakdown', 'Capacity gap', 'Period accounting']) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
+    }
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
     expect(within(nav).getByRole('button', { name: 'Downtime analysis' })).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getByRole('link', { name: 'Stops & timeline' })).toHaveAttribute('href', '/downtime/stops?units=u1&products=p1');
@@ -156,22 +159,39 @@ describe('AppSidebar', () => {
     expect(sections.slice(0, 5)).toEqual(['Overview', 'Daily operations', 'Production loss analysis (PLA)', 'Downtime analysis', 'Asset reliability']);
   });
 
-  it('the section header holding the active page is highlighted with the active tokens, the others are not', async () => {
+  it('an open section heading stays neutral: the selected item already marks the page (each fact once)', async () => {
     window.localStorage.clear();
     renderAt('/downtime/causes');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
-    expect(within(nav).getByRole('button', { name: 'Downtime analysis' })).toHaveClass('bg-sidebar-active-bg', 'text-sidebar-active-fg', 'font-semibold');
-    expect(within(nav).getByRole('button', { name: 'Overview' })).not.toHaveClass('bg-sidebar-active-bg');
+    const downtime = within(nav).getByRole('button', { name: 'Downtime analysis' });
+    expect(downtime).toHaveAttribute('aria-expanded', 'true');
+    expect(downtime).toHaveClass('text-muted-foreground');
+    expect(downtime).not.toHaveClass('bg-sidebar-active-bg');
+    expect(downtime).not.toHaveClass('text-primary');
   });
 
-  it('on the Dashboard the Overview header is the highlighted one', async () => {
+  it('a closed section heading that holds the current page shows it in the primary colour; other headings do not', async () => {
     window.localStorage.clear();
     renderAt('/dashboard');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
-    expect(within(nav).getByRole('button', { name: 'Overview' })).toHaveClass('bg-sidebar-active-bg', 'text-sidebar-active-fg');
-    expect(within(nav).getByRole('button', { name: 'Downtime analysis' })).not.toHaveClass('bg-sidebar-active-bg');
+    const overview = within(nav).getByRole('button', { name: 'Overview' });
+    await userEvent.click(overview);
+    expect(overview).toHaveAttribute('aria-expanded', 'false');
+    expect(overview).toHaveClass('text-primary');
+    expect(within(nav).getByRole('button', { name: 'Downtime analysis' })).not.toHaveClass('text-primary');
+  });
+
+  it('the rail scrolls the current page into view', () => {
+    window.localStorage.clear();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderAt('/tasks');
+    const nav = screen.getByRole('navigation', { name: 'Main menu' });
+    const current = within(nav).getByRole('link', { name: 'Tasks' });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(current);
   });
 
   it('collapse button sits after the menu list', async () => {
@@ -217,13 +237,13 @@ describe('AppSidebar', () => {
     expect(active).toHaveClass('bg-sidebar-active-bg', 'text-sidebar-active-fg');
   });
 
-  it('shows the pending approvals count on the approvals link only, "N+" for a full page, hidden at 0', async () => {
+  it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {
     window.localStorage.clear();
     inbox.items = [{}, {}, {}];
     renderAt('/dashboard');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
-    expect(within(nav).getByRole('link', { name: 'Pending approvals, 3 pending' })).toHaveTextContent('3');
+    expect(within(nav).getByRole('link', { name: 'Pending approvals, 3 pending' })).not.toHaveTextContent(/\d/);
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveTextContent(/\d/);
     inbox.items = [];
     renderAt('/dashboard');

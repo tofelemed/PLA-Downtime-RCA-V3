@@ -12,13 +12,13 @@ export interface PlanBar {
 export const PLAN_BAR_SERIES = [
   { key: 'actual', label: 'Actual', colour: 'hsl(var(--chart-8))' },
   { key: 'explained', label: 'Explained loss', colour: 'hsl(var(--chart-2))' },
-  { key: 'unexplained', label: 'Unexplained', colour: 'hsl(var(--danger))' },
+  { key: 'unexplained', label: 'Unexplained', colour: 'hsl(var(--chart-danger))' },
 ] as const;
 
 const TOOLTIP_STYLE = {
-  contentStyle: { backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--popover-foreground))' },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
+  contentStyle: { backgroundColor: 'var(--popover)', borderColor: 'var(--border)', color: 'var(--popover-foreground)' },
+  labelStyle: { color: 'var(--popover-foreground)' },
+  itemStyle: { color: 'var(--popover-foreground)' },
 } as const;
 
 const toNumber = (value: string | null) => (value === null ? null : Number(value));

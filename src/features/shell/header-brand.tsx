@@ -13,7 +13,7 @@ export function HeaderBrand({ branding, compact = false }: { branding: BrandingV
     <Link
       to="/dashboard"
       aria-label={`${appName} — go to Dashboard`}
-      className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex shrink-0 items-center gap-2 rounded-md"
     >
       <BrandMark branding={branding} />
       {!compact && <span className="hidden max-w-[10rem] truncate text-sm font-semibold text-foreground sm:block">{appName}</span>}

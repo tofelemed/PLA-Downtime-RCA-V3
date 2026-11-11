@@ -39,8 +39,8 @@ export function DowntimeParetoBars({ rows }: { rows: readonly ParetoBar[] }) {
           <YAxis yAxisId="time" tick={{ fontSize: 11 }} width={80} tickFormatter={(value: unknown) => unbreakable(seconds(value))} />
           <YAxis yAxisId="share" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v: number) => localizeNumber(`${v} %`, digits)} />
           <Tooltip {...CHART_TOOLTIP_STYLE} formatter={(value: unknown, name: string, item: TooltipItem) => (name === 'Cumulative share' ? formatRatio(item.payload?.cumulativeShare, 1, digits) : seconds(value))} />
-          <Bar yAxisId="time" dataKey="seconds" name="Unplanned downtime" fill="hsl(var(--danger))" isAnimationActive={false} />
-          <Line yAxisId="share" dataKey="cumulative" name="Cumulative share" stroke="hsl(var(--heading))" dot isAnimationActive={false} />
+          <Bar yAxisId="time" dataKey="seconds" name="Unplanned downtime" fill="hsl(var(--chart-danger))" isAnimationActive={false} />
+          <Line yAxisId="share" dataKey="cumulative" name="Cumulative share" stroke="var(--heading)" dot isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </ChartFigure>
