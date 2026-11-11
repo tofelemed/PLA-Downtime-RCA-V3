@@ -63,3 +63,24 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | No-plan cells (loss lines, month close, My work) | No approved plan · Open Plans | No approved plan · Plans ↗ |
 | Pagers (every paged table) | Rows per page · 1–20 of 47 · Page 1 of 3 | Rows per page · Page 1 of 3 (the range stays only where no page count exists) |
 | PLA foot strip, Loss breakdown | Next: Trends → | Next: Top opportunities → … Next: Loss events → then Next: Trends → |
+
+## Page 4 — PLA trends (12 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Trends band | "Show" select (OEE over time · Unaccounted over time · OEE by unit · OEE by product) | Row of views under the tabs, same names (one view on a declared plant: no row) |
+| Trends band | Visible label "Trend by"; Shift / Day / Week / Month | Screen-reader label; By shift / By day / By week / By month |
+| Trends band | Visible label "OEE" | Screen-reader label "OEE policy" (OEE / Reconciled PLA OEE) |
+| Trends cards | Visible titles "OEE by day", "OEE by unit", "OEE by product" | Screen-reader headings |
+| Unaccounted card | Unaccounted / over-accounted by day (plan ledger) | Unaccounted / over-accounted (plan ledger) |
+| Unaccounted table | Bucket | Day / Shift / Week / Month |
+| Unaccounted table | 60.00 t under "Unaccounted" | 60.00 under "Unaccounted (t)" (also Over-accounted, Overproduction) |
+| Unaccounted table | red "14.6 %" | ⚠ 14.6 % above target (target in tooltip and screen-reader text) |
+| Trends dates | 2026-10-17 | 17 Oct 2026 (shift "17 Oct 2026 A", "Week from 17 Oct 2026", "1 – 31 Oct 2026") |
+| Trends empty card | No data for these dates · Try other dates or units | No calculated period in this window. |
+| Trends note | Incomplete data: only calculated periods are counted (98 % …) + Details | Totals are incomplete: 98 % of periods calculated (3 periods missing); 7 slices left out (target or actual unknown). |
+| Trends cards | ⓘ beside the title, "Details" | One help button "About this card: …" |
+| OEE chart | — | Show what is behind a line: Availability · Performance · Quality |
+| Unaccounted chart | — | Show what is behind a bar: Unaccounted · Over-accounted |
+| OEE by unit | Unit name as text | Unit name opens its loss events |
+| Foot strip | Next: OEE → from every view | Next: Unaccounted over time → … Next: OEE →; declared: Next: Reconciliation & data quality → |

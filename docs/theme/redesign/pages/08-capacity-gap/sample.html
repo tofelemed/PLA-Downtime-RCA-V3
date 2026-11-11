@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacity gap sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  root.dataset.state = ['truncated', 'empty', 'declared'].includes(q.get('state')) ? q.get('state') : 'full';
+  root.dataset.role = q.get('role') === 'operator' ? 'operator' : 'analysis';
+  root.dataset.units = q.get('units') === 'one' ? 'one' : 'all';
+  if (q.get('help')) root.dataset.help = '1';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 18px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .field.search { min-width: 14rem; }
+  .field .muted { color: var(--traverse-text-muted); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .word { font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { margin-left: auto; width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .declared { margin: 0; padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .tw { overflow-x: auto; padding-top: 14px; margin-top: -14px; }
+  th .l { display: block; }
+  td.nw { white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; vertical-align: bottom; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 7px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .sub { display: block; margin-top: 2px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--traverse-text-muted); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td a { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .num { text-align: right; }
+  .fig { white-space: nowrap; }
+  .uom { color: var(--traverse-text-secondary); }
+  .share { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .why { display: inline-block; max-width: 8rem; color: var(--traverse-text-secondary); white-space: normal; text-align: right; }
+  .dash, .unset { color: var(--traverse-text-secondary); }
+  .empty { margin: 0; padding: 24px 12px; text-align: center; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager .btns { display: flex; align-items: center; gap: 4px; }
+  .pager .b { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  code { font-size: 0.8125rem; }
+
+  /* sample states: an element with x-<value> is hidden while that value is chosen */
+  [data-state="full"] .x-full, [data-state="truncated"] .x-truncated, [data-state="empty"] .x-empty, [data-state="declared"] .x-declared,
+  [data-role="operator"] .x-operator, [data-role="analysis"] .x-analysis,
+  [data-units="one"] .x-one, [data-units="all"] .x-all { display: none !important; }
+  /* operator: product names are plain text (Profiles & rates is an analysis page) */
+  [data-role="operator"] td a.pl { color: inherit; text-decoration: none; font-weight: 400; pointer-events: none; }
+
+  /* help dialog: &help=1 */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="1"]:not([data-state="declared"]) .overlay { display: flex; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; } .end { margin-left: 0; } .field.search { min-width: 0; flex: 1 1 100%; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol><symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol></svg>
+<div class="shell"><span class="brand">TF</span><span class="x-declared">Computed-accounting plant <span class="hint" style="display:inline">(rows 3–5 illustrative)</span></span><span class="x-full x-truncated x-empty">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header><div class="eyebrow">Production loss analysis</div><h1>Capacity gap</h1></header>
+
+  <!-- tab row: computed plant (Capacity gap last and selected); declared plant without OEE and Capacity gap -->
+  <nav class="tabs x-declared" aria-label="Production loss analysis pages"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">OEE</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab x-operator" href="#">Loss valuation</a><a class="tab on" href="#" aria-current="page">Capacity gap</a></nav>
+  <nav class="tabs x-full x-truncated x-empty" aria-label="Production loss analysis pages"><a class="tab" href="#">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab x-operator" href="#">Loss valuation</a></nav>
+
+  <!-- band: computed plant -->
+  <section class="card band x-declared" role="group" aria-label="Capacity gap scope">
+    <span class="field search rel" role="combobox" aria-label="Units"><svg width="16" height="16"><use href="#search"/></svg><span class="x-one">All units</span><span class="x-all">HDPE Extruder 1</span><span class="chev">▾</span><span class="n" style="left:-12px;top:-14px">1</span></span>
+    <span class="field search rel" role="combobox" aria-label="Products"><svg width="16" height="16"><use href="#search"/></svg>All products<span class="chev">▾</span><span class="n" style="left:-12px;top:-14px">2</span></span>
+    <span class="rel" style="display:inline-flex;align-items:center;gap:8px"><span class="word">As of</span><span class="field" aria-label="As of" style="min-width:10rem"><span class="muted">mm / dd / yyyy</span><span class="chev">▣</span></span><span class="n" style="left:-12px;top:-14px">3</span></span>
+    <span class="end rel x-operator"><a href="#">Reports &amp; exports ↗</a><span class="n" style="left:-30px;top:-2px">4</span></span>
+  </section>
+
+  <!-- declared plant (HDPE-TRAIN today): no band, the exit alone, the note -->
+  <div class="x-full x-truncated x-empty" style="display:grid;gap:18px">
+    <div class="rel" style="display:flex;justify-content:flex-end"><a class="x-operator" href="#" style="font-size:0.875rem;font-weight:500">Reports &amp; exports ↗</a><span class="n" style="right:150px;top:-4px">14</span></div>
+    <p class="declared" role="status">Not available: this plant accounts declared losses</p>
+  </div>
+
+  <!-- the card -->
+  <section class="card x-declared" aria-labelledby="h-card">
+    <div class="head rel"><h2 class="sr" id="h-card">Approved rates and gaps</h2><button class="help rel" type="button" aria-label="About this card: Approved rates and gaps"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">5</span></button></div>
+
+    <p class="note rel x-full x-empty" role="status"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Only the first 200 profiles are shown:</b> choose units or products to narrow the report.</span><span class="n" style="left:-12px;top:-10px">6</span></p>
+
+    <p class="empty x-full x-truncated">No approved production profile is in force for these units and products at this date.</p>
+
+    <div class="tw x-empty" role="region" aria-label="Capacity gap by unit and product" tabindex="0">
+      <table>
+        <caption class="sr">Capacity gap by unit and product</caption>
+        <thead><tr>
+          <th class="c-unit x-one rel">Unit<span class="n" style="left:44px;top:-12px">7</span></th>
+          <th class="rel">Product<span class="n" style="left:62px;top:-12px">8</span></th>
+          <th class="num rel">Nameplate<span class="n" style="right:2px;top:-12px">9</span></th>
+          <th class="num rel"><span class="l">Nameplate −</span><span class="l">Demonstrated</span><span class="sub">% of Nameplate</span><span class="n" style="right:2px;top:-12px">10</span></th>
+          <th class="num">Demonstrated</th>
+          <th class="num"><span class="l">Demonstrated −</span><span class="l">Sustained</span><span class="sub">% of Demonstrated</span></th>
+          <th class="num">Sustained</th>
+          <th class="num"><span class="l">Sustained −</span><span class="l">Planning</span><span class="sub">% of Sustained</span></th>
+          <th class="num">Planning</th>
+          <th class="num rel"><span class="l">Sustained ÷</span><span class="l">Nameplate</span><span class="n" style="left:-14px;top:-12px">11</span></th>
+          <th class="num"><span class="l">Planning ÷</span><span class="l">Sustained</span></th>
+          <th class="num">Budget</th>
+          <th class="num">Forecast</th>
+        </tr></thead>
+        <tbody>
+          <!-- rows 1–2: HDPE-TRAIN's approved profiles as stored (Extruder 1, sustained and planning only) -->
+          <tr>
+            <td class="c-unit x-one nw">HDPE Extruder 1</td>
+            <td><a class="pl" href="#">HDPE grade A</a></td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num rel"><span class="dash">—</span><span class="n" style="left:-4px;top:2px">12</span></td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="dash">—</span></td>
+            <td class="num"><span class="fig" title="28">28.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">0.00 <span class="uom">t/h</span></span><span class="share">0.0 %</span></td>
+            <td class="num"><span class="fig" title="28">28.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="dash">—</span></td>
+            <td class="num">100.0 %</td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="unset">not set</span></td>
+          </tr>
+          <tr>
+            <td class="c-unit x-one nw">HDPE Extruder 1</td>
+            <td><a class="pl" href="#">HDPE grade B</a></td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="dash">—</span></td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="dash">—</span></td>
+            <td class="num"><span class="fig" title="24">24.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">0.00 <span class="uom">t/h</span></span><span class="share">0.0 %</span></td>
+            <td class="num"><span class="fig" title="24">24.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="dash">—</span></td>
+            <td class="num">100.0 %</td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="unset">not set</span></td>
+          </tr>
+          <!-- rows 3–5: illustrative -->
+          <tr class="x-one">
+            <td class="c-unit x-one nw">Extruder 2</td>
+            <td><a class="pl" href="#">HDPE grade A</a></td>
+            <td class="num"><span class="fig">35.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">3.00 <span class="uom">t/h</span></span><span class="share">8.6 %</span></td>
+            <td class="num"><span class="fig">32.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">2.00 <span class="uom">t/h</span></span><span class="share">6.3 %</span></td>
+            <td class="num"><span class="fig">30.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">2.00 <span class="uom">t/h</span></span><span class="share">6.7 %</span></td>
+            <td class="num"><span class="fig">28.00 <span class="uom">t/h</span></span></td>
+            <td class="num">85.7 %</td>
+            <td class="num">93.3 %</td>
+            <td class="num"><span class="fig">27.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="unset">not set</span></td>
+          </tr>
+          <tr class="x-one">
+            <td class="c-unit x-one nw">Extruder 2</td>
+            <td><a class="pl" href="#">HDPE grade B (Startup)</a></td>
+            <td class="num"><span class="fig">35.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">5.00 <span class="uom">t/h</span></span><span class="share">14.3 %</span></td>
+            <td class="num"><span class="fig">30.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="why">different timebases (not converted)</span></td>
+            <td class="num"><span class="fig">672.00 <span class="uom">t/d</span></span></td>
+            <td class="num"><span class="fig">32.00 <span class="uom">t/d</span></span><span class="share">4.8 %</span></td>
+            <td class="num"><span class="fig">640.00 <span class="uom">t/d</span></span></td>
+            <td class="num"><span class="why">different timebases (not converted)</span></td>
+            <td class="num">95.2 %</td>
+            <td class="num"><span class="unset">not set</span></td>
+            <td class="num"><span class="fig">620.00 <span class="uom">t/d</span></span></td>
+          </tr>
+          <tr class="x-one">
+            <td class="c-unit x-one nw">Pelletiser 1</td>
+            <td><a class="pl" href="#">HDPE grade A</a></td>
+            <td class="num"><span class="fig">40.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">4.00 <span class="uom">t/h</span></span><span class="share">10.0 %</span></td>
+            <td class="num"><span class="fig">36.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">3.00 <span class="uom">t/h</span></span><span class="share">8.3 %</span></td>
+            <td class="num"><span class="fig">33.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">-1.50 <span class="uom">t/h</span></span><span class="share">-4.5 %</span></td>
+            <td class="num"><span class="fig">34.50 <span class="uom">t/h</span></span></td>
+            <td class="num">82.5 %</td>
+            <td class="num">104.5 %</td>
+            <td class="num"><span class="fig">32.00 <span class="uom">t/h</span></span></td>
+            <td class="num"><span class="fig">33.00 <span class="uom">t/h</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pager x-full x-empty" aria-label="Capacity gap pages"><span style="display:inline-flex;align-items:center;gap:8px">Rows per page <span class="field" style="height:36px">20 ▾</span></span><span class="btns"><span class="b">«</span><span class="b">‹</span><span style="padding:0 8px">Page 1 of 10</span><span class="b">›</span><span class="b">»</span></span></nav>
+
+    <p class="hint x-empty" style="margin:0">Rows 1–2 are HDPE-TRAIN's approved profiles as stored (HDPE Extruder 1: sustained and planning only, so the other kinds read "not set" and their steps "—"). Rows 3–5 are illustrative: every kind set, a mode other than normal, per-day rates beside per-hour ones (a step that cannot be read), and a plan above sustained capability (a negative step, a ratio above 100 %). Hover a rate: the server value as stored. Add <code>&amp;units=one</code> to see the Unit column hidden.</p>
+  </section>
+
+  <footer class="foot rel x-declared"><span>Approved rates in force at 12 Nov 2026 14:05</span><span class="n" style="left:-12px;top:-10px">13</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 8 (Capacity gap) · this sample: ?state=full | truncated | empty | declared · &amp;units=one · &amp;role=operator · &amp;help=1 opens the card's help · &amp;theme=night</h2>
+    <ol>
+      <li>The filters move into the shared band card, as on the other PLA pages. Units comes first, as the same search field ("All units", "2 units", or the unit's name), applied when the list closes. The "Units: All" checklist button and its Clear go.</li>
+      <li>Products is a search field too: "All products", "2 products". Same choice, same URL parameter (<code>products=</code>).</li>
+      <li>"As of" is the word beside the date field, on the band's line (a date field has no options to name it). Its ⓘ goes; its text is in the card's help. Empty still means now, and a chosen date is still read at 00:00 plant time.</li>
+      <li>"Reports &amp; exports ↗" moves from its own row above the filters to the band's far end. Money roles only, as today; an operator has no exit (add <code>&amp;role=operator</code>).</li>
+      <li>The card title "Approved rates and gaps" is read by screen readers only (it sat under the page title "Capacity gap"). One help button holds the card's help: what it shows, how the figures fit together, each kind, where the figures lead, as of and approval, the missing-data rules and the data basis (add <code>&amp;help=1</code>).</li>
+      <li>"Only the first 200 profiles are shown: choose units or products to narrow the report." moves from a small line under the table to the warning note above it. Same words (add <code>&amp;state=truncated</code>).</li>
+      <li>The Unit column is hidden while the scope holds one unit (add <code>&amp;units=one</code>). With several units it stays.</li>
+      <li>The product name opens its profile, with every rate version, its effective dates and state, for every role but operator. A mode other than normal reads by its label: "HDPE grade B (Startup)", not "(startup)".</li>
+      <li>Rates in the plant's digits with two decimals and the unit as on the profile page: "28.00 t/h" (was "28 t per hour"). The hover shows the server value as stored.</li>
+      <li>A step carries its unit, "3.00 t/h" (was a bare "3"). The share under it is a percentage, "8.6 %", without the word "ratio"; the heading names its whole once: "% of Nameplate".</li>
+      <li>The two ratio columns read as percentages: "85.7 %" (was "0.857142857").</li>
+      <li>A step or ratio of a kind that is not set reads "—"; the kind's own cell says "not set" once. Other reasons stay in words and wrap inside their cell, and the step and ratio headings break after their sign onto two lines (same words). The table then fits a 1440 screen; at 1000 and 390 it scrolls inside its own box, never the page.</li>
+      <li>A foot strip states the instant the rates were read at: "Approved rates in force at 12 Nov 2026 14:05" (now, or 00:00 plant time of the chosen date). No "Next" link: Capacity gap is the last tab.</li>
+      <li>Declared plant (HDPE-TRAIN, add <code>&amp;state=declared</code>): unchanged. The note, the tab row without OEE and Capacity gap, "Reports &amp; exports ↗" for money roles, no band and no foot strip. The page waits for the accounting mode before choosing (page 5 ruling 14), so the table no longer flashes.</li>
+      <li class="kept">Kept: one card and one table with all 13 columns in today's order; the kind labels and step and ratio headings; "not set" and the reason words; signs as sent (a negative step); server order by unit, product and mode; compact rows, 20 a page and the pager; units, products and As of with their URL parameters; the empty text; loading, refreshing and error with Retry; no Provisional badge (approved master data); "Reports &amp; exports ↗" for money roles; the declared rule; the Overview's "Rates" drill; the route.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: Approved rates and gaps -->
+<div class="overlay" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help">
+    <header><div><div class="eyebrow">Capacity gap</div><h2 id="h-help">About Approved rates and gaps</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The production rates approved for each unit and product and in force at the instant in the foot strip, kind by kind, with the step between each pair of kinds in the capability chain and two utilisation ratios. One row per approved profile: a unit, a product and an operating mode. Kinds are shown side by side and never added together.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Nameplate → Demonstrated → Sustained → Planning: each step is the upper kind minus the next one, in the upper kind's unit</span>
+        <span>The percentage under a step = the step ÷ the upper kind (the column heading names it)</span>
+        <span>Sustained ÷ Nameplate and Planning ÷ Sustained: the two utilisation ratios</span>
+        <span>Budget and Forecast are imported references: shown, never in a step or a ratio</span>
+        <span>The server computes every step and ratio from the stored rates, only between rates in the same unit and timebase; nothing is converted</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Nameplate</dt><dd>Design reference of the unit.</dd>
+        <dt>Demonstrated</dt><dd>Proven achievable rate.</dd>
+        <dt>Sustained</dt><dd>Approved sustainable capability. The capacity ledger counts this rate over scheduled time ("Sustained capacity" on the Overview), and OEE measures performance against it.</dd>
+        <dt>Planning</dt><dd>Time-specific planned rate, used by the plan ledger: a plan splits its target over shift time at this rate.</dd>
+        <dt>Budget</dt><dd>Imported budget reference.</dd>
+        <dt>Forecast</dt><dd>Imported forecast reference.</dd>
+        <dt>A step (Nameplate − Demonstrated …)</dt><dd>The upper kind minus the next one, as the server computed it. Negative when the lower kind is higher, for example a planning rate above the sustained rate. "Gap" on this page means this step between two rates, not the production gap (planned minus actual) of the accounting statement.</dd>
+        <dt>Sustained ÷ Nameplate</dt><dd>The share of the design rate approved as sustainable.</dd>
+        <dt>Planning ÷ Sustained</dt><dd>The share of the sustainable rate the plan asks for; above 100 % the plan asks for more than the approved capability.</dd>
+        <dt>Product</dt><dd>The profile's product; a mode other than normal is named in brackets.</dd>
+      </dl>
+      <h3>Where the figures lead</h3>
+      <dl>
+        <dt>Product</dt><dd>Opens the profile with every rate version, its effective dates and its state (Configuration › Profiles &amp; rates). Operators: no link, their role does not open Profiles &amp; rates.</dd>
+        <dt>Steps and ratios</dt><dd>No rows of their own: they come from the two rates beside them.</dd>
+        <dt>From the Overview</dt><dd>The Overview's "Sustained capacity" leads here with the same units. Its waterfall used the sustained rate in force in each period of its window; this page shows the rates in force at one instant, so a rate changed inside that window reads differently here.</dd>
+      </dl>
+      <h3>As of and approval</h3>
+      <p>As of is the plant date the rates are read at, at 00:00 plant time of that date; empty means now. Only approved profile and rate versions in force at that instant count; drafts, retired and superseded versions never show (the profile page lists them all). The page reads master data, not a calculation: no window, ledger or revision applies, and nothing here is provisional.</p>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>not set</dt><dd>No approved version of that kind is in force at that instant. Nothing is estimated for it.</dd>
+        <dt>—</dt><dd>A step or ratio of a kind that is not set; the kind's own cell says so.</dd>
+        <dt>different timebases (not converted)</dt><dd>The two rates are per hour and per day, for example. A step needs the same timebase, and nothing is converted.</dd>
+        <dt>different units (not converted)</dt><dd>The two rates are in different units of measure.</dd>
+        <dt>zero base</dt><dd>The rate a ratio divides by is zero.</dd>
+        <dt>Only the first … profiles are shown</dt><dd>More approved profiles match than the list holds; choose units or products to see the rest.</dd>
+        <dt>No approved production profile …</dt><dd>No approved profile is in force for these units and products at that instant. Profiles and rates are prepared and approved in Configuration › Profiles &amp; rates.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Approved production profiles and their approved rate versions, as stored · ordered by unit, product and operating mode · as of 12 Nov 14:05</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+</body>
+</html>

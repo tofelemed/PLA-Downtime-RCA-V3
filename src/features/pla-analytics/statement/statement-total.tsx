@@ -44,8 +44,8 @@ function HalfHeading({ text, uom }: { text: string; uom: string | null }) {
   // the unit keeps its own case ("t", not "T") inside the uppercase heading
   return (
     <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-      {text}
-      {uom && <span className="normal-case"> · {uom}</span>}
+      {uom ? `${text} · ` : text}
+      {uom && <span className="normal-case">{uom}</span>}
     </h3>
   );
 }

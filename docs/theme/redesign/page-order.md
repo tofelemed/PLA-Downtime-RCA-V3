@@ -49,7 +49,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 1. PLA overview (with the PLA filter band all 8 PLA views share). Built 11 Nov 2026, awaiting owner review
 - [x] 2. Accounting statement. Built 12 Nov 2026 (D8, D10, D11)
 - [x] 3. Loss breakdown. Built 12 Nov 2026 (D8, D10, D11)
-- [ ] 4. PLA trends
+- [x] 4. PLA trends. Built 12 Nov 2026 (D12)
 - [ ] 5. OEE
 - [ ] 6. Reconciliation & data quality
 - [ ] 7. Loss valuation

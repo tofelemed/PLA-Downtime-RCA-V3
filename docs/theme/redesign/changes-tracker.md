@@ -131,3 +131,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **To run on deploy.** Rebuild the frontend image (at the end of the PLA section, D7). No migration, no config.
 
 **Tests.** New: `ux-kit/card-help/card-help.test.tsx` (4), `components/report-card.test.tsx` (2), `model/statement-total.test.ts` (4), `model/statement-help.test.ts` (3), `statement/statement-total.test.tsx` (5), `plan-dashboard/components/loss-accounting-statement.test.tsx` (3), `components/scope-actions.test.tsx` (4), `components/view-row.test.tsx` (3), `components/loss-breakdown-fields.test.tsx` (2), `page3-loss-breakdown.test.tsx` (6). Rewritten: `statement/statement-page.test.tsx` (7). Updated: `pla-pages-cleanup`, `qa-pla-fixes`, `pla-analytics-flows`, `model/links.test.ts`, `lib/dates/short-date.test.ts`, `ux-kit/data-table/data-table.test.tsx`, three month-close tests ("Plans ↗").
+
+## Page 4 — PLA trends (12 Nov 2026)
+
+**Why.** Page 4 of the redesign under standing approval D12: rulings 1–22 and SME asks 1–4 in `pages/04-pla-trends/` (map, sme-check, build-tasks); fixes the map's defects 1–6. Built by an implementer agent from the build list, checked on screen by the controller.
+
+**What changed.** Views row for `?series=`; band fields named by their options; titles that repeat the band hidden; one help button per card; one warning note with the slices left out; chart drills (Availability / Performance → loss events, Quality → dispositions, Unaccounted / Over-accounted → reconciliation); OEE-by-unit rows open the unit's loss events; unaccounted table with the grain as first heading, units in headings, "above target" as tone + glyph + words; short plant dates; empty text; on a declared plant only "Unaccounted over time" (no OEE request) and the OEE / Capacity gap content waits for the accounting mode. Shared, opt-in: `ChartDrills`, `BandSelect` (from page 3's select), `OeeGroupTable.rowLink`, `SnapshotStatus.extra` / `AnalyticsCard.incompleteExtra`, `SeriesChart.labelHeader` / `below`, `ChartFigure.below`, `bucketLabel` style "short"; `ViewRow` renders nothing with one view.
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** `page4-trends.test.tsx` (15) and 12 new or extended unit test files (view-modes, trend-drills, oee-trend-help, unaccounted-trend-help, slices-left-out, buckets, chart-drills, oee-group-table, series-values-table, snapshot-status); typecheck 0 errors; lint 0 errors. Commit f50ebf45. Screenshots on :8071 at 1440 / 1000 / 390, day and night, six roles: HDPE-TRAIN shows the declared layout; no sideways scroll. The four OEE views need a computed plant and were not seen on screen.
