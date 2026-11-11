@@ -46,7 +46,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 ## Proposed working order (checklist)
 
 - [x] 0. Shell: sidebar and header (every page shares them). Built 11 Nov 2026, awaiting owner review
-- [ ] 1. PLA overview (with the PLA filter band all 8 PLA views share)
+- [x] 1. PLA overview (with the PLA filter band all 8 PLA views share). Built 11 Nov 2026, awaiting owner review
 - [ ] 2. Accounting statement
 - [ ] 3. Loss breakdown
 - [ ] 4. PLA trends

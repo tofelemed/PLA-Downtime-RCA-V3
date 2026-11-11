@@ -72,11 +72,12 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('the header is the title, export and the runs: no description, scope line, timezone badge or grouping note', async () => {
+  it('the header is the eyebrow and the title (owner D6): no description, scope line, timezone badge or grouping note', async () => {
     open(`/pla-analytics?${WINDOW}`);
     expect(await screen.findByTestId('waterfall')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Production loss analysis · Overview' })).toBeInTheDocument();
-    expect(screen.getByTestId('snapshot-runs')).toHaveAttribute('data-run-ids', 'run-1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByText('Production loss analysis', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByTestId('snapshot-runs')).toBeNull();
     expect(screen.queryByTestId('scope-header')).toBeNull();
     expect(document.body.textContent).not.toMatch(/Trace plan or capacity|Periods are grouped|Asia\/Tehran|\+03:30|Baseline:|Unit: t/);
   });

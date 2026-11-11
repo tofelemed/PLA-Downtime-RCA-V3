@@ -90,9 +90,9 @@ describe('Reports top bar: dates and revision', () => {
     expect(screen.getByRole('button', { name: 'Open calendar for To' })).toBeInTheDocument();
   });
 
-  it('offers exactly "Approved only" (default) and "Provisional", kept in ?approved=', () => {
+  it('offers exactly "Approved only" (default) and "Include drafts" (owner D6), kept in ?approved=', () => {
     open();
-    expect(optionsOf('report-revision')).toEqual(['Approved only', 'Provisional']);
+    expect(optionsOf('report-revision')).toEqual(['Approved only', 'Include drafts']);
     const revision = screen.getByLabelText('Revision');
     expect(revision).toHaveValue('approved');
     fireEvent.change(revision, { target: { value: 'shown' } });

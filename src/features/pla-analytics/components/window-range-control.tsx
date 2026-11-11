@@ -26,7 +26,8 @@ export function WindowRangeControl({ scope, timeZone, onChange }: WindowRangeCon
   return (
     <>
       <div className={FIELD_CLASS}>
-        <Label htmlFor="pla-window">Window</Label>
+        {/* band control: named by its options (owner page pattern, 11 Nov 2026), the label for screen readers */}
+        <Label htmlFor="pla-window" className="sr-only">Window</Label>
         <select id="pla-window" data-testid="pla-window" className={SELECT_CLASS} value={shown} onChange={(event) => choosePreset(event.target.value)}>
           {!shown && (
             <option value="" disabled>
@@ -48,6 +49,7 @@ export function WindowRangeControl({ scope, timeZone, onChange }: WindowRangeCon
         toLabel="To"
         calendarPicker
         toolbar
+        hideFieldLabels
         onChange={(range) => onChange({ ...range, windowLabel: CHOSEN_DATES })}
       />
     </>

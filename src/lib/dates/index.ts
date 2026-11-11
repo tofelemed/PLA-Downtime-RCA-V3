@@ -22,6 +22,7 @@ export {
   formatTime,
 } from './format-date';
 export { type DurationDisplayOptions, type DurationDisplayStyle, formatDuration } from './format-duration';
+export { formatShortDate, formatShortDateRange, formatShortDateTime } from './short-date';
 export {
   type GregorianDate,
   type JalaliDate,

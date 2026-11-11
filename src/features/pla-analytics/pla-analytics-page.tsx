@@ -20,6 +20,8 @@ import { DeclaredUnavailable } from './components/declared-unavailable';
 import { declaredPagesFor, isCapacityBasedPage } from './model/declared-access';
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
+import { ScopeActions } from './components/scope-actions';
+import { PlaFootStrip } from './components/pla-foot-strip';
 
 const PAGES = {
   overview: lazy(() => import('./tabs/waterfall-tab').then((module) => ({ default: module.WaterfallTab }))),
@@ -52,31 +54,51 @@ export function PlaAnalyticsPage() {
   return <EventHubEnvProvider tenantId={tenantId}><PlaAnalyticsScreen view={view} /></EventHubEnvProvider>;
 }
 
-/** The PLA pages share the Reports look (`ReportChrome`): report cards and tables, one "Provisional" marker where drafts can show. */
+/**
+ * Which band a PLA page gets: none for the capacity gap (its own unit / product / as-of filters) or an unavailable
+ * page; the ledger where the figures are quantities of one basis; the revision except on the loss records.
+ */
+function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
+  const unavailable = isDeclared && isCapacityBasedPage(view);
+  const quantifiedLosses = view === 'losses' && breakdown !== 'loss-events' && breakdown !== 'repeat-causes';
+  return {
+    unavailable,
+    banded: view !== 'capacity' && !unavailable,
+    showLedger: !isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation'),
+    showApproved: !(view === 'losses' && breakdown === 'loss-events'),
+  };
+}
+
+/**
+ * The PLA pages share the owner's page pattern (11 Nov 2026): eyebrow and title, the tab row, the band (scope, and the
+ * export or exit at its far end), the page's content in the Reports look (`ReportChrome`: report cards and tables,
+ * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
+ */
 function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const { scope, change } = useAnalyticsScope();
   const [params] = useSearchParams();
-  const breakdown = params.get('breakdown');
-  const lossRecords = view === 'losses' && breakdown === 'loss-events';
-  const quantifiedLosses = view === 'losses' && breakdown !== 'loss-events' && breakdown !== 'repeat-causes';
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
   const { isDeclared } = useLossAccountingMode();
-  const unavailable = isDeclared && isCapacityBasedPage(view);
+  const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
+  const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared);
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
-        <AnalyticsHeader scope={scope} title={`Production loss analysis · ${page.label}`} overview={view === 'overview'} />
-        <AnalysisPageNav label="Production loss analysis pages" pages={declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared)} />
+        <AnalyticsHeader title={page.label} />
+        <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
         {/* capacity gap: no window or ledger, it has its own unit / product / as-of filters */}
-        {view !== 'capacity' && !unavailable && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={!isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation')} showApproved={!lossRecords} />}
+        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} overview={view === 'overview'} />} />}
+        {/* no band (capacity gap, unavailable page): its exit stays reachable until the page's own phase */}
+        {!banded && <div className="flex justify-end"><ScopeActions scope={scope} overview={false} /></div>}
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {unavailable ? <DeclaredUnavailable /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
+        {banded && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} />}
       </div>
     </Page>
   );

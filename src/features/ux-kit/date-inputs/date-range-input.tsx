@@ -38,6 +38,8 @@ export interface DateRangeInputProps {
    * controls (the fieldset and its row take no box), so each wraps on its own. Implies `hideLegend`.
    */
   toolbar?: boolean;
+  /** `date` mode: the From / To labels are read by assistive technology only (a page band names controls by their values) */
+  hideFieldLabels?: boolean;
 }
 
 /**
@@ -53,7 +55,7 @@ type FieldsProps = Omit<DateRangeInputProps, 'mode'>;
 
 const plantToday = (timeZone: string) => utcToPlantLocal(new Date().toISOString(), timeZone).slice(0, 10);
 
-function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled, textEntry, toLabel = 'To (inclusive)', hideLegend, toolbar, ...picker }: FieldsProps) {
+function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled, textEntry, toLabel = 'To (inclusive)', hideLegend, toolbar, hideFieldLabels, ...picker }: FieldsProps) {
   const [dates, setDates] = useState<LocalDateRange>(() => datesFromRange(value, timeZone));
   useEffect(() => {
     setDates((current) => {
@@ -68,7 +70,7 @@ function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled,
     if (!dateRangeError(next)) onChange(rangeFromDates(next, timeZone));
   };
   const error = dateRangeError(dates);
-  const common = { calendar, disabled, textEntry, compact: toolbar };
+  const common = { calendar, disabled, textEntry, compact: toolbar, hideLabel: hideFieldLabels };
   const pickerOn = (other: string) =>
     picker.calendarPicker ? { calendarPicker: { weekStart: picker.weekStart, fallbackDate: other || plantToday(timeZone) } } : {};
   return (

@@ -119,7 +119,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
   it('Revision select: same choices and URL semantics as Reports (approved=1 ↔ Approved only)', async () => {
     openDowntime(`/downtime?${WINDOW}&approved=1`);
     const select = (await screen.findByLabelText('Revision')) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual(['Approved only', 'Provisional']);
+    expect([...select.options].map((option) => option.text)).toEqual(['Approved only', 'Include drafts']);
     expect(select.value).toBe('approved');
   });
 

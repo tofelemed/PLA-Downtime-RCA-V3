@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link, type To } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { KpiInfo } from './kpi-info';
 
@@ -13,6 +14,8 @@ export interface KpiTileProps {
   /** null renders "—"; the reason for the gap belongs in `spec.info` */
   value: ReactNode | null;
   testId: string;
+  /** the rows and values behind the figure (owner rule: every KPI drills down), a flat "<label> ↗" link */
+  drill?: { to: To; label: string };
 }
 
 /** Grid for a section's tiles. */
@@ -21,7 +24,7 @@ export function KpiTileRow({ children, className }: { children: ReactNode; class
 }
 
 /** One figure: small uppercase label with its ⓘ, large value. No change/previous-period line. */
-export function KpiTile({ spec, value, testId }: KpiTileProps) {
+export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
   return (
     <div
       data-testid={testId}
@@ -34,7 +37,15 @@ export function KpiTile({ spec, value, testId }: KpiTileProps) {
         <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{spec.title}</span>
         <KpiInfo label={spec.title} text={spec.info} />
       </div>
-      <div className="mt-2 text-2xl font-semibold tabular-nums">{value ?? '—'}</div>
+      {/* the value stays on one line; on a narrow tile the drill link wraps below it */}
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+        <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">{value ?? '—'}</span>
+        {drill && (
+          <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
+            {drill.label} ↗
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

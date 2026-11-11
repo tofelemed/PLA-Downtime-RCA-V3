@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLA overview sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  // sample control: ?theme=night (the app uses next-themes)
+  if (new URLSearchParams(location.search).get('theme') === 'night') document.documentElement.setAttribute('data-theme', 'night');
+</script>
+<style>
+  /* Chart palette, unchanged (owner D4-C): the same H S L values as src/index.css, read with hsl(var(--x)) */
+  :root, [data-theme="day"] { --chart-8: 215 15% 45%; --chart-danger: 0 70% 48%; --chart-success: 142 72% 26%; --chart-grid: 213.3 20% 82.4%; --chart-axis: 215.4 16.3% 42%; }
+  [data-theme="night"] { --chart-8: 215 20.2% 65.1%; --chart-danger: 0 90.6% 70.8%; --chart-success: 141.9 69.2% 58%; --chart-grid: 217.2 32.6% 17.5%; --chart-axis: 215 20.2% 65.1%; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 1rem; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui, sans-serif; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell-header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .shell-header .tile { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .shell-header .crumb { font-weight: 600; color: var(--traverse-text-primary); }
+  .shell-header .right { margin-left: auto; font-size: 0.75rem; }
+  .layout { display: flex; }
+  .rail { width: 64px; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); text-decoration: none; }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field, .select { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; }
+  .field .muted { color: var(--traverse-text-muted); }
+  .search { min-width: 220px; }
+  .icon { width: 16px; height: 16px; color: var(--traverse-text-secondary); flex-shrink: 0; }
+  .sep { color: var(--traverse-text-muted); }
+  .band .end { margin-left: auto; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .badge.success { background: var(--traverse-status-success-bg); color: var(--traverse-status-success-fg); }
+  .badge.warning { background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); }
+  .info { width: 16px; height: 16px; border: 1px solid var(--traverse-text-secondary); border-radius: 50%; display: inline-grid; place-items: center; font: 400 0.6875rem/1 ui-sans-serif, system-ui; color: var(--traverse-text-secondary); }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .kpi { position: relative; padding: 12px 14px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-raised); }
+  .kpi .lbl { display: flex; justify-content: space-between; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .kpi .val { margin-top: 6px; font-size: 1.5rem; font-weight: 500; }
+  .kpi .val small { font-size: 1.125rem; color: var(--traverse-text-secondary); }
+  .kpi .drill { position: absolute; right: 14px; bottom: 12px; font-size: 0.8125rem; text-decoration: none; }
+  .note { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .legend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: -2px; background: var(--sw); }
+  svg text { font: 11px ui-sans-serif, system-ui, sans-serif; }
+  .drills { font-size: 0.75rem; color: var(--traverse-text-secondary); margin: 6px 0; }
+  .drills a { margin-left: 10px; }
+  details summary { cursor: pointer; font-size: 0.875rem; color: var(--traverse-action-primary); }
+  .tip { position: absolute; padding: 8px 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.8125rem; box-shadow: 0 2px 6px color-mix(in srgb, var(--traverse-text-primary) 15%, transparent); }
+  .foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; text-decoration: none; }
+  .legendbox { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legendbox h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legendbox ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legendbox li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+</style>
+</head>
+<body>
+<div class="shell-header"><span class="tile">TF</span><span>Marun › <span class="crumb">HDPE plant</span></span><span class="right">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <div class="rail" aria-hidden="true"></div>
+  <main>
+    <header class="rel">
+      <div class="eyebrow">Production loss analysis</div>
+      <h1>Overview</h1>
+      <span class="n" style="left:-30px;top:-4px">1</span>
+    </header>
+
+    <nav class="tabs rel" aria-label="Production loss analysis pages">
+      <a class="tab on" href="#" aria-current="page">Overview</a><a class="tab" href="#">Accounting statement</a><a class="tab" href="#">Loss breakdown</a><a class="tab" href="#">Trends</a><a class="tab" href="#">Reconciliation &amp; data quality</a><a class="tab" href="#">Loss valuation</a>
+      <span class="n" style="left:-14px;top:-4px">2</span>
+    </nav>
+
+    <section class="card band" aria-label="Scope">
+      <span class="n" style="left:-11px;top:-11px">3</span>
+      <span class="field search" role="combobox" aria-label="Units" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>All units</span><span class="muted" style="margin-left:auto">▾</span>
+      </span>
+      <span class="rel" style="display:inline-flex;gap:12px;align-items:center">
+        <span class="n" style="left:-12px;top:-14px">4</span>
+        <span class="select" aria-label="Window">Last 30 days <span class="muted">▾</span></span>
+        <span class="field" aria-label="From">2026-10-12 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span>
+        <span class="sep">–</span>
+        <span class="field" aria-label="To">2026-11-11 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span>
+        <span class="select rel" aria-label="Revision">Include drafts <span class="muted">▾</span><span class="n" style="right:-12px;top:-14px">9</span></span>
+      </span>
+      <span class="end rel">
+        <span class="btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export period summary (CSV)</span>
+        <span class="n" style="left:-12px;top:-12px">5</span>
+      </span>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Waterfall · target → actual <span class="info">?</span> <span class="badge warning rel"><svg class="icon" style="color:inherit;width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg>Provisional</span></h2>
+        <span class="badge success rel"><svg class="icon" style="color:inherit;width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Closes to actual<span class="n" style="left:-26px;top:-4px">7</span></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="lbl"><span>Plan target</span><span class="info">?</span></div><div class="val">1,392.00 <small>t</small></div><a class="drill" href="#">Per day ↗</a><span class="n" style="right:96px;bottom:10px">8</span><span class="n" style="right:4px;top:-10px">12</span></div>
+        <div class="kpi"><div class="lbl"><span>Actual good output</span><span class="info">?</span></div><div class="val">1,252.00 <small>t</small></div><a class="drill" href="#">Per day ↗</a></div>
+      </div>
+      <div class="note rel">
+        <svg class="icon" style="color:inherit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+        <span><strong>Totals are incomplete:</strong> 98 % of periods calculated; 8 slices left out (capacity not applicable, no calculation run).</span>
+        <span class="info" title="42 calculation runs · OEE policy v2 · as of 11 Nov 13:25">?</span>
+        <span class="n" style="left:-12px;top:-10px">6</span>
+      </div>
+      <div class="legend"><span style="--sw: hsl(var(--chart-danger))">Loss</span><span style="--sw: hsl(var(--chart-success))">Gain</span><span style="--sw: hsl(var(--chart-8))">Total</span></div>
+      <div class="rel">
+        <svg viewBox="0 0 1240 300" width="100%" role="img" aria-label="Waterfall of 5 bars from Plan target (1,392.0 t) to Actual (good) (1,252.0 t).">
+          <g stroke="hsl(var(--chart-grid))" stroke-dasharray="3 3"><line x1="70" x2="1230" y1="20" y2="20"/><line x1="70" x2="1230" y1="72" y2="72"/><line x1="70" x2="1230" y1="124" y2="124"/><line x1="70" x2="1230" y1="176" y2="176"/></g>
+          <line x1="70" x2="1230" y1="228" y2="228" stroke="hsl(var(--chart-axis))"/>
+          <g fill="hsl(var(--chart-axis))" text-anchor="end"><text x="62" y="24">1,400</text><text x="62" y="76">1,050</text><text x="62" y="128">700</text><text x="62" y="180">350</text><text x="62" y="232">0</text></g>
+          <rect x="95" y="21.2" width="190" height="206.8" fill="hsl(var(--chart-8))"/><text x="190" y="15" text-anchor="middle" fill="hsl(var(--chart-axis))">1,392.0</text>
+          <rect x="330" y="21.2" width="190" height="18" fill="hsl(var(--chart-danger))"/><text x="425" y="52" text-anchor="middle" fill="hsl(var(--chart-danger))">-121.0</text>
+          <rect x="565" y="39.2" width="190" height="1.5" fill="hsl(var(--chart-danger))"/><text x="660" y="54" text-anchor="middle" fill="hsl(var(--chart-danger))">-4.0</text>
+          <rect x="800" y="39.8" width="190" height="2.4" fill="hsl(var(--chart-danger))"/><text x="895" y="56" text-anchor="middle" fill="hsl(var(--chart-danger))">-15.0</text>
+          <rect x="1035" y="42.2" width="190" height="185.8" fill="hsl(var(--chart-8))"/><text x="1130" y="36" text-anchor="middle" fill="hsl(var(--chart-axis))">1,252.0</text>
+          <g fill="hsl(var(--chart-axis))" text-anchor="end"><text transform="translate(190 246) rotate(-30)">Plan target</text><text transform="translate(425 246) rotate(-30)">Availability loss</text><text transform="translate(660 246) rotate(-30)">Performance loss</text><text transform="translate(895 246) rotate(-30)">Quality loss</text><text transform="translate(1130 246) rotate(-30)">Actual (good)</text></g>
+        </svg>
+        <div class="tip" style="left:66%;top:34%">Quality loss: −15.00 t<span class="n" style="right:-12px;top:-12px">10</span></div>
+      </div>
+      <p class="drills">Show what is behind a bar: <a href="#">Availability loss</a><a href="#">Performance loss</a><a href="#">Quality loss</a></p>
+      <details><summary>View waterfall values</summary></details>
+    </section>
+
+    <footer class="foot rel">
+      <span>12 Oct – 11 Nov 2026</span>
+      <a href="#">Next: Accounting statement →</a>
+      <span class="n" style="left:-12px;top:-12px">11</span>
+    </footer>
+
+    <section class="legendbox" aria-label="Changes">
+      <h2>Changes on this page (the header, tabs, band and foot strip are shared by all 8 PLA pages)</h2>
+      <ol>
+        <li>Header is the eyebrow and the title only. The incomplete-data line, "Details" and the export leave the header.</li>
+        <li>Tabs: the selected tab is <code>surface.selected</code> with <code>action.primary</code> text (was a solid primary pill). Same labels and pages. The Downtime pages share this tab row.</li>
+        <li>Band: one card with the scope. The units selector comes first, as a search field with a dropdown (typing filters, the arrow lists every unit).</li>
+        <li>No visible labels on the band's controls. Each is named for screen readers (Window, From, To, Revision).</li>
+        <li>Export period summary (CSV) moves to the band's far end. Same action; disabled with its reason while the figures are not all approved.</li>
+        <li>One note instead of two: the header's "Incomplete data … (98 % of periods calculated)" and the card's "Totals are incomplete" box merge. Runs, policy version and "as of" go behind its <code>?</code>.</li>
+        <li>"Closes to actual" is a status badge: success tone, check glyph, word ("Does not close": danger tone, alert glyph).</li>
+        <li>Each KPI tile drills down: "Per day ↗" opens the Accounting statement rows (Planned, Actual) for the same scope.</li>
+        <li>Revision options: "Approved only" / "Include drafts" (was "Provisional"), so "Provisional" shows once: on the card, as a warning badge with its glyph (decision).</li>
+        <li>Chart tooltip names the bar and its value: "Quality loss: −15.00 t" (was "range : -15.00 t"). Chart colours, bars and tools unchanged.</li>
+        <li>Foot strip: the window once ("12 Oct – 11 Nov 2026") and "Next: Accounting statement →".</li>
+        <li>Explanations open from a small <code>?</code> toggletip (thin ring, regular "?") instead of the ⓘ icon. Same texts. Shared: every page with an ⓘ changes with it.</li>
+      </ol>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
+import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
+import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
+import { humanize } from '@/features/ux-kit/labels';
+import { localizeNumber, type DigitSystem } from '@/lib/dates';
+import { coverageText } from './display';
+
+type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
+
+/** "98 % of periods calculated" when periods are missing; tolerant of a partial envelope (nothing to say then). */
+function coveragePart(response: WaterfallResponse, approvedOnly: boolean, digits: DigitSystem): string | null {
+  const ratio = response.coverage?.ratio ?? 1;
+  const missing = response.dataQuality?.missingCount ?? 0;
+  return ratio < 1 || missing > 0 ? coverageText(formatRatio(String(ratio), 0, digits), approvedOnly) : null;
+}
+
+/** "2 slices left out (capacity not applicable, no calculation run)" when the server left slices out. */
+function excludedPart(response: WaterfallResponse, digits: DigitSystem): string | null {
+  const excluded = response.data.excluded ?? [];
+  if (excluded.length === 0) return null;
+  const reasons = [...new Set(excluded.map((slice) => humanize(slice.reason).toLowerCase()))].join(', ');
+  return localizeNumber(`${excluded.length} ${excluded.length === 1 ? 'slice' : 'slices'} left out (${reasons})`, digits);
+}
+
+/**
+ * Why the overview totals are incomplete, said once (owner D6, 11 Nov 2026): the share of periods counted and the
+ * slices left out with their reasons, in one sentence; null when nothing is missing.
+ */
+export function incompleteText(response: WaterfallResponse, approvedOnly: boolean, digits: DigitSystem): string | null {
+  const parts = [coveragePart(response, approvedOnly, digits), excludedPart(response, digits)].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join('; ') : null;
+}

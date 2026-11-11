@@ -67,3 +67,50 @@ One entry per page phase: why, what changed, services updated, what to run, test
   - Typecheck: 0 errors.
   - Lint: 0 errors, 258 warnings (unchanged).
   - Build and token gate: clean.
+
+## Page 1 — PLA overview, with the shared PLA header, tabs, band and foot strip (11 Nov 2026)
+
+**Why.** Owner approval D6 ("approved with recommendations"). Proposal: `pages/01-pla-overview/sample.html` and `what-goes-what-stays.md`.
+
+**What changed**
+
+- Shared, all 8 PLA pages:
+  - Header: eyebrow plus title (`PageHeader` gains an optional `eyebrow`; the tab title stays "Production loss analysis · …").
+  - Tab row restyled: `surface.selected` with `action.primary` text. The Downtime pages share it.
+  - Band: `PageBand`. Units come first as `ObjectSearchSelect` (typing filters, the arrow lists all, applied when the list closes). The shared controls have screen-reader labels (`DateRangeInput` gains `hideFieldLabels`). The export or "Reports & exports ↗" link sits at the far end (`ScopeActions`).
+  - Foot strip: `PageFootStrip` / `PlaFootStrip`, with the window in plant production days and "Next: X →".
+  - The Capacity gap page has no band, so its exit link stays in a right-aligned row until its own phase.
+- Overview card:
+  - One incomplete note (`model/waterfall-incomplete.ts`, `tabs/waterfall-notes.tsx`).
+  - Runs, policy version and as-of time behind the title's `?`.
+  - "Closes to actual" / "Does not close" as a `StatusBadge` with glyph.
+  - Tiles drill down (`KpiTile` gains `drill`; `statementLink`, `capacityGapLink`).
+- Shared everywhere:
+  - `REVISION_OPTIONS.shown` reads "Include drafts" (Reports, PLA, Downtime).
+  - `ProvisionalMark` is a warning `StatusBadge` with a glyph (Reports, PLA).
+  - `KpiInfo` (87 files) draws a thin-ring "?" by CSS.
+  - The waterfall tooltip names the bar (`plan-dashboard/model/waterfall-tooltip.ts`; the plan dashboard too).
+- New text format: `lib/dates/short-date.ts` (`12 Oct 2026`, `1 – 7 Oct 2026`, `11 Nov 13:25`; Persian calendar and digits honoured).
+
+**Services updated.** Frontend only. No API, DTO, route or database change. Exports send the same request.
+
+**To run on deploy.** Rebuild the frontend image. No migration, no config.
+
+**Tests**
+
+- New:
+  - `page1-overview.test.tsx` (6 tests)
+  - `ux-kit/band/object-search-select.test.tsx` (6)
+  - `ux-kit/band/page-band.test.tsx` (3)
+  - `lib/dates/short-date.test.ts` (3)
+  - `page-header-eyebrow.test.tsx` (2)
+  - `dashboard/kpi-parts.test.tsx` (3)
+  - `report-look/provisional-mark.test.tsx` (2)
+  - `analysis-page-nav.test.tsx` (1)
+  - `waterfall-tooltip.test.ts` (2)
+- Updated: `pla-pages-cleanup` (header), `capacity-gap-page` (header), and the revision-option tests in `downtime-cleanup`, `qa-reports-window` and `reports-top-bar`.
+- Results:
+  - Unit suite: 2,886 passed, 15 failed. 13 predate this change and are in untouched files (`pla-analytics-model` ×3, `navigation-items` ×9, `page-names` ×1). 2 are load-sensitive (`availability-captions`, `administration-routing`) and pass when run alone.
+  - Typecheck: 0 errors.
+  - Lint: 0 errors, 257 warnings (baseline 258).
+  - Build and token gate: clean.

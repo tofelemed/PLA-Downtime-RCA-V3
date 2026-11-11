@@ -52,6 +52,16 @@ export function lossEventsLink(scope: AnalyticsScope, patch: { eventOee?: LossEv
   return plaPage('/pla-analytics/losses', { ...scope, ...patch }, { breakdown: 'loss-events' });
 }
 
+/** The Accounting statement with the same scope: its per-day rows hold the Planned and Actual behind the overview tiles. */
+export function statementLink(scope: AnalyticsScope): To {
+  return plaPage('/pla-analytics/statement', scope);
+}
+
+/** The Capacity gap page with the same units: the approved rates behind the capacity ledger's opening figure. */
+export function capacityGapLink(scope: AnalyticsScope): To {
+  return plaPage('/pla-analytics/capacity-gap', scope);
+}
+
 /** The Reconciliation page with the same scope (Unaccounted and over-accounted periods). */
 export function reconciliationLink(scope: AnalyticsScope): To {
   return plaPage('/pla-analytics/reconciliation', scope);

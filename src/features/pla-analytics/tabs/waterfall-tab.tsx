@@ -2,19 +2,15 @@ import { lazy, Suspense } from 'react';
 import { Link, type To } from 'react-router-dom';
 import { useScopeWaterfall } from '@/api/v2/queries/pla-analytics';
 import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { humanize } from '@/features/ux-kit/labels';
 import { Quantity } from '@/features/ux-kit/quantity';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { StatusIcon } from '@/lib/icons';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { KpiTile, type KpiTileSpec } from '../dashboard/kpi-tile';
 import { waterfallQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { waterfallBarLink } from '../model/links';
+import { capacityGapLink, statementLink, waterfallBarLink } from '../model/links';
+import { ClosesBadge, IncompleteNote, WaterfallDetails } from './waterfall-notes';
 import { waterfallBarLabel } from '@/features/plan-dashboard/model/display';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
@@ -66,34 +62,31 @@ export function WaterfallTab({ scope }: { scope: AnalyticsScope }) {
   return <ScopeWaterfall scope={scope} />;
 }
 
+/**
+ * The overview card (owner D6, 11 Nov 2026): the totals as tiles that drill down, one incomplete-data note, the
+ * chart and its drills; where the figures come from behind the title's "?"; the server's close check as a badge.
+ */
 function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useScopeWaterfall(waterfallQuery(scope), env.timezone);
-  const data = query.data?.data;
-  const { number } = useNumberFormat();
+  const response = query.data;
+  const data = response?.data;
   const linkOf = (bar: Bar) => waterfallBarLink(scope, bar.key);
   return (
     <AnalyticsCard
       title={`Waterfall · ${scope.ledger === 'plan' ? 'target → actual' : 'capacity → good'}`}
       testId="pla-waterfall"
       query={query}
-      response={query.data}
+      response={response}
       isEmpty={data !== undefined && data.bars.length === 0}
       emptyText="No computable period in this scope for this ledger."
-      actions={<WaterfallState data={data} />}
+      info={response ? <WaterfallDetails response={response} timeZone={env.timezone} /> : undefined}
+      actions={data ? <ClosesBadge closes={data.closes} /> : undefined}
     >
-      {data && (
+      {response && data && (
         <div className="space-y-3" data-testid="waterfall" data-ledger={data.ledger} data-closes={String(data.closes)} data-opening={data.opening ?? ''} data-closing={data.closing ?? ''}>
-          <WaterfallTotals data={data} plan={scope.ledger === 'plan'} />
-          {data.excluded.length > 0 && (
-            <Alert className="border-warning/40 bg-warning/10 text-warning [&>svg]:text-warning" data-testid="waterfall-excluded">
-              <StatusIcon.warning aria-hidden="true" className="h-4 w-4" />
-              <AlertTitle>Totals are incomplete</AlertTitle>
-              <AlertDescription>
-                {number(data.excluded.length)} {data.excluded.length === 1 ? 'slice is' : 'slices are'} left out because the figure is unknown: {[...new Set(data.excluded.map((e) => humanize(e.reason)))].join(', ')}.
-              </AlertDescription>
-            </Alert>
-          )}
+          <WaterfallTotals data={data} scope={scope} />
+          <IncompleteNote response={response} approvedOnly={scope.approvedOnly} />
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <WaterfallChart bars={data.bars} uom={data.uom} barLink={linkOf} />
           </Suspense>
@@ -113,15 +106,15 @@ const OPENING: Readonly<Record<'plan' | 'capacity', KpiTileSpec>> = {
 };
 const CLOSING: KpiTileSpec = { title: 'Actual good output', info: 'On-spec product made in the selected periods. Off-grade output is a quality loss, not counted here. The waterfall ends here.' };
 
-/** Where the waterfall starts and ends, as the dashboard's KPI tiles (uppercase label, ⓘ definition). */
-function WaterfallTotals({ data, plan }: { data: ScopeWaterfallView; plan: boolean }) {
+/**
+ * Where the waterfall starts and ends, as the dashboard's KPI tiles (uppercase label, "?" definition), each drilling
+ * down to the rows behind it (owner rule): the statement's per-day Planned / Actual, the capacity ledger's rates.
+ */
+function WaterfallTotals({ data, scope }: { data: ScopeWaterfallView; scope: AnalyticsScope }) {
+  const plan = scope.ledger === 'plan';
+  const opening = plan ? { to: statementLink(scope), label: 'Per day' } : { to: capacityGapLink(scope), label: 'Rates' };
   return <div className="grid grid-cols-2 gap-3">
-    <KpiTile spec={OPENING[plan ? 'plan' : 'capacity']} value={<Quantity value={data.opening} uom={data.uom} />} testId="waterfall-total-opening" />
-    <KpiTile spec={CLOSING} value={<Quantity value={data.closing} uom={data.uom} />} testId="waterfall-total-closing" />
+    <KpiTile spec={OPENING[plan ? 'plan' : 'capacity']} value={<Quantity value={data.opening} uom={data.uom} />} testId="waterfall-total-opening" drill={opening} />
+    <KpiTile spec={CLOSING} value={<Quantity value={data.closing} uom={data.uom} />} testId="waterfall-total-closing" drill={{ to: statementLink(scope), label: 'Per day' }} />
   </div>;
-}
-
-function WaterfallState({ data }: { data: ScopeWaterfallView | undefined }) {
-  if (!data) return null;
-  return <Badge variant={data.closes ? 'default' : 'destructive'} data-testid="waterfall-closes" data-closes={String(data.closes)}>{data.closes ? 'Closes to actual' : 'Does not close'}</Badge>;
 }

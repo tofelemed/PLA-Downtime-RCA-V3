@@ -4,6 +4,7 @@ import type { WaterfallBarView } from '@/api/v2/types/period-overview';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { waterfallBarLabel } from '../model/display';
+import { waterfallTooltipEntry } from '../model/waterfall-tooltip';
 
 interface Point {
   name: string;
@@ -68,7 +69,11 @@ export function WaterfallChart({ bars, uom, barLink }: WaterfallChartProps) {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-30} textAnchor="end" height={72} />
             <YAxis tick={{ fontSize: 11 }} tickFormatter={axis} label={{ value: uom ? `Quantity (${uom})` : 'Quantity (unit unknown)', angle: -90, position: 'insideLeft', style: { fontSize: 11, textAnchor: 'middle' } }} />
-            <Tooltip formatter={(_value: unknown, _name: string, item: { payload?: Point }) => `${decimal(item.payload?.bar.delta ?? item.payload?.bar.end)}${unit}`} />
+            <Tooltip
+              separator=": "
+              labelStyle={{ display: 'none' }}
+              formatter={(_value: unknown, _name: string, item: { payload?: Point }) => (item.payload ? waterfallTooltipEntry(item.payload, decimal, unit) : '')}
+            />
             <Bar dataKey="range" isAnimationActive={false}>
               {points.map((p) => {
                 const to = barLink?.(p.bar) ?? null;

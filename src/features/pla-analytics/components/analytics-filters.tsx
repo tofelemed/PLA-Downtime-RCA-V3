@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { MultiCheckSelect } from '@/features/event-hub/components/multi-check-select';
+import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { LedgerApprovedToggles } from './ledger-approved-toggles';
@@ -13,33 +13,33 @@ export interface AnalyticsFiltersProps {
   onChange: (patch: Partial<AnalyticsScope>) => void;
   /** what the page shows (its mode, grouping or basis selects), placed between Units and the window */
   picker?: ReactNode;
+  /** the page's export or exit at the band's far end */
+  end?: ReactNode;
 }
 
-
 /**
- * Scope filters of the PLA analysis pages (server-side), one bottom-aligned row in the owner's order: site
- * (selects its units) and units (sent when the list closes), what the page shows, the window (presets and
- * plant dates in one control), then the ledger and the revision. Every control h-9, labels above.
+ * The PLA band (owner page pattern, 11 Nov 2026): one card with the scope, server-side, in the owner's order —
+ * site (selects its units), the units as a search field with a dropdown (sent when the list closes), what the page
+ * shows, the window (presets and plant dates), the ledger and the revision — and the export or exit at the far end.
+ * The shared controls are named by their values; the page's own picker fields keep their labels until their phase.
  */
-export function AnalyticsFilters({ scope, onChange, showLedger = true, showApproved = true, picker }: AnalyticsFiltersProps) {
+export function AnalyticsFilters({ scope, onChange, showLedger = true, showApproved = true, picker, end }: AnalyticsFiltersProps) {
   const env = useEventHubEnv();
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-3" role="group" aria-label="Analytics scope" data-testid="analytics-filters">
+    <PageBand label="Analytics scope" testId="analytics-filters" end={end}>
       <SiteFilter unitIds={scope.unitIds} onChange={(unitIds) => onChange({ unitIds })} />
-      {/* the button names itself ("Units: All") */}
-      <div>
-        <MultiCheckSelect
-          label="Units"
-          testId="filter-units"
-          options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
-          selected={scope.unitIds}
-          onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
-          commitOnClose
-        />
-      </div>
+      <ObjectSearchSelect
+        label="Units"
+        allLabel="All units"
+        manyLabel={(count) => `${count} units`}
+        testId="filter-units"
+        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
+        selected={scope.unitIds}
+        onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
+      />
       {picker}
       <WindowRangeControl scope={scope} timeZone={env.timezone} onChange={onChange} />
       <LedgerApprovedToggles ledger={scope.ledger} approvedOnly={scope.approvedOnly} showLedger={showLedger} showApproved={showApproved} onChange={onChange} />
-    </div>
+    </PageBand>
   );
 }

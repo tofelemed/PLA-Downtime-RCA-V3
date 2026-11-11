@@ -6,6 +6,11 @@ import { useDocumentTitle } from './use-document-title';
 export interface PageHeaderProps {
   /** the page's single `<h1>`; also the browser tab title */
   title: string;
+  /**
+   * the small line above the title naming the section ("Production loss analysis"); owner page pattern
+   * (11 Nov 2026): a header is the eyebrow and the title. The tab title reads `eyebrow · title`.
+   */
+  eyebrow?: string;
   description?: ReactNode;
   /** primary actions, right-aligned (one primary button, the rest outline / icon buttons) */
   actions?: ReactNode;
@@ -30,13 +35,14 @@ export interface PageHeaderProps {
  *
  * @example <PageHeader title="Production plans" description="Plans and versions per unit" actions={<Button>New plan</Button>} />
  */
-export function PageHeader({ title, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true }: PageHeaderProps) {
-  useDocumentTitle(title, documentTitle);
+export function PageHeader({ title, eyebrow, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true }: PageHeaderProps) {
+  useDocumentTitle(eyebrow ? `${eyebrow} · ${title}` : title, documentTitle);
   return (
     <header className="space-y-2">
       <HeaderTrail title={title} back={back} breadcrumbs={breadcrumbs} />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
+          {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{eyebrow}</p>}
           {titleAside ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
