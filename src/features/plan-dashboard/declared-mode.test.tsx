@@ -32,7 +32,8 @@ const ROW = {
   stateReadiness: 'ready', workflowState: 'draft', plan: null, coverageRatio: null, qualityStates: [], sla: null, run: null,
 } as unknown as PeriodSummaryView;
 
-const columnsOf = (isDay: boolean, isDeclared: boolean) => periodGridColumns('Asia/Tehran', PREF, { isDay, isDeclared });
+const OPTS = { uom: null, withYear: false };
+const columnsOf = (isDay: boolean, isDeclared: boolean) => periodGridColumns('Asia/Tehran', PREF, { isDay, isDeclared }, OPTS);
 
 const wrap = (node: ReactNode) =>
   render(
@@ -51,7 +52,7 @@ describe('period grid in declared mode', () => {
 
   it('the Period cell follows the row grain: "Day" for a whole-day period, the shift name otherwise', () => {
     const cellOf = (row: PeriodSummaryView) => render(<>{columnsOf(true, true).find((c) => c.id === 'period')?.cell(row, 0)}</>).container.textContent;
-    expect(cellOf({ ...ROW, isDayGrain: true })).toContain('2026-10-26 · Day');
+    expect(cellOf({ ...ROW, isDayGrain: true })).toContain('26 Oct · Day');
     expect(cellOf({ ...ROW, isDayGrain: false })).toContain('Day A');
   });
 
@@ -60,12 +61,12 @@ describe('period grid in declared mode', () => {
     const rows = [shift('A'), shift('B'), shift('C'), { ...ROW, periodId: 'd', shiftName: 'Day', isDayGrain: true, lossBasis: 'declared' as const }];
     const inForce = { isDay: true, isDeclared: true };
     const mode = listRegime(rows, inForce);
-    const period = periodGridColumns('Asia/Tehran', PREF, mode).find((c) => c.id === 'period');
+    const period = periodGridColumns('Asia/Tehran', PREF, mode, OPTS).find((c) => c.id === 'period');
     const texts = rows.map((row) => render(<>{period?.cell(row, 0)}</>).container.textContent ?? '');
     expect(texts.slice(0, 3).map((t) => t.split(' · ')[1]?.slice(0, 1))).toEqual(['A', 'B', 'C']);
-    expect(texts[3]).toContain('2026-10-26 · Day');
+    expect(texts[3]).toContain('26 Oct · Day');
     expect(mode).toEqual({ isDay: false, isDeclared: false });
-    expect(periodGridColumns('Asia/Tehran', PREF, mode).map((c) => c.header)).toContain('Inputs');
+    expect(periodGridColumns('Asia/Tehran', PREF, mode, OPTS).map((c) => c.header)).toContain('Inputs');
   });
 
   it('a period without a run reads the policy in force; a run reads its own basis', () => {

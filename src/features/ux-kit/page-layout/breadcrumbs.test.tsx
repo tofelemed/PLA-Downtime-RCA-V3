@@ -14,7 +14,7 @@ describe('routeTrail', () => {
 
   it('Module › parent › page: the parent is the back link inside the module', () => {
     expect(routeTrail('/plans/p1/periods/x1', 'Period 3 Oct', { to: '/plans/p1', label: 'HDPE plan' })).toEqual({
-      crumbs: [{ label: 'Plans', to: '/planning' }, { label: 'HDPE plan', to: '/plans/p1' }, { label: 'Period 3 Oct' }],
+      crumbs: [{ label: 'Period accounting', to: '/period-accounting' }, { label: 'HDPE plan', to: '/plans/p1' }, { label: 'Period 3 Oct' }],
       keepBack: false,
     });
   });

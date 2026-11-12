@@ -72,3 +72,61 @@ describe('ObjectSearchSelect', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+const PLANS = [
+  { value: 'plan1', label: 'Extruder1 HD5502 — 17 Oct 2026' },
+  { value: 'plan2', label: 'Extruder1 HD5502 — 18 Oct 2026' },
+];
+
+function renderSingle(selected: string[] = ['plan1'], onChange = vi.fn()) {
+  render(
+    <div>
+      <ObjectSearchSelect mode="single" label="Plan" options={PLANS} selected={selected} onChange={onChange} />
+      <button type="button">elsewhere</button>
+    </div>,
+  );
+  return onChange;
+}
+
+/** Page 9 ruling 3: the object page's selector picks one object, applied at once (opt-in; the Units field stays multi-choice). */
+describe('ObjectSearchSelect, single choice', () => {
+  it('shows the chosen object as the placeholder', () => {
+    renderSingle();
+    expect(screen.getByRole('combobox', { name: 'Plan' })).toHaveAttribute('placeholder', 'Extruder1 HD5502 — 17 Oct 2026');
+  });
+
+  it('lists the objects without tick boxes, the chosen one selected, one choice only', async () => {
+    renderSingle();
+    await userEvent.click(screen.getByRole('button', { name: 'Open the plan list' }));
+    const list = screen.getByRole('listbox', { name: 'Plan' });
+    expect(list).toHaveAttribute('aria-multiselectable', 'false');
+    expect(list.querySelectorAll('[role="option"] [aria-hidden]')).toHaveLength(0);
+    expect(screen.getByRole('option', { name: 'Extruder1 HD5502 — 17 Oct 2026' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('option', { name: 'Extruder1 HD5502 — 18 Oct 2026' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('a click applies the choice at once and closes the list', async () => {
+    const onChange = renderSingle();
+    await userEvent.click(screen.getByRole('button', { name: 'Open the plan list' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Extruder1 HD5502 — 18 Oct 2026' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(['plan2']);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('Enter applies the active option and closes the list', async () => {
+    const onChange = renderSingle();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Plan' }));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith(['plan2']);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('choosing the object already open changes nothing', async () => {
+    const onChange = renderSingle();
+    await userEvent.click(screen.getByRole('button', { name: 'Open the plan list' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Extruder1 HD5502 — 17 Oct 2026' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});

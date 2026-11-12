@@ -6,13 +6,18 @@ import { useCloseOnOutsidePress, useObjectSearch, type ObjectSearchOption } from
 export interface ObjectSearchSelectProps {
   /** what is chosen, as screen readers name the field ("Units") */
   label: string;
-  /** shown when nothing is ticked ("All units") */
-  allLabel: string;
-  /** shown when several are ticked ("2 units") */
-  manyLabel: (count: number) => string;
+  /**
+   * `multi` (default): several can be ticked, applied when the list closes. `single` (an object page's selector,
+   * page 9 ruling 3): no tick boxes, a click or Enter applies the one choice and closes the list.
+   */
+  mode?: 'multi' | 'single';
+  /** shown when nothing is ticked ("All units"); in single mode, while the chosen object is not among the options */
+  allLabel?: string;
+  /** shown when several are ticked ("2 units"); not used in single mode */
+  manyLabel?: (count: number) => string;
   options: readonly ObjectSearchOption[];
   selected: readonly string[];
-  /** called when the list closes, only if the choice changed */
+  /** called when the list closes (single mode: when an object is chosen), only if the choice changed */
   onChange: (next: string[]) => void;
   testId?: string;
 }
@@ -20,18 +25,20 @@ export interface ObjectSearchSelectProps {
 /**
  * The band's object selector (owner page pattern, 11 Nov 2026): a search field with a dropdown. Typing filters, the
  * arrow lists everything; several can be ticked and the choice applies when the list closes. No registry list or
- * Clear button beside it (nothing ticked = all).
+ * Clear button beside it (nothing ticked = all). In `single` mode one object is chosen and applied at once.
  */
-export function ObjectSearchSelect({ label, allLabel, manyLabel, options, selected, onChange, testId }: ObjectSearchSelectProps) {
-  const search = useObjectSearch({ options, selected, onChange });
+export function ObjectSearchSelect({ label, mode = 'multi', allLabel = '', manyLabel = () => '', options, selected, onChange, testId }: ObjectSearchSelectProps) {
+  const single = mode === 'single';
+  const search = useObjectSearch({ options, selected, onChange, single });
   const ref = useCloseOnOutsidePress(search.open, search.close);
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;
   const summary = summaryOf(search.draft, options, allLabel, manyLabel);
   const activeId = search.open && search.shown[search.active] ? optionId(search.active) : undefined;
   return (
-    <div ref={ref} className="relative" onKeyDown={search.onKeyDown} data-testid={testId}>
-      <div className="flex h-9 min-w-[14rem] items-center rounded-md border border-input bg-background focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-[var(--traverse-focus)]">
+    <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
+      {/* one object's name (a plan) needs more room than a summary ("2 units"); it narrows with a narrow band */}
+      <div className={cn(FIELD_CLASS, single ? 'w-80 max-w-full' : 'min-w-[14rem]')}>
         <ActionIcon.search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           role="combobox"
@@ -45,18 +52,21 @@ export function ObjectSearchSelect({ label, allLabel, manyLabel, options, select
           onChange={(event) => search.type(event.target.value)}
           className="h-full min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-foreground"
         />
-        <button type="button" aria-label={`Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
+        <button type="button" aria-label={single ? `Open the ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
           <UiIcon.chevronDown className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      {search.open && <SearchList id={listId} label={label} optionId={optionId} search={search} />}
+      {search.open && <SearchList id={listId} label={label} optionId={optionId} search={search} single={single} />}
     </div>
   );
 }
 
+const FIELD_CLASS =
+  'flex h-9 items-center rounded-md border border-input bg-background focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-[var(--traverse-focus)]';
+
 function summaryOf(draft: readonly string[], options: readonly ObjectSearchOption[], allLabel: string, manyLabel: (count: number) => string): string {
   if (draft.length === 0) return allLabel;
-  if (draft.length === 1) return options.find((option) => option.value === draft[0])?.label ?? manyLabel(1);
+  if (draft.length === 1) return options.find((option) => option.value === draft[0])?.label ?? (manyLabel(1) || allLabel);
   return manyLabel(draft.length);
 }
 
@@ -65,15 +75,16 @@ interface SearchListProps {
   label: string;
   optionId: (index: number) => string;
   search: ReturnType<typeof useObjectSearch>;
+  single: boolean;
 }
 
 const LIST_CLASS = 'absolute z-overlay mt-1 max-h-64 w-full min-w-[16rem] overflow-auto rounded-md border bg-popover p-1 shadow-md';
 
 /** The dropdown: ticked options keep focus in the field (a press does not move it), "No match" when the filter hides all. */
-function SearchList({ id, label, optionId, search }: SearchListProps) {
+function SearchList({ id, label, optionId, search, single }: SearchListProps) {
   if (search.shown.length === 0) return <div id={id} className={cn(LIST_CLASS, 'px-3 py-2 text-sm text-muted-foreground')}>No match</div>;
   return (
-    <ul id={id} role="listbox" aria-label={label} aria-multiselectable="true" className={LIST_CLASS}>
+    <ul id={id} role="listbox" aria-label={label} aria-multiselectable={!single} className={LIST_CLASS}>
       {search.shown.map((option, index) => {
         const ticked = search.draft.includes(option.value);
         return (
@@ -85,15 +96,21 @@ function SearchList({ id, label, optionId, search }: SearchListProps) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => search.toggle(option.value)}
             onMouseEnter={() => search.setActive(index)}
-            className={cn('flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm', index === search.active && 'bg-accent')}
+            className={cn('flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm', index === search.active && 'bg-accent', single && ticked && 'font-semibold')}
           >
-            <span aria-hidden className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-input', ticked && 'border-primary bg-primary text-primary-foreground')}>
-              {ticked && <StatusIcon.selected className="h-3 w-3" />}
-            </span>
+            {!single && <TickBox ticked={ticked} />}
             {option.label}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function TickBox({ ticked }: { ticked: boolean }) {
+  return (
+    <span aria-hidden className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-input', ticked && 'border-primary bg-primary text-primary-foreground')}>
+      {ticked && <StatusIcon.selected className="h-3 w-3" />}
+    </span>
   );
 }

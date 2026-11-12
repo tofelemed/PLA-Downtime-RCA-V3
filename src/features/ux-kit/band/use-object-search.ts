@@ -10,6 +10,8 @@ interface Args {
   selected: readonly string[];
   /** called once, when the list closes, and only if the choice changed */
   onChange: (next: string[]) => void;
+  /** one object (an object page's selector): a choice replaces the draft and closes the list at once */
+  single?: boolean;
 }
 
 const sameChoice = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value) => b.includes(value));
@@ -17,8 +19,9 @@ const sameChoice = (a: readonly string[], b: readonly string[]) => a.length === 
 /**
  * State of the band's object selector: the typed filter, the ticked values (a draft until the list closes, as
  * the filter bar's other lists), the active option for the keyboard, and closing on Escape or a click outside.
+ * With `single`, a choice is applied at once.
  */
-export function useObjectSearch({ options, selected, onChange }: Args) {
+export function useObjectSearch({ options, selected, onChange, single = false }: Args) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<string[]>(() => [...selected]);
@@ -32,13 +35,20 @@ export function useObjectSearch({ options, selected, onChange }: Args) {
     return needle ? options.filter((option) => option.label.toLowerCase().includes(needle)) : options;
   }, [options, query]);
 
-  const close = useCallback(() => {
+  const apply = useCallback((next: readonly string[]) => {
     setOpen(false);
     setQuery('');
-    if (!sameChoice(draft, selected)) onChange(options.filter((option) => draft.includes(option.value)).map((option) => option.value));
-  }, [draft, selected, options, onChange]);
+    if (!sameChoice(next, selected)) onChange(options.filter((option) => next.includes(option.value)).map((option) => option.value));
+  }, [selected, options, onChange]);
+  const close = useCallback(() => apply(draft), [apply, draft]);
 
-  const toggle = (value: string) => setDraft((current) => (current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value]));
+  const toggle = (value: string) => {
+    if (single) {
+      setDraft([value]);
+      return apply([value]);
+    }
+    setDraft((current) => (current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value]));
+  };
   const type = (text: string) => {
     setQuery(text);
     setActive(0);

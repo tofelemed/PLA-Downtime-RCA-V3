@@ -23,7 +23,8 @@ function Redirect({ target }: { target: PeriodAccountingTarget }) {
 
 /**
  * `/period-accounting` (UX audit B-5): resolves the plan only when the menu entry is opened (the sidebar
- * itself fetches nothing) and redirects to its period grid, or to the plan list with a hint.
+ * itself fetches nothing) and redirects to its period grid, or to the plan list with a hint. Same header as the
+ * period grid it leads to (page 9 ruling 23).
  */
 export function PeriodAccountingPage() {
   const [params] = useSearchParams();
@@ -39,7 +40,7 @@ export function PeriodAccountingPage() {
   if (target) return <Redirect target={target} />;
   return (
     <Page>
-      <PageHeader title="Period accounting" />
+      <PageHeader eyebrow="Production loss analysis" title="Period accounting" />
       <DataState state={plans.isError ? 'error' : 'loading'} error={plans.error} onRetry={() => void plans.refetch()} />
     </Page>
   );

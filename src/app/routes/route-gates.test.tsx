@@ -19,7 +19,7 @@ describe('withMenuGates', () => {
     const gated = withMenuGates([route('/finance/policies/:policyId'), route('/plans/:planId/periods/:periodId/*'), route('/connectivity/source-status'), route('/month-close'), route('/period-accounting')]);
     expect(gated.map((r) => [r.requires, r.gateTitle])).toEqual([
       ['canViewAnalysis', 'Valuation'],
-      ['canViewAnalysis', 'Plans'],
+      ['canViewAnalysis', 'Period accounting'],
       ['canReachIntegration', 'Source status rules'],
       ['canViewAnalysis', 'Month close'],
       ['canViewAnalysis', 'Period accounting'],

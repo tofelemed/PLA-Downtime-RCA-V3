@@ -46,7 +46,7 @@ describe('Plan period list cleanup', () => {
     expect(screen.queryByText(/Plan ledger\. Attributed/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(screen.getByTestId('version-state').getAttribute('data-state')).toBe('draft');
-    expect(screen.getByRole('button', { name: 'About Production periods' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Production periods' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: /Production periods/ })).toBeTruthy();
     expect(screen.getByLabelText('Go to date')).toBeTruthy();
   });

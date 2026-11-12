@@ -47,7 +47,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   transition_allowance_planned: 'Grade transition within standard is planned time (in the plan target)',
 };
 
-/** Residual states that block submission (ACC10) and are shown in red. */
+/** Residual states that block submission (ACC10); their badges are danger (`RESIDUAL_STATE_TONES`). */
 export const BLOCKING_RESIDUALS: ReadonlySet<ResidualState> = new Set(['unaccounted', 'over_accounted', 'conflict']);
 
 export const CANDIDATE_STATE_LABELS: Record<CandidateState, string> = {

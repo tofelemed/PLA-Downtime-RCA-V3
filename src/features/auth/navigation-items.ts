@@ -62,7 +62,6 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     section: 'production',
     capability: 'canViewAnalysis',
     description: 'Production plans, their versions and period accounting',
-    activeAlso: ['/plans/'],
   },
   {
     // UX audit §5.7: "My work" (route kept); tabs Periods · RCA actions · Tasks
@@ -95,13 +94,15 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   // owner 19 Oct 2026 (QA audit): no money for operators, so Loss valuation needs canViewMoney (menu and route gate)
   ...PLA_PAGES.map((page): NavigationItem => ({ name: page.name, label: sidebarLabel(page, 'PLA overview'), href: page.path, icon: page.icon, section: 'pla', capability: page.key === 'valuation' ? 'canViewMoney' : 'canViewOperations', description: page.description, exact: true })),
   {
-    // UX audit B-5: resolves the plan (`/period-accounting` → `/plans/:id`, or the plan list) on click, not on every render
+    // UX audit B-5: resolves the plan (`/period-accounting` → `/plans/:id`, or the plan list) on click, not on every render;
+    // the plan's period pages `/plans/…` belong to this entry (page 9 ruling 2, was the Plans item)
     name: 'Period accounting',
     href: '/period-accounting',
     icon: EntityIcon.periodAccounting,
     section: 'pla',
     capability: 'canViewAnalysis',
     description: "Period grid of the unit's active approved plan; the plan list when several plans are active",
+    activeAlso: ['/plans/'],
   },
   ...DOWNTIME_PAGES.map((page): NavigationItem => ({ name: page.name, label: sidebarLabel(page, 'Downtime overview'), href: page.path, icon: page.icon, section: 'downtime', capability: 'canViewOperations', description: page.description, exact: true })),
   // operators see their RCA actions and the investigations they belong to, read-only (Marun E2E owner rule)

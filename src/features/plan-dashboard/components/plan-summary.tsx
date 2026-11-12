@@ -1,33 +1,22 @@
-import { Link } from 'react-router-dom';
 import type { PlanView } from '@/api/v2/types/plans';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { BASIS_SHORT_LABELS, labelOf, VERSION_STATE_LABELS } from '@/features/ux-kit/labels';
-import { Section } from '@/features/ux-kit/page-layout';
-import { PlantTime } from '@/features/ux-kit/plant-time';
+import { useCalendarPreference } from '@/lib/dates';
+import { planFootSummary, planWindowText } from '../model/plan-facts';
 
 export interface PlanSummaryProps {
   plan: PlanView;
   timezone: string;
 }
 
-/** The plan behind the periods: version, window, basis and header target (changed on the plan's page). */
+/**
+ * The plan dashboard's foot strip (page 9 ruling 20): the plan's window, basis and header target said once, and the
+ * next step of the accounting work, "Next: Month close →". The plan itself is changed on its own page ("Plan ↗").
+ */
 export function PlanSummary({ plan, timezone }: PlanSummaryProps) {
-  const version = plan.version;
+  const pref = useCalendarPreference();
   const { decimal } = useNumberFormat();
-  return (
-    <Section title={`Version ${version.version} · ${labelOf(VERSION_STATE_LABELS, version.approvalState)}`}>
-      <div className="space-y-2 text-sm" data-testid="plan-summary">
-        <p>
-          Window <PlantTime iso={version.validFrom} tz={timezone} withDate /> → <PlantTime iso={version.validTo} tz={timezone} withDate />
-        </p>
-        <p>
-          {labelOf(BASIS_SHORT_LABELS, version.basis)}; header target {decimal(version.headerTarget)} (in the unit of each slice’s profile)
-        </p>
-        <p>{version.periodsGeneratedAt ? 'Plan periods generated.' : 'Plan periods not generated yet.'}</p>
-        <Link className="underline" to={`/planning/plans/${plan.id}`}>
-          Open the plan (versions, preview, approval)
-        </Link>
-      </div>
-    </Section>
-  );
+  const version = plan.version;
+  const window = planWindowText(version.validFrom, version.validTo, timezone, pref);
+  return <PageFootStrip testId="plan-foot-strip" summary={planFootSummary(version, window, decimal)} next={{ to: '/month-close', label: 'Month close' }} />;
 }

@@ -35,6 +35,18 @@ describe('StatusBadge (C-2)', () => {
     rerender(<VersionStateBadge state="retired" />);
     expect(screen.getByTestId('version-state')).toHaveAttribute('data-tone', 'neutral');
   });
+
+  it('the version badge carries the glyph of its tone; neutral states have none (page 9 ruling 13)', () => {
+    const { rerender } = render(<VersionStateBadge state="approved" />);
+    expect(screen.getByTestId('version-state')).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByTestId('version-state').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    rerender(<VersionStateBadge state="submitted" />);
+    expect(screen.getByTestId('version-state').querySelector('svg')).not.toBeNull();
+    rerender(<VersionStateBadge state="draft" />);
+    expect(screen.getByTestId('version-state')).toHaveAttribute('data-tone', 'neutral');
+    expect(screen.getByTestId('version-state').querySelector('svg')).toBeNull();
+    expect(screen.getByTestId('version-state')).toHaveTextContent('Draft');
+  });
 });
 
 describe('domain tones (§5.8 warning vs alarm)', () => {

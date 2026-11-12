@@ -15,6 +15,8 @@ const { MonthLockBanner } = await import('./components/month-lock-banner');
 const { WorkflowBar } = await import('./workflow/workflow-bar');
 const { ReviewCorrection } = await import('./workflow/review-correction');
 const { PeriodGrid } = await import('./components/period-grid');
+const { PeriodGridFilters } = await import('./components/period-grid-filters');
+const { usePeriodGridParams } = await import('./hooks/use-period-grid-params');
 const { derivationFlagLabel, effectiveDiffers, shareAsPercent } = await import('./model/candidate-derivation');
 const { allowsDirectRevision, correctionDialogText, monthLockKind, proposalPathOpen } = await import('./model/month-lock');
 
@@ -30,6 +32,17 @@ const APPROVED = {
   revision: { id: 'rev', revision: 2, lifecycle: 'approved', isStale: false, submittedBy: null, submittedHash: null },
 } as unknown as ReconciliationView;
 const close = (state: MonthCloseStateView['state'], correctionPath: MonthCloseStateView['correctionPath']): MonthCloseStateView => ({ state, monthKey: '2026-10', correctionPath });
+
+/** The band's grid filters beside the grid, as the page renders them (page 9 ruling 8: the filters moved into the band). */
+function GridWithFilters({ unitId, from, to, timezone }: { unitId: string; from: string; to: string; timezone: string }) {
+  const { params, onParam, bounds } = usePeriodGridParams({ from, to }, timezone);
+  return (
+    <>
+      <PeriodGridFilters params={params} onParam={onParam} view={params.view} onView={(next) => onParam('view', next === 'approved' ? 'approved' : '')} bounds={bounds} />
+      <PeriodGrid unitId={unitId} from={from} to={to} timezone={timezone} onOpen={() => undefined} />
+    </>
+  );
+}
 
 describe('candidate derivation and month lock (UX D-2, D-7)', () => {
   let urls: URL[];
@@ -131,7 +144,7 @@ describe('candidate derivation and month lock (UX D-2, D-7)', () => {
   it('the grid "Unaccounted only" filter is in the URL and keeps paging past a short filtered page (D-5)', async () => {
     const row = (periodId: string) => ({ periodId, unitId: 'u1', utcStart: '2026-10-08T06:00:00.000Z', utcEnd: '2026-10-08T14:00:00.000Z', localDate: '2026-10-08', shiftName: 'Day', workflowState: 'draft', revision: null, plan: null, sla: null, qualityStates: [], productIds: [], coverageRatio: null, isExcluded: false });
     pages = { '': { items: [row('p1')], nextCursor: 'c1' }, c1: { items: [row('p2')], nextCursor: null } };
-    wrap(<PeriodGrid unitId="u1" from="2026-10-01T00:00:00.000Z" to="2026-11-01T00:00:00.000Z" timezone="UTC" onOpen={() => undefined} />, '/plans/plan1?residual=unaccounted');
+    wrap(<GridWithFilters unitId="u1" from="2026-10-01T00:00:00.000Z" to="2026-11-01T00:00:00.000Z" timezone="UTC" />, '/plans/plan1?residual=unaccounted');
     await waitFor(() => expect(screen.getAllByTestId('period-row')).toHaveLength(2));
     expect(urls[0].searchParams.getAll('residualStates')).toEqual(['unaccounted']);
     expect(urls).toHaveLength(2);

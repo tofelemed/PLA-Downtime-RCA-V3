@@ -12,6 +12,8 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { PeriodGrid } = await import('./components/period-grid');
+const { PeriodGridFilters } = await import('./components/period-grid-filters');
+const { usePeriodGridParams } = await import('./hooks/use-period-grid-params');
 const { PeriodNeighbourNav } = await import('./components/period-neighbour-nav');
 const { StickyWorkflowBar } = await import('./workflow/sticky-workflow-bar');
 const { WorkflowBar } = await import('./workflow/workflow-bar');
@@ -23,6 +25,17 @@ const VIEW = {
   periodId: 'p2', unitId: 'u1', utcStart: '2026-10-08T06:00:00.000Z', utcEnd: '2026-10-08T14:00:00.000Z', baseRunId: 'run-1', contentHash: 'h', lines: [],
   publishedRevision: null, revision: { id: 'rev', revision: 3, lifecycle: 'draft', isStale: false, submittedBy: null, submittedHash: null },
 } as unknown as ReconciliationView;
+
+/** The band's grid filters beside the grid, as the page renders them (page 9 ruling 8: the filters moved into the band). */
+function GridWithFilters({ unitId, from, to, timezone }: { unitId: string; from: string; to: string; timezone: string }) {
+  const { params, onParam, bounds } = usePeriodGridParams({ from, to }, timezone);
+  return (
+    <>
+      <PeriodGridFilters params={params} onParam={onParam} view={params.view} onView={(next) => onParam('view', next === 'approved' ? 'approved' : '')} bounds={bounds} />
+      <PeriodGrid unitId={unitId} from={from} to={to} timezone={timezone} onOpen={() => undefined} />
+    </>
+  );
+}
 
 function Location() {
   const location = useLocation();
@@ -54,7 +67,7 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
   });
 
   it('Go to date starts the server window at that plant date and keeps the date and state in the URL', async () => {
-    wrap(<PeriodGrid unitId="u1" from={PLAN.from} to={PLAN.to} timezone="UTC" onOpen={() => undefined} />, '/plans/plan1?state=draft');
+    wrap(<GridWithFilters unitId="u1" from={PLAN.from} to={PLAN.to} timezone="UTC" />, '/plans/plan1?state=draft');
     await waitFor(() => expect(urls).toHaveLength(1));
     expect(urls[0].searchParams.get('from')).toBe(PLAN.from);
     expect(urls[0].searchParams.getAll('workflowState')).toEqual(['draft']);

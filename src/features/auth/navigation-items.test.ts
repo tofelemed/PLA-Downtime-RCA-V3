@@ -278,7 +278,9 @@ describe('navigation sections', () => {
     expect(isNavItemActive(byHref('/rca'), '/rca/cases/1')).toBe(true);
     expect(isNavItemActive(byHref('/rca'), '/rca-knowledge-base')).toBe(false);
     expect(isNavItemActive(byHref('/rca-knowledge-base'), '/rca-knowledge-base')).toBe(true);
-    expect(isNavItemActive(byHref('/planning'), '/plans/p1/periods/x')).toBe(true);
+    // page 9 ruling 2: /plans/… is the PLA entry "Period accounting"; the plan's own page stays under Plans
+    expect(isNavItemActive(byHref('/planning'), '/plans/p1/periods/x')).toBe(false);
+    expect(isNavItemActive(byHref('/period-accounting'), '/plans/p1/periods/x')).toBe(true);
     expect(isNavItemActive(byHref('/planning'), '/planning/plans/p1')).toBe(true);
   });
 
@@ -288,7 +290,7 @@ describe('navigation sections', () => {
     ['/connectivity/source-authority/v2', '/connectivity/source-authority'],
     ['/connectivity', '/connectivity'],
     ['/connectivity/jobs', '/connectivity'],
-    ['/plans/p1/periods/x', '/planning'],
+    ['/plans/p1/periods/x', '/period-accounting'],
     // Setup entries own their pages and the /planning sub-pages of profiles and calendars (21 Oct 2026)
     ['/planning/calendars/v1', '/setup/calendars'],
     ['/planning/profiles/p1/edit', '/setup/profiles'],

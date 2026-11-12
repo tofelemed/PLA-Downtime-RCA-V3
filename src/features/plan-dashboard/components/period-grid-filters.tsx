@@ -15,44 +15,39 @@ export interface PeriodGridFiltersProps {
   bounds: { min: string; max: string };
 }
 
-const SELECT = 'h-9 max-w-full rounded-md border border-input bg-background px-2';
+const SELECT = 'h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm';
 
-/** Server filters of the period grid: workflow state, Unaccounted, shown revision and "Go to date" (a plant date in the plan). */
+/**
+ * Server filters of the period grid, in the page's band (page 9 ruling 8): workflow state, Unaccounted and shown
+ * revision are named by their short options (screen readers by `aria-label`); "Go to date" (a plant date in the plan)
+ * keeps its label. A fragment, so the fields sit in the band's row; the outside-plan notice is the band's last line.
+ */
 export function PeriodGridFilters({ params, onParam, view, onView, bounds }: PeriodGridFiltersProps) {
   const { calendar, digits } = useCalendarPreference();
   const outside = outsidePlanMessage(params.date, bounds, (date) => dateToText(date, calendar, digits));
   return (
-    <div className="flex flex-wrap items-end gap-3 text-sm">
-      <label className="min-w-0 max-w-full space-y-1">
-        <span className="block text-xs text-muted-foreground">Workflow state</span>
-        <select id="gridWorkflow" className={SELECT} value={params.workflow} onChange={(e) => onParam('state', e.target.value as GridWorkflowState | '')}>
-          <option value="">All</option>
-          {GRID_STATES.map((s) => (
-            <option key={s} value={s}>
-              {WORKFLOW_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="min-w-0 max-w-full space-y-1">
-        <span className="block text-xs text-muted-foreground">Unaccounted</span>
-        <select id="gridResidual" data-testid="grid-residual" className={SELECT} value={params.residual} onChange={(e) => onParam('residual', e.target.value)}>
-          <option value="">All periods</option>
-          {Object.entries(RESIDUAL_FILTERS).map(([key, filter]) => (
-            <option key={key} value={key}>
-              {filter.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="min-w-0 max-w-full space-y-1">
-        <span className="block text-xs text-muted-foreground">Figures of</span>
-        <select id="gridView" className={SELECT} value={view} onChange={(e) => onView(e.target.value as RevisionSelector)}>
-          <option value="current">Current revision (draft, in review or approved)</option>
-          <option value="approved">Approved revision only</option>
-        </select>
-      </label>
-      <div className="flex items-end gap-1" data-testid="grid-go-to-date">
+    <>
+      <select id="gridWorkflow" aria-label="Workflow state" className={SELECT} value={params.workflow} onChange={(e) => onParam('state', e.target.value as GridWorkflowState | '')}>
+        <option value="">All workflow states</option>
+        {GRID_STATES.map((s) => (
+          <option key={s} value={s}>
+            {WORKFLOW_LABELS[s]}
+          </option>
+        ))}
+      </select>
+      <select id="gridResidual" aria-label="Unaccounted" data-testid="grid-residual" className={SELECT} value={params.residual} onChange={(e) => onParam('residual', e.target.value)}>
+        <option value="">All Unaccounted states</option>
+        {Object.entries(RESIDUAL_FILTERS).map(([key, filter]) => (
+          <option key={key} value={key}>
+            {filter.label}
+          </option>
+        ))}
+      </select>
+      <select id="gridView" aria-label="Figures of" className={SELECT} value={view} onChange={(e) => onView(e.target.value as RevisionSelector)}>
+        <option value="current">Current revision</option>
+        <option value="approved">Approved revision only</option>
+      </select>
+      <div className="flex items-end gap-1 text-sm" data-testid="grid-go-to-date">
         <DateInput id="gridDate" label="Go to date" value={params.date} min={bounds.min || undefined} max={bounds.max || undefined} onChange={(date) => onParam('date', date)} />
         {params.date && (
           <Button type="button" variant="ghost" size="sm" data-testid="grid-date-clear" onClick={() => onParam('date', '')}>
@@ -61,10 +56,10 @@ export function PeriodGridFilters({ params, onParam, view, onView, bounds }: Per
         )}
       </div>
       {outside && (
-        <p role="status" className="basis-full text-xs text-muted-foreground" data-testid="grid-date-outside">
+        <p role="status" className="order-last basis-full text-xs text-muted-foreground" data-testid="grid-date-outside">
           {outside}
         </p>
       )}
-    </div>
+    </>
   );
 }

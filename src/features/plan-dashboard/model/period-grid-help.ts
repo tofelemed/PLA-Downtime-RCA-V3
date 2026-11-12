@@ -1,0 +1,95 @@
+import type { PeriodSummaryView, ResidualState } from '@/api/v2/types/period-overview';
+import type { CardHelpContent, HelpSection, HelpTerm } from '@/features/ux-kit/card-help';
+import { GRID_WORKFLOW_LABELS } from '@/features/ux-kit/labels';
+import { QUALITY_LABELS, RESIDUAL_LABELS } from './display';
+import { gridNote } from './grid-notes';
+import { GRID_STATES } from './period-grid-params';
+import type { PeriodRegime } from './period-regime';
+import { SLA_STAGE_LABELS } from './sla-labels';
+
+export interface PeriodGridHelpArgs {
+  /** the listed rows' regime (`listRegime`): the grid note's wording */
+  regime: PeriodRegime;
+  /** the plan window as text, e.g. "17 Oct 2026 06:00 – 18 Oct 2026 06:00" */
+  window: string;
+  /** the reconciliation SLA policy version the rows were timed with; null when no row has an SLA */
+  slaVersion: number | null;
+  timezone: string;
+}
+
+const RESIDUAL_ORDER: readonly ResidualState[] = ['balanced', 'within_tolerance', 'unaccounted', 'over_accounted', 'overproduction', 'conflict', 'not_computable'];
+const QUALITY_ORDER = ['measured', 'partial', 'estimated', 'missing', 'excluded', 'complete', 'incomplete', 'provisional'] as const;
+
+/** "a, b or c" */
+const either = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`);
+
+/** The SLA policy version of the listed rows (the first row that has an SLA); null when none has one. */
+export function slaPolicyVersionOf(rows: readonly Pick<PeriodSummaryView, 'sla'>[]): number | null {
+  return rows.find((row) => row.sla)?.sla?.policyVersion ?? null;
+}
+
+function figureTerms(slaVersion: number | null): HelpTerm[] {
+  const policy = slaVersion === null ? 'the reconciliation SLA policy' : `the reconciliation SLA policy version ${slaVersion}`;
+  const stages = [SLA_STAGE_LABELS.preparation, SLA_STAGE_LABELS.review, SLA_STAGE_LABELS.not_due].join(', ');
+  return [
+    { term: 'Period', text: 'The plant date and shift of the period, with its start time below; "Day" when the period spans its operational day.' },
+    { term: 'Target', text: 'The plan target of the period, in the unit of its product profile.' },
+    { term: 'Actual', text: 'Good output measured for the period. "x % covered" is the lowest share of a product slice\'s time with measured actuals; "no actuals" when none has arrived.' },
+    { term: 'Gap', text: 'Target − Actual, signed. The accounting statement calls it Production shortfall.' },
+    {
+      term: 'Attributed',
+      text: 'Loss explained by the period\'s lines after recovery, bridge lines included. On the accounting statement this is Net accounted loss plus the bridge part of Tolerance adjustment, so the two differ when a period has bridges.',
+    },
+    {
+      term: 'Unaccounted',
+      text: `Gap − Attributed − Tolerance adjustment, signed; the same figure as the statement's Unaccounted loss. Its state: ${either(RESIDUAL_ORDER.map((state) => RESIDUAL_LABELS[state]))}. Unaccounted, Over-accounted and Conflict block submission.`,
+    },
+    { term: 'Data quality', text: `How the period's actuals were obtained: ${either(QUALITY_ORDER.map((key) => QUALITY_LABELS[key]))}.` },
+    { term: 'Inputs', text: 'Whether the period\'s inputs are open, complete or reconciled; "Declared (OT)" when every listed period takes its figures from OT. Not the workflow state.' },
+    { term: 'Workflow', text: `State of the shown revision: ${GRID_STATES.map((state) => GRID_WORKFLOW_LABELS[state]).join(', ')}. Each row's badge also marks whether its figures can still change.` },
+    {
+      term: 'Due',
+      text: `What the period waits for (${stages}) and when, on the server clock under ${policy}. Overdue, Waiting for data, Escalated to <role> and Rejected n× are the server's verdicts.`,
+    },
+    { term: 'Calculated', text: 'When the period\'s current calculation run finished (its start while it runs); "—" before the first run.' },
+  ];
+}
+
+const FILTER_TERMS: readonly HelpTerm[] = [
+  { term: 'Workflow state', text: 'Lists the periods whose shown revision is in that state.' },
+  { term: 'Unaccounted', text: '"Unaccounted only", or "Above tolerance": Unaccounted, Over-accounted and Conflict periods. A filtered list fills page by page ("Show more").' },
+  { term: 'Figures of', text: '"Current revision": the open revision (draft or in review), else the approved one. "Approved revision only": approved revisions; a period never approved shows no figures.' },
+  { term: 'Go to date', text: 'Starts the list at that plant date inside the plan; "From plan start" clears it.' },
+];
+
+const MISSING =
+  '"—" means the server has no figure: no target, no actuals yet, or the period\'s product slices have different units, which are never added (the state then reads Not computable). "Not calculated": no calculation run yet. A missing figure is never shown as zero.';
+
+/**
+ * The help of the "Production periods" card (page 9 rulings 10, 16–18; owner D10): the grid note of the listed rows'
+ * regime, how Gap, Attributed, Tolerance adjustment and Unaccounted fit together, every column and filter, where a row
+ * leads, why a figure is missing and the data basis. Only the window and the SLA policy version carry numbers, both
+ * from the server.
+ */
+export function periodGridHelp({ regime, window, slaVersion, timezone }: PeriodGridHelpArgs): CardHelpContent {
+  const sections: HelpSection[] = [
+    {
+      heading: 'What it shows',
+      text: `One row per production period of the plan's unit in the plan window (${window}), with the figures of the revision chosen in the band. ${gridNote(regime)}`,
+    },
+    {
+      heading: 'How the figures fit together',
+      text: 'Each row\'s figures fit together as below; the tolerance adjustment and the full accounting statement are on the period\'s page: open the row.',
+      lines: ['Gap = Target − Actual (negative when the period produced above plan)', 'Gap = Attributed + Tolerance adjustment + Unaccounted'],
+    },
+    { heading: 'Figures', terms: figureTerms(slaVersion) },
+    { heading: 'Filters', terms: FILTER_TERMS },
+    { heading: 'Where the rows lead', text: 'A row opens the period\'s accounting page on the same revision: its statement, loss lines, coding gate, review and approval, and day certification.' },
+    { heading: 'When figures are missing', text: MISSING },
+    {
+      heading: 'Data basis',
+      text: `Plan ledger · plan window ${window} · revision: as chosen under "Figures of" · each row in its own regime (shift or day, computed or declared) · plant time, ${timezone}.`,
+    },
+  ];
+  return { eyebrow: 'Period accounting', sections };
+}

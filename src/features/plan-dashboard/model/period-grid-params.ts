@@ -1,15 +1,16 @@
 import type { GridWorkflowState, ResidualState, RevisionSelector } from '@/api/v2/types/period-overview';
 import { datesFromRange } from '@/features/ux-kit/date-inputs';
 import { startOfPlantDayUtc } from '@/lib/dates';
+import { periodPath } from './period-navigation';
 import type { PlanWindow } from './period-neighbours';
 
 export const GRID_STATES: readonly GridWorkflowState[] = ['none', 'draft', 'in_review', 'stale', 'approved'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Residual filters of the grid (UX D-5): `residual=unaccounted` or `residual=above` in the URL. */
+/** Residual filters of the grid (UX D-5): `residual=unaccounted` or `residual=above` in the URL; the states of "Above tolerance" are in the card's help (page 9 ruling 8). */
 export const RESIDUAL_FILTERS = {
   unaccounted: { label: 'Unaccounted only', states: ['unaccounted'] },
-  above: { label: 'Above tolerance (unaccounted, over-accounted, conflict)', states: ['unaccounted', 'over_accounted', 'conflict'] },
+  above: { label: 'Above tolerance', states: ['unaccounted', 'over_accounted', 'conflict'] },
 } as const satisfies Record<string, { label: string; states: readonly ResidualState[] }>;
 
 export type ResidualFilter = keyof typeof RESIDUAL_FILTERS;
@@ -81,4 +82,9 @@ export function gridWindow(plan: PlanWindow, date: string, timeZone: string): Pl
   const at = Date.parse(start);
   if (at >= Date.parse(plan.to)) return plan;
   return at <= Date.parse(plan.from) ? plan : { from: start, to: plan.to };
+}
+
+/** A row's period page on the grid's revision choice (page 9 ruling 19): `?view=approved` while the grid shows approved figures. */
+export function gridRowHref(planId: string, periodId: string, view: RevisionSelector): string {
+  return `${periodPath(planId, periodId)}${view === 'approved' ? '?view=approved' : ''}`;
 }

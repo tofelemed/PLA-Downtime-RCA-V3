@@ -1,111 +1,127 @@
-import { useSearchParams } from 'react-router-dom';
 import { usePeriodSummaryList } from '@/api/v2/queries/period-summaries';
-import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import type { PeriodSummaryView, RevisionSelector } from '@/api/v2/types/period-overview';
+import { ReportCard } from '@/features/pla-analytics/components/report-card';
+import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { useCalendarPreference } from '@/lib/dates';
 import { usePeriodGrid, type PeriodGridQuery } from '../hooks/use-period-grid';
-import { gridWindow, parseGridParams, planDateBounds, residualStatesOf, withGridParam, type GridParamKey, type ResidualFilter } from '../model/period-grid-params';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
-import { periodGridColumns, type GridMode } from './period-grid-columns';
-import { gridNote } from '../model/grid-notes';
+import { usePeriodGridParams } from '../hooks/use-period-grid-params';
+import { residualStatesOf, type ResidualFilter } from '../model/period-grid-params';
+import { periodGridHelp, slaPolicyVersionOf } from '../model/period-grid-help';
+import { sharedUom } from '../model/period-grid-units';
 import { listRegime } from '../model/period-regime';
 import { periodRowLabel } from '../model/period-row-label';
-import { PeriodGridFilters } from './period-grid-filters';
+import { planCrossesYear, planWindowText } from '../model/plan-facts';
+import { periodGridColumns, type GridMode } from './period-grid-columns';
+
+/** What a row hands to the period page: the grid's revision choice and its filters for the way back (ruling 19). */
+export interface PeriodOpen {
+  view: RevisionSelector;
+  gridSearch: string;
+}
 
 export interface PeriodGridProps {
   unitId: string;
   from: string;
   to: string;
   timezone: string;
-  onOpen: (period: PeriodSummaryView) => void;
+  /** false when the plan's periods were never generated: the empty state says so (page 9 ruling 7) */
+  generated?: boolean;
+  onOpen: (period: PeriodSummaryView, open: PeriodOpen) => void;
 }
 
-interface TableProps {
-  query: PeriodGridQuery;
-  residual: ResidualFilter | '';
+/** What the card needs besides its rows. */
+interface CardContext {
   timezone: string;
-  filtered: boolean;
+  emptyText: string;
+  /** the policy in force: each row reads its own run's basis and grain, the header the listed rows' */
   mode: GridMode;
+  windowFrom: string;
+  planWindow: { from: string; to: string };
+  withYear: boolean;
   onOpen: (period: PeriodSummaryView) => void;
 }
 
-/** The shared report table look; the grid shows the plan ledger, never provisional figures. */
-const GRID_LOOK = { provisional: false } as const;
+/**
+ * The shared report table look; the grid shows the plan ledger, never provisional figures. Its own empty texts (not
+ * generated, no periods, no match) replace the generic "No data for these dates" (page 9 ruling 7, SME S3).
+ */
+const GRID_LOOK = { provisional: false, ownEmpty: true } as const;
 
 type ListState = Pick<ReturnType<typeof usePeriodGrid>, 'rows' | 'pager' | 'status'>;
 
-/** `mode` is the policy in force: each row reads its own run's basis and grain, the header the listed rows'. */
-function GridTable({ list, timezone, filtered, onOpen, mode }: { list: ListState; mode: GridMode } & Pick<TableProps, 'timezone' | 'filtered' | 'onOpen'>) {
+function emptyTextOf(generated: boolean, filtered: boolean): string {
+  if (!generated) return 'Plan periods not generated yet: generate and approve the plan first.';
+  return filtered ? 'No production periods match these filters.' : 'No production periods in the plan window yet: generate and approve the plan first.';
+}
+
+/** The "Production periods" card: one help button (D10, ruling 10) and the compact report table of the listed rows. */
+function GridCard({ list, ctx }: { list: ListState; ctx: CardContext }) {
   const pref = useCalendarPreference();
+  const regime = listRegime(list.rows, ctx.mode);
+  const window = planWindowText(ctx.planWindow.from, ctx.planWindow.to, ctx.timezone, pref);
+  const help = periodGridHelp({ regime, window, slaVersion: slaPolicyVersionOf(list.rows), timezone: ctx.timezone });
   return (
-    <DataTable
-      caption="Production periods"
-      columns={periodGridColumns(timezone, pref, listRegime(list.rows, mode))}
-      rows={list.rows}
-      getRowKey={(row) => row.periodId}
-      pager={list.pager}
-      status={list.status}
-      density="compact"
-      empty={{ title: 'No periods', text: filtered ? 'No production periods match these filters.' : 'No production periods in the plan window yet: generate and approve the plan first.' }}
-      onRowClick={onOpen}
-      rowLabel={(row) => `Open period ${periodRowLabel(row, row.isDayGrain ?? mode.isDay, pref)}`}
-    />
+    <ReportCard title="Production periods" testId="period-grid" help={help} attributes={{ 'data-window-from': ctx.windowFrom }}>
+      <DataTable
+        caption="Production periods"
+        columns={periodGridColumns(ctx.timezone, pref, regime, { uom: sharedUom(list.rows), withYear: ctx.withYear })}
+        rows={list.rows}
+        getRowKey={(row) => row.periodId}
+        pager={list.pager}
+        status={list.status}
+        density="compact"
+        empty={{ title: 'No periods', text: ctx.emptyText }}
+        onRowClick={ctx.onOpen}
+        rowLabel={(row) => `Open period ${periodRowLabel(row, row.isDayGrain ?? ctx.mode.isDay, pref, ctx.withYear)}`}
+      />
+    </ReportCard>
   );
 }
 
 /** Pages of 20 (one keyset page each). */
-function PagedTable({ query, ...rest }: Omit<TableProps, 'residual'>) {
-  return <GridTable list={usePeriodGrid(query)} {...rest} />;
+function PagedCard({ query, ctx }: { query: PeriodGridQuery; ctx: CardContext }) {
+  return <GridCard list={usePeriodGrid(query)} ctx={ctx} />;
 }
 
 /** Residual-filtered: a filtered server page may be short while more follow, so the list fills and grows ("Show more"). */
-function ResidualTable({ query, residual, ...rest }: TableProps & { residual: ResidualFilter }) {
+function ResidualCard({ query, residual, ctx }: { query: PeriodGridQuery; residual: ResidualFilter; ctx: CardContext }) {
   const list = usePeriodSummaryList(
     { unitIds: [query.unitId], from: query.from, to: query.to, view: query.view, workflowState: query.workflow ? [query.workflow] : undefined, residualStates: residualStatesOf(residual) },
     'period-grid-residual',
   );
-  return <GridTable list={list} {...rest} />;
+  return <GridCard list={list} ctx={ctx} />;
 }
 
 /**
- * Period grid: one row per production period of the plan's unit and window with the server's plan-ledger
- * figures, 20 per page; filters by workflow state, Unaccounted (residual state) and shown revision go to the
- * server, and "Go to date" starts the server window at that plant date. The filters live in the URL
- * (`state`, `residual`, `date`, `view`), so a filtered grid can be linked. A row opens the period's workspace.
+ * Period grid: one row per production period of the plan's unit and window with the server's plan-ledger figures,
+ * 20 per page. Its filters (workflow state, Unaccounted, shown revision, "Go to date") sit in the page's band and live
+ * in the URL, so a filtered grid can be linked. A row opens the period's workspace on the grid's revision.
  */
-function PeriodGridCard({ unitId, from, to, timezone, onOpen }: PeriodGridProps) {
-  const [search, setSearch] = useSearchParams();
-  const params = parseGridParams(search);
-  const { view } = params;
+function PeriodGridBody({ unitId, from, to, timezone, generated = true, onOpen }: PeriodGridProps) {
+  const pref = useCalendarPreference();
   const plan = { from, to };
-  const window = gridWindow(plan, params.date, timezone);
-  const query: PeriodGridQuery = { unitId, from: window.from, to: window.to, workflow: params.workflow, view };
-  const onParam = (key: GridParamKey, value: string) => setSearch((current) => withGridParam(current, key, value), { replace: true });
-  const filtered = Boolean(params.workflow || params.date || params.residual);
+  const { params, window, bounds, gridSearch } = usePeriodGridParams(plan, timezone);
+  const query: PeriodGridQuery = { unitId, from: window.from, to: window.to, workflow: params.workflow, view: params.view };
   const { isDay, isDeclared } = useLossAccountingMode(unitId);
-  const mode: GridMode = { isDay, isDeclared };
-  return (
-    <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4" data-testid="period-grid" aria-labelledby="period-grid-title" data-window-from={window.from}>
-      <h2 id="period-grid-title" className="flex items-center gap-1.5 text-base font-semibold text-heading">
-        Production periods <KpiInfo label="Production periods" text={gridNote(mode)} />
-      </h2>
-      <PeriodGridFilters params={params} onParam={onParam} view={view} onView={(next) => onParam('view', next === 'approved' ? 'approved' : '')} bounds={planDateBounds(plan, timezone)} />
-      {params.residual ? (
-        <ResidualTable query={query} residual={params.residual} timezone={timezone} filtered mode={mode} onOpen={onOpen} />
-      ) : (
-        <PagedTable query={query} timezone={timezone} filtered={filtered} mode={mode} onOpen={onOpen} />
-      )}
-    </section>
-  );
+  const ctx: CardContext = {
+    timezone,
+    emptyText: emptyTextOf(generated, Boolean(params.workflow || params.date || params.residual)),
+    mode: { isDay, isDeclared },
+    windowFrom: window.from,
+    planWindow: plan,
+    withYear: planCrossesYear(bounds, pref.calendar),
+    onOpen: (row) => onOpen(row, { view: params.view, gridSearch }),
+  };
+  return params.residual ? <ResidualCard query={query} residual={params.residual} ctx={ctx} /> : <PagedCard query={query} ctx={ctx} />;
 }
 
-/** The period list card of `/plans/:planId`: compact report-look table with its server filters. */
+/** The period list card of `/plans/:planId`: compact report-look table, filtered from the band. */
 export function PeriodGrid(props: PeriodGridProps) {
   return (
     <ReportLookContext.Provider value={GRID_LOOK}>
-      <PeriodGridCard {...props} />
+      <PeriodGridBody {...props} />
     </ReportLookContext.Provider>
   );
 }
