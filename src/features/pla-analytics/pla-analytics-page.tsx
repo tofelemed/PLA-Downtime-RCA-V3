@@ -57,8 +57,9 @@ export function PlaAnalyticsPage() {
 }
 
 /**
- * Which band a PLA page gets: none for the capacity gap (its own unit / product / as-of filters) or an unavailable
- * page; the ledger where the figures are quantities of one basis; the revision except on the loss records.
+ * Which band a PLA page gets: the shared one, except on the capacity gap, which draws its own (units, products, as of
+ * and the exit; page 8 ruling 2), and on an unavailable page, which gets none; the ledger where the figures are
+ * quantities of one basis; the revision except on the loss records.
  */
 function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
   const unavailable = isDeclared && isCapacityBasedPage(view);
@@ -66,6 +67,7 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
   return {
     unavailable,
     banded: view !== 'capacity' && !unavailable,
+    ownBand: view === 'capacity' && !unavailable,
     showLedger: !isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation'),
     showApproved: !(view === 'losses' && breakdown === 'loss-events'),
   };
@@ -101,7 +103,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
   const { isDeclared } = useLossAccountingMode();
-  const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
+  const { unavailable, banded, ownBand, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared);
   const views = pageViewsOf(view, { canViewMoney, isDeclared });
   return (
@@ -110,10 +112,10 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
         <AnalyticsHeader title={page.label} />
         <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
         {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
-        {/* capacity gap: no window or ledger, it has its own unit / product / as-of filters */}
+        {/* the capacity gap draws its own band (units, products, as of and the exit): no window or ledger */}
         {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} view={view} />} />}
-        {/* no band (capacity gap, unavailable page): its exit stays reachable until the page's own phase */}
-        {!banded && <div className="flex justify-end gap-3"><ScopeActions scope={scope} view={view} /></div>}
+        {/* an unavailable page has no band: its exit stays reachable, alone at the right */}
+        {!banded && !ownBand && <div className="flex justify-end gap-3"><ScopeActions scope={scope} view={view} /></div>}
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {unavailable ? <DeclaredUnavailable /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}

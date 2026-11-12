@@ -1,12 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import { MultiCheckSelect } from '@/features/event-hub/components/multi-check-select';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { Label } from '@/components/ui/label';
+import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { DateInput } from '@/features/ux-kit/date-inputs';
-import { FIELD_CLASS } from '../components/filter-classes';
-import { KpiInfo } from '../dashboard/kpi-info';
 import type { CapacityGapFilters as Filters } from './capacity-gap-model';
 
 export interface CapacityGapFiltersProps {
@@ -14,10 +12,16 @@ export interface CapacityGapFiltersProps {
   filters: Filters;
   onUnits: (unitIds: string[]) => void;
   onFilters: (patch: Partial<Filters>) => void;
+  /** the page's exit at the band's far end ("Reports & exports ↗", money roles) */
+  end?: ReactNode;
 }
 
-/** Units, products and the "as of" plant date of the capacity gap report (all sent to the server), one bottom-aligned row, labels above. */
-export function CapacityGapFilters({ unitIds, filters, onUnits, onFilters }: CapacityGapFiltersProps) {
+/**
+ * The Capacity gap band (page 8 rulings 2–4): units and products as the band's search fields (sent when the list
+ * closes), then "As of" — the word beside its plant-date field, empty for now — and the exit at the far end. No
+ * window, ledger or revision: the page reads approved master data.
+ */
+export function CapacityGapFilters({ unitIds, filters, onUnits, onFilters, end }: CapacityGapFiltersProps) {
   const env = useEventHubEnv();
   const products = useProducts();
   const productOptions = useMemo(
@@ -25,34 +29,34 @@ export function CapacityGapFilters({ unitIds, filters, onUnits, onFilters }: Cap
     [products.data],
   );
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-3" role="group" aria-label="Capacity gap filters" data-testid="capacity-gap-filters">
-      <div>
-        <MultiCheckSelect
-          label="Units"
-          testId="capacity-filter-units"
-          options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
-          selected={unitIds}
-          onChange={(next) => onUnits([...next].sort())}
-          commitOnClose
-        />
+    <PageBand label="Capacity gap scope" testId="capacity-gap-filters" end={end}>
+      <ObjectSearchSelect
+        label="Units"
+        allLabel="All units"
+        manyLabel={(count) => `${count} units`}
+        testId="capacity-filter-units"
+        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
+        selected={unitIds}
+        onChange={(next) => onUnits([...next].sort())}
+      />
+      <ObjectSearchSelect
+        label="Products"
+        allLabel="All products"
+        manyLabel={(count) => `${count} products`}
+        testId="capacity-filter-products"
+        options={productOptions}
+        selected={filters.productIds}
+        onChange={(next) => onFilters({ productIds: [...next].sort() })}
+      />
+      <div className="flex items-center gap-2">
+        <Label htmlFor="capacity-as-of" className="text-sm font-medium text-muted-foreground">
+          As of
+        </Label>
+        {/* today's field width (it sat in a w-44 column) */}
+        <div className="w-44">
+          <DateInput id="capacity-as-of" label="As of" hideLabel compact value={filters.asOf} onChange={(asOf) => onFilters({ asOf })} />
+        </div>
       </div>
-      <div>
-        <MultiCheckSelect
-          label="Products"
-          testId="capacity-filter-products"
-          options={productOptions}
-          selected={filters.productIds}
-          onChange={(next) => onFilters({ productIds: [...next].sort() })}
-          commitOnClose
-        />
-      </div>
-      <div className={`${FIELD_CLASS} w-44`}>
-        <span className="flex items-center gap-1">
-          <Label htmlFor="capacity-as-of">As of</Label>
-          <KpiInfo label="As of" text="The plant date the approved rates are read at; leave it empty for now." />
-        </span>
-        <DateInput id="capacity-as-of" label="As of" hideLabel compact value={filters.asOf} onChange={(asOf) => onFilters({ asOf })} />
-      </div>
-    </div>
+    </PageBand>
   );
 }

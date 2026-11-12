@@ -1,26 +1,28 @@
-import type { CapacityGapQuery, CapacityGapReason, CapacityKindView } from '@/api/v2/types/capacity-gap';
+import type { CapacityGapQuery, CapacityGapReason, CapacityGapRowView, CapacityGapStepView, CapacityKindView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
-import { startOfPlantDayUtc } from '@/lib/dates';
-import { RATE_KIND_LABELS, RATE_TIMEBASE_LABELS } from '@/features/ux-kit/labels';
+import { type DateDisplayOptions, formatShortDateTime, startOfPlantDayUtc } from '@/lib/dates';
+import { RATE_KIND_LABELS } from '@/features/ux-kit/labels';
+import { operatingModeLabel } from '@/features/plans-profiles-calendars/model/plan-labels';
 
 /** The capability chain whose steps the server reports gaps for, then the imported references. */
 export const CHAIN_KINDS = ['nameplate', 'demonstrated', 'sustained', 'planning'] as const satisfies readonly RateKind[];
 export const REFERENCE_KINDS = ['budget', 'forecast'] as const satisfies readonly RateKind[];
 
-/** D-T1 (guide, SME Q16): what each stored kind means; shown as the page's definitions note. */
+/** D-T1 (guide, SME Q16): what each stored kind means; the "Figures" part of the card's help (page 8 ruling 8). */
 export const KIND_DEFINITIONS: Readonly<Record<RateKind, string>> = {
-  nameplate: 'design reference of the unit',
-  demonstrated: 'proven achievable rate',
-  sustained: 'approved sustainable capability (capacity ledger)',
-  planning: 'time-specific planned rate (plan ledger)',
-  budget: 'imported budget reference',
-  forecast: 'imported forecast reference',
+  nameplate: 'Design reference of the unit.',
+  demonstrated: 'Proven achievable rate.',
+  sustained: 'Approved sustainable capability. The capacity ledger counts this rate over scheduled time (“Sustained capacity” on the Overview), and OEE measures performance against it.',
+  planning: 'Time-specific planned rate, used by the plan ledger: a plan splits its target over shift time at this rate.',
+  budget: 'Imported budget reference.',
+  forecast: 'Imported forecast reference.',
 };
 
 export const NOT_SET = 'not set';
 
-const REASON_TEXT: Readonly<Record<CapacityGapReason, string>> = {
-  not_set: NOT_SET,
+/** A step or ratio without a figure (ruling 16): "—" when a kind is not set (its own cell says so), else why. */
+const DERIVED_REASON_TEXT: Readonly<Record<CapacityGapReason, string>> = {
+  not_set: '—',
   uom_mismatch: 'different units (not converted)',
   timebase_mismatch: 'different timebases (not converted)',
   zero_base: 'zero base',
@@ -28,18 +30,70 @@ const REASON_TEXT: Readonly<Record<CapacityGapReason, string>> = {
 
 export const kindLabel = (kind: RateKind) => RATE_KIND_LABELS[kind];
 
-/** A gap or ratio cell: the server value as is, else why there is none. */
-export function reasonText(reason: CapacityGapReason | null): string {
-  return reason ? REASON_TEXT[reason] : NOT_SET;
+/** `t/h`, the profile page's format (ruling 13); null when the kind is not set. */
+export function rateUnit(view: CapacityKindView): string | null {
+  if (view.value === null || !view.uom || !view.timebase) return null;
+  return `${view.uom}/${view.timebase}`;
 }
 
-/** `150 t per hour`, or "not set" when no approved version is in force. */
-export function rateText(view: CapacityKindView): string {
-  if (view.value === null) return NOT_SET;
-  const uom = view.uom ?? '';
-  const per = view.timebase ? RATE_TIMEBASE_LABELS[view.timebase] : '';
-  return [view.value, uom, per].filter(Boolean).join(' ');
+/** A step is a rate of its upper kind (ruling 14): the unit comes from the row, never computed. */
+export function stepUnit(row: CapacityGapRowView, step: CapacityGapStepView): string | null {
+  return rateUnit(row.rates[step.upper]);
 }
+
+export function derivedReasonText(reason: CapacityGapReason | null): string {
+  return reason ? DERIVED_REASON_TEXT[reason] : DERIVED_REASON_TEXT.not_set;
+}
+
+/** The product, and its operating mode by label when it is not the normal one (ruling 12). */
+export function productLabel(row: Pick<CapacityGapRowView, 'productName' | 'operatingMode'>): string {
+  return row.operatingMode === 'normal' ? row.productName : `${row.productName} (${operatingModeLabel(row.operatingMode)})`;
+}
+
+/** The Unit column is constant while the scope holds one unit: one ticked, or a plant with one unit (ruling 10). */
+export function showUnitColumn(unitIds: readonly string[], unitCount: number): boolean {
+  return unitIds.length !== 1 && unitCount !== 1;
+}
+
+/** The foot strip (ruling 6): the instant the server read the rates at, on the plant clock, with the year. */
+export function inForceText(at: string, opts: DateDisplayOptions): string {
+  return `Approved rates in force at ${formatShortDateTime(at, opts, true)}`;
+}
+
+/** A step or ratio heading broken after its sign (ruling 22); `label` is the column's accessible name. */
+export interface StepHeading {
+  index: number;
+  upper: RateKind;
+  lower: RateKind;
+  lines: readonly [string, string];
+  /** the whole the share under each step is a percentage of (ruling 14) */
+  whole: string;
+  label: string;
+}
+
+export interface RatioHeading {
+  numerator: RateKind;
+  denominator: RateKind;
+  lines: readonly [string, string];
+  label: string;
+}
+
+export const STEP_HEADINGS: readonly StepHeading[] = CHAIN_KINDS.slice(0, -1).map((upper, index) => {
+  const lower = CHAIN_KINDS[index + 1];
+  return { index, upper, lower, lines: [`${kindLabel(upper)} −`, kindLabel(lower)], whole: `% of ${kindLabel(upper)}`, label: `${kindLabel(upper)} − ${kindLabel(lower)}` };
+});
+
+const RATIO_PAIRS: readonly (readonly [RateKind, RateKind])[] = [
+  ['sustained', 'nameplate'],
+  ['planning', 'sustained'],
+];
+
+export const RATIO_HEADINGS: readonly RatioHeading[] = RATIO_PAIRS.map(([numerator, denominator]) => ({
+  numerator,
+  denominator,
+  lines: [`${kindLabel(numerator)} ÷`, kindLabel(denominator)],
+  label: `${kindLabel(numerator)} ÷ ${kindLabel(denominator)}`,
+}));
 
 /** The page's own filters, from the URL (`products=a,b`, `asOf=YYYY-MM-DD`). */
 export interface CapacityGapFilters {

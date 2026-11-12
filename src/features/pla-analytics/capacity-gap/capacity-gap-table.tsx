@@ -1,49 +1,64 @@
-import type { CapacityGapRowView, CapacityGapStepView, CapacityRatioView } from '@/api/v2/types/capacity-gap';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import type { CapacityGapRowView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { CHAIN_KINDS, kindLabel, rateText, reasonText, REFERENCE_KINDS } from './capacity-gap-model';
+import { RateCell, RatioCell, StepCell } from './capacity-gap-cells';
+import { kindLabel, productLabel, RATIO_HEADINGS, REFERENCE_KINDS, STEP_HEADINGS, type RatioHeading, type StepHeading } from './capacity-gap-model';
 
 type Column = DataTableColumn<CapacityGapRowView>;
+
+export interface CapacityGapTableProps {
+  rows: readonly CapacityGapRowView[];
+  /** the Unit column, only while the scope can hold several units (ruling 10) */
+  showUnit: boolean;
+  /** the product's profile, for roles that open Profiles & rates (ruling 11) */
+  profileTo?: (row: CapacityGapRowView) => string;
+}
+
+/** A heading broken after its sign, with the step's whole muted and in normal case under it (rulings 14, 22). */
+function SplitHeading({ lines, whole }: { lines: readonly string[]; whole?: string }) {
+  return (
+    <>
+      {lines.map((line) => (
+        <span key={line} className="block">
+          {line}
+        </span>
+      ))}
+      {whole && <span className="mt-0.5 block font-normal normal-case tracking-normal text-muted-foreground">{whole}</span>}
+    </>
+  );
+}
 
 const kindColumn = (kind: RateKind): Column => ({
   id: kind,
   header: kindLabel(kind),
   align: 'right',
   nowrap: true,
-  cell: (row) => <span data-testid={`capacity-${kind}`}>{rateText(row.rates[kind])}</span>,
+  cell: (row) => (
+    <span data-testid={`capacity-${kind}`}>
+      <RateCell view={row.rates[kind]} />
+    </span>
+  ),
 });
 
-function GapCell({ step }: { step: CapacityGapStepView | undefined }) {
-  if (!step || step.gap === null) return <span className="text-muted-foreground">{reasonText(step?.reason ?? null)}</span>;
-  return (
-    <span>
-      {step.gap}
-      {step.ratio !== null && <span className="block text-xs text-muted-foreground">ratio {step.ratio}</span>}
-    </span>
-  );
-}
-
-const gapColumn = (index: number): Column => {
-  const [upper, lower] = [CHAIN_KINDS[index], CHAIN_KINDS[index + 1]];
-  return {
-    id: `gap-${upper}-${lower}`,
-    header: `${kindLabel(upper)} − ${kindLabel(lower)}`,
-    align: 'right',
-    nowrap: true,
-    cell: (row) => <span data-testid={`capacity-gap-${index}`}><GapCell step={row.gaps.find((step) => step.upper === upper && step.lower === lower)} /></span>,
-  };
-};
-
-function RatioCell({ view }: { view: CapacityRatioView | undefined }) {
-  if (!view || view.ratio === null) return <span className="text-muted-foreground">{reasonText(view?.reason ?? null)}</span>;
-  return <span>{view.ratio}</span>;
-}
-
-const ratioColumn = (numerator: RateKind, denominator: RateKind): Column => ({
-  id: `ratio-${numerator}-${denominator}`,
-  header: `${kindLabel(numerator)} ÷ ${kindLabel(denominator)}`,
+const stepColumn = ({ index, upper, lower, lines, whole, label }: StepHeading): Column => ({
+  id: `gap-${upper}-${lower}`,
+  header: <SplitHeading lines={lines} whole={whole} />,
+  headerLabel: label,
   align: 'right',
-  nowrap: true,
+  cell: (row) => (
+    <span data-testid={`capacity-gap-${index}`}>
+      <StepCell row={row} step={row.gaps.find((step) => step.upper === upper && step.lower === lower)} />
+    </span>
+  ),
+});
+
+const ratioColumn = ({ numerator, denominator, lines, label }: RatioHeading): Column => ({
+  id: `ratio-${numerator}-${denominator}`,
+  header: <SplitHeading lines={lines} />,
+  headerLabel: label,
+  align: 'right',
   cell: (row) => (
     <span data-testid={`capacity-ratio-${numerator}`}>
       <RatioCell view={row.ratios.find((ratio) => ratio.numerator === numerator && ratio.denominator === denominator)} />
@@ -51,27 +66,44 @@ const ratioColumn = (numerator: RateKind, denominator: RateKind): Column => ({
   ),
 });
 
-const COLUMNS: readonly Column[] = [
-  { id: 'unit', header: 'Unit', nowrap: true, cell: (row) => row.unitName },
-  { id: 'product', header: 'Product', cell: (row) => (row.operatingMode === 'normal' ? row.productName : `${row.productName} (${row.operatingMode})`) },
-  kindColumn('nameplate'),
-  gapColumn(0),
-  kindColumn('demonstrated'),
-  gapColumn(1),
-  kindColumn('sustained'),
-  gapColumn(2),
-  kindColumn('planning'),
-  ratioColumn('sustained', 'nameplate'),
-  ratioColumn('planning', 'sustained'),
-  ...REFERENCE_KINDS.map(kindColumn),
-];
+const productColumn = (profileTo: CapacityGapTableProps['profileTo']): Column => ({
+  id: 'product',
+  header: 'Product',
+  cell: (row) =>
+    profileTo ? (
+      <Link to={profileTo(row)} className="font-medium text-primary underline underline-offset-4">
+        {productLabel(row)}
+      </Link>
+    ) : (
+      productLabel(row)
+    ),
+});
 
-/** One row per approved profile: the rate kinds in chain order, the server's gap after each step, then the ratios. */
-export function CapacityGapTable({ rows }: { rows: readonly CapacityGapRowView[] }) {
+/** Today's column order: each chain kind and the step after it, the two ratios, then the references. */
+function columnsOf({ showUnit, profileTo }: Omit<CapacityGapTableProps, 'rows'>): Column[] {
+  const [nameplateStep, demonstratedStep, sustainedStep] = STEP_HEADINGS;
+  return [
+    ...(showUnit ? [{ id: 'unit', header: 'Unit', nowrap: true, cell: (row: CapacityGapRowView) => row.unitName }] : []),
+    productColumn(profileTo),
+    kindColumn('nameplate'),
+    stepColumn(nameplateStep),
+    kindColumn('demonstrated'),
+    stepColumn(demonstratedStep),
+    kindColumn('sustained'),
+    stepColumn(sustainedStep),
+    kindColumn('planning'),
+    ...RATIO_HEADINGS.map(ratioColumn),
+    ...REFERENCE_KINDS.map(kindColumn),
+  ];
+}
+
+/** One row per approved profile: the rate kinds in chain order, the server's step after each, then the ratios. */
+export function CapacityGapTable({ rows, showUnit, profileTo }: CapacityGapTableProps) {
+  const columns = useMemo(() => columnsOf({ showUnit, profileTo }), [showUnit, profileTo]);
   return (
     <DataTable
       caption="Capacity gap by unit and product"
-      columns={COLUMNS}
+      columns={columns}
       rows={rows}
       getRowKey={(row) => row.profileId}
       pager="client"

@@ -62,6 +62,11 @@ export function capacityGapLink(scope: AnalyticsScope): To {
   return plaPage('/pla-analytics/capacity-gap', scope);
 }
 
+/** The approved profile version with its rate versions (Profiles & rates, `canViewAnalysis`; page 8 ruling 11). */
+export function profileLink(profileId: string): string {
+  return `/planning/profiles/${encodeURIComponent(profileId)}`;
+}
+
 /** The Reconciliation page with the same scope (Unaccounted and over-accounted periods). */
 export function reconciliationLink(scope: AnalyticsScope): To {
   return plaPage('/pla-analytics/reconciliation', scope);
