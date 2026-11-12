@@ -40,6 +40,14 @@ describe('DateInput compact option', () => {
     render(<DateInput label="Day" value="2026-10-12" onChange={vi.fn()} calendar="persian" compact />);
     expect(screen.getByLabelText('Day')).toHaveClass('h-9');
   });
+
+  it('a compact typed date is as wide as a 10-character date, not the whole column (UI review X1)', () => {
+    const { unmount } = render(<DateInput label="Day" value="2026-10-12" onChange={vi.fn()} textEntry compact />);
+    expect(screen.getByLabelText('Day')).toHaveClass('w-[7.5rem]');
+    unmount();
+    render(<DateInput label="Day" value="2026-10-12" onChange={vi.fn()} textEntry />);
+    expect(screen.getByLabelText('Day')).not.toHaveClass('w-[7.5rem]');
+  });
 });
 
 describe('DateRangeInput toolbar option', () => {
@@ -51,11 +59,14 @@ describe('DateRangeInput toolbar option', () => {
     expect(screen.getByLabelText('To (inclusive)')).not.toHaveClass('h-9');
   });
 
-  it('`toolbar`: the fieldset and its row take no box, the legend is screen-reader only and the fields are h-9', () => {
+  it('`toolbar`: the fieldset takes no box, From and To share one row that never splits (UI review X1), the legend is screen-reader only and the fields are h-9', () => {
     render(<DateRangeInput label="Period" value={RANGE} timeZone="UTC" toLabel="To" calendarPicker weekStart="saturday" toolbar onChange={vi.fn()} />);
     const fieldset = screen.getByRole('group', { name: 'Period' });
     expect(fieldset).toHaveClass('contents');
-    expect(fieldset.firstElementChild?.nextElementSibling).toHaveClass('contents');
+    const row = fieldset.firstElementChild?.nextElementSibling as HTMLElement;
+    expect(row).toHaveClass('flex', 'flex-nowrap');
+    expect(row).toContainElement(screen.getByLabelText('From'));
+    expect(row).toContainElement(screen.getByLabelText('To'));
     expect(fieldset.querySelector('legend')).toHaveClass('sr-only');
     expect(screen.getByLabelText('From')).toHaveClass('h-9');
     expect(screen.getByLabelText('To')).toHaveClass('h-9');

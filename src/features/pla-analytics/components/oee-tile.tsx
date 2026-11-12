@@ -6,6 +6,7 @@ import { StatusIcon } from '@/lib/icons';
 import { unavailableReason } from '../dashboard/kpi-unavailable';
 import { kpiText, QUALITY_STATE_LABELS } from '../model/display';
 import type { TileDrill } from '../model/oee-card';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 export interface OeeTileProps {
   title: string;
@@ -36,7 +37,8 @@ function ValueRow({ text, drill }: { text: string | null; drill?: TileDrill }) {
       </span>
       {drill && (
         <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
-          {drill.label} ↗
+          {drill.label}
+          <ExitGlyph />
         </Link>
       )}
     </div>

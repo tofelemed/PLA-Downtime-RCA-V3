@@ -195,7 +195,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     await within(card).findAllByTestId('overdue-period');
     const notes = within(card).getAllByTestId('no-plan');
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent('No approved plan covers these periods · Plans ↗');
+    expect(notes[0]).toHaveTextContent(/No approved plan covers these periods · Plans$/);
     expect(notes[0].closest('table')).toBeNull();
     expect(within(card).queryByText('no plan')).toBeNull();
     expect(within(card).queryAllByTestId('overdue-link')).toHaveLength(0);
@@ -283,7 +283,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     open(`/pla-analytics/reconciliation?${WINDOW}&units=u1&inspection=quality`);
     const card = await screen.findByTestId('pla-quality');
     await within(card).findByTestId('quality-coverage');
-    const drill = within(card).getByRole('link', { name: 'Periods ↗' });
+    const drill = within(card).getByRole('link', { name: 'Periods' });
     const target = new URL(href(drill), 'http://x');
     expect(target.pathname).toBe('/pla-analytics/reconciliation');
     expect(target.searchParams.get('periods')).toBe('quality');
@@ -335,12 +335,12 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     Object.assign(fixture, { overdue: [{ periodId: 'p2', planId: 'plan-a' }], overdueCount: 1 });
     const status = open(`/pla-analytics/reconciliation?${WINDOW}`);
     await screen.findByTestId('reconciliation-status');
-    expect(screen.queryByRole('link', { name: 'Reports & exports ↗' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
     expect(screen.getAllByTestId('workflow-count-link').length).toBeGreaterThan(0);
     expect(await screen.findByTestId('overdue-link')).toHaveAttribute('href', '/plans/plan-a/periods/p2');
     status.unmount();
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality`);
     const card = await screen.findByTestId('pla-quality');
-    expect(within(card).getByRole('link', { name: 'Periods ↗' })).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Periods' })).toBeInTheDocument();
   });
 });

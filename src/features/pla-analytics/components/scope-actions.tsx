@@ -7,6 +7,7 @@ import { exportBlockedReason, exportRequestOf, scopeToParams, waterfallQuery, ty
 import { downtimeLink } from '../model/links';
 import { StatementBandEnd } from '../statement/statement-band-end';
 import { ScopeExport } from './scope-export';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 const LINK = 'text-sm font-medium text-primary hover:underline';
 
@@ -26,12 +27,14 @@ export function ScopeActions({ scope, view }: { scope: AnalyticsScope; view: Pla
       {view === 'statement' && <StatementBandEnd scope={scope} />}
       {view === 'losses' && (breakdown === null || breakdown === 'tree') && (
         <Link className={LINK} to={downtimeLink(scope)}>
-          Downtime stops ↗
+          Downtime stops
+          <ExitGlyph />
         </Link>
       )}
       {canViewMoney && (
         <Link className={LINK} to={`/reports?${scopeToParams(scope)}&view=exports`}>
-          Reports &amp; exports ↗
+          Reports &amp; exports
+          <ExitGlyph />
         </Link>
       )}
     </>

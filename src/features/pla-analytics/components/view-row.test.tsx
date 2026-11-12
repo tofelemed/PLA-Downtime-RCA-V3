@@ -22,6 +22,13 @@ describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', (
     expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('href', '/pla-analytics/losses?units=u1');
   });
 
+  it('below 640 px the row is one line that scrolls sideways; from 640 px it wraps (UI review X2)', () => {
+    renderRow('');
+    const nav = screen.getByRole('navigation', { name: 'Loss breakdown views' });
+    expect(nav).toHaveClass('flex-nowrap', 'overflow-x-auto', 'sm:flex-wrap');
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('shrink-0', 'whitespace-nowrap');
+  });
+
   it('the first view is current when the parameter is absent or unknown', () => {
     renderRow('breakdown=nonsense');
     expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('aria-current', 'page');

@@ -151,6 +151,10 @@ describe('notification bell', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
     await waitFor(() => expect(lists().some((c) => c.url.searchParams.get('unread') === 'true')).toBe(true));
     expect(screen.getByRole('button', { name: /^Unread/ })).toHaveAttribute('aria-pressed', 'true');
+    // UI review X12: the selected filter is drawn by the bridge's selected-segment rule (surface.selected, action.primary), not a grey fill
+    expect(screen.getByRole('button', { name: /^Unread/ })).toHaveAttribute('data-state', 'on');
+    expect(screen.getByRole('button', { name: /^Unread/ })).not.toHaveClass('bg-secondary');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('data-state', 'off');
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as read: Escalated to Production accountant' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/n1/read'))).toBe(true));
   });

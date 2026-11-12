@@ -10,7 +10,9 @@ export interface DataTableColumn<T> {
   /** CSS width, e.g. "8rem" or "20%" (virtualized tables use it as the grid track) */
   width?: string;
   nowrap?: boolean;
-  /** accessible column name when `header` is not text (an icon, a checkbox) */
+  /** the heading may wrap to a second line (long headings of a wide table, UI review X5 d); headings stay on one line by default */
+  wrapHeader?: boolean;
+  /** accessible column name when `header` is not text (an icon, a checkbox, a `SplitHeading`) */
   headerLabel?: string;
 }
 
@@ -61,8 +63,13 @@ export interface DataTableProps<T> {
   /** default true: the header stays visible while the body scrolls inside `maxHeight` */
   stickyHeader?: boolean;
   maxHeight?: number | string;
-  /** a wide table that scrolls sideways on narrow screens: its scroll box is a labelled, keyboard-focusable region (axe scrollable-region-focusable) */
+  /**
+   * a table known to be wide: its scroll box is a labelled, keyboard-focusable region even while it fits. Any table
+   * whose content overflows becomes that region on its own and shows an end fade (UI review X5 b, c)
+   */
   scrollable?: boolean;
+  /** the first column (the row's name) stays at the start edge while the figures scroll sideways (UI review X5 a) */
+  stickyFirstColumn?: boolean;
   /** long in-memory lists with `pager: 'none'` only: render only the visible window of rows */
   virtualize?: { rowHeight: number; height: number };
   density?: DataTableDensity;

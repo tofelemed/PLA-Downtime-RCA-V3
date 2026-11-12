@@ -21,9 +21,10 @@ function rangeText(pager: PagerModel, formatCount: Count): string {
   return pager.totalCount === null ? range : `${range} of ${formatCount(pager.totalCount)}`;
 }
 
-function pageText(pager: PagerModel, formatCount: Count): string {
-  const page = formatCount(pager.pageIndex + 1);
-  return pager.pageCount === null ? `Page ${page}` : `Page ${page} of ${formatCount(pager.pageCount)}`;
+/** The position once (UI review 3.6): "Page 2 of 7" when the page count is known, else the range "21–40" (keyset lists). */
+function positionText(pager: PagerModel, formatCount: Count): string {
+  if (pager.pageCount === null) return rangeText(pager, formatCount);
+  return `Page ${formatCount(pager.pageIndex + 1)} of ${formatCount(pager.pageCount)}`;
 }
 
 function PageSizeSelect({ pager }: { pager: PagerModel }) {
@@ -72,8 +73,8 @@ function PageButtons({ pager }: { pager: PagerModel }) {
     <div className="flex items-center gap-1">
       <StepButton icon={UiIcon.first} label="First page" disabled={!pager.canPrevious} onClick={pager.first} />
       <StepButton icon={UiIcon.previous} label="Previous page" disabled={!pager.canPrevious} onClick={pager.previous} />
-      <span className="px-2 tabular-nums">
-        {pageText(pager, number)}
+      <span className="px-2 tabular-nums" aria-live={pageCount === null ? 'polite' : undefined}>
+        {positionText(pager, number)}
       </span>
       <StepButton icon={UiIcon.next} label="Next page" disabled={!pager.canNext || pager.isFetchingPage} busy={pager.isFetchingPage} onClick={pager.next} />
       {showLast && (
@@ -102,13 +103,12 @@ function AppendControls({ pager }: { pager: PagerModel }) {
 
 /**
  * Pager bar under a long list: "Rows per page", First / Previous / "Page 2 of 7" / Next (/ Last when the page
- * count is known; without one the range "21–40" stands in for the position); in `append` mode "Showing 40" and "Show more". Renders nothing
+ * count is known; without one the range "21–40" is the position, in the same place); in `append` mode "Showing 40" and "Show more". Renders nothing
  * when everything fits on the first page (see `isPagerHidden`). `DataTable` renders it for you.
  *
  * @example <ListPager pager={pager} label="Audit entries pages" />
  */
 export function ListPager({ pager, label = 'Pagination', className }: ListPagerProps) {
-  const { number } = useNumberFormat();
   if (isPagerHidden(pager)) return null;
   return (
     <nav aria-label={label} className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm', className)}>
@@ -117,12 +117,7 @@ export function ListPager({ pager, label = 'Pagination', className }: ListPagerP
       ) : (
         <>
           <PageSizeSelect pager={pager} />
-          {/* "1–20 of 47" beside "Page 1 of 3" says the position twice (owner text rule, D11): the range stays only where no page count exists */}
-          {pager.pageCount === null && (
-            <span className="tabular-nums text-muted-foreground" aria-live="polite">
-              {rangeText(pager, number)}
-            </span>
-          )}
+          {/* one position between the step buttons (owner text rule, D11; UI review 3.6): "Page 1 of 3", or the range on a keyset list */}
           <PageButtons pager={pager} />
         </>
       )}

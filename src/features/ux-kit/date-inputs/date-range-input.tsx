@@ -34,8 +34,9 @@ export interface DateRangeInputProps {
   /** `date` mode: the legend is read by assistive technology only (the fields keep "From" / "To") */
   hideLegend?: boolean;
   /**
-   * `date` mode: the fields are toolbar items — h-9 controls, laid out as siblings of the toolbar's other
-   * controls (the fieldset and its row take no box), so each wraps on its own. Implies `hideLegend`.
+   * `date` mode: the fields are toolbar items — h-9 controls sized to their date; the fieldset takes no box and
+   * From and To share one row that wraps as a unit, never split across the toolbar's rows (UI review X1). Implies
+   * `hideLegend`.
    */
   toolbar?: boolean;
   /** `date` mode: the From / To labels are read by assistive technology only (a page band names controls by their values) */
@@ -76,7 +77,7 @@ function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled,
   return (
     <fieldset className={toolbar ? 'contents' : 'space-y-1'} disabled={disabled}>
       <legend className={hideLegend || toolbar ? 'sr-only' : 'text-sm font-medium leading-none'}>{label}</legend>
-      <div className={toolbar ? 'contents' : 'flex flex-wrap items-start gap-2'}>
+      <div className={toolbar ? 'flex flex-nowrap items-start gap-3' : 'flex flex-wrap items-start gap-2'}>
         <DateInput label="From" value={dates.start} onChange={(start) => update({ ...dates, start })} {...common} {...pickerOn(dates.end)} />
         <DateInput
           label={toLabel}

@@ -22,7 +22,7 @@ export interface PersianDateFieldProps {
   calendar?: CalendarSystem;
   /** shown after the input on the same line (e.g. a calendar button) */
   trailing?: ReactNode;
-  /** a 36 px field, for toolbars where every control is h-9 */
+  /** a 36 px field sized to a 10-character date, for toolbars where every control is h-9 */
   compact?: boolean;
 }
 
@@ -68,7 +68,8 @@ export function PersianDateField({ id, value, onChange, ariaLabel, min, max, dis
         <Input
           id={id}
           type="text"
-          className={compact ? 'h-9' : undefined}
+          // a toolbar date is as wide as its 10 characters, not its column (UI review X1)
+          className={compact ? 'h-9 w-[7.5rem]' : undefined}
           inputMode="numeric"
           autoComplete="off"
           placeholder={calendar === 'persian' ? 'YYYY/MM/DD' : 'YYYY-MM-DD'}

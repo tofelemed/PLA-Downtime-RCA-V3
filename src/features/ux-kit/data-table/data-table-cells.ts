@@ -19,14 +19,24 @@ const HEAD_DENSITY: Record<DataTableDensity, string> = {
   compact: 'h-9 px-3',
 };
 
-/** Classes of a body cell for its column and the table density. */
+/** Header cells of a report table (Reports page, PLA pages): small, uppercase and muted — the one header look (skill §13 rule 1). */
+export const REPORT_HEAD = 'text-xs uppercase tracking-wider';
+
+/** A hand-written table's header cell in the same look as `DataTable`'s report header (UI review 2.3). */
+export const HEAD_CELL = `align-middle font-medium text-muted-foreground ${REPORT_HEAD}`;
+
+/** The first column of a `stickyFirstColumn` table: at the start edge on the card surface, with a rule on its end edge (UI review X5 a). */
+export const STICKY_FIRST_CELL = 'sticky start-0 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]';
+
+/** Classes of a body cell for its column and the table density; a figure (right-aligned) never breaks inside its value (UI review X5 e). */
 export function cellClass<T>(column: DataTableColumn<T>, density: DataTableDensity): string {
-  return [CELL_DENSITY[density], ALIGN[column.align ?? 'left'], column.nowrap ? 'whitespace-nowrap' : ''].join(' ');
+  const nowrap = column.nowrap || column.align === 'right';
+  return [CELL_DENSITY[density], ALIGN[column.align ?? 'left'], nowrap ? 'whitespace-nowrap' : ''].join(' ');
 }
 
-/** Classes of a header cell for its column and the table density. */
+/** Classes of a header cell for its column and the table density: one line unless the column lets it wrap (UI review X5 d). */
 export function headClass<T>(column: DataTableColumn<T>, density: DataTableDensity): string {
-  return [HEAD_DENSITY[density], ALIGN[column.align ?? 'left'], 'whitespace-nowrap'].join(' ');
+  return [HEAD_DENSITY[density], ALIGN[column.align ?? 'left'], column.wrapHeader ? 'whitespace-normal' : 'whitespace-nowrap'].join(' ');
 }
 
 /**

@@ -100,7 +100,7 @@ describe('QA Reports N4: days without an approved plan', () => {
     const [covered, noPlan, unavailable] = screen.getAllByTestId('oee-group').map((cell) => cell.closest('tr') as HTMLElement);
     expect(within(covered).queryByTestId('oee-row-note')).toBeNull();
     expect(within(noPlan).getAllByTestId('no-plan')).toHaveLength(1);
-    expect(within(noPlan).getByTestId('no-plan')).toHaveTextContent('No approved plan covers this period · Plans ↗');
+    expect(within(noPlan).getByTestId('no-plan')).toHaveTextContent(/No approved plan covers this period · Plans$/);
     expect(within(noPlan).queryByText(/Not available/)).toBeNull();
     expect(within(noPlan).getAllByText('—')).toHaveLength(4);
     expect(within(unavailable).getAllByText(/Not available/)).toHaveLength(1);

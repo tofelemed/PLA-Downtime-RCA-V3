@@ -28,10 +28,11 @@ describe('AppHeader brand', () => {
     expect(brand.compareDocumentPosition(screen.getByText('Plant')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('uses the configured app name and hides the name below sm (mark only)', () => {
+  it('uses the configured app name and hides the name below 1024 px, so the plant name keeps its room (UI review 0.2)', () => {
     renderHeader({ appName: 'Marun Forge' } as BrandingView);
     const brand = screen.getByRole('link', { name: 'Marun Forge — go to Dashboard' });
-    expect(brand.querySelector('span.hidden')).toHaveClass('sm:block');
+    expect(brand.querySelector('span.hidden')).toHaveClass('lg:block');
+    expect(brand.querySelector('span.hidden')).not.toHaveClass('sm:block');
     expect(screen.getByTestId('brand-mark')).toBeInTheDocument();
   });
 

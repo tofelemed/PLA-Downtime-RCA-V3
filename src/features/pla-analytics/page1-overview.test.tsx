@@ -70,6 +70,28 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(within(header).queryByRole('button')).toBeNull();
   });
 
+  it('X2 · on a phone the band is one summary button; its sheet holds every band control and the export', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open(`/pla-analytics?${WINDOW}`);
+    await screen.findByTestId('waterfall');
+    const band = screen.getByRole('group', { name: 'Analytics scope' });
+    await userEvent.click(within(band).getByRole('button', { name: 'Analytics scope: HDPE Extruder 1 · 1 – 7 Oct 2026 · Plan · Include drafts' }));
+    const sheet = screen.getByRole('dialog', { name: 'Analytics scope' });
+    for (const id of ['filter-units', 'pla-window', 'pla-approved']) expect(within(sheet).getByTestId(id)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Export period summary \(CSV\)/ })).toBeInTheDocument();
+  });
+
+  it('X1 · the window preset, From and To are one group that wraps as a unit; the date fields fit their dates', async () => {
+    open(`/pla-analytics?${WINDOW}`);
+    await screen.findByTestId('waterfall');
+    const group = screen.getByTestId('pla-window-group');
+    expect(group).toHaveClass('flex', 'sm:flex-nowrap');
+    expect(group).toContainElement(screen.getByTestId('pla-window'));
+    const from = within(group).getByRole('textbox', { name: 'From' });
+    expect(group).toContainElement(within(group).getByRole('textbox', { name: 'To' }));
+    expect(from).toHaveClass('w-[7.5rem]');
+  });
+
   it('3–5 · the band: units search field first, unlabelled controls, the export at the far end', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
@@ -108,9 +130,15 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     await screen.findByTestId('waterfall');
     const closes = screen.getByTestId('waterfall-closes');
     expect(closes).toHaveTextContent('Closes to actual');
+    // UI review 1.10 (X4): both badges by the title; the help button alone at the header's end
+    const card = screen.getByTestId('pla-waterfall');
+    const heading = within(card).getByRole('heading', { level: 2 });
+    expect(closes.parentElement).toBe(heading.parentElement);
+    expect(within(card).getByTestId('provisional-mark').parentElement).toBe(heading.parentElement);
+    expect((card.firstElementChild as HTMLElement).lastElementChild).toBe(within(card).getByRole('button', { name: /^About this card: / }));
     expect(closes).toHaveAttribute('data-tone', 'success');
     expect(closes.querySelector('svg')).not.toBeNull();
-    const drills = screen.getAllByRole('link', { name: 'Per day ↗' });
+    const drills = screen.getAllByRole('link', { name: 'Per day' });
     expect(drills).toHaveLength(2);
     for (const drill of drills) expect(drill.getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
   });

@@ -117,7 +117,8 @@ function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; m
 /**
  * Pareto table of server groups (20 per page): amount, share and the cumulative share; unvalued rows say why. The
  * unit or currency is in the Amount heading when every row shares it (with the valuation view in use), and the
- * server total is the footer (owner D8 item 4, D11).
+ * server total is the footer (owner D8 item 4, D11). The group name stays at the start edge while the figures scroll
+ * sideways on a narrow screen (UI review 3.1).
  */
 export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, noLinkReason, viewLabel }: LossTableProps) {
   const format = useNumberFormat();
@@ -133,6 +134,7 @@ export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, 
         getRowKey={(group) => `${group.key ?? '-'}|${group.unit ?? '-'}`}
         empty={{ text: 'No loss lines in this scope.' }}
         density="compact"
+        stickyFirstColumn
         footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} /> : undefined}
       />
     </div>

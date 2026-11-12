@@ -5,6 +5,7 @@ import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { formatOperationalDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
@@ -19,7 +20,8 @@ export function NoPlanLink({ text = NO_PLAN_TEXT }: { text?: string }) {
         <>
           {text && ' · '}
           <Link to="/planning" className="underline underline-offset-2" onClick={(event) => event.stopPropagation()}>
-            Plans ↗
+            Plans
+            <ExitGlyph />
           </Link>
         </>
       )}

@@ -14,7 +14,8 @@ interface AnalysisPageNavProps {
 export function AnalysisPageNav({ label, pages }: AnalysisPageNavProps) {
   const location = useLocation();
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-1 border-b pb-2">
+    // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2): nothing is hidden
+    <nav aria-label={label} className="flex flex-nowrap gap-1 overflow-x-auto border-b pb-2 sm:flex-wrap">
       {pages.map((page) => {
         const current = location.pathname === page.path;
         return (
@@ -22,7 +23,7 @@ export function AnalysisPageNav({ label, pages }: AnalysisPageNavProps) {
             key={page.path}
             to={analysisHref(page.path, location)}
             aria-current={current ? 'page' : undefined}
-            className={cn('rounded-md px-3 py-2 text-sm font-medium', current ? 'bg-surface-selected font-semibold text-action-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
+            className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium', current ? 'bg-surface-selected font-semibold text-action-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
           >
             {page.label}
           </Link>

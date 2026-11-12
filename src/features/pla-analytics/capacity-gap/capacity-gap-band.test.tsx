@@ -52,6 +52,15 @@ describe('Capacity gap band (page 8 rulings 2–4)', () => {
     expect(band()).toHaveAttribute('data-testid', 'capacity-gap-filters');
   });
 
+  it('on a phone the band is one button reading units, products and the time the rates are read (UI review X2)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    renderBand(['u1']);
+    await userEvent.click(within(band()).getByRole('button', { name: 'Capacity gap scope: HDPE Extruder 1 · All products · As of now' }));
+    const sheet = screen.getByRole('dialog', { name: 'Capacity gap scope' });
+    for (const id of ['capacity-filter-units', 'capacity-filter-products']) expect(within(sheet).getByTestId(id)).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('As of')).toBeInTheDocument();
+  });
+
   it('named by their options', () => {
     renderBand();
     expect(screen.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');

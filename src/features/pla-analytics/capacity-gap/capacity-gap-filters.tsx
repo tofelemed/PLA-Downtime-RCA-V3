@@ -5,6 +5,8 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { Label } from '@/components/ui/label';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { DateInput } from '@/features/ux-kit/date-inputs';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
+import { unitsSummaryOf } from '../model/band-summary';
 import type { CapacityGapFilters as Filters } from './capacity-gap-model';
 
 export interface CapacityGapFiltersProps {
@@ -21,15 +23,28 @@ export interface CapacityGapFiltersProps {
  * closes), then "As of" — the word beside its plant-date field, empty for now — and the exit at the far end. No
  * window, ledger or revision: the page reads approved master data.
  */
+/** The band's phone summary (UI review X2): units, products and the time the rates are read, in the fields' words. */
+function summaryOf(unitIds: readonly string[], filters: Filters, names: { unit: (id: string) => string; product: (id: string) => string; date: (iso: string) => string }): string {
+  const count = filters.productIds.length;
+  const products = count === 0 ? 'All products' : count === 1 ? names.product(filters.productIds[0]) : `${count} products`;
+  return [unitsSummaryOf(unitIds, names.unit), products, filters.asOf ? `As of ${names.date(filters.asOf)}` : 'As of now'].join(' · ');
+}
+
 export function CapacityGapFilters({ unitIds, filters, onUnits, onFilters, end }: CapacityGapFiltersProps) {
   const env = useEventHubEnv();
+  const pref = useCalendarPreference();
   const products = useProducts();
   const productOptions = useMemo(
     () => flattenPages(products.data?.pages).map((product) => ({ value: product.id, label: product.name })),
     [products.data],
   );
+  const summary = summaryOf(unitIds, filters, {
+    unit: (id) => env.units.find((unit) => unit.id === id)?.name ?? env.unitName(id),
+    product: (id) => productOptions.find((option) => option.value === id)?.label ?? '1 product',
+    date: (iso) => formatShortDate(iso, pref),
+  });
   return (
-    <PageBand label="Capacity gap scope" testId="capacity-gap-filters" end={end}>
+    <PageBand label="Capacity gap scope" testId="capacity-gap-filters" end={end} summary={summary}>
       <ObjectSearchSelect
         label="Units"
         allLabel="All units"

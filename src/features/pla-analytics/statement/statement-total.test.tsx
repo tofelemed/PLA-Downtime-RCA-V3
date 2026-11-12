@@ -59,8 +59,8 @@ describe('StatementTotal (owner D8 Option A, D10 card help)', () => {
       availability: { to: '/losses?breakdown=loss-events&oee=availability', label: 'Loss events' },
       unaccounted: { to: '/pla-analytics/reconciliation', label: 'Reconciliation' },
     });
-    expect(within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day ↗' })).toHaveAttribute('href', '/x#per-day');
+    expect(within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' })).toHaveAttribute('href', '/x#per-day');
     expect(screen.getByRole('link', { name: 'Equipment downtime loss' })).toHaveAttribute('href', '/losses?breakdown=loss-events&oee=availability');
-    expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation ↗' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation' })).toBeInTheDocument();
   });
 });

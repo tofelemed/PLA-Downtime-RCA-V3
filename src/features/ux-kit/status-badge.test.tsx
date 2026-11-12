@@ -20,6 +20,11 @@ describe('StatusBadge (C-2)', () => {
     expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('stays on one line, so a badge in a narrow cell is never two lines high (UI review 2.2)', () => {
+    render(<StatusBadge tone="neutral" data-testid="badge">Not in selection</StatusBadge>);
+    expect(screen.getByTestId('badge')).toHaveClass('whitespace-nowrap');
+  });
+
   it('lets a caller keep its own data-tone token', () => {
     render(<StatusBadge tone="success" data-tone="ok" data-testid="badge">Connected</StatusBadge>);
     expect(screen.getByTestId('badge')).toHaveAttribute('data-tone', 'ok');

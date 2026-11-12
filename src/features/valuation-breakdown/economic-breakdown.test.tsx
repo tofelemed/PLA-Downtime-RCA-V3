@@ -74,7 +74,8 @@ const total = (amount: string | null, over: Record<string, unknown> = {}): LossV
   unvalued: [],
 });
 const rowOf = (key: string) => screen.getAllByTestId('breakdown-row').find((el) => el.dataset.key === key)?.closest('tr') as HTMLElement;
-const headers = () => screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+/** each heading's accessible name: a split heading (two lines, UI review 7.1) keeps its one-line wording as its name */
+const headers = () => screen.getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent);
 
 describe('page 7 economic table (rulings 12, 13, 14)', () => {
   it('figure only under Value (USD)', () => {
@@ -85,6 +86,7 @@ describe('page 7 economic table (rulings 12, 13, 14)', () => {
     unmount();
     render(<EconomicBreakdownTable components={GROUPS} caption="Breakdown" viewLabel="Economic impact" />);
     expect(headers()[1]).toBe('Value (USD) · Economic impact');
+    expect(within(screen.getAllByRole('columnheader')[1]).getByText('Economic impact')).toHaveClass('block', 'normal-case');
   });
 
   it('a part with a missing value reads Not valued, with the reason once', () => {

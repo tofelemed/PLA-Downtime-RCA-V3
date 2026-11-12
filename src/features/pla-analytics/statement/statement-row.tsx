@@ -4,13 +4,18 @@ import type { LossStatementRowView } from '@/api/v2/types/loss-statement';
 import { Button } from '@/components/ui/button';
 import { LossAccountingStatement } from '@/features/plan-dashboard/components/loss-accounting-statement';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
+import { STICKY_FIRST_CELL } from '@/features/ux-kit/data-table';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { STATEMENT_COLUMNS } from '../model/statement-page';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 const DIGITS = 3;
+
+/** Where a row shows its revision badge: its own column, under the period label (narrow screens), or nowhere. */
+export type RevisionPlace = 'column' | 'cell' | 'none';
 
 export interface StatementRowProps {
   row: LossStatementRowView;
@@ -19,7 +24,7 @@ export interface StatementRowProps {
   expanded: boolean;
   focused: boolean;
   onToggle: () => void;
-  showRevision: boolean;
+  revision: RevisionPlace;
   /** the window mixes units of measure: each figure carries its unit */
   mixedUnits: boolean;
 }
@@ -49,15 +54,16 @@ function FigureCells({ row, mixedUnits }: { row: LossStatementRowView; mixedUnit
   );
 }
 
-function Expansion({ row, showRevision }: { row: LossStatementRowView; showRevision: boolean }) {
+function Expansion({ row, revision }: { row: LossStatementRowView; revision: RevisionPlace }) {
   const link = row.planId ? (
     <Link className="text-sm font-medium text-primary hover:underline" to={periodPath(row.planId, row.periodId)} data-testid="statement-period-link">
-      Open the period ↗
+      Open the period
+      <ExitGlyph />
     </Link>
   ) : null;
   return (
     <tr data-testid="statement-expansion" data-period-id={row.periodId}>
-      <td colSpan={STATEMENT_COLUMNS.length + (showRevision ? 2 : 1)} className="bg-surface-selected px-3 py-2">
+      <td colSpan={STATEMENT_COLUMNS.length + (revision === 'column' ? 2 : 1)} className="bg-surface-selected px-3 py-2">
         {row.statement ? (
           <LossAccountingStatement statement={row.statement} actions={link} embedded testId="statement-row-statement" />
         ) : (
@@ -74,27 +80,34 @@ function Expansion({ row, showRevision }: { row: LossStatementRowView; showRevis
  * One period of the statement table: its ten figures, a toggle that expands it to the full statement with a
  * link to the period page; the focused row (opened from an event) is scrolled into view.
  */
-export function StatementRow({ row, label, expanded, focused, onToggle, showRevision, mixedUnits }: StatementRowProps) {
+export function StatementRow({ row, label, expanded, focused, onToggle, revision, mixedUnits }: StatementRowProps) {
   const ref = useRef<HTMLTableRowElement>(null);
+  const selected = focused || expanded;
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView?.({ block: 'center' });
   }, [focused]);
   return (
     <>
-      <tr ref={ref} className={cn('border-b', (focused || expanded) && 'bg-surface-selected')} data-testid="statement-table-row" data-period-id={row.periodId} data-focused={focused ? 'true' : undefined}>
-        <th scope="row" className="px-2 py-1 text-left font-normal">
+      <tr ref={ref} className={cn('border-b', selected && 'bg-surface-selected')} data-testid="statement-table-row" data-period-id={row.periodId} data-focused={focused ? 'true' : undefined}>
+        {/* the row's name stays at the start edge while the figures scroll (UI review 2.1); a selected row keeps its surface there */}
+        <th scope="row" className={cn('px-2 py-1 text-left font-normal', STICKY_FIRST_CELL, selected && 'bg-surface-selected')}>
           <Button type="button" variant="ghost" size="sm" className="h-auto px-1 py-0 font-normal" aria-expanded={expanded} onClick={onToggle} data-testid="statement-row-toggle">
             {expanded ? '▾' : '▸'} {label}
           </Button>
+          {revision === 'cell' && (
+            <div className="mt-0.5 ps-1">
+              <RevisionBadge state={row.revisionState} />
+            </div>
+          )}
         </th>
-        {showRevision && (
+        {revision === 'column' && (
           <td className="px-2 py-1">
             <RevisionBadge state={row.revisionState} />
           </td>
         )}
         <FigureCells row={row} mixedUnits={mixedUnits} />
       </tr>
-      {expanded && <Expansion row={row} showRevision={showRevision} />}
+      {expanded && <Expansion row={row} revision={revision} />}
     </>
   );
 }

@@ -38,3 +38,14 @@
   --input: var(--traverse-border-strong);
   --ring: var(--traverse-focus);
 }
+
+/*
+ * The selected segment of a toggle group (Plan | Capacity, All | Unread): surface.selected with action.primary text
+ * (skill §13 rule 7, UI review X12), in place of the primitive's grey `data-[state=on]:bg-accent`. Set here so the
+ * generated shadcn primitive stays untouched; a single-choice group marks its items role="radio", a standalone or
+ * multiple toggle aria-pressed. One more attribute than the utility, so it wins in both themes and on hover.
+ */
+button[data-state='on']:is([role='radio'], [aria-pressed]) {
+  background-color: var(--traverse-surface-selected);
+  color: var(--traverse-action-primary);
+}

@@ -13,6 +13,7 @@ import { EventHubEnvProvider } from '@/features/event-hub/event-hub-env';
 import { AnalyticsFilters } from './components/analytics-filters';
 import { AnalyticsHeader } from './components/analytics-header';
 import { useAnalyticsScope } from './hooks/use-analytics-scope';
+import { useHeaderUnitStart } from './hooks/use-header-unit-start';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { plaPagesFor } from './model/money-access';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
@@ -96,7 +97,7 @@ function AccountingModeGate({ view }: { view: PlaView }) {
  * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
  */
 function PlaAnalyticsScreen({ view }: { view: PlaView }) {
-  const { scope, change } = useAnalyticsScope();
+  const { scope, change } = useAnalyticsScope(useHeaderUnitStart());
   const [params] = useSearchParams();
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();

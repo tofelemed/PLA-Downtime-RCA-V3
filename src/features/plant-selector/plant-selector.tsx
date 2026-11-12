@@ -29,6 +29,15 @@ function crumbsOf(selection: PlantSelection | null, organizations: readonly Orga
   return crumbs;
 }
 
+/**
+ * How fast a crumb gives up its width when the header is narrow (UI review 0.2): the organisation first, then the
+ * plant, the selected scope (the last crumb) last, so "HDPE plant" stays whole while the organisation reads "M…".
+ */
+function crumbShrink(index: number, count: number, crumb: Crumb): string {
+  if (index === count - 1) return 'shrink';
+  return crumb.icon === EntityIcon.organization ? 'shrink-[10]' : 'shrink-[3]';
+}
+
 /** Picks the user's default plant once, after the saved selection has loaded (never writes on every load). */
 function useDefaultSelection(directory: ReturnType<typeof usePlantDirectory>) {
   const { session } = useAuth();
@@ -78,7 +87,7 @@ export function PlantSelector() {
         <Button variant="ghost" size="sm" className="w-full max-w-[28rem] gap-1 px-2" aria-label={`Plant: ${crumbs.map((c) => c.name).join(' › ') || 'none selected'}. Change plant`}>
           {crumbs.length === 0 && <span className="text-muted-foreground">Select plant and unit</span>}
           {crumbs.map((crumb, index) => (
-            <span key={`${crumb.name}-${index}`} className={`${index < crumbs.length - 1 ? 'hidden sm:flex' : 'flex'} min-w-0 items-center gap-1 text-sm font-medium`}>
+            <span key={`${crumb.name}-${index}`} className={`${index < crumbs.length - 1 ? 'hidden sm:flex' : 'flex'} ${crumbShrink(index, crumbs.length, crumb)} min-w-0 items-center gap-1 text-sm font-medium`}>
               {index > 0 && <UiIcon.chevronRight className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" aria-hidden />}
               <crumb.icon className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
               <span className="max-w-[9rem] truncate" data-testid={index === crumbs.length - 1 ? 'plant-current-label' : undefined}>{crumb.name}</span>

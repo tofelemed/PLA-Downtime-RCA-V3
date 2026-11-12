@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { CapacityGapRowView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { RateCell, RatioCell, StepCell } from './capacity-gap-cells';
 import { kindLabel, productLabel, RATIO_HEADINGS, REFERENCE_KINDS, STEP_HEADINGS, type RatioHeading, type StepHeading } from './capacity-gap-model';
 
@@ -14,20 +14,6 @@ export interface CapacityGapTableProps {
   showUnit: boolean;
   /** the product's profile, for roles that open Profiles & rates (ruling 11) */
   profileTo?: (row: CapacityGapRowView) => string;
-}
-
-/** A heading broken after its sign, with the step's whole muted and in normal case under it (rulings 14, 22). */
-function SplitHeading({ lines, whole }: { lines: readonly string[]; whole?: string }) {
-  return (
-    <>
-      {lines.map((line) => (
-        <span key={line} className="block">
-          {line}
-        </span>
-      ))}
-      {whole && <span className="mt-0.5 block font-normal normal-case tracking-normal text-muted-foreground">{whole}</span>}
-    </>
-  );
 }
 
 const kindColumn = (kind: RateKind): Column => ({

@@ -1,3 +1,4 @@
+import { sharedValueOf } from '@/features/ux-kit/data-table/constant-column';
 import { displayCount } from '@/features/ux-kit/format/plural';
 import type { AnalyticsScope } from './analytics-scope';
 
@@ -18,6 +19,16 @@ export function noPlanForAll(rows: ReadonlyArray<{ planId?: string | null }>): b
 /** The scope holds one unit (one chosen, or the plant has one): the band names it, so no Unit column (ruling 11). */
 export function oneUnitScope(scope: Pick<AnalyticsScope, 'unitIds'>, units: readonly unknown[]): boolean {
   return scope.unitIds.length === 1 || units.length === 1;
+}
+
+/**
+ * The unit every listed row shares while the band does not already fix one (UI review X6): the Unit column drops out
+ * and the card names the unit once. Null when the band names it (one unit chosen, or the plant has one), when the
+ * rows differ, or when there are no rows.
+ */
+export function rowsUnit<T>(scope: Pick<AnalyticsScope, 'unitIds'>, units: readonly unknown[], rows: readonly T[], unitOf: (row: T) => string): string | null {
+  if (oneUnitScope(scope, units)) return null;
+  return sharedValueOf(rows, unitOf) ?? null;
 }
 
 /** The window's start and end fall in different years: period dates carry the year (ruling 12, as the loss events). */

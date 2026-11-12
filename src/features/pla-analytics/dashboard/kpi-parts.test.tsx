@@ -21,7 +21,7 @@ describe('KPI parts (owner rules, 11 Nov 2026)', () => {
         <KpiTile spec={{ title: 'Plan target', info: 'Planned production' }} value="1,392.00 t" testId="tile" drill={{ to: '/pla-analytics/statement?units=u1', label: 'Per day' }} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Per day ↗' })).toHaveAttribute('href', '/pla-analytics/statement?units=u1');
+    expect(screen.getByRole('link', { name: 'Per day' })).toHaveAttribute('href', '/pla-analytics/statement?units=u1');
   });
 
   it('a tile without a drill has no link', () => {

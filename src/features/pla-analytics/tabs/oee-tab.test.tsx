@@ -132,13 +132,13 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     for (const policy of ['operational', 'reconciled'] as const) {
       const element = await card(policy);
       await within(element).findByTestId(`oee-${policy}-units`);
-      const availability = within(within(element).getByTestId(`oee-${policy}-availability`)).getByRole('link', { name: 'Loss events ↗' });
+      const availability = within(within(element).getByTestId(`oee-${policy}-availability`)).getByRole('link', { name: 'Loss events' });
       expect(availability.getAttribute('href')).toMatch(/^\/pla-analytics\/losses\?/);
       expect(query(availability).get('breakdown')).toBe('loss-events');
       expect(query(availability).get('oee')).toBe('availability');
       expect([query(availability).get('from'), query(availability).get('to'), query(availability).get('units')]).toEqual([FROM, TO, 'u1,u2']);
-      expect(query(within(within(element).getByTestId(`oee-${policy}-performance`)).getByRole('link', { name: 'Loss events ↗' })).get('oee')).toBe('performance');
-      const quality = within(within(element).getByTestId(`oee-${policy}-quality`)).getByRole('link', { name: 'Dispositions ↗' });
+      expect(query(within(within(element).getByTestId(`oee-${policy}-performance`)).getByRole('link', { name: 'Loss events' })).get('oee')).toBe('performance');
+      const quality = within(within(element).getByTestId(`oee-${policy}-quality`)).getByRole('link', { name: 'Dispositions' });
       expect(quality.getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?/);
       expect(query(quality).get('periods')).toBe('quality');
       expect(within(within(element).getByTestId(`oee-${policy}-oee`)).queryByRole('link')).toBeNull();
@@ -152,6 +152,10 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     expect(query(unit).get('breakdown')).toBe('loss-events');
     expect(query(unit).get('units')).toBe('u1');
     expect(within(table).getAllByRole('caption', { hidden: true }).map((caption) => caption.textContent)).toEqual(['OEE by unit']);
+    // UI review 5.1 (X5 e): a metric never breaks inside its value ("79.9 %" on one line)
+    const metricCells = within(table).getAllByRole('cell').filter((cell) => cell.classList.contains('text-right'));
+    expect(metricCells.length).toBeGreaterThan(0);
+    for (const cell of metricCells) expect(cell).toHaveClass('whitespace-nowrap');
   });
 
   it('one unit row: no table, tiles stay; a no-plan note moves under the tiles', async () => {
@@ -168,7 +172,7 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     open(`from=${FROM}&to=${TO}&units=u1`);
     const again = await card('operational');
     const note = await within(again).findByTestId('no-plan');
-    expect(note).toHaveTextContent('No approved plan covers this period · Plans ↗');
+    expect(note).toHaveTextContent(/No approved plan covers this period · Plans$/);
     const tiles = tilesOf(again, 'operational');
     expect(Boolean(tiles[3].compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(within(again).getAllByTestId('no-plan')).toHaveLength(1);
@@ -229,9 +233,9 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
-    expect(within(operational).getAllByRole('link', { name: 'Loss events ↗' })).toHaveLength(2);
-    expect(within(await card('reconciled')).getByRole('link', { name: 'Dispositions ↗' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Reports & exports ↗' })).toBeNull();
+    expect(within(operational).getAllByRole('link', { name: 'Loss events' })).toHaveLength(2);
+    expect(within(await card('reconciled')).getByRole('link', { name: 'Dispositions' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
     expect(calls.filter((url) => url.pathname.endsWith('/reports/oee')).map((url) => url.searchParams.get('policy')).sort()).toEqual(['operational', 'reconciled']);
   });
 });

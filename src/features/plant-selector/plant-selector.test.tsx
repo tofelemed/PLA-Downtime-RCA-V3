@@ -6,14 +6,16 @@ import { PlantTree } from './plant-tree';
 const directory = vi.hoisted(() => ({
   units: [] as Array<{ id: string; code: string; name: string }>,
   presence: new Map<string, boolean>(),
+  loaded: null as null | { organizations: unknown[]; tenants: unknown[] },
+  selection: null as unknown,
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: null }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({
-  usePlantSelection: () => ({ selection: null, setSelection: vi.fn(), loading: true }),
+  usePlantSelection: () => ({ selection: directory.selection, setSelection: vi.fn(), loading: directory.loaded === null }),
 }));
 vi.mock('./use-plant-directory', () => ({
-  usePlantDirectory: () => ({ isLoading: true, organizations: [], tenants: [] }),
+  usePlantDirectory: () => (directory.loaded ? { isLoading: false, error: null, retry: vi.fn(), ...directory.loaded } : { isLoading: true, organizations: [], tenants: [] }),
   usePlantUnits: () => ({ isLoading: false, isError: false, data: directory.units }),
   useUnitAssetPresence: () => directory.presence,
   useUnitAssets: () => ({ isLoading: false, isError: false, data: [] }),
@@ -23,6 +25,23 @@ describe('plant selector loading state', () => {
   it('exposes its loading message through a named status role', () => {
     render(<PlantSelector />);
     expect(screen.getByRole('status', { name: 'Loading plants' })).toBeVisible();
+  });
+});
+
+describe('plant selector crumbs (UI review 0.2)', () => {
+  it('the organisation shrinks long before the plant, so the plant name is the last to be cut', () => {
+    const organization = { id: 'org-1', code: 'M', name: 'Marun Petrochemical' };
+    const tenant = { id: 'plant-a', code: 'H', name: 'HDPE plant', organizationId: 'org-1' };
+    directory.loaded = { organizations: [organization], tenants: [tenant] };
+    directory.selection = { organization, tenant };
+    render(<PlantSelector />);
+    const plant = screen.getByTestId('plant-current-label');
+    const orgCrumb = screen.getByText('Marun Petrochemical').parentElement as HTMLElement;
+    expect(plant).toHaveTextContent('HDPE plant');
+    expect(orgCrumb).toHaveClass('shrink-[10]');
+    expect(plant.parentElement).not.toHaveClass('shrink-[10]');
+    directory.loaded = null;
+    directory.selection = null;
   });
 });
 

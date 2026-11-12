@@ -16,6 +16,7 @@ import {
   Repeat,
   Target,
   ArrowLeftRight,
+  ArrowUpRight,
   Banknote,
   BookOpen,
   Boxes,
@@ -260,6 +261,8 @@ export const UiIcon = {
   chevronRight: ChevronRight,
   /** opens a date field's calendar popover */
   datePicker: CalendarDays,
+  /** the "↗" of a link that leaves the page (owner band pattern); `ExitGlyph` draws it (UI review X3) */
+  exit: ArrowUpRight,
   /** the header's in-app notifications */
   notifications: Bell,
   /** the header's theme switch: the icon of the theme it switches to */

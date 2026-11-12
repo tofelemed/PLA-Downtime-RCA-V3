@@ -99,6 +99,11 @@ export interface ScopeDefaults {
    * days, the last `n` that ended by its end, so a report never starts or ends at the current clock time.
    */
   productionDays?: { timeZone: string; dayStart: string };
+  /**
+   * The units a fresh arrival starts from (owner D16, answer 0.4): the header's unit, used only while the URL names
+   * neither units nor a window. Once written to the URL the band is the authority, so "All units" stays all.
+   */
+  startUnitIds?: readonly string[];
 }
 
 const DAY_HOURS = 24;
@@ -135,10 +140,18 @@ function windowOf(params: URLSearchParams, now: number, defaults: ScopeDefaults)
   return { ...snapped(presetWindowOf(preset.hours, now), preset.hours, defaults), windowLabel: preset.label };
 }
 
+/** The units of the URL; on a fresh arrival (no units, no window yet) the page's starting units. */
+function unitsOf(params: URLSearchParams, defaults: ScopeDefaults): string[] {
+  const asked = params.get('units');
+  if (asked !== null) return asked.split(',').filter(Boolean).sort();
+  const fresh = !params.get('from') || !params.get('to');
+  return fresh && defaults.startUnitIds ? [...defaults.startUnitIds].sort() : [];
+}
+
 /** Scope from the URL; a missing or broken window falls back to the last 7 days ending `now`. */
 export function parseScope(params: URLSearchParams, now: number, defaults: ScopeDefaults = {}): AnalyticsScope {
   return {
-    unitIds: (params.get('units') ?? '').split(',').filter(Boolean).sort(),
+    unitIds: unitsOf(params, defaults),
     ...windowOf(params, now, defaults),
     approvedOnly: approvedOf(params, defaults),
     ledger: oneOf(['plan', 'capacity'] as const, params.get('ledger'), 'plan'),

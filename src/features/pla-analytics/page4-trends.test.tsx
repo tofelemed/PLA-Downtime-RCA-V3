@@ -169,6 +169,9 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     const headers = within(card).getAllByRole('columnheader');
     expect(headers.map((header) => header.textContent)).toEqual(['Day', 'Unaccounted (t)', 'Over-accounted (t)', 'Overproduction (t)', 'Unaccounted / gap', 'Unaccounted / plan', 'Periods']);
     expect(headers[1].querySelector('span.normal-case')).toHaveTextContent('(t)');
+    // UI review 4.2: at 1000 px the long figure headings wrap to two lines; the grain and the cells stay on one line
+    for (const header of headers.slice(1, 6)) expect(header).toHaveClass('whitespace-normal');
+    expect(headers[0]).toHaveClass('whitespace-nowrap');
     expect(within(card).getAllByRole('cell', { name: '60.00' }).length).toBeGreaterThan(0);
     expect(card).not.toHaveTextContent('60.00 t');
     const first = within(card).getAllByTestId('residual-bucket')[0];
@@ -273,7 +276,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     await screen.findByTestId('oee-trend');
     expect(within(screen.getByRole('navigation', { name: 'Trends views' })).getAllByRole('link')).toHaveLength(4);
     expect(drillRow('Show what is behind a line:')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Reports & exports ↗' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
     unmount();
     open(`/pla-analytics/trends?${WINDOW}&series=units`);
     expect(await within(await screen.findByTestId('oee-by-unit')).findByRole('link', { name: 'u1' })).toBeInTheDocument();

@@ -27,6 +27,21 @@ describe('PlantTimezoneReadout', () => {
     expect(status.querySelector('svg')).not.toBeNull();
   });
 
+  it('below 768 px the warning stays as its glyph in warning tone, named by the full sentence (UI review 0.3)', () => {
+    timezone.value = { timezone: 'UTC', source: 'utc-fallback', loading: false };
+    render(<PlantTimezoneReadout />);
+    const glyph = screen.getByRole('button', { name: 'Plant timezone unknown — times in UTC' });
+    expect(glyph).toHaveClass('text-warning', 'md:hidden');
+    expect(glyph).not.toHaveClass('hidden');
+    expect(glyph.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('a known zone adds no glyph on phones (the readout may stay hidden there)', () => {
+    timezone.value = { timezone: 'Asia/Tehran', source: 'site', loading: false };
+    render(<PlantTimezoneReadout />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('shows no unknown-zone warning while the sites are loading', () => {
     timezone.value = { timezone: 'UTC', source: 'utc-fallback', loading: true };
     const { container } = render(<PlantTimezoneReadout />);

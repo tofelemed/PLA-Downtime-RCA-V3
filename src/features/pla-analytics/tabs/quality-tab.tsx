@@ -14,6 +14,7 @@ import { QUALITY_STATE_LABELS } from '../model/display';
 import { dispositionsLink } from '../model/links';
 import { qualityCardHelp } from '../model/reconciliation-help';
 import { CountChip, CountRow, FigureRow } from './status-counts';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 const FIGURE = 'font-semibold tabular-nums';
 
@@ -60,7 +61,8 @@ export function QualityTab({ scope }: { scope: AnalyticsScope }) {
   const onPla = useContext(AnalysisSnapshotContext) !== null;
   const drill = (
     <Link className="text-sm font-medium text-primary hover:underline" to={dispositionsLink(scope)}>
-      Periods ↗
+      Periods
+      <ExitGlyph />
     </Link>
   );
   return (

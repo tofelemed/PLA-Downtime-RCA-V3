@@ -94,7 +94,7 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     const total = await within(card).findByTestId('breakdown-total');
     expect(total.closest('tfoot')).not.toBeNull();
     expect(total).toHaveTextContent('Total (2 components)12,700.00');
-    expect(within(card).getAllByRole('columnheader')[1]).toHaveTextContent('Value (USD) · Economic impact');
+    expect(within(card).getByRole('columnheader', { name: 'Value (USD) · Economic impact' })).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Rework cost' }).getAttribute('href')).toContain('periods=quality');
     await waitFor(() => expect(reads().length).toBeGreaterThan(0));
     for (const url of reads()) {

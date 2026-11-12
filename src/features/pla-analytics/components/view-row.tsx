@@ -23,7 +23,8 @@ export function ViewRow({ param, options, label, reset }: ViewRowProps) {
   const asked = new URLSearchParams(location.search).get(param);
   const current = options.find((option) => option.value === asked)?.value ?? options[0].value;
   return (
-    <nav aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border bg-card p-1" data-testid="view-row">
+    // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2)
+    <nav aria-label={label} className="inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-card p-1 sm:flex-wrap" data-testid="view-row">
       {options.map((option) => {
         const selected = option.value === current;
         return (
@@ -31,7 +32,7 @@ export function ViewRow({ param, options, label, reset }: ViewRowProps) {
             key={option.value}
             to={viewHref(location, { param, options, reset }, option.value)}
             aria-current={selected ? 'page' : undefined}
-            className={cn('rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
+            className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
           >
             {option.label}
           </Link>

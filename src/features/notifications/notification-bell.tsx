@@ -18,7 +18,8 @@ function FilterButtons({ filter, onChange, unreadLabel }: { filter: Notification
   return (
     <div role="group" aria-label="Show notifications" className="mb-2 flex gap-1 px-1">
       {FILTERS.map(([value, label]) => (
-        <Button key={value} size="sm" variant={filter === value ? 'secondary' : 'ghost'} aria-pressed={filter === value} onClick={() => onChange(value)}>
+        // the selected filter is a selected segment (bridge rule: surface.selected, action.primary; UI review X12)
+        <Button key={value} size="sm" variant="ghost" aria-pressed={filter === value} data-state={filter === value ? 'on' : 'off'} onClick={() => onChange(value)}>
           {value === 'unread' ? `${label}${unreadLabel}` : label}
         </Button>
       ))}

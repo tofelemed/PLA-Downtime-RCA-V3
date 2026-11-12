@@ -131,6 +131,7 @@ export function LossEvents({ scope }: LossEventsProps) {
           onRowClick={(e) => navigate(`/events/${e.id}`, { state: { listSearch: `${location.pathname}${location.search}` } })}
           rowLabel={(e) => `${labelOf(PHYSICAL_TYPE_LABELS, e.classification.physicalType)} on ${env.unitName(e.unitId)}`}
           density="compact"
+          stickyFirstColumn
         />
       </ReportCard>
       <LinesWithoutEvent scope={scope} />

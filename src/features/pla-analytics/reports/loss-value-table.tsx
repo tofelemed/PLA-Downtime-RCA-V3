@@ -1,6 +1,6 @@
 import { Link, type To } from 'react-router-dom';
 import type { CurrencyValueView, LossValueReportView } from '@/api/v2/types/period-overview';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { ValueFlags } from '../components/value-flags';
@@ -47,7 +47,9 @@ function columnsOf({ currencies, unitName, unitLink, viewLabel }: Omit<LossValue
     { id: 'unit', header: 'Unit', cell: (row) => <UnitName row={row} name={unitName(row.key)} to={unitLink?.(row.key) ?? null} /> },
     ...currencies.map<DataTableColumn<ValueRow>>((currency) => ({
       id: currency,
-      header: `Value (${currency})${viewLabel ? ` · ${viewLabel}` : ''}`,
+      // two lines with the same words, so the heading never takes the card's width at 390 px (UI review 7.1)
+      header: <SplitHeading lines={[`Value (${currency})`]} whole={viewLabel} />,
+      headerLabel: `Value (${currency})${viewLabel ? ` · ${viewLabel}` : ''}`,
       align: 'right',
       nowrap: true,
       cell: (row) => <ValueCell value={entryOf(row, currency)} />,

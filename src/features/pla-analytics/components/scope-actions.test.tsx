@@ -37,30 +37,41 @@ describe('PLA band end (owner D11-7): actions every role uses stay; only "Report
     expect(exportButton).not.toBeDisabled();
     const reasonId = exportButton.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(reasonId)?.textContent).toMatch(/approved/i);
-    expect(screen.getByRole('link', { name: 'Back to the event ↗' })).toHaveAttribute('href', '/events/e-7');
-    expect(screen.queryByRole('link', { name: 'Reports & exports ↗' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to the event' })).toHaveAttribute('href', '/events/e-7');
+    expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
   });
 
   it('statement, money role: the Reports link sits after the export', () => {
     money = true;
     renderEnd('statement');
     expect(screen.getByRole('button', { name: /Export statement/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Reports & exports ↗' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Back to the event ↗' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Reports & exports' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Back to the event' })).toBeNull();
   });
 
   it('loss tree, operator: "Downtime stops ↗" with the same units and window', () => {
     renderEnd('losses');
-    const link = screen.getByRole('link', { name: 'Downtime stops ↗' }).getAttribute('href') ?? '';
+    const link = screen.getByRole('link', { name: 'Downtime stops' }).getAttribute('href') ?? '';
     expect(link).toContain('/downtime/stops?');
     expect(link).toContain('units=u1');
   });
 
   it('other loss views and pages: no downtime link; the Reports link only for money roles', () => {
     renderEnd('losses', '&breakdown=loss-events');
-    expect(screen.queryByRole('link', { name: 'Downtime stops ↗' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Downtime stops' })).toBeNull();
     money = true;
     renderEnd('trends');
-    expect(screen.getByRole('link', { name: 'Reports & exports ↗' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reports & exports' })).toBeInTheDocument();
+  });
+
+  it('the exits carry the outlined exit icon, not the "↗" character that Windows draws as an emoji (UI review X3, 7.3)', () => {
+    money = true;
+    renderEnd('losses');
+    for (const name of ['Downtime stops', 'Reports & exports']) {
+      const link = screen.getByRole('link', { name });
+      expect(link.textContent).not.toContain('↗');
+      expect(link.querySelector('svg[data-exit-glyph]')).toHaveAttribute('aria-hidden', 'true');
+      expect(link).not.toHaveClass('border');
+    }
   });
 });

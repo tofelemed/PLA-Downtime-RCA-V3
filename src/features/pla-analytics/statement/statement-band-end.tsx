@@ -4,6 +4,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { exportBlockedReason, type AnalyticsScope } from '../model/analytics-scope';
 import { backEventOf, statementQuery } from '../model/statement-page';
 import { StatementExport } from './statement-export';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 /** "Back to the event ↗" when the statement was opened from an event (`source=event:<id>`), the main exit. */
 function BackToEvent() {
@@ -12,7 +13,8 @@ function BackToEvent() {
   if (!eventId) return null;
   return (
     <Link to={`/events/${eventId}`} className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover" data-testid="statement-back-to-event">
-      Back to the event ↗
+      Back to the event
+      <ExitGlyph />
     </Link>
   );
 }

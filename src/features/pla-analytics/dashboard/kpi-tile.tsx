@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, type To } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { KpiInfo } from './kpi-info';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 export interface KpiTileSpec {
   title: string;
@@ -43,7 +44,8 @@ export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
         <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">{value ?? '—'}</span>
         {drill && (
           <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
-            {drill.label} ↗
+            {drill.label}
+            <ExitGlyph />
           </Link>
         )}
       </div>

@@ -95,6 +95,9 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(footer.tagName).toBe('TR');
     expect(footer).toHaveTextContent(/^Total \(6 groups\)140\.00\s*12$/);
     expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+    // UI review 3.1 (X5): the group name and the footer's "Total" stay at the start edge while the figures scroll sideways
+    expect(within(table).getByRole('columnheader', { name: 'Reason' })).toHaveClass('sticky', 'start-0');
+    expect(within(table).getAllByTestId('loss-group')[0].closest('td')).toHaveClass('sticky', 'start-0', 'bg-card');
   });
 
   it('top opportunities: "Reason (top 10)", the currency and the view in use in the Amount heading, no lone "USD" sub-heading', async () => {
@@ -133,6 +136,8 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const rows = within(card).getAllByRole('row');
     const headers = within(card).getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).toEqual(['Start', 'Reason', 'Duration', 'Lost quantity (attributed)', 'RCA']);
+    // UI review 3.1 (X5): the start time names the row and stays at the start edge while the rest scrolls sideways
+    expect(within(card).getByRole('columnheader', { name: 'Start' })).toHaveClass('sticky', 'start-0');
     expect(rows[1]).toHaveTextContent('5 Oct 09:30');
     expect(rows[1]).toHaveTextContent('Ongoing 45 min');
     expect(rows[1]).toHaveTextContent('Not coded');

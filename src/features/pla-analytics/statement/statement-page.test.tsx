@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -116,13 +116,13 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
   it('every Total figure leads to its rows (owner D11-1): per-day rows, loss events by component, dispositions, reconciliation', () => {
     renderPage();
     const total = within(screen.getByTestId('statement-total'));
-    expect(within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day ↗' }).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
+    expect(within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' }).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
     const downtime = total.getByRole('link', { name: 'Equipment downtime loss' }).getAttribute('href') ?? '';
     expect(downtime).toContain('/pla-analytics/losses?');
     expect(downtime).toContain('breakdown=loss-events');
     expect(downtime).toContain('oee=availability');
     expect(total.getByRole('link', { name: 'Quality loss' }).getAttribute('href')).toContain('/pla-analytics/reconciliation?');
-    expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation ↗' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation' })).toBeInTheDocument();
   });
 
   it('the help says where each figure leads and, on a declared window, that the loss kinds are reason-code labels', async () => {
@@ -158,7 +158,8 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
     fireEvent.click(within(rows[1]).getByTestId('statement-row-toggle'));
     const expansion = screen.getByTestId('statement-expansion');
     expect(within(expansion).getByTestId('statement-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p-29');
-    expect(within(expansion).getByTestId('statement-period-link')).toHaveTextContent('Open the period ↗');
+    expect(within(expansion).getByTestId('statement-period-link')).toHaveTextContent(/^Open the period$/);
+    expect(within(expansion).getByTestId('statement-period-link').querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(expansion).getAllByTestId('statement-row')).toHaveLength(10);
     expect(within(expansion).queryByTestId('statement-marker')).toBeNull();
   });
@@ -181,5 +182,64 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
   it('with several units the row keeps the unit and the grain', () => {
     renderPage(SEARCH.replace('&units=u1', ''));
     expect(within(screen.getAllByTestId('statement-table-row')[1]).getByTestId('statement-row-toggle')).toHaveTextContent('HDPE Train · Day');
+  });
+});
+
+/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
+function viewport(width: number) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+/** UI review 2.1–2.4 (owner D15/D16, X5): Per day at 1000 and 390 px. */
+describe('Per day at narrow widths (UI review 2.1–2.4)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([1000, 390])('at %i px the Revision badge sits in the Period cell, under the label, and the Revision column goes', (width) => {
+    viewport(width);
+    renderPage();
+    expect(screen.queryByRole('columnheader', { name: 'Revision' })).toBeNull();
+    const period = within(screen.getAllByTestId('statement-table-row')[1]).getByRole('rowheader');
+    expect(within(period).getByTestId('statement-row-toggle')).toHaveTextContent('Day');
+    expect(within(period).getByText('Provisional')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(11);
+  });
+
+  it('from 1280 px Revision keeps its own column', () => {
+    viewport(1440);
+    renderPage();
+    expect(screen.getByRole('columnheader', { name: 'Revision' })).toBeInTheDocument();
+    expect(within(within(screen.getAllByTestId('statement-table-row')[1]).getByRole('rowheader')).queryByText('Provisional')).toBeNull();
+  });
+
+  it('the Period column stays at the start edge while the figures scroll: header, rows and day headers', () => {
+    viewport(390);
+    renderPage();
+    expect(screen.getByRole('columnheader', { name: 'Period' })).toHaveClass('sticky', 'start-0', 'bg-card');
+    expect(within(screen.getAllByTestId('statement-table-row')[0]).getByRole('rowheader')).toHaveClass('sticky', 'start-0', 'bg-card');
+    expect(within(screen.getAllByTestId('statement-day')[0]).getByText('28 Oct 2026')).toHaveClass('sticky');
+  });
+
+  it('a table wider than the card is a focusable region with an end fade (the control figure is off to the right)', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1400);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    renderPage();
+    expect(within(screen.getByTestId('statement-rows')).getByRole('region', { name: 'Per day (scrolls sideways)' })).toHaveAttribute('tabindex', '0');
+    expect(within(screen.getByTestId('statement-rows')).getByTestId('scroll-fade-end')).toBeInTheDocument();
+  });
+
+  it('the header is the shared header band and stays at the top of the table while its rows scroll (2.3, 2.4)', () => {
+    renderPage();
+    const thead = screen.getByTestId('statement-table').querySelector('thead') as HTMLElement;
+    expect(thead).toHaveClass('sticky', 'top-0');
+    expect(screen.getByRole('columnheader', { name: 'Unaccounted' })).toHaveClass('uppercase', 'text-xs', 'text-muted-foreground');
+    expect(screen.getByTestId('statement-table').closest('[data-testid="statement-scroll"]')?.className).toMatch(/max-h-/);
   });
 });

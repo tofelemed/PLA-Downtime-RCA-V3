@@ -17,26 +17,32 @@ function withOthers(scope: AnalyticsScope, current: URLSearchParams, defaults: S
   return next;
 }
 
+/** The page's defaults; `pending`: the header selection is still loading, so the default window waits for its unit. */
+export type AnalyticsScopeDefaults = ScopeDefaults & { pending?: boolean };
+
 /**
  * The analytics scope in the URL (plan 3.6 step 1). The default window is anchored to the instant the
  * page was opened and written to the URL once, so a reload or a shared link shows the same window.
  * `defaults.approvedByDefault`: the Reports page shows approved figures first (SME R12); `defaults.productionDays`:
- * its rolling windows are whole production days.
+ * its rolling windows are whole production days; `defaults.startUnitIds`: a fresh arrival starts from the header's
+ * unit and writes it with the window (owner D16, 0.4), after which the band is the authority.
  */
-export function useAnalyticsScope(defaults: ScopeDefaults = {}): AnalyticsScopeState {
+export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): AnalyticsScopeState {
   const [params, setParams] = useSearchParams();
   const [openedAt] = useState(() => Date.now());
   const approvedByDefault = defaults.approvedByDefault ?? false;
   const zone = defaults.productionDays?.timeZone;
   const dayStart = defaults.productionDays?.dayStart;
+  const startUnits = defaults.startUnitIds?.join(',') ?? '';
   const scope = useMemo(
-    () => parseScope(params, openedAt, { approvedByDefault, productionDays: zone && dayStart ? { timeZone: zone, dayStart } : undefined }),
-    [params, openedAt, approvedByDefault, zone, dayStart],
+    () => parseScope(params, openedAt, { approvedByDefault, productionDays: zone && dayStart ? { timeZone: zone, dayStart } : undefined, startUnitIds: startUnits ? startUnits.split(',') : undefined }),
+    [params, openedAt, approvedByDefault, zone, dayStart, startUnits],
   );
 
   useEffect(() => {
+    if (defaults.pending) return;
     if (!params.get('from') || !params.get('to')) setParams((current) => withOthers(scope, current, { approvedByDefault }), { replace: true });
-  }, [params, scope, setParams, approvedByDefault]);
+  }, [params, scope, setParams, approvedByDefault, defaults.pending]);
 
   const change = useCallback(
     (patch: Partial<AnalyticsScope>) => setParams((current) => withOthers({ ...scope, ...patch }, current, { approvedByDefault })),

@@ -12,10 +12,10 @@ import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { lineEvidenceText, linesWithoutEventQuery } from '../model/lines-without-event';
 import { periodLabel } from '../model/period-label';
-import { oneUnitScope, windowCrossesYear } from '../model/reconciliation-card';
+import { oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { ReportCard } from '../components/report-card';
 
-/** Columns the band has already fixed are left out (owner page rules): one unit in scope, one loss kind left by the component. */
+/** Columns the band has already fixed, or that are the same on every row, are left out (owner page rules, UI review X6): one unit, one loss kind left by the component. */
 interface LineColumns {
   oneUnit: boolean;
   oneKind: boolean;
@@ -61,9 +61,12 @@ export function LinesWithoutEvent({ scope }: { scope: AnalyticsScope }) {
   // the count and the truncation stay in the title; the help explains, without repeating them (owner page rules)
   const shown = data.items.length < data.total ? `, the ${displayCount(data.items.length)} largest` : '';
   const what = `Loss lines of this ${scope.eventOee === 'all' ? 'scope' : `component (${humanize(scope.eventOee)})`} that explain no stop or event: they were entered on the period with their reason and evidence. Each opens its period.`;
-  const hide = { oneUnit: oneUnitScope(scope, env.units), oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1, withYear: windowCrossesYear(scope) };
+  // every listed line on one unit: the column drops out and the title names the unit once (UI review X6)
+  const unit = rowsUnit(scope, env.units, data.items, (line) => line.unitId);
+  const hide = { oneUnit: oneUnitScope(scope, env.units) || unit !== null, oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1, withYear: windowCrossesYear(scope) };
+  const title = `Loss lines with no event (${displayCount(data.total)}${shown})${unit ? ` · ${env.unitName(unit)}` : ''}`;
   return (
-    <ReportCard title={`Loss lines with no event (${displayCount(data.total)}${shown})`} testId="lines-without-event" help={{ sections: [{ heading: 'What it shows', text: what }] }}>
+    <ReportCard title={title} testId="lines-without-event" help={{ sections: [{ heading: 'What it shows', text: what }] }}>
       <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref, hide)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />
     </ReportCard>
   );

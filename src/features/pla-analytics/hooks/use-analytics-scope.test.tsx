@@ -1,0 +1,42 @@
+import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { useAnalyticsScope, type AnalyticsScopeDefaults } from './use-analytics-scope';
+
+const WINDOW = 'from=2026-10-01T02:30:00.000Z&to=2026-10-08T02:30:00.000Z';
+
+function scopeAt(search: string, defaults: AnalyticsScopeDefaults) {
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[`/pla-analytics${search}`]}>{children}</MemoryRouter>;
+  return renderHook(() => ({ state: useAnalyticsScope(defaults), location: useLocation() }), { wrapper });
+}
+
+/** Owner D16 answer 0.4: the band starts from the header's unit when the URL has none; after that the band is the authority. */
+describe('useAnalyticsScope and the header unit (owner D16, 0.4)', () => {
+  it('a fresh arrival (no units, no window in the URL) starts from the header unit and writes it to the URL once', () => {
+    const { result } = scopeAt('', { startUnitIds: ['u2'] });
+    expect(result.current.state.scope.unitIds).toEqual(['u2']);
+    expect(new URLSearchParams(result.current.location.search).get('units')).toBe('u2');
+  });
+
+  it('an explicit units= in the URL wins over the header unit', () => {
+    const { result } = scopeAt(`?${WINDOW}&units=u1`, { startUnitIds: ['u2'] });
+    expect(result.current.state.scope.unitIds).toEqual(['u1']);
+  });
+
+  it('a link that already carries the window (a tab switch, a shared link) keeps its own units: "All units" stays all', () => {
+    const { result } = scopeAt(`?${WINDOW}`, { startUnitIds: ['u2'] });
+    expect(result.current.state.scope.unitIds).toEqual([]);
+  });
+
+  it('while the header selection is still loading, the URL is not written yet', () => {
+    const { result } = scopeAt('', { startUnitIds: undefined, pending: true });
+    expect(result.current.location.search).toBe('');
+  });
+
+  it('without a header unit the scope is every unit, as before', () => {
+    const { result } = scopeAt('', {});
+    expect(result.current.state.scope.unitIds).toEqual([]);
+    expect(new URLSearchParams(result.current.location.search).get('from')).not.toBeNull();
+  });
+});

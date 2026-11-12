@@ -48,7 +48,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-  const exits = () => screen.queryAllByRole('link', { name: 'Reports & exports ↗' });
+  const exits = () => screen.queryAllByRole('link', { name: 'Reports & exports' });
   beforeEach(() => {
     actAs('SuperAdmin');
     Object.assign(mode, { isDeclared: false, isLoading: false });
@@ -71,7 +71,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     const band = await screen.findByRole('group', { name: 'Capacity gap scope' });
     await screen.findByTestId('capacity-sustained');
     expect(exits()).toHaveLength(1);
-    expect(within(band).getByRole('link', { name: 'Reports & exports ↗' })).toBeInTheDocument();
+    expect(within(band).getByRole('link', { name: 'Reports & exports' })).toBeInTheDocument();
     expect(screen.queryByTestId('analytics-filters')).toBeNull();
     expect(container.querySelector('#pla-window')).toBeNull();
     expect(screen.queryByTestId('pla-foot-strip')).toBeNull();

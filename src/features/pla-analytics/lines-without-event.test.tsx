@@ -22,11 +22,12 @@ const LINES: LinesWithoutEventView = {
   ],
 };
 let asked: unknown[] = [];
+let shown: LinesWithoutEventView = LINES;
 vi.mock('@/api/v2/queries/pla-analytics', async (original) => ({
   ...await original<typeof import('@/api/v2/queries/pla-analytics')>(),
   useLinesWithoutEvent: (query: unknown) => {
     asked.push(query);
-    return { data: query ? { data: LINES } : undefined };
+    return { data: query ? { data: shown } : undefined };
   },
 }));
 
@@ -82,5 +83,27 @@ describe('QA PLA M3 re-test: the Performance drill of a manual line', () => {
     expect(lineEvidenceText({ reason: null, comment: null, evidenceType: null, evidenceRef: null, origin: 'run' })).toBe('Calculated line without a cause event');
     expect(lineEvidenceText({ reason: 'r', comment: 'r', evidenceType: null, evidenceRef: 'WO-1', origin: 'approved' })).toBe('r · WO-1');
     expect(lineEvidenceText({ reason: null, comment: null, evidenceType: null, evidenceRef: null, origin: 'approved' })).toBe('No evidence recorded');
+  });
+
+  it('every line on one unit: no Unit column, the unit named once in the title (UI review X6); lines on two units keep the column', () => {
+    const renderLines = () =>
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <LinesWithoutEvent scope={scopeOf('all')} />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    const second = { ...LINES.items[0], lineId: 'l2', periodId: 'p-b' };
+    shown = { ...LINES, total: 2, items: [LINES.items[0], second] };
+    const { unmount } = renderLines();
+    const section = screen.getByTestId('lines-without-event');
+    expect(within(section).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent(/^Loss lines with no event \(2\) · Unit u1$/);
+    unmount();
+    shown = { ...LINES, total: 2, items: [LINES.items[0], { ...second, unitId: 'u2' }] };
+    renderLines();
+    expect(within(screen.getByTestId('lines-without-event')).getByRole('columnheader', { name: 'Unit' })).toBeInTheDocument();
+    shown = LINES;
   });
 });

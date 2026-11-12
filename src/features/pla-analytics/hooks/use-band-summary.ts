@@ -1,0 +1,27 @@
+import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
+import type { AnalyticsScope } from '../model/analytics-scope';
+import { bandSummaryOf, unitsSummaryOf, windowSummaryOf } from '../model/band-summary';
+import { plantDaysOf } from '../model/window-range';
+import { useProductionDayStart } from './use-production-day-start';
+
+/** What the PLA band shows besides units and window. */
+export interface BandShown {
+  showLedger: boolean;
+  showApproved: boolean;
+}
+
+/** The PLA band's summary for its phone button (UI review X2): units, window, and the ledger and revision when shown. */
+export function useBandSummary(scope: AnalyticsScope, { showLedger, showApproved }: BandShown): string {
+  const env = useEventHubEnv();
+  const pref = useCalendarPreference();
+  const { dayStart } = useProductionDayStart();
+  const days = plantDaysOf({ from: scope.from, to: scope.to }, env.timezone, dayStart);
+  const nameOf = (id: string) => env.units.find((unit) => unit.id === id)?.name ?? env.unitName(id);
+  return bandSummaryOf({
+    units: unitsSummaryOf(scope.unitIds, nameOf),
+    window: windowSummaryOf(scope.windowLabel, formatShortDateRange(days.start, days.end, pref)),
+    ledger: showLedger ? scope.ledger : null,
+    approvedOnly: showApproved ? scope.approvedOnly : null,
+  });
+}

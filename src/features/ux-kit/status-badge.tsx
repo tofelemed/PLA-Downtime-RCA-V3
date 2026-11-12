@@ -18,10 +18,10 @@ const SIZE_CLASS: Readonly<Record<NonNullable<StatusBadgeProps['size']>, string>
   md: 'gap-1.5 px-3 py-1',
 };
 
-/** One status badge for the whole app (UX_AUDIT C-2): tone + words, optional icon. */
+/** One status badge for the whole app (UX_AUDIT C-2): tone + words, optional icon, on one line (UI review 2.2). */
 export function StatusBadge({ tone, children, icon: Icon, size = 'sm', className, ...rest }: StatusBadgeProps) {
   return (
-    <Badge variant="outline" data-tone={tone} {...rest} className={cn(TONE_SURFACE_CLASS[tone], SIZE_CLASS[size], className)}>
+    <Badge variant="outline" data-tone={tone} {...rest} className={cn('whitespace-nowrap', TONE_SURFACE_CLASS[tone], SIZE_CLASS[size], className)}>
       {Icon && <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />}
       {children}
     </Badge>

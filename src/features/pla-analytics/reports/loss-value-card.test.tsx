@@ -32,7 +32,8 @@ function respond(data: Partial<LossValueReportView>, isProvisional = false) {
 
 const onReports = (node: ReactNode, approvedOnly = true) => render(<MemoryRouter><ReportChrome approvedOnly={approvedOnly}>{node}</ReportChrome></MemoryRouter>);
 const card = () => screen.getByTestId('report-loss-value');
-const headers = () => within(card()).getAllByRole('columnheader').map((cell) => cell.textContent);
+/** each heading's accessible name: a split heading (two lines, UI review 7.1) keeps its one-line wording as its name */
+const headers = () => within(card()).getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent);
 const row = (key: string) => within(card()).getAllByTestId('report-value-row').find((el) => el.dataset.key === key)?.closest('tr') as HTMLElement;
 
 describe('Loss value card (page 7 rulings 4–11, every host)', () => {
@@ -40,6 +41,9 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     respond({});
     const { unmount } = onReports(<LossValueCard scope={SCOPE} viewLabel="Contribution margin" />);
     expect(headers()).toEqual(['Unit', 'Value (USD) · Contribution margin']);
+    const value = within(card()).getByRole('columnheader', { name: 'Value (USD) · Contribution margin' });
+    expect(within(value).getByText('Value (USD)')).toHaveClass('block');
+    expect(within(value).getByText('Contribution margin')).toHaveClass('block', 'normal-case', 'text-muted-foreground');
     for (const cell of within(card()).getAllByRole('cell')) expect(cell.textContent).not.toMatch(/USD$/);
     expect(within(row('u1')).getByText('1,500.00')).toBeInTheDocument();
     unmount();

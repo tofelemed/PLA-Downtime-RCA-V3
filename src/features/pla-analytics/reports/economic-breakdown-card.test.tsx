@@ -59,7 +59,7 @@ describe('Economic impact card (page 7 rulings 9, 12, 13, 17, every host)', () =
     onReports(<EconomicBreakdownCard scope={SCOPE} ledgerInTitle={false} titleHidden viewLabel="Economic impact" componentLink={(key) => (key === 'rework_cost' ? '/pla-analytics/reconciliation?periods=quality' : null)} />);
     expect(within(card()).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
     expect(within(card()).getByRole('heading', { level: 2 })).toHaveTextContent(/^Economic impact by component$/);
-    expect(within(card()).getAllByRole('columnheader')[1]).toHaveTextContent('Value (USD) · Economic impact');
+    expect(within(card()).getByRole('columnheader', { name: 'Value (USD) · Economic impact' })).toBeInTheDocument();
     expect(within(card()).getByRole('link', { name: 'Rework cost' })).toBeInTheDocument();
   });
 });

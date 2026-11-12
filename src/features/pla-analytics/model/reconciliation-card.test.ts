@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { localizeNumber } from '@/lib/dates';
-import { noPlanForAll, oneUnitScope, overdueTitle, windowCrossesYear } from './reconciliation-card';
+import { noPlanForAll, oneUnitScope, overdueTitle, rowsUnit, windowCrossesYear } from './reconciliation-card';
 
 describe('reconciliation card helpers (page 6)', () => {
   it('the Overdue title holds the count and, when the list is cut, how many are listed (ruling 5)', () => {
@@ -21,6 +21,17 @@ describe('reconciliation card helpers (page 6)', () => {
     expect(oneUnitScope({ unitIds: [] }, [{ id: 'u1' }])).toBe(true);
     expect(oneUnitScope({ unitIds: [] }, [{ id: 'u1' }, { id: 'u2' }])).toBe(false);
     expect(oneUnitScope({ unitIds: ['u1', 'u2'] }, [{ id: 'u1' }, { id: 'u2' }])).toBe(false);
+  });
+
+  it('the unit every listed row shares is named once while the band does not fix one (UI review X6)', () => {
+    const rows = [{ unitId: 'u1' }, { unitId: 'u1' }];
+    const unitOf = (row: { unitId: string }) => row.unitId;
+    expect(rowsUnit({ unitIds: [] }, ['u1', 'u2'], rows, unitOf)).toBe('u1');
+    expect(rowsUnit({ unitIds: [] }, ['u1', 'u2'], [...rows, { unitId: 'u2' }], unitOf)).toBeNull();
+    // the band already names the one unit (one chosen, or the plant has one): nothing to add
+    expect(rowsUnit({ unitIds: ['u1'] }, ['u1', 'u2'], rows, unitOf)).toBeNull();
+    expect(rowsUnit({ unitIds: [] }, ['u1'], rows, unitOf)).toBeNull();
+    expect(rowsUnit({ unitIds: [] }, ['u1', 'u2'], [], unitOf)).toBeNull();
   });
 
   it('the window crosses a year when its start and end fall in different years (ruling 12)', () => {

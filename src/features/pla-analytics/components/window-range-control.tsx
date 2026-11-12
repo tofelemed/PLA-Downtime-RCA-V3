@@ -24,7 +24,8 @@ export function WindowRangeControl({ scope, timeZone, onChange }: WindowRangeCon
     if (preset) onChange({ ...presetWindowOf(preset.hours), windowLabel: preset.label });
   };
   return (
-    <>
+    // preset, From and To wrap as one unit, so the window never splits across the band's rows (UI review X1)
+    <div className="flex flex-wrap items-end gap-3 sm:flex-nowrap" data-testid="pla-window-group">
       <div className={FIELD_CLASS}>
         {/* band control: named by its options (owner page pattern, 11 Nov 2026), the label for screen readers */}
         <Label htmlFor="pla-window" className="sr-only">Window</Label>
@@ -52,6 +53,6 @@ export function WindowRangeControl({ scope, timeZone, onChange }: WindowRangeCon
         hideFieldLabels
         onChange={(range) => onChange({ ...range, windowLabel: CHOSEN_DATES })}
       />
-    </>
+    </div>
   );
 }

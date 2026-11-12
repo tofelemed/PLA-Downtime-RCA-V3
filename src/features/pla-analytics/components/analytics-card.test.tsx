@@ -56,6 +56,13 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     expect(screen.queryByTestId('own-badge')).toBeNull();
   });
 
+  it('with titleHidden the Provisional badge opens the right-hand cluster of the header instead of standing alone at the left (UI review 6.3)', () => {
+    onPlaPage(<AnalyticsCard title="Status counts" testId="card" query={query} response={response} titleHidden actions={<a href="/periods">Periods</a>}>figures</AnalyticsCard>);
+    const actions = within(screen.getByTestId('card')).getByTestId('card-actions');
+    expect(actions).toContainElement(screen.getByTestId('provisional-mark'));
+    expect(actions).toContainElement(screen.getByRole('link', { name: 'Periods' }));
+  });
+
   it('a help section named "Data basis" receives the runs, policy, coverage and as-of time in its place', async () => {
     const help = { sections: [{ heading: 'Figures', text: 'f' }, { heading: 'Data basis', text: 'Approved revision, else the open draft (provisional).' }, { heading: 'When figures are missing', text: 'm' }] };
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response} info="What" help={help}>figures</AnalyticsCard>);

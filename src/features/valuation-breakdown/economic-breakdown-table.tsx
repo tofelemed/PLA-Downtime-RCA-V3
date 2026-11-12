@@ -1,7 +1,7 @@
 import { Link, type To } from 'react-router-dom';
 import type { EconomicComponentGroupView, LossValueGroupView } from '@/api/v2/types/period-overview';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -41,7 +41,9 @@ function columnsOf({ currency, digits, rowLink, viewLabel }: ColumnOptions): Arr
     { id: 'component', header: 'Component', cell: (row) => <ComponentLabel row={row} to={rowLink?.(row.key) ?? null} /> },
     {
       id: 'value',
-      header: `Value (${currency})${viewLabel ? ` · ${viewLabel}` : ''}`,
+      // two lines with the same words, so the heading never takes the card's width at 390 px (UI review 7.1)
+      header: <SplitHeading lines={[`Value (${currency})`]} whole={viewLabel} />,
+      headerLabel: `Value (${currency})${viewLabel ? ` · ${viewLabel}` : ''}`,
       align: 'right',
       nowrap: true,
       cell: (row) => <LocalizedNumber text={breakdownFigure(row, digits)} />,

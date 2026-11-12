@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useReportLook } from '../report-look/use-report-look';
-import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint } from './data-table-cells';
+import { cellClass, headClass, renderCellValue, rowActivationProps, rowHintOf, rowLabelHint, REPORT_HEAD, STICKY_FIRST_CELL } from './data-table-cells';
 import { EmptyRow, SkeletonRows } from './data-table-states';
+import { OverflowRegion } from './overflow-region';
 import type { DataTableColumn, DataTableDensity, DataTableEmpty } from './data-table-types';
 
 export interface DataTableGridProps<T> {
@@ -23,18 +24,27 @@ export interface DataTableGridProps<T> {
   rowLabel?: (row: T) => string;
   rowsHaveLink?: boolean;
   scrollable?: boolean;
+  stickyFirstColumn?: boolean;
 }
 
-/** Header cells of a report table (Reports page): small, uppercase and muted. */
-const REPORT_HEAD = 'text-xs uppercase tracking-wider';
 
-function GridHeader<T>({ columns, density, sticky }: { columns: ReadonlyArray<DataTableColumn<T>>; density: DataTableDensity; sticky: boolean }) {
+/** The footer's first cell (the "Total" label) stays with the sticky first column. */
+const STICKY_FOOT = '[&_tfoot_tr>:first-child]:sticky [&_tfoot_tr>:first-child]:start-0 [&_tfoot_tr>:first-child]:z-[1] [&_tfoot_tr>:first-child]:bg-card';
+
+interface GridHeaderProps<T> {
+  columns: ReadonlyArray<DataTableColumn<T>>;
+  density: DataTableDensity;
+  sticky: boolean;
+  stickyFirst: boolean;
+}
+
+function GridHeader<T>({ columns, density, sticky, stickyFirst }: GridHeaderProps<T>) {
   const report = useReportLook() !== null;
   return (
     <TableHeader className={cn(sticky && 'sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]')}>
       <TableRow className="hover:bg-transparent">
-        {columns.map((column) => (
-          <TableHead key={column.id} scope="col" aria-label={column.headerLabel} className={cn(headClass(column, density), report && REPORT_HEAD)} style={{ width: column.width }}>
+        {columns.map((column, index) => (
+          <TableHead key={column.id} scope="col" aria-label={column.headerLabel} className={cn(headClass(column, density), report && REPORT_HEAD, stickyFirst && index === 0 && STICKY_FIRST_CELL)} style={{ width: column.width }}>
             {column.header}
           </TableHead>
         ))}
@@ -44,7 +54,7 @@ function GridHeader<T>({ columns, density, sticky }: { columns: ReadonlyArray<Da
 }
 
 function GridRows<T>(props: DataTableGridProps<T>) {
-  const { columns, rows, getRowKey, getRowAnchor, density, onRowClick, rowsHaveLink, caption } = props;
+  const { columns, rows, getRowKey, getRowAnchor, density, onRowClick, rowsHaveLink, caption, stickyFirstColumn } = props;
   return (
     <>
       {rows.map((row, index) => {
@@ -53,7 +63,7 @@ function GridRows<T>(props: DataTableGridProps<T>) {
         return (
           <TableRow key={getRowKey(row)} {...activation} id={getRowAnchor?.(row)} className={cn(getRowAnchor && 'scroll-mt-24', activation.className)}>
             {columns.map((column, columnIndex) => (
-              <TableCell key={column.id} className={cellClass(column, density)}>
+              <TableCell key={column.id} className={cn(cellClass(column, density), stickyFirstColumn && columnIndex === 0 && STICKY_FIRST_CELL)}>
                 {columnIndex === 0 && rowLabelHint(hint)}
                 {renderCellValue(column, row, index, caption)}
               </TableCell>
@@ -68,11 +78,11 @@ function GridRows<T>(props: DataTableGridProps<T>) {
 /**
  * The `<table>` of a non-virtualized `DataTable`: visually hidden caption, `th scope="col"`, sticky
  * header inside its own scroll box (ui/table's wrapper would capture `position: sticky`, so the
- * wrapper is rendered here with `maxHeight`).
+ * wrapper is rendered here with `maxHeight`). The box is an `OverflowRegion`: focusable and faded at
+ * its end edge while the table is wider than the card (UI review X5).
  */
 export function DataTableGrid<T>(props: DataTableGridProps<T>) {
-  const { caption, columns, rows, density, stickyHeader, maxHeight, isLoading, empty, scrollable } = props;
-  const region = scrollable ? { role: 'region', tabIndex: 0, 'aria-label': `${caption} (scrolls sideways)` } : {};
+  const { caption, columns, rows, density, stickyHeader, maxHeight, isLoading, empty, scrollable, stickyFirstColumn = false } = props;
   const body = isLoading ? (
     <SkeletonRows columnCount={columns.length} />
   ) : rows.length === 0 ? (
@@ -81,13 +91,13 @@ export function DataTableGrid<T>(props: DataTableGridProps<T>) {
     <GridRows {...props} />
   );
   return (
-    <div className="relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ maxHeight }} data-sticky-header={stickyHeader || undefined} {...region}>
-      <table className="w-full caption-bottom text-sm" aria-busy={isLoading || undefined}>
+    <OverflowRegion label={caption} alwaysRegion={scrollable} style={{ maxHeight }} attributes={{ 'data-sticky-header': stickyHeader ? 'true' : undefined }}>
+      <table className={cn('w-full caption-bottom text-sm', stickyFirstColumn && STICKY_FOOT)} aria-busy={isLoading || undefined}>
         <caption className="sr-only">{caption}</caption>
-        <GridHeader columns={columns} density={density} sticky={stickyHeader} />
+        <GridHeader columns={columns} density={density} sticky={stickyHeader} stickyFirst={stickyFirstColumn} />
         <TableBody>{body}</TableBody>
         {props.footer && !isLoading && rows.length > 0 && <tfoot className="border-t-2 border-border-strong font-semibold">{props.footer}</tfoot>}
       </table>
-    </div>
+    </OverflowRegion>
   );
 }

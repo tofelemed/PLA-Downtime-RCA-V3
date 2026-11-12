@@ -63,9 +63,10 @@ function columnsOf({ grain, uom, labelOf, digits }: ColumnsInput): Array<DataTab
         </span>
       ),
     },
-    ...AMOUNTS.map<DataTableColumn<Bucket>>((a) => ({ id: a.key, header: <AmountHeading label={a.label} uom={uom} />, align: 'right', nowrap: true, cell: (b) => formatDecimal(b[a.key], 2, digits) })),
-    { id: 'unexplainedOfShortfall', header: 'Unaccounted / gap', align: 'right', nowrap: true, cell: (b) => <UnexplainedShare bucket={b} digits={digits} /> },
-    { id: 'unexplainedOfPlan', header: 'Unaccounted / plan', align: 'right', nowrap: true, cell: (b) => formatRatioPercent(b.unexplainedOfPlan, digits) },
+    // the long figure headings may wrap to two lines at 1000 px; the cells stay on one line (UI review 4.2)
+    ...AMOUNTS.map<DataTableColumn<Bucket>>((a) => ({ id: a.key, header: <AmountHeading label={a.label} uom={uom} />, align: 'right', nowrap: true, wrapHeader: true, cell: (b) => formatDecimal(b[a.key], 2, digits) })),
+    { id: 'unexplainedOfShortfall', header: 'Unaccounted / gap', align: 'right', nowrap: true, wrapHeader: true, cell: (b) => <UnexplainedShare bucket={b} digits={digits} /> },
+    { id: 'unexplainedOfPlan', header: 'Unaccounted / plan', align: 'right', nowrap: true, wrapHeader: true, cell: (b) => formatRatioPercent(b.unexplainedOfPlan, digits) },
     { id: 'periods', header: 'Periods', align: 'right', cell: (b) => formatNumber(b.periods, 0, digits) },
   ];
 }

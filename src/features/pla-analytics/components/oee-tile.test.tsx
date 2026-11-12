@@ -26,7 +26,7 @@ describe('OeeTile (page 5, rulings 3, 5, 7 and 12)', () => {
 
   it('renders the drill as "<label> ↗"', () => {
     const { unmount } = tile({ drill: DRILL });
-    expect(screen.getByRole('link', { name: 'Loss events ↗' })).toHaveAttribute('href', DRILL.to);
+    expect(screen.getByRole('link', { name: 'Loss events' })).toHaveAttribute('href', DRILL.to);
     unmount();
     tile();
     expect(screen.queryByRole('link')).toBeNull();

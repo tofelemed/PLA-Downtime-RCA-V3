@@ -6,6 +6,7 @@ import { usePeriodGridParams } from '../hooks/use-period-grid-params';
 import { planMetaText } from '../model/plan-meta';
 import { PeriodGridFilters } from './period-grid-filters';
 import { PlanSelect } from './plan-select';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 export interface PlanBandProps {
   planId: string;
@@ -29,10 +30,12 @@ function PlanExits({ planId }: { planId: string }) {
   return (
     <>
       <Link to={`/planning/plans/${planId}`} className={MAIN_EXIT}>
-        Plan ↗
+        Plan
+        <ExitGlyph />
       </Link>
       <Link to="/planning" className={EXIT}>
-        Plans ↗
+        Plans
+        <ExitGlyph />
       </Link>
     </>
   );
@@ -44,8 +47,10 @@ function PlanExits({ planId }: { planId: string }) {
  * chosen; the meta and the filters wait for the plan.
  */
 export function PlanBand({ planId, plan, unitName, timezone }: PlanBandProps) {
+  // the phone summary (UI review X2): the plan, its unit and version, as the band shows them
+  const summary = plan ? `${plan.name} · ${planMetaText(unitName, plan.version.version)}` : 'Plan';
   return (
-    <PageBand label="Plan" testId="plan-band" end={<PlanExits planId={planId} />}>
+    <PageBand label="Plan" testId="plan-band" end={<PlanExits planId={planId} />} summary={summary}>
       <PlanSelect planId={planId} planName={plan?.name ?? null} />
       {plan && (
         <span className="inline-flex h-9 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">

@@ -24,4 +24,15 @@ describe('AnalysisPageNav', () => {
     expect(other).not.toHaveAttribute('aria-current');
     expect(other).toHaveClass('text-muted-foreground');
   });
+
+  it('below 640 px the tab row is one line that scrolls sideways; from 640 px it wraps (UI review X2)', () => {
+    render(
+      <MemoryRouter initialEntries={['/pla-analytics']}>
+        <AnalysisPageNav label="Production loss analysis pages" pages={PAGES} />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
+    expect(nav).toHaveClass('flex-nowrap', 'overflow-x-auto', 'sm:flex-wrap');
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('shrink-0', 'whitespace-nowrap');
+  });
 });

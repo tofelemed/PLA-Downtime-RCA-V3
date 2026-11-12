@@ -72,7 +72,8 @@ function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
       isEmpty={data !== undefined && data.bars.length === 0}
       emptyText="No computable period in this scope for this ledger."
       help={waterfallHelp(scope, response ? <WaterfallDetails response={response} timeZone={env.timezone} /> : null)}
-      actions={data ? <ClosesBadge closes={data.closes} /> : undefined}
+      // both badges by the title, the help button alone at the top right (UI review 1.10)
+      badge={data ? <ClosesBadge closes={data.closes} /> : undefined}
     >
       {response && data && (
         <div className="space-y-3" data-testid="waterfall" data-ledger={data.ledger} data-closes={String(data.closes)} data-opening={data.opening ?? ''} data-closing={data.closing ?? ''}>

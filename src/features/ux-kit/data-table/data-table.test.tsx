@@ -202,11 +202,11 @@ describe('ListPager', () => {
     mode: 'pages',
   };
 
-  it('shows an open-ended range and "Page N" when the total is unknown', () => {
+  it('shows an open-ended range as the one position when the total is unknown (UI review 3.6)', () => {
     render(<ListPager pager={base} label="Events pages" />);
     expect(screen.getByRole('navigation', { name: 'Events pages' })).toBeInTheDocument();
     expect(screen.getByText('1–20')).toBeInTheDocument();
-    expect(screen.getByText('Page 1')).toBeInTheDocument();
+    expect(screen.queryByText('Page 1')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Last page' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   });

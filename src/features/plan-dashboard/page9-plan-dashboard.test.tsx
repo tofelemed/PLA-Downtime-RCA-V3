@@ -114,7 +114,8 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Period accounting' })).toBeInTheDocument();
     expect(screen.getByText('Production loss analysis')).toBeInTheDocument();
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Plans' })).toBeNull();
+    // no breadcrumb "Plans": the only one is the band's exit, named by its words since the ↗ became an icon (UI review X3)
+    expect(screen.getAllByRole('link', { name: 'Plans' }).filter((link) => !link.closest('[data-testid="plan-band"]'))).toEqual([]);
     await waitFor(() => expect(document.title.startsWith('Extruder1 HD5502 — 17 Oct 2026 · period accounting')).toBe(true));
   });
 
@@ -130,10 +131,12 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     expect(badge.querySelector('svg')).not.toBeNull();
     const links = within(band).getAllByRole('link');
     const [plan, list] = links.slice(-2);
-    expect(plan).toHaveTextContent('Plan ↗');
+    expect(plan).toHaveTextContent(/^Plan$/);
+    expect(plan.querySelector('[data-exit-glyph]')).toHaveAttribute('aria-hidden', 'true');
     expect(plan).toHaveAttribute('href', '/planning/plans/plan1');
     expect(plan.className).toMatch(/\bborder\b/);
-    expect(list).toHaveTextContent('Plans ↗');
+    expect(list).toHaveTextContent(/^Plans$/);
+    expect(list.querySelector('[data-exit-glyph]')).toHaveAttribute('aria-hidden', 'true');
     expect(list).toHaveAttribute('href', '/planning');
     expectInOrder([
       select,
@@ -148,6 +151,15 @@ describe('page 9 — Period accounting: plan dashboard', () => {
       plan,
       list,
     ]);
+  });
+
+  it('X2 · on a phone the band is one button reading the plan, its unit and version; the sheet holds the controls and exits', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    renderAt('/plans/plan1');
+    await userEvent.click(await within(await screen.findByRole('group', { name: 'Plan' })).findByRole('button', { name: 'Plan: Extruder1 HD5502 — 17 Oct 2026 · HDPE Extruder 1 · Version 1' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Plan' }));
+    for (const name of ['Plan', 'Workflow state']) expect(sheet.getByRole('combobox', { name })).toBeInTheDocument();
+    expect(sheet.getByRole('link', { name: /^Plans/ })).toHaveAttribute('href', '/planning');
   });
 
   it('3 · no tabs; ?tab=plan still shows the grid', async () => {
