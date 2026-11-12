@@ -4,14 +4,16 @@ import type { CapacityGapRowView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
 import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { RateCell, RatioCell, StepCell } from './capacity-gap-cells';
-import { kindLabel, productLabel, RATIO_HEADINGS, REFERENCE_KINDS, STEP_HEADINGS, type RatioHeading, type StepHeading } from './capacity-gap-model';
+import { CHAIN_KINDS, kindLabel, productLabel, RATIO_HEADINGS, REFERENCE_KINDS, STEP_HEADINGS, type RatioHeading, type StepHeading } from './capacity-gap-model';
 
 type Column = DataTableColumn<CapacityGapRowView>;
 
 export interface CapacityGapTableProps {
   rows: readonly CapacityGapRowView[];
-  /** the Unit column, only while the scope can hold several units (ruling 10) */
+  /** the unit as a heading over its rows, only while the scope can hold several units (ruling 10, UI review 8.2) */
   showUnit: boolean;
+  /** kinds no row has: their columns and the steps and ratios that need them are left out (UI review 8.1) */
+  unset: readonly RateKind[];
   /** the product's profile, for roles that open Profiles & rates (ruling 11) */
   profileTo?: (row: CapacityGapRowView) => string;
 }
@@ -69,36 +71,39 @@ const productColumn = (profileTo: CapacityGapTableProps['profileTo']): Column =>
   ),
 });
 
-/** Today's column order: each chain kind and the step after it, the two ratios, then the references. */
-function columnsOf({ showUnit, profileTo }: Omit<CapacityGapTableProps, 'rows'>): Column[] {
-  const [nameplateStep, demonstratedStep, sustainedStep] = STEP_HEADINGS;
+/** Today's column order: each chain kind and the step after it, the two ratios, then the references — less the kinds no row has. */
+function columnsOf({ profileTo, unset }: Pick<CapacityGapTableProps, 'profileTo' | 'unset'>): Column[] {
+  const shown = (...kinds: RateKind[]) => kinds.every((kind) => !unset.includes(kind));
+  const chain = CHAIN_KINDS.flatMap((kind, index) => {
+    const step = STEP_HEADINGS[index];
+    return [...(shown(kind) ? [kindColumn(kind)] : []), ...(step && shown(step.upper, step.lower) ? [stepColumn(step)] : [])];
+  });
   return [
-    ...(showUnit ? [{ id: 'unit', header: 'Unit', nowrap: true, cell: (row: CapacityGapRowView) => row.unitName }] : []),
     productColumn(profileTo),
-    kindColumn('nameplate'),
-    stepColumn(nameplateStep),
-    kindColumn('demonstrated'),
-    stepColumn(demonstratedStep),
-    kindColumn('sustained'),
-    stepColumn(sustainedStep),
-    kindColumn('planning'),
-    ...RATIO_HEADINGS.map(ratioColumn),
-    ...REFERENCE_KINDS.map(kindColumn),
+    ...chain,
+    ...RATIO_HEADINGS.filter((ratio) => shown(ratio.numerator, ratio.denominator)).map(ratioColumn),
+    ...REFERENCE_KINDS.filter((kind) => shown(kind)).map(kindColumn),
   ];
 }
 
-/** One row per approved profile: the rate kinds in chain order, the server's step after each, then the ratios. */
-export function CapacityGapTable({ rows, showUnit, profileTo }: CapacityGapTableProps) {
-  const columns = useMemo(() => columnsOf({ showUnit, profileTo }), [showUnit, profileTo]);
+/**
+ * One row per approved profile: the rate kinds in chain order, the server's step after each, then the ratios. With
+ * several units each unit heads its rows (the server orders them by unit) and the product stays at the start edge
+ * while the figures scroll (UI review 8.2).
+ */
+export function CapacityGapTable({ rows, showUnit, profileTo, unset }: CapacityGapTableProps) {
+  const columns = useMemo(() => columnsOf({ profileTo, unset }), [profileTo, unset]);
   return (
     <DataTable
       caption="Capacity gap by unit and product"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.profileId}
+      groupOf={showUnit ? (row) => row.unitName : undefined}
       pager="client"
       density="compact"
       scrollable
+      stickyFirstColumn
     />
   );
 }

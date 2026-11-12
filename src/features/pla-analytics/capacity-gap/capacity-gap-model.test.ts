@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CapacityGapRowView, CapacityKindView } from '@/api/v2/types/capacity-gap';
 import { profileLink } from '../model/links';
-import { capacityGapQueryOf, derivedReasonText, inForceText, parseCapacityFilters, productLabel, rateUnit, RATIO_HEADINGS, showUnitColumn, STEP_HEADINGS, stepUnit } from './capacity-gap-model';
+import { capacityGapQueryOf, derivedReasonText, inForceText, parseCapacityFilters, productLabel, rateUnit, RATIO_HEADINGS, showUnitColumn, STEP_HEADINGS, stepUnit, unsetKinds } from './capacity-gap-model';
 
 const kind = (value: string | null, timebase: CapacityKindView['timebase'] = 'h'): CapacityKindView => ({
   value,
@@ -93,5 +93,12 @@ describe('capacity gap model (page 8)', () => {
     const filters = parseCapacityFilters(new URLSearchParams('asOf=19-10-2026'));
     expect(filters.asOf).toBe('');
     expect(capacityGapQueryOf([], filters, 'Asia/Tehran')).toEqual({});
+  });
+
+  it('kinds not set on any row shown, in chain order then the references; a kind returns once a row has it (UI review 8.1)', () => {
+    expect(unsetKinds([ROW])).toEqual(['planning', 'budget']);
+    const planned = { ...ROW, profileId: 'p2', rates: { ...ROW.rates, planning: kind('110') } };
+    expect(unsetKinds([ROW, planned])).toEqual(['budget']);
+    expect(unsetKinds([])).toEqual([]);
   });
 });

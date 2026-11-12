@@ -30,7 +30,7 @@ function QualityRows({ data }: { data: ActualsQualityView }) {
       <FigureRow title={`Periods (${number(data.periods)})`}>
         <CountChip item={{ key: 'without', label: 'Without actuals', count: data.periodsWithoutActuals }} testId="periods-without-actuals" linked={false} />
       </FigureRow>
-      <CountRow title={`Quality state (${plural(data.slices, 'slice', 'slices', number)})`} testId="quality-state" items={data.qualityStates.map((s) => ({ key: s.state, label: labelOf(QUALITY_STATE_LABELS, s.state), count: s.slices }))} />
+      <CountRow title={`Quality state (${plural(data.slices, 'product part', 'product parts', number)})`} testId="quality-state" items={data.qualityStates.map((s) => ({ key: s.state, label: labelOf(QUALITY_STATE_LABELS, s.state), count: s.slices }))} />
       <CountRow title="Coverage" testId="coverage-band" items={data.coverage.map((c) => ({ key: c.key, label: c.label, count: c.slices }))} />
       <FigureRow title="Lowest coverage">
         <span className={FIGURE}>{formatRatio(data.lowestCoverage, 0, digits)}</span>

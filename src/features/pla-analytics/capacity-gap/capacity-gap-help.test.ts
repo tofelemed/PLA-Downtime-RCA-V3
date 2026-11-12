@@ -56,6 +56,7 @@ describe('capacity gap help (page 8 ruling 8)', () => {
   it('missing-data terms', () => {
     expect(terms(help.sections, 'When figures are missing')).toEqual([
       'not set',
+      'Not set on any profile',
       '—',
       'different timebases (not converted)',
       'different units (not converted)',

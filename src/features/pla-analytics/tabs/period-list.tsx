@@ -10,17 +10,20 @@ import { periodLabel } from '../model/period-label';
 import { ReportCard } from '../components/report-card';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { periodListQuery, periodListTitle, periodRowHref, withPeriodList, type PeriodListFilter } from '../model/period-list';
-import { noPlanForAll, oneUnitScope, windowCrossesYear } from '../model/reconciliation-card';
+import { noPlanForAll, oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { periodListHelp } from '../model/reconciliation-help';
-import { NoPlanLine, PeriodCell } from './period-cells';
+import { NoPlanLine, PeriodCell, UnitCell } from './period-cells';
 
-/** Unit only with several units in scope (ruling 11); the period cell is the link (ruling 9); badges for the states (ruling 8). */
-function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan: boolean): Array<DataTableColumn<PeriodSummaryView>> {
+/**
+ * Unit only while the rows are on several units (ruling 11, UI review X6), on one line; the period cell is the link
+ * (ruling 9); badges for the states (ruling 8), an unknown balance "Not computable" as the count says (UI review 6.5).
+ */
+function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan: boolean, sharedUnit: boolean): Array<DataTableColumn<PeriodSummaryView>> {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const withYear = windowCrossesYear(scope);
   return [
-    ...(oneUnitScope(scope, env.units) ? [] : [{ id: 'unit', header: 'Unit', cell: (row: PeriodSummaryView) => env.unitName(row.unitId) }]),
+    ...(oneUnitScope(scope, env.units) || sharedUnit ? [] : [{ id: 'unit', header: 'Unit', nowrap: true, cell: (row: PeriodSummaryView) => <UnitCell name={env.unitName(row.unitId)} /> }]),
     {
       id: 'period',
       header: 'Period',
@@ -36,7 +39,7 @@ function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan
       ),
     },
     { id: 'state', header: 'State', nowrap: true, cell: (row) => <WorkflowBadge state={row.workflowState} /> },
-    { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.plan?.residualState ?? null} /> },
+    { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.plan?.residualState ?? null} unknownAsNotComputable /> },
   ];
 }
 
@@ -48,10 +51,12 @@ function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan
  */
 export function PeriodList({ scope, filter }: { scope: AnalyticsScope; filter: PeriodListFilter }) {
   const [search] = useSearchParams();
+  const env = useEventHubEnv();
   const list = usePeriodSummaryList(periodListQuery(scope, filter), 'pla-period-list');
   const quietNoPlan = noPlanForAll(list.rows);
-  const columns = useColumns(filter, scope, quietNoPlan);
-  const title = periodListTitle(filter);
+  const unit = rowsUnit(scope, env.units, list.rows, (row) => row.unitId);
+  const columns = useColumns(filter, scope, quietNoPlan, unit !== null);
+  const title = `${periodListTitle(filter)}${unit ? ` · ${env.unitName(unit)}` : ''}`;
   const back = (
     <Link className="text-sm font-medium text-primary hover:underline" to={withPeriodList(search, '')} data-testid="period-list-back">
       Back to the counts

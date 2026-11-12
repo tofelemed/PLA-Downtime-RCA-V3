@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { useCreateExport } from '@/api/v2/queries/exports';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadExportFile } from '@/api/v2/queries/period-workflow';
@@ -31,6 +32,39 @@ export interface ScopeExportProps {
   reasonShownAt?: string;
 }
 
+interface ExportStartProps {
+  /** no request yet, or one already being queued: the button stays focusable and does nothing */
+  blocked: boolean;
+  /** why it is blocked, said here when the page does not say it once for several exports */
+  ownReason: string | null;
+  reasonId: string;
+  described: boolean;
+  onStart: () => void;
+  testId: string;
+  children: ReactNode;
+}
+
+/** The export button: focusable while blocked, so keyboard and touch users reach the reason (UI review 1.5, X9; as StatementExport). */
+function ExportStart({ blocked, ownReason, reasonId, described, onStart, testId, children }: ExportStartProps) {
+  return (
+    <span title={ownReason ?? undefined} data-testid={`${testId}-reason`}>
+      <Button
+        size="sm"
+        variant="outline"
+        aria-disabled={blocked || undefined}
+        className={cn(blocked && 'cursor-not-allowed opacity-50')}
+        title={ownReason ?? undefined}
+        aria-describedby={described ? reasonId : undefined}
+        onClick={onStart}
+        data-testid={`${testId}-start`}
+      >
+        {children}
+      </Button>
+      {ownReason && <span id={reasonId} className="sr-only">{ownReason}</span>}
+    </span>
+  );
+}
+
 const DISABLED_HINT = 'Exports contain approved figures only: choose approved revisions only, for dates whose periods are all approved.';
 
 /**
@@ -50,7 +84,7 @@ export function ScopeExport({ request: base, label, timezone, format = 'csv', te
   const [failure, setFailure] = useState<unknown>(null);
   const job = useExportJob(jobId);
   const start = async () => {
-    if (!request) return;
+    if (!request || exporter.isPending) return;
     setFailure(null);
     try {
       setJobId((await exporter.submit(request)).jobId);
@@ -71,13 +105,10 @@ export function ScopeExport({ request: base, label, timezone, format = 'csv', te
   const { number } = useNumberFormat();
   return (
     <div className="space-y-1 text-sm" data-testid={testId} data-request={request ? JSON.stringify(request) : ''}>
-      <span title={!reasonShownAt && reason ? reason : undefined} data-testid={`${testId}-reason`}>
-        <Button size="sm" variant="outline" disabled={!request || exporter.isPending} title={!reasonShownAt && reason ? reason : undefined} aria-describedby={reason ? reasonId : undefined} onClick={() => void start()} data-testid={`${testId}-start`}>
-          <ActionIcon.export className="mr-1 h-4 w-4" aria-hidden="true" />
-          {label} ({format.toUpperCase()})
-        </Button>
-        {!reasonShownAt && reason && <span id={reasonId} className="sr-only">{reason}</span>}
-      </span>
+      <ExportStart blocked={!request || exporter.isPending} ownReason={reasonShownAt ? null : reason} reasonId={reasonId} described={reason !== null} onStart={() => void start()} testId={testId}>
+        <ActionIcon.export className="mr-1 h-4 w-4" aria-hidden="true" />
+        {label} ({format.toUpperCase()})
+      </ExportStart>
       {data && (
         <p data-testid={`${testId}-job`} data-state={data.state} role="status">
           Export {labelOf(EXPORT_STATE_LABELS, data.state)}

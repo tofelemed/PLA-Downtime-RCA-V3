@@ -9,15 +9,15 @@ export interface TotalTile extends StatementRow {
 }
 
 export interface LedgerRow extends StatementRow {
-  /** the sign before the label: "=" only before the result; the recovery's minus is on its figure (owner D11) */
-  op: '' | '=';
+  /** the sign before the label: "−" before the recovery and "=" before the result, so the subtraction reads even at 0 (UI review 2.8) */
+  op: '' | '−' | '=';
 }
 
 const TILE_KEYS: readonly Key[] = ['planned', 'actual', 'shortfall', 'unaccounted'];
 const KIND_KEYS: readonly Key[] = ['availability', 'performance', 'quality', 'transitionExcess', 'unaccountedClassified'];
 const LEDGER_OPS: ReadonlyArray<readonly [Key, LedgerRow['op']]> = [
   ['grossAttributed', ''],
-  ['recovery', ''],
+  ['recovery', '−'],
   ['netAccounted', '='],
   ['toleranceAdjustment', ''],
 ];

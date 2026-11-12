@@ -3,6 +3,7 @@ import { Link, type To } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { KpiInfo } from './kpi-info';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { UiIcon } from '@/lib/icons';
 
 export interface KpiTileSpec {
   title: string;
@@ -11,13 +12,20 @@ export interface KpiTileSpec {
   highlight?: boolean;
 }
 
+/** Where a figure drills to; `inPage` when its rows are a card further down the same page (UI review 2.7). */
+export interface KpiDrill {
+  to: To;
+  label: string;
+  inPage?: boolean;
+}
+
 export interface KpiTileProps {
   spec: KpiTileSpec;
   /** null renders "—"; the reason for the gap belongs in `spec.info` */
   value: ReactNode | null;
   testId: string;
-  /** the rows and values behind the figure (owner rule: every KPI drills down), a flat "<label> ↗" link */
-  drill?: { to: To; label: string };
+  /** the rows and values behind the figure (owner rule: every KPI drills down), a flat "<label> ↗" link; `inPage`: "<label> ↓" */
+  drill?: KpiDrill;
 }
 
 /** Grid for a section's tiles. */
@@ -45,7 +53,7 @@ export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
         {drill && (
           <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
             {drill.label}
-            <ExitGlyph />
+            {drill.inPage ? <UiIcon.inPage aria-hidden="true" data-in-page-glyph="" className="ms-1 inline-block h-3.5 w-3.5 shrink-0 align-[-0.125em]" /> : <ExitGlyph />}
           </Link>
         )}
       </div>

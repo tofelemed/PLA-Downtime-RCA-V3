@@ -115,14 +115,40 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
   it('6 · one incomplete note in the card; the runs, policy and as-of time behind the title\'s "?"', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
-    expect(screen.getByTestId('waterfall-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated; 2 slices left out (capacity not applicable, no calculation run).');
+    expect(screen.getByTestId('waterfall-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated; 2 periods left out (capacity not applicable, no calculation run).');
     expect(screen.queryByTestId('waterfall-excluded')).toBeNull();
     expect(screen.queryByText(/Incomplete data/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Plan target' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toEqual(['Plan target', 'Actual good output']);
-    expect(within(dialog).getByTestId('waterfall-details')).toHaveTextContent('2 calculation runs · OEE policy v2 · as of 11 Nov 13:25');
+    expect(within(dialog).getAllByRole('term').map((t) => t.textContent).slice(0, 2)).toEqual(['Plan target', 'Actual good production']);
+    expect(within(dialog).getByTestId('waterfall-details')).toHaveTextContent('2 calculation runs · Calculation policy v2 · as of 11 Nov 13:25');
+  });
+
+  it('1.4 · the help has the D10 parts, the live figures, every bar kind and the badge; no "Rates" on the plan ledger', async () => {
+    open(`/pla-analytics?${WINDOW}`);
+    await screen.findByTestId('waterfall');
+    await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'About the waterfall' });
+    expect(within(dialog).getByText('Overview')).toBeInTheDocument();
+    const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
+    const fit = within(dialog).getByText('How the figures fit together').parentElement as HTMLElement;
+    for (const line of ['Plan target 1,392.00 t', '− Equipment downtime loss 121.00 t', '= Actual good production 1,252.00 t']) expect(fit).toHaveTextContent(line);
+    const terms = within(dialog).getAllByRole('term').map((t) => t.textContent);
+    expect(terms).toEqual(expect.arrayContaining(['Loss bars', 'Unaccounted', 'Over-accounted', 'Closes to actual']));
+    expect(within(dialog).getByText('When figures are missing').parentElement).toHaveTextContent('Accounting statement counts whole periods');
+    expect(dialog.textContent).not.toMatch(/Rates|OEE policy|slice|server/);
+  });
+
+  it('1.6 · the bars and drills use the statement loss names; the closing tile reads "Actual good production"', async () => {
+    open(`/pla-analytics?${WINDOW}`);
+    await screen.findByTestId('waterfall');
+    expect(screen.getByTestId('waterfall-total-closing')).toHaveTextContent('Actual good production');
+    const values = screen.getByRole('table', { name: 'Waterfall bars' });
+    expect(within(values).getByText('Equipment downtime loss')).toBeInTheDocument();
+    expect(within(values).queryByText('Availability loss')).toBeNull();
+    expect(within(screen.getByTestId('waterfall-drills')).getByText('Equipment downtime loss')).toBeInTheDocument();
   });
 
   it('7–8 · "Closes to actual" is a success badge with its glyph; each tile drills down to the statement rows', async () => {

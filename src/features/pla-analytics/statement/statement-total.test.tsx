@@ -21,16 +21,33 @@ const renderTotal = (s: LossStatementView, drills = {}) =>
 describe('StatementTotal (owner D8 Option A, D10 card help)', () => {
   it('shows each figure once: four tiles with their unit, the loss kinds and gross − recovery = net with the unit once per half', () => {
     renderTotal(statement());
-    expect(screen.getByTestId('statement-total-planned')).toHaveTextContent('Planned production1,392.000t');
-    expect(screen.getByTestId('statement-total-shortfall')).toHaveTextContent('140.000t');
-    expect(screen.getByTestId('statement-total-unaccounted')).toHaveTextContent('8.000t');
+    expect(screen.getByTestId('statement-total-planned')).toHaveTextContent('Planned production1,392.00t');
+    expect(screen.getByTestId('statement-total-shortfall')).toHaveTextContent('140.00t');
+    expect(screen.getByTestId('statement-total-unaccounted')).toHaveTextContent('8.00t');
     expect(screen.getAllByTestId('statement-total-kind').map((r) => r.dataset.key)).toEqual(['availability', 'performance', 'quality']);
     const ledger = screen.getAllByTestId('statement-total-ledger');
     expect(ledger.map((r) => r.dataset.key)).toEqual(['grossAttributed', 'recovery', 'netAccounted']);
-    expect(ledger[1]).toHaveTextContent(/^Verified recovery−8\.000$/);
-    expect(ledger[2]).toHaveTextContent(/^=Net accounted loss132\.000$/);
+    // the minus sits in the operator column like "=", the figure carries no sign (UI review 2.8); 2 decimals (1.13)
+    expect(ledger[1]).toHaveTextContent(/^−Verified recovery8\.00$/);
+    expect(ledger[2]).toHaveTextContent(/^=Net accounted loss132\.00$/);
     expect(screen.getByRole('heading', { name: 'Losses by kind · t' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How it is accounted · t' })).toBeInTheDocument();
+  });
+
+  it('a recovery of zero still reads as a subtraction: "−" in the operator column, the figure unsigned (UI review 2.8)', () => {
+    renderTotal(statement({ recovery: '0', netAccounted: '140' }));
+    const recovery = screen.getAllByTestId('statement-total-ledger')[1];
+    expect(recovery.querySelector('td')).toHaveTextContent('−');
+    expect(recovery).toHaveTextContent(/^−Verified recovery0\.00$/);
+  });
+
+  it('an in-page drill reads "Per day ↓" (down arrow), a drill that leaves the page keeps the exit arrow (UI review 2.7)', () => {
+    renderTotal(statement(), { planned: { to: '/x#per-day', label: 'Per day', inPage: true }, unaccounted: { to: '/pla-analytics/reconciliation', label: 'Reconciliation' } });
+    const perDay = within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' });
+    expect(perDay.querySelector('[data-in-page-glyph]')).not.toBeNull();
+    expect(perDay.querySelector('[data-exit-glyph]')).toBeNull();
+    const exit = within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation' });
+    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 
   it('has no "?" on single figures (the card has one help button instead)', () => {

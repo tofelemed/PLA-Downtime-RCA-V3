@@ -1,7 +1,7 @@
 import type { LossTreeGroupBy, LossTreeMetricParam } from '@/api/v2/types/pla-analytics';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { LOSS_EVENT_OEE, LOSS_EVENT_TYPES, LOSS_GROUPS, VALUE_METRICS, type AnalyticsScope, type LossEventOee, type LossEventType } from '../model/analytics-scope';
-import { LOSS_EVENT_OEE_LABELS, LOSS_EVENT_TYPE_LABELS, LOSS_GROUP_BAND_LABELS, METRIC_LABELS } from '../model/display';
+import { LOSS_EVENT_OEE_LABELS, LOSS_EVENT_TYPE_LABELS, LOSS_GROUP_BAND_LABELS, METRIC_BAND_LABELS } from '../model/display';
 import { lossMetricsFor, scopeForMoneyAccess } from '../model/money-access';
 import { BandSelect } from './band-select';
 
@@ -23,12 +23,12 @@ export function LossBreakdownFields({ breakdown, scope, onChange }: LossBreakdow
     return (
       <>
         <BandSelect<LossTreeGroupBy> id="loss-group-by" label="Group by" value={scope.lossGroupBy} options={LOSS_GROUPS} labelOf={(g) => LOSS_GROUP_BAND_LABELS[g]} onChange={(lossGroupBy) => onChange({ lossGroupBy })} />
-        <BandSelect<LossTreeMetricParam> id="loss-metric" label="Metric" value={scopeForMoneyAccess(scope, canViewMoney).lossMetric} options={lossMetricsFor(canViewMoney)} labelOf={(m) => METRIC_LABELS[m]} onChange={(lossMetric) => onChange({ lossMetric })} />
+        <BandSelect<LossTreeMetricParam> id="loss-metric" label="Metric" value={scopeForMoneyAccess(scope, canViewMoney).lossMetric} options={lossMetricsFor(canViewMoney)} labelOf={(m) => METRIC_BAND_LABELS[m]} onChange={(lossMetric) => onChange({ lossMetric })} />
       </>
     );
   }
   if (breakdown === 'opportunities') {
-    return <BandSelect<LossTreeMetricParam> id="value-metric" label="Value" value={scope.valueMetric} options={VALUE_METRICS} labelOf={(m) => METRIC_LABELS[m]} onChange={(valueMetric) => onChange({ valueMetric })} />;
+    return <BandSelect<LossTreeMetricParam> id="value-metric" label="Value" value={scope.valueMetric} options={VALUE_METRICS} labelOf={(m) => METRIC_BAND_LABELS[m]} onChange={(valueMetric) => onChange({ valueMetric })} />;
   }
   if (breakdown === 'loss-events') {
     return (

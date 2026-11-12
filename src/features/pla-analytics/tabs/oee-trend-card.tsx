@@ -47,6 +47,7 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
   const drills = <ChartDrills lead="Show what is behind a line:" items={seriesDrills(scope, series.map((entry) => entry.key))} testId="trend-drills" itemTestId="trend-drill" />;
   return (
     <AnalyticsCard
+      oeeBasis
       title={`${report?.label ?? TREND_POLICY_LABELS[scope.policy]} by ${inSentence(TREND_LABELS[scope.trendBy])}`}
       testId="pla-oee-trend"
       query={trend}

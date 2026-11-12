@@ -10,7 +10,7 @@ describe('OEE trend help (page 4 ruling 5)', () => {
     const { info, help } = oeeTrendHelp('operational');
     expect(typeof info).toBe('string');
     expect(help.title).toBe('About the OEE trend');
-    expect(help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Policy and buckets', 'When figures are missing']);
+    expect(help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Policy and grain', 'When figures are missing']);
   });
 
   it('explains the two policies differently, never as "ISO 22400" or "Operational"', () => {
@@ -37,9 +37,13 @@ describe('OEE trend help (page 4 ruling 5)', () => {
     expect(textOf(section(oeeTrendHelp('operational').help.sections, 'Where the figures lead'))).not.toContain('plan-ledger');
   });
 
+  it('never says "bucket", "numerator" or "server" (UI review 4.5)', () => {
+    for (const help of [oeeTrendHelp('operational'), oeeTrendHelp('reconciled', true), oeeGroupHelp('unit', 'operational'), oeeGroupHelp('product', 'reconciled')]) expect(textOf(help)).not.toMatch(/bucket|numerator|server/i);
+  });
+
   it('states the revision selection', () => {
-    expect(textOf(section(oeeTrendHelp('operational').help.sections, 'Policy and buckets'))).toContain('approved revision, else the open draft (provisional)');
-    expect(textOf(section(oeeTrendHelp('operational', true).help.sections, 'Policy and buckets'))).toContain('approved revisions only');
+    expect(textOf(section(oeeTrendHelp('operational').help.sections, 'Policy and grain'))).toContain('approved revision, else the open draft (provisional)');
+    expect(textOf(section(oeeTrendHelp('operational', true).help.sections, 'Policy and grain'))).toContain('approved revisions only');
   });
 
   it('OEE by unit leads to the unit\'s loss events; OEE by product says there is no product filter', () => {

@@ -12,6 +12,7 @@ import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { lineEvidenceText, linesWithoutEventQuery } from '../model/lines-without-event';
 import { periodLabel } from '../model/period-label';
+import { LOSS_BREAKDOWN_EYEBROW } from '../model/display';
 import { oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { ReportCard } from '../components/report-card';
 
@@ -39,11 +40,12 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
         );
       },
     },
-    ...(hide.oneUnit ? [] : [{ id: 'unit', header: 'Unit', cell: (line: LineWithoutEventView) => env.unitName(line.unitId) }]),
+    ...(hide.oneUnit ? [] : [{ id: 'unit', header: 'Unit', nowrap: true, cell: (line: LineWithoutEventView) => env.unitName(line.unitId) }]),
     ...(hide.oneKind ? [] : [{ id: 'kind', header: 'Loss kind', cell: (line: LineWithoutEventView) => humanize(line.kind) }]),
     { id: 'quantity', header: 'Lost quantity', align: 'right', nowrap: true, cell: (line) => <Quantity value={line.quantity} uom={line.uom} /> },
     { id: 'reason', header: 'Reason', cell: (line) => line.reasonLabel ?? 'Not coded' },
-    { id: 'evidence', header: 'Evidence', cell: (line) => <span className="break-words">{lineEvidenceText(line)}</span> },
+    // at most two lines, the full sentence in its title (UI review 3.8, skill §13 rule 15)
+    { id: 'evidence', header: 'Evidence', cell: (line) => <span className="line-clamp-2 break-words" title={lineEvidenceText(line)} data-testid="line-evidence">{lineEvidenceText(line)}</span> },
   ];
 }
 
@@ -66,7 +68,7 @@ export function LinesWithoutEvent({ scope }: { scope: AnalyticsScope }) {
   const hide = { oneUnit: oneUnitScope(scope, env.units) || unit !== null, oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1, withYear: windowCrossesYear(scope) };
   const title = `Loss lines with no event (${displayCount(data.total)}${shown})${unit ? ` · ${env.unitName(unit)}` : ''}`;
   return (
-    <ReportCard title={title} testId="lines-without-event" help={{ sections: [{ heading: 'What it shows', text: what }] }}>
+    <ReportCard title={title} testId="lines-without-event" help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About loss lines with no event', sections: [{ heading: 'What it shows', text: what }] }}>
       <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref, hide)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />
     </ReportCard>
   );

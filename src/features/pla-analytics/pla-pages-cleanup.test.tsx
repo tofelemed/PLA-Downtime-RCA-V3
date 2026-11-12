@@ -113,7 +113,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     const card = screen.getByTestId('pla-waterfall');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^Waterfall · target → actual$/);
     const tiles = within(card).getAllByTestId(/^waterfall-total-/);
-    expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['Plan target', 'Actual good output']);
+    expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['Plan target', 'Actual good production']);
     expect(tiles[0].querySelector('span')).toHaveClass('uppercase');
     expect(within(card).queryByRole('button', { name: 'About Plan target' })).toBeNull();
     expect(within(card).getByRole('button', { name: /^About this card: Waterfall/ })).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     open(`/pla-analytics/oee?${WINDOW}`);
     const card = await screen.findByTestId('pla-oee-operational');
     await within(card).findByTestId('oee-operational-units');
-    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^OEE$/);
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^OEE · scheduled time$/);
     expect(within(card).getAllByTestId(/^oee-operational-(oee|availability|performance|quality)$/).map((tile) => tile.getAttribute('data-testid'))).toEqual(['oee-operational-oee', 'oee-operational-availability', 'oee-operational-performance', 'oee-operational-quality']);
     const headers = within(within(card).getByTestId('oee-operational-units')).getAllByRole('columnheader').map((cell) => cell.textContent);
     expect(headers.slice(1)).toEqual(['OEE', 'Availability', 'Performance', 'Quality']);
@@ -205,9 +205,9 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(screen.queryByText(/No data for these dates|Try other dates/)).toBeNull();
   });
 
-  it('an empty loss tree says "No loss lines in this scope.", not the generic report text', async () => {
+  it('an empty loss tree says "No loss lines in this window.", not the generic report text (UI review 3.10)', async () => {
     open(`/pla-analytics/losses?${WINDOW}`);
-    expect(await screen.findByText('No loss lines in this scope.')).toBeInTheDocument();
+    expect(await screen.findByText('No loss lines in this window.')).toBeInTheDocument();
     expect(screen.queryByText(/No data for these dates|Try other dates/)).toBeNull();
   });
 

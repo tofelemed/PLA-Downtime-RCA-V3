@@ -20,6 +20,7 @@ export const PRODUCTION_ROUTES: readonly AppRoute[] = [
   { path: '/events/:eventId', element: <EventDetail />, preload: EventDetail.preload },
   { path: '/events/:eventId/edit', element: <EventForm />, preload: EventForm.preload, requires: 'canWriteEvents', gateTitle: 'Edit event' },
   ...DOWNTIME_PAGES.map((page) => ({ path: page.path, element: <DowntimeAnalysis />, preload: DowntimeAnalysis.preload })),
-  ...PLA_PAGES.map((page) => ({ path: page.path, element: <PlaAnalyticsV2 />, preload: PlaAnalyticsV2.preload })),
+  // the money-gated Loss valuation leads back to the PLA overview (owner D16, UI review 7.9)
+  ...PLA_PAGES.map((page) => ({ path: page.path, element: <PlaAnalyticsV2 />, preload: PlaAnalyticsV2.preload, ...(page.key === 'valuation' ? { gateBack: { to: '/pla-analytics', label: 'PLA overview' } } : {}) })),
   ...PLANNING_ROUTES,
 ];

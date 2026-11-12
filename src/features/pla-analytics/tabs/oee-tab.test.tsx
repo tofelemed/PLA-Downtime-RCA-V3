@@ -91,11 +91,16 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
     const reconciled = await card('reconciled');
-    expect(within(operational).getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: OEE']);
-    expect(within(reconciled).getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Reconciled PLA OEE']);
+    // each heading names its basis, so the two cards read apart at a glance (UI review 5.4, pla-sme M7)
+    expect(within(operational).getByRole('heading', { level: 2 })).toHaveTextContent(/^OEE · scheduled time$/);
+    expect(within(reconciled).getByRole('heading', { level: 2 })).toHaveTextContent(/^Reconciled PLA OEE · capacity ledger$/);
+    expect(within(operational).getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: OEE · scheduled time']);
+    expect(within(reconciled).getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Reconciled PLA OEE · capacity ledger']);
     for (const tile of tilesOf(operational, 'operational')) expect(within(tile).queryByRole('button')).toBeNull();
-    await userEvent.click(within(operational).getByRole('button', { name: 'About this card: OEE' }));
+    await userEvent.click(within(operational).getByRole('button', { name: 'About this card: OEE · scheduled time' }));
     const dialog = await screen.findByRole('dialog', { name: 'About OEE' });
+    // the eyebrow "OEE" would repeat the dialog title (UI review 5.5)
+    expect(within(dialog).queryByText('OEE', { selector: 'p' })).toBeNull();
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Data basis', 'When figures are missing']);
     const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
     for (const fact of ['Approved revision, else the open draft (provisional)', '42 calculation runs', 'OEE policy v2', '98 % of periods calculated', 'as of 11 Nov 23:01']) expect(basis).toHaveTextContent(fact);

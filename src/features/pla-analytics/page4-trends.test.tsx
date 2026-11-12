@@ -22,7 +22,7 @@ vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useP
 const mode = vi.hoisted(() => ({ isDeclared: false, isLoading: false }));
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: mode.isLoading }) }));
 
-const fixture = vi.hoisted(() => ({ empty: false, ratio: 0.98, missing: 3, totals: [] as Array<{ uom: string | null; excludedSlices: number }> }));
+const fixture = vi.hoisted(() => ({ empty: false, ratio: 0.98, missing: 3, totals: [] as Array<{ uom: string | null; excludedSlices: number }>, cubic: false }));
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
 const FROM = '2026-10-17T02:30:00.000Z';
 const TO = '2026-10-24T02:30:00.000Z';
@@ -45,7 +45,7 @@ function reportData(url: URL): object {
     const groupBy = url.searchParams.get('groupBy') ?? 'day';
     return { ...runs, label: 'Operational OEE (ISO 22400)', policy: url.searchParams.get('policy'), groupBy, groups: fixture.empty ? [] : GROUPS[groupBy] ?? GROUPS.day, total: metrics };
   }
-  const buckets = [bucket('2026-10-17', {}), bucket('2026-10-18', { unaccounted: '10', unexplainedOfShortfall: '0.05', unexplainedAboveTarget: false })];
+  const buckets = [bucket('2026-10-17', {}), bucket('2026-10-18', { unaccounted: '10', unexplainedOfShortfall: '0.05', unexplainedAboveTarget: false }), ...(fixture.cubic ? [bucket('2026-10-17', { uom: 'm³' })] : [])];
   return { ...runs, groupBy: 'day', ledger: 'plan', buckets: fixture.empty ? [] : buckets, totals: fixture.totals.map((row) => total(row.uom, row.excludedSlices)) };
 }
 
@@ -63,7 +63,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   const drillRow = (lead: string) => screen.getByText(lead).closest('p') as HTMLElement;
   beforeEach(() => {
     Object.assign(mode, { isDeclared: false, isLoading: false });
-    Object.assign(fixture, { empty: false, ratio: 0.98, missing: 3, totals: [{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }] });
+    Object.assign(fixture, { empty: false, ratio: 0.98, missing: 3, totals: [{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], cubic: false });
     calls = [];
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -129,7 +129,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE by day' }));
     const dialog = await screen.findByRole('dialog', { name: 'About the OEE trend' });
     const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Policy and buckets', 'When figures are missing', 'Data basis']);
+    expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Policy and grain', 'When figures are missing', 'Data basis']);
     const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
     expect(basis).toHaveTextContent('2 calculation runs');
     expect(basis).toHaveTextContent('as of');
@@ -204,10 +204,10 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   it('10 · the unaccounted note adds the slices left out, per unit of measure, never summed', async () => {
     const note = async () => (await screen.findByTestId('snapshot-incomplete')).textContent ?? '';
     const cases: Array<[typeof fixture.totals, number, (text: string) => void]> = [
-      [[{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], 0.98, (text) => expect(text).toMatch(/\(3 periods missing\); 4 slices left out \(target or actual unknown\)\.$/)],
+      [[{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], 0.98, (text) => expect(text).toMatch(/\(3 periods missing\); 4 product parts of periods left out \(target or actual unknown\)\.$/)],
       [[{ uom: 't', excludedSlices: 4 }, { uom: 'm³', excludedSlices: 1 }], 0.98, (text) => expect(text).toContain('4 in t, 1 in m³')],
-      [[{ uom: 't', excludedSlices: 0 }], 0.98, (text) => expect(text).not.toContain('slices left out')],
-      [[{ uom: 't', excludedSlices: 4 }], 1, (text) => expect(text).toBe('Totals are incomplete: 4 slices left out (target or actual unknown).')],
+      [[{ uom: 't', excludedSlices: 0 }], 0.98, (text) => expect(text).not.toContain('left out')],
+      [[{ uom: 't', excludedSlices: 4 }], 1, (text) => expect(text).toBe('Totals are incomplete: 4 product parts of periods left out (target or actual unknown).')],
     ];
     for (const [totals, ratio, check] of cases) {
       Object.assign(fixture, { totals, ratio, missing: ratio === 1 ? 0 : 3 });
@@ -217,6 +217,18 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
       check(await note());
       view.unmount();
     }
+  });
+
+  it('4.7 · several units of measure: a heading with the unit above each chart and table; one unit: none', async () => {
+    const view = open(`/pla-analytics/trends?${WINDOW}&series=residual`);
+    await screen.findByTestId('residual-trend');
+    expect(screen.queryAllByTestId('residual-uom-heading')).toHaveLength(0);
+    view.unmount();
+    fixture.cubic = true;
+    client.clear();
+    open(`/pla-analytics/trends?${WINDOW}&series=residual`);
+    await screen.findByTestId('residual-trend');
+    expect((await screen.findAllByTestId('residual-uom-heading')).map((h) => h.textContent)).toEqual(['t', 'm³']);
   });
 
   it('11 · OEE by unit rows open the unit\'s loss events; product rows have no link', async () => {

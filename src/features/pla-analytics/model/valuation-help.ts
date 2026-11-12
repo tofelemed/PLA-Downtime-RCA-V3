@@ -42,7 +42,7 @@ export function ledgerPart({ ledger, approvedOnly }: Omit<ValuationHelpInput, 'i
 
 /** A declared plant (ruling 18): what a declared line's value prices, and no capacity ledger. */
 export function declaredPart(prices: string): HelpSection {
-  return { heading: 'Declared accounting', text: `This plant accounts declared losses. Each loss line is a reason’s share of the day’s shortfall, and ${prices} that share. The plant has no capacity ledger.` };
+  return { heading: 'Declared accounting', text: `This plant declares its losses. Each loss line is a reason’s share of the day’s shortfall, and ${prices} that share. The plant has no capacity ledger.` };
 }
 
 const VIEW_MEANING: Readonly<Record<UnitValuationMetric, string>> = {
@@ -56,7 +56,7 @@ const VIEWS =
 
 function fitLines(): string[] {
   return [
-    'Total = the unit rows, added up by the server over the same periods and loss kinds',
+    'Total = the unit rows added up, over the same periods and loss kinds',
     'A unit = its valued loss lines: equipment downtime, reduced throughput, quality, transition, loss classified as unaccounted, and bridges',
     'Recovery is not subtracted, and unaccounted loss that no line explains carries no value, so this total is neither the accounting statement’s nor the loss tree’s figure',
   ];
@@ -68,7 +68,7 @@ function figureSection(metric: UnitValuationMetric, viewLabel: string): HelpSect
     terms: [
       { term: 'Unit', text: 'A unit in the band’s scope. Its name opens its loss events.' },
       { term: `Value (USD) · ${viewLabel}`, text: VIEW_MEANING[metric] },
-      { term: 'Total', text: 'The server’s total of the unit rows, with the number of units it covers, shown on every page of the table. Not shown when the table has a single row: that row is the total.' },
+      { term: 'Total', text: 'The total of the unit rows, with the number of units it covers, shown on every page of the table. Not shown when the table has a single row: that row is the total.' },
       { term: 'partly valued', text: 'Some loss lines of the row have no price. The amount covers the priced lines only.' },
       { term: 'provisional rate', text: 'Converted with a provisional exchange rate authorised by finance. Revalued when the final rate is approved.' },
       { term: 'Not valued (reason)', text: 'No amount could be given; the reason names the missing input. Never shown as 0. The “Not valued” badge beside the title means nothing in this view is valued for these periods.' },
@@ -103,7 +103,7 @@ export function lossValueHelp({ metric, ...input }: ValuationHelpInput & { metri
     { heading: 'When figures are missing', text: MISSING },
   ];
   return {
-    info: `What the losses of the selected units and dates are worth on the ${viewLabel} view, one row per unit. Each value prices a period’s loss lines with the valuation policy, rates and exchange rates its calculation captured, and the server adds them up.`,
+    info: `What the losses of the selected units and dates are worth on the ${viewLabel} view, one row per unit, largest first. Each value prices a period’s loss lines with the valuation policy, rates and exchange rates its calculation captured, and these are added up.`,
     help: { eyebrow: VALUATION_EYEBROW, sections },
   };
 }

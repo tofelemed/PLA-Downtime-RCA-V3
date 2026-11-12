@@ -4,7 +4,8 @@ import { entriesInCurrency } from '@/features/display-currency/money-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { shownMetricLabel } from '../model/display';
+import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel } from '../model/display';
+import { cn } from '@/lib/utils';
 import { AnalyticsCard } from '../components/analytics-card';
 import { LossTable } from '../components/loss-table';
 import { lossGroupLink, lossLinesNote, noLinkReason } from '../model/links';
@@ -32,10 +33,11 @@ export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}
-      emptyText="No loss lines in this scope."
+      emptyText="No loss lines in this window."
       info={`${lossLinesNote(scope.approvedOnly)} Valuation views are never added to each other.`}
       approvedOnly={scope.approvedOnly}
       titleHidden
+      help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About top opportunities', sections: [] }}
     >
       {data && <Currencies data={data} scope={scope} />}
     </AnalyticsCard>
@@ -46,7 +48,8 @@ function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope
   const { currency } = useDisplayCurrency();
   const totals = entriesInCurrency(data.totals, (t) => t.unit, currency);
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2" data-testid="opportunities" data-metric={data.metric}>
+    // two columns only for two currency tables; one table takes the card's width (UI review 3.3)
+    <div className={cn('grid min-w-0 gap-4', totals.length > 1 && 'lg:grid-cols-2')} data-testid="opportunities" data-metric={data.metric}>
       {totals.map((total) => (
         <section key={total.unit ?? '-'} className="min-w-0 space-y-1" data-testid="opportunity-currency" data-currency={total.unit ?? ''} data-status={total.status}>
           {totals.length > 1 && <h4 className="text-sm font-medium">{total.unit ?? 'Not valued'}</h4>}

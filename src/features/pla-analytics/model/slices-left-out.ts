@@ -15,6 +15,6 @@ export function slicesLeftOutText(totals: ReadonlyArray<Pick<ReconciliationTrend
   const rows = totals.filter((row) => row.uom !== null && row.excludedSlices > 0);
   if (rows.length === 0) return null;
   const count = (value: number) => formatNumber(value, 0, digits);
-  if (rows.length === 1) return `${count(rows[0].excludedSlices)} ${pluralNoun(rows[0].excludedSlices, 'slice', 'slices')} left out ${REASON}`;
-  return `slices left out ${REASON}: ${rows.map((row) => `${count(row.excludedSlices)} in ${row.uom}`).join(', ')}`;
+  if (rows.length === 1) return `${count(rows[0].excludedSlices)} ${pluralNoun(rows[0].excludedSlices, 'product part of a period', 'product parts of periods')} left out ${REASON}`;
+  return `product parts of periods left out ${REASON}: ${rows.map((row) => `${count(row.excludedSlices)} in ${row.uom}`).join(', ')}`;
 }

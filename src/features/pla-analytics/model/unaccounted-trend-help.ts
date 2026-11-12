@@ -3,27 +3,24 @@ import { inSentence } from './display';
 import { revisionSelectionLabel } from './links';
 import type { TrendCardHelp } from './oee-trend-help';
 
-const NUMERATOR =
-  'Loss nobody explained is the open remainder plus tolerance adjustments plus lines classified as unaccounted, capped at each slice’s own gap.';
-
 const FIGURES: HelpSection = {
   heading: 'Figures',
   terms: [
-    { term: 'Unaccounted', text: 'The open remainder where causes explain less than the gap, summed over the bucket’s periods.' },
+    { term: 'Unaccounted', text: 'The open remainder where causes explain less than the gap, summed over the row’s periods.' },
     { term: 'Over-accounted', text: 'Where causes claim more than the gap: a data-quality flag to correct, not good news.' },
     { term: 'Overproduction', text: 'Output above plan.' },
     {
       term: 'Unaccounted / gap',
-      text: `Loss nobody explained divided by the gap, which here is the sum of the positive gaps: the shortfalls of the slices that fell short. ${NUMERATOR} So its numerator is not the Unaccounted column and its gap is not the signed gap: the ratio is not one column divided by another on screen. Marked “above target” when above the tolerance policy’s improvement target; the target is in the cell’s tooltip.`,
+      text: 'Loss nobody explained (the open remainder, tolerance adjustments and lines classified as unaccounted, capped at each product’s own gap) divided by the sum of the positive gaps, so it is not the Unaccounted column divided by another column. Marked “above target” when above the tolerance policy’s improvement target, which the cell’s tooltip names.',
     },
     { term: 'Unaccounted / plan', text: 'The same loss nobody explained, divided by planned production.' },
-    { term: 'Periods', text: 'Production periods starting in the bucket, including any left out of the figures.' },
+    { term: 'Periods', text: 'Production periods starting in that day (or shift, week or month), including any left out of the figures.' },
   ],
 };
 
 const DECLARED: HelpSection = {
   heading: 'Declared accounting',
-  text: 'This plant accounts declared losses, so the OEE trends are not offered: availability, performance and quality are labels from the reason code here, not measured parts.',
+  text: 'This plant declares its losses, so the OEE trends are not offered: availability, performance and quality are labels from the reason code here, not measured parts.',
 };
 
 /**
@@ -36,7 +33,7 @@ export function unaccountedTrendHelp({ declared, approvedOnly }: { declared: boo
     {
       heading: 'How the figures fit together',
       lines: [
-        'Unaccounted, Over-accounted and Overproduction are the Overview waterfall’s three closing steps, summed per bucket, so the buckets add up to its bars',
+        'Unaccounted, Over-accounted and Overproduction are the Overview waterfall’s three closing steps, summed per day (or shift, week or month), so the rows add up to its bars',
         'On the Accounting statement, Unaccounted and Over-accounted are one signed figure: Unaccounted loss',
         'Unaccounted / gap = loss nobody explained ÷ the sum of the positive gaps',
         'Unaccounted / plan = loss nobody explained ÷ planned production',
@@ -45,16 +42,16 @@ export function unaccountedTrendHelp({ declared, approvedOnly }: { declared: boo
     FIGURES,
     {
       heading: 'Where the figures lead',
-      text: 'Unaccounted and Over-accounted open Reconciliation & data quality for the same units, window and revision, where each period shows its unaccounted state. Overproduction has no list of its own. The links cover the whole window, not one bucket: a bucket’s own periods need its bounds, which the page does not have.',
+      text: 'Unaccounted and Over-accounted open Reconciliation & data quality for the same units, window and revision, where each period shows its unaccounted state. Overproduction has no list of its own. The links cover the whole window, not one row.',
     },
     {
-      heading: 'Ledger and buckets',
-      text: `Plan ledger, after each period’s saved decisions. Buckets: the plant’s production days, shifts, weeks from the plant’s week start, or months of the plant calendar. Revisions: ${inSentence(revisionSelectionLabel(approvedOnly))}.`,
+      heading: 'Ledger and grain',
+      text: `Plan ledger, after each period’s saved decisions. Grain: the plant’s production days, shifts, weeks from the plant’s week start, or months of the plant calendar. Revisions: ${inSentence(revisionSelectionLabel(approvedOnly))}.`,
     },
     ...(declared ? [DECLARED] : []),
     {
       heading: 'When figures are missing',
-      text: 'A bucket with periods but no computable slice (target or actual unknown) shows — in every figure. A bucket whose periods all lack a calculation is not listed, and days with no period are not drawn on the axis. The warning note counts the missing periods and the slices left out. No “above target” mark when the bucket’s periods have no target or different targets.',
+      text: 'A row with periods but no computable product part (target or actual unknown) shows — in every figure. A row whose periods all lack a calculation is not listed, and days with no period are not drawn on the axis. The warning note counts the missing periods and the product parts of periods left out; the Accounting statement counts whole periods not in its total, so the two numbers can differ. No “above target” mark when the row’s periods have no target or different targets.',
     },
   ];
   return {

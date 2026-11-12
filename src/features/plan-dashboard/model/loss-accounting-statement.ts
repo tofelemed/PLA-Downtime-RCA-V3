@@ -30,7 +30,7 @@ export function recoveryLabel(statement: LossStatementView): string {
 export function statementRows(statement: LossStatementView): StatementRow[] {
   const s = statement;
   const rows: StatementRow[] = [
-    { key: 'planned', label: 'Planned production', info: 'What the plan (or the OT system) expected the unit to produce in this time.', value: s.planned },
+    { key: 'planned', label: 'Planned production', info: 'What the plan, or the plant’s operational technology (OT) system, expected the unit to produce in this time.', value: s.planned },
     { key: 'actual', label: 'Actual good production', info: 'What the unit actually produced to specification.', value: s.actual },
     { key: 'shortfall', label: 'Production shortfall', info: 'Planned minus actual: the production that is missing and must be explained.', value: s.shortfall },
     { key: 'availability', label: 'Equipment downtime loss', info: 'Production lost while equipment was stopped (availability).', value: s.availability },

@@ -11,7 +11,7 @@ const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const STATEMENT_WHAT_IT_SHOWS =
-  'The production accounting of the selected units and dates as one statement: what was planned, what was made, the shortfall, and how the shortfall is explained — losses by kind, the recovery that offsets them and what nobody has explained yet. The server adds up the periods. With "Approved only" it uses approved revisions only; with "Include drafts" it uses drafts too, and the card says Provisional.';
+  'The production accounting of the selected units and dates as one statement: what was planned, what was made, the shortfall, and how the shortfall is explained — losses by kind, the recovery that offsets them and what nobody has explained yet. Each period’s stored figures are added up. With "Approved only" it uses approved revisions only; with "Include drafts" it uses drafts too, and the card says Provisional.';
 
 export const STATEMENT_WHEN_MISSING =
   'A period with no approved revision in this selection, or with no calculation, target or actuals yet, is left out of the total and counted in the warning note. When the selected units report in different units of measure, no total is shown; each period is listed on its own.';

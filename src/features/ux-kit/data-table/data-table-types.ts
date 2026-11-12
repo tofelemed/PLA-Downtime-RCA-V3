@@ -70,6 +70,11 @@ export interface DataTableProps<T> {
   scrollable?: boolean;
   /** the first column (the row's name) stays at the start edge while the figures scroll sideways (UI review X5 a) */
   stickyFirstColumn?: boolean;
+  /**
+   * a value a run of rows shares (rows ordered by it), shown once as a heading row over its rows instead of a repeated
+   * column (UI review 8.2, X6); none by default
+   */
+  groupOf?: (row: T) => string;
   /** long in-memory lists with `pager: 'none'` only: render only the visible window of rows */
   virtualize?: { rowHeight: number; height: number };
   density?: DataTableDensity;

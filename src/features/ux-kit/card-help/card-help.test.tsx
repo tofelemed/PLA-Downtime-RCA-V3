@@ -51,6 +51,29 @@ describe('CardHelp (owner D10: one help button per card, a dialog with all its h
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('the body scrolls while the title and Close stay in view (UI review X7 a)', async () => {
+    render(<CardHelp cardTitle="Total" content={CONTENT} />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Total' }));
+    const dialog = screen.getByRole('dialog', { name: 'About the total' });
+    const body = within(dialog).getByTestId('card-help-body');
+    expect(body).toHaveClass('overflow-y-auto', 'min-h-0');
+    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
+    const close = within(dialog).getAllByRole('button', { name: 'Close' }).find((b) => b.textContent === 'Close') as HTMLElement;
+    expect(body).not.toContainElement(close);
+    expect(body).not.toContainElement(within(dialog).getByRole('heading', { level: 2, name: 'About the total' }));
+    expect(body).toHaveTextContent('What it shows');
+  });
+
+  it('shows no eyebrow when it repeats the card or the dialog title (UI review X7 b, 5.5)', async () => {
+    const { unmount } = render(<CardHelp cardTitle="OEE · scheduled time" content={{ ...CONTENT, eyebrow: 'OEE', title: 'About OEE' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE · scheduled time' }));
+    expect(within(screen.getByRole('dialog', { name: 'About OEE' })).queryByText('OEE')).toBeNull();
+    unmount();
+    render(<CardHelp cardTitle="Capacity gap" content={{ ...CONTENT, eyebrow: 'Capacity gap', title: 'About the capacity gap' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Capacity gap' }));
+    expect(within(screen.getByRole('dialog', { name: 'About the capacity gap' })).queryByText('Capacity gap')).toBeNull();
+  });
+
   it('renders nothing when there is no help to show', () => {
     const { container } = render(<CardHelp cardTitle="Total" content={{ sections: [] }} />);
     expect(container).toBeEmptyDOMElement();

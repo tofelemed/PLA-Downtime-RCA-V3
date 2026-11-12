@@ -7,6 +7,8 @@ export interface StartRcaLinkProps {
   context: StartRcaContext;
   /** accessible name; the visible text stays short */
   label?: string;
+  /** in a table row: a flat link in link tone instead of the outlined button, same action and name (UI review 3.4) */
+  flat?: boolean;
 }
 
 /**
@@ -14,9 +16,16 @@ export interface StartRcaLinkProps {
  * event, Pareto reason or bad actor. Shown only to RCA writers; the click does not reach a surrounding
  * clickable row.
  */
-export function StartRcaLink({ context, label = 'Start investigation' }: StartRcaLinkProps) {
+export function StartRcaLink({ context, label = 'Start investigation', flat = false }: StartRcaLinkProps) {
   const { canWriteRca } = useCapabilities();
   if (!canWriteRca) return null;
+  if (flat) {
+    return (
+      <Link to={startRcaHref(context)} aria-label={label} data-testid="start-rca" className="whitespace-nowrap text-sm font-medium text-action-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>
+        Start investigation
+      </Link>
+    );
+  }
   return (
     <Button asChild variant="outline" size="sm" className="h-7 px-2 text-xs">
       <Link to={startRcaHref(context)} aria-label={label} data-testid="start-rca" onClick={(e) => e.stopPropagation()}>

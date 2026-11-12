@@ -63,3 +63,21 @@ export function markProvisional(report: Pick<LossValueReportView, 'valuationStat
 export function withValuationMark<T extends { data: Pick<LossValueReportView, 'valuationStatus'>; isProvisional: boolean }>(response: T | undefined): T | undefined {
   return response && { ...response, isProvisional: markProvisional(response.data) };
 }
+
+type ValueGroup = LossValueReportView['groups'][number];
+
+/**
+ * The unit rows largest first in the shown currency, rows without a value in it last (UI review 7.6): the server's
+ * figures reordered for reading, nothing computed; equal values keep the server's order.
+ */
+export function rankedByValue(groups: readonly ValueGroup[], currency: string | undefined): ValueGroup[] {
+  const amountOf = (group: ValueGroup) => {
+    const amount = group.currencies.find((entry) => entry.currency === currency)?.amount ?? null;
+    return amount === null ? null : Number(amount);
+  };
+  return [...groups].sort((a, b) => {
+    const [x, y] = [amountOf(a), amountOf(b)];
+    if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
+    return y - x;
+  });
+}

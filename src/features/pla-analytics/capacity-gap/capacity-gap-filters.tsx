@@ -5,7 +5,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { Label } from '@/components/ui/label';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { DateInput } from '@/features/ux-kit/date-inputs';
-import { formatShortDate, useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference, utcToPlantLocal } from '@/lib/dates';
 import { unitsSummaryOf } from '../model/band-summary';
 import type { CapacityGapFilters as Filters } from './capacity-gap-model';
 
@@ -67,10 +67,8 @@ export function CapacityGapFilters({ unitIds, filters, onUnits, onFilters, end }
         <Label htmlFor="capacity-as-of" className="text-sm font-medium text-muted-foreground">
           As of
         </Label>
-        {/* today's field width (it sat in a w-44 column) */}
-        <div className="w-44">
-          <DateInput id="capacity-as-of" label="As of" hideLabel compact value={filters.asOf} onChange={(asOf) => onFilters({ asOf })} />
-        </div>
+        {/* the window controls' plant-date field: typed in the plant format, sized to a date, with its calendar (UI review 8.3) */}
+        <DateInput id="capacity-as-of" label="As of" hideLabel compact textEntry calendarPicker={{ fallbackDate: utcToPlantLocal(new Date().toISOString(), env.timezone).slice(0, 10) }} value={filters.asOf} onChange={(asOf) => onFilters({ asOf })} />
       </div>
     </PageBand>
   );

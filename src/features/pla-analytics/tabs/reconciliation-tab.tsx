@@ -3,7 +3,7 @@ import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis
 import { useReconciliationStatus } from '@/api/v2/queries/pla-analytics';
 import type { ReconciliationStatusView } from '@/api/v2/types/pla-analytics';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
-import { GRID_WORKFLOW_LABELS, RESIDUAL_LABELS } from '@/features/ux-kit/labels';
+import { GRID_WORKFLOW_LABELS, RECONCILIATION_AGE_LABELS, RESIDUAL_LABELS } from '@/features/ux-kit/labels';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
@@ -45,7 +45,7 @@ function StatusRows({ data, onPla }: { data: ReconciliationStatusView; onPla: bo
     <div className="space-y-3" data-testid="reconciliation-status" data-overdue={data.overdueCount}>
       <CountRow title={workflow} testId="workflow-count" linked items={data.workflow.map((w) => ({ key: w.state, label: GRID_WORKFLOW_LABELS[w.state], count: w.periods }))} />
       <CountRow title="Unaccounted" testId="residual-count" linked items={data.residual.map((r) => ({ key: r.state, label: RESIDUAL_LABELS[r.state], count: r.periods }))} />
-      <CountRow title="Age (not approved)" testId="age-count" items={data.ages.map((a) => ({ key: a.key, label: a.label, count: a.periods }))} />
+      <CountRow title="Age (not approved)" testId="age-count" items={data.ages.map((a) => ({ key: a.key, label: RECONCILIATION_AGE_LABELS[a.key] ?? a.label, count: a.periods }))} />
       {onPla && <CountRow title="Held up" testId="held-count" items={[{ key: 'waiting', label: 'Waiting for data', count: data.waitingForData }, { key: 'escalated', label: 'Escalated after rejections', count: data.rejectionEscalated }]} />}
     </div>
   );

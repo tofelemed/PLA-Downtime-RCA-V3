@@ -19,6 +19,8 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   titleHidden?: boolean;
   /** a badge beside the title (e.g. the month's close state) */
   badge?: ReactNode;
+  /** the card's one basis line on its header line, by the figures (e.g. "Approved rates in force at …", UI review 8.4) */
+  basis?: ReactNode;
   /** the response is provisional and its rows carry no quality: one marker beside the title (Revision = Provisional only) */
   provisional?: boolean;
   /** buttons, selects or export on the right */
@@ -34,7 +36,7 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
  * title's line at every width (UI review X4). A title for screen readers only leaves the badges no title to sit
  * by: they open the right-hand cluster instead (UI review 6.3).
  */
-export function ReportCard({ title, testId, id, info, help, titleHidden, badge, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
+export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
   const headingId = useId();
   const marks = badge || provisional ? (
     <>
@@ -44,20 +46,20 @@ export function ReportCard({ title, testId, id, info, help, titleHidden, badge, 
   ) : null;
   return (
     <section id={id} aria-labelledby={headingId} data-testid={testId} className="relative min-w-0 space-y-3 rounded-lg border bg-card p-4" {...attributes} {...rest}>
-      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} info={info} marks={marks} actions={actions} help={help} />
+      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} info={info} marks={marks} actions={actions} help={help} basis={basis} />
       {children}
     </section>
   );
 }
 
-interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'info' | 'actions' | 'help'> {
+interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'info' | 'actions' | 'help' | 'basis'> {
   headingId: string;
   /** the card's badges (its own badge, then Provisional) */
   marks: ReactNode;
 }
 
 /** The title area (title, markers, actions; shrinks and wraps) and, last, the help button, which never wraps (UI review X4). */
-function CardHeader({ title, headingId, titleHidden, info, marks, actions, help }: CardHeaderProps) {
+function CardHeader({ title, headingId, titleHidden, info, marks, actions, help, basis }: CardHeaderProps) {
   const cluster = titleHidden ? marks || actions : actions;
   return (
     <div className="flex items-start gap-x-3">
@@ -68,6 +70,11 @@ function CardHeader({ title, headingId, titleHidden, info, marks, actions, help 
           </h2>
           {info && <KpiInfo label={title} text={info} />}
           {!titleHidden && marks}
+          {basis && (
+            <p className="text-sm text-muted-foreground" data-testid="card-basis">
+              {basis}
+            </p>
+          )}
         </div>
         {cluster && (
           <div className="flex flex-wrap items-center gap-3" data-testid="card-actions">

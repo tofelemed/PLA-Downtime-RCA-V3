@@ -23,3 +23,16 @@ export interface CardHelpContent {
   title?: string;
   sections: readonly HelpSection[];
 }
+
+const subjectOf = (title: string) => title.replace(/^About (the )?/i, '').trim().toLowerCase();
+
+/**
+ * The eyebrow the dialog shows: the page name, unless it repeats the card's title or the dialog's subject ("OEE" over
+ * "About OEE", UI review X7 b); undefined then.
+ */
+export function shownEyebrow(content: Pick<CardHelpContent, 'eyebrow' | 'title'>, cardTitle: string): string | undefined {
+  const eyebrow = content.eyebrow?.trim();
+  if (!eyebrow) return undefined;
+  const same = [cardTitle, content.title ?? ''].some((title) => subjectOf(title) === eyebrow.toLowerCase());
+  return same ? undefined : eyebrow;
+}

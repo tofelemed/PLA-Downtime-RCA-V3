@@ -65,6 +65,13 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     expect(within(row('u1')).getByText('900,000')).toBeInTheDocument();
   });
 
+  it('rows are ranked by value, largest first, unvalued last; the table keeps the figure near its name (UI review 7.5, 7.6)', () => {
+    respond({ groups: [group('u1', [usd('1500')]), group('u3', [usd(null)]), group('u2', [usd('2000')])] });
+    onReports(<LossValueCard scope={SCOPE} />);
+    expect(within(card()).getAllByTestId('report-value-row').map((el) => el.dataset.key)).toEqual(['u2', 'u1', 'u3']);
+    expect(within(card()).getByRole('table').closest('.max-w-3xl')).not.toBeNull();
+  });
+
   it('total is the footer with the server figure', () => {
     respond({});
     const { unmount } = onReports(<LossValueCard scope={SCOPE} />);

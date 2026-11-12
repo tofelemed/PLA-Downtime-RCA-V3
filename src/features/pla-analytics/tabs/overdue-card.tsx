@@ -10,16 +10,16 @@ import { ReportCard } from '../components/report-card';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { ageText } from '../model/display';
 import { periodLabel } from '../model/period-label';
-import { noPlanForAll, oneUnitScope, overdueTitle, windowCrossesYear } from '../model/reconciliation-card';
+import { noPlanForAll, oneUnitScope, overdueTitle, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { overdueCardHelp } from '../model/reconciliation-help';
-import { NoPlanLine, PeriodCell } from './period-cells';
+import { NoPlanLine, PeriodCell, UnitCell } from './period-cells';
 
 interface OverdueColumns {
   pref: CalendarPreference;
   timezone: string;
   /** the window crosses a year: period dates carry it */
   withYear: boolean;
-  /** one unit in scope: the band names it, no Unit column */
+  /** one unit in scope, or every listed row on the same unit: no Unit column (UI review X6) */
   oneUnit: boolean;
   /** no row has a plan: said once above the table */
   quietNoPlan: boolean;
@@ -34,14 +34,16 @@ function revisionText(revision: number | null, firstRevisionQuiet: boolean): str
 
 function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodView>> {
   const label = (row: OverduePeriodView) => periodLabel(row, opts.timezone, opts.pref, opts.withYear);
+  // Period · Age · State · Unaccounted: identity and lateness read together (UI review 6.7)
   return [
-    ...(opts.oneUnit ? [] : [{ id: 'unit', header: 'Unit', cell: (row: OverduePeriodView) => row.unitName ?? 'Unknown unit' }]),
+    ...(opts.oneUnit ? [] : [{ id: 'unit', header: 'Unit', nowrap: true, cell: (row: OverduePeriodView) => <UnitCell name={row.unitName ?? 'Unknown unit'} /> }]),
     {
       id: 'period',
       header: 'Period',
       nowrap: true,
       cell: (row) => <PeriodCell label={label(row)} href={row.planId ? periodPath(row.planId, row.periodId) : null} periodId={row.periodId} testIds={{ link: 'overdue-link', label: 'overdue-period' }} quietNoPlan={opts.quietNoPlan} />,
     },
+    { id: 'age', header: 'Age', align: 'right', nowrap: true, cell: (row) => ageText(row.ageSeconds, opts.pref.digits) },
     {
       id: 'state',
       header: 'State',
@@ -53,8 +55,7 @@ function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodVie
         </span>
       ),
     },
-    { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.residualState} /> },
-    { id: 'age', header: 'Age', align: 'right', nowrap: true, cell: (row) => ageText(row.ageSeconds, opts.pref.digits) },
+    { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.residualState} unknownAsNotComputable /> },
   ];
 }
 
@@ -74,9 +75,13 @@ export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
   const pref = useCalendarPreference();
   const { number } = useNumberFormat();
   const quietNoPlan = noPlanForAll(data.overdue);
-  const columns = columnsOf({ pref, timezone: env.timezone, withYear: windowCrossesYear(scope), oneUnit: oneUnitScope(scope, env.units), quietNoPlan, firstRevisionQuiet: onPla });
+  // every listed row on one unit: the column drops out and the title names the unit once (UI review 6.1, X6)
+  const unit = rowsUnit(scope, env.units, data.overdue, (row) => row.unitId);
+  const unitName = unit ? (data.overdue[0].unitName ?? env.unitName(unit)) : null;
+  const columns = columnsOf({ pref, timezone: env.timezone, withYear: windowCrossesYear(scope), oneUnit: oneUnitScope(scope, env.units) || unit !== null, quietNoPlan, firstRevisionQuiet: onPla });
+  const title = `${overdueTitle(data.overdueCount, data.overdue.length, number)}${unitName ? ` · ${unitName}` : ''}`;
   return (
-    <ReportCard title={overdueTitle(data.overdueCount, data.overdue.length, number)} testId="pla-overdue" help={onPla ? overdueCardHelp(data.sla, data.overdueCount, data.overdue.length, number) : undefined}>
+    <ReportCard title={title} testId="pla-overdue" help={onPla ? overdueCardHelp(data.sla, data.overdueCount, data.overdue.length, number) : undefined}>
       {quietNoPlan && <NoPlanLine />}
       <DataTable caption="Overdue periods" columns={columns} rows={data.overdue} getRowKey={(row) => row.periodId} empty={{ text: 'Nothing overdue.' }} density="compact" />
     </ReportCard>

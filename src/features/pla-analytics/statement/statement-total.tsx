@@ -1,15 +1,14 @@
-import { Link, type To } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { LossStatementView } from '@/api/v2/types/loss-statement';
 import type { StatementRow } from '@/features/plan-dashboard/model/loss-accounting-statement';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { cn } from '@/lib/utils';
-import { KpiTile } from '../dashboard/kpi-tile';
+import { KpiTile, type KpiDrill } from '../dashboard/kpi-tile';
 import { barShare, ledgerRows, lossKindRows, totalTiles, type LedgerRow } from '../model/statement-total';
 
-const DIGITS = 3;
-
 /** Where a figure of the Total leads (owner rule: every KPI drills down), by statement key. */
-export type TotalDrills = Partial<Record<keyof LossStatementView, { to: To; label: string }>>;
+export type TotalDrills = Partial<Record<keyof LossStatementView, KpiDrill>>;
 
 interface FigureProps {
   value: string | null;
@@ -24,13 +23,13 @@ function Figure({ value, uom, negative }: FigureProps) {
   return (
     <span className="whitespace-nowrap tabular-nums">
       {sign}
-      {numbers.decimal(value, DIGITS)}
+      {numbers.decimal(value, QUANTITY_DIGITS)}
       {uom && <span className="ms-1 text-sm font-medium text-muted-foreground">{uom}</span>}
     </span>
   );
 }
 
-function RowName({ row, drill }: { row: StatementRow; drill?: { to: To; label: string } }) {
+function RowName({ row, drill }: { row: StatementRow; drill?: KpiDrill }) {
   if (!drill) return <span>{row.label}</span>;
   return (
     <Link to={drill.to} className="text-primary hover:underline" title={drill.label}>
@@ -72,12 +71,13 @@ function LossKindBars({ statement, drills }: { statement: LossStatementView; dri
   );
 }
 
-function LedgerLine({ row, drill }: { row: LedgerRow; drill?: { to: To; label: string } }) {
+/** One line of gross − recovery = net: the sign in the operator column, the figure unsigned (UI review 2.8, still one minus). */
+function LedgerLine({ row, drill }: { row: LedgerRow; drill?: KpiDrill }) {
   return (
     <tr className={cn(row.total && 'border-t border-border-strong font-semibold')} data-testid="statement-total-ledger" data-key={row.key} data-value={row.value ?? ''}>
       <td className="w-5 py-1.5 text-muted-foreground" aria-hidden="true">{row.op}</td>
       <td className="py-1.5"><RowName row={row} drill={drill} /></td>
-      <td className="py-1.5 text-right"><Figure value={row.value} uom={null} negative={row.negative} /></td>
+      <td className="py-1.5 text-right"><Figure value={row.value} uom={null} /></td>
     </tr>
   );
 }

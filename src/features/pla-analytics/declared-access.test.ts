@@ -10,6 +10,12 @@ describe('PLA pages in declared mode', () => {
     expect(keys).toEqual(expect.arrayContaining(['overview', 'losses', 'trends', 'reconciliation', 'valuation']));
   });
 
+  it('keeps the page the user is on, in its place, so its tab shows selected (owner D16, UI review 5.2 and 8.5)', () => {
+    expect(declaredPagesFor(PLA_PAGES, true, 'oee').map((page) => page.key)).toEqual(['overview', 'statement', 'losses', 'trends', 'oee', 'reconciliation', 'valuation']);
+    expect(declaredPagesFor(PLA_PAGES, true, 'capacity').map((page) => page.key).at(-1)).toBe('capacity');
+    expect(declaredPagesFor(PLA_PAGES, true, 'losses').map((page) => page.key)).not.toContain('oee');
+  });
+
   it('offers every page in computed mode', () => {
     expect(declaredPagesFor(PLA_PAGES, false)).toHaveLength(PLA_PAGES.length);
   });
@@ -17,7 +23,7 @@ describe('PLA pages in declared mode', () => {
   it('names the capacity-based pages and the note', () => {
     expect(isCapacityBasedPage('oee')).toBe(true);
     expect(isCapacityBasedPage('losses')).toBe(false);
-    expect(DECLARED_NOT_AVAILABLE).toBe('Not available: this plant accounts declared losses');
+    expect(DECLARED_NOT_AVAILABLE).toBe('Not available: this plant declares its losses, so capacity figures are not computed');
   });
 
   it('the pages whose content depends on the accounting mode wait for it (page 4 ruling 2, page 5 ruling 14)', () => {

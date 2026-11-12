@@ -75,7 +75,9 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(screen.queryByTestId('analytics-filters')).toBeNull();
     expect(container.querySelector('#pla-window')).toBeNull();
     expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
-    expect(await screen.findByTestId('capacity-foot-strip')).toHaveTextContent('Approved rates in force at 12 Nov 2026 14:05');
+    // the instant read is the card header's line now; the last tab has no foot strip (UI review 8.4)
+    expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
+    expect(await screen.findByTestId('card-basis')).toHaveTextContent('Approved rates in force at 12 Nov 2026 14:05');
   });
 
   it('operator: same table, no exit', async () => {
@@ -87,16 +89,34 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(screen.getByText('HDPE grade A').closest('a')).toBeNull();
   });
 
-  it('declared plant: note, exit alone, no band, no foot strip, no capacity request', async () => {
+  it('declared plant: the note with the exit at its end, the tab selected, no band, no foot strip (last tab), no capacity request', async () => {
     mode.isDeclared = true;
     open();
-    expect(await screen.findByTestId('declared-unavailable')).toBeInTheDocument();
+    const note = await screen.findByTestId('declared-unavailable');
+    expect(note).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
     expect(screen.queryByTestId('capacity-gap-filters')).toBeNull();
     expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
     expect(screen.queryByRole('group', { name: /scope/ })).toBeNull();
     expect(exits()).toHaveLength(1);
-    expect(exits()[0].closest('[role="group"]')).toBeNull();
+    // UI review 8.5 (X11): one row, the exit at the note's far end
+    expect(note).toContainElement(exits()[0]);
+    const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
+    expect(within(tabs).getByRole('link', { name: 'Capacity gap' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).queryByRole('link', { name: 'OEE' })).toBeNull();
     expect(capacityReads()).toHaveLength(0);
+  });
+
+  it('declared plant on OEE: its tab selected and "Next: Reconciliation & data quality →" (owner D16, UI review 5.2)', async () => {
+    mode.isDeclared = true;
+    open('/pla-analytics/oee?units=u1');
+    const note = await screen.findByTestId('declared-unavailable');
+    expect(note).toContainElement(exits()[0]);
+    const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
+    expect(within(tabs).getByRole('link', { name: 'OEE' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).queryByRole('link', { name: 'Capacity gap' })).toBeNull();
+    const foot = screen.getByTestId('pla-foot-strip');
+    expect(within(foot).getByRole('link', { name: 'Next: Reconciliation & data quality →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?.*units=u1/);
   });
 
   it('waits for the accounting mode', async () => {

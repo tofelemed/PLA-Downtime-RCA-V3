@@ -19,4 +19,6 @@ export interface AppRoute {
   requires?: CapabilityKey;
   /** heading of the denied page; defaults to the menu item's name */
   gateTitle?: string;
+  /** the denied page's one way onward, a flat link (Loss valuation → "PLA overview", owner D16); none by default */
+  gateBack?: { to: string; label: string };
 }

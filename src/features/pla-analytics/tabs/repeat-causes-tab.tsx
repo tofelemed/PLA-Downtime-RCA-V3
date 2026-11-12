@@ -10,7 +10,7 @@ import { AnalyticsCard } from '../components/analytics-card';
 import { SnapshotStatus } from '../components/snapshot-status';
 import { repeatQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { eventsByReasonLink } from '../model/links';
-import { inSentence, shareText } from '../model/display';
+import { inSentence, LOSS_BREAKDOWN_EYEBROW, shareText } from '../model/display';
 
 type Group = DowntimeReportView['groups'][number];
 
@@ -65,17 +65,16 @@ export function RepeatCausesTab({ scope }: { scope: AnalyticsScope }) {
   // one note and one badge for both cards (owner D11): both come from the same window and runs
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <SnapshotStatus response={byReason.data} approvedOnly={scope.approvedOnly} />
-        </div>
+      {/* the badge first, then the note at full width: a card header's order (UI review 3.5) */}
+      <div className="space-y-2" data-testid="repeat-status">
         <ProvisionalMark when={byReason.data?.isProvisional === true || byAsset.data?.isProvisional === true} />
+        <SnapshotStatus response={byReason.data} approvedOnly={scope.approvedOnly} />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} sharedStatus help={{ sections: [REPEAT_BASIS] }} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this scope." info="Stops starting in the window; “periods” = shifts the cause recurred in. A coded reason opens its stops in the Event Hub.">
+        <AnalyticsCard title="By reason" testId="pla-repeat-reasons" query={byReason} response={byReason.data} approvedOnly={scope.approvedOnly} sharedStatus help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About repeat causes by reason', sections: [REPEAT_BASIS] }} isEmpty={byReason.data?.data.groups.length === 0} emptyText="No stops in this window." info="Stops starting in the window; “periods” = shifts the cause recurred in. A coded reason opens its stops in the Event Hub.">
           {byReason.data && <RepeatTable report={byReason.data.data} title="Reason" testId="repeat-reasons" link={(key) => eventsByReasonLink(scope, key)} />}
         </AnalyticsCard>
-        <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} sharedStatus help={{ sections: [REPEAT_BASIS] }} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this scope." info="Allocated to the asset of the stop.">
+        <AnalyticsCard title="By asset" testId="pla-repeat-assets" query={byAsset} response={byAsset.data} approvedOnly={scope.approvedOnly} sharedStatus help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About repeat causes by asset', sections: [REPEAT_BASIS] }} isEmpty={byAsset.data?.data.groups.length === 0} emptyText="No stops on assets in this window." info="Allocated to the asset of the stop.">
           {byAsset.data && <RepeatTable report={byAsset.data.data} title="Asset" testId="repeat-assets" />}
         </AnalyticsCard>
       </div>

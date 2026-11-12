@@ -46,6 +46,9 @@ export const EXPORT_STATE_LABELS: Readonly<Record<string, string>> = {
   expired: 'expired',
 };
 
+/** The eyebrow of the Loss breakdown cards' help dialogs: the page name (UI review 3.7, X7 b). */
+export const LOSS_BREAKDOWN_EYEBROW = 'Loss breakdown';
+
 /** Group by as band options (owner page rules: unlabelled fields named by their options). */
 export const LOSS_GROUP_BAND_LABELS: Record<LossTreeGroupBy, string> = {
   reason: 'By reason',
@@ -81,6 +84,13 @@ export const METRIC_LABELS: Record<LossTreeMetricParam, string> = {
   margin: 'Contribution margin',
   standard_cost: 'Standard cost',
   operational_cost: 'Operational cost (per hour of downtime)',
+};
+
+/** Metric and Value as band options: short words, so the band keeps one row; the heading keeps the full name (UI review 3.2). */
+export const METRIC_BAND_LABELS: Record<LossTreeMetricParam, string> = {
+  ...METRIC_LABELS,
+  value: 'Policy default view',
+  operational_cost: 'Operational cost',
 };
 
 /** The heading of a loss view: the resolved metric, marked when it is the policy's default view (SME V8). */
@@ -184,4 +194,17 @@ export function ageText(seconds: number, digits?: DigitSystem): string {
   const hours = Math.floor(seconds / 3600);
   if (hours < 24) return toDigits(`${hours} h`, digits);
   return toDigits(`${Math.floor(hours / 24)} d ${hours % 24} h`, digits);
+}
+
+/** A code is capitals, digits and joiners ("MECH-GEARBOX", "E12"), never a word such as "Quality". */
+const CODE_TOKEN = /^[A-Z0-9][A-Z0-9_.\-/]*$/;
+
+/**
+ * A reason label split into its code and the rest ("MECH-GEARBOX Gearbox failure", "MECH-GEARBOX · Gearbox failure"), so
+ * the code can stay on one line (UI review 3.1); null when the label does not start with a code.
+ */
+export function codePartOf(label: string): { code: string; separator: string; rest: string } | null {
+  const match = /^(\S+)( · | )(.+)$/.exec(label);
+  if (!match || !CODE_TOKEN.test(match[1])) return null;
+  return { code: match[1], separator: match[2], rest: match[3] };
 }

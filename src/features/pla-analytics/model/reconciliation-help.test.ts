@@ -68,7 +68,7 @@ describe('actuals quality card help', () => {
     for (const rule of ['Complete: a quantity with full coverage', 'Partial:', 'Missing: no quantity and no source', 'Conflict: sources disagree']) expect(states).toContain(rule);
     expect(String(terms.find((term) => term.term === 'Coverage')?.text)).toContain('not the share of periods calculated');
     expect(String(sectionOf(qualityCardHelp(true, 40, count).sections, 'Figures')?.terms?.find((term) => term.term === 'Coverage')?.text)).toContain('not the share of periods approved');
-    expect(sectionOf(help.sections, 'How the figures fit together')?.lines?.[0]).toContain('the same 40 product slices');
+    expect(sectionOf(help.sections, 'How the figures fit together')?.lines?.[0]).toContain('the same 40 product parts');
   });
 
   it('says where a declared plant takes its actual from, and the revision basis', () => {

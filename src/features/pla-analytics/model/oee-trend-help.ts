@@ -11,7 +11,7 @@ export interface TrendCardHelp {
 }
 
 const EYEBROW = 'Trends';
-const ROWS_ADD_UP = 'Each figure = the summed numerators ÷ the summed denominators of its periods, never an average of periods';
+const ROWS_ADD_UP = 'Figures are added up over the row’s periods first, then divided: never an average of periods';
 
 /** The OEE policy in words, without "Operational" or "ISO 22400" (owner 24 Oct 2026, 05-oee ruling 11). */
 const POLICY_TEXT: Readonly<Record<OeePolicy, string>> = {
@@ -25,15 +25,15 @@ const revisions = (approvedOnly: boolean) => `Revisions: ${inSentence(revisionSe
 /** The OEE over time card (page 4 ruling 5): formulas, meanings, drills, policy and buckets, missing figures. */
 export function oeeTrendHelp(policy: OeePolicy, approvedOnly = false): TrendCardHelp {
   const sections: HelpSection[] = [
-    { heading: 'How the figures fit together', lines: [...OEE_FORMULAS[policy], 'Each point = the bucket’s summed numerators ÷ its summed denominators, never an average of periods'] },
+    { heading: 'How the figures fit together', lines: [...OEE_FORMULAS[policy], 'Each point adds up its periods first, then divides: never an average of periods'] },
     { heading: 'Figures', terms: OEE_TERMS[policy] },
     {
       heading: 'Where the figures lead',
-      text: `Availability and Performance open the loss events of that part, Quality the periods’ lot dispositions, for the same units, window and revision. ${EVENT_EDGES} The links cover the whole window, not one point: a point’s own periods need its bounds, which the page does not have. OEE has no list of its own: open one of its parts.${leadsNote(policy)}`,
+      text: `Availability and Performance open the loss events of that part, Quality the periods’ lot dispositions, for the same units, window and revision. ${EVENT_EDGES} The links cover the whole window, not one point. OEE has no list of its own: open one of its parts.${leadsNote(policy)}`,
     },
     {
-      heading: 'Policy and buckets',
-      text: `OEE policy: ${POLICY_TEXT[policy]}. Buckets: the plant’s production days, shifts, weeks from the plant’s week start, or months of the plant calendar. ${revisions(approvedOnly)}`,
+      heading: 'Policy and grain',
+      text: `OEE policy: ${POLICY_TEXT[policy]}. Grain: the plant’s production days, shifts, weeks from the plant’s week start, or months of the plant calendar. ${revisions(approvedOnly)}`,
     },
     {
       heading: 'When figures are missing',
@@ -52,8 +52,8 @@ const GROUP_LEADS: Readonly<Record<'unit' | 'product', string>> = {
 };
 
 const GROUP_MISSING: Readonly<Record<'unit' | 'product', string>> = {
-  unit: 'A row with no figure says why once (“Not available: …”). A row that no approved plan covers says “No approved plan · Plans ↗”. A row the server marks provisional says Provisional.',
-  product: '“No product” collects periods with no product recorded; “Unknown product” is a product not found in the plant’s product list. A row with no figure says why once (“Not available: …”). A row the server marks provisional says Provisional.',
+  unit: 'A row with no figure says why once (“Not available: …”). A row that no approved plan covers says “No approved plan · Plans ↗”. A provisional row says Provisional.',
+  product: '“No product” collects periods with no product recorded; “Unknown product” is a product not found in the plant’s product list. A row with no figure says why once (“Not available: …”). A provisional row says Provisional.',
 };
 
 /** The OEE by unit / by product cards (page 4 rulings 5 and 9): the whole window, one row per unit or product. */
@@ -62,7 +62,7 @@ export function oeeGroupHelp(group: 'unit' | 'product', policy: OeePolicy, appro
     { heading: 'How the figures fit together', lines: [OEE_FORMULAS[policy][0], ROWS_ADD_UP] },
     { heading: 'Figures', terms: OEE_TERMS[policy] },
     { heading: 'Where the figures lead', text: `${GROUP_LEADS[group]}${group === 'unit' ? leadsNote(policy) : ''}` },
-    { heading: 'Policy and buckets', text: `OEE policy: ${POLICY_TEXT[policy]}. The whole window, one row per ${group}. ${revisions(approvedOnly)}` },
+    { heading: 'Policy and grain', text: `OEE policy: ${POLICY_TEXT[policy]}. The whole window, one row per ${group}. ${revisions(approvedOnly)}` },
     { heading: 'When figures are missing', text: GROUP_MISSING[group] },
   ];
   const whole = group === 'unit' ? 'each unit over the whole window' : 'each product made in the window';

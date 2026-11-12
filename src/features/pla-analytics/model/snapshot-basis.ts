@@ -9,6 +9,8 @@ type Snapshot = AnalyticsResponse<{ calculationRunIds: string[] }>;
 
 export interface BasisOptions {
   approvedOnly: boolean;
+  /** an OEE card: the run's OEE policy keeps its name; elsewhere it is the calculation policy (UI review 1.4) */
+  oee?: boolean;
   /** "11 Nov 23:01" in the plant's format, or null */
   asOf: string | null;
   digits?: DigitSystem;
@@ -43,15 +45,21 @@ export function snapshotNoteText(response: Snapshot | undefined, { approvedOnly,
   return parts.length > 0 ? `${parts.join('; ')}.` : null;
 }
 
+/** The policy versions in words; outside OEE cards the run's OEE policy reads "Calculation policy" (UI review 1.4). */
+export function basisPolicyText(refs: string | readonly string[] | null | undefined, oee = false): string {
+  const label = policyVersionsLabel(refs);
+  return oee ? label : label.replace(/\bOEE policy\b/g, 'Calculation policy');
+}
+
 /**
  * Where a card's figures come from, for its help dialog (owner D10): how many calculation runs, which policy
  * versions in words, the coverage and when the server produced them — never run ids or policy keys.
  */
-export function snapshotBasisText(response: Snapshot, { approvedOnly, asOf, digits }: BasisOptions): string {
+export function snapshotBasisText(response: Snapshot, { approvedOnly, asOf, digits, oee }: BasisOptions): string {
   const runs = response.data.calculationRunIds.length;
   const parts = [
     localizeNumber(runs === 1 ? '1 calculation run' : `${runs} calculation runs`, digits),
-    policyVersionsLabel(response.policyVersion),
+    basisPolicyText(response.policyVersion, oee),
     coverageOf(response, approvedOnly, digits),
     asOf ? `as of ${asOf}` : null,
   ];

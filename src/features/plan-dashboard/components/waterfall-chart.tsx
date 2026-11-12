@@ -5,25 +5,22 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { waterfallBarLabel } from '../model/display';
 import { waterfallTooltipEntry } from '../model/waterfall-tooltip';
+import { carriesValueLabel, waterfallTone, type WaterfallTone } from '../model/waterfall-bars';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 
 interface Point {
   name: string;
   /** [start, end] of the server bar, as numbers for drawing only */
   range: [number, number];
   bar: WaterfallBarView;
-  /** the server's change (or total) as display text */
+  /** the server's change (or total) as display text; empty when the bar carries no label (phones, owner D16) */
   valueText: string;
 }
 
 // totals neutral, losses red, gains green (waterfall convention); never the branding colour (owner 21 Oct 2026)
-const COLOURS = { total: 'hsl(var(--chart-8))', loss: 'hsl(var(--chart-danger))', gain: 'hsl(var(--chart-success))' } as const;
+const COLOURS: Readonly<Record<WaterfallTone, string>> = { total: 'hsl(var(--chart-8))', loss: 'hsl(var(--chart-danger))', gain: 'hsl(var(--chart-success))' };
 
-const toneOf = (bar: WaterfallBarView): keyof typeof COLOURS => {
-  if (bar.kind === 'total') return 'total';
-  return bar.delta !== null && bar.delta.startsWith('-') ? 'loss' : 'gain';
-};
-
-const LEGEND: Array<{ tone: keyof typeof COLOURS; label: string }> = [
+const LEGEND: Array<{ tone: WaterfallTone; label: string }> = [
   { tone: 'loss', label: 'Loss' },
   { tone: 'gain', label: 'Gain' },
   { tone: 'total', label: 'Total' },
@@ -53,8 +50,11 @@ export interface WaterfallChartProps {
 export function WaterfallChart({ bars, uom, barLink }: WaterfallChartProps) {
   const { axis, decimal } = useNumberFormat();
   const navigate = useNavigate();
+  // below 640 px only the totals are labelled (owner D16)
+  const narrow = !useMediaQuery('(min-width: 640px)', true);
   const unit = uom ? ` ${uom}` : '';
-  const points: Point[] = bars.map((bar) => ({ name: waterfallBarLabel(bar), range: [Number(bar.start), Number(bar.end)], bar, valueText: decimal(bar.kind === 'total' ? bar.end : bar.delta ?? bar.end, 1) }));
+  const valueText = (bar: WaterfallBarView) => (carriesValueLabel(bar, narrow) ? decimal(bar.kind === 'total' ? bar.end : bar.delta ?? bar.end, 1) : '');
+  const points: Point[] = bars.map((bar) => ({ name: waterfallBarLabel(bar), range: [Number(bar.start), Number(bar.end)], bar, valueText: valueText(bar) }));
   const first = bars[0];
   const last = bars[bars.length - 1];
   const caption = first && last
@@ -77,7 +77,7 @@ export function WaterfallChart({ bars, uom, barLink }: WaterfallChartProps) {
             <Bar dataKey="range" isAnimationActive={false}>
               {points.map((p) => {
                 const to = barLink?.(p.bar) ?? null;
-                return <Cell key={p.bar.key} fill={COLOURS[toneOf(p.bar)]} cursor={to ? 'pointer' : undefined} onClick={to ? () => navigate(to) : undefined} />;
+                return <Cell key={p.bar.key} fill={COLOURS[waterfallTone(p.bar)]} cursor={to ? 'pointer' : undefined} onClick={to ? () => navigate(to) : undefined} />;
               })}
               <LabelList dataKey="valueText" position="top" style={{ fontSize: 11 }} />
             </Bar>

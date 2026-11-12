@@ -70,6 +70,6 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'Figures', 'Data basis', 'When figures are missing']);
     const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
-    expect(basis).toHaveTextContent('Approved revision, else the open draft (provisional). 2 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 11 Nov 23:01.');
+    expect(basis).toHaveTextContent('Approved revision, else the open draft (provisional). 2 calculation runs · Calculation policy v2 · 98 % of periods calculated · as of 11 Nov 23:01.');
   });
 });

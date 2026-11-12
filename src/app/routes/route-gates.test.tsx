@@ -6,6 +6,7 @@ import { NAVIGATION_ITEMS } from '@/features/auth/navigation-items';
 import { RouteCapabilityGate } from './route-capability-gate';
 import { ADMINISTRATION_ROUTES } from './administration';
 import { INTEGRATION_ROUTES } from './integration';
+import { PRODUCTION_ROUTES } from './production';
 import { canReachPath, routeOfPath, withMenuGates } from './route-gates';
 
 let capabilities: Capabilities = capabilitiesOf([]);
@@ -117,6 +118,27 @@ describe('RouteCapabilityGate', () => {
     expect(screen.queryByText('Finance page')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument();
     expect(screen.getByText(/do not include Finance/)).toBeInTheDocument();
+  });
+
+  it('a gate with a way onward offers one flat link (owner D16, UI review 7.9)', () => {
+    capabilities = capabilitiesOf(['operator']);
+    render(
+      <MemoryRouter initialEntries={['/pla-analytics/valuation']}>
+        <Routes>
+          <Route path="/pla-analytics/valuation" element={<RouteCapabilityGate requires="canViewMoney" title="Loss valuation" back={{ to: '/pla-analytics', label: 'PLA overview' }}><p>Values</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/do not include Loss valuation/)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'PLA overview' });
+    expect(link).toHaveAttribute('href', '/pla-analytics');
+    expect(link.className).not.toMatch(/border/);
+  });
+
+  it('the money-gated Loss valuation route leads back to the PLA overview; the other PLA routes need none', () => {
+    const pla = PRODUCTION_ROUTES.filter((entry) => entry.path.startsWith('/pla-analytics'));
+    expect(pla.find((entry) => entry.path === '/pla-analytics/valuation')?.gateBack).toEqual({ to: '/pla-analytics', label: 'PLA overview' });
+    expect(pla.filter((entry) => entry.gateBack)).toHaveLength(1);
   });
 
   it('with the capability (or with none required) the page renders', () => {

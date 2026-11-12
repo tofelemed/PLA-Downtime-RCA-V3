@@ -103,7 +103,9 @@ describe('PLA analytics data flows (plan 3.6)', () => {
   it('says the page status once: policy versions in words, run count, one incomplete note — no keys or run ids', () => {
     const response = { ...(envelope({ calculationRunIds: ['3f2a0000-0000-4000-8000-000000000001', '3f2a0000-0000-4000-8000-000000000002'] }) as AnalyticsResponse<{ calculationRunIds: string[] }>), policyVersion: 'oee_policy@1,loss_policy@2', coverage: { from: SCOPE.from, to: SCOPE.to, ratio: 0.5 } };
     render(<SnapshotStatus response={response} />);
-    expect(snapshotBasisText(response, { approvedOnly: false, asOf: null })).toBe('2 calculation runs · OEE policy v1 · Loss policy v2 · 50 % of periods calculated');
+    // outside OEE cards the run's OEE policy is named the calculation policy (UI review 1.4)
+    expect(snapshotBasisText(response, { approvedOnly: false, asOf: null })).toBe('2 calculation runs · Calculation policy v1 · Loss policy v2 · 50 % of periods calculated');
+    expect(snapshotBasisText(response, { approvedOnly: false, asOf: null, oee: true })).toBe('2 calculation runs · OEE policy v1 · Loss policy v2 · 50 % of periods calculated');
     expect(screen.getAllByText(/Totals are incomplete/)).toHaveLength(1);
     expect(screen.queryByText(/calculation runs/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/oee_policy@1|3f2a0000/);

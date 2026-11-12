@@ -4,6 +4,7 @@ import type { LossStatementView } from '@/api/v2/types/loss-statement';
 import { StatementMarker } from '@/features/plan-dashboard/components/loss-accounting-statement';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { plural } from '@/features/ux-kit/format/plural';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { ReportCard } from '../components/report-card';
@@ -13,12 +14,10 @@ import { statementTotalHelp } from '../model/statement-help';
 import { basisSection, DECLARED_SECTION, TOTAL_LEADS } from '../model/statement-page-help';
 import { StatementTotal, type TotalDrills } from './statement-total';
 
-const DIGITS = 3;
-
-/** Where the Total's figures lead (owner D11-1), with the page's own scope. */
+/** Where the Total's figures lead (owner D11-1), with the page's own scope; "Per day ↓" is the card below (UI review 2.7). */
 function useTotalDrills(scope: AnalyticsScope): TotalDrills {
   const location = useLocation();
-  const perDay = { to: { pathname: location.pathname, search: location.search, hash: '#per-day' }, label: 'Per day' };
+  const perDay = { to: { pathname: location.pathname, search: location.search, hash: '#per-day' }, label: 'Per day', inPage: true };
   return {
     planned: perDay,
     actual: perDay,
@@ -67,7 +66,7 @@ export function StatementTotalCard({ scope, first, declared, timeZone }: Stateme
   const pref = useCalendarPreference();
   const drills = useTotalDrills(scope);
   const total: LossStatementView | null = first.data.total;
-  const text = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, DIGITS)} ${total?.uom ?? ''}`.trim());
+  const text = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, QUANTITY_DIGITS)} ${total?.uom ?? ''}`.trim());
   const asOf = first.asOf ? formatShortDateTime(first.asOf, { timeZone, ...pref }) : null;
   const extra = [TOTAL_LEADS, ...(declared ? [DECLARED_SECTION] : []), basisSection({ approvedOnly: scope.approvedOnly, policyVersion: first.policyVersion, asOf })];
   return (

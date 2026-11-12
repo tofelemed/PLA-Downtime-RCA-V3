@@ -29,6 +29,14 @@ describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', (
     for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('shrink-0', 'whitespace-nowrap');
   });
 
+  it('is a segmented control on a raised track, so it reads as a level below the tab row (UI review X15)', () => {
+    renderRow('');
+    const nav = screen.getByRole('navigation', { name: 'Loss breakdown views' });
+    expect(nav).toHaveClass('bg-surface-raised');
+    expect(nav).not.toHaveClass('bg-card');
+    expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveClass('bg-surface-selected');
+  });
+
   it('the first view is current when the parameter is absent or unknown', () => {
     renderRow('breakdown=nonsense');
     expect(screen.getByRole('link', { name: 'Loss tree' })).toHaveAttribute('aria-current', 'page');

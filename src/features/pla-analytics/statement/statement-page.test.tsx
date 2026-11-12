@@ -116,7 +116,11 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
   it('every Total figure leads to its rows (owner D11-1): per-day rows, loss events by component, dispositions, reconciliation', () => {
     renderPage();
     const total = within(screen.getByTestId('statement-total'));
-    expect(within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' }).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
+    const perDay = within(screen.getByTestId('statement-total-planned')).getByRole('link', { name: 'Per day' });
+    expect(perDay.getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*#per-day$/);
+    // the card below on the same page: "Per day ↓", not the exit arrow (UI review 2.7)
+    expect(perDay.querySelector('[data-in-page-glyph]')).not.toBeNull();
+    expect(perDay.querySelector('[data-exit-glyph]')).toBeNull();
     const downtime = total.getByRole('link', { name: 'Equipment downtime loss' }).getAttribute('href') ?? '';
     expect(downtime).toContain('/pla-analytics/losses?');
     expect(downtime).toContain('breakdown=loss-events');
@@ -138,7 +142,7 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
       'Data basis',
       'When figures are missing',
     ]);
-    expect(dialog).toHaveTextContent('Net accounted 32.000 t + unaccounted 0.000 t = shortfall 32.000 t');
+    expect(dialog).toHaveTextContent('Net accounted 32.00 t + unaccounted 0.00 t = shortfall 32.00 t');
     expect(dialog).toHaveTextContent('labels from the reason code');
   });
 
@@ -154,13 +158,15 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
     expect(within(rows[1]).getByTestId('statement-row-toggle')).toHaveTextContent('Day');
     expect(within(rows[1]).getByText('Provisional')).toBeInTheDocument();
     const cells = within(rows[1]).getAllByTestId(/^statement-cell-/).map((cell) => cell.textContent);
-    expect(cells).toEqual(['240.000', '208.000', '32.000', '23.000', '11.000', '6.000', '40.000', '−8.000', '32.000', '0.000']);
+    // one tonnage precision on every PLA page: the plant's 2 decimals (owner D16, UI review 1.13)
+    expect(cells).toEqual(['240.00', '208.00', '32.00', '23.00', '11.00', '6.00', '40.00', '−8.00', '32.00', '0.00']);
     fireEvent.click(within(rows[1]).getByTestId('statement-row-toggle'));
     const expansion = screen.getByTestId('statement-expansion');
     expect(within(expansion).getByTestId('statement-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p-29');
     expect(within(expansion).getByTestId('statement-period-link')).toHaveTextContent(/^Open the period$/);
     expect(within(expansion).getByTestId('statement-period-link').querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(expansion).getAllByTestId('statement-row')).toHaveLength(10);
+    expect(within(expansion).getAllByTestId('statement-row')[0]).toHaveTextContent(/240\.00$/);
     expect(within(expansion).queryByTestId('statement-marker')).toBeNull();
   });
 

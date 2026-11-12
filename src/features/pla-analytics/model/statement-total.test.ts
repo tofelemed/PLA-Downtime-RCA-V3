@@ -50,7 +50,8 @@ describe('statement Total, Option A (owner D8): which server figure goes where',
   it('how it is accounted: gross, the recovery as an offset, net as the total; tolerance only when not zero', () => {
     expect(ledgerRows(statement()).map((r) => [r.key, r.op, r.total ?? false])).toEqual([
       ['grossAttributed', '', false],
-      ['recovery', '', false],
+      // the recovery's minus sits in the operator column, like "=" (UI review 2.8)
+      ['recovery', '−', false],
       ['netAccounted', '=', true],
     ]);
     expect(ledgerRows(statement({ recoveryVerified: false }))[1].label).toBe('Recovery (unverified)');

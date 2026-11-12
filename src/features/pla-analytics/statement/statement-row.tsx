@@ -6,13 +6,12 @@ import { LossAccountingStatement } from '@/features/plan-dashboard/components/lo
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { STICKY_FIRST_CELL } from '@/features/ux-kit/data-table';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { STATEMENT_COLUMNS } from '../model/statement-page';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
-
-const DIGITS = 3;
 
 /** Where a row shows its revision badge: its own column, under the period label (narrow screens), or nowhere. */
 export type RevisionPlace = 'column' | 'cell' | 'none';
@@ -46,7 +45,7 @@ function FigureCells({ row, mixedUnits }: { row: LossStatementRowView; mixedUnit
         const sign = key === 'recovery' && value !== null && Number(value) !== 0 ? '−' : '';
         return (
           <td key={key} className="whitespace-nowrap px-2 py-1 text-right tabular-nums" data-testid={`statement-cell-${key}`} data-value={value ?? ''}>
-            {value === null ? '—' : `${sign}${numbers.decimal(value, DIGITS)}${mixedUnits && statement?.uom ? ` ${statement.uom}` : ''}`}
+            {value === null ? '—' : `${sign}${numbers.decimal(value, QUANTITY_DIGITS)}${mixedUnits && statement?.uom ? ` ${statement.uom}` : ''}`}
           </td>
         );
       })}
@@ -65,7 +64,7 @@ function Expansion({ row, revision }: { row: LossStatementRowView; revision: Rev
     <tr data-testid="statement-expansion" data-period-id={row.periodId}>
       <td colSpan={STATEMENT_COLUMNS.length + (revision === 'column' ? 2 : 1)} className="bg-surface-selected px-3 py-2">
         {row.statement ? (
-          <LossAccountingStatement statement={row.statement} actions={link} embedded testId="statement-row-statement" />
+          <LossAccountingStatement statement={row.statement} actions={link} embedded testId="statement-row-statement" fractionDigits={QUANTITY_DIGITS} />
         ) : (
           <p className="text-sm text-muted-foreground">
             Nothing to state yet for this period (no {row.revisionState === null ? 'revision in this selection' : 'calculation'}). {link}

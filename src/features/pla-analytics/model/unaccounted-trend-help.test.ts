@@ -10,9 +10,9 @@ describe('unaccounted trend help (page 4 rulings 5 and 13)', () => {
   it('has its sections in order; "Declared accounting" only on a declared plant', () => {
     const computed = unaccountedTrendHelp({ declared: false, approvedOnly: false });
     expect(computed.help.title).toBe('About the unaccounted trend');
-    expect(computed.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and buckets', 'When figures are missing']);
+    expect(computed.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and grain', 'When figures are missing']);
     const declared = unaccountedTrendHelp({ declared: true, approvedOnly: false });
-    expect(declared.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and buckets', 'Declared accounting', 'When figures are missing']);
+    expect(declared.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and grain', 'Declared accounting', 'When figures are missing']);
     expect(JSON.stringify(declared.help)).toContain('OEE trends are not offered');
   });
 
@@ -21,6 +21,12 @@ describe('unaccounted trend help (page 4 rulings 5 and 13)', () => {
     for (const part of ['open remainder', 'tolerance adjustments', 'classified', 'capped']) expect(text).toContain(part);
     expect(text).toContain('not the Unaccounted column');
     expect(text).toContain('sum of the positive gaps');
+    // at most two sentences: the formula is in "How the figures fit together" (UI review 4.6)
+    expect(text.split('. ').length).toBeLessThanOrEqual(2);
+  });
+
+  it('says "day (or shift, week, month)" or "row", never "bucket" (UI review 4.5)', () => {
+    for (const declared of [false, true]) expect(JSON.stringify(unaccountedTrendHelp({ declared, approvedOnly: false }))).not.toMatch(/bucket/i);
   });
 
   it('keeps the GLOSSARY names of the seven columns\' figures', () => {

@@ -51,3 +51,12 @@ export function NoPlanLine() {
     </p>
   );
 }
+
+/** A unit name on one line, cut with the full name in its title, so the figures keep their room on a phone (UI review 6.2). */
+export function UnitCell({ name }: { name: string }) {
+  return (
+    <span className="block max-w-[10rem] truncate" title={name}>
+      {name}
+    </span>
+  );
+}

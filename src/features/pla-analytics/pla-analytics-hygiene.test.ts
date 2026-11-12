@@ -48,6 +48,20 @@ describe('PLA analytics hygiene (plan 3.6)', () => {
     expect(staticChartImports).toEqual([]);
   });
 
+  it('help and notes use reader words: no "server", "bucket", "slice" or "numerator" (UI review X7 e, X10)', () => {
+    const wordy = [
+      ...files.filter((file) => /(help|incomplete|slices-left-out)\.ts$/.test(file) || /[\\/](tabs|statement)[\\/][^\\/]+\.tsx$/.test(file)),
+      ...['statement-help.ts', 'loss-accounting-statement.ts'].map((name) => join(process.cwd(), 'src', 'features', 'plan-dashboard', 'model', name)),
+    ];
+    const offences = wordy.flatMap((file) => {
+      // the words a reader sees: string and template literals and JSX text, without comments or `${…}` expressions
+      const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\$\{[^}]*\}/g, '');
+      const texts = code.match(/'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|>[^<>{}\n]+</g) ?? [];
+      return texts.filter((text) => !/^['`]\.{0,2}\//.test(text) &&/\bservers?\b|\bbuckets?\b|\bslices?\b|numerators?|denominators?/i.test(text)).map((text) => `${relative(process.cwd(), file)}: ${text.slice(0, 80)}`);
+    });
+    expect(offences).toEqual([]);
+  });
+
   it('keeps files within the size limits (≤ 400 lines)', () => {
     const long = files.filter((file) => readFileSync(file, 'utf8').split('\n').length > 400);
     expect(long).toEqual([]);

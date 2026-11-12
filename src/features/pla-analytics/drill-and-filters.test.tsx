@@ -54,7 +54,7 @@ describe('PLA drill-downs and the filter bar (UX audit D-6, D-13)', () => {
     mode.isDeclared = true;
     waterfall.data = { ledger: 'capacity', bars: [], excluded: [], closes: true, opening: '100', closing: '95', uom: 't' } as unknown as ScopeWaterfallView;
     wrap(<WaterfallTab scope={{ ...SCOPE, ledger: 'capacity' }} />);
-    expect(screen.getByTestId('declared-unavailable')).toHaveTextContent('Not available: this plant accounts declared losses');
+    expect(screen.getByTestId('declared-unavailable')).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
     expect(screen.queryByTestId('waterfall')).toBeNull();
     mode.isDeclared = false;
   });

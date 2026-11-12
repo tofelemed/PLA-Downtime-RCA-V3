@@ -58,8 +58,10 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>
-          {trendUnits(data).map((uom) => (
+          {trendUnits(data).map((uom, _i, units) => (
             <div key={uom ?? '-'} className="space-y-2">
+              {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}
+              {units.length > 1 && <h3 className="text-sm font-medium" data-testid="residual-uom-heading">{uom ?? 'unit unknown'}</h3>}
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <SeriesChart rows={residualRows(data, uom).map((row) => ({ ...row, label: label(row.label) }))} series={SERIES} kind="bar" below={drills} />
               </Suspense>

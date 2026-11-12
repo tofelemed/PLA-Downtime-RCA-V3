@@ -90,22 +90,22 @@ export function qualityCardHelp(approvedOnly: boolean, slices: number, number: C
     sections: [
       {
         heading: 'What it shows',
-        text: 'For the periods of the window, the stored actuals results behind the shown calculations, one per product slice: their quality state, how much of the period measured data covers, and the measured and estimated output per unit of measure. The server counts and sums; nothing is estimated on this page.',
+        text: 'For the periods of the window, the stored actuals results behind the shown calculations, one per product part of a period (a period is cut at each product change): their quality state, how much of the period measured data covers, and the measured and estimated output per unit of measure. They are counted and summed as stored; nothing is estimated on this page.',
       },
-      { heading: 'How the figures fit together', lines: [`Quality state and Coverage each count the same ${plural(slices, 'product slice', 'product slices', number)}.`, 'Periods without actuals: no shown calculation, or one without an actuals result.'] },
+      { heading: 'How the figures fit together', lines: [`Quality state and Coverage each count the same ${plural(slices, 'product part', 'product parts', number)}.`, 'Periods without actuals: no shown calculation, or one without an actuals result.'] },
       {
         heading: 'Figures',
         terms: [
           { term: 'Quality state', text: QUALITY_STATES_TERM },
-          { term: 'Coverage', text: `Share of the slice’s period time backed by measured data, in bands; “Not recorded”: no share stored. This is not the share of periods ${share} in the note above.` },
-          { term: 'Lowest coverage', text: 'The lowest share of any slice.' },
+          { term: 'Coverage', text: `Share of the product part’s time backed by measured data, in bands; “Not recorded”: no share stored. This is not the share of periods ${share} in the note above.` },
+          { term: 'Lowest coverage', text: 'The lowest share of any product part.' },
           { term: 'Output', text: 'Measured and estimated output, one row per unit of measure, never added across units.' },
         ],
       },
-      { heading: 'Where the figures lead', text: 'Periods ↗ opens every period of the window, each at its Actuals & quality section, where each slice’s state, coverage and quantities are listed. The counts have no list of their own.' },
+      { heading: 'Where the figures lead', text: 'Periods ↗ opens every period of the window, each at its Actuals & quality section, where each product part’s state, coverage and quantities are listed. The counts have no list of their own.' },
       {
         heading: 'When figures are missing',
-        text: 'Periods without a calculation are left out and counted in the note. Lowest coverage reads “—” when no slice has a share. A plant that accounts declared losses takes each period’s actual from its production loss event, not from an actuals result.',
+        text: 'Periods without a calculation are left out and counted in the note. Lowest coverage reads “—” when no product part has a share. A plant that declares its losses takes each period’s actual from its production loss event, not from an actuals result.',
       },
       { heading: 'Data basis', text: `${revisionSelectionLabel(approvedOnly)}. ${WINDOW_RULE}` },
     ],

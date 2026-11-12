@@ -53,3 +53,15 @@ export function segmentMethodLabel(method: string | null | undefined): string {
   if (kind) parts.push(lower(labelOf(SEGMENT_KIND_LABELS, kind)));
   return parts.map((part, index) => (index === 0 ? part : lower(part))).join(', ') || humanize(method);
 }
+
+/**
+ * The reconciliation age bands in short units, as the Age column writes an age ("24 d 21 h"); keyed by the server's
+ * band, whose own label is the fallback (UI review 6.6).
+ */
+export const RECONCILIATION_AGE_LABELS: Readonly<Record<string, string>> = {
+  not_ended: 'Not ended yet',
+  lt_24h: 'Under 24 h',
+  '24h_72h': '24–72 h',
+  '72h_7d': '3–7 d',
+  gt_7d: 'Over 7 d',
+};

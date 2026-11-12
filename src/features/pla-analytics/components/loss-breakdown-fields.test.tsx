@@ -17,6 +17,16 @@ describe('Loss breakdown band fields (owner page rules: unlabelled, named by sho
     expect(screen.getByText('Metric')).toHaveClass('sr-only');
   });
 
+  it('the Metric and Value selects use short band options; the full name stays in the Amount heading (UI review 3.2)', () => {
+    const { unmount } = render(<LossBreakdownFields breakdown="tree" scope={scope()} onChange={vi.fn()} />);
+    expect([...screen.getByLabelText('Metric').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Lost quantity', 'Policy default view', 'Economic impact', 'Contribution margin', 'Standard cost', 'Operational cost']);
+    unmount();
+    render(<LossBreakdownFields breakdown="opportunities" scope={scope()} onChange={vi.fn()} />);
+    const value = [...screen.getByLabelText('Value').querySelectorAll('option')].map((o) => o.textContent);
+    expect(value).toContain('Operational cost');
+    expect(value).not.toContain('Operational cost (per hour of downtime)');
+  });
+
   it('loss events: the event type and the OEE component, the component sent as the scope\'s eventOee', () => {
     const onChange = vi.fn();
     render(<LossBreakdownFields breakdown="loss-events" scope={scope('&oee=availability')} onChange={onChange} />);

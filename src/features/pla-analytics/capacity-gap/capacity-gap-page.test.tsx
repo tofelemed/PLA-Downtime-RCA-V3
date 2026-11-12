@@ -115,8 +115,19 @@ describe('Capacity gap page (page 8)', () => {
     expect(cells.getByTestId('capacity-demonstrated')).toHaveTextContent(/^132\.12 t\/h$/);
     expect(within(cells.getByTestId('capacity-demonstrated')).getByTitle('132.123456789')).toBeInTheDocument();
     expect(cells.getByTestId('capacity-sustained')).toHaveTextContent(/^120\.00 t\/d$/);
-    expect(cells.getByTestId('capacity-planning')).toHaveTextContent(/^not set$/);
-    expect(cells.getByTestId('capacity-budget')).toHaveTextContent(/^not set$/);
+    expect(cells.getByTestId('capacity-forecast')).toHaveTextContent(/^100\.00 t\/h$/);
+  });
+
+  it('8.1 · a kind not set on any row folds into one note above the table; its column and the steps and ratios that need it drop out', async () => {
+    renderPage();
+    const cells = await firstRow();
+    const note = screen.getByTestId('capacity-not-set');
+    expect(note).toHaveTextContent(/^Not set on any profile: Planning, Budget$/);
+    expect(note.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const id of ['capacity-planning', 'capacity-budget', 'capacity-gap-2', 'capacity-ratio-planning']) expect(cells.queryByTestId(id)).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Planning' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Sustained − Planning' })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Sustained ÷ Nameplate' })).toBeInTheDocument();
   });
 
   it('a step carries its unit and its share; derived not set reads —', async () => {
@@ -128,9 +139,7 @@ describe('Capacity gap page (page 8)', () => {
     expect(within(cells.getByTestId('capacity-gap-0')).getByTitle('17.876543211')).toHaveTextContent('17.88 t/h');
     expect(within(cells.getByTestId('capacity-gap-0')).getByTitle('0.11917695')).toHaveTextContent(/^11\.9 %$/);
     expect(cells.getByTestId('capacity-gap-1')).toHaveTextContent(/^different timebases \(not converted\)$/);
-    expect(cells.getByTestId('capacity-gap-2')).toHaveTextContent(/^—$/);
     expect(cells.getByTestId('capacity-ratio-sustained')).toHaveTextContent(/^different timebases \(not converted\)$/);
-    expect(cells.getByTestId('capacity-ratio-planning')).toHaveTextContent(/^—$/);
   });
 
   it('step headings name the whole once', async () => {
@@ -149,19 +158,19 @@ describe('Capacity gap page (page 8)', () => {
     expect(note.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('title for screen readers, one help button', async () => {
+  it('title for screen readers, one help button named after the page the reader sees (UI review 8.7)', async () => {
     renderPage();
     await firstRow();
     const card = screen.getByTestId('capacity-gap-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Approved rates and gaps' })).toHaveClass('sr-only');
-    expect(screen.getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Approved rates and gaps']);
+    expect(within(card).getByRole('heading', { level: 2, name: 'Capacity gap' })).toHaveClass('sr-only');
+    expect(screen.getAllByRole('button', { name: /^About / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Capacity gap']);
   });
 
   it('help dialog parts in order', async () => {
     renderPage();
     await firstRow();
-    await userEvent.click(screen.getByRole('button', { name: 'About this card: Approved rates and gaps' }));
-    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Capacity gap' }));
+    const dialog = await screen.findByRole('dialog', { name: 'About the capacity gap' });
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
       'What it shows',
       'How the figures fit together',
@@ -201,19 +210,24 @@ describe('Capacity gap page (page 8)', () => {
     expect(screen.queryByRole('columnheader', { name: 'Unit' })).toBeNull();
   });
 
-  it('unit column with all units of a plant with several', async () => {
+  it('8.2 · with several units the unit is a group heading row, not a repeated column; Product stays at the start edge', async () => {
     env.units = [{ id: 'u1', name: 'Reactor 1' }, { id: 'u2', name: 'Reactor 2' }];
     renderPage('', []);
     await firstRow();
-    expect(screen.getByRole('columnheader', { name: 'Unit' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Unit' })).toBeNull();
+    const group = screen.getByRole('rowheader', { name: 'Reactor 1' });
+    expect(group).toHaveAttribute('scope', 'rowgroup');
+    expect(screen.getByRole('columnheader', { name: 'Product' })).toHaveClass('sticky', 'start-0');
   });
 
-  it('foot strip states the instant read, no Next', async () => {
+  it('8.4 · the instant the rates were read is in the card header, by the figures; no foot strip (last tab)', async () => {
     renderPage();
+    await firstRow();
+    const card = screen.getByTestId('capacity-gap-card');
+    const basis = within(card).getByTestId('card-basis');
+    expect(basis).toHaveTextContent(/^Approved rates in force at 19 Oct 2026 11:30$/);
+    expect(basis.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
-    const strip = await screen.findByTestId('capacity-foot-strip');
-    expect(strip).toHaveTextContent(/^Approved rates in force at 19 Oct 2026 11:30$/);
-    expect(within(strip).queryByRole('link', { name: /Next:/ })).toBeNull();
   });
 
   it('sends units, products and the as-of instant to the server', async () => {

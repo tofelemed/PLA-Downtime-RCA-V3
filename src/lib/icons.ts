@@ -17,6 +17,7 @@ import {
   Target,
   ArrowLeftRight,
   ArrowUpRight,
+  ArrowDown,
   Banknote,
   BookOpen,
   Boxes,
@@ -263,6 +264,8 @@ export const UiIcon = {
   datePicker: CalendarDays,
   /** the "↗" of a link that leaves the page (owner band pattern); `ExitGlyph` draws it (UI review X3) */
   exit: ArrowUpRight,
+  /** the "↓" of a link to a card further down the same page (UI review 2.7) */
+  inPage: ArrowDown,
   /** the header's in-app notifications */
   notifications: Bell,
   /** the header's theme switch: the icon of the theme it switches to */

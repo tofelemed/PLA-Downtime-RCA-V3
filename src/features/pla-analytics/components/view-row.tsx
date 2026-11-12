@@ -14,7 +14,8 @@ export interface ViewRowProps {
 
 /**
  * A page's distinct questions as a row of views under the tab row (owner page rules: tabs only for distinct
- * questions, in the URL): links that keep the scope, the current one in `surface.selected` with `aria-current`.
+ * questions, in the URL): a segmented control on a `surface.raised` track, a level below the tab row (UI review X15),
+ * of links that keep the scope, the current one in `surface.selected` with `aria-current`.
  * One view is no choice, so no row (a declared plant's Trends).
  */
 export function ViewRow({ param, options, label, reset }: ViewRowProps) {
@@ -24,7 +25,7 @@ export function ViewRow({ param, options, label, reset }: ViewRowProps) {
   const current = options.find((option) => option.value === asked)?.value ?? options[0].value;
   return (
     // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2)
-    <nav aria-label={label} className="inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-card p-1 sm:flex-wrap" data-testid="view-row">
+    <nav aria-label={label} className="inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-surface-raised p-1 sm:flex-wrap" data-testid="view-row">
       {options.map((option) => {
         const selected = option.value === current;
         return (

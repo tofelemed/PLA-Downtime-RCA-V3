@@ -4,7 +4,8 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
-import { PartlyValuedBadge, ProvisionalFxBadge } from './value-flags';
+import { ValueFlags } from './value-flags';
+import { ReasonText } from './reason-text';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -27,12 +28,12 @@ function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | 
   if (!to) {
     return (
       <span {...testProps}>
-        {groupLabel(group)}
+        <ReasonText label={groupLabel(group)} />
         {reason && <span className="block text-xs text-muted-foreground" data-testid="loss-group-no-link">{reason}</span>}
       </span>
     );
   }
-  return <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row" {...testProps}>{groupLabel(group)}</Link>;
+  return <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
 }
 
 type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;
@@ -86,8 +87,7 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
       cell: (group) => (
         <>
           {amount.bare ? amountFigure(group, metric, digits) : amountText(group, metric, digits)}
-          <PartlyValuedBadge show={group.status === 'mixed'} />
-          <ProvisionalFxBadge show={group.fxProvisional} />
+          <ValueFlags status={group.status} fxProvisional={group.fxProvisional} />
         </>
       ),
     },
@@ -104,8 +104,7 @@ function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; m
       <td className="px-2 py-1.5">Total ({plural(total.groups, 'group', 'groups', format.number)})</td>
       <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
         {bare ? amountFigure(total, metric, format.digits) : amountText(total, metric, format.digits)}
-        <ProvisionalFxBadge show={total.fxProvisional} />
-        <PartlyValuedBadge show={total.status === 'mixed'} />
+        <ValueFlags status={total.status} fxProvisional={total.fxProvisional} />
       </td>
       <td className="px-2 py-1.5" />
       <td className="px-2 py-1.5" />
@@ -132,7 +131,7 @@ export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, 
         columns={columnsOf(metric, groupTitle, format, { rowLink, noLinkReason, amount })}
         rows={groups}
         getRowKey={(group) => `${group.key ?? '-'}|${group.unit ?? '-'}`}
-        empty={{ text: 'No loss lines in this scope.' }}
+        empty={{ text: 'No loss lines in this window.' }}
         density="compact"
         stickyFirstColumn
         footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} /> : undefined}

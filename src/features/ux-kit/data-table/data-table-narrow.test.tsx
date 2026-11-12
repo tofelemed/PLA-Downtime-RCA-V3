@@ -123,3 +123,29 @@ describe('ListPager on a keyset list (UI review 3.6)', () => {
     expect(screen.queryByText(/21–40/)).toBeNull();
   });
 });
+
+/** UI review 8.2 (X6): a value shared by a run of rows is a group heading row instead of a repeated column. */
+describe('DataTable group heading rows (UI review 8.2)', () => {
+  const grouped = [
+    { id: 'a', name: 'Extruder 1', qty: 12, unit: 'unit100' },
+    { id: 'b', name: 'Extruder 2', qty: 7, unit: 'unit100' },
+    { id: 'c', name: 'Extruder 3', qty: 3, unit: 'unit200' },
+  ];
+
+  it('opens each run of rows with one heading row spanning every column, named by the group', () => {
+    render(<DataTable<Item & { unit: string }> caption="Rates" columns={columns} rows={grouped} getRowKey={(row) => row.id} groupOf={(row) => row.unit} pager="none" />);
+    const headings = screen.getAllByRole('rowheader');
+    expect(headings.map((cell) => cell.textContent)).toEqual(['unit100', 'unit200']);
+    for (const cell of headings) {
+      expect(cell).toHaveAttribute('scope', 'rowgroup');
+      expect(cell).toHaveAttribute('colspan', String(columns.length));
+    }
+    const bodyRows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(bodyRows.map((row) => row.textContent?.slice(0, 10))).toEqual(['unit100', 'Extruder 1', 'Extruder 2', 'unit200', 'Extruder 3']);
+  });
+
+  it('no groupOf: no heading rows', () => {
+    render(<DataTable caption="Rates" columns={columns} rows={grouped} getRowKey={(row) => row.id} pager="none" />);
+    expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
+  });
+});

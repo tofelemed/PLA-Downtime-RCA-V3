@@ -180,8 +180,16 @@ export function formatRatioPercent(ratio: string | null, digitSystem?: DigitSyst
   return localizeNumber(`${rounded.replace(/\.0$/, '')} %`, digitSystem);
 }
 
-/** Glossary names of server waterfall bars whose server label differs (docs/GLOSSARY.md: the residual is "Unaccounted"). */
-const WATERFALL_BAR_NAMES: Readonly<Record<string, string>> = { unaccounted: GLOSSARY.residual, residual: GLOSSARY.residual };
+/**
+ * Names of server waterfall bars whose server label differs: the glossary's "Unaccounted" for the residual, and the
+ * accounting statement's loss names for the two time losses (pla-sme M1, M6; UI review 1.6).
+ */
+const WATERFALL_BAR_NAMES: Readonly<Record<string, string>> = {
+  unaccounted: GLOSSARY.residual,
+  residual: GLOSSARY.residual,
+  availability: 'Equipment downtime loss',
+  performance: 'Reduced throughput loss',
+};
 
 export function waterfallBarLabel(bar: { key: string; label: string }): string {
   return WATERFALL_BAR_NAMES[bar.key] ?? bar.label;

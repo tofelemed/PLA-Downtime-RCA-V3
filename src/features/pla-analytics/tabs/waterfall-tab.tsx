@@ -1,25 +1,29 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link, type To } from 'react-router-dom';
 import { useScopeWaterfall } from '@/api/v2/queries/pla-analytics';
 import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
+import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { Quantity } from '@/features/ux-kit/quantity';
-import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { formatQuantity, QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { ChartDrills, type ChartDrillItem } from '../components/chart-drills';
-import { KpiTile, type KpiTileSpec } from '../dashboard/kpi-tile';
+import { KpiTile } from '../dashboard/kpi-tile';
 import { waterfallQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { capacityGapLink, statementLink, waterfallBarLink } from '../model/links';
 import { ClosesBadge, IncompleteNote, WaterfallDetails } from './waterfall-notes';
 import { waterfallBarLabel } from '@/features/plan-dashboard/model/display';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
+import { CLOSING, OPENING, waterfallHelp } from '../model/waterfall-help';
 
 const WaterfallChart = lazy(() => import('@/features/plan-dashboard/components/waterfall-chart').then((m) => ({ default: m.WaterfallChart })));
 
 type Bar = ScopeWaterfallView['bars'][number];
+type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
 
 function BarLabel({ bar, to }: { bar: Bar; to: To | null }) {
   const testProps = { 'data-testid': 'waterfall-bar', 'data-key': bar.key, 'data-delta': bar.delta ?? '', 'data-end': bar.end };
@@ -63,6 +67,7 @@ function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
   const response = query.data;
   const data = response?.data;
   const linkOf = (bar: Bar) => waterfallBarLink(scope, bar.key);
+  const help = useWaterfallHelp(scope, response, env.timezone);
   return (
     <AnalyticsCard
       title={`Waterfall · ${scope.ledger === 'plan' ? 'target → actual' : 'capacity → good'}`}
@@ -71,7 +76,7 @@ function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
       response={response}
       isEmpty={data !== undefined && data.bars.length === 0}
       emptyText="No computable period in this scope for this ledger."
-      help={waterfallHelp(scope, response ? <WaterfallDetails response={response} timeZone={env.timezone} /> : null)}
+      help={help}
       // both badges by the title, the help button alone at the top right (UI review 1.10)
       badge={data ? <ClosesBadge closes={data.closes} /> : undefined}
     >
@@ -92,23 +97,16 @@ function ScopeWaterfall({ scope }: { scope: AnalyticsScope }) {
   );
 }
 
-const OPENING: Readonly<Record<'plan' | 'capacity', Required<Pick<KpiTileSpec, 'title' | 'info'>>>> = {
-  plan: { title: 'Plan target', info: 'Planned production from the approved plan for the selected periods. The waterfall starts here and steps down through each loss to actual good output.' },
-  capacity: { title: 'Sustained capacity', info: 'What the unit can make at its approved sustained rate over the full time of the selected periods, before planned downtime is taken off. The waterfall starts here.' },
-};
-const CLOSING = { title: 'Actual good output', info: 'On-spec product made in the selected periods. Off-grade output is a quality loss, not counted here. The waterfall ends here.' } as const;
-
-/** The overview card's help (owner D10): the tiles' meanings, where the bars lead, and the data basis — no "?" per tile. */
-function waterfallHelp(scope: AnalyticsScope, basis: ReactNode): CardHelpContent {
-  const opening = OPENING[scope.ledger === 'plan' ? 'plan' : 'capacity'];
-  return {
-    eyebrow: 'Production loss analysis',
-    sections: [
-      { heading: 'Figures', terms: [{ term: opening.title, text: opening.info }, { term: CLOSING.title, text: CLOSING.info }] },
-      { heading: 'Where the figures lead', text: 'Per day ↗ opens the Accounting statement rows; Rates ↗ the approved rates. A loss bar opens its loss events, quality its lot dispositions, Unaccounted the reconciliation.' },
-      ...(basis ? [{ heading: 'Data basis', text: basis }] : []),
-    ],
-  };
+/** The card's help with the live figures in the plant's digits and the data basis (UI review 1.4). */
+function useWaterfallHelp(scope: AnalyticsScope, response: WaterfallResponse | undefined, timeZone: string) {
+  const { digits } = useNumberFormat();
+  const data = response?.data;
+  return waterfallHelp({
+    ledger: scope.ledger === 'plan' ? 'plan' : 'capacity',
+    data,
+    quantity: (value) => formatQuantity(value, data?.uom, QUANTITY_DIGITS, digits),
+    basis: response ? <WaterfallDetails response={response} timeZone={timeZone} /> : null,
+  });
 }
 
 /**
@@ -119,7 +117,7 @@ function WaterfallTotals({ data, scope }: { data: ScopeWaterfallView; scope: Ana
   const plan = scope.ledger === 'plan';
   const opening = plan ? { to: statementLink(scope), label: 'Per day' } : { to: capacityGapLink(scope), label: 'Rates' };
   return <div className="grid grid-cols-2 gap-3">
-    <KpiTile spec={{ title: OPENING[plan ? 'plan' : 'capacity'].title }} value={<Quantity value={data.opening} uom={data.uom} />} testId="waterfall-total-opening" drill={opening} />
-    <KpiTile spec={{ title: CLOSING.title }} value={<Quantity value={data.closing} uom={data.uom} />} testId="waterfall-total-closing" drill={{ to: statementLink(scope), label: 'Per day' }} />
+    <KpiTile spec={{ title: OPENING[plan ? 'plan' : 'capacity'].term }} value={<Quantity value={data.opening} uom={data.uom} />} testId="waterfall-total-opening" drill={opening} />
+    <KpiTile spec={{ title: CLOSING.term }} value={<Quantity value={data.closing} uom={data.uom} />} testId="waterfall-total-closing" drill={{ to: statementLink(scope), label: 'Per day' }} />
   </div>;
 }

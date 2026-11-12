@@ -9,7 +9,7 @@ import { LossTable } from '../components/loss-table';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { scopeForMoneyAccess } from '../model/money-access';
-import { inSentence, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
+import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
 import { lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
 
 /** What the total and the shares cover, and why it is not the statement's figure (pla-sme §3.10, SME check D4). */
@@ -42,11 +42,11 @@ export function LossTreeTab({ scope: shown }: LossTreeTabProps) {
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}
-      emptyText="No loss lines in this scope."
+      emptyText="No loss lines in this window."
       info={lossLinesNote(scope.approvedOnly)}
       approvedOnly={scope.approvedOnly}
       titleHidden
-      help={{ sections: [TREE_TOTALS] }}
+      help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About the loss tree', sections: [TREE_TOTALS] }}
     >
       {data && <LossTreeBody data={data} scope={scope} />}
     </AnalyticsCard>

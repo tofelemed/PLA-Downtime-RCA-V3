@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useReportLook } from '../report-look/use-report-look';
@@ -25,6 +25,7 @@ export interface DataTableGridProps<T> {
   rowsHaveLink?: boolean;
   scrollable?: boolean;
   stickyFirstColumn?: boolean;
+  groupOf?: (row: T) => string;
 }
 
 
@@ -53,22 +54,38 @@ function GridHeader<T>({ columns, density, sticky, stickyFirst }: GridHeaderProp
   );
 }
 
+/** The heading row of a run of rows that share a value (UI review 8.2): one cell over every column, its words kept in view. */
+function GroupRow({ label, span }: { label: string; span: number }) {
+  return (
+    <TableRow className="bg-surface-raised hover:bg-surface-raised">
+      <th scope="rowgroup" colSpan={span} className="px-3 py-1.5 text-left text-sm font-semibold">
+        <span className="sticky start-3">{label}</span>
+      </th>
+    </TableRow>
+  );
+}
+
 function GridRows<T>(props: DataTableGridProps<T>) {
-  const { columns, rows, getRowKey, getRowAnchor, density, onRowClick, rowsHaveLink, caption, stickyFirstColumn } = props;
+  const { columns, rows, getRowKey, getRowAnchor, density, onRowClick, rowsHaveLink, caption, stickyFirstColumn, groupOf } = props;
   return (
     <>
       {rows.map((row, index) => {
         const activation = rowActivationProps(onRowClick && (() => onRowClick(row)), rowsHaveLink);
         const hint = rowHintOf(row, props);
+        const group = groupOf?.(row);
+        const opensGroup = group !== undefined && (index === 0 || groupOf?.(rows[index - 1]) !== group);
         return (
-          <TableRow key={getRowKey(row)} {...activation} id={getRowAnchor?.(row)} className={cn(getRowAnchor && 'scroll-mt-24', activation.className)}>
-            {columns.map((column, columnIndex) => (
-              <TableCell key={column.id} className={cn(cellClass(column, density), stickyFirstColumn && columnIndex === 0 && STICKY_FIRST_CELL)}>
-                {columnIndex === 0 && rowLabelHint(hint)}
-                {renderCellValue(column, row, index, caption)}
-              </TableCell>
-            ))}
-          </TableRow>
+          <Fragment key={getRowKey(row)}>
+            {opensGroup && <GroupRow label={group} span={columns.length} />}
+            <TableRow {...activation} id={getRowAnchor?.(row)} className={cn(getRowAnchor && 'scroll-mt-24', activation.className)}>
+              {columns.map((column, columnIndex) => (
+                <TableCell key={column.id} className={cn(cellClass(column, density), stickyFirstColumn && columnIndex === 0 && STICKY_FIRST_CELL)}>
+                  {columnIndex === 0 && rowLabelHint(hint)}
+                  {renderCellValue(column, row, index, caption)}
+                </TableCell>
+              ))}
+            </TableRow>
+          </Fragment>
         );
       })}
     </>

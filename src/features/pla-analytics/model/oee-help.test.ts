@@ -21,6 +21,14 @@ describe('OEE page card help (page 5, rulings 10 and 11)', () => {
     expect(oeeCardHelp('reconciled', RECONCILED, OPTIONS).help.title).toBe('About Reconciled PLA OEE');
   });
 
+  it('says "added up over the window’s periods, never averaged" without "server" or "numerator" (UI review 5.5)', () => {
+    for (const policy of ['operational', 'reconciled'] as const) {
+      const card = oeeCardHelp(policy, policy === 'operational' ? TOTAL : RECONCILED, OPTIONS);
+      expect(textOf(card)).not.toMatch(/server|numerator|denominator/i);
+      expect(textOf(section(card.help.sections, 'How the figures fit together'))).toContain('added up over the window’s periods');
+    }
+  });
+
   it('never says Operational or ISO 22400', () => {
     for (const policy of ['operational', 'reconciled'] as const) {
       expect(textOf(oeeCardHelp(policy, policy === 'operational' ? TOTAL : RECONCILED, OPTIONS))).not.toMatch(/Operational|ISO 22400/);

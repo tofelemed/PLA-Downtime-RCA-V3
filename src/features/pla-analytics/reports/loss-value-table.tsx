@@ -5,6 +5,7 @@ import { plural } from '@/features/ux-kit/format/plural';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { ValueFlags } from '../components/value-flags';
 import { valueFigure } from '../model/display';
+import { rankedByValue } from '../model/valuation-card';
 
 type ValueRow = LossValueReportView['groups'][number];
 
@@ -72,10 +73,12 @@ function TotalRow({ total, currencies, units }: { total: ValueRow; currencies: r
 }
 
 /**
- * Loss value by unit: one column per shown currency, the figure alone under "Value (USD)", the loss tree's flags, and the
- * server total as the footer — only with two or more rows, since a single row is the total (page 7 ruling 7).
+ * Loss value by unit, largest first: one column per shown currency, the figure alone under "Value (USD)", the loss tree's
+ * flags, and the server total as the footer — only with two or more rows, since a single row is the total (page 7 ruling 7).
  */
 export function LossValueTable({ report, ...columns }: LossValueTableProps) {
   const footer = report.groups.length > 1 ? <TotalRow total={report.total} currencies={columns.currencies} units={report.groups.length} /> : undefined;
-  return <DataTable caption="Loss value by unit" columns={columnsOf(columns)} rows={report.groups} getRowKey={(row) => row.key} density="compact" footer={footer} />;
+  // largest first (UI review 7.6); a readable width keeps the figure near its name (7.5)
+  const rows = rankedByValue(report.groups, columns.currencies[0]);
+  return <DataTable caption="Loss value by unit" columns={columnsOf(columns)} rows={rows} getRowKey={(row) => row.key} density="compact" footer={footer} className="max-w-3xl" />;
 }

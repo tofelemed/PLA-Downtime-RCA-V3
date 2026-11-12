@@ -57,6 +57,12 @@ function OeeFigures({ report, policy, scope }: FiguresProps) {
   );
 }
 
+/** This page's card headings name each card's basis, so the two read apart (UI review 5.4); not the shared policy labels. */
+const CARD_TITLES: Readonly<Record<OeePolicy, string>> = {
+  operational: `${TREND_POLICY_LABELS.operational} · scheduled time`,
+  reconciled: `${TREND_POLICY_LABELS.reconciled} · capacity ledger`,
+};
+
 /**
  * One OEE card (page 5): its title, one help button (owner D10) and its own Provisional badge (ruling 4); the
  * incomplete note is the page's, said once above both cards (ruling 3). A window with no calculated period says so
@@ -68,7 +74,8 @@ export function OeePolicyCard({ scope, policy, query }: OeePolicyCardProps) {
   const { info, help } = oeeCardHelp(policy, report?.total, { approvedOnly: scope.approvedOnly, digits });
   return (
     <AnalyticsCard
-      title={TREND_POLICY_LABELS[policy]}
+      oeeBasis
+      title={CARD_TITLES[policy]}
       testId={`pla-oee-${policy}`}
       query={query}
       response={query.data}

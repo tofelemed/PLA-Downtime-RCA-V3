@@ -3,7 +3,7 @@ import { declaredPart, DOLLARS, FINANCE_INPUTS, LEFT_OUT, ledgerPart, VALUATION_
 
 /** The economic view's identity in words (server `economic-view.ts`, `rework-parts.ts`): the parts never overlap. */
 const FIT_LINES = [
-  'Total = the parts, added up by the server (the economic-impact total)',
+  'Total = the parts added up (the economic-impact total)',
   'Output never made → lost contribution, only when demand was not met: the lost output was a lost sale',
   'Scrap → lost contribution + variable cost already spent − salvage + disposal',
   'Downgrade → price difference + disposal',
@@ -14,11 +14,11 @@ const FIT_LINES = [
 const FIGURES: HelpSection = {
   heading: 'Figures',
   terms: [
-    { term: 'Component', text: 'One economic part, in the server’s order. “Not broken down” and “Not valued” come last.' },
+    { term: 'Component', text: 'One economic part, in the report’s order. “Not broken down” and “Not valued” come last.' },
     { term: 'Value (USD) · Economic impact', text: 'The part’s value in US dollars. Salvage is negative: it reduces the cost of scrap. A part with a missing value reads “Not valued”; its reasons are in Notes.' },
     { term: 'Quantity', text: 'The quantity the part applies to, in each unit of measure.' },
     { term: 'Notes', text: '“partly valued”, “provisional FX rate”, and the reasons a value is missing.' },
-    { term: 'Total', text: 'The server’s economic-impact total, with the number of parts it covers. Not shown when the table has a single row.' },
+    { term: 'Total', text: 'The economic-impact total, with the number of parts it covers. Not shown when the table has a single row.' },
   ],
 };
 
@@ -44,13 +44,13 @@ export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
     { heading: 'How the figures fit together', lines: FIT_LINES },
     FIGURES,
     LEAD,
-    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} When no dollar value exists, the table shows the first currency the server reports.` },
+    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} When no dollar value exists, the table shows the first currency reported.` },
     ledgerPart(input, 'line values'),
     ...(input.isDeclared ? [declaredPart('its parts price')] : []),
     { heading: 'When figures are missing', text: MISSING },
   ];
   return {
-    info: 'The economic impact of the losses of the selected units and dates, split into parts that do not overlap. The server adds up each part from the stored line values.',
+    info: 'The economic impact of the losses of the selected units and dates, split into parts that do not overlap. Each part is added up from the stored line values.',
     help: { eyebrow: VALUATION_EYEBROW, sections },
   };
 }

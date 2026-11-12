@@ -87,7 +87,7 @@ const AppRoutes = () => (
         path={route.path}
         element={
           <ProtectedRoute>
-            <RouteCapabilityGate requires={route.requires} title={route.gateTitle}>{route.element}</RouteCapabilityGate>
+            <RouteCapabilityGate requires={route.requires} title={route.gateTitle} back={route.gateBack}>{route.element}</RouteCapabilityGate>
           </ProtectedRoute>
         }
       />

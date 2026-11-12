@@ -55,7 +55,16 @@ export function showUnitColumn(unitIds: readonly string[], unitCount: number): b
   return unitIds.length !== 1 && unitCount !== 1;
 }
 
-/** The foot strip (ruling 6): the instant the server read the rates at, on the plant clock, with the year. */
+/**
+ * The kinds no row shown has a rate for, in chain order then the references (UI review 8.1, X6): they fold into one
+ * note above the table, and their columns and the steps and ratios that need them drop out until a row has one.
+ */
+export function unsetKinds(rows: readonly CapacityGapRowView[]): RateKind[] {
+  if (rows.length === 0) return [];
+  return [...CHAIN_KINDS, ...REFERENCE_KINDS].filter((kind) => rows.every((row) => row.rates[kind].value === null));
+}
+
+/** The card header's basis line (ruling 6, UI review 8.4): the instant the rates were read, on the plant clock, with the year. */
 export function inForceText(at: string, opts: DateDisplayOptions): string {
   return `Approved rates in force at ${formatShortDateTime(at, opts, true)}`;
 }

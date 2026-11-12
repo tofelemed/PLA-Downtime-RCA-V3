@@ -104,6 +104,11 @@ describe('QA PLA M3 re-test: the Performance drill of a manual line', () => {
     shown = { ...LINES, total: 2, items: [LINES.items[0], { ...second, unitId: 'u2' }] };
     renderLines();
     expect(within(screen.getByTestId('lines-without-event')).getByRole('columnheader', { name: 'Unit' })).toBeInTheDocument();
+    // UI review 3.8: the unit keeps one line; the evidence takes at most two, the full text in its title and name
+    expect(screen.getAllByText('Unit u2')[0].closest('td')).toHaveClass('whitespace-nowrap');
+    const evidence = screen.getAllByTestId('line-evidence')[0];
+    expect(evidence).toHaveClass('line-clamp-2');
+    expect(evidence).toHaveAttribute('title', 'Observed rate deficit after the 09:00 restart · Log: shift log');
     shown = LINES;
   });
 });

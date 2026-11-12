@@ -28,6 +28,7 @@ export function OeeComparisonCard({ scope, group, labelOf }: OeeComparisonCardPr
   const rowLink = group === 'unit' ? (key: string | null) => (key ? lossEventsLink(scope, { unitIds: [key], eventOee: 'all' }) : null) : undefined;
   return (
     <AnalyticsCard
+      oeeBasis
       title={`${report?.label ?? TREND_POLICY_LABELS[scope.policy]} by ${group}`}
       testId={`pla-oee-${group}s`}
       query={query}

@@ -85,8 +85,9 @@ const isOee = (key: string): key is Exclude<LossEventOee, 'all'> => key !== 'all
 /** Why a loss-tree row has no link, in words (shown as the row's hint); null when it has one or needs none. */
 export function noLinkReason(groupBy: LossTreeGroupBy, group: Pick<LossTreeGroupView, 'key' | 'eventLines'>): string | null {
   if (groupBy === 'impact') return 'Impact groups have no list of their own';
-  if (groupBy === 'reason' && !group.key) return 'No list of its own';
-  if (groupBy === 'reason' && group.key !== QUALITY_DISPOSITIONS && group.eventLines === 0) return 'Manual loss lines with no event: nothing to open';
+  // short, so a phone row keeps it on one line (UI review 3.10)
+  if (groupBy === 'reason' && !group.key) return 'No event list';
+  if (groupBy === 'reason' && group.key !== QUALITY_DISPOSITIONS && group.eventLines === 0) return 'Manual line, no event';
   return null;
 }
 

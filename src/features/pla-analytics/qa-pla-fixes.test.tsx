@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -40,7 +40,7 @@ describe('QA PLA fixes', () => {
         metric="qty"
         groupTitle="Reason"
         testId="t"
-        noLinkReason={() => 'Manual loss lines with no event: nothing to open'}
+        noLinkReason={() => 'Manual line, no event'}
       />,
     );
     const rows = screen.getAllByTestId('loss-group');
@@ -83,8 +83,12 @@ describe('QA PLA fixes', () => {
     expect(exportBlockedReason({ ...SCOPE, approvedOnly: true }, false, 'Approved only')).toBeNull();
     wrap(<ScopeExport request={null} disabledReason="Some periods of these dates are not approved yet." label="Loss lines" timezone="UTC" testId="x" />);
     const button = screen.getByTestId('x-start');
-    expect(button).toBeDisabled();
+    // focusable with its reason (UI review 1.5, X9): aria-disabled, never the native disabled
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')).toHaveTextContent('not approved yet');
+    fireEvent.click(button);
+    expect(screen.queryByTestId('x-job')).toBeNull();
     expect(button).toHaveAttribute('title', 'Some periods of these dates are not approved yet.');
     expect(screen.queryByTestId('disabled-reason')).toBeNull();
   });

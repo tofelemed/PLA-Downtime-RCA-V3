@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -141,5 +142,77 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(rows[1]).toHaveTextContent('5 Oct 09:30');
     expect(rows[1]).toHaveTextContent('Ongoing 45 min');
     expect(rows[1]).toHaveTextContent('Not coded');
+  });
+
+  it('3.7 · each help dialog has the eyebrow "Loss breakdown" and a sentence-case title naming the card the reader sees', async () => {
+    const titles: ReadonlyArray<[string, string, string]> = [
+      ['', 'pla-loss-tree', 'About the loss tree'],
+      ['&breakdown=opportunities', 'pla-opportunities', 'About top opportunities'],
+      ['&breakdown=repeat-causes', 'pla-repeat-reasons', 'About repeat causes by reason'],
+      ['&breakdown=loss-events', 'loss-events-card', 'About loss events'],
+    ];
+    for (const [view, testId, title] of titles) {
+      const { unmount } = open(`/pla-analytics/losses?${WINDOW}${view}`);
+      const card = await screen.findByTestId(testId);
+      await userEvent.click(within(card).getByRole('button', { name: /^About this card: / }));
+      const dialog = await screen.findByRole('dialog', { name: title });
+      expect(within(dialog).getByText('Loss breakdown')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('3.3 · one currency: the opportunities table takes the card width; two currencies: two columns', async () => {
+    const { unmount } = open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
+    await screen.findAllByTestId('opportunity-table');
+    expect(screen.getByTestId('opportunities')).not.toHaveClass('lg:grid-cols-2');
+    unmount();
+    client.clear();
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (!url.pathname.endsWith('/loss-tree')) return json(envelope(reportData(url)));
+      const data = reportData(url) as { groups: unknown[]; totals: Array<Record<string, unknown>> };
+      // no amount in the display currency: every currency table shows (rials and the unvalued lines)
+      return json(envelope({ ...data, groups: [group('R1', 'R1 One', '7', 'IRR'), group('R2', 'R2 Two', '5', null as unknown as string)], totals: [{ ...data.totals[0], unit: 'IRR' }, { ...data.totals[0], unit: null, status: 'unvalued' }] }));
+    }));
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
+    expect(await screen.findAllByTestId('opportunity-table')).toHaveLength(2);
+    expect(screen.getByTestId('opportunities')).toHaveClass('lg:grid-cols-2');
+  });
+
+  it('3.4 · in the loss events rows "Start investigation" is a flat link, not an outlined button, with the same name', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
+    const card = await screen.findByTestId('loss-events-card');
+    const starts = await within(card).findAllByRole('link', { name: /^Start investigation for the downtime/ });
+    expect(starts[0]).toHaveTextContent('Start investigation');
+    expect(starts[0].className).not.toMatch(/border|h-7/);
+    expect(starts[0]).toHaveClass('text-action-primary');
+  });
+
+  it('3.5 · repeat causes: the Provisional badge comes first, then the note at full width', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=repeat-causes`);
+    const note = await screen.findByTestId('snapshot-incomplete');
+    const badge = screen.getByTestId('provisional-mark');
+    expect(badge.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.parentElement).not.toHaveClass('flex');
+  });
+
+  it('3.1 · the code part of a reason stays on one line', async () => {
+    open(`/pla-analytics/losses?${WINDOW}`);
+    const table = await screen.findByTestId('loss-table');
+    const row = (await within(table).findAllByTestId('loss-group'))[0];
+    expect(within(row).getByText('MECH-GEARBOX')).toHaveClass('whitespace-nowrap');
+    expect(row).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+  });
+
+  it('3.1 · below 640 px each loss event is a stacked two-line row: start · type · duration, then reason and RCA', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
+    const card = await screen.findByTestId('loss-events-card');
+    await within(card).findAllByTestId('loss-event-stacked');
+    expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Loss event']);
+    const first = within(card).getAllByTestId('loss-event-stacked')[0];
+    expect(within(first).getByTestId('loss-event-line-1')).toHaveTextContent('5 Oct 09:30 · Downtime · Ongoing 45 min');
+    expect(within(first).getByTestId('loss-event-line-2')).toHaveTextContent('Not coded');
+    expect(within(first).getByRole('link', { name: /^Start investigation/ })).toBeInTheDocument();
   });
 });

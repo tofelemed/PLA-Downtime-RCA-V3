@@ -41,10 +41,11 @@ describe('PLA drill-downs (UX audit D-6)', () => {
       expect(periodRowHref(filter!, 'p1', 'x1')).toBe('/plans/p1/periods/x1/actuals');
     }
     expect(lossGroupLink(SCOPE, 'reason', coded('speed-loss', 0))).toBeNull();
-    expect(noLinkReason('reason', coded('speed-loss', 0))).toMatch(/no event/);
+    // short enough for one line at 390 px (UI review 3.10)
+    expect(noLinkReason('reason', coded('speed-loss', 0))).toBe('Manual line, no event');
     expect(noLinkReason('reason', coded('r1'))).toBeNull();
     // a row without a target says why (owner D11-1, SME check D3)
-    expect(noLinkReason('reason', { key: null, eventLines: 3 })).toBe('No list of its own');
+    expect(noLinkReason('reason', { key: null, eventLines: 3 })).toBe('No event list');
     expect(noLinkReason('impact', { key: 'production', eventLines: 3 })).toBe('Impact groups have no list of their own');
     expect(noLinkReason('oee', { key: 'availability', eventLines: 3 })).toBeNull();
   });

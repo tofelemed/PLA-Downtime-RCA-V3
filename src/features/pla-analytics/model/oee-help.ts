@@ -19,11 +19,11 @@ export interface OeeHelpOptions {
   digits?: DigitSystem;
 }
 
-const SUMMED = 'Each figure = the summed numerators ÷ the summed denominators of the window’s periods, never an average of percentages';
+const SUMMED = 'Figures are added up over the window’s periods first, then divided: never an average of percentages';
 
 const INFO: Readonly<Record<OeePolicy, string>> = {
   operational:
-    'How much of the scheduled time of the selected units became good output at the sustained rate, for the selected dates, with one row per unit. The server adds up the stored results of each period’s calculation. With “Include drafts” draft periods count too, and the card says Provisional.',
+    'How much of the scheduled time of the selected units became good output at the sustained rate, for the selected dates, with one row per unit. The stored results of each period’s calculation are added up. With “Include drafts” draft periods count too, and the card says Provisional.',
   reconciled:
     'OEE from the loss accounting on the capacity ledger, named separately and never mixed with OEE: how much of the capacity of the selected units became good output, judged by the classified losses, with one row per unit.',
 };
@@ -62,7 +62,7 @@ const BASIS: Readonly<Record<OeePolicy, string>> = {
 
 const MISSING: Readonly<Record<OeePolicy, string>> = {
   operational:
-    'A figure the server cannot compute reads “—” and “Not available” with the reason (for example no scheduled time, different OEE policies that cannot be combined, or missing inputs), never a default figure; the reason is said once under the tiles when all four share it. A figure above 100 % is kept and flagged “Above 100 %”. A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
+    'A figure that cannot be computed reads “—” and “Not available” with the reason (for example no scheduled time, different OEE policies that cannot be combined, or missing inputs), never a default figure; the reason is said once under the tiles when all four share it. A figure above 100 % is kept and flagged “Above 100 %”. A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
   reconciled:
     'The figures need a fully classified capacity ledger (nothing unaccounted); otherwise they read “Not available” with the reason, said once under the tiles when all four share it. Idle or no-planned-production quantity is kept out of the ratios. A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
 };

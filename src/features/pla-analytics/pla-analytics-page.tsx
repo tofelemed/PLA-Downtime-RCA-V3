@@ -68,7 +68,6 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
   return {
     unavailable,
     banded: view !== 'capacity' && !unavailable,
-    ownBand: view === 'capacity' && !unavailable,
     showLedger: !isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation'),
     showApproved: !(view === 'losses' && breakdown === 'loss-events'),
   };
@@ -104,8 +103,10 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
   const { isDeclared } = useLossAccountingMode();
-  const { unavailable, banded, ownBand, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
-  const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared);
+  const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
+  const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
+  // a declared OEE page keeps the frame: its tab selected and "Next: …" while a tab follows (owner D16)
+  const footed = banded || (unavailable && tabs.findIndex((entry) => entry.key === view) < tabs.length - 1);
   const views = pageViewsOf(view, { canViewMoney, isDeclared });
   return (
     <Page width="wide">
@@ -115,14 +116,13 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
         {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
         {/* the capacity gap draws its own band (units, products, as of and the exit): no window or ledger */}
         {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} view={view} />} />}
-        {/* an unavailable page has no band: its exit stays reachable, alone at the right */}
-        {!banded && !ownBand && <div className="flex justify-end gap-3"><ScopeActions scope={scope} view={view} /></div>}
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
-            {unavailable ? <DeclaredUnavailable /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
+            {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
+            {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
-        {banded && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} />}
+        {footed && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} />}
       </div>
     </Page>
   );

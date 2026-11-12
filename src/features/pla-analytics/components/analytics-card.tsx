@@ -43,6 +43,10 @@ export interface AnalyticsCardProps {
   sharedNote?: boolean;
   /** the card's own clause in the incomplete note (e.g. the slices its figures leave out); none by default */
   incompleteExtra?: string | null;
+  /** the card's one basis line on its header line (Capacity gap's rates in force, UI review 8.4); none by default */
+  basis?: ReactNode;
+  /** an OEE card: its data basis names the OEE policy; other cards call it the calculation policy (UI review 1.4) */
+  oeeBasis?: boolean;
   /** a status badge beside the title, before the Provisional mark (e.g. "Not valued", page 7 ruling 10); none by default */
   badge?: ReactNode;
   children: ReactNode;
@@ -78,19 +82,19 @@ function withBasis(sections: readonly HelpSection[], basis: string | null): Help
  * The card's help on the PLA pages (owner D10): what it shows (`info`), the card's own parts and the data basis —
  * runs, policy versions, coverage and when the server produced the figures. Elsewhere only the card's own parts.
  */
-function useCardHelp({ info, help, response, approvedOnly }: Pick<AnalyticsCardProps, 'info' | 'help' | 'response' | 'approvedOnly'>): CardHelpContent | undefined {
+function useCardHelp({ info, help, response, approvedOnly, oeeBasis }: Pick<AnalyticsCardProps, 'info' | 'help' | 'response' | 'approvedOnly' | 'oeeBasis'>): CardHelpContent | undefined {
   const scope = useContext(AnalysisSnapshotContext);
   const pref = useCalendarPreference();
   if (!scope) return help;
   const basis = response && hasSnapshot(response)
-    ? snapshotBasisText(response, { approvedOnly: approvedOnly ?? false, asOf: response.asOf ? formatShortDateTime(response.asOf, { timeZone: scope.timezone, ...pref }) : null, digits: pref.digits })
+    ? snapshotBasisText(response, { approvedOnly: approvedOnly ?? false, oee: oeeBasis, asOf: response.asOf ? formatShortDateTime(response.asOf, { timeZone: scope.timezone, ...pref }) : null, digits: pref.digits })
     : null;
   const sections = withBasis([...(info ? [{ heading: 'What it shows', text: info }] : []), ...(help?.sections ?? [])], basis);
   return sections.length > 0 ? { ...help, sections } : undefined;
 }
 
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge } = props;
+  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge, basis } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
   const onPlaPage = useContext(AnalysisSnapshotContext) !== null;
@@ -103,6 +107,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
       help={help}
       titleHidden={titleHidden}
       badge={badge}
+      basis={basis}
       actions={actions}
       attributes={attributes}
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}

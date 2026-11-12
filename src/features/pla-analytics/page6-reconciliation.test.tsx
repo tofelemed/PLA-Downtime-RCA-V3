@@ -22,6 +22,8 @@ vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossA
 
 interface Overdue {
   periodId: string;
+  unitId?: string;
+  unitName?: string;
   planId: string | null;
   localDate?: string;
   utcStart?: string;
@@ -51,7 +53,7 @@ function reportData(url: URL): object {
       asOf: TO, calculationRunIds: ['run-1'], periods: 43, waitingForData: 0, rejectionEscalated: 0, escalated: [],
       workflow: counts([['none', 1], ['draft', 37], ['in_review', 0], ['stale', 0], ['approved', 5]]),
       residual: counts([['balanced', 6], ['within_tolerance', 0], ['unaccounted', 0], ['over_accounted', 0], ['overproduction', 0], ['conflict', 0], ['not_computable', 37]]),
-      ages: [{ key: 'open', label: 'Not ended yet', periods: 0 }, { key: 'd3', label: '3–7 days', periods: 4 }, { key: 'd7', label: 'Over 7 days', periods: 34 }],
+      ages: [{ key: 'not_ended', label: 'Not ended yet', periods: 0 }, { key: '72h_7d', label: '3–7 days', periods: 4 }, { key: 'gt_7d', label: 'Over 7 days', periods: 34 }],
       overdueCount: fixture.overdueCount, overdue: fixture.overdue.map(row),
       sla: { version: 3, submitWithinHours: 12, approveWithinHours: 24, escalations: [], rejectionEscalationCount: 3 },
     };
@@ -171,14 +173,17 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const card = await screen.findByTestId('pla-overdue');
     await within(card).findAllByTestId('overdue-link');
-    expect(within(card).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Period', 'State', 'Unaccounted', 'Age']);
+    // identity and lateness read together (UI review 6.7)
+    expect(within(card).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Period', 'Age', 'State', 'Unaccounted']);
     const link = within(card).getAllByTestId('overdue-link').find((a) => a.getAttribute('data-period-id') === 'p2') as HTMLElement;
     expect(link).toHaveAttribute('href', '/plans/plan-a/periods/p2');
     const [draftRow, staleRow] = within(card).getAllByRole('row').slice(1);
     const draft = within(draftRow).getByText('Draft');
     expect(draft).toHaveAttribute('data-tone', 'neutral');
     expect(draftRow).not.toHaveTextContent('revision');
-    expect(draftRow).toHaveTextContent('—');
+    // the count says "Not computable"; the rows it opens say it too, not "—" (UI review 6.5)
+    const unknown = within(draftRow).getByText('Not computable');
+    expect(unknown).toHaveAttribute('data-tone', 'neutral');
     const stale = within(staleRow).getByText('In review (inputs changed)');
     expect(stale).toHaveAttribute('data-tone', 'warning');
     expect(stale.querySelector('svg')).not.toBeNull();
@@ -221,14 +226,46 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(within(screen.getByTestId('pla-period-list')).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
     one.unmount();
     plant.units = [{ id: 'u1' }, { id: 'u2' }];
+    Object.assign(fixture, { overdue: [{ periodId: 'p1', planId: null }, { periodId: 'p2', planId: null, unitId: 'u2', unitName: 'EXT-Line2 with a long name' }] });
     const several = open(`/pla-analytics/reconciliation?${WINDOW}`);
     const card = await screen.findByTestId('pla-overdue');
     await within(card).findAllByTestId('overdue-period');
     expect(within(card).getAllByRole('columnheader')[0]).toHaveTextContent('Unit');
+    // UI review 6.2: the unit keeps one line, cut with its full name in the title
+    const unit = within(card).getByText('EXT-Line2 with a long name');
+    expect(unit).toHaveClass('truncate');
+    expect(unit).toHaveAttribute('title', 'EXT-Line2 with a long name');
+    expect(unit.closest('td')).toHaveClass('whitespace-nowrap');
     several.unmount();
+    client.clear();
+    fixture.list = [listRow('l1', 'plan-a'), { ...listRow('l2', null), unitId: 'u2' }];
     open(`/pla-analytics/reconciliation?${WINDOW}&periods=draft`);
     await screen.findAllByTestId('period-list-row');
     expect(within(screen.getByTestId('pla-period-list')).getAllByRole('columnheader')[0]).toHaveTextContent('Unit');
+  });
+
+  it('6.1 · every listed row on one unit of several: no Unit column, the unit named once in the title', async () => {
+    plant.units = [{ id: 'u1' }, { id: 'u2' }];
+    const overdue = open(`/pla-analytics/reconciliation?${WINDOW}`);
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Overdue (2) · HDPE Extruder 1' });
+    const card = heading.closest('section') as HTMLElement;
+    await within(card).findAllByTestId('overdue-period');
+    expect(within(card).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
+    overdue.unmount();
+    open(`/pla-analytics/reconciliation?${WINDOW}&periods=draft`);
+    await screen.findAllByTestId('period-list-row');
+    const list = screen.getByTestId('pla-period-list');
+    expect(within(list).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
+    expect(within(list).getByRole('heading', { level: 2 })).toHaveTextContent(/^Periods · Draft · u1$/);
+    // a period with no plan: "Not computable" in Unaccounted, as the count says (UI review 6.5)
+    expect(within(list).getAllByText('Not computable').length).toBeGreaterThan(0);
+  });
+
+  it('6.4 and 6.6 · linked counts are underlined, tall enough to tap on a phone; ages in short units', async () => {
+    open(`/pla-analytics/reconciliation?${WINDOW}`);
+    const status = await screen.findByTestId('reconciliation-status');
+    for (const link of within(status).getAllByTestId('workflow-count-link')) expect(link).toHaveClass('underline', 'min-h-8', 'sm:min-h-0');
+    expect(within(status).getAllByTestId('age-count').map((chip) => chip.textContent)).toEqual(['Not ended yet: 0', '3–7 d: 4', 'Over 7 d: 34']);
   });
 
   it('9 · periods read "18 Oct A · 06:00"; the year only across a year', async () => {
@@ -267,7 +304,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     const card = await screen.findByTestId('pla-quality');
     const figures = await within(card).findByTestId('quality-coverage');
     expect(within(card).getByRole('heading', { level: 2, name: 'Actuals quality coverage' })).toHaveClass('sr-only');
-    for (const words of ['Periods (43)', 'Without actuals: 3', 'Quality state (40 slices)', 'Lowest coverage', 'Output (t)', 'Output (m³)', 'Output (unit unknown)']) expect(within(figures).getByText(words)).toBeInTheDocument();
+    for (const words of ['Periods (43)', 'Without actuals: 3', 'Quality state (40 product parts)', 'Lowest coverage', 'Output (t)', 'Output (m³)', 'Output (unit unknown)']) expect(within(figures).getByText(words)).toBeInTheDocument();
     expect(within(figures).getByText('Lowest coverage').parentElement).toHaveTextContent('62 %');
     const output = within(figures).getByText('Output (t)').parentElement as HTMLElement;
     expect(output).toHaveTextContent('Measured 1,826.40 · Estimated 41.20');
