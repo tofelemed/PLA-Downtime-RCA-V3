@@ -201,3 +201,22 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** Consumer folders green in chunks (load timeouts re-run alone and green); known failures unchanged; typecheck 0; lint 0 errors.
+
+## UI review batch B1 — pages 1–8 refinements and owner answers (13 Nov 2026)
+
+**Why.** Owner D15 (post-build UI review) and D16 (answers). Findings are in `ui-review/pages-01-08.md`, build-order steps 6–8 for pages 1–8, plus the regroups left from batch A (6.1, 6.2, 6.7, 8.1, 8.2). Built by an implementer agent (commit ea761131).
+
+**What changed.**
+- **Help:** the dialog body scrolls under a fixed title. Eyebrows are page names and are dropped when they repeat the title. Titles are sentence case and name the card the reader sees. Page 1's help is complete, with live figures. No engineering words remain in help ("server", "bucket", "slice", "numerator"). Non-OEE cards name the "Calculation policy".
+- **Notes:** "product parts of periods" in place of "slices".
+- **Words:** the statement's loss names on the waterfall; "Actual good production"; "Per day ↓"; the recovery minus in the operator column; short Metric options; short no-link reasons and "in this window"; plain declared wording; short age bands; OEE headings with their basis.
+- **Layout:** one-currency opportunities at full width; flat row "Start investigation"; reason codes on one line; stacked loss-event rows on phones; clamped evidence; unit sub-headings on trends; Overdue and period list without a constant Unit column, Age beside Period, "Not computable"; underlined chips; ranked value rows at a readable width.
+- **Page 8:** not-set kinds folded into one note; unit heading rows (DataTable `groupOf`) with a sticky Product column; the plant-date As of field; the rates-in-force line in the card header.
+- **Shared fixes:** focusable blocked export; views row on a raised track.
+- **Owner answers:** waterfall labels only the totals on phones, and Over-accounted is drawn in the loss colour (also on the plan dashboard); declared OEE and Capacity gap keep their tab, with the exit in the note row and "Next"; tonnes with 2 decimals; value flags as warning badges; a "PLA overview" link on the money gate.
+
+**Controller fixes after the screenshot check.** Phone loss-event rows: the RCA on its own line, no separator left alone, no bare "—" for an event with no attributed loss. The tab row and the views row scroll sideways to the selected item (a phone opened on Capacity gap or Loss events showed none selected; shared hook `useSelectedInView`). The Overdue and period lists keep a readable width (`max-w-4xl`), so Age sits near Period at 1440.
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** Every consumer folder is green in chunks. Known failures are unchanged: pla-analytics-model ×3, navigation-items ×9, page-names ×1. Typecheck 0 errors; lint 0 errors, and its 8 warnings were all there before.

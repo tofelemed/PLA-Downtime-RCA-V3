@@ -94,7 +94,9 @@ function columnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>, o
 function stackedColumnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>, opts: ColumnOptions): Array<DataTableColumn<ProductionEventView>> {
   const cell = cellsOf(env, losses, opts);
   const first = (e: ProductionEventView) => [cell.start(e), ...(opts.oneUnit ? [] : [cell.unit(e)]), ...(opts.oneType ? [] : [cell.type(e)]), cell.duration(e)];
-  return [{ id: 'event', header: 'Loss event', cell: (e) => <LossEventStacked first={first(e)} second={[cell.reason(e), cell.quantity(e), cell.rca(e)]} /> }];
+  // without its column heading a bare "—" says nothing, so a row with no attributed loss leaves the quantity out
+  const second = (e: ProductionEventView) => [cell.reason(e), ...(losses.get(e.id)?.length ? [cell.quantity(e)] : [])];
+  return [{ id: 'event', header: 'Loss event', cell: (e) => <LossEventStacked first={first(e)} second={second(e)} action={cell.rca(e)} /> }];
 }
 
 const EVENTS_INFO = "Stops, slowdowns, quality losses and declared production losses of these units overlapping the window, newest first. Lost quantity is what the periods' loss lines attribute to the event (approved, else the draft).";

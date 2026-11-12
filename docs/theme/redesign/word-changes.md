@@ -190,3 +190,42 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Page 2 › Per day below 1280 px | Revision column | The same badge under the period label; no Revision column |
 | Page 1 › Waterfall card | "Closes to actual" at the right beside the "?" | Beside "Provisional", by the title (same words) |
 
+## UI review batch B1 — pages 1–8 refinements and owner answers (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Every card help dialog | Eyebrow shown even when it repeats the title ("OEE" over "About OEE") | No eyebrow when it repeats the card or dialog title; the body scrolls under a fixed title and Close |
+| Page 1 › waterfall help | Eyebrow "Production loss analysis"; title "About Waterfall · target → actual"; parts: Figures (2 tiles), Where the figures lead (incl. "Rates ↗" on the plan ledger), Data basis "… · OEE policy v2 · …" | Eyebrow "Overview"; title "About the waterfall"; What it shows · How the figures fit together ("Plan target 1,392.00 t", "− Equipment downtime loss 121.00 t" … "= Actual good production 1,252.00 t") · Figures (+ Loss bars, Unaccounted, Over-accounted, Overproduction, Closes to actual) · Where the figures lead ("Rates" only on the capacity ledger) · When figures are missing · Data basis "… · Calculation policy v2 · …" |
+| Data basis of every non-OEE PLA card | "OEE policy v2" | "Calculation policy v2" (OEE cards keep "OEE policy v2") |
+| Page 1 › waterfall bars, values table, drills | "Availability loss", "Performance loss" | "Equipment downtime loss", "Reduced throughput loss" (also on the plan dashboard waterfall) |
+| Page 1 › closing tile | Actual good output | Actual good production |
+| Page 1 › incomplete note | "… 10 slices left out (capacity not applicable, no calculation run)" | "… 2 periods and 8 product parts of periods left out (…)" (whole periods without a run counted as periods) |
+| Page 4 › trend incomplete note | "4 slices left out (target or actual unknown)" | "4 product parts of periods left out (target or actual unknown)" |
+| Page 6 › quality card row | Quality state (40 slices) | Quality state (40 product parts) |
+| Help texts (pages 2, 4, 5, 6, 7, 8) | "The server adds up …", "the server’s order", "Each figure = the summed numerators ÷ the summed denominators …", "Buckets: …", "Policy and buckets", "Ledger and buckets", "product slice", "… which the page does not have" | "Each period’s stored figures are added up", "the report’s order", "Figures are added up over the window’s periods first, then divided: never an average …", "Grain: …", "Policy and grain", "Ledger and grain", "product part of a period", dropped |
+| Page 2 › Planned production meaning | What the plan (or the OT system) expected … | What the plan, or the plant’s operational technology (OT) system, expected … |
+| Page 4 › "Unaccounted / gap" meaning | 9-line paragraph | Two sentences (same parts: what is in "loss nobody explained", capped, ÷ sum of the positive gaps, not the Unaccounted column; "above target" and its tooltip) |
+| Page 2 › Planned / Actual / Shortfall tiles | "Per day" + exit arrow | "Per day" + down arrow (the card below) |
+| Page 2 › How it is accounted | "Verified recovery  −8.000" (no sign at 0) | "− Verified recovery  8.00" (minus in the operator column, also at 0) |
+| Page 2 › every tonnage | 3 decimals (1,392.000) | 2 decimals (1,392.00) — tiles, ledger, Per day, opened row, help |
+| Page 3 › Metric / Value options | "Value (policy default view)", "Operational cost (per hour of downtime)" | "Policy default view", "Operational cost" (headings unchanged) |
+| Page 3 › rows with no link | "No list of its own"; "Manual loss lines with no event: nothing to open" | "No event list"; "Manual line, no event" |
+| Page 3 › empty states | "No loss lines in this scope." / "No stops in this scope." / "No stops on assets in this scope." | "… in this window." |
+| Page 3 › help dialogs | "About Lost quantity by reason" (no eyebrow) … | Eyebrow "Loss breakdown"; "About the loss tree", "About top opportunities", "About loss events", "About repeat causes by reason / by asset", "About loss lines with no event" |
+| Page 3 › loss-event rows | "Start investigation" outlined button | "Start investigation" flat link (same accessible name) |
+| Page 3 › loss events below 640 px | Seven-column table | One "Loss event" column: "5 Oct 09:30 · Downtime · Ongoing 45 min" / "MECH-GEARBOX · Gearbox failure · 25.00 t · Start investigation" |
+| Page 4 › several units of measure | No unit above each chart | Sub-heading "t", "m³" above each chart and table |
+| Page 5 › card headings | OEE · Reconciled PLA OEE | OEE · scheduled time · Reconciled PLA OEE · capacity ledger (help buttons "About this card: …" follow) |
+| OEE and Capacity gap on a declared plant | "Not available: this plant accounts declared losses"; no tab selected; exit alone above the note; no foot strip | "Not available: this plant declares its losses, so capacity figures are not computed" (also the period page's ledger comparison); the page's tab selected; exit at the end of the note; OEE foot strip "Next: Reconciliation & data quality →" |
+| Page 6 › Overdue, period list | Unit column with the same unit on every row; "—" for an unknown balance; columns Period · State · Unaccounted · Age | No Unit column, title "Overdue (38) · HDPE Extruder 1" / "Periods · Draft · HDPE Extruder 1"; "Not computable" badge; Period · Age · State · Unaccounted |
+| Page 6 › Age row | 3–7 days · Over 7 days | 3–7 d · Over 7 d |
+| Page 6 › linked count chips | Underline on hover only | Underlined at rest |
+| Page 7 › value flags | "partly valued" (grey), "provisional rate" (outline) | Same words as warning status badges with the warning glyph, under the figure |
+| Page 7 › unit rows | Server order | Largest value first, unvalued last (also on Reports) |
+| Loss valuation denied page (operator) | "No access — Your roles in this plant do not include Loss valuation." | Same, plus one link "PLA overview" |
+| Page 8 › table | Unit column; columns of kinds "not set" on every row (and their "—" steps and ratios) | Unit as a heading row over its products; one note "Not set on any profile: Demonstrated, Budget, Forecast"; those columns left out |
+| Page 8 › As of | Native date field "dd/mm/yyyy" | Plant-date field "YYYY-MM-DD" with a calendar button |
+| Page 8 › rates in force | Foot strip "Approved rates in force at 12 Nov 2026 09:05" | The same words on the card header line; no foot strip |
+| Page 8 › help | Button "About this card: Approved rates and gaps"; title "About Approved rates and gaps" | "About this card: Capacity gap"; title "About the capacity gap" (no repeated eyebrow); new term "Not set on any profile" |
+| Period summary export (blocked) | Native disabled button, reason on hover only | Focusable, aria-disabled, reason read by screen readers |
+| Page 3 › loss events below 640 px (controller fix) | The "·" before "Start investigation" left alone on a line; "· —" when no loss line is attributed | Three lines: what and when · reason and lost quantity (left out when none is attributed) · "Start investigation" on its own line |

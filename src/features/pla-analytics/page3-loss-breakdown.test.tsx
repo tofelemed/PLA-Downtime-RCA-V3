@@ -215,4 +215,19 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(within(first).getByTestId('loss-event-line-2')).toHaveTextContent('Not coded');
     expect(within(first).getByRole('link', { name: /^Start investigation/ })).toBeInTheDocument();
   });
+
+  it('3.1 · the stacked row keeps the RCA on its own line, with no separator left alone and no bare dash (batch B1 check)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
+    const card = await screen.findByTestId('loss-events-card');
+    const first = (await within(card).findAllByTestId('loss-event-stacked'))[0];
+    const line2 = within(first).getByTestId('loss-event-line-2');
+    const action = within(first).getByTestId('loss-event-action');
+    expect(line2).not.toContainElement(within(first).getByRole('link', { name: /^Start investigation/ }));
+    expect(action).toContainElement(within(first).getByRole('link', { name: /^Start investigation/ }));
+    expect(line2.textContent?.trim()).not.toMatch(/[·—]$/);
+    expect(line2).not.toHaveClass('flex');
+    // the dot sticks to the part before it, so a line never starts with "·"
+    expect(within(first).getByTestId('loss-event-line-1').textContent).not.toMatch(/ ·/);
+  });
 });

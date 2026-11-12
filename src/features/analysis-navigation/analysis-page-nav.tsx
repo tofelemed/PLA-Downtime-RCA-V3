@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { cn } from '@/lib/utils';
 import { analysisHref } from './analysis-pages';
 
@@ -13,9 +14,10 @@ interface AnalysisPageNavProps {
  */
 export function AnalysisPageNav({ label, pages }: AnalysisPageNavProps) {
   const location = useLocation();
+  const ref = useSelectedInView<HTMLElement>(location.pathname);
   return (
     // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2): nothing is hidden
-    <nav aria-label={label} className="flex flex-nowrap gap-1 overflow-x-auto border-b pb-2 sm:flex-wrap">
+    <nav ref={ref} aria-label={label} className="relative flex flex-nowrap gap-1 overflow-x-auto border-b pb-2 sm:flex-wrap">
       {pages.map((page) => {
         const current = location.pathname === page.path;
         return (

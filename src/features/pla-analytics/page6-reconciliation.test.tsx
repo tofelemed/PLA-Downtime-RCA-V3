@@ -220,6 +220,18 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(note).toHaveTextContent(/^No approved plan covers these periods$/);
   });
 
+  it('the overdue and period lists keep a readable width, so Age sits near Period on a wide screen (batch B1 check)', async () => {
+    Object.assign(fixture, { overdue: rows(3), overdueCount: 3 });
+    const overdue = open(`/pla-analytics/reconciliation?${WINDOW}`);
+    const card = await screen.findByTestId('pla-overdue');
+    await within(card).findAllByTestId('overdue-period');
+    expect(within(card).getByRole('table').closest('.max-w-4xl')).not.toBeNull();
+    overdue.unmount();
+    open(`/pla-analytics/reconciliation?${WINDOW}&periods=draft`);
+    await screen.findAllByTestId('period-list-row');
+    expect(within(screen.getByTestId('pla-period-list')).getByRole('table').closest('.max-w-4xl')).not.toBeNull();
+  });
+
   it('8 · Unit column only with several units', async () => {
     const one = open(`/pla-analytics/reconciliation?${WINDOW}&periods=draft`);
     await screen.findAllByTestId('period-list-row');

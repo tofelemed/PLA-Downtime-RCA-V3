@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BREAKDOWN_MODES, INSPECTION_MODES, nextViewMode } from '../model/view-modes';
 import { ViewRow } from './view-row';
 
@@ -27,6 +27,29 @@ describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', (
     const nav = screen.getByRole('navigation', { name: 'Loss breakdown views' });
     expect(nav).toHaveClass('flex-nowrap', 'overflow-x-auto', 'sm:flex-wrap');
     for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('shrink-0', 'whitespace-nowrap');
+  });
+
+  it('scrolls sideways so the selected view is in view on a phone (batch B1 check: Loss events was off screen)', () => {
+    const scrollTo = vi.fn();
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+    const saved = proto.scrollTo;
+    proto.scrollTo = scrollTo;
+    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute('aria-current') === 'page' ? 400 : 0;
+    });
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(90);
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(330);
+    try {
+      renderRow('breakdown=loss-events');
+      expect(screen.getByRole('navigation', { name: 'Loss breakdown views' })).toHaveClass('relative');
+      // 400 − (330 − 90) / 2
+      expect(scrollTo).toHaveBeenCalledWith({ left: 280 });
+    } finally {
+      proto.scrollTo = saved;
+      left.mockRestore();
+      width.mockRestore();
+      client.mockRestore();
+    }
   });
 
   it('is a segmented control on a raised track, so it reads as a level below the tab row (UI review X15)', () => {

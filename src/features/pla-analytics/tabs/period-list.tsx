@@ -74,6 +74,7 @@ export function PeriodList({ scope, filter }: { scope: AnalyticsScope; filter: P
         status={list.status}
         density="compact"
         empty={{ text: 'No production periods in this state.' }}
+        className="max-w-4xl"
       />
     </ReportCard>
   );

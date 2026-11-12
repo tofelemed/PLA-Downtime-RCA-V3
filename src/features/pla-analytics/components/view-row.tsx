@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { cn } from '@/lib/utils';
 import { viewHref, type ViewMode } from '../model/view-modes';
 
@@ -20,12 +21,13 @@ export interface ViewRowProps {
  */
 export function ViewRow({ param, options, label, reset }: ViewRowProps) {
   const location = useLocation();
-  if (options.length < 2) return null;
   const asked = new URLSearchParams(location.search).get(param);
-  const current = options.find((option) => option.value === asked)?.value ?? options[0].value;
+  const current = options.find((option) => option.value === asked)?.value ?? options[0]?.value ?? '';
+  const ref = useSelectedInView<HTMLElement>(current);
+  if (options.length < 2) return null;
   return (
     // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2)
-    <nav aria-label={label} className="inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-surface-raised p-1 sm:flex-wrap" data-testid="view-row">
+    <nav ref={ref} aria-label={label} className="relative inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-surface-raised p-1 sm:flex-wrap" data-testid="view-row">
       {options.map((option) => {
         const selected = option.value === current;
         return (

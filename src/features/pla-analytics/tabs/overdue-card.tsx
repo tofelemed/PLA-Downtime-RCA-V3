@@ -83,7 +83,7 @@ export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
   return (
     <ReportCard title={title} testId="pla-overdue" help={onPla ? overdueCardHelp(data.sla, data.overdueCount, data.overdue.length, number) : undefined}>
       {quietNoPlan && <NoPlanLine />}
-      <DataTable caption="Overdue periods" columns={columns} rows={data.overdue} getRowKey={(row) => row.periodId} empty={{ text: 'Nothing overdue.' }} density="compact" />
+      <DataTable caption="Overdue periods" columns={columns} rows={data.overdue} getRowKey={(row) => row.periodId} empty={{ text: 'Nothing overdue.' }} density="compact" className="max-w-4xl" />
     </ReportCard>
   );
 }
