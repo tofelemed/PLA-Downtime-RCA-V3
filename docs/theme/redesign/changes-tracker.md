@@ -181,3 +181,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** capacity-gap folder, page8 and analysis-page-flows 57/57; related 182/182; typecheck 0; lint 0 errors. E2E to update: `e2e/marun-hdpe-tiers-readonly.spec.ts` lines 59–60 (expect `declared-unavailable` on HDPE-TRAIN).
+
+## Page 9 — Period accounting: plan dashboard (12 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–24 in `pages/09-plan-dashboard/`. Built by an implementer agent (commit 103cbc97), checked by the controller on :8071 (HDPE-TRAIN's plan and the seeded demo plant's plans).
+
+**What changed.** The Periods / Plan tabs went (one question); the plan is the band's object: plan selector first (opt-in single-choice mode of the shared `ObjectSearchSelect`), ‹ › steppers between the unit's plans, version and state badge, the grid's filters, "Go to date", "Plan ↗" and "Plans ↗" at the far end; eyebrow + "Period accounting" header; the plan's window, basis and header target in the foot strip with "Next: Month close →"; one help button (the identity and "Attributed" vs net accounted); `WorkflowBadge` / `ResidualBadge` and SLA badges with glyphs (shared, also on the period page's SLA panel and My work › Periods); short dates; grid filters handed to the period page in navigation state; `/plans/…` highlights "Period accounting" in the sidebar. Fixes: the grid's own empty texts show (`ownEmpty`); a plan-load error has Retry.
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** `page9-plan-dashboard.test.tsx` (18), four model suites (18), plan-dashboard 249/249, shared consumers green; typecheck 0; lint 0; token gate clean. Known failures unchanged (navigation-items 9, page-names 1, pla-analytics-model 3). Open (data, owner): HDPE-TRAIN has one plan (17 Oct), so "Period accounting" lands on the plan list and the later periods have no plan.

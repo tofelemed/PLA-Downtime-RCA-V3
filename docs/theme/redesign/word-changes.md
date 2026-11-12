@@ -140,3 +140,34 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 
 ## Page 8 — Capacity gap (12 Nov 2026)
 
+
+## Page 9 — Period accounting: plan dashboard (12 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Plan dashboard header | Breadcrumb "Plans › Extruder1 HD5502 — 17 Oct 2026 · period accounting"; h1 "Extruder1 HD5502 — 17 Oct 2026 · period accounting"; meta "HDPE Extruder 1 · Version 1" + badge | Eyebrow "Production loss analysis", h1 "Period accounting"; the meta and badge in the band; the tab title still "<plan> · period accounting" |
+| `/period-accounting` header | "Period accounting" | Eyebrow "Production loss analysis" + "Period accounting" |
+| Band, plan selector | — (plans changed only from the plan list) | Search field "Plan" (placeholder = plan name), arrow "Open the plan list", option "<plan>" or "<plan> · <unit>" with several units |
+| Band, steppers | — | "Newer plan" / "Older plan"; disabled "No newer plan for this unit" / "No older plan for this unit" |
+| Grid filter labels | Visible "Workflow state", "Unaccounted", "Figures of" | Screen-reader names only (aria-label); "Go to date" keeps its label |
+| Workflow state, first option | "All" | "All workflow states" |
+| Unaccounted, first option | "All periods" | "All Unaccounted states" |
+| Unaccounted, option | "Above tolerance (unaccounted, over-accounted, conflict)" | "Above tolerance" (states in the help) |
+| Figures of, option | "Current revision (draft, in review or approved)" | "Current revision" (rule in the help) |
+| Exits | Back link "Plans"; Plan tab link "Open the plan (versions, preview, approval)" | Band end "Plan ↗" (outlined) and "Plans ↗" |
+| Tabs | "Periods" · "Plan" | Gone |
+| Plan tab | "Version 1 · Approved"; "Window 2026-10-17 06:00 (+03:30 Asia/Tehran) → 2026-10-18 06:00 (+03:30 Asia/Tehran)"; "Quantity-based; header target 224.00 (in the unit of each slice's profile)"; "Plan periods generated." / "Plan periods not generated yet." | Foot strip "17 Oct 2026 06:00 – 18 Oct 2026 06:00 · Quantity-based · header target 224.00 (unit of each slice's profile)" + "Next: Month close →"; not generated → grid empty text |
+| Grid empty, plan never generated | (Plan tab line; the grid showed "No data for these dates") | "Plan periods not generated yet: generate and approve the plan first." |
+| Grid empty, generated / filtered | Shown as "No data for these dates" / "Try other dates or units" (report look hid the grid's own texts) | "No production periods in the plan window yet: generate and approve the plan first." / "No production periods match these filters." |
+| Card help | ⓘ "About Production periods" with the grid note | Button "About this card: Production periods" → dialog "About Production periods": What it shows · How the figures fit together · Figures · Filters · Where the rows lead · When figures are missing · Data basis |
+| Column headings | "Target", "Actual", "Gap", "Attributed", "Unaccounted"; cells "224.00 t" | "Target (t)", "Actual (t)", "Gap (t)", "Attributed (t)", "Unaccounted (t)"; cells "224.00" (bare headings and per-cell units when rows differ) |
+| Unaccounted cell | "0.00 t" + state word (red for Unaccounted / Over-accounted / Conflict) | "0.00" + badge with tone, glyph and word |
+| Workflow cell | Badge, tone and word | Badge, tone, glyph and word |
+| Period cell / row name | "2026-10-17 · A", "2026-10-26 · Day"; "Open period 2026-10-17 · A" | "17 Oct · A", "26 Oct · Day" ("20 Dec 2025 · A" across a year); "Open period 17 Oct · A" |
+| Due cell | "Approved" on approved rows; "Waiting for data" as word and badge; "2026-10-18 06:00" | "—" on approved rows; "Waiting for data" once (badge); "18 Oct 06:00" |
+| Calculated cell | "2026-10-18 19:39 (+03:30 Asia/Tehran)"; "not yet" | "18 Oct 19:39"; "—" |
+| Version badges (whole app) | Tone and word | Tone, glyph and word (neutral: no glyph) |
+| SLA badges (period SLA panel, My work › Periods) | Escalated / Waiting / Rejected without glyph | Escalated with the info glyph; Waiting and Rejected stay without one (neutral) |
+| Sidebar on `/plans/…` | Daily operations › Plans highlighted | PLA › Period accounting highlighted |
+| Period pages' breadcrumb, route gate on `/plans/…` | "Plans › …"; gate title "Plans" | "Period accounting › …"; gate title "Period accounting" |
+
