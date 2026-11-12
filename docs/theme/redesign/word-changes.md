@@ -116,3 +116,24 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Reconciliation, quality output | Measured 1,826.40 t · estimated 41.20 t | Output (t): Measured 1,826.40 · Estimated 41.20; "Output (unit unknown)" without a unit |
 | Reconciliation, quality note under Approved only | … of periods calculated | … of periods approved |
 
+
+## Page 7 — Loss valuation (12 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Loss valuation band | "Valuation basis" (visible label) | "Valuation view" (screen-reader name only) |
+| Loss valuation card title | "Loss value · Commercial opportunity (contribution margin)" / "… · Standard cost view" / "… · Operational cost (cost per hour)" (visible) | "Loss value · Contribution margin" / "· Standard cost" / "· Operational cost" (screen readers only; also names the help button) |
+| Loss valuation economic card title | "Economic impact by component" (visible) | Same words, screen readers only |
+| Loss value table header (Loss valuation, Reports, monthly statement) | "USD" | "Value (USD)"; on Loss valuation "Value (USD) · Contribution margin" (or the chosen view). With no USD value: "Value (IRR)" |
+| Loss value cells | "21,000.00 USD" | "21,000.00" |
+| Loss value cells | "Not valued in USD (No approved valuation rate)" | "Not valued (No approved valuation rate)" |
+| Loss value total | "Total: 21,000.00 USD" (sentence under the table) | Footer row "Total (3 units)" with the figure; none with a single row |
+| Loss value "Not valued" | Outline badge at the card's right | Warning status badge (glyph + "Not valued") beside the title |
+| Loss value rows and total | No flags | "partly valued", "provisional rate" |
+| Economic table header on Loss valuation | "Value (USD)" | "Value (USD) · Economic impact" |
+| Economic cells (all hosts, incl. the period page's Breakdown) | "12,400.00 USD" / "— USD (FX rate missing)" / "— USD (not valued)" / "— USD" | "12,400.00" / "Not valued" / "—" / "—" |
+| Economic table footer (Loss valuation, Reports, monthly statement) | No total | "Total (7 components)" with the server figure and its flags in Notes |
+| Economic empty text | "No economic value in these periods (the valuation policy may have no economic view)." | "No economic value in these periods." |
+| Loss valuation help | "What it shows: Values use the approved policy, effective rates and FX captured by each period calculation. Missing policy, price or FX stays unvalued with its reason. The currency follows the choice in the page header." | What it shows · How the figures fit together · Figures · Where the figures lead · Valuation view and currency · Ledger and revisions · Declared accounting (declared plants) · When figures are missing · Data basis |
+| Economic help (Loss valuation) | "What it shows: Values from before the breakdown are listed as not broken down." | The same nine parts; "not broken down" is in "How the figures fit together" |
+

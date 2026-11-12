@@ -161,3 +161,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** `page6-reconciliation.test.tsx` (15), status-counts, reconciliation-card / -help, period-state-badges and updated period-list, labels, short-date, view-modes, qa tests; typecheck 0; lint 0 errors. Screenshots on :8071 (1440 / 1000 / 390, day and night, six roles; quality view at 1440 / 390): no sideways scroll. Open: whether HDPE-TRAIN's declared periods count as "without actuals" (ruling 22) — the help sentence explains it. E2E to update at the section's end: `pla-analytics-an02` and `personas/manager-6-analytics` (stale `tab-reconciliation`; the quality view is now a link in the views row).
+
+## Page 7 — Loss valuation (12 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–20 in `pages/07-loss-valuation/`. Built by an implementer agent (commit 344accd2), checked by the controller on :8071 (HDPE-TRAIN and the seeded demo plant).
+
+**What changed.** Valuation view as a `BandSelect` (screen-reader "Valuation view"); loss value card (also Reports, monthly statement): "Value (USD) · <view>" heading, figure alone, "Not valued (reason)", footer "Total (n units)" with two or more rows, "partly valued" / "provisional rate" flags, Provisional from `valuationStatus` (drafts only), "Not valued" warning badge; economic card: server total as the footer; economic table (also the period page's Breakdown): figure alone, reasons once in Notes; on this page unit and economic-part rows link to their records (`lossEventsLink`, `dispositionsLink`), one help button per card, the wrong currency sentence corrected. Unchanged as decided: opens on Contribution margin; the USD/IRR switch stays hidden.
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** Valuation card/help, economic help, loss-value and economic-breakdown cards; consumers ops-reports 33/33, month-close 76/76, plan-dashboard 213/213; typecheck 0; lint 0. E2E to update at the section's end: `e2e/personas/hdpe-settings-operations.spec.ts` lines 113–118 (column headers "Value (USD)"; no total row with one unit). `mode-field.tsx` has no importer any more (left in place: deleting a file needs the owner).

@@ -52,7 +52,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 4. PLA trends. Built 12 Nov 2026 (D12)
 - [x] 5. OEE. Built 12 Nov 2026 (D12)
 - [x] 6. Reconciliation & data quality. Built 12 Nov 2026 (D12)
-- [ ] 7. Loss valuation
+- [x] 7. Loss valuation. Built 12 Nov 2026 (D12)
 - [ ] 8. Capacity gap
 - [ ] 9. Period accounting: plan dashboard `/plans/:planId`
 - [ ] 10. Period page `/plans/:planId/periods/:periodId`
