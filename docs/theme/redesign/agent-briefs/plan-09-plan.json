@@ -1,0 +1,1 @@
+{ "path": "/plans/274b143e-d004-45d9-96cc-5ea20c8493a2", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": true, "states": [ { "name": "plan" }, { "name": "plan-help", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About this card:" } }, { "wait": 700 }] } ] }

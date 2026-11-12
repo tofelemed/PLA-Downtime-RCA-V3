@@ -1,0 +1,1 @@
+{ "path": "/pla-analytics/trends", "widths": [1440, 390], "themes": ["day", "night"], "roles": false, "states": [ { "name": "demo-trends" } ] }

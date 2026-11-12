@@ -1,0 +1,1 @@
+{ "path": "/pla-analytics/capacity-gap", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": false, "states": [ { "name": "demo" }, { "name": "demo-help", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About this card:" } }, { "wait": 700 }] } ] }

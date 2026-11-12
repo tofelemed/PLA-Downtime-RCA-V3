@@ -1,0 +1,1 @@
+{ "path": "/pla-analytics/oee", "widths": [1440, 390], "themes": ["day", "night"], "roles": true, "states": [ { "name": "base" } ] }

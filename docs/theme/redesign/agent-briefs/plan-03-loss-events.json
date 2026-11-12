@@ -1,0 +1,1 @@
+{ "path": "/pla-analytics/losses?breakdown=loss-events", "widths": [1440], "themes": ["day", "night"], "roles": false, "states": [ { "name": "loss-events" } ] }

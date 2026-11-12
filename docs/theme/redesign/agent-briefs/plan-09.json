@@ -1,0 +1,1 @@
+{ "path": "/period-accounting", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": true, "states": [ { "name": "base" } ] }

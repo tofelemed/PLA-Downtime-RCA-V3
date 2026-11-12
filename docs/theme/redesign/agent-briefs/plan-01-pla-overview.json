@@ -1,0 +1,15 @@
+{
+  "path": "/pla-analytics",
+  "widths": [1440, 1000, 390],
+  "themes": ["day", "night"],
+  "roles": true,
+  "states": [
+    { "name": "base" },
+    { "name": "details", "steps": [{ "click": { "text": "Details" } }] },
+    { "name": "values", "steps": [{ "click": { "text": "View waterfall values" } }] },
+    { "name": "units-open", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "Units:" } }] },
+    { "name": "calendar-open", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "Open calendar for From" } }] },
+    { "name": "info-plan-target", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About Plan target" } }] },
+    { "name": "chart-tooltip", "fullPage": false, "steps": [{ "hover": { "css": ".recharts-bar-rectangle:nth-of-type(4)" } }] }
+  ]
+}

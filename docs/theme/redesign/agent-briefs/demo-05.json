@@ -1,0 +1,1 @@
+{ "path": "/pla-analytics/oee", "widths": [1440, 390], "themes": ["day", "night"], "roles": false, "states": [ { "name": "demo-oee" }, { "name": "demo-oee-help", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About this card:" } }, { "wait": 700 }] } ] }

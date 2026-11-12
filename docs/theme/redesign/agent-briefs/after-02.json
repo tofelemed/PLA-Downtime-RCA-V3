@@ -1,0 +1,2 @@
+{ "path": "/pla-analytics/statement", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": true,
+  "states": [ { "name": "base" }, { "name": "help-total", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About this card: Total" } }, { "wait": 700 }] } ] }

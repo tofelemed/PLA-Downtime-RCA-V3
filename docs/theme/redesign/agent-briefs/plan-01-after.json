@@ -1,0 +1,15 @@
+{
+  "path": "/pla-analytics",
+  "widths": [1440, 1000, 390],
+  "themes": ["day", "night"],
+  "roles": true,
+  "states": [
+    { "name": "base" },
+    { "name": "values", "steps": [{ "click": { "text": "View waterfall values" } }] },
+    { "name": "units-open", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "Show all units" } }] },
+    { "name": "units-typed", "fullPage": false, "steps": [{ "click": { "role": "combobox", "name": "Units" } }, { "press": "E" }, { "press": "X" }, { "press": "T" }] },
+    { "name": "calendar-open", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "Open calendar for From" } }] },
+    { "name": "info-waterfall", "fullPage": false, "steps": [{ "hover": { "role": "button", "name": "About Waterfall" } }, { "wait": 900 }] },
+    { "name": "chart-tooltip", "fullPage": false, "steps": [{ "hover": { "css": ".recharts-bar-rectangle:nth-of-type(4)" } }] }
+  ]
+}

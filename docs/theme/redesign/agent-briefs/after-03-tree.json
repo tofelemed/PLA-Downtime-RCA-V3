@@ -1,0 +1,2 @@
+{ "path": "/pla-analytics/losses", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": true,
+  "states": [ { "name": "tree" }, { "name": "tree-help", "fullPage": false, "steps": [{ "click": { "role": "button", "name": "About this card:" } }, { "wait": 700 }] } ] }

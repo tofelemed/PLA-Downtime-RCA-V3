@@ -1,0 +1,2 @@
+{ "path": "/pla-analytics/statement", "widths": [1440, 1000, 390], "themes": ["day", "night"], "roles": true,
+  "states": [ { "name": "base" }, { "name": "info-title", "fullPage": false, "steps": [{ "hover": { "role": "button", "name": "About Accounting statement" } }, { "wait": 900 }] } ] }
