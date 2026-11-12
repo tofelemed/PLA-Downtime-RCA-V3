@@ -151,3 +151,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** oee-help (8), oee-card (5), oee-tile (6), analytics-card (3), oee-tab (11), analysis-page-flows (+3), cleanup and flows updated, kpiText (+2). Typecheck and lint clean. Screenshots on :8071 (1440 / 390, day and night, six roles): HDPE-TRAIN shows the declared note (unchanged, ruling 13); the cards need a computed plant and were checked by tests only. E2E to update at the section's end: `e2e/pla-analytics-an02.spec.ts` T41 line 148 (the per-unit table is hidden with one unit).
+
+## Page 6 — Reconciliation & data quality (12 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–22 and SME asks S1 / D1 in `pages/06-reconciliation/`. Built by an implementer agent (commit 0e03a436), checked by the controller on :8071.
+
+**What changed.** The "Inspect" select became a views row (`?inspection=` kept; switching closes an open period list); status counts as status badges with a shared residual-state tone map, no incomplete note on the counts (they include every period, the missing ones as "Not calculated"); Overdue as its own card with its count and truncation in the title; the period cell is the link (the constant "Open" column went); "No approved plan" said once when no row has a plan; the Unit column hidden with one unit; short plant dates ("18 Oct A · 06:00"); one help button per card; the quality card gained "Periods ↗" (`dispositionsLink`) and passes `approvedOnly`. Shared for pages 9–10: `RESIDUAL_STATE_TONES` (`ux-kit/labels`), `toneIcon` (`ux-kit/status-tone.ts`), `WorkflowBadge`, `ResidualBadge` (`ux-kit/`), `formatShortDate(iso, opts, withYear)`; `viewHref(location, { param, options, reset? }, value)`.
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** `page6-reconciliation.test.tsx` (15), status-counts, reconciliation-card / -help, period-state-badges and updated period-list, labels, short-date, view-modes, qa tests; typecheck 0; lint 0 errors. Screenshots on :8071 (1440 / 1000 / 390, day and night, six roles; quality view at 1440 / 390): no sideways scroll. Open: whether HDPE-TRAIN's declared periods count as "without actuals" (ruling 22) — the help sentence explains it. E2E to update at the section's end: `pla-analytics-an02` and `personas/manager-6-analytics` (stale `tab-reconciliation`; the quality view is now a link in the views row).

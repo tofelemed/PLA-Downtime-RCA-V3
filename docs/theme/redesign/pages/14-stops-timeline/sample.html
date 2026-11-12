@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stops and timeline sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  root.dataset.view = q.get('view') === 'timeline' ? 'timeline' : 'records';
+  root.dataset.loaded = q.get('loaded') === 'all' ? 'all' : 'part';
+  root.dataset.ongoing = q.get('ongoing') === '1' ? 'on' : 'off';
+  root.dataset.cls = q.get('class') === 'unplanned' ? 'unplanned' : 'all';
+  root.dataset.unit = q.get('unit') === 'one' ? 'one' : 'all';
+  root.dataset.carried = q.get('carried') === '1' ? 'on' : 'off';
+  root.dataset.state = q.get('state') === 'empty' ? 'empty' : 'live';
+  root.dataset.role = q.get('role') === 'accountant' ? 'accountant' : 'writer';
+  if (['records', 'timeline'].includes(q.get('help'))) root.dataset.help = q.get('help');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .rel { position: relative; }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { position: relative; width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: grid; align-content: start; justify-items: center; gap: 10px; padding-top: 16px; }
+  .ri { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--traverse-border-subtle); }
+  .ri.on { background: var(--traverse-surface-selected); border-color: var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; align-content: start; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); justify-self: start; }
+  .seg a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  [data-view="records"] .seg .s-records, [data-view="timeline"] .seg .s-timeline { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field.search { min-width: 14rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 32px; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .b-ok { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .note { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; line-height: 1.45; }
+  .note > span { flex: 1 1 20rem; }
+  .sbtn { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.8125rem; font-weight: 500; color: var(--traverse-text-primary); white-space: nowrap; }
+  .tablebox { overflow-x: auto; }
+  table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: middle; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .small { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .reason { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .code { height: 28px; padding: 0 8px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; font-size: 0.8125rem; font-weight: 500; color: var(--traverse-text-primary); }
+  .states { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .states a { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+  .ongoing { display: inline-flex; align-items: center; gap: 4px; color: var(--traverse-status-info-fg); white-space: nowrap; }
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; font-size: 0.875rem; }
+  .pager .muted { color: var(--traverse-text-secondary); }
+  .pbtn { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-muted); }
+  .message { margin: 0; padding: 40px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t2 { font-weight: 400; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  /* timeline */
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--traverse-text-secondary); margin: 0; padding: 0; list-style: none; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: -2px; }
+  .b-unplanned { background: var(--traverse-status-danger-fg); }
+  .b-planned { background: var(--traverse-chart-series-5); }
+  .b-external { background: var(--traverse-status-warning-fg); }
+  .b-unknown { background: repeating-linear-gradient(45deg, var(--traverse-status-unknown-fg) 0 2px, var(--traverse-status-unknown-bg) 2px 5px); }
+  .lanes { display: grid; gap: 0; }
+  .lane { display: flex; align-items: center; gap: 8px; height: 36px; }
+  .lane .name { width: 8rem; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+  .track { position: relative; flex: 1; height: 20px; border-radius: 4px; background: var(--traverse-surface-raised); }
+  .grid { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 1px solid var(--traverse-chart-grid); }
+  .bound { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 2px dashed var(--traverse-status-warning-fg); z-index: 2; }
+  .bar { position: absolute; top: 0; height: 20px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; }
+  .bar.open { outline: 2px solid var(--traverse-text-primary); outline-offset: -2px; }
+  .axis { display: flex; gap: 8px; }
+  .axis .pad { width: 8rem; flex-shrink: 0; }
+  .axis .scale { position: relative; flex: 1; height: 22px; border-top: 1px solid var(--traverse-chart-axis); }
+  .tk { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.6875rem; color: var(--traverse-chart-tick); white-space: nowrap; padding-top: 6px; }
+  .tk::before { content: ''; position: absolute; left: 50%; top: 0; height: 4px; border-left: 1px solid var(--traverse-chart-axis); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .hint { margin: 0; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  code { font-size: 0.8125rem; }
+
+  /* sample states */
+  [data-view="records"] .v-timeline, [data-view="timeline"] .v-records,
+  [data-ongoing="off"] .ongoing-only,
+  [data-cls="unplanned"] .c-other, [data-cls="unplanned"] .col-class, [data-cls="all"] .cls-one, [data-cls="unplanned"] .cls-all,
+  [data-unit="one"] .u-all, [data-unit="all"] .u-one, [data-unit="one"] .ext,
+  [data-carried="off"] .carried-only,
+  [data-state="empty"] .live-only, [data-state="live"] .empty-only,
+  [data-role="accountant"] .writer-only,
+  [data-loaded="all"] .part-only, [data-loaded="part"] .old { display: none !important; }
+  [data-view="timeline"] .next-timeline, [data-view="records"] .next-records { display: none; }
+
+  /* help dialogs: &help=records | timeline */
+  .overlay { display: none; position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  [data-help="records"] #help-records, [data-help="timeline"] #help-timeline { display: flex; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+
+  @media (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; overflow-x: clip; }
+    .field.search { min-width: 0; flex: 1 1 100%; }
+    .lane .name, .axis .pad { width: 5.5rem; }
+    .tk.odd { display: none; }
+    .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+<nav class="rail" aria-label="Sidebar (collapsed)">
+  <span class="ri"></span><span class="ri"></span><span class="ri"></span>
+  <span class="ri on" title="Stops &amp; timeline — Stop records and the stop timeline"></span>
+  <span class="n" style="left:46px;top:126px">20</span>
+  <span class="ri"></span><span class="ri"></span>
+</nav>
+<main>
+  <header class="rel"><div class="eyebrow">Downtime analysis</div><h1>Stops &amp; timeline</h1><span class="n" style="left:-30px;top:0">1</span></header>
+
+  <nav class="tabs" aria-label="Downtime analysis pages"><a class="tab" href="#">Overview</a><a class="tab on" href="#" aria-current="page">Stops &amp; timeline</a><a class="tab" href="#">Causes &amp; Pareto</a><a class="tab" href="#">Trends &amp; comparisons</a><a class="tab" href="#">Reliability (MTBF/MTTR)</a></nav>
+
+  <!-- the page's two questions as views; ?presentation= kept -->
+  <div class="rel" style="justify-self:start"><nav class="seg" aria-label="Stops &amp; timeline views"><a class="s-records" href="?">Stop records</a><a class="s-timeline" href="?view=timeline">Stop timeline</a></nav><span class="n" style="left:-12px;top:-10px">2</span></div>
+
+  <!-- page 13's band, this page's scope: units, class (Stop records only), window, dates; nothing at the far end -->
+  <section class="card band" role="group" aria-label="Downtime scope">
+    <span class="field search rel" role="combobox" aria-label="Units"><svg width="16" height="16"><use href="#search"/></svg><span class="u-all">All units</span><span class="u-one">HDPE Extruder 1</span><span class="chev">▾</span><span class="n" style="left:-12px;top:-14px">3</span></span>
+    <span class="field v-records" aria-label="Schedule class"><span class="cls-all">All classes</span><span class="cls-one">Unplanned</span><span class="chev">▾</span></span>
+    <span class="field" aria-label="Window">Last 30 days<span class="chev">▾</span></span>
+    <span class="field" aria-label="From">2026-10-11<svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#cal"/></svg></span>
+    <span class="field" aria-label="To">2026-11-10<svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#cal"/></svg></span>
+  </section>
+
+  <p class="note rel carried-only" role="status"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b><span class="v-records">Not applied to this list:</span><span class="v-timeline">Not applied to the timeline:</span></b> the product and shift choices carried from another page. <span class="v-records">It lists every stop of the units, window and schedule class.</span><span class="v-timeline">It draws every stop of the units and window, in every class.</span></span><span class="n" style="left:-12px;top:-10px">4</span></p>
+
+  <!-- ============ Stop records ============ -->
+  <section class="card v-records" aria-labelledby="h-records" data-testid="event-list-card">
+    <div class="head"><h2 id="h-records" class="sr">Stop records</h2><span class="acts"><button class="help rel" type="button" aria-label="About this card: Stop records"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">5</span></button></span></div>
+
+    <div class="tablebox live-only" data-testid="downtime-stop-list">
+      <table>
+        <caption class="sr">Stop records</caption>
+        <thead><tr>
+          <th class="rel">Start<span class="n" style="left:52px;top:4px">6</span></th>
+          <th class="num rel"><span class="n" style="left:-4px;top:6px">7</span>Duration</th>
+          <th class="rel"><span class="u-all">Unit · asset</span><span class="u-one">Asset</span><span class="n u-one" style="left:62px;top:4px">9</span></th>
+          <th class="col-class rel">Schedule class<span class="n" style="left:120px;top:4px">8</span></th>
+          <th class="rel">Reason<span class="n" style="left:70px;top:4px">10</span></th>
+          <th class="rel">States<span class="n" style="left:62px;top:4px">13</span></th>
+          <th>Source</th>
+        </tr></thead>
+        <tbody>
+          <tr class="ongoing-only ext">
+            <td><a href="#" aria-label="Open stop on EXT-Line2, starting 10 Nov 11:33">10 Nov 11:33</a></td>
+            <td class="num rel"><span class="ongoing"><svg width="14" height="14"><use href="#live"/></svg>Ongoing 1 h 20 min</span><span class="n" style="left:-18px;top:6px">12</span></td>
+            <td><span class="u-all">EXT-Line2</span><span class="u-one">—</span></td>
+            <td class="col-class">Unplanned</td>
+            <td><span class="reason"><span class="badge b-warn"><svg width="12" height="12"><use href="#warn"/></svg>Not coded</span><button class="code writer-only" type="button" aria-label="Code stop on EXT-Line2, starting 10 Nov 11:33">Code</button></span></td>
+            <td></td>
+            <td>MQTT</td>
+          </tr>
+          <tr>
+            <td><a href="#" aria-label="Open stop on HDPE Extruder 1, starting 29 Oct 09:30">29 Oct 09:30</a></td>
+            <td class="num">12 min</td>
+            <td><span class="u-all">HDPE Extruder 1<span class="small">Main drive and gearbox</span></span><span class="u-one">Main drive and gearbox</span></td>
+            <td class="col-class">Unplanned</td>
+            <td>ELEC-TRIP · Electrical trip</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td>
+            <td>MQTT</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#">29 Oct 08:00</a></td><td class="num">30 min</td>
+            <td><span class="u-all">HDPE Extruder 1<span class="small">Main drive and gearbox</span></span><span class="u-one">Main drive and gearbox</span></td>
+            <td class="col-class">External</td><td>FEED-STARVED · No upstream feed</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>MQTT</td>
+          </tr>
+          <tr>
+            <td><a href="#">29 Oct 06:12</a></td><td class="num">35 min</td>
+            <td><span class="u-all">HDPE Extruder 1<span class="small">Main drive and gearbox</span></span><span class="u-one">Main drive and gearbox</span></td>
+            <td class="col-class">Unplanned</td><td>MECH-GEARBOX · Gearbox failure</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>MQTT</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#">29 Oct 06:00</a></td><td class="num">20 min</td>
+            <td><span class="u-all">HDPE Extruder 1<span class="small">Main drive and gearbox</span></span><span class="u-one">Main drive and gearbox</span></td>
+            <td class="col-class">Planned</td><td>GRADE-CHANGE · Grade change</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>MQTT</td>
+          </tr>
+          <tr>
+            <td><a href="#">28 Oct 19:32</a></td><td class="num">4 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Unplanned</td><td>MECH-GEARBOX · Gearbox failure</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#">28 Oct 19:27</a></td><td class="num">4 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Not classified</td><td>QUALITY-DOWNGRADE · Quality downgrade</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#">28 Oct 19:23</a></td><td class="num">3 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Not classified</td><td>DRIVE-TRAIN · Drive train</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#" aria-label="Open stop on HDPE Extruder 1, starting 28 Oct 19:18">28 Oct 19:18</a></td><td class="num">4 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Not classified</td>
+            <td class="rel"><span class="reason"><span class="badge b-warn" data-tone="warning"><svg width="12" height="12"><use href="#warn"/></svg>Not coded</span><button class="code writer-only" type="button" aria-label="Code stop on HDPE Extruder 1, starting 28 Oct 19:18">Code</button><span class="n writer-only" style="left:150px;top:6px">11</span></span></td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+          <tr class="c-other">
+            <td><a href="#">28 Oct 19:11</a></td><td class="num">6 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Planned</td><td>GRADE-CHANGE · Grade change</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+          <tr>
+            <td><a href="#">28 Oct 19:08</a></td><td class="num">2 min</td>
+            <td><span class="u-all">HDPE Extruder 1</span><span class="u-one">—</span></td>
+            <td class="col-class">Unplanned</td><td>ELEC-TRIP · Electrical trip</td>
+            <td><span class="states"><span class="badge b-ok"><svg width="12" height="12"><use href="#ok"/></svg>Accounting: approved</span><a href="#">View accounting ↗</a></span></td><td>PI</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint live-only">Sample shows the first ten rows of the page (the page holds 20).</p>
+    <div class="pager live-only" aria-label="Stop records pages"><span>Rows per page <span class="field" style="height:32px;margin-left:6px">20 ▾</span></span><span class="muted">1–20</span><span style="display:flex;align-items:center;gap:4px"><span class="pbtn">|‹</span><span class="pbtn">‹</span><span style="padding:0 8px">Page 1</span><span class="pbtn" style="color:var(--traverse-text-primary)">›</span></span></div>
+
+    <p class="message rel empty-only"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No stops recorded<span class="t2">No stop of these units overlaps this window.</span><span class="n" style="left:calc(50% - 110px);top:30px">14</span></p>
+  </section>
+
+  <!-- ============ Stop timeline ============ -->
+  <section class="card v-timeline" aria-labelledby="h-timeline" data-testid="state-timeline">
+    <div class="head">
+      <h2 id="h-timeline" class="sr">Stop timeline</h2>
+      <ul class="legend-row" aria-label="Legend"><li><i class="sw b-unplanned"></i>Unplanned</li><li><i class="sw b-planned"></i>Planned</li><li><i class="sw b-external"></i>External</li><li><i class="sw b-unknown"></i>Not classified</li></ul>
+      <span class="acts"><button class="help rel" type="button" aria-label="About this card: Stop timeline"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">15</span></button></span>
+    </div>
+
+    <p class="note rel part-only live-only" role="status" data-testid="timeline-incomplete"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Timeline is incomplete:</b> the 500 newest stops are drawn; stops that started before 26 Oct 21:14 are not drawn yet.</span><a class="sbtn" href="?view=timeline&amp;loaded=all">Load more stops</a><span class="n" style="left:-12px;top:-10px">16</span></p>
+
+    <div class="live-only rel">
+      <div class="lanes" id="lanes"></div>
+      <div class="axis rel" data-testid="timeline-axis" aria-hidden="true"><span class="pad"></span><div class="scale" id="scale"></div><span class="n" style="left:-30px;top:-2px">17</span></div>
+      <span class="n" style="left:-30px;top:6px">18</span>
+    </div>
+    <p class="hint live-only rel">Hover or focus a bar: e.g. "HDPE Extruder 1 · 29 Oct 09:30 · 12 min · Unplanned · ELEC-TRIP · Electrical trip"; the 19:18 stop reads "… · Not classified · Not coded".<span class="n" style="left:-30px;top:-4px">19</span></p>
+
+    <p class="message empty-only"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No stops recorded in this window.</p>
+  </section>
+
+  <footer class="foot rel" data-testid="downtime-foot-strip"><span>11 Oct – 10 Nov 2026</span><a class="next-timeline" href="?view=timeline">Next: Stop timeline →</a><a class="next-records" href="#">Next: Causes &amp; Pareto →</a><span class="n" style="left:-12px;top:-10px">21</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 14 (Stops &amp; timeline) · this sample: ?view=timeline · &amp;loaded=all · &amp;ongoing=1 · &amp;class=unplanned · &amp;unit=one · &amp;carried=1 · &amp;state=empty · &amp;role=accountant · &amp;help=records | timeline · &amp;theme=night</h2>
+    <p class="hint" style="margin-bottom:8px">Figures: HDPE-TRAIN, admin, Last 30 days (11 Oct – 10 Nov 2026), read off the Phase 0 baseline capture of 10 Nov 12:53 (<code>evidence/baseline/light-1440/downtime__stops.png</code>) and formatted as the code will format them; 2,223 stops in the window is page 13's live figure. Illustrative: the ongoing EXT-Line2 stop (&amp;ongoing=1), the EXT-Line2 stop of 8 Nov, every bar position other than the stops of 28 Oct 19:05 – 29 Oct 09:30, and the load boundary 26 Oct 21:14. Class colours stand in for the app's chart tokens, which stay as they are (D4-C).</p>
+    <ol>
+      <li>Header (page 13, shared): the eyebrow "Downtime analysis" and the title "Stops &amp; timeline" (was "Downtime analysis · Stops &amp; timeline").</li>
+      <li>"Show" becomes a row of two views, Stop records · Stop timeline, under the tab row; same <code>?presentation=</code> values, order and default. "State timeline" is now "Stop timeline": it draws stops, not unit states.</li>
+      <li>Page 13's band for this page: Units as the search field, Schedule class (Stop records only, as today), the window and its dates, no visible labels; nothing at the far end (no export or exit here). Add <code>&amp;unit=one</code> or <code>&amp;class=unplanned</code>.</li>
+      <li>When products, shifts, crews or "Include micro-stops" are carried in the URL from another page (or a schedule class onto the timeline), one note says they are not applied here (add <code>&amp;carried=1</code>). The filters stay in the URL for the next page.</li>
+      <li>The card's heading is read by screen readers only (the views row names it); one help button holds what the list shows, how it fits the figures, every column, what it follows, where rows lead, micro-stops, missing rows and the declared plant (add <code>&amp;help=records</code>). The States column's ⓘ goes into it.</li>
+      <li>Start reads "29 Oct 09:30" (was "2026-10-29 09:30"); the row link is "Open stop on …" (was "Open Downtime on …"). The date also changes on the Event Hub list and the Causes drill list (one shared table).</li>
+      <li>Planned · Actual · Lost are gone from the stop list: on HDPE-TRAIN they were empty on every row (only production-loss events carry them).</li>
+      <li>Type ("Downtime" with the class under it) becomes "Schedule class"; it is left out when the band picks one class (add <code>&amp;class=unplanned</code>).</li>
+      <li>With one unit chosen the column reads "Asset" (add <code>&amp;unit=one</code>).</li>
+      <li>The coding state lives in Reason: "Not coded" as a warning badge with its glyph (was "—" plus an "Uncoded" chip); "Reviewed" beside the reason when the server says so. The "Ended" / "Ongoing" and "Coded" / "Uncoded" chips are not repeated: Duration and Reason say them.</li>
+      <li>Event writers get "Code" beside "Not coded" (the Event Hub list's button and dialog "Code stop"); <code>&amp;role=accountant</code> shows the read-only row.</li>
+      <li>An ongoing stop reads "Ongoing 1 h 20 min" in the info tone with the live glyph (add <code>&amp;ongoing=1</code>).</li>
+      <li>The accounting chip ("Accounting: approved") and "Repeat incident" carry their tone's glyph; "View accounting ↗". Also on the Event Hub list and the event page summary.</li>
+      <li>Empty: "No stops recorded · No stop of these units overlaps this window." (was "No events · No event matches the filters in this window."); add <code>&amp;state=empty</code>. No reset button: the band is right above.</li>
+      <li>Timeline: heading for screen readers only; one help button instead of the ⓘ (add <code>&amp;view=timeline&amp;help=timeline</code>).</li>
+      <li>While older stops are not loaded: "Timeline is incomplete: the 500 newest stops are drawn; stops that started before 26 Oct 21:14 are not drawn yet." with "Load more stops", and a dashed line at that time. HDPE-TRAIN's default window holds 2,223 stops, so this is what it opens on. Add <code>&amp;loaded=all</code> for the full drawing.</li>
+      <li>A time axis under the rows: ticks at production-day starts (06:00), short dates, at most 8 labels (4 on a phone), faint grid lines.</li>
+      <li>Rows in unit-name order (were in id order); a cut name shows in full on hover.</li>
+      <li>A bar's tooltip and name: unit · start · duration ("Ongoing 1 h 20 min" while open) · class · reason or "Not coded" (was "Stop 2026-10-23 19:41 · ongoing · Unplanned").</li>
+      <li>Sidebar description: "Stop records and the stop timeline" (was "Inspect stop records and the physical state timeline"); hover the selected rail item.</li>
+      <li>Foot strip: the window once and "Next: Stop timeline →" on Stop records, "Next: Causes &amp; Pareto →" on the timeline.</li>
+      <li class="kept">Kept: the tab row; both views, their order, default and URL value; the band's filters, options, defaults and scope rules (no products, shifts, crews, micro-stops or revision here; no class on the timeline); the list's request, 20 rows a page, "Rows per page", the "1–20" range and keyset pager, row click and Back with the same filters; Start, Duration, Unit · asset, Reason (names, "(retired)"), States (investigation chip and link, accounting chip past draft, "Repeat incident", View accounting) and Source; the timeline's request (500 a load), "Load more stops", rows per unit, bars clipped to the window, class colours, hatched Not classified, outlined ongoing, minimum bar width, bar click to the stop, 8 rows visible; loading and error states; role gates; test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialog: Stop records -->
+<div class="overlay" id="help-records" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-records">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-records">About Stop records</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Every stop of the units in the band that overlaps the window: ongoing and ended, coded or not, micro-stops included, newest first, 20 to a page. A stop is an event of kind Downtime; superseded and retracted records are left out. With a schedule class chosen, only stops of that class. Times are plant time.</p>
+      <h3>How the list fits the figures</h3>
+      <div class="eq">
+        <span>The list shows stops that overlap the window; the figures on Overview, Causes &amp; Pareto and Trends sum periods starting in it, so a stop at the window's edges can be in one and not the other</span>
+        <span>A stop that started before the window is listed with its own start; the figures count it as a carry-in stop</span>
+        <span>Each row shows the stop's own whole duration, not the part inside the window, and overlapping stops are not shared out: the rows do not add up to Total downtime, and the page never adds them</span>
+        <span>Micro-stops are listed; the Stops figure leaves them out</span>
+        <span>A stop split in two is listed as two rows and counted once in Stops</span>
+        <span>A downtime event with partial impact is listed with its full duration; the figures count its lost rate as Equivalent downtime, never as stop time. One with no impact counts in neither</span>
+      </div>
+      <h3>Columns</h3>
+      <dl>
+        <dt>Start</dt><dd>When the stop began, plant time. Opens the stop.</dd>
+        <dt>Duration</dt><dd>The stop's duration; while it runs, "Ongoing" with the time elapsed so far, from the server's clock. A duration means the stop has ended.</dd>
+        <dt>Unit · asset</dt><dd>The unit, with the asset under it when the stop names one; "Asset" alone when one unit is chosen.</dd>
+        <dt>Schedule class</dt><dd>Planned · Unplanned · External · Not classified (class not set yet). Left out when the band picks one class.</dd>
+        <dt>Reason</dt><dd>The reason code, "CODE · Name", "(retired)" for a retired code. Not coded: no reason yet. Reviewed: the coding was reviewed.</dd>
+        <dt>States</dt><dd>The shift accounting is shown only when it has moved past draft (in review or approved); draft is the default and is not repeated on every row, and no accounting badge appears before any period has been calculated. The investigation of the stop, when there is one. Repeat incident: repeat stops of one asset and reason, counted once in MTBF.</dd>
+        <dt>Source</dt><dd>Where the stop came from: MQTT, PI or manual entry.</dd>
+      </dl>
+      <h3>What the list follows</h3>
+      <p>Units, window and schedule class from the band. Products, shifts, crews and "Include micro-stops" narrow the figures on other pages, not this list: when one is carried here from another page, a note above the list says so, and the next page applies it again. Revision does not apply: stops are records, not period figures.</p>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>A row</dt><dd>The stop's page; Back returns here with the same filters and view.</dd>
+        <dt>Code</dt><dd>Event writers, on an uncoded stop: the same dialog as the Event Hub list.</dd>
+        <dt>View accounting ↗</dt><dd>The accounting statement of the stop's period.</dd>
+        <dt>Investigation</dt><dd>A linked investigation opens it.</dd>
+      </dl>
+      <h3>Micro-stops</h3>
+      <p>A micro-stop is a stop shorter than the micro-stop threshold of the unit's OEE policy, set per unit and asset class; reason codes listed as process trips are never micro-stops. They are listed like any stop; the Stops figure leaves them out and they stay in run time.</p>
+      <h3>When rows are missing</h3>
+      <dl>
+        <dt>No stops recorded</dt><dd>No stop of these units overlaps the window.</dd>
+        <dt>A gap in the feed</dt><dd>Stops come from MQTT, PI and manual entry. While the feed or the state data has a gap, no stop is recorded for it; the Overview's note says how much of the window the data covers.</dd>
+        <dt>A stop for an unknown unit</dt><dd>It waits in quarantine until an administrator binds it; then it is listed.</dd>
+        <dt>Verification</dt><dd>Shown on the stop's page, not in this list.</dd>
+      </dl>
+      <h3>Declared plant</h3>
+      <p>This plant accounts declared losses: stops carry no lost tonnes. The day's declared loss and the stops cross-check are on the period page.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help dialog: Stop timeline -->
+<div class="overlay" id="help-timeline" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-timeline">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-timeline">About Stop timeline</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>One row per unit with a stop in the window, in name order. Each bar is one stop, from its start to its end, clipped to the window and coloured by schedule class. It draws stops, not unit states: running, starved, blocked and standby time are under Configuration › Production rules › Unit state.</p>
+      <h3>How to read it</h3>
+      <div class="eq">
+        <span>The row is the window on a time scale; ticks mark production days, which start at 06:00</span>
+        <span>Hatched: schedule class not set yet (Not classified)</span>
+        <span>Outlined: still ongoing, drawn to the server's time</span>
+        <span>A short stop is drawn at a minimum width so it stays clickable: bar length is position, not a figure</span>
+        <span>Overlapping stops of one unit lie on top of each other</span>
+        <span>Hover or focus a bar for its unit, start, duration, class and reason</span>
+      </div>
+      <h3>Classes</h3>
+      <dl>
+        <dt>Unplanned · Planned</dt><dd>Stops classed unplanned · Stops classed planned</dd>
+        <dt>External</dt><dd>Stops classed external (outside the plant’s control, e.g. grid power)</dd>
+        <dt>Not classified</dt><dd>Stop time whose schedule class is not set yet (not unrecorded time)</dd>
+      </dl>
+      <h3>What it follows</h3>
+      <p>Units and window from the band. Every class is drawn in its colour: a schedule class chosen on Stop records does not apply here, and a note says so when one is carried. Micro-stops are drawn too.</p>
+      <h3>Where the bars lead</h3>
+      <p>A bar opens its stop's page; Back returns here with the same view.</p>
+      <h3>When stops are missing</h3>
+      <dl>
+        <dt>Timeline is incomplete</dt><dd>Stops load newest first, 500 at a time. Until the older ones are loaded, the note says from when the timeline is drawn and a dashed line marks it: the time before the line is not drawn yet, not stop-free. "Load more stops" draws the next 500.</dd>
+        <dt>A unit with no row</dt><dd>No stop of that unit overlaps the window.</dd>
+        <dt>Blank time on a row</dt><dd>No stop was recorded. The timeline has no state data, so blank is not running time; the Overview's note says how much of the window the data covers.</dd>
+        <dt>No stops recorded in this window</dt><dd>No stop of these units overlaps the window.</dd>
+      </dl>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  // layout only: positions on the window 11 Oct 12:53 – 10 Nov 12:53 plant time (UTC+03:30)
+  const START = Date.UTC(2026, 9, 11, 9, 23);
+  const SPAN = 720 * 3600e3;
+  const MIN = 0.4;
+  const at = (m, d, h, mi) => Date.UTC(2026, m - 1, d, h, mi) - 3.5 * 3600e3;
+  const pct = (t) => ((t - START) / SPAN) * 100;
+  const BOUNDARY = at(10, 26, 21, 14);
+  const CLASS = { unplanned: 'Unplanned', planned: 'Planned', external: 'External', unknown: 'Not classified' };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pad = (v) => String(v).padStart(2, '0');
+  const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${pad(min % 60)} min`.replace(' 00 min', '') : `${min} min`);
+  const stops = { 'EXT-Line2': [], 'HDPE Extruder 1': [] };
+  const add = (unit, m, d, h, mi, min, cls, reason, open) => stops[unit].push({ m, d, h, mi, min, cls, reason, open, t: at(m, d, h, mi) });
+  // illustrative pattern, 17–28 Oct (before the listed stops of 28 Oct evening)
+  const PATTERN = [[1, 40, 12, 'unplanned', 'ELEC-TRIP · Electrical trip'], [6, 15, 35, 'planned', 'GRADE-CHANGE · Grade change'], [9, 5, 20, 'external', 'FEED-STARVED · No upstream feed'], [13, 30, 6, 'unknown', null], [17, 50, 45, 'unplanned', 'MECH-GEARBOX · Gearbox failure'], [21, 10, 4, 'unplanned', 'DRIVE-TRAIN · Drive train']];
+  for (let d = 17; d <= 28; d += 1) for (const [h, mi, min, cls, reason] of PATTERN) if (!(d === 28 && h >= 18)) add('HDPE Extruder 1', 10, d, h, mi, min, cls, reason);
+  add('HDPE Extruder 1', 10, 26, 21, 14, 4, 'unplanned', 'DRIVE-TRAIN · Drive train');
+  // the listed stops (baseline capture)
+  [[28, 19, 5, 35, 'unplanned', 'MECH-GEARBOX · Gearbox failure'], [28, 19, 8, 2, 'unplanned', 'ELEC-TRIP · Electrical trip'], [28, 19, 11, 6, 'planned', 'GRADE-CHANGE · Grade change'], [28, 19, 18, 4, 'unknown', null], [28, 19, 23, 3, 'unknown', 'DRIVE-TRAIN · Drive train'], [28, 19, 27, 4, 'unknown', 'QUALITY-DOWNGRADE · Quality downgrade'], [28, 19, 32, 4, 'unplanned', 'MECH-GEARBOX · Gearbox failure'], [29, 6, 0, 20, 'planned', 'GRADE-CHANGE · Grade change'], [29, 6, 12, 35, 'unplanned', 'MECH-GEARBOX · Gearbox failure'], [29, 8, 0, 30, 'external', 'FEED-STARVED · No upstream feed'], [29, 9, 30, 12, 'unplanned', 'ELEC-TRIP · Electrical trip']]
+    .forEach(([d, h, mi, min, cls, reason]) => add('HDPE Extruder 1', 10, d, h, mi, min, cls, reason));
+  add('EXT-Line2', 11, 8, 9, 10, 95, 'planned', 'GRADE-CHANGE · Grade change');
+  add('EXT-Line2', 11, 10, 11, 33, 80, 'unplanned', null, true);
+
+  const TICKS = [[10, 12, 'tk'], [10, 17, 'tk odd'], [10, 22, 'tk'], [10, 27, 'tk odd'], [11, 1, 'tk'], [11, 6, 'tk odd']].map(([m, d, cls]) => ({ left: pct(at(m, d, 6, 0)), label: `${d} ${MON[m - 1]}`, cls }));
+  const lanes = document.getElementById('lanes');
+  for (const unit of Object.keys(stops).sort((a, b) => a.localeCompare(b))) {
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.innerHTML = `<span class="name" title="${unit}">${unit}</span><div class="track"></div>`;
+    const track = lane.querySelector('.track');
+    for (const tick of TICKS) track.insertAdjacentHTML('beforeend', `<span class="grid" style="left:${tick.left.toFixed(2)}%"></span>`);
+    track.insertAdjacentHTML('beforeend', `<span class="bound part-only" style="left:${pct(BOUNDARY).toFixed(2)}%" title="Stops before 26 Oct 21:14 are not drawn yet"></span>`);
+    for (const s of stops[unit]) {
+      const width = Math.max((s.min * 60e3 / SPAN) * 100, MIN);
+      const left = Math.min(pct(s.t), 100 - width);
+      const when = `${s.d} ${MON[s.m - 1]} ${pad(s.h)}:${pad(s.mi)}`;
+      const text = `${unit} · ${when} · ${s.open ? `Ongoing ${dur(s.min)}` : dur(s.min)} · ${CLASS[s.cls]} · ${s.reason ?? 'Not coded'}`;
+      const flags = [s.t < BOUNDARY ? 'old' : '', s.open ? 'open ongoing-only' : ''].join(' ');
+      track.insertAdjacentHTML('beforeend', `<button type="button" class="bar b-${s.cls} ${flags}" style="left:${left.toFixed(2)}%;width:${width}%" title="${text}" aria-label="${text}"></button>`);
+    }
+    lanes.appendChild(lane);
+  }
+  const scale = document.getElementById('scale');
+  for (const tick of TICKS) scale.insertAdjacentHTML('beforeend', `<span class="${tick.cls}" style="left:${tick.left.toFixed(2)}%">${tick.label}</span>`);
+</script>
+</body>
+</html>

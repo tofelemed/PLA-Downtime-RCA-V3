@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Causes and Pareto sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = pick('plant', ['declared', 'computed'], 'declared');
+  S.view = pick('view', ['lost', 'reasons', 'assets'], S.plant === 'declared' ? 'reasons' : 'lost');
+  S.level = pick('level', ['top', 'mech'], 'top');
+  S.list = q.get('list') === '1' ? 'open' : 'closed';
+  S.metric = pick('metric', ['duration', 'frequency'], 'duration');
+  S.role = pick('role', ['admin', 'operator', 'accountant', 'engineer'], 'admin');
+  S.value = q.get('value') === '1' && S.role !== 'operator' ? 'value' : 'qty';
+  S.more = q.get('more') === '1' ? 'yes' : 'no';
+  S.state = q.get('state') === 'empty' ? 'empty' : 'live';
+  S.help = pick('help', ['lost', 'reasons', 'assets', 'list'], 'none');
+  S.money = S.role === 'operator' ? 'no' : 'yes';
+  S.rca = S.role === 'admin' ? 'yes' : 'no';
+  S.writer = S.role === 'accountant' ? 'no' : 'yes';
+</script>
+<style>
+  /* chart palette unchanged (owner D4-C), as in src/index.css --chart-danger */
+  :root, [data-theme="day"] { --chart-danger: 0 70% 48%; } [data-theme="night"] { --chart-danger: 0 90.6% 70.8%; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .seg a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .seg a[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field.search { min-width: 14rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .check { display: inline-flex; align-items: center; gap: 8px; height: 36px; font-size: 0.875rem; font-weight: 500; }
+  .box { width: 16px; height: 16px; border: 1px solid var(--traverse-border-strong); border-radius: 4px; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); color: var(--traverse-text-muted); font-size: 0.875rem; font-weight: 500; cursor: not-allowed; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 0.875rem; font-weight: 500; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--traverse-surface-raised); }
+  .toggle span { padding: 4px 10px; border-radius: 4px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .toggle span.on { background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-weight: 600; }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.875rem; }
+  .crumbs [aria-current] { font-weight: 600; }
+  .crumbs .sep { color: var(--traverse-text-secondary); }
+  .note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; line-height: 1.45; }
+  .message { margin: 0; padding: 32px 12px; display: grid; place-items: center; gap: 8px; text-align: center; font-weight: 500; }
+  .chartbox { overflow-x: auto; }
+  .chartbox svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg .grid { stroke: var(--traverse-chart-grid); stroke-dasharray: 3 3; }
+  svg .axis { stroke: var(--traverse-chart-axis); }
+  svg .tick { fill: var(--traverse-chart-tick); font: 11px ui-sans-serif, system-ui; }
+  svg .bar { fill: hsl(var(--chart-danger)); cursor: pointer; }
+  svg .cum { fill: none; stroke: var(--traverse-text-primary); stroke-width: 1.5; }
+  svg .dot { fill: var(--traverse-text-primary); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .unit { text-transform: none; }
+  th .view { display: block; font-size: 0.75rem; text-transform: none; letter-spacing: 0; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr.click:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+  .num { text-align: right; white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .sbtn { height: 28px; display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-primary); white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin: 0 4px 2px 0; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; font-size: 0.75rem; background: var(--traverse-surface-raised); white-space: nowrap; }
+  .chip.warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); border-color: currentColor; }
+  .small { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .gbtn { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  code { font-size: 0.8125rem; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  /* help dialogs: &help=lost | reasons | assets | list */
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .end { margin-left: 0; } .field.search { min-width: 0; flex: 1 1 100%; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.2 3"><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header class="rel"><div class="eyebrow">Downtime analysis</div><h1>Causes &amp; Pareto</h1><span class="n" style="left:-30px;top:0">1</span></header>
+
+  <nav class="tabs" aria-label="Downtime analysis pages"><a class="tab" href="#">Overview</a><a class="tab" href="#">Stops &amp; timeline</a><a class="tab on" href="#" aria-current="page">Causes &amp; Pareto</a><a class="tab" href="#">Trends &amp; comparisons</a><a class="tab" href="#">Reliability (MTBF/MTTR)</a></nav>
+
+  <!-- the views row: the order follows the plant's default (ruling 2) -->
+  <div class="rel"><nav class="seg" aria-label="Causes &amp; Pareto views" id="views"></nav><span class="n" style="left:-12px;top:-10px">2</span></div>
+
+  <!-- page 13's band: no mode select here; the view's own filters; export at the far end on Assets -->
+  <section class="card band rel" role="group" aria-label="Downtime scope">
+    <span class="field search" role="combobox" aria-label="Units"><svg width="16" height="16"><use href="#search"/></svg>All units<span class="chev">▾</span></span>
+    <span class="field search" role="combobox" aria-label="Products" data-if="view=reasons|assets"><svg width="16" height="16"><use href="#search"/></svg>All products<span class="chev">▾</span></span>
+    <span class="field search" role="combobox" aria-label="Shifts" data-if="view=reasons|assets"><svg width="16" height="16"><use href="#search"/></svg>All shifts<span class="chev">▾</span></span>
+    <span class="field search" role="combobox" aria-label="Crews" data-if="view=reasons|assets"><svg width="16" height="16"><use href="#search"/></svg>All crews<span class="chev">▾</span></span>
+    <span class="field" aria-label="Schedule class" data-if="view=reasons|assets">All classes<span class="chev">▾</span></span>
+    <span class="field" aria-label="Window">Last 30 days<span class="chev">▾</span></span>
+    <span class="field" aria-label="From">2026-10-11<svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#cal"/></svg></span>
+    <span class="field" aria-label="To">2026-11-10<svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#cal"/></svg></span>
+    <label class="check" data-if="view=reasons|assets"><span class="box"></span>Include micro-stops</label>
+    <span class="field" aria-label="Revision">Include drafts<span class="chev">▾</span></span>
+    <span class="end" data-if="view=assets money=yes"><span class="btn" title="Exports contain approved figures only: choose “Approved only” and wait for approved periods." aria-disabled="true"><svg width="16" height="16"><use href="#export"/></svg>Export period summary</span></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <!-- ============ Lost production ============ -->
+  <section class="card" aria-labelledby="h-lost" data-if="view=lost">
+    <div class="head rel">
+      <h2 class="sr" id="h-lost">Lost production by stop reason</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="badge b-warn rel" data-if="state=live"><svg width="12" height="12"><use href="#pending"/></svg>Provisional<span class="n" style="right:-26px;top:-12px">6</span></span>
+      <span class="acts">
+        <span class="toggle" role="radiogroup" aria-label="Measure" data-if="money=yes"><span class="on" data-if="value=qty">Lost quantity</span><span data-if="value=value">Lost quantity</span><span data-if="value=qty">Lost value</span><span class="on" data-if="value=value">Lost value</span></span>
+        <button class="help rel" type="button" aria-label="About this card: Lost production by stop reason"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">8</span></button>
+      </span>
+    </div>
+    <p class="note rel" role="status" data-if="state=live"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated (1 period missing).</span><span class="n" style="left:-12px;top:-10px">7</span></p>
+    <p class="message rel" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No calculated period in this window.<span class="n" style="left:calc(50% - 130px);top:24px">16</span></p>
+    <p class="message rel" data-if="state=live plant=declared"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>This plant accounts declared losses, so stops carry no lost production. Downtime reasons shows stopped time and stop count.<span class="n" style="left:-12px;top:20px">15</span></p>
+    <div data-if="state=live plant=computed" style="display:grid;gap:8px">
+      <div class="rel"><div class="tbl"><table id="lost-table"></table></div><span class="n" style="left:-12px;top:30px">12</span></div>
+      <p class="small rel" data-if="more=yes">2 smaller groups not listed; totals cover every group.<span class="n" style="left:-30px;top:-4px">14</span></p>
+      <span class="ill">Illustrative: a computed plant's availability loss lines (HDPE-TRAIN accounts declared losses, so it shows the text above instead)<span data-if="value=value">; money at an invented 900 USD/t</span><span data-if="more=yes">; the app lists 20 rows before the sentence, the sample 6</span>.</span>
+    </div>
+  </section>
+
+  <!-- ============ Downtime reasons ============ -->
+  <section class="card" aria-labelledby="h-reasons" data-if="view=reasons">
+    <div class="head rel">
+      <h2 class="sr" id="h-reasons"><span data-if="metric=duration">Downtime by reason</span><span data-if="metric=frequency">Stops by reason</span></h2>
+      <nav class="crumbs rel" aria-label="Reason level" data-testid="pareto-breadcrumb">
+        <span data-if="level=top" aria-current="location">All reasons</span>
+        <a href="#" data-if="level=mech" class="lnk" id="crumb-all">All reasons</a><span class="sep" data-if="level=mech">›</span><span data-if="level=mech" aria-current="location">MECHANICAL · Mechanical</span>
+        <span class="n" style="left:-30px;top:-3px">5</span>
+      </nav>
+      <span class="badge b-warn" data-if="state=live"><svg width="12" height="12"><use href="#pending"/></svg>Provisional</span>
+      <span class="acts">
+        <span class="toggle" role="radiogroup" aria-label="Measure"><span class="on" data-if="metric=duration">Duration</span><span data-if="metric=frequency">Duration</span><span data-if="metric=duration">Frequency</span><span class="on" data-if="metric=frequency">Frequency</span></span>
+        <button class="help" type="button" aria-label="About this card: Downtime by reason"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <p class="note" role="status" data-if="state=live"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated (1 period missing); units and days without a plan or calendar are on calendar basis in the Downtime summary.</span></p>
+    <p class="message" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No calculated period in this window.</p>
+    <div data-if="state=live" style="display:grid;gap:12px">
+      <figure class="chartbox rel" style="margin:0"><svg id="pareto" viewBox="0 0 1120 300" role="img"></svg><span class="n" style="left:40px;top:250px">11</span></figure>
+      <div class="rel"><div class="tbl"><table id="reason-table"></table></div><span class="n" style="left:-12px;top:30px">9</span><span class="n" id="n10" style="left:-12px;top:58px">10</span></div>
+      <span class="ill" id="reason-ill"></span>
+    </div>
+  </section>
+
+  <!-- the stops behind the chosen row (drill=… in the URL) -->
+  <section class="card" aria-labelledby="h-list" data-if="view=reasons list=open state=live">
+    <div class="head rel">
+      <h2 id="h-list"></h2><span class="small" id="list-figure" data-testid="drill-figure"></span>
+      <span class="acts"><button class="help rel" type="button" aria-label="About this card: Stops"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">17</span></button><button class="gbtn" type="button">Close list</button></span>
+    </div>
+    <div class="rel"><div class="tbl"><table id="list-table"></table></div><span class="n" id="n18" style="left:-12px;top:36px">18</span></div>
+    <span class="ill">Illustrative stops, drawn as the shared Event Hub table draws them today (its dates and cells follow page 14).</span>
+  </section>
+
+  <!-- ============ Assets / bad actors ============ -->
+  <section class="card" aria-labelledby="h-assets" data-if="view=assets">
+    <div class="head">
+      <h2 class="sr" id="h-assets">Asset bad actors</h2>
+      <span class="badge b-warn" data-testid="snapshot-runs" data-if="state=live"><svg width="12" height="12"><use href="#pending"/></svg>Provisional</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Asset bad actors"><span class="ring">?</span></button></span>
+    </div>
+    <p class="note" role="status" data-if="state=live"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 98 % of periods calculated (1 period missing); units and days without a plan or calendar are on calendar basis in the Downtime summary.</span></p>
+    <p class="message" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No calculated period in this window.</p>
+    <div data-if="state=live" style="display:grid;gap:8px">
+      <div class="rel"><div class="tbl"><table id="asset-table"></table></div><span class="n" style="left:-12px;top:30px">19</span></div>
+      <span class="ill">Illustrative assets and counts.</span>
+    </div>
+  </section>
+
+  <footer class="foot rel"><span>11 Oct – 10 Nov 2026</span><a href="#" id="next"></a><span class="n" style="left:-12px;top:-10px">20</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 15 (Causes &amp; Pareto) · this sample: ?plant=computed · &amp;view=lost | reasons | assets · &amp;level=mech · &amp;list=1 · &amp;metric=frequency · &amp;value=1 · &amp;more=1 · &amp;state=empty · &amp;role=operator | accountant | engineer · &amp;help=lost | reasons | assets | list · &amp;theme=night</h2>
+    <p>Figures: the Downtime reasons ranking by duration is HDPE-TRAIN's as the Phase 0 baseline shows it (admin, production days 11 Oct – 10 Nov 2026, drafts included), formatted as the code formats it; "Electrical trip" is illustrative (the capture cuts the name). Illustrative and marked: stop counts, the sub-reasons of MECHANICAL, the stops in the list, the computed plant's lost production and its money, the assets, the incomplete-note counts, the runs and as-of in the help. Not drawn: the skeleton while the accounting mode loads on first visit (ruling 3). Role switch: admin (default) sees everything; operator has no Lost value, export or Start investigation; accountant has no Code and no Start investigation; engineer (leila) has Code but no Start investigation.</p>
+    <ol>
+      <li>Header: the eyebrow "Downtime analysis" and the title "Causes &amp; Pareto" (page 13, all five pages).</li>
+      <li>"Rank by" becomes a row of views: Lost production · Downtime reasons · Assets / bad actors, same <code>?analysis=</code> values and labels. A declared plant (default here) lists Downtime reasons first, its default, and Lost production last; add <code>?plant=computed</code> for Lost production first.</li>
+      <li>Page 13's band without a mode select; each view keeps today's filters (Lost production: units, window, dates, revision). "Export period summary" at the band end on Assets only, money roles, disabled with its reason on hover and focus.</li>
+      <li>Card titles that repeat the view are read by screen readers only ("Lost production by stop reason", "Downtime by reason" or "Stops by reason", "Asset bad actors").</li>
+      <li>The reason level path is the card's top line; the current level is plain text (no disabled "All reasons" button). Add <code>&amp;level=mech</code>.</li>
+      <li>One status badge per card, tone + glyph + word; none under "Approved only". Coverage, runs and policy move into the help.</li>
+      <li>One warning note per card instead of the "Incomplete data" alert; Lost production leaves out the calendar clause (loss lines have no calendar basis).</li>
+      <li>One help button per card: Lost production, Downtime reasons, Asset bad actors and the stops list (add <code>&amp;help=lost | reasons | assets | list</code>). The three ⓘ go.</li>
+      <li>The reason list becomes the shared table: Reason · Downtime (Stops with <code>&amp;metric=frequency</code>) · Share · Cumulative · Start investigation; the "Σ" glyph goes; a row is clickable, its name is the keyboard path.</li>
+      <li>A reason with sub-reasons ends in "›"; the others open their stops under the chart.</li>
+      <li>Reasons are named as the reason library names them ("SPEED-LOSS · Reduced extrusion rate"), like the level path and the stops list; the axis shows the code ("SPEED-LOSS", was "SPEED-LOSS Reduce…"). The chart's drawing and colour are unchanged (D4-C).</li>
+      <li>Lost production rows open their stops in the Event Hub (units and window); "Not coded" opens "To code"; manual lines say "Manual loss lines with no event: nothing to open".</li>
+      <li>Lost value names its valuation view under the currency in the Amount heading (add <code>&amp;value=1</code>).</li>
+      <li>When the 20-row limit leaves reasons out: "2 smaller groups not listed; totals cover every group." (add <code>&amp;more=1</code>).</li>
+      <li>Declared plant: "…Downtime reasons shows stopped time and stop count." (was "Rank by downtime reasons to see …"); the help names the stops cross-check (<code>&amp;view=lost</code>).</li>
+      <li>Nothing calculated in the window: "No calculated period in this window." on every card (add <code>&amp;state=empty</code>).</li>
+      <li>The stops list's ⓘ becomes its help button, with the filters the list carries (add <code>&amp;list=1</code>).</li>
+      <li>Uncoded stops in the list get the Event Hub's inline "Code" for event writers (<code>&amp;role=accountant</code> has none).</li>
+      <li>Asset names open their stops in the Event Hub (units, window, class); "No asset" says why (<code>&amp;view=assets</code>).</li>
+      <li>Foot strip: the window once and "Next:" through the views, then "Trends &amp; comparisons".</li>
+      <li class="kept">Kept: the tab row; the three views, their values and labels; every filter, option, URL parameter (<code>analysis</code>, <code>metric</code>, <code>reasons</code>, <code>drill</code>) and request; Lost quantity · Lost value for money roles; the shared Lost production table with every column, badge, "Not valued (reason)" and its server total; one table per unit or currency; Duration · Frequency; the Pareto chart, its colour, its bar click and the level drill; "Not coded" in both rankings; Start investigation for RCA writers (never on "Not coded" or "No asset") and its prefill; the stops list, its title, figure, "Close list", Back restoring it; Asset · Downtime · Share · Stops; role gates; the declared default; no figure computed in the browser; sizes and density; the test ids the specs read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help: Lost production -->
+<div class="overlay" role="presentation" data-if="help=lost">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-lost">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-lost">About Lost production by stop reason</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Availability losses of the plan ledger: approved lines where the period is approved, else its current calculation. One row per stop reason for the units, window and revision in the band, largest first: what the stops cost in production.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>A row = the availability loss lines coded in that reason: stopped time × planned rate, for full stops at or above the micro-stop threshold; uncoded stops keep their lines under "Not coded"</span>
+        <span>Share and Cumulative are of the total of all groups in the unit or currency shown</span>
+        <span>Total = the server's sum of these loss lines. It is not the Accounting statement's gross attributed loss, which is taken after each period's decisions, and it holds no micro-stop or rate (performance) loss</span>
+        <span>Amounts in different units or currencies are never added: one table per unit of measure; Lost value shows the display currency (USD by default, IRR by the header switch), or every currency when none is in the display currency</span>
+        <span>The 20 largest reasons are listed; when more exist the card says how many are left out, and the total still covers every group</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Amount (t)</dt><dd>Lost quantity of the reason's availability loss lines</dd>
+        <dt>Lost value</dt><dd>The same lines in one valuation view, named under the currency (here: Economic impact, the policy default); views are never added. Lines without an approved price read "Not valued (reason)", never 0; "partly valued" when some are</dd>
+        <dt>provisional rate</dt><dd>Converted with a provisional exchange rate; revalued when the final rate is approved</dd>
+        <dt>Share · Cumulative</dt><dd>The row's share of the total shown, and that share added to every larger row before it</dd>
+        <dt>Lines</dt><dd>Loss lines behind the row</dd>
+      </dl>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>A reason</dt><dd>Event Hub: the stops coded in that reason, same units and window, every coding state. The list shows time, not tonnes, and lists stops overlapping the window while the figures sum periods starting in it.</dd>
+        <dt>Not coded</dt><dd>Event Hub "To code": the uncoded stops of the same units and window, with Code for event writers.</dd>
+        <dt>No link</dt><dd>"Manual loss lines with no event: nothing to open".</dd>
+        <dt>Start investigation</dt><dd>On Downtime reasons and Assets / bad actors, for investigation writers.</dd>
+      </dl>
+      <h3 data-if="plant=declared">Declared accounting</h3>
+      <p data-if="plant=declared">This plant accounts declared losses: stops create no loss lines, so this card is empty by construction. Each period page shows the stops cross-check (stop time × planned rate) beside the declared shortfall; it is never a loss line. Downtime reasons ranks stopped time and stop count.</p>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>Totals are incomplete</dt><dd>The share of periods calculated and how many are missing; those periods have no loss lines here.</dd>
+        <dt>No calculated period in this window</dt><dd>No calculated period of these units starts in the window.</dd>
+        <dt>No availability losses in this scope</dt><dd>Periods are calculated and hold no availability loss line.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Plan ledger · Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 23:40 <span class="ill">(illustrative)</span>.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: Downtime reasons -->
+<div class="overlay" role="presentation" data-if="help=reasons">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-reasons">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-reasons">About Downtime by reason</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Stop time (Duration) or stop count (Frequency) per reason for the units, products, shifts, crews, schedule class and revision in the band, largest first, with the cumulative share as a line. All schedule classes unless one is chosen in the band. The first level holds the top reasons; a reason with sub-reasons opens its level, and the path above the chart leads back.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Durations are allocated: each stop second is charged once to one cause (first-out by default), so overlapping stops share their time and the rows add up to the scope's stop time</span>
+        <span>Stop time is counted in the calendar window, including time outside the schedule</span>
+        <span>Micro-stops are left out unless "Include micro-stops" is ticked: by Duration the rows then add up to Total downtime minus Micro-stops (Overview), not to Total downtime</span>
+        <span>A stop split across weighted reasons shares its time by weight; its count stays with its main reason</span>
+        <span>Share and Cumulative are of all rows at this level; Cumulative reaches 100 %</span>
+        <span>The server ranks the rows and sends every figure; the page adds nothing</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Downtime</dt><dd>Allocated stop time of the reason and the codes under it</dd>
+        <dt>Stops</dt><dd>Stop occurrences starting in the window (Frequency)</dd>
+        <dt>Share · Cumulative</dt><dd>The row's share of this level, and that share added to every larger row before it</dd>
+        <dt>Not coded</dt><dd>Stop time with no reason yet; it stays in the ranking</dd>
+      </dl>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>A reason with ›</dt><dd>Its sub-reasons, one level down.</dd>
+        <dt>Any other row</dt><dd>"Stops · &lt;reason&gt;" under the chart: the stops of the same units, window and schedule class coded in it (or not coded).</dd>
+        <dt>Start investigation</dt><dd>A new investigation prefilled with the reason and the window; for investigation writers, never on "Not coded".</dd>
+      </dl>
+      <h3>Micro-stops</h3>
+      <p>A micro-stop is a stop shorter than the micro-stop threshold of the unit's OEE policy, set per unit and asset class; reason codes listed as process trips are never micro-stops. They stay in run time and are not in Stops.</p>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>Totals are incomplete</dt><dd>The share of periods calculated and how many are missing; units and days without a plan or calendar are on calendar basis in the Downtime summary.</dd>
+        <dt>No calculated period in this window</dt><dd>Nothing is calculated, so nothing is ranked.</dd>
+        <dt>No coded or uncoded downtime in the calculated periods</dt><dd>Periods are calculated and hold no stop.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 23:40 <span class="ill">(illustrative)</span>.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: Asset bad actors -->
+<div class="overlay" role="presentation" data-if="help=assets">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-assets">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-assets">About Asset bad actors</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Stop time per asset, largest first, with its stop count, for the units, products, shifts, crews, schedule class and revision in the band, from the page's one calculation snapshot.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Allocated: overlapping stops of several assets share each moment, so asset totals add up to the unit downtime. Stops without an asset are listed as “No asset”.</span>
+        <span>An asset's time is its allocated share, not its own outage time</span>
+        <span>Share is of all asset rows; micro-stops are left out unless "Include micro-stops" is ticked</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Downtime</dt><dd>Allocated stop time of the asset</dd>
+        <dt>Share</dt><dd>Of all asset rows</dd>
+        <dt>Stops</dt><dd>Stop occurrences starting in the window; "—" when the server sends none</dd>
+      </dl>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>An asset</dt><dd>Event Hub: the stops of that asset, same units, window and schedule class; it does not carry products, shifts, crews or "Include micro-stops", and lists stops overlapping the window.</dd>
+        <dt>No asset</dt><dd>"Stops with no asset: no list of their own".</dd>
+        <dt>Start investigation</dt><dd>Prefilled with the asset and the window; investigation writers, never on "No asset".</dd>
+      </dl>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>Totals are incomplete</dt><dd>As on Downtime reasons.</dd>
+        <dt>No asset downtime in this window</dt><dd>Periods are calculated and hold no stop.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 23:40 <span class="ill">(illustrative)</span>. Export period summary, at the band's end, uses the same snapshot.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: the stops list -->
+<div class="overlay" role="presentation" data-if="help=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-list">
+    <header><div><div class="eyebrow">Downtime analysis</div><h2 id="h-help-list">About Stops · Not coded</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Stops of the same units, window and schedule class coded in this reason. Frequency counts stop occurrences starting in the window; durations are allocated, so an overlapping stop shares its time with the other causes.</p>
+      <h3>Filters it carries</h3>
+      <p>Units, window and schedule class. It does not carry products, shifts, crews or "Include micro-stops", and it lists stops overlapping the window, ongoing and ended, every coding state, while the bar sums periods starting in it; so its stops can differ from the bar's figure. A row opens the event page; Back returns here with the list open.</p>
+      <h3>Coding from here</h3>
+      <p>Event writers code an uncoded stop with "Code". The stop leaves this list at once; the bar's figure moves to its reason when the period is recalculated.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => {
+    const neg = tok.includes('!=');
+    const [k, v] = tok.split(neg ? '!=' : '=');
+    const hit = v.split('|').includes(S[k]);
+    return neg ? !hit : hit;
+  };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => p.set(k, v)); return `?${p}`; };
+  const pad = (m) => String(m).padStart(2, '0');
+  // the app's one duration rule (lib/dates): under 1 h "42 min", 1–48 h "3 h 25 min", over 48 h "2 d 11 h"
+  const dur = (min) => { if (min === 0) return '0 s'; if (min < 60) return `${min} min`; if (min > 2880) { const h = Math.round(min / 60); return h % 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h / 24} d`; } return min % 60 ? `${Math.floor(min / 60)} h ${pad(min % 60)} min` : `${min / 60} h`; };
+  const cnt = (n) => n.toLocaleString('en-US');
+
+  // views row: the declared order puts the plant's default first (ruling 2)
+  const VIEWS = { lost: 'Lost production', reasons: 'Downtime reasons', assets: 'Assets / bad actors' };
+  const ORDER = S.plant === 'declared' ? ['reasons', 'assets', 'lost'] : ['lost', 'reasons', 'assets'];
+  document.getElementById('views').innerHTML = ORDER.map((v) => `<a href="${href({ view: v })}"${v === S.view ? ' aria-current="page"' : ''}>${VIEWS[v]}</a>`).join('');
+  const nextView = ORDER[ORDER.indexOf(S.view) + 1];
+  const next = document.getElementById('next');
+  next.textContent = `Next: ${nextView ? VIEWS[nextView] : 'Trends & comparisons'} →`;
+  next.href = nextView ? href({ view: nextView }) : '#';
+  document.getElementById('crumb-all').href = href({ level: 'top' });
+
+  // Downtime reasons: baseline durations (HDPE-TRAIN 11 Oct – 10 Nov); counts, sub-reasons and the last name illustrative
+  const R = {
+    'top.duration': { axis: [0, 833, 1667, 2500, 3333], rows: [
+      ['SPEED-LOSS · Reduced extrusion rate', 3180, '28.6', '28.6'], ['MECHANICAL · Mechanical', 2380, '21.5', '50.1', 'sub'], ['GRADE-CHANGE · Grade change', 1730, '15.6', '65.8'],
+      ['Not coded', 1160, '10.5', '76.3', 'none'], ['QUALITY-DOWNGRADE · Quality downgrade', 1127, '10.2', '86.5'], ['FEED-STARVED · No upstream feed', 899, '8.1', '94.6'], ['ELEC-TRIP · Electrical trip', 597, '5.4', '100.0']] },
+    'top.frequency': { axis: [0, 250, 500, 750, 1000], rows: [
+      ['SPEED-LOSS · Reduced extrusion rate', 812, '36.5', '36.5'], ['Not coded', 498, '22.4', '58.9', 'none'], ['MECHANICAL · Mechanical', 341, '15.3', '74.3', 'sub'], ['FEED-STARVED · No upstream feed', 236, '10.6', '84.9'],
+      ['GRADE-CHANGE · Grade change', 152, '6.8', '91.7'], ['QUALITY-DOWNGRADE · Quality downgrade', 121, '5.4', '97.2'], ['ELEC-TRIP · Electrical trip', 63, '2.8', '100.0']] },
+    'mech.duration': { axis: [0, 428, 856, 1284, 1712], rows: [['MECH-GEARBOX · Gearbox failure', 1630, '68.5', '68.5'], ['MECHANICAL · Mechanical', 750, '31.5', '100.0']] },
+    'mech.frequency': { axis: [0, 55, 110, 165, 220], rows: [['MECH-GEARBOX · Gearbox failure', 205, '60.1', '60.1'], ['MECHANICAL · Mechanical', 136, '39.9', '100.0']] },
+  };
+  const data = R[`${S.level}.${S.metric}`];
+  const fmt = S.metric === 'duration' ? dur : cnt;
+  const code = (name) => (name.includes(' · ') ? name.slice(0, name.indexOf(' · ')) : name);
+  const si = (row) => (S.rca === 'yes' && row[4] !== 'none' ? `<a class="sbtn" href="#" aria-label="Start investigation for ${row[0]}">Start investigation</a>` : '');
+  document.getElementById('reason-table').innerHTML = `<caption class="sr">Reasons, largest first</caption><thead><tr><th>Reason</th><th class="num">${S.metric === 'duration' ? 'Downtime' : 'Stops'}</th><th class="num">Share</th><th class="num">Cumulative</th><th><span class="sr">Investigate</span></th></tr></thead><tbody>${data.rows.map((row) => {
+    const what = row[4] === 'sub' ? `Show the sub-reasons of ${row[0]}` : `List the stops of ${row[0]}`;
+    return `<tr class="click"><td><button class="lnk" type="button" aria-label="${what}" data-testid="pareto-bar">${row[0]}${row[4] === 'sub' ? ' ›' : ''}</button></td><td class="num" data-testid="pareto-value">${fmt(row[1])}</td><td class="num">${row[2]} %</td><td class="num" data-testid="pareto-cumulative">${row[3]} %</td><td class="num">${si(row)}</td></tr>`;
+  }).join('')}</tbody>`;
+  document.getElementById('reason-ill').textContent = S.level === 'top' && S.metric === 'duration'
+    ? 'Durations, shares and order: HDPE-TRAIN baseline. "Electrical trip" and the › on MECHANICAL are illustrative.'
+    : 'Illustrative figures.';
+  if (S.level !== 'top') document.getElementById('n10').hidden = true;
+
+  // Pareto chart, drawn as today: bars, cumulative line, slanted ticks with the code (ruling 12)
+  (() => {
+    const L = 96, Rr = 1040, T = 24, B = 210, max = data.axis[4];
+    const w = (Rr - L) / data.rows.length, bw = Math.min(130, w * 0.8);
+    const y = (v) => B - (v / max) * (B - T);
+    let s = '';
+    data.axis.forEach((t) => { s += `<line class="grid" x1="${L}" x2="${Rr}" y1="${y(t)}" y2="${y(t)}"/><text class="tick" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`; });
+    [0, 25, 50, 75, 100].forEach((p) => { s += `<text class="tick" x="${Rr + 8}" y="${B - (p / 100) * (B - T) + 4}">${p} %</text>`; });
+    const pts = [];
+    data.rows.forEach((row, i) => {
+      const cx = L + w * i + w / 2, top = y(row[1]);
+      s += `<rect class="bar" x="${cx - bw / 2}" y="${top}" width="${bw}" height="${B - top}"><title>${row[0]}: ${fmt(row[1])} · cumulative ${row[3]} %</title></rect>`;
+      s += `<text class="tick" x="${cx}" y="${top - 5}" text-anchor="middle">${fmt(row[1])}</text>`;
+      s += `<text class="tick" transform="translate(${cx} ${B + 14}) rotate(-35)" text-anchor="end">${code(row[0])}</text>`;
+      pts.push(`${cx},${B - (Number(row[3]) / 100) * (B - T)}`);
+    });
+    s += `<polyline class="cum" points="${pts.join(' ')}"/>${pts.map((p) => `<circle class="dot" cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3"/>`).join('')}`;
+    s += `<line class="axis" x1="${L}" x2="${Rr}" y1="${B}" y2="${B}"/>`;
+    const svg = document.getElementById('pareto');
+    svg.innerHTML = s;
+    svg.setAttribute('aria-label', `Pareto of ${data.rows.length} groups by ${S.metric === 'duration' ? 'downtime' : 'stop count'}, largest first; the largest is ${data.rows[0][0]} (${fmt(data.rows[0][1])}).`);
+  })();
+
+  // the stops list (illustrative rows, the Event Hub table as today)
+  (() => {
+    const top = S.level === 'top';
+    const pick = top ? (S.metric === 'duration' ? data.rows[3] : data.rows[1]) : data.rows[0];
+    document.getElementById('h-list').textContent = `Stops · ${pick[0]}`;
+    document.getElementById('list-figure').textContent = S.metric === 'duration' ? fmt(pick[1]) : `${cnt(pick[1])} stops`;
+    document.querySelector('[aria-label="About this card: Stops"]').setAttribute('aria-label', `About this card: Stops · ${pick[0]}`);
+    document.getElementById('h-help-list').textContent = `About Stops · ${pick[0]}`;
+    const code = (S.writer === 'yes' && top) ? ' <a class="sbtn" href="#">Code</a>' : '';
+    const rows = top
+      ? [['2026-11-09 22:15', '42 min', 'HDPE Extruder 1', '', 'Not classified', '—', 'MQTT'], ['2026-11-08 14:03', '1 h 12 min', 'EXT-Line2', '', 'Unplanned', '—', 'MQTT'], ['2026-11-07 03:40', '18 min', 'HDPE Extruder 1', '', 'Not classified', '—', 'Manual']]
+      : [['2026-11-06 09:30', '3 h 25 min', 'HDPE Extruder 1', 'Gear pump', 'Unplanned', 'MECH-GEARBOX · Gearbox failure', 'MQTT'], ['2026-10-28 19:05', '2 h 14 min', 'HDPE Extruder 1', '', 'Unplanned', 'MECH-GEARBOX · Gearbox failure', 'MQTT']];
+    const states = top ? '<span class="chip">Ended</span><span class="chip warn">Uncoded</span>' : '<span class="chip">Ended</span><span class="chip">Coded</span>';
+    document.getElementById('list-table').innerHTML = `<caption class="sr">Stops coded ${pick[0]}</caption><thead><tr><th>Start</th><th class="num">Duration</th><th>Unit · asset</th><th>Type</th><th>Reason</th><th>States</th><th>Source</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr class="click"><td><a href="#">${r[0]}</a></td><td class="num">${r[1]}</td><td>${r[2]}${r[3] ? `<span class="hint">${r[3]}</span>` : ''}</td><td>Downtime<span class="hint">${r[4]}</span></td><td>${r[5]}${code}</td><td>${states}</td><td>${r[6]}</td></tr>`).join('')}</tbody>`;
+    if (!top || S.writer !== 'yes') document.getElementById('n18').hidden = true;
+  })();
+
+  // Lost production of a computed plant (illustrative), the shared LossTable as built on page 3
+  (() => {
+    const value = S.value === 'value';
+    const rows = [['MECH-GEARBOX Gearbox failure', 68, '41.2', '41.2', 3, 'link'], ['FEED-STARVED No upstream feed', 39, '23.6', '64.8', 3, 'link'], ['Not coded', 24.5, '14.8', '79.7', 4, 'tocode'],
+      ['GRADE-CHANGE Grade change', 18.2, '11.0', '90.7', 2, 'link'], ['ELEC-TRIP Electrical trip', 11.3, '6.8', '97.6', 1, 'link'], ['SPEED-LOSS Reduced extrusion rate', 4, '2.4', '100.0', 1, 'manual']];
+    const amount = (t) => (value ? (t * 900).toLocaleString('en-US', { minimumFractionDigits: 2 }) : t.toFixed(2));
+    const head = value ? '<th class="num">Amount <span class="unit">(USD)</span><span class="view rel">Economic impact (policy default)<span class="n" style="right:-28px;top:-6px">13</span></span></th>' : '<th class="num">Amount <span class="unit">(t)</span></th>';
+    const cell = (r) => (r[5] === 'manual'
+      ? `${r[0]}<span class="hint">Manual loss lines with no event: nothing to open</span>`
+      : `<a class="lnk" href="#" title="${r[5] === 'tocode' ? 'Event Hub: To code, same units and window' : 'Event Hub: stops coded in this reason, same units and window'}">${r[0]}</a>`);
+    document.getElementById('lost-table').innerHTML = `<caption class="sr">Reason losses</caption><thead><tr><th>Reason</th>${head}<th class="num">Share</th><th class="num">Cumulative</th><th class="num">Lines</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr><td>${cell(r)}</td><td class="num">${amount(r[1])}</td><td class="num">${r[2]} %</td><td class="num">${r[3]} %</td><td class="num">${r[4]}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total (${S.more === 'yes' ? '8' : '6'} groups)</td><td class="num">${amount(S.more === 'yes' ? 167.1 : 165)}</td><td></td><td></td><td class="num">${S.more === 'yes' ? 16 : 14}</td></tr></tfoot>`;
+  })();
+
+  // Assets / bad actors (illustrative)
+  (() => {
+    const rows = [['No asset', 8349, '75.4', 1712], ['Gear pump', 1270, '11.5', 248], ['Pelletizer', 850, '7.7', 171], ['Screen changer', 600, '5.4', 92]];
+    const name = (r) => (r[0] === 'No asset' ? `No asset<span class="hint">Stops with no asset: no list of their own</span>` : `<a class="lnk" href="#" title="Event Hub: this asset's stops, same units, window and class">${r[0]}</a>`);
+    const inv = (r) => (S.rca === 'yes' && r[0] !== 'No asset' ? `<a class="sbtn" href="#" aria-label="Start investigation for ${r[0]}">Start investigation</a>` : '');
+    document.getElementById('asset-table').innerHTML = `<caption class="sr">Downtime by asset</caption><thead><tr><th>Asset</th><th class="num">Downtime</th><th class="num">Share</th><th class="num">Stops</th><th><span class="sr">Investigate</span></th></tr></thead><tbody>${rows.map((r) =>
+      `<tr><td>${name(r)}</td><td class="num">${dur(r[1])}</td><td class="num">${r[2]} %</td><td class="num">${cnt(r[3])}</td><td class="num">${inv(r)}</td></tr>`).join('')}</tbody>`;
+  })();
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

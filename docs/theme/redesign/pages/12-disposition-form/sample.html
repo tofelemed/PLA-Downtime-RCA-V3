@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disposition form sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const d = document.documentElement;
+  if (q.get('theme') === 'night') d.setAttribute('data-theme', 'night');
+  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  const view = {
+    mode: pick(q.get('mode'), ['new', 'recovery', 'correction'], 'new'),
+    state: pick(q.get('state'), ['form', 'errors', 'refused', 'saving', 'noproduct', 'loading', 'nopermission', 'cannot', 'error'], 'form'),
+    recover: pick(q.get('recover'), ['list', 'loading', 'empty', 'error', 'truncated'], 'list'),
+    period: pick(q.get('period'), ['declared', 'computed'], 'declared'),
+    help: q.get('help') === 'open' ? 'open' : 'closed',
+  };
+  /* data-if="mode=recovery|correction;state=form" : every condition must hold */
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-if]').forEach((el) => {
+      const ok = el.dataset.if.split(';').every((cond) => {
+        const [key, values] = cond.split('=');
+        return values.split('|').includes(view[key]);
+      });
+      if (!ok) el.hidden = true;
+    });
+  });
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  code { overflow-wrap: anywhere; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; }
+  .page { max-width: 72rem; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; gap: 12px; align-content: start; }
+  /* band */
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field.ro { min-width: 9rem; background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-primary); }
+  .meta { font-size: 0.875rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 500; }
+  .outline { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); }
+  .note { position: relative; display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .note svg, .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .help { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  /* form: parts as fieldsets, as page 11 */
+  .form { padding: 0; gap: 0; }
+  .part { position: relative; margin: 0; padding: 16px; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  .part:first-of-type { border-top: 0; }
+  .part:first-of-type > legend { padding-right: 48px; }
+  .part > legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-size: 0.875rem; font-weight: 600; }
+  .cols { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 6px; }
+  .full { grid-column: 1 / -1; }
+  .fld { position: relative; display: grid; gap: 6px; align-content: start; min-width: 0; }
+  fieldset.fld { border: 0; margin: 0; padding: 0; }
+  fieldset.fld > legend { padding: 0; margin-bottom: 6px; }
+  .lbl { font-size: 0.875rem; font-weight: 500; }
+  .req { margin-left: 2px; color: var(--traverse-status-danger-fg); }
+  .ctl { height: 40px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="night"] .ctl { background: var(--traverse-surface-raised); }
+  .ctl .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .ctl.ph { color: var(--traverse-text-muted); }
+  .ctl[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .ctl[aria-invalid="true"] { border-color: var(--traverse-status-danger-fg); }
+  .ctl.area { height: 64px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .dt { display: flex; gap: 8px; }
+  .dt .date { flex: 1; }
+  .dt .time { width: 8rem; flex: none; }
+  .dt svg { width: 16px; height: 16px; margin-left: auto; color: var(--traverse-text-secondary); flex-shrink: 0; }
+  .err { margin: 0; font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  .fhint { position: relative; margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .chk { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; justify-self: start; }
+  .box { width: 16px; height: 16px; flex-shrink: 0; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 4px; background: var(--traverse-surface-panel); }
+  .box.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .box svg { width: 12px; height: 12px; }
+  .inline-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  .opts { display: grid; gap: 2px; margin: 0; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.8125rem; }
+  .opts span { padding: 4px 8px; border-radius: 4px; }
+  .opts .on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .opts .ph { color: var(--traverse-text-muted); }
+  /* actions */
+  .alert { position: relative; display: flex; gap: 10px; margin: 0 16px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .alert.plain { margin: 0; border-color: var(--traverse-border-strong); background: var(--traverse-surface-panel); color: var(--traverse-text-primary); }
+  .alert.page { margin: 0; }
+  .alert b { display: block; margin-bottom: 2px; }
+  .foot { position: relative; display: grid; gap: 4px; padding: 16px; border-top: 1px solid var(--traverse-border-subtle); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn { height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 0.8125rem; }
+  .reason { margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .skel { display: block; border-radius: 6px; background: var(--traverse-surface-raised); }
+  .hint { display: block; margin: 0; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  /* help dialog: &help=open */
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  @media (max-width: 767px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; }
+    .end { margin-left: 0; }
+    .dt { flex-wrap: wrap; } .dt .date { flex: 1 1 10rem; }
+    .dlg dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-err" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m9 9 6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="g-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-empty" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="g-tick" viewBox="0 0 24 24"><path d="m6 12 4 4 8-9" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Period accounting (selected)"></i><i></i><i></i></nav>
+<main><div class="page">
+
+  <!-- ===================== Header: eyebrow + title only ===================== -->
+  <header class="rel"><div class="eyebrow">Production loss analysis</div>
+    <h1 data-if="mode=new|recovery">Record a product disposition</h1>
+    <h1 data-if="mode=correction">Correct a product disposition</h1>
+    <span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- ===================== Band: the period, read-only ===================== -->
+  <section class="card band rel" style="display:flex" role="group" aria-label="Period">
+    <span class="rel" style="display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap" data-if="state=form|errors|refused|saving|noproduct|nopermission|cannot|error">
+      <span class="field ro" aria-label="Period" aria-readonly="true">29 Oct · Day</span>
+      <span class="meta">HDPE Extruder 1</span>
+      <span class="n" style="left:-12px;top:-12px">2</span>
+    </span>
+    <span style="display:inline-flex;gap:12px;align-items:center" role="status" aria-label="Loading the period" data-if="state=loading"><span class="skel" style="width:9rem;height:36px"></span><span class="skel" style="width:7rem;height:14px"></span></span>
+    <span class="end rel" data-if="state=nopermission|cannot|error"><a class="outline" href="#">Actuals &amp; quality ↗</a><span class="n" style="left:-28px;top:6px">3</span></span>
+  </section>
+
+  <!-- ===================== Declared note ===================== -->
+  <p class="note" role="status" data-if="period=declared;state=form|errors|refused|saving|noproduct"><svg><use href="#g-warn"/></svg><span><b>Declared basis:</b> the statement takes its actual from the production loss event, not from the measured actuals this disposition reclassifies.</span><span class="n" style="right:-10px;top:-10px">4</span></p>
+
+  <!-- ===================== The form card ===================== -->
+  <form class="card form" aria-label="Product disposition" data-testid="disposition-form" onsubmit="return false" data-if="state=form|errors|refused|saving|noproduct">
+    <button class="help" type="button" aria-label="About this card: Product disposition" aria-haspopup="dialog"><span class="ring">?</span></button>
+    <span class="n" style="right:-10px;top:-10px">5</span>
+
+    <!-- Part: Lot -->
+    <fieldset class="part">
+      <legend>Lot</legend>
+      <span class="n" style="left:-10px;top:12px">6</span>
+      <div class="cols">
+        <div class="fld">
+          <span class="lbl">Product<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl" role="combobox" aria-label="Product" data-if="mode=new|recovery;state=form|errors|refused|saving">HDPE grade A <span class="chev">▾</span></span>
+          <span class="ctl" role="combobox" aria-label="Product" aria-disabled="true" aria-describedby="why-prod" data-if="mode=correction;state=form|errors|refused|saving">HDPE grade A <span class="chev">▾</span></span>
+          <p class="fhint" id="why-prod" data-if="mode=correction;state=form|errors|refused|saving">A correction keeps the product.<span class="n" style="left:-26px;top:-4px">9</span></p>
+          <span class="ctl ph" role="combobox" aria-label="Product" aria-disabled="true" aria-describedby="why-none" data-if="state=noproduct">— <span class="chev">▾</span></span>
+          <p class="fhint" id="why-none" data-if="state=noproduct">No product in this period to record.</p>
+          <span class="n" style="left:-26px;top:32px">11</span>
+        </div>
+        <div class="fld">
+          <span class="lbl">Lot number<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl ph" data-if="mode=new|recovery;state=form|saving|noproduct">&nbsp;</span>
+          <span class="ctl" data-if="mode=new|recovery;state=refused">L-1029-06</span>
+          <span class="ctl" aria-invalid="true" data-if="mode=new|recovery;state=errors">&nbsp;</span>
+          <p class="err" data-testid="field-error-dispLot" data-if="mode=new|recovery;state=errors">Enter the lot number</p>
+          <span class="ctl" data-if="mode=correction">L-1029-04</span>
+        </div>
+        <label class="chk full"><span class="box" data-if="mode=new|correction"></span><span class="box on" data-if="mode=recovery"><svg><use href="#g-tick"/></svg></span>Recovered from rework<span class="n" style="right:-30px;top:-3px">8</span></label>
+
+        <!-- plain disposition -->
+        <div class="fld" data-if="mode=new|correction">
+          <span class="lbl">Disposition<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl" role="combobox" aria-label="Disposition">Downgrade / off-grade (sold at a discount) <span class="chev">▾</span></span>
+          <span class="n" style="left:-26px;top:32px">7</span>
+        </div>
+        <!-- recovery: Recovers -->
+        <div class="fld" data-if="mode=recovery">
+          <span class="lbl">Recovers<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl" role="combobox" aria-label="Recovers" data-if="recover=list|truncated">L-1027-02 · Downgrade / off-grade (sold at a discount) · 1.20 t <span class="chev">▾</span></span>
+          <span class="ctl ph" role="combobox" aria-label="Recovers" data-if="recover=loading|error">— choose the original disposition — <span class="chev">▾</span></span>
+          <span class="ctl ph" role="combobox" aria-label="Recovers" aria-disabled="true" aria-describedby="why-rec" data-if="recover=empty">— choose the original disposition — <span class="chev">▾</span></span>
+          <p class="fhint" data-if="recover=loading">Loading approved dispositions…</p>
+          <p class="inline-alert" role="alert" data-if="recover=error">Approved dispositions could not be loaded. <span class="btn sm">Retry</span></p>
+          <p class="fhint" id="why-rec" data-if="recover=empty">No approved downgrade, transition off-grade or rework of this unit to recover.</p>
+          <p class="fhint" data-if="recover=truncated">Only the 200 newest approved dispositions are listed.</p>
+          <span class="n" style="left:-26px;top:32px">10</span>
+        </div>
+        <div class="fld">
+          <span class="lbl">Quantity (t)<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl ph" data-if="mode=new|recovery;state=form|saving|noproduct">&nbsp;</span>
+          <span class="ctl" data-if="mode=new|recovery;state=refused">0.25</span>
+          <span class="ctl" aria-invalid="true" data-if="mode=new|recovery;state=errors">0</span>
+          <p class="err" data-testid="field-error-dispQuantity" data-if="mode=new|recovery;state=errors">Enter the quantity (above zero)</p>
+          <span class="ctl" data-if="mode=correction">1.2</span>
+        </div>
+        <label class="chk full" data-if="mode=recovery"><span class="box on"><svg><use href="#g-tick"/></svg></span>Reprocessed through this unit's production meter</label>
+        <div class="full" data-if="mode=recovery;recover=list|truncated">
+          <div class="opts" aria-label="Recovers options (illustrative)"><span class="ph">— choose the original disposition —</span><span class="on">L-1027-02 · Downgrade / off-grade (sold at a discount) · 1.20 t</span><span>L-1025-07 · Rework / recycle · 0.80 t</span><span>L-1021-01 · Transition off-grade · 3.50 t</span></div>
+          <p class="hint" style="margin-top:4px">Recovers list shown open (illustrative lots): approved downgrade, transition off-grade or rework of HDPE Extruder 1 produced before 30 Oct 00:00, newest first; quantity in plant digits.</p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Part: Production interval -->
+    <fieldset class="part">
+      <legend>Production interval</legend>
+      <div class="cols">
+        <fieldset class="fld">
+          <legend class="lbl">Produced from<span class="req" aria-hidden="true">*</span></legend>
+          <div class="dt"><span class="ctl date">29/10/2026<svg><use href="#g-cal"/></svg></span><span class="ctl time"><span data-if="mode=new|recovery">12:00 AM</span><span data-if="mode=correction">08:00 AM</span></span></div>
+        </fieldset>
+        <fieldset class="fld">
+          <legend class="lbl">Produced to<span class="req" aria-hidden="true">*</span></legend>
+          <div class="dt"><span class="ctl date"><span data-if="mode=new|recovery">30/10/2026</span><span data-if="mode=correction">29/10/2026</span><svg><use href="#g-cal"/></svg></span><span class="ctl time"><span data-if="mode=new|recovery">12:00 AM</span><span data-if="mode=correction">12:00 PM</span></span></div>
+        </fieldset>
+      </div>
+    </fieldset>
+
+    <!-- Part: Evidence (optional) -->
+    <fieldset class="part">
+      <legend>Evidence (optional)</legend>
+      <div class="cols">
+        <fieldset class="fld">
+          <legend class="lbl">Lab released</legend>
+          <div class="dt"><span class="ctl date ph">dd/mm/yyyy<svg><use href="#g-cal"/></svg></span><span class="ctl time ph" aria-disabled="true" title="Choose the date first" aria-describedby="why-time">--:-- --</span></div>
+          <span class="sr" id="why-time">Choose the date first</span>
+        </fieldset>
+        <div class="fld">
+          <span class="lbl">Evidence</span>
+          <span class="ctl ph" data-if="mode=new|recovery;state=form|errors|saving|noproduct">Lab certificate or sample number</span>
+          <span class="ctl" data-if="mode=new|recovery;state=refused">LIMS-1029-06</span>
+          <span class="ctl ph" data-if="mode=correction">Lab certificate or sample number</span>
+        </div>
+        <div class="fld full">
+          <span class="lbl">Note</span>
+          <span class="ctl area ph">&nbsp;</span>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Refusal (illustrative) -->
+    <div class="alert" role="alert" data-code="INVALID_RANGE" data-if="state=refused"><svg><use href="#g-err"/></svg><div><b>The production interval is not valid</b>The end must be after the start and not in the future; a recovery starts after the disposition it recovers.<div class="row" style="margin-top:8px"><span class="btn sm">Copy support reference</span></div></div><span class="n" style="right:-10px;top:-10px">13</span></div>
+
+    <!-- Actions -->
+    <div class="foot">
+      <div class="row">
+        <span class="btn primary" data-testid="disposition-save" data-if="mode=new|recovery;state=form|errors|refused">Record disposition</span>
+        <span class="btn primary" data-testid="disposition-save" data-if="mode=correction;state=form|errors|refused">Propose the correction</span>
+        <span class="btn primary" aria-disabled="true" aria-busy="true" data-if="mode=new|recovery;state=saving">Recording…</span>
+        <span class="btn primary" aria-disabled="true" aria-busy="true" data-if="mode=correction;state=saving">Proposing…</span>
+        <span class="btn primary" aria-disabled="true" aria-describedby="why-save" data-if="state=noproduct">Record disposition</span>
+        <a class="btn" href="#">Cancel</a>
+      </div>
+      <p class="reason" id="why-save" data-if="state=noproduct">No product in this period to record.</p>
+      <span class="n" style="left:-10px;top:8px">15</span>
+      <span class="n" style="left:-10px;top:36px" data-if="state=saving|noproduct">9</span>
+    </div>
+  </form>
+  <p class="hint" data-if="state=form|errors|refused|saving|noproduct">The band end stays empty while the form is on screen: Cancel is the one way back. After saving, the page returns to Actuals &amp; quality at the new row (highlighted, "Waiting for approval") when its production interval overlaps this period, with the period page's context (event origin, grid filters) kept, Cancel included <span class="rel"><span class="n" style="position:relative;display:inline-grid;vertical-align:middle">14</span></span>. The Lab released time stays disabled until a date is chosen and says "Choose the date first" (shared change of page 11).</p>
+
+  <!-- ===================== Loading ===================== -->
+  <section class="card rel" role="status" aria-label="Loading" data-if="state=loading"><span class="skel" style="width:30%;height:22px"></span><span class="skel" style="width:100%;height:96px"></span><span class="n" style="right:-10px;top:-10px">12</span></section>
+
+  <!-- ===================== States without the form ===================== -->
+  <div class="alert plain" role="status" data-state="no-permission" data-if="state=nopermission"><svg><use href="#g-lock"/></svg><div><b>No access</b>Operators, production engineers, production accountants, manager approvers and Quality / Lab approvers record dispositions.</div></div>
+  <div class="alert plain" role="status" data-state="empty" data-if="state=cannot"><svg><use href="#g-empty"/></svg><div><b>No data</b>This disposition cannot be corrected: it is not approved, it was already corrected, or a correction of it is waiting for approval.</div></div>
+  <div class="alert page rel" role="alert" data-state="error" data-if="state=error"><svg><use href="#g-err"/></svg><div><b>Could not load</b>The request failed. Wording from the shared error for this failure (illustrative).<div class="row" style="margin-top:8px"><span class="btn sm">Retry</span><span class="btn sm">Copy support reference</span></div></div><span class="n" style="right:-10px;top:-10px">12</span></div>
+  <p class="hint" data-if="state=error">On "not found" the button reads "Back to Period accounting" instead of Retry. On a correction, a failed read of the period's dispositions shows here too (today it loads for ever).</p>
+
+  <!-- ===================== Notes on this sample ===================== -->
+  <div style="display:grid;gap:6px">
+    <p class="hint">Live (baseline of 10 Nov, admin): HDPE Extruder 1, product HDPE grade A (t), the 29 Oct day period (declared basis), defaults 29/10/2026 12:00 AM → 30/10/2026 12:00 AM (the period's window; date in the plant's entry format, time as the browser draws it). Illustrative: lot codes, the Recovers options, the correction's figures and the refusal (<code>?state=refused</code>).</p>
+    <p class="hint">Try <code>?mode=recovery</code> (with <code>&amp;recover=loading|empty|error|truncated</code>), <code>?mode=correction</code>, <code>?state=errors|refused|saving|noproduct|loading|nopermission|cannot|error</code>, <code>&amp;period=computed</code> (no declared note), <code>&amp;help=open</code>, <code>&amp;theme=night</code>. In every mode the Produced from / to pair shares one row; today the recovery mode split it.</p>
+    <p class="hint" data-if="mode=correction">Correction (illustrative): opened from "Correct this disposition…" on an approved downgrade of 1.20 t; lot, product, class, quantity and interval prefilled, evidence and note empty, as today.</p>
+  </div>
+
+  <!-- ===================== Legend ===================== -->
+  <section class="legend">
+    <h2>Changes on page 12 (Record a product disposition) · this sample: ?mode=new | recovery | correction · &amp;state=form | errors | refused | saving | noproduct | loading | nopermission | cannot | error · &amp;recover=list | loading | empty | error | truncated · &amp;period=declared | computed · &amp;help=open · &amp;theme=night</h2>
+    <ol>
+      <li>Header: the eyebrow "Production loss analysis" and the title ("Correct a product disposition" on a correction). The breadcrumb "Plans › Actuals &amp; quality › …" and the sentence under the title go.</li>
+      <li>The band states the period once, read-only: "29 Oct · Day" and its unit, as page 10's band and page 11. The window sentence with its zone goes (the window is the default of Produced from / to; the shell names the zone).</li>
+      <li>One way back: Cancel while the form is on screen. Without the form (no access, cannot be corrected, failed read) "Actuals &amp; quality ↗" stands at the band end.</li>
+      <li>Declared periods: one warning note says the statement takes its actual from the production loss event, so an approved disposition changes the measured actuals (all HDPE-TRAIN Extruder 1 days). No note on computed periods (&amp;period=computed).</li>
+      <li>One card with one help button (D10): what a disposition does, each field and class (Recovered from rework is not the statement's "Verified recovery"; accepted rework is not good output), who decides (was the sentence under the title), when it is refused, declared periods (&amp;help=open).</li>
+      <li>Three titled parts with two aligned columns: Lot · Production interval · Evidence (optional). Lab released moves into Evidence (the lab's decision time, not the accounting interval); the from / to pair always shares one row.</li>
+      <li>The selects are 40 px, the height of the inputs and date fields beside them (were 36 px).</li>
+      <li>Labels name the field only: "Recovered from rework" (the class's own label; was "Recovery of reworked material (saleable again; first-pass good is not changed)"), "Reprocessed through this unit's production meter", "Lab released", "Evidence" (example as placeholder), "Note"; "(optional)" once, in the part title.</li>
+      <li>Disabled says why: "A correction keeps the product." (?mode=correction); "No product in this period to record." on Product and the button (?state=noproduct); "Recording…" / "Proposing…" while the request runs (?state=saving).</li>
+      <li>Recovers states its list: loading, error with Retry, empty with the reason (select disabled), "Only the 200 newest approved dispositions are listed." when the server has more; option quantities in plant digits.</li>
+      <li>Product lists each product once (a product that ran twice in the period was listed twice).</li>
+      <li>Loading keeps the band and shows skeletons; read errors get Retry ("Back to Period accounting" on not found); a failed correction read no longer loads for ever.</li>
+      <li>Refusals in the form's words, the code's own title (was "The disposition was not saved" for every refusal); refused fields named by the form's labels; "At most … left to recover" keeps the server's figure.</li>
+      <li>After saving: Actuals &amp; quality at the new row, highlighted, when its interval overlaps this period; the period page's context (event origin, grid filters) survives the round trip, Cancel included.</li>
+      <li>Actions in the card's footer row, same words, order and looks; the refusal alert directly above. No foot strip: one question.</li>
+      <li class="kept">Kept: every field, option, default (Downgrade / off-grade; Reprocessed ticked; interval = the period's window) and validation message; the five classes and their labels; the Recovers source rule; the quantity's unit from the product (with today's "t" fallback, flagged); the correction mode with its prefill, rule and text; Evidence optional (also on a correction); the payload (exactly the server's fields), idempotency and period refresh; "Record disposition", "Propose the correction", "Cancel", the unsaved-changes guard and the return with the period page's query; the role gate and the "No access" text; every test id and field id; sizes and density.</li>
+      <li class="kept">Not added: the product's actuals, a link to the production event (the API accepts one; owner's call), a search under Recovers (backlog), tabs, a foot strip, a toast. Form pattern shared with page 11 (Propose an actuals adjustment).</li>
+    </ol>
+  </section>
+</div></main></div>
+
+<!-- ===================== Help dialog (&help=open) ===================== -->
+<div class="overlay" data-if="help=open" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <header><div class="eyebrow">Production period</div><h2 id="dlg-title">About product dispositions</h2></header>
+    <div class="body">
+      <h3>What it does</h3>
+      <p>Records what became of a lot, or part of one, made on this unit — or reworked material that is saleable again — for a Quality / Lab approver to decide. Once approved it classifies the measured actuals of the periods its production interval overlaps: first-pass good never includes the defect classes.</p>
+      <h3>Fields</h3>
+      <dl>
+        <dt>Product, Lot number</dt><dd>The product made in this period and the lot as the lab knows it.</dd>
+        <dt>Wide-spec grade (ordered, good)</dt><dd>An ordered wide-spec grade: conforming, it counts as good production and is reported apart from the prime grade.</dd>
+        <dt>Downgrade / off-grade (sold at a discount)</dt><dd>A first-pass defect sold at a lower price: quality loss.</dd>
+        <dt>Transition off-grade</dt><dd>Off-grade made during a grade change: quality loss.</dd>
+        <dt>Scrap</dt><dd>A first-pass defect that is not sold: quality loss.</dd>
+        <dt>Rework / recycle</dt><dd>A first-pass defect sent back for reprocessing: quality loss. Accepted rework is not good output; record it as recovered once it is saleable again.</dd>
+        <dt>Recovered from rework</dt><dd>Reprocessed material of an approved downgrade, transition off-grade or rework that is saleable again (choose it under Recovers). It is reported as recovered, not credited against the plan, so first-pass good does not change. It is not the statement's "Verified recovery".</dd>
+        <dt>Reprocessed through this unit's production meter</dt><dd>The material passed this unit's meter again, so it is taken out of gross and good production: it is not new output.</dd>
+        <dt>Quantity</dt><dd>In the product's unit; above zero.</dd>
+        <dt>Produced from, to</dt><dd>When the lot was made (for a recovery, when it was reprocessed), not when the lab released it. The end is not included. The quantity is shared over the periods the interval overlaps, by time, and the disposition is listed on each of them. It starts as this period's window.</dd>
+        <dt>Lab released, Evidence, Note</dt><dd>Optional: when the lab released its result, the certificate or sample number, and any remark for the approver.</dd>
+      </dl>
+      <h3>Who decides</h3>
+      <p>A Quality / Lab approver who is not you approves or rejects it on the period's Actuals &amp; quality tab; until then it waits for approval and changes nothing. Once approved, the periods its interval overlaps are recalculated. A correction leaves the approved disposition in force until the correction is approved; the old one then reads "Corrected (superseded)".</p>
+      <h3>When it is refused</h3>
+      <p>When the interval ends before it starts or in the future; when a recovery names a disposition that is not an approved downgrade, transition off-grade or rework of this unit, uses another unit of measure, starts before it, or exceeds what is left of it; when the disposition being corrected is no longer approved. The message names which.</p>
+      <h3>Declared periods</h3>
+      <p>On a period accounted on the declared basis, the statement takes actual good production from the day's production loss event. The measured actuals that a disposition classifies count there only when that event carries no actual.</p>
+    </div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+</body>
+</html>

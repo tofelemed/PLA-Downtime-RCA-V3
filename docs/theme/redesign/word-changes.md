@@ -98,3 +98,21 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | OEE per-unit table | Unit name as text | Opens that unit's loss events; the table is hidden when one unit is in scope |
 | OEE tile captions (shared `kpiText`) | Not available: no slices · different oee policies: not combined | Not available: no approved plan covers these periods · different OEE policies: not combined |
 | Trends help › Performance | Output at the sustained rate divided by run time: slowdowns and micro-stops. … | Output at the sustained rate divided by run time. Stops shorter than the micro-stop threshold of the unit's OEE policy and slowdowns stay in run time and lower this figure; they are never added to Availability. |
+
+## Page 6 — Reconciliation & data quality (12 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Reconciliation, status card title | Reconciliation status and age (43 periods) | heading for screen readers "Reconciliation status and age"; first row "Workflow (43 periods)" |
+| Reconciliation, band | Inspect: Reconciliation status · Actuals quality coverage | views row: Reconciliation status · Actuals quality coverage |
+| Reconciliation, overdue | Overdue (38) + "Listing the 50 oldest; the count covers all of them." | card title "Overdue (38)" / "Overdue (120, the 50 oldest)" |
+| Reconciliation, overdue rows | no plan | "No approved plan covers these periods · Plans ↗" once above the table (per row: "No approved plan covers this period · Plans ↗") |
+| Reconciliation, overdue / period list | Plan dashboard · Open; Period accounting · Open / Open dispositions | (column removed; the period is the link) |
+| Reconciliation, period dates; page 3 lines card; Reports reconciliation | 2026-10-18 A · 06:00 | 18 Oct A · 06:00 (18 Oct 2026 A · 06:00 when the window crosses a year) |
+| Reconciliation, count link name | List the 1 periods: Not calculated | List the 1 period: Not calculated |
+| Reconciliation, quality list title | Periods · quality losses from lot dispositions | Periods · Actuals & quality |
+| Reconciliation, quality card | (no link) | Periods ↗ |
+| Reconciliation, quality card | 40 product slices with actuals in 43 periods · 3 periods without actuals · lowest coverage 62 % | Periods (43) · Without actuals: 3 · Quality state (40 slices) · Lowest coverage 62 % |
+| Reconciliation, quality output | Measured 1,826.40 t · estimated 41.20 t | Output (t): Measured 1,826.40 · Estimated 41.20; "Output (unit unknown)" without a unit |
+| Reconciliation, quality note under Approved only | … of periods calculated | … of periods approved |
+
