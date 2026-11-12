@@ -191,3 +191,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** `page9-plan-dashboard.test.tsx` (18), four model suites (18), plan-dashboard 249/249, shared consumers green; typecheck 0; lint 0; token gate clean. Known failures unchanged (navigation-items 9, page-names 1, pla-analytics-model 3). Open (data, owner): HDPE-TRAIN has one plan (17 Oct), so "Period accounting" lands on the plan list and the later periods have no plan.
+
+## UI review batch A — shared parts (13 Nov 2026)
+
+**Why.** Owner D15 (post-build UI review) and D16; findings in `ui-review/pages-01-08.md` (build-order steps 1–5, item 0.4). Built by an implementer agent (commit 909d4141), checked by the controller on :8071.
+
+**What changed.** DataTable: opt-in sticky first column, a focusable scroll region with an end fade when a table overflows, `wrapHeader` and the kit's `SplitHeading`, figure cells that never wrap, one position on keyset pagers; `sharedValueOf` / `rowsUnit` for constant columns (applied to page 3's loss lines with no event). Band: date fields sized to a date, From–To and the preset kept together (one row at 1440); below 640 px one summary button opens a sheet (PLA, Capacity gap, Plan dashboard); tab and view rows scroll sideways on phones. Card header: the help button stays top right at every width. One outlined exit icon instead of "↗" (accessible names without the arrow). Selected segment rule in the Forge bridge. Shell: account popover below 1024 px, app name hidden below 1024 px, the UTC warning kept on phones as a glyph. The band starts from the header's unit on a fresh arrival. Controller fix after the screenshot check: the plant crumb keeps a minimum width so the plant name never shrinks to nothing on phones (seen on the demo plant).
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** Consumer folders green in chunks (load timeouts re-run alone and green); known failures unchanged; typecheck 0; lint 0 errors.

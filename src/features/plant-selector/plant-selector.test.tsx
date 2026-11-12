@@ -40,6 +40,9 @@ describe('plant selector crumbs (UI review 0.2)', () => {
     expect(plant).toHaveTextContent('HDPE plant');
     expect(orgCrumb).toHaveClass('shrink-[10]');
     expect(plant.parentElement).not.toHaveClass('shrink-[10]');
+    // the plant keeps room for the start of its name ("HDPE…") even when the header is crowded (UI review, 390 px)
+    expect(plant.parentElement).toHaveClass('min-w-[3.5rem]');
+    expect(plant.parentElement).not.toHaveClass('min-w-0');
     directory.loaded = null;
     directory.selection = null;
   });

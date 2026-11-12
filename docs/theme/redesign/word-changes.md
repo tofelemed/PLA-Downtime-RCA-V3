@@ -171,3 +171,22 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Sidebar on `/plans/…` | Daily operations › Plans highlighted | PLA › Period accounting highlighted |
 | Period pages' breadcrumb, route gate on `/plans/…` | "Plans › …"; gate title "Plans" | "Period accounting › …"; gate title "Period accounting" |
 
+
+## UI review batch A — shared tables, band, card header, exit glyph, shell (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Every exit link (PLA band end, KPI and OEE tile drills, "Periods", "Open the period", "Back to the event", plan dashboard "Plan"/"Plans", "No approved plan … · Plans") | "Reports & exports ↗" (text arrow; Windows drew a blue emoji tile); accessible name included "↗" | "Reports & exports" + outlined arrow icon; accessible name "Reports & exports" (same words for each link) |
+| Pager of keyset lists (Loss events and every server list without a page count) | "1–20" in the middle of the bar and "Page 1" beside the buttons | "1–20" once, between the step buttons |
+| PLA band below 640 px | Six to eight stacked rows of controls | One button "All units · Last 30 days · Plan · Include drafts" (accessible name "Analytics scope: …"); it opens a sheet titled "Analytics scope" with the same controls |
+| Capacity gap band below 640 px | Stacked controls | "All units · All products · As of now" (accessible name "Capacity gap scope: …"); sheet "Capacity gap scope" |
+| Plan dashboard band below 640 px | Stacked controls | "<plan name> · <unit> · Version n" (accessible name "Plan: …"); sheet "Plan" |
+| Header below 1024 px | Name, roles and Read-only hidden (only in the icon's hover title, icon hidden below 640 px) | Button "Account: <name>" → popover: name, every plant role, Read-only badge; below 640 px also "Sign out" |
+| Header below 768 px, plant zone unknown | Warning hidden | Warning glyph, accessible name and tooltip "Plant timezone unknown — times in UTC" |
+| Header 640–1023 px | "Traverse Forge" beside the TF tile | Tile only (accessible name unchanged "Traverse Forge — go to Dashboard") |
+| Loss valuation / economic tables (page 7, Reports, monthly statement) | "VALUE (USD) · CONTRIBUTION MARGIN" on one line | "VALUE (USD)" over "Contribution margin" (muted, normal case); accessible name unchanged |
+| Page 3 › Loss lines with no event | Title "Loss lines with no event (2)" + a Unit column reading the same unit on every row | "Loss lines with no event (2) · HDPE Extruder 1", no Unit column (column returns when the lines are on several units) |
+| Page 2 › Per day header | "Period · Revision · Planned …" (sentence case, plain) | Same words in the shared header look (uppercase, 12 px, muted) |
+| Page 2 › Per day below 1280 px | Revision column | The same badge under the period label; no Revision column |
+| Page 1 › Waterfall card | "Closes to actual" at the right beside the "?" | Beside "Provisional", by the title (same words) |
+
