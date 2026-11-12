@@ -1,99 +1,82 @@
+import type { To } from 'react-router-dom';
 import { useReport } from '@/api/v2/queries/reports';
 import type { LossValueReportView } from '@/api/v2/types/period-overview';
-import { Badge } from '@/components/ui/badge';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { LocalizedNumber } from '@/features/ux-kit/localized-number';
-import { useCalendarPreference } from '@/lib/dates';
 import { LEDGER_LABELS } from '@/features/ux-kit/labels';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { entriesInCurrency } from '@/features/display-currency/money-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { StatusIcon } from '@/lib/icons';
 import { AnalyticsCard } from '../components/analytics-card';
 import { lossValueQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { revisionSelectionLabel } from '../model/links';
-import { valueText } from '../model/display';
+import { withValuationMark, type UnitValuationMetric } from '../model/valuation-card';
+import { LossValueTable } from './loss-value-table';
 
-/** Nothing in this view is valued (e.g. no standard cost in the policy): say so, not "Provisional". */
+/** Nothing in this view is valued (e.g. no standard cost in the policy): said by a status badge beside the title. */
 const nothingValued = (data: LossValueReportView | undefined) => data !== undefined && data.total.currencies.length > 0 && data.total.currencies.every((c) => c.status === 'unvalued');
 
-type ValueRow = LossValueReportView['groups'][number];
+const METRIC_WORDS: Readonly<Record<UnitValuationMetric, string>> = { margin: 'contribution margin', standard_cost: 'standard cost', operational_cost: 'operational cost' };
 
-function columnsOf(currencies: readonly string[], unitName: (id: string) => string): Array<DataTableColumn<ValueRow>> {
-  return [
-    {
-      id: 'unit',
-      header: 'Unit',
-      cell: (row) => (
-        <span data-testid="report-value-row" data-key={row.key}>
-          {unitName(row.key)}
-        </span>
-      ),
-    },
-    ...currencies.map<DataTableColumn<ValueRow>>((currency) => ({
-      id: currency,
-      header: currency,
-      align: 'right',
-      nowrap: true,
-      cell: (row) => {
-        const value = row.currencies.find((entry) => entry.currency === currency);
-        return value ? <LocalizedNumber text={valueText(value)} /> : '—';
-      },
-    })),
-  ];
-}
-
-/**
- * Loss value per unit (Reports, 2.6): the contribution-margin view of the chosen ledger in the user's
- * display currency first (the server reports both IRR and USD, D08); a missing amount says why (policy not
- * approved, FX rate missing), never 0. Units 20 per page; the total below.
- */
 export interface LossValueCardProps {
   scope: AnalyticsScope;
-  metric?: 'margin' | 'standard_cost' | 'operational_cost';
+  metric?: UnitValuationMetric;
   /** default true; false where a Ledger filter already says it (PLA Loss valuation) */
   ledgerInTitle?: boolean;
-  /** what an operator needs to read the values, behind an ⓘ (default none) */
+  /** what an operator needs to read the values: an ⓘ, or "What it shows" in the card help on the PLA pages */
   info?: string;
+  /** the card's further help parts (owner D10, Loss valuation) */
+  help?: CardHelpContent;
+  /** the title repeats the band: read by screen readers only (Loss valuation) */
+  titleHidden?: boolean;
+  /** the band's name of the view: the title and the value heading use it (Loss valuation, rulings 4 and 5) */
+  viewLabel?: string;
+  /** a unit row's drill (Loss valuation, ruling 11); names stay text without it */
+  unitLink?: (key: string) => To | null;
 }
 
-export function LossValueCard({ scope, metric = 'margin', ledgerInTitle = true, info }: LossValueCardProps) {
+function titleOf({ scope, viewLabel, ledgerInTitle = true }: LossValueCardProps, label: string): string {
+  if (viewLabel) return `Loss value · ${viewLabel}`;
+  return `Loss value · ${label}${ledgerInTitle ? ` · ${LEDGER_LABELS[scope.ledger].toLowerCase()}` : ''}`;
+}
+
+const NOT_VALUED = (
+  <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="report-value-not-valued">
+    Not valued
+  </StatusBadge>
+);
+
+/**
+ * Loss value per unit (Reports 2.6, the monthly statement, Loss valuation): one valuation view of the chosen ledger in US
+ * dollars (each reported currency when there is none; nothing converted), the figure alone under "Value (USD)", a missing
+ * amount "Not valued (reason)", never 0. "Provisional" means a draft period is included (ruling 9); partly valued and
+ * provisional-rate amounts are flagged on their rows. Units 20 per page; the server total as the footer.
+ */
+export function LossValueCard(props: LossValueCardProps) {
+  const { scope, metric = 'margin', info, help, titleHidden, viewLabel, unitLink } = props;
   const env = useEventHubEnv();
   const reportQuery = { ...lossValueQuery(scope), metric };
   const query = useReport<LossValueReportView>('loss-value', reportQuery, env.timezone);
   const data = query.data?.data;
-  const label = { margin: 'contribution margin', standard_cost: 'standard cost', operational_cost: 'operational cost' }[metric];
   const { currency } = useDisplayCurrency();
-  const { digits } = useCalendarPreference();
   const currencies = entriesInCurrency(data?.total.currencies.map((c) => c.currency) ?? [], (c) => c, currency);
-  const unvalued = nothingValued(data);
-  const approved = data?.valuationStatus === 'approved';
   return (
     <AnalyticsCard
-      title={`Loss value · ${data?.label ?? label}${ledgerInTitle ? ` · ${LEDGER_LABELS[scope.ledger].toLowerCase()}` : ''}`}
+      title={titleOf(props, data?.label ?? METRIC_WORDS[metric])}
       testId="report-loss-value"
       query={query}
-      response={query.data && unvalued && approved ? { ...query.data, isProvisional: false } : query.data}
+      response={withValuationMark(query.data)}
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.groups.length === 0}
       emptyText="Nothing valued in these periods."
       info={info}
+      help={help}
+      titleHidden={titleHidden}
       note={`Valued from each period's calculation · ${revisionSelectionLabel(scope.approvedOnly).toLowerCase()}.`}
-      actions={unvalued ? <Badge variant="outline" data-testid="report-value-not-valued">Not valued</Badge> : undefined}
+      badge={nothingValued(data) ? NOT_VALUED : undefined}
     >
-      {data && (
-        <div className="space-y-2">
-          <DataTable caption="Loss value by unit" columns={columnsOf(currencies, env.unitName)} rows={data.groups} getRowKey={(row) => row.key} density="compact" />
-          <p className="text-sm font-medium" data-testid="report-value-total">
-            Total:{' '}
-            {currencies
-              .map((c) => {
-                const value = data.total.currencies.find((entry) => entry.currency === c);
-                return value ? valueText(value, digits) : `— ${c}`;
-              })
-              .join(' · ')}
-          </p>
-        </div>
-      )}
+      {data && <LossValueTable report={data} currencies={currencies} unitName={env.unitName} unitLink={unitLink} viewLabel={viewLabel} />}
     </AnalyticsCard>
   );
 }

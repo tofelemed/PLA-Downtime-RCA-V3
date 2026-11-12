@@ -44,6 +44,18 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     expect(within(card).getAllByTestId('provisional-mark')).toHaveLength(1);
   });
 
+  it('AnalyticsCard badge renders beside the title, before the Provisional mark (page 7 ruling 10); absent by default', () => {
+    const { unmount } = onPlaPage(<AnalyticsCard title="Loss value" testId="card" query={query} response={response} badge={<span data-testid="own-badge">Not valued</span>}>figures</AnalyticsCard>);
+    const heading = within(screen.getByTestId('card')).getByRole('heading', { level: 2 });
+    const badge = screen.getByTestId('own-badge');
+    const mark = screen.getByTestId('provisional-mark');
+    expect(badge.parentElement).toBe(heading.parentElement);
+    expect(badge.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    onPlaPage(<AnalyticsCard title="Loss value" testId="card" query={query} response={response}>figures</AnalyticsCard>);
+    expect(screen.queryByTestId('own-badge')).toBeNull();
+  });
+
   it('a help section named "Data basis" receives the runs, policy, coverage and as-of time in its place', async () => {
     const help = { sections: [{ heading: 'Figures', text: 'f' }, { heading: 'Data basis', text: 'Approved revision, else the open draft (provisional).' }, { heading: 'When figures are missing', text: 'm' }] };
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response} info="What" help={help}>figures</AnalyticsCard>);

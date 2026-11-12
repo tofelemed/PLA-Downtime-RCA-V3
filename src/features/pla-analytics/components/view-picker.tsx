@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
@@ -6,10 +6,10 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
 import { breakdownModesFor } from '../model/money-access';
-import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
+import { valuationChoice, valuationViewLabel } from '../model/valuation-card';
+import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES, viewHref } from '../model/view-modes';
 import { BandSelect } from './band-select';
 import { LossBreakdownFields } from './loss-breakdown-fields';
-import { ModeField } from './mode-field';
 
 export interface ViewPickerProps {
   view: PlaView;
@@ -17,11 +17,11 @@ export interface ViewPickerProps {
   onChange: (patch: Partial<AnalyticsScope>) => void;
 }
 
-/** What the page shows — its mode, trend grouping and OEE policy, or valuation basis — as filter-bar fields after Units; the Reconciliation inspections are the row of views (page 6 ruling 1). */
+/** What the page shows — its mode, trend grouping and OEE policy, or valuation view — as filter-bar fields after Units; the Reconciliation inspections are the row of views (page 6 ruling 1). */
 export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
   const { canViewMoney } = useCapabilities();
   if (view === 'losses') return <LossFields scope={scope} onChange={onChange} canViewMoney={canViewMoney} />;
-  if (view === 'valuation') return <ModeField param="valuation" label="Valuation basis" options={VALUATION_MODES} />;
+  if (view === 'valuation') return <ValuationField />;
   if (view === 'trends') return <TrendFields scope={scope} onChange={onChange} />;
   return null;
 }
@@ -52,5 +52,28 @@ function TrendFields({ scope, onChange }: Omit<ViewPickerProps, 'view'>) {
         <BandSelect<OeePolicy> id="trend-policy" label="OEE policy" value={scope.policy} options={OEE_POLICIES} labelOf={(policy) => TREND_POLICY_LABELS[policy]} onChange={(policy) => onChange({ policy })} />
       )}
     </>
+  );
+}
+
+const VALUATION_VIEWS = { param: 'valuation', options: VALUATION_MODES } as const;
+const VALUATION_VALUES = VALUATION_MODES.map((mode) => mode.value);
+
+/**
+ * The valuation view (page 7 rulings 1–3), named by its options, "Valuation view" for screen readers; `?valuation=` keeps
+ * the choice, and the first option (Contribution margin) leaves it out.
+ */
+function ValuationField() {
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <BandSelect<string>
+      id="valuation-view"
+      label="Valuation view"
+      value={valuationChoice(params.get('valuation'))}
+      options={VALUATION_VALUES}
+      labelOf={valuationViewLabel}
+      onChange={(next) => navigate(viewHref(location, VALUATION_VIEWS, next))}
+    />
   );
 }

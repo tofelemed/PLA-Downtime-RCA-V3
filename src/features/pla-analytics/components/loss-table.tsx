@@ -1,10 +1,10 @@
 import { Link, type To } from 'react-router-dom';
 import type { LossTreeGroupView, LossTreeMetric, LossTreeTotalView } from '@/api/v2/types/pla-analytics';
-import { Badge } from '@/components/ui/badge';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
+import { PartlyValuedBadge, ProvisionalFxBadge } from './value-flags';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -18,16 +18,6 @@ export interface LossTableProps {
   noLinkReason?: (group: LossTreeGroupView) => string | null;
   /** the valuation view in use, named beside the currency in the Amount heading (owner D11-5) */
   viewLabel?: string;
-}
-
-/** SME V7: the amount rests on a provisional exchange rate (said in words, revalued with the final rate). */
-function ProvisionalFxBadge({ show }: { show: boolean | undefined }) {
-  if (!show) return null;
-  return (
-    <Badge variant="outline" className="ml-1" data-testid="fx-provisional-mark" title="Converted with a provisional exchange rate; revalued when the final rate is approved">
-      provisional rate
-    </Badge>
-  );
 }
 
 const groupLabel = (group: LossTreeGroupView) => group.label ?? (group.key ? 'Unknown code' : 'Not coded');
@@ -96,11 +86,7 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
       cell: (group) => (
         <>
           {amount.bare ? amountFigure(group, metric, digits) : amountText(group, metric, digits)}
-          {group.status === 'mixed' && (
-            <Badge variant="secondary" className="ml-1">
-              partly valued
-            </Badge>
-          )}
+          <PartlyValuedBadge show={group.status === 'mixed'} />
           <ProvisionalFxBadge show={group.fxProvisional} />
         </>
       ),
@@ -119,11 +105,7 @@ function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; m
       <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
         {bare ? amountFigure(total, metric, format.digits) : amountText(total, metric, format.digits)}
         <ProvisionalFxBadge show={total.fxProvisional} />
-        {total.status === 'mixed' && (
-          <Badge variant="secondary" className="ml-1">
-            partly valued
-          </Badge>
-        )}
+        <PartlyValuedBadge show={total.status === 'mixed'} />
       </td>
       <td className="px-2 py-1.5" />
       <td className="px-2 py-1.5" />

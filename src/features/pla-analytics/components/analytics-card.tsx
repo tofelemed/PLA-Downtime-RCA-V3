@@ -43,6 +43,8 @@ export interface AnalyticsCardProps {
   sharedNote?: boolean;
   /** the card's own clause in the incomplete note (e.g. the slices its figures leave out); none by default */
   incompleteExtra?: string | null;
+  /** a status badge beside the title, before the Provisional mark (e.g. "Not valued", page 7 ruling 10); none by default */
+  badge?: ReactNode;
   children: ReactNode;
 }
 
@@ -88,7 +90,7 @@ function useCardHelp({ info, help, response, approvedOnly }: Pick<AnalyticsCardP
 }
 
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote } = props;
+  const { testId, query, response, info, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
   const onPlaPage = useContext(AnalysisSnapshotContext) !== null;
@@ -100,6 +102,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
       info={onPlaPage ? undefined : info}
       help={help}
       titleHidden={titleHidden}
+      badge={badge}
       actions={actions}
       attributes={attributes}
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
@@ -111,7 +114,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
 }
 
 function PlainAnalyticsCard(props: AnalyticsCardProps) {
-  const { title, testId, query, response, note, info, actions, attributes, approvedOnly = false } = props;
+  const { title, testId, query, response, note, info, actions, attributes, approvedOnly = false, badge } = props;
   const refreshing = isRefreshing(query);
   return (
     <Card data-testid={testId} aria-busy={refreshing || undefined} {...attributes}>
@@ -119,6 +122,7 @@ function PlainAnalyticsCard(props: AnalyticsCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="text-base">{title}</CardTitle>
           {info && <KpiInfo label={title} text={info} />}
+          {badge}
           {shownAsProvisional(response, approvedOnly) && <Badge variant="secondary">Provisional</Badge>}
         </div>
         {actions}

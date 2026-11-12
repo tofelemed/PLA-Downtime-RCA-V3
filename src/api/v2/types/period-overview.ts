@@ -152,6 +152,8 @@ export interface CurrencyValueView {
   amount: string | null;
   nativeAmount: string;
   status: 'valued' | 'unvalued' | 'mixed';
+  /** SME V7: some amount used an authorised provisional FX rate; the server sends it (`loss-value-report.ts`), optional so older fixtures compile */
+  fxProvisional?: boolean;
   reasons: string[];
 }
 

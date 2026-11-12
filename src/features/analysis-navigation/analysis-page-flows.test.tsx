@@ -225,11 +225,11 @@ describe('focused analysis pages and their server reads', () => {
     expect(screen.getByTestId('event-return')).toHaveTextContent('units=u1');
   });
 
-  it('sends the selected valuation basis and ledger to the existing server calculation', async () => {
+  it('sends the selected valuation view and ledger to the existing server calculation', async () => {
     open(`/pla-analytics/valuation?${WINDOW}&ledger=capacity`);
     expect(await screen.findByTestId('report-loss-value')).toBeInTheDocument();
     await waitFor(() => expect(reads()).toHaveLength(1));
-    fireEvent.change(screen.getByLabelText('Valuation basis'), { target: { value: 'standard_cost' } });
+    fireEvent.change(screen.getByLabelText('Valuation view'), { target: { value: 'standard_cost' } });
     await waitFor(() => expect(reads().some((url) => url.searchParams.get('metric') === 'standard_cost')).toBe(true));
     expect(reads().every((url) => url.pathname.endsWith('/loss-value') && url.searchParams.get('ledger') === 'capacity')).toBe(true);
   });

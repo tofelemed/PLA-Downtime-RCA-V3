@@ -143,6 +143,12 @@ export function valueText(value: CurrencyValueView, digits?: DigitSystem): strin
   return `Not valued in ${value.currency} (${notValuedReason(value.reasons)})`;
 }
 
+/** A value under a heading that names its currency ("Value (USD)"): the figure alone, or "Not valued (reason)" (page 7 ruling 5). */
+export function valueFigure(value: CurrencyValueView, digits?: DigitSystem): string {
+  if (value.amount !== null) return formatDecimal(value.amount, currencyDigits(value.currency), digits);
+  return `Not valued (${notValuedReason(value.reasons)})`;
+}
+
 /**
  * What the coverage ratio counts (QA: Reports 43 % vs Dashboard 86 % for the same window): the share of the
  * window's periods whose figures are shown — approved ones with "Approved revisions only", otherwise every
