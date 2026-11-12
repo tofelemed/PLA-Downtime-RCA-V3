@@ -171,3 +171,13 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** Valuation card/help, economic help, loss-value and economic-breakdown cards; consumers ops-reports 33/33, month-close 76/76, plan-dashboard 213/213; typecheck 0; lint 0. E2E to update at the section's end: `e2e/personas/hdpe-settings-operations.spec.ts` lines 113–118 (column headers "Value (USD)"; no total row with one unit). `mode-field.tsx` has no importer any more (left in place: deleting a file needs the owner).
+
+## Page 8 — Capacity gap (12 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–22 in `pages/08-capacity-gap/`. Built by an implementer agent (commit dfc55639), checked by the controller on :8071 (HDPE-TRAIN declared note; the seeded demo plant for the computed table).
+
+**What changed.** The page's own filters became the shared band (units and products as search selects, "As of" beside its plant-date field — empty means now, the foot strip states the rates in force); one help button with the chain definitions; step and ratio headings with units once; row drills to the rate profiles; the accounting-mode wait tested. Controller fix after the screenshot check: the Product column keeps a minimum width so names take at most two lines (the table scrolls inside its card, the page does not).
+
+**Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** capacity-gap folder, page8 and analysis-page-flows 57/57; related 182/182; typecheck 0; lint 0 errors. E2E to update: `e2e/marun-hdpe-tiers-readonly.spec.ts` lines 59–60 (expect `declared-unavailable` on HDPE-TRAIN).

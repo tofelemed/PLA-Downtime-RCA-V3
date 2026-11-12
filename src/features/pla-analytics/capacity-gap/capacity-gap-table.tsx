@@ -69,14 +69,18 @@ const ratioColumn = ({ numerator, denominator, lines, label }: RatioHeading): Co
 const productColumn = (profileTo: CapacityGapTableProps['profileTo']): Column => ({
   id: 'product',
   header: 'Product',
-  cell: (row) =>
-    profileTo ? (
-      <Link to={profileTo(row)} className="font-medium text-primary underline underline-offset-4">
-        {productLabel(row)}
-      </Link>
-    ) : (
-      productLabel(row)
-    ),
+  // a minimum width keeps a product name to two lines beside the twelve figure columns
+  cell: (row) => (
+    <span className="inline-block min-w-[11rem]">
+      {profileTo ? (
+        <Link to={profileTo(row)} className="font-medium text-primary underline underline-offset-4">
+          {productLabel(row)}
+        </Link>
+      ) : (
+        productLabel(row)
+      )}
+    </span>
+  ),
 });
 
 /** Today's column order: each chain kind and the step after it, the two ratios, then the references. */

@@ -137,3 +137,6 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Loss valuation help | "What it shows: Values use the approved policy, effective rates and FX captured by each period calculation. Missing policy, price or FX stays unvalued with its reason. The currency follows the choice in the page header." | What it shows · How the figures fit together · Figures · Where the figures lead · Valuation view and currency · Ledger and revisions · Declared accounting (declared plants) · When figures are missing · Data basis |
 | Economic help (Loss valuation) | "What it shows: Values from before the breakdown are listed as not broken down." | The same nine parts; "not broken down" is in "How the figures fit together" |
 
+
+## Page 8 — Capacity gap (12 Nov 2026)
+
