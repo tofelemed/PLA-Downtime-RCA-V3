@@ -10,6 +10,13 @@ describe('short dates', () => {
     expect(formatShortDate('not a date')).toBe('—');
   });
 
+  it('leaves out the year on request (page 6 ruling 12); the default keeps it', () => {
+    expect(formatShortDate('2026-10-18', {}, false)).toBe('18 Oct');
+    expect(formatShortDate('2026-10-18', {})).toBe('18 Oct 2026');
+    expect(formatShortDate('2026-10-18', { calendar: 'persian', digits: 'persian' }, false)).toBe('۲۶ Mehr');
+    expect(formatShortDate('not a date', {}, false)).toBe('—');
+  });
+
   it('names the year once in a range of one year, both years across a new year', () => {
     expect(formatShortDateRange('2026-10-12', '2026-11-11')).toBe('12 Oct – 11 Nov 2026');
     expect(formatShortDateRange('2025-12-28', '2026-01-03')).toBe('28 Dec 2025 – 3 Jan 2026');

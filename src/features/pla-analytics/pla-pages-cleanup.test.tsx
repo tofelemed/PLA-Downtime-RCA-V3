@@ -183,15 +183,19 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(within(card).getAllByRole('button', { name: /^About / })).toHaveLength(1);
   });
 
-  it('Reconciliation: the period count is in the title, waiting / escalated are badges, no counts sentence, no "revision 1" on every row', async () => {
+  it('Reconciliation: the title is for screen readers, the period count on the first row, waiting / escalated are chips, no "revision 1" on every row (page 6)', async () => {
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const status = await screen.findByTestId('reconciliation-status');
     const card = screen.getByTestId('pla-reconciliation');
-    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Reconciliation status and age (3 periods)');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^Reconciliation status and age$/);
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
+    expect(within(status).getByText('Workflow (3 periods)')).toBeInTheDocument();
     expect(within(status).getByText('Waiting for data: 2')).toBeInTheDocument();
-    expect(card).not.toHaveTextContent(/overdue = not submitted|revision 1/);
-    expect(within(card).getByRole('button', { name: 'About this card: Reconciliation status and age (3 periods)' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('analytics-filters')).getByLabelText('Inspect')).toHaveValue('status');
+    expect(card).not.toHaveTextContent(/overdue = not submitted/);
+    expect(screen.getByTestId('pla-overdue')).not.toHaveTextContent(/revision 1/);
+    expect(within(card).getByRole('button', { name: 'About this card: Reconciliation status and age' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('analytics-filters')).queryByLabelText('Inspect')).toBeNull();
+    expect(within(screen.getByRole('navigation', { name: 'Reconciliation & data quality views' })).getByRole('link', { name: 'Reconciliation status' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('a real empty result keeps its own message, centred, without the generic "No data for these dates"', async () => {

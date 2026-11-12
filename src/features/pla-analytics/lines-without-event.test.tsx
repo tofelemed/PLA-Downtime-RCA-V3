@@ -63,6 +63,19 @@ describe('QA PLA M3 re-test: the Performance drill of a manual line', () => {
     expect(within(section).getByRole('button', { name: /^About this card: Loss lines with no event/ })).toBeInTheDocument();
     expect(section).not.toHaveTextContent('explain no stop or event');
     expect(screen.getByTestId('line-without-event-period')).toHaveAttribute('href', '/plans/plan-1/periods/p-a');
+    // the plant short date (page 6 ruling 12, shared periodLabel)
+    expect(screen.getByTestId('line-without-event-period')).toHaveTextContent(/^17 Oct A · 06:00$/);
+  });
+
+  it('a window across a new year writes the year in the period', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <LinesWithoutEvent scope={parseScope(new URLSearchParams('from=2025-12-20T02:30:00.000Z&to=2026-10-18T02:30:00.000Z&oee=performance'), 0)} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('line-without-event-period')).toHaveTextContent(/^17 Oct 2026 A · 06:00$/);
   });
 
   it('evidence words: reason, comment and cited record; a calculated line says it has no cause event', () => {

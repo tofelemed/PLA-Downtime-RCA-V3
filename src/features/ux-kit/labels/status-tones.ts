@@ -27,6 +27,21 @@ export const GRID_WORKFLOW_TONES: Readonly<Record<string, StatusTone>> = {
   approved: 'success',
 };
 
+/**
+ * State of a period's plan-ledger balance (`ResidualState`, labels in `RESIDUAL_LABELS`), the tones of
+ * `ResidualStateBadge`: closed balances are success, the blocking ones (shortfall nothing explains, causes
+ * claiming more than the shortfall, a loss on overproduction) danger, overproduction and not computable neutral.
+ */
+export const RESIDUAL_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  balanced: 'success',
+  within_tolerance: 'success',
+  unaccounted: 'danger',
+  over_accounted: 'danger',
+  conflict: 'danger',
+  overproduction: 'neutral',
+  not_computable: 'neutral',
+};
+
 /** Accounting revision lifecycle (period header, history). */
 export const REVISION_LIFECYCLE_TONES: Readonly<Record<string, StatusTone>> = {
   draft: 'neutral',

@@ -35,11 +35,12 @@ const monthName = (month: number, calendar: CalendarSystem) => {
 
 const dayMonth = (parts: DayParts, calendar: CalendarSystem) => `${parts.day} ${monthName(parts.month, calendar)}`;
 
-/** An operational date `YYYY-MM-DD`: `12 Oct 2026` / `20 Mehr 1405`. */
-export function formatShortDate(isoDate: string | null | undefined, opts: CalendarDisplayOptions = {}): string {
+/** An operational date `YYYY-MM-DD`: `12 Oct 2026` / `20 Mehr 1405`; `withYear` false for lists inside one year (`18 Oct`). */
+export function formatShortDate(isoDate: string | null | undefined, opts: CalendarDisplayOptions = {}, withYear = true): string {
   const calendar = opts.calendar ?? 'gregorian';
   const parts = dayPartsOf(isoDate, calendar);
-  return parts ? toDigits(`${dayMonth(parts, calendar)} ${parts.year}`, opts.digits) : NO_DATE;
+  if (!parts) return NO_DATE;
+  return toDigits(withYear ? `${dayMonth(parts, calendar)} ${parts.year}` : dayMonth(parts, calendar), opts.digits);
 }
 
 /** Inclusive operational dates: `12 Oct – 11 Nov 2026`; across a new year both years; one day once. */

@@ -6,7 +6,7 @@ import type { AnalyticsScope } from './analytics-scope';
 /** URL parameter of the cross-plan period list on the Reconciliation page (UX D-6): `?periods=<state>`. */
 export const PERIODS_PARAM = 'periods';
 
-/** `?periods=quality`: every period of the scope, each opening its Actuals & quality (lot dispositions, QA PLA M3). */
+/** `?periods=quality`: every period of the scope, each opening its Actuals & quality (lot dispositions, QA PLA M3; actuals quality, page 6 ruling 16). */
 export const QUALITY_PERIODS = 'quality';
 
 /** A workflow or residual state, or every period for its dispositions; the names do not overlap, so one parameter carries any. */
@@ -39,7 +39,7 @@ export function periodListQuery(scope: AnalyticsScope, filter: PeriodListFilter)
 }
 
 export function periodListTitle(filter: PeriodListFilter): string {
-  if (filter.kind === 'quality') return 'Periods · quality losses from lot dispositions';
+  if (filter.kind === 'quality') return 'Periods · Actuals & quality';
   return filter.kind === 'workflow' ? `Periods · ${GRID_WORKFLOW_LABELS[filter.state]}` : `Periods · Unaccounted: ${RESIDUAL_LABELS[filter.state]}`;
 }
 

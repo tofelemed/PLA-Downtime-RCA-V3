@@ -2,65 +2,64 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { usePeriodSummaryList } from '@/api/v2/queries/period-summaries';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { GRID_WORKFLOW_LABELS, RESIDUAL_LABELS } from '@/features/ux-kit/labels';
+import { ResidualBadge } from '@/features/ux-kit/residual-badge';
+import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
 import { useCalendarPreference } from '@/lib/dates';
 import { periodLabel } from '../model/period-label';
 import { ReportCard } from '../components/report-card';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { periodListQuery, periodListTitle, periodRowHref, withPeriodList, type PeriodListFilter } from '../model/period-list';
+import { noPlanForAll, oneUnitScope, windowCrossesYear } from '../model/reconciliation-card';
+import { periodListHelp } from '../model/reconciliation-help';
+import { NoPlanLine, PeriodCell } from './period-cells';
 
-function useColumns(filter: PeriodListFilter): Array<DataTableColumn<PeriodSummaryView>> {
+/** Unit only with several units in scope (ruling 11); the period cell is the link (ruling 9); badges for the states (ruling 8). */
+function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan: boolean): Array<DataTableColumn<PeriodSummaryView>> {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
+  const withYear = windowCrossesYear(scope);
   return [
-    { id: 'unit', header: 'Unit', cell: (row) => env.unitName(row.unitId) },
+    ...(oneUnitScope(scope, env.units) ? [] : [{ id: 'unit', header: 'Unit', cell: (row: PeriodSummaryView) => env.unitName(row.unitId) }]),
     {
       id: 'period',
       header: 'Period',
       nowrap: true,
       cell: (row) => (
-        <span data-testid="period-list-row" data-period-id={row.periodId}>
-          {periodLabel(row, env.timezone, pref)}
-        </span>
+        <PeriodCell
+          label={periodLabel(row, env.timezone, pref, withYear)}
+          href={row.planId ? periodRowHref(filter, row.planId, row.periodId) : null}
+          periodId={row.periodId}
+          testIds={{ link: 'period-list-link', label: 'period-list-row' }}
+          quietNoPlan={quietNoPlan}
+        />
       ),
     },
-    { id: 'state', header: 'State', cell: (row) => GRID_WORKFLOW_LABELS[row.workflowState] },
-    { id: 'residual', header: 'Unaccounted', cell: (row) => (row.plan ? RESIDUAL_LABELS[row.plan.residualState] : '—') },
-    {
-      id: 'open',
-      header: 'Period accounting',
-      cell: (row) =>
-        row.planId ? (
-          <Link className="underline" to={periodRowHref(filter, row.planId, row.periodId)} data-testid="period-list-link" data-period-id={row.periodId}>
-            {filter.kind === 'quality' ? 'Open dispositions' : 'Open'}
-          </Link>
-        ) : (
-          <NoPlanLink />
-        ),
-    },
+    { id: 'state', header: 'State', nowrap: true, cell: (row) => <WorkflowBadge state={row.workflowState} /> },
+    { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.plan?.residualState ?? null} /> },
   ];
 }
 
 /**
- * UX D-6: the periods behind one reconciliation count — every plan of the analytics scope's units and window
- * in that workflow or residual state (current revision, newest first), each opening its period accounting.
- * The server filters; a residual-filtered page may be short, so the list keeps paging ("Show more").
+ * UX D-6: the periods behind one reconciliation count — every plan of the analytics scope's units and window in that
+ * workflow or residual state (current revision, newest first), each opening its period page (its Actuals & quality in
+ * the `?periods=quality` list). The server filters; a residual-filtered page may be short, so the list keeps paging
+ * ("Show more"). A drill of the status view: the views row and the foot strip close it (page 6 ruling 2).
  */
 export function PeriodList({ scope, filter }: { scope: AnalyticsScope; filter: PeriodListFilter }) {
   const [search] = useSearchParams();
   const list = usePeriodSummaryList(periodListQuery(scope, filter), 'pla-period-list');
-  const columns = useColumns(filter);
+  const quietNoPlan = noPlanForAll(list.rows);
+  const columns = useColumns(filter, scope, quietNoPlan);
   const title = periodListTitle(filter);
-  const info = `Current revision of each period in the ${scope.windowLabel.toLowerCase()}, all plans of ${scope.unitIds.length > 0 ? 'the selected units' : 'the whole plant'}.${filter.kind === 'quality' ? ' Quality losses are recorded as lot dispositions on each period’s Actuals & quality, not as events.' : ''}`;
   const back = (
     <Link className="text-sm font-medium text-primary hover:underline" to={withPeriodList(search, '')} data-testid="period-list-back">
       Back to the counts
     </Link>
   );
   return (
-    <ReportCard title={title} testId="pla-period-list" info={info} actions={back} attributes={{ 'data-filter': filter.state }}>
+    <ReportCard title={title} testId="pla-period-list" help={periodListHelp(scope, filter)} actions={back} attributes={{ 'data-filter': filter.state }}>
+      {quietNoPlan && <NoPlanLine />}
       <DataTable
         caption={title}
         columns={columns}

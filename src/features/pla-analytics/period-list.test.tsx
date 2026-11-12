@@ -20,7 +20,7 @@ vi.mock('@/api/v2/queries/pla-analytics', async (original) => ({
 }));
 
 const { parseScope } = await import('./model/analytics-scope');
-const { parsePeriodListFilter, periodListQuery, withPeriodList } = await import('./model/period-list');
+const { parsePeriodListFilter, periodListQuery, periodListTitle, withPeriodList } = await import('./model/period-list');
 const { ReconciliationView } = await import('./tabs/reconciliation-view');
 
 const SEARCH = 'from=2026-10-11T00:00:00.000Z&to=2026-10-18T00:00:00.000Z&window=Last 7 days&units=u2,u1';
@@ -59,6 +59,12 @@ describe('cross-plan period list behind the reconciliation counts (UX D-6)', () 
     expect(periodListQuery(SCOPE, { kind: 'residual', state: 'unaccounted' })).toEqual({ from: SCOPE.from, to: SCOPE.to, view: 'current', sort: '-utcStart', unitIds: ['u1', 'u2'], residualStates: ['unaccounted'] });
     expect(periodListQuery(SCOPE, { kind: 'workflow', state: 'draft' }).workflowState).toEqual(['draft']);
     expect(withPeriodList(new URLSearchParams('a=1&periods=draft'), '')).toBe('?a=1');
+  });
+
+  it('titles: the quality list is named by the section its rows open (page 6 ruling 16); the others unchanged', () => {
+    expect(periodListTitle({ kind: 'quality', state: 'quality' })).toBe('Periods · Actuals & quality');
+    expect(periodListTitle({ kind: 'workflow', state: 'draft' })).toBe('Periods · Draft');
+    expect(periodListTitle({ kind: 'residual', state: 'balanced' })).toBe('Periods · Unaccounted: Balanced');
   });
 
   it('a non-zero count links to its list; zero counts stay plain', () => {

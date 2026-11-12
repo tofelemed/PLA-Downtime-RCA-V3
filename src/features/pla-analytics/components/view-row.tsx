@@ -8,6 +8,8 @@ export interface ViewRowProps {
   options: readonly ViewMode[];
   /** the row's accessible name, e.g. "Loss breakdown views" */
   label: string;
+  /** parameters every view link drops (an open drill of the current view, page 6 ruling 2); none by default */
+  reset?: readonly string[];
 }
 
 /**
@@ -15,7 +17,7 @@ export interface ViewRowProps {
  * questions, in the URL): links that keep the scope, the current one in `surface.selected` with `aria-current`.
  * One view is no choice, so no row (a declared plant's Trends).
  */
-export function ViewRow({ param, options, label }: ViewRowProps) {
+export function ViewRow({ param, options, label, reset }: ViewRowProps) {
   const location = useLocation();
   if (options.length < 2) return null;
   const asked = new URLSearchParams(location.search).get(param);
@@ -27,7 +29,7 @@ export function ViewRow({ param, options, label }: ViewRowProps) {
         return (
           <Link
             key={option.value}
-            to={viewHref(location, param, option.value, options[0].value)}
+            to={viewHref(location, { param, options, reset }, option.value)}
             aria-current={selected ? 'page' : undefined}
             className={cn('rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
           >

@@ -6,7 +6,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
 import { breakdownModesFor } from '../model/money-access';
-import { BREAKDOWN_MODES, INSPECTION_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
+import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
 import { BandSelect } from './band-select';
 import { LossBreakdownFields } from './loss-breakdown-fields';
 import { ModeField } from './mode-field';
@@ -17,11 +17,10 @@ export interface ViewPickerProps {
   onChange: (patch: Partial<AnalyticsScope>) => void;
 }
 
-/** What the page shows — its mode, trend grouping and OEE policy, or valuation basis — as filter-bar fields after Units. */
+/** What the page shows — its mode, trend grouping and OEE policy, or valuation basis — as filter-bar fields after Units; the Reconciliation inspections are the row of views (page 6 ruling 1). */
 export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
   const { canViewMoney } = useCapabilities();
   if (view === 'losses') return <LossFields scope={scope} onChange={onChange} canViewMoney={canViewMoney} />;
-  if (view === 'reconciliation') return <ModeField param="inspection" label="Inspect" options={INSPECTION_MODES} />;
   if (view === 'valuation') return <ModeField param="valuation" label="Valuation basis" options={VALUATION_MODES} />;
   if (view === 'trends') return <TrendFields scope={scope} onChange={onChange} />;
   return null;

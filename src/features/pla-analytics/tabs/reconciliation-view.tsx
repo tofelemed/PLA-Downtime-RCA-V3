@@ -5,7 +5,10 @@ import { PeriodList } from './period-list';
 import { QualityTab } from './quality-tab';
 import { ReconciliationTab } from './reconciliation-tab';
 
-/** Reconciliation page ("Inspect" in the filter bar): status counts (a count opens its period list, `?periods=<state>`, UX D-6) or actuals quality. */
+/**
+ * Reconciliation page: two views in the row under the tabs (`?inspection=`, page 6 ruling 1) — status counts (a count
+ * opens its period list, `?periods=<state>`, UX D-6) or actuals quality.
+ */
 export function ReconciliationView({ scope }: { scope: AnalyticsScope }) {
   const [params] = useSearchParams();
   const filter = parsePeriodListFilter(params);

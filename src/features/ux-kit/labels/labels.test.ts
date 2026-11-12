@@ -121,3 +121,26 @@ describe('accounting labels (Marun regression G3)', () => {
     expect(segmentMethodLabel('odd_engine/curve:blip')).toBe('Odd engine, curve, blip');
   });
 });
+
+describe('residual state tones and the glyph of a tone (page 6 ruling 8)', () => {
+  it('gives every residual state the period grid badge tone: closed success, blocking danger, the rest neutral', async () => {
+    const { RESIDUAL_STATE_TONES } = await import('./status-tones');
+    const { RESIDUAL_LABELS } = await import('./workflow-labels');
+    expect(Object.keys(RESIDUAL_STATE_TONES).sort()).toEqual(Object.keys(RESIDUAL_LABELS).sort());
+    expect(RESIDUAL_STATE_TONES).toEqual({
+      balanced: 'success', within_tolerance: 'success',
+      unaccounted: 'danger', over_accounted: 'danger', conflict: 'danger',
+      overproduction: 'neutral', not_computable: 'neutral',
+    });
+  });
+
+  it('one glyph per tone, none for neutral', async () => {
+    const { toneIcon } = await import('../status-tone');
+    const { StatusIcon } = await import('@/lib/icons');
+    expect(toneIcon('success')).toBe(StatusIcon.success);
+    expect(toneIcon('warning')).toBe(StatusIcon.warning);
+    expect(toneIcon('danger')).toBe(StatusIcon.error);
+    expect(toneIcon('info')).toBe(StatusIcon.info);
+    expect(toneIcon('neutral')).toBeUndefined();
+  });
+});

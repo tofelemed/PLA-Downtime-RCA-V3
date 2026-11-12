@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { BREAKDOWN_MODES, nextViewMode } from '../model/view-modes';
+import { BREAKDOWN_MODES, INSPECTION_MODES, nextViewMode } from '../model/view-modes';
 import { ViewRow } from './view-row';
 
 const renderRow = (search: string) =>
@@ -34,6 +34,19 @@ describe('ViewRow: a page\'s distinct questions as a row of views (owner D8)', (
       </MemoryRouter>,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('with reset, every link drops those parameters; without it the links keep them', () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/pla-analytics/reconciliation?units=u1&periods=draft']}>
+        <ViewRow param="inspection" options={INSPECTION_MODES} label="Reconciliation & data quality views" reset={['periods']} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Reconciliation status' })).toHaveAttribute('href', '/pla-analytics/reconciliation?units=u1');
+    expect(screen.getByRole('link', { name: 'Actuals quality coverage' })).toHaveAttribute('href', '/pla-analytics/reconciliation?units=u1&inspection=quality');
+    unmount();
+    renderRow('units=u1&periods=draft');
+    expect(screen.getByRole('link', { name: 'Loss events' })).toHaveAttribute('href', '/pla-analytics/losses?units=u1&periods=draft&breakdown=loss-events');
   });
 
   it('the next view for the foot strip, none after the last', () => {

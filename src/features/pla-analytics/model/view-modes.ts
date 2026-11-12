@@ -49,11 +49,20 @@ export function nextViewMode<T extends ViewMode>(options: readonly T[], current:
   return options[index + 1] ?? null;
 }
 
-/** The page's URL with one view chosen, the rest of the scope kept. */
-export function viewHref(location: { pathname: string; search: string }, param: string, value: string, first: string): string {
+/** A page's row of views: the URL parameter, the views (the first is the default) and what a switch closes. */
+export interface ViewChoice {
+  param: string;
+  options: readonly ViewMode[];
+  /** parameters a change of view drops (an open drill of the old view, page 6 ruling 2); none by default */
+  reset?: readonly string[];
+}
+
+/** The page's URL with one view chosen (the first leaves the parameter out), the rest of the scope kept. */
+export function viewHref(location: { pathname: string; search: string }, views: ViewChoice, value: string): string {
   const params = new URLSearchParams(location.search);
-  if (value === first) params.delete(param);
-  else params.set(param, value);
+  if (value === views.options[0]?.value) params.delete(views.param);
+  else params.set(views.param, value);
+  for (const name of views.reset ?? []) params.delete(name);
   const search = params.toString();
   return search ? `${location.pathname}?${search}` : location.pathname;
 }

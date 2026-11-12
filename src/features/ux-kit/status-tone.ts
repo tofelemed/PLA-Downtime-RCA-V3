@@ -1,3 +1,5 @@
+import { StatusIcon, type AppIcon } from '@/lib/icons';
+
 /**
  * The one status vocabulary (UX_AUDIT C-2, §5.8): every badge, chip and status text picks one of these.
  * - neutral: informational or inactive (draft, retired, escalated, waiting)
@@ -25,6 +27,18 @@ export const TONE_SURFACE_CLASS: Readonly<Record<StatusTone, string>> = {
   warning: 'border-warning/40 bg-warning/10 text-warning',
   danger: 'border-danger/40 bg-danger/10 text-danger',
 };
+
+const TONE_ICONS: Readonly<Partial<Record<StatusTone, AppIcon>>> = {
+  success: StatusIcon.success,
+  warning: StatusIcon.warning,
+  danger: StatusIcon.error,
+  info: StatusIcon.info,
+};
+
+/** The glyph of a tone for a status badge (owner rule: tone + glyph + word); neutral has none. */
+export function toneIcon(tone: StatusTone): AppIcon | undefined {
+  return TONE_ICONS[tone];
+}
 
 /** The tone of a domain value from its map; an unmapped value is neutral (never guessed as an alarm). */
 export function toneOf(tones: Readonly<Record<string, StatusTone>>, value: string | null | undefined): StatusTone {

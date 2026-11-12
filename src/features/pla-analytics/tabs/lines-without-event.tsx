@@ -12,12 +12,15 @@ import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { lineEvidenceText, linesWithoutEventQuery } from '../model/lines-without-event';
 import { periodLabel } from '../model/period-label';
+import { oneUnitScope, windowCrossesYear } from '../model/reconciliation-card';
 import { ReportCard } from '../components/report-card';
 
 /** Columns the band has already fixed are left out (owner page rules): one unit in scope, one loss kind left by the component. */
 interface LineColumns {
   oneUnit: boolean;
   oneKind: boolean;
+  /** the window crosses a new year: period dates carry the year (page 6 ruling 12) */
+  withYear: boolean;
 }
 
 function columnsOf(env: { timezone: string; unitName: (id: string) => string }, pref: CalendarPreference, hide: LineColumns): Array<DataTableColumn<LineWithoutEventView>> {
@@ -27,7 +30,7 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
       header: 'Period',
       nowrap: true,
       cell: (line) => {
-        const label = periodLabel({ localDate: line.localDate, shiftName: line.shiftName, utcStart: line.periodStart }, env.timezone, pref);
+        const label = periodLabel({ localDate: line.localDate, shiftName: line.shiftName, utcStart: line.periodStart }, env.timezone, pref, hide.withYear);
         if (!line.planId) return <NoPlanLink />;
         return (
           <Link className="underline underline-offset-2" to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
@@ -58,7 +61,7 @@ export function LinesWithoutEvent({ scope }: { scope: AnalyticsScope }) {
   // the count and the truncation stay in the title; the help explains, without repeating them (owner page rules)
   const shown = data.items.length < data.total ? `, the ${displayCount(data.items.length)} largest` : '';
   const what = `Loss lines of this ${scope.eventOee === 'all' ? 'scope' : `component (${humanize(scope.eventOee)})`} that explain no stop or event: they were entered on the period with their reason and evidence. Each opens its period.`;
-  const hide = { oneUnit: scope.unitIds.length === 1 || env.units.length === 1, oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1 };
+  const hide = { oneUnit: oneUnitScope(scope, env.units), oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1, withYear: windowCrossesYear(scope) };
   return (
     <ReportCard title={`Loss lines with no event (${displayCount(data.total)}${shown})`} testId="lines-without-event" help={{ sections: [{ heading: 'What it shows', text: what }] }}>
       <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref, hide)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />

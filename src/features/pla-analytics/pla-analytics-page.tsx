@@ -109,7 +109,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
         <AnalyticsHeader title={page.label} />
         <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
-        {views && <ViewRow param={views.param} options={views.options} label={`${page.label} views`} />}
+        {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
         {/* capacity gap: no window or ledger, it has its own unit / product / as-of filters */}
         {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} view={view} />} />}
         {/* no band (capacity gap, unavailable page): its exit stays reachable until the page's own phase */}

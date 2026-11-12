@@ -4,7 +4,7 @@ import { PageFootStrip } from '@/features/ux-kit/band';
 import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
 import { useProductionDayStart } from '../hooks/use-production-day-start';
 import type { AnalyticsScope } from '../model/analytics-scope';
-import { nextViewMode, viewHref, type ViewMode } from '../model/view-modes';
+import { nextViewMode, viewHref, type ViewChoice } from '../model/view-modes';
 import { plantDaysOf } from '../model/window-range';
 
 export interface PlaFootStripProps {
@@ -12,8 +12,8 @@ export interface PlaFootStripProps {
   timeZone: string;
   /** the tab row's pages in their order (the same list the user sees) */
   pages: readonly { path: string; label: string }[];
-  /** the page's row of views (`?breakdown=` …): the strip steps through them before the next page */
-  views?: { param: string; options: readonly ViewMode[] };
+  /** the page's row of views (`?breakdown=` …): the strip steps through them before the next page; `reset` as the row */
+  views?: ViewChoice;
 }
 
 /**
@@ -30,7 +30,7 @@ export function PlaFootStrip({ scope, timeZone, pages, views }: PlaFootStripProp
   const following = index >= 0 ? pages[index + 1] : undefined;
   const nextView = views ? nextViewMode(views.options, new URLSearchParams(location.search).get(views.param)) : null;
   const next = nextView && views
-    ? { to: viewHref(location, views.param, nextView.value, views.options[0].value), label: nextView.label }
+    ? { to: viewHref(location, views, nextView.value), label: nextView.label }
     : following ? { to: analysisHref(following.path, location), label: following.label } : undefined;
   return (
     <PageFootStrip

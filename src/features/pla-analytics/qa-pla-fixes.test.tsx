@@ -54,7 +54,10 @@ describe('QA PLA fixes', () => {
     expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(1 group\)1\.00\s*1$/);
     expect(inSentence('OEE component')).toBe('OEE component');
     expect(inSentence('Reason')).toBe('reason');
-    expect(periodLabel({ localDate: '2026-10-17', shiftName: 'C', utcStart: '2026-10-17T18:30:00.000Z' }, 'Asia/Tehran', GREGORIAN)).toBe('2026-10-17 C · 22:00');
+    // the plant short date (page 6 ruling 12): the year only when the window crosses a year
+    expect(periodLabel({ localDate: '2026-10-17', shiftName: 'C', utcStart: '2026-10-17T18:30:00.000Z' }, 'Asia/Tehran', GREGORIAN)).toBe('17 Oct C · 22:00');
+    expect(periodLabel({ localDate: '2026-10-17', shiftName: 'C', utcStart: '2026-10-17T18:30:00.000Z' }, 'Asia/Tehran', GREGORIAN, true)).toBe('17 Oct 2026 C · 22:00');
+    expect(periodLabel({ localDate: '2026-10-17', shiftName: null, utcStart: '2026-10-17T02:30:00.000Z' }, 'Asia/Tehran', GREGORIAN)).toBe('17 Oct · 06:00');
   });
 
   it('cost views without an input say "Not valued" with the reason, never a bare "—"', () => {

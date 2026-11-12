@@ -1,55 +1,82 @@
+import { useContext } from 'react';
+import { Link } from 'react-router-dom';
 import { useActualsQuality } from '@/api/v2/queries/pla-analytics';
-import { Badge } from '@/components/ui/badge';
-import { labelOf } from '@/features/ux-kit/labels';
-import { Quantity } from '@/features/ux-kit/quantity';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import type { ActualsQualityView } from '@/api/v2/types/pla-analytics';
+import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
+import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { plural } from '@/features/ux-kit/format/plural';
+import { labelOf } from '@/features/ux-kit/labels';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { AnalyticsCard } from '../components/analytics-card';
 import { qualityQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { QUALITY_STATE_LABELS } from '../model/display';
+import { dispositionsLink } from '../model/links';
+import { qualityCardHelp } from '../model/reconciliation-help';
+import { CountChip, CountRow, FigureRow } from './status-counts';
+
+const FIGURE = 'font-semibold tabular-nums';
 
 /**
- * Actuals quality coverage (AN02): per product slice behind the shown runs the actuals quality state and
- * coverage band, the lowest coverage, and measured vs estimated output per unit of measure — the server's
- * counts and sums of the stored actuals results.
+ * The figures in the status card's row look (page 6 ruling 15): periods and those without actuals, the quality states
+ * and coverage bands of the slices (the slice count once, in the label), the lowest coverage, and one Output row per
+ * unit of measure with the unit in its label — never summed, nothing computed here.
+ */
+function QualityRows({ data }: { data: ActualsQualityView }) {
+  const { number, decimal, digits } = useNumberFormat();
+  return (
+    <div className="space-y-3" data-testid="quality-coverage" data-slices={data.slices} data-lowest={data.lowestCoverage ?? ''}>
+      <FigureRow title={`Periods (${number(data.periods)})`}>
+        <CountChip item={{ key: 'without', label: 'Without actuals', count: data.periodsWithoutActuals }} testId="periods-without-actuals" linked={false} />
+      </FigureRow>
+      <CountRow title={`Quality state (${plural(data.slices, 'slice', 'slices', number)})`} testId="quality-state" items={data.qualityStates.map((s) => ({ key: s.state, label: labelOf(QUALITY_STATE_LABELS, s.state), count: s.slices }))} />
+      <CountRow title="Coverage" testId="coverage-band" items={data.coverage.map((c) => ({ key: c.key, label: c.label, count: c.slices }))} />
+      <FigureRow title="Lowest coverage">
+        <span className={FIGURE}>{formatRatio(data.lowestCoverage, 0, digits)}</span>
+      </FigureRow>
+      {data.quantities.map((q) => (
+        <FigureRow key={q.uom ?? '-'} title={`Output (${q.uom ?? 'unit unknown'})`}>
+          <span>
+            Measured <span className={FIGURE}>{decimal(q.measured)}</span> · Estimated <span className={FIGURE}>{decimal(q.estimated)}</span>
+          </span>
+        </FigureRow>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Actuals quality coverage (AN02): per product slice behind the shown runs the actuals quality state and coverage
+ * band, the lowest coverage, and measured vs estimated output per unit of measure — the server's counts and sums of
+ * the stored actuals results. On the PLA page the title repeats the view (screen readers only, ruling 15), the card
+ * keeps its one incomplete note ("approved" under Approved only) and drills to every period's Actuals & quality
+ * ("Periods ↗", ruling 16).
  */
 export function QualityTab({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useActualsQuality(qualityQuery(scope), env.timezone);
   const data = query.data?.data;
-  const { digits, number, text } = useNumberFormat();
+  const { number } = useNumberFormat();
+  const onPla = useContext(AnalysisSnapshotContext) !== null;
+  const drill = (
+    <Link className="text-sm font-medium text-primary hover:underline" to={dispositionsLink(scope)}>
+      Periods ↗
+    </Link>
+  );
   return (
-    <AnalyticsCard title="Actuals quality coverage" testId="pla-quality" query={query} response={query.data} isEmpty={data?.periods === 0} emptyText="No production periods in this scope.">
-      {data && (
-        <div className="space-y-3 text-sm" data-testid="quality-coverage" data-slices={data.slices} data-lowest={data.lowestCoverage ?? ''}>
-          <p>
-            {number(data.slices)} product slices with actuals in {number(data.periods)} periods · {number(data.periodsWithoutActuals)} periods without actuals · lowest coverage{' '}
-            <strong>{formatRatio(data.lowestCoverage, 0, digits)}</strong>
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-36 text-muted-foreground">Quality state</span>
-            {data.qualityStates.map((s) => (
-              <Badge key={s.state} variant={s.slices > 0 && s.state !== 'complete' ? 'secondary' : 'outline'} data-testid="quality-state" data-key={s.state} data-count={s.slices}>
-                {labelOf(QUALITY_STATE_LABELS, s.state)}: {number(s.slices)}
-              </Badge>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-36 text-muted-foreground">Coverage</span>
-            {data.coverage.map((c) => (
-              <Badge key={c.key} variant="outline" data-testid="coverage-band" data-key={c.key} data-count={c.slices}>
-                {text(c.label)}: {number(c.slices)}
-              </Badge>
-            ))}
-          </div>
-          {data.quantities.map((q) => (
-            <p key={q.uom ?? '-'}>
-              Measured <Quantity value={q.measured} uom={q.uom} /> · estimated <Quantity value={q.estimated} uom={q.uom} />
-            </p>
-          ))}
-        </div>
-      )}
+    <AnalyticsCard
+      title="Actuals quality coverage"
+      testId="pla-quality"
+      query={query}
+      response={query.data}
+      approvedOnly={scope.approvedOnly}
+      isEmpty={data?.periods === 0}
+      emptyText="No production periods in this scope."
+      titleHidden={onPla}
+      help={data ? qualityCardHelp(scope.approvedOnly, data.slices, number) : undefined}
+      actions={drill}
+    >
+      {data && <QualityRows data={data} />}
     </AnalyticsCard>
   );
 }

@@ -209,7 +209,7 @@ describe('focused analysis pages and their server reads', () => {
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     expect(await screen.findByTestId('pla-reconciliation')).toBeInTheDocument();
     await waitFor(() => expect(reads()).toHaveLength(1));
-    fireEvent.change(screen.getByLabelText('Inspect'), { target: { value: 'quality' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Actuals quality coverage' }));
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/actuals-quality'))).toBe(true));
     expect(screen.queryByTestId('pla-reconciliation')).not.toBeInTheDocument();
   });
