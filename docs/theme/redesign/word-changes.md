@@ -445,3 +445,41 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Foot strip | — | "13 Oct – 11 Nov 2026 · Next: Stops & timeline →" |
 | Downtime band, phones (all five pages) | line 1 open and a "Filters: …" button for line 2 | one button "Downtime scope: All units · Last 30 days · Include drafts" (plus any narrowing filter, e.g. "· Planned", "· Film grade", "· Include micro-stops"); every control in its sheet |
 | Overview, nothing open | "Current stops (0)" in a side column | "Current stops: none open." above the full-width summary |
+
+## Page 14 — Stops & timeline (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Views | select "Show": Stop records · State timeline | views row "Stops & timeline views": Stop records · Stop timeline |
+| Sidebar | "Inspect stop records and the physical state timeline" | "Stop records and the stop timeline" |
+| Stop records (also Event Hub list, Causes drill list) | "2026-10-29 09:30" | "29 Oct 09:30" (year when the window is not in this plant year) |
+| Stop records | Type "Downtime / Unplanned" | Schedule class "Unplanned" (left out with one class chosen) |
+| Stop records | "Unit · asset" with one unit chosen | "Asset" (the asset, or "—") |
+| Stop records | Reason "—" + chip "Uncoded" | badge "Not coded" (warning, glyph); "Reviewed" badge beside a reviewed reason |
+| Stop records | chips "Ended", "Ongoing", "Coded" | not repeated (Duration and Reason say them) |
+| Stop records | "Ongoing 1 h 20 min" (info text) | the same with the live glyph |
+| Stop records (also Event Hub list) | "View accounting" | "View accounting" + exit glyph (drawn icon) |
+| Stop records | "No events · No event matches the filters in this window." | "No stops recorded · No stop of these units overlaps this window." |
+| Stop records | link "Open Downtime on …"; button "Code Downtime on …" | "Open stop on …"; "Code stop on …" |
+| Stop records | table caption "Production events" | "Stop records" |
+| Stop records | visible card title "Stop records"; States ⓘ | screen-reader heading; card help "About Stop records" |
+| Event Hub list, Causes drill | "Open Downtime on HDPE Extruder 1, starting 2026-10-28 19:05" | "… starting 28 Oct 19:05" |
+| Timeline | visible "Stop timeline"; ⓘ "Hatched: schedule class not set yet. Outlined: still ongoing. A bar opens its stop." | screen-reader heading; card help "About Stop timeline" |
+| Timeline | tooltip "Stop 2026-10-23 19:41 · ongoing · Unplanned" | "HDPE Extruder 1 · 23 Oct 19:41 · Ongoing 1 h 20 min · Unplanned · Not coded" |
+| Timeline | empty "No data · Nothing matches the current scope and filters." | "No stops recorded in this window." |
+| Timeline | lone "Load more stops" | note "Timeline is incomplete: the 500 newest stops are drawn; stops that started before 26 Oct 21:14 are not drawn yet." with "Load more stops"; line title "Stops before 26 Oct 21:14 are not drawn yet" |
+| Timeline | — | axis labels "12 Oct", "17 Oct", …; hour labels "12 Nov 06:00", "09:00" |
+| Note | — | "Not applied to this list: the product and shift choices carried from another page. It lists every stop of the units, window and schedule class." / "Not applied to the timeline: the schedule class carried from another page. It draws every stop of the units and window, in every class." |
+| Foot strip (Stop records) | "11 Oct – 10 Nov 2026 · Next: Causes & Pareto →" | "11 Oct – 10 Nov 2026 · Next: Stop timeline →" (the timeline keeps "Next: Causes & Pareto →") |
+| Records help (sample text) | "newest first, 20 to a page" | "newest first, 20 to a page unless you choose more rows per page" |
+| Records help (sample text) | Duration: "… so far, from the server's clock." | "… so far." (no "server", rule 8) |
+| Records help (sample text) | term "View accounting ↗" | "View accounting" ("… statement of the stop's period, on its own page") |
+| Records help (sample text) | "This plant accounts declared losses: …" | "This plant declares its losses: …" (the B1 wording rule) |
+| Records help (sample text) | "Units, window and schedule class from the band. Products, shifts, crews and …" | "The units, window and schedule class from the band. The choices of products, shifts, crews and …" |
+| Timeline help (sample text) | "ticks mark production days, which start at 06:00" | the site's day start (midnight wording for 00:00), "…, and a window of up to two days is ticked in hours" |
+| Timeline help (sample text) | "Outlined: still ongoing, drawn to the server's time" | "Outlined: still ongoing, drawn up to the time the stops were loaded" |
+| Timeline help (sample text) | Classes "Unplanned · Planned" in one row | four rows, each with the Overview tile's definition |
+| Timeline help (sample text) | "Blank time on a row: No stop was recorded. The timeline has no state data, so blank is not running time; …" | "Means no stop was recorded, not that the unit ran: the timeline has no state data. …" |
+| Timeline help (sample text) | "Units and window from the band." | "The units and window from the band." |
+| Stop timeline, while older stops are not loaded (controller fix) | The span before the drawn-from time looked like days without stops | Hatched "Not drawn yet", with the legend item and help words |
+| Downtime band, Stop records (controller fix) | Line 2 with one select ("All classes") | One band line ending with "All classes" |

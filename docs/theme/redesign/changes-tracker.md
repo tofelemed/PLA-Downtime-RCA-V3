@@ -496,3 +496,85 @@ No sideways scroll; no write blocked. Review in `ui-review/page-12.md`: nothing 
 - Recorded in `plans/DECISIONS.md`:
   - `DurationText` stays over design system §13 rule 13 (owner may override);
   - the ruling 29 check: HDPE-TRAIN has no open event; the demo plant's two open ProductionLoss events show as "Current stops" with "Close stop". This is left for page 29.
+
+## Page 14 — Stops & timeline, with the views row (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–27 in `pages/14-stops-timeline/`, with the controller's page 14 rulings:
+- the X20 card look with one help button;
+- page 13's band unchanged;
+- the exit glyph;
+- X16 stacked rows;
+- `DurationText` durations and short dates;
+- one status word and tone;
+- absence is not health;
+- no model words.
+
+Built by an implementer agent (commit c6372ba0).
+
+**What changed.**
+- **Views:** the "Show" select becomes a views row under the tab row, "Stop records · Stop timeline" (`?presentation=` as before, list default). The foot strip steps "Next: Stop timeline →", then "Next: Causes & Pareto →". "State timeline" is "Stop timeline" everywhere; the sidebar reads "Stop records and the stop timeline".
+- **Band:** page 13's band for this page's scope. Units, window and dates on line 1; Schedule class on line 2 (Stop records only).
+- **Carried filters:** one note "Not applied to this list: …" / "Not applied to the timeline: …" when products, shifts, crews or "Include micro-stops" (or a class on the timeline) arrive in the URL. They stay in the URL.
+- **Stop records:**
+  - The PLA report card with a screen-reader heading and one help dialog (what it shows; how the list fits the figures; columns, with the States sentence word for word; what it follows; where rows lead; micro-stops; missing rows; Declared plant on declared plants).
+  - Stop-list columns: Start "29 Oct 09:30" · Duration (ongoing with the live glyph) · Unit · asset ("Asset" with one unit) · Schedule class (none with one class) · Reason ("Not coded" warning badge with Code for event writers; "Reviewed" beside a reviewed reason) · States (accounting chip, investigation, "Repeat incident", "View accounting" with the exit glyph) · Source.
+  - No declared tonnes columns.
+  - Stacked rows below 640 px.
+  - "No stops recorded · No stop of these units overlaps this window."
+  - Links "Open stop on …".
+- **Stop timeline:**
+  - The report card with a screen-reader heading, the legend on the head row and one help dialog.
+  - Lanes in unit-name order with full names on hover; edge bars kept inside the row.
+  - Bars named "HDPE Extruder 1 · 29 Oct 09:30 · 12 min · Unplanned · ELEC-TRIP · Electrical trip" ("Ongoing …", "Not coded").
+  - "Timeline is incomplete: the 500 newest stops are drawn; …" with "Load more stops", and a dashed line where the drawing stops.
+  - A time axis on production-day starts (at most 8 labels, 4 on phones; hours for windows up to 2 days) with faint grid lines.
+  - "No stops recorded in this window."
+- **Shared, opt-in:**
+  - `Section` `titleHidden`;
+  - `WarningNote` `action`;
+  - downtime `ReportCard` `titleHidden` and `legend`;
+  - `EventTable` `stopList` (stop-list columns in `stop-list-columns.tsx`, cells in `stop-list-cells.tsx`);
+  - `EventStateCell` `stopList`.
+- **Shared, not opt-in:**
+  - short Start dates and the matching row and Code names on the Event Hub list and the Causes drill list;
+  - the start link named by `aria-label`;
+  - glyphs on the accounting chip (also the event page summary) and "Repeat incident";
+  - "View accounting" with the exit glyph on list rows.
+  - `EventListCard` is unchanged.
+
+**Services updated.** Frontend only: no API, migration, config or script. **To run on deploy:** rebuild the frontend image at the end of the Downtime section (D7).
+
+**Tests.**
+- New suites, all red first:
+  - `page14-stops` (14);
+  - `state-timeline` (6);
+  - `timeline-axis` (8);
+  - `carried-filters` (4);
+  - `stops-help` (6);
+  - `stop-list-cells` (5);
+  - `list-date` (5).
+- `downtime-model` +4.
+- Updated suites: `downtime-cleanup` (views row, card help) and `analysis-page-flows` (note).
+- Results:
+  - downtime-analysis 199/199;
+  - event-hub 354/354;
+  - analysis-navigation + event-hub parts 202/202;
+  - pla-analytics + ux-kit green apart from the known three;
+  - every folder importing `Section` green;
+  - auth only the known ten.
+- Typecheck 0; lint 0 problems on the changed files; token gate clean; build passes.
+- e2e not run. `downtime-mqtt-journey.spec.ts:25` needs the new link names; `downtime-analysis-an01.spec.ts:142` and `operator-analytics-tasks.spec.ts:60` need `?presentation=timeline`.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).**
+- **Captured** on the :8071 preview:
+  - HDPE-TRAIN at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid;
+  - the timeline;
+  - the Event Hub list;
+  - the demo plant.
+- **Result:** no sideways scroll. The review is in `ui-review/page-14.md`.
+- **Fixes:** the not-yet-drawn timeline span is hatched "Not drawn yet" (§13 rule 11), and a one-control second band line joins line 1 (`d8a72ff4`).
+- **Commit:** the fix-round agent stopped on an API error before committing, so the controller verified its finished change and committed it:
+  - typecheck 0, lint 0, token gate clean;
+  - downtime-analysis 205/205 and event-hub + analysis-navigation 394/394;
+  - the load-sensitive `page13-overview`, oee-section and availability-captions suites pass alone.
+- **Deferred to the Event Hub list page:** the production day as "2026-10-30" in Duration, and 3-decimal tonnes.
