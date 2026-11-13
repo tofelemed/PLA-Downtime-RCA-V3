@@ -1602,3 +1602,12 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **RCA realized difference:** "Corrected in both (Recommended)". It uses the approved corrected baseline when there is one, like the verdict.
 - **Remaining pages:** "Overview 39–42, then the rest (Recommended)". After Daily operations come pages 39–42, then a page order for Configuration, Integration and Administration for the owner to approve.
 - **Still not approved:** recomputing stored RCA results; deleting unused files (each named in its build-tasks); the backend Docker rebuild (asked at the section end).
+
+## 2026-11-13 — Built: the realized difference uses the approved corrected baseline (owner "Corrected in both")
+
+- **Built:** "expected" scales the approved corrected baseline when an action has one, otherwise the counted value, the same rule the verdict uses. The run-hour / calendar-day scaling is unchanged. The shared help adds "An approved baseline correction replaces the counted baseline, as in the verdict."
+- **No new response field:** the verdict does not say which baseline it used either.
+- **Dev data:** 0 evaluated actions have an approved correction, so no figure changes. Nothing was recomputed.
+- **Tests:** backend RCA Jest passes 190/190.
+- **Open, for the owner (older than this change):** proposing a new correction overwrites an approved one and does not clear the stored results. A verdict and realized difference worked out from the approved value can then sit beside a baseline marked "pending", and neither result records which baseline it used. Recommended: keep the approved correction until the new one is approved, and record the baseline used in both results.
+- **Backend Docker rebuilt** 13 Nov 2026 with the owner's go: backend and worker, devdb override, the credential key unset as before; sign-in checked. This change goes live with the next rebuild, at the end of Daily operations.
