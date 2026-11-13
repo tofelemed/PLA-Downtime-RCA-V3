@@ -19,6 +19,17 @@ export function stopRecordsHref(filters: DowntimeFilters, patch: StopRecordsPatc
   return `/downtime/stops?${toSearchParams({ ...filters, unitIds, scheduleClass, reasonPath: [] })}`;
 }
 
+/**
+ * Causes & Pareto › Downtime reasons for one crew (page 16 ruling 13): the crew replaces the band's crews, every other
+ * filter is kept (units, window, products, shifts, schedule class, micro-stops, revision, measure); the reason drill
+ * path starts at the top. No stop list filters by crew, and the reasons of the crew add up to its row.
+ */
+export function crewReasonsHref(filters: DowntimeFilters, crewId: string): string {
+  const params = toSearchParams({ ...filters, crewIds: [crewId], reasonPath: [] });
+  params.set('analysis', 'reasons');
+  return `/downtime/causes?${params}`;
+}
+
 /** The units and window of the filters, as the shared analysis context carries them (no revision or other narrowing). */
 function unitsAndWindow(filters: DowntimeFilters): AnalysisContext {
   const window = filters.relativeWindow ? { relativeWindow: filters.relativeWindow } : { from: filters.from, to: filters.to, windowLabel: filters.windowLabel };

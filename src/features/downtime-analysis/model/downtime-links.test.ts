@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseFilters } from './downtime-filters';
-import { assetStopsHref, lostProductionLink, reasonStopsHref, stopRecordsHref, stopsToCodeHref, tileDrill } from './downtime-links';
+import { assetStopsHref, crewReasonsHref, lostProductionLink, reasonStopsHref, stopRecordsHref, stopsToCodeHref, tileDrill } from './downtime-links';
 
 const NOW = Date.parse('2026-11-12T00:00:00.000Z');
 const ROLLING = parseFilters(new URLSearchParams('window=30d&units=u1&products=p1&shifts=Day&crews=c1&micro=1&approved=1&reasons=r1&metric=frequency'), NOW);
@@ -104,5 +104,29 @@ describe('causes drill links', () => {
     expect(lostProductionLink(ROLLING, { key: null, eventLines: 3 })).toBe(stopsToCodeHref(ROLLING));
     expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 2 })).toBe(reasonStopsHref(ROLLING, 'r1'));
     expect(lostProductionLink(ROLLING, { key: 'r1' })).toBe(reasonStopsHref(ROLLING, 'r1'));
+  });
+});
+
+/** Page 16 ruling 13: a crew opens Causes & Pareto › Downtime reasons with that crew in the band, every other filter kept. */
+describe('crew drill link', () => {
+  it('crewReasonsHref', () => {
+    const rolling = parts(crewReasonsHref(ROLLING, 'c3'));
+    expect(rolling.path).toBe('/downtime/causes');
+    expect(rolling.params.get('analysis')).toBe('reasons');
+    expect(rolling.params.get('crews')).toBe('c3');
+    expect(rolling.params.get('units')).toBe('u1');
+    expect(rolling.params.get('window')).toBe('30d');
+    expect(rolling.params.get('products')).toBe('p1');
+    expect(rolling.params.get('shifts')).toBe('Day');
+    expect(rolling.params.get('micro')).toBe('1');
+    expect(rolling.params.get('approved')).toBe('1');
+    expect(rolling.params.get('metric')).toBe('frequency');
+    expect(rolling.params.has('reasons')).toBe(false);
+    const chosen = parts(crewReasonsHref(CHOSEN, 'c1'));
+    expect(chosen.params.get('from')).toBe('2026-10-13T02:30:00.000Z');
+    expect(chosen.params.get('to')).toBe('2026-11-12T02:30:00.000Z');
+    expect(chosen.params.get('class')).toBe('planned');
+    expect(chosen.params.get('crews')).toBe('c1');
+    expect(chosen.params.get('units')).toBe('u1,u2');
   });
 });

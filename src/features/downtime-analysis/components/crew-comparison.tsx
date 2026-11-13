@@ -1,53 +1,120 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useCausesBasis } from '../hooks/use-causes-basis';
 import type { DowntimeBundleResult } from '../hooks/use-downtime-bundle';
 import { viewOf, type PageViews } from '../model/bundle-views';
+import { crewHelp, NO_CREW_HINT } from '../model/crew-help';
+import type { DowntimeFilters, DowntimeMetric } from '../model/downtime-filters';
+import { crewReasonsHref } from '../model/downtime-links';
+import { noPeriodText } from '../model/empty-text';
 import { formatCount, formatRatio } from '../model/kpi-display';
+import { MetricToggle } from './metric-toggle';
 import { ReportCard } from './report-card';
 
 export interface CrewComparisonProps {
+  filters: DowntimeFilters;
   bundle: DowntimeBundleResult;
   views: PageViews;
   /** the page snapshot's status badge (the crew card is the page's first snapshot card, page 13 ruling 8) */
   status?: ReactNode;
-  approvedOnly?: boolean;
+  /** "Duration · Frequency" on the card writes `metric` (page 16 ruling 5) */
+  onMetric: (metric: DowntimeMetric) => void;
 }
 
-/** Downtime per crew of the shift instances (calendar crews, D03), with the server's share. */
-export function CrewComparison({ bundle, views, status, approvedOnly }: CrewComparisonProps) {
-  const { digits, number } = useNumberFormat();
+interface CellContext {
+  filters: DowntimeFilters;
+  isCount: boolean;
+  format: ReturnType<typeof useNumberFormat>;
+}
+
+/** A crew opens its reasons on Causes & Pareto (page 16 ruling 13); "No crew" has no filter, and says so. */
+function CrewName({ group, filters }: { group: DowntimeGroupView; filters: DowntimeFilters }) {
+  if (group.key === null) {
+    return (
+      <span>
+        <span data-testid="crew-row">No crew</span>
+        <span className="block text-xs text-muted-foreground">{NO_CREW_HINT}</span>
+      </span>
+    );
+  }
+  return (
+    <Link to={crewReasonsHref(filters, group.key)} data-testid="crew-row" className="font-medium text-primary underline underline-offset-4" title="Causes & Pareto: this crew’s downtime by reason, same filters">
+      {group.label ?? 'Unknown crew'}
+      <ExitGlyph />
+    </Link>
+  );
+}
+
+const valueHeading = (isCount: boolean) => (isCount ? 'Stops' : 'Downtime');
+const figureOf = (group: DowntimeGroupView, { isCount, format }: CellContext) => (isCount ? formatCount(group.value, format.digits) : <DurationText seconds={group.value} />);
+
+/** From 640 px: Crew · Downtime (Stops) · Share · Periods. */
+function wideColumns(context: CellContext): DataTableColumn<DowntimeGroupView>[] {
+  return [
+    { id: 'crew', header: 'Crew', cell: (group) => <CrewName group={group} filters={context.filters} /> },
+    { id: 'value', header: valueHeading(context.isCount), align: 'right', nowrap: true, cell: (group) => figureOf(group, context) },
+    { id: 'share', header: 'Share', align: 'right', cell: (group) => formatRatio(group.share, 1, context.format.digits) },
+    { id: 'periods', header: 'Periods', align: 'right', cell: (group) => context.format.number(group.periods) },
+  ];
+}
+
+/** Below 640 px each crew is stacked lines (UI review X16): the crew, then its figures named by their columns. */
+function stackedColumns(context: CellContext): DataTableColumn<DowntimeGroupView>[] {
+  const figures = (group: DowntimeGroupView) => [
+    <span key="value">{valueHeading(context.isCount)} {figureOf(group, context)}</span>,
+    <span key="share">Share {formatRatio(group.share, 1, context.format.digits)}</span>,
+    <span key="periods">Periods {context.format.number(group.periods)}</span>,
+  ];
+  return [
+    {
+      id: 'crew',
+      header: 'Crew',
+      cell: (group) => <StackedCell testId="crew-stacked" lines={[{ parts: [<CrewName key="crew" group={group} filters={context.filters} />] }, { parts: figures(group), tone: 'muted', keepWhole: true }]} />,
+    },
+  ];
+}
+
+function CrewTable({ groups, ...context }: CellContext & { groups: readonly DowntimeGroupView[] }) {
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const caption = context.isCount ? 'Stops by crew' : 'Downtime by crew';
+  return <DataTable caption={caption} columns={wide ? wideColumns(context) : stackedColumns(context)} rows={groups} getRowKey={(group) => group.key ?? 'none'} pager="none" density="compact" />;
+}
+
+/**
+ * Crew comparison (page 16 rulings 4–6, 9, 13, 18, 19): stop time or stops per crew of the shift instances (calendar
+ * crews, D03) with the share and periods as sent, largest first. Its title is for screen readers; the card carries the
+ * status badge, the measure toggle and one help button. A crew opens its reasons; "No crew" says why it has no link.
+ */
+export function CrewComparison({ filters, bundle, views, status, onMetric }: CrewComparisonProps) {
+  const format = useNumberFormat();
+  const basis = useCausesBasis(bundle.data, filters.approvedOnly);
   const view = viewOf(bundle.data?.data, views.crew);
   const groups = view?.groups ?? [];
-  const isCount = view?.unit === 'count';
-  const columns: DataTableColumn<DowntimeGroupView>[] = [
-    { id: 'crew', header: 'Crew', cell: (group) => <span data-testid="crew-row">{group.label ?? (group.key ? 'Unknown crew' : 'No crew')}</span> },
-    {
-      id: 'value',
-      header: isCount ? 'Stops' : 'Downtime',
-      align: 'right',
-      nowrap: true,
-      cell: (group) => (isCount ? formatCount(group.value, digits) : <DurationText seconds={group.value} />),
-    },
-    { id: 'share', header: 'Share', align: 'right', cell: (group) => formatRatio(group.share, 1, digits) },
-    { id: 'periods', header: 'Periods', align: 'right', cell: (group) => number(group.periods) },
-  ];
+  const isCount = view ? view.unit === 'count' : filters.metric === 'frequency';
+  // the previous snapshot is shown while the next loads; without the asked rows it is still loading, not empty
+  const query = bundle.isPlaceholderData && !view ? { ...bundle, isLoading: true } : bundle;
   return (
     <ReportCard
       title="Crew comparison"
+      titleHidden
       testId="crew-comparison"
-      query={bundle}
+      query={query}
       response={bundle.data}
       showMeta={false}
       status={status}
-      approvedOnly={approvedOnly}
-      emptyText="No downtime in this window."
+      approvedOnly={filters.approvedOnly}
+      help={crewHelp({ basis })}
+      actions={<MetricToggle metric={filters.metric} onChange={onMetric} />}
+      emptyText={noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={groups.length === 0}
-      info="Crew of the shift each period belongs to; periods without a crew rotation are “No crew”."
     >
-      <DataTable caption="Downtime by crew" columns={columns} rows={groups} getRowKey={(group) => group.key ?? 'none'} density="compact" />
+      <CrewTable groups={groups} filters={filters} isCount={isCount} format={format} />
     </ReportCard>
   );
 }

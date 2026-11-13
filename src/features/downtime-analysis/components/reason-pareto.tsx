@@ -2,13 +2,13 @@ import { lazy, Suspense } from 'react';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useCausesBasis } from '../hooks/use-causes-basis';
-import type { DowntimeFilters, DowntimeMetric } from '../model/downtime-filters';
+import type { DowntimeFilters } from '../model/downtime-filters';
 import { noPeriodText } from '../model/empty-text';
 import { barAction, paretoQuery, reasonBarLabel, type DrillSelection } from '../model/reason-drill';
 import { reasonCardTitle, reasonHelp } from '../model/reason-help';
+import { MetricToggle } from './metric-toggle';
 import { ReasonLevelPath } from './reason-level-path';
 import { ReasonTable } from './reason-table';
 import { ReportCard } from './report-card';
@@ -67,14 +67,5 @@ export function ReasonPareto(props: ReasonParetoProps) {
       </Suspense>
       <ReasonTable groups={groups} unit={unit} filters={filters} labelOf={labelOf} drills={drills} onChoose={choose} />
     </ReportCard>
-  );
-}
-
-function MetricToggle({ metric, onChange }: { metric: DowntimeMetric; onChange: (metric: DowntimeMetric) => void }) {
-  return (
-    <ToggleGroup type="single" size="sm" value={metric} onValueChange={(value) => value && onChange(value as DowntimeMetric)} aria-label="Measure">
-      <ToggleGroupItem value="duration">Duration</ToggleGroupItem>
-      <ToggleGroupItem value="frequency">Frequency</ToggleGroupItem>
-    </ToggleGroup>
   );
 }

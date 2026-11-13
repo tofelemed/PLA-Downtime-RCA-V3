@@ -3,7 +3,7 @@ import { formatDuration } from '@/features/ux-kit/format/duration';
 import { useCalendarPreference } from '@/lib/dates';
 import type { ScheduleClass } from '../../model/downtime-filters';
 import { formatCount } from '../../model/kpi-display';
-import type { TrendRow } from '../../model/trend-rows';
+import { tooltipValue, trendPoints, type TrendRow } from '../../model/trend-rows';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { CHART_TOOLTIP_STYLE, unbreakable } from '@/features/ux-kit/chart-text';
 import { plural } from '@/features/ux-kit/format/plural';
@@ -11,19 +11,18 @@ import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
 import { legendText } from '@/features/pla-analytics/charts/downtime-trend-bars';
 import { CLASS_COLOURS } from '../../model/class-colours';
 
-
 export interface TrendChartProps {
   rows: readonly TrendRow[];
   classes: readonly ScheduleClass[];
   unit: 's' | 'count';
 }
 
-/** Stacked bars per site-local bucket and schedule class (lazy chunk with Recharts). */
+/**
+ * Stacked bars per site-local bucket and schedule class (lazy chunk with Recharts). A class without a value in a drawn
+ * day, shift, week or month draws no segment and reads "—" in the tooltip, never 0 (page 16 ruling 10; also the Overview).
+ */
 export function TrendChart({ rows, classes, unit }: TrendChartProps) {
-  const data = rows.map((row) => ({
-    label: row.label,
-    ...Object.fromEntries(classes.map((scheduleClass) => [scheduleClass, Number(row.values[scheduleClass] ?? 0)])),
-  }));
+  const data = trendPoints(rows, classes);
   const { digits } = useCalendarPreference();
   const format = (value: unknown) => (unit === 's' ? formatDuration(Number(value), 'long', digits) : formatCount(String(value), digits));
   const names = classes.map((scheduleClass) => labelOf(SCHEDULE_CLASS_LABELS, scheduleClass));
@@ -35,7 +34,7 @@ export function TrendChart({ rows, classes, unit }: TrendChartProps) {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="label" tick={{ fontSize: 11 }} />
           <YAxis tickFormatter={(value: unknown) => unbreakable(format(value))} allowDecimals={unit === 's'} tick={{ fontSize: 11 }} width={unit === 's' ? 80 : 48} />
-          <Tooltip formatter={(value: unknown) => format(value)} {...CHART_TOOLTIP_STYLE} />
+          <Tooltip filterNull={false} formatter={(value: unknown) => tooltipValue(value, format)} {...CHART_TOOLTIP_STYLE} />
           <Legend formatter={legendText} />
           {classes.map((scheduleClass) => (
             <Bar key={scheduleClass} dataKey={scheduleClass} name={labelOf(SCHEDULE_CLASS_LABELS, scheduleClass)} stackId="class" fill={CLASS_COLOURS[scheduleClass].chart} />

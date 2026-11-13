@@ -134,7 +134,7 @@ describe('focused analysis pages and their server reads', () => {
   it('changes a trend grouping without losing the selected comparison', async () => {
     open(`/downtime/trends?${WINDOW}&comparison=crew`);
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/downtime-bundle'))).toBe(true));
-    expect(await screen.findByLabelText('Compare')).toHaveValue('crew');
+    expect(await screen.findByRole('link', { name: 'Crew comparison' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByTestId('downtime-trend')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Schedule class'), { target: { value: 'planned' } });
     await waitFor(() => expect(screen.getByTestId('location').textContent).toContain('class=planned'));

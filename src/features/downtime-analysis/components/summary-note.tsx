@@ -20,7 +20,15 @@ export interface SummaryNoteProps {
    * ("… on calendar basis below", the Overview)
    */
   calendarClause?: string | null;
+  /**
+   * opt-in: clauses that do not qualify the card's figures (the previous-period comparison leaves out the calendar
+   * basis, which is the Overview's, and the unclassified stop time, its figures not being split by class; page 16 ruling 8)
+   */
+  omit?: readonly OmittedClause[];
 }
+
+/** The clauses a card may leave out of the note. */
+export type OmittedClause = 'calendar' | 'unclassified';
 
 interface Clause {
   key: string;
@@ -36,7 +44,8 @@ function coverageClause({ response, approvedOnly }: SummaryNoteProps, format: Fo
   return facts ? { key: 'coverage', content: facts } : null;
 }
 
-function calendarClause({ calendar, calendarClause: own }: SummaryNoteProps): Clause | null {
+function calendarClause({ calendar, calendarClause: own, omit }: SummaryNoteProps): Clause | null {
+  if (omit?.includes('calendar')) return null;
   if (own !== undefined) return own ? { key: 'calendar', content: own } : null;
   if (!calendar || calendar.omitted || calendar.units.length === 0) return null;
   return { key: 'calendar', content: 'units and days without a plan or calendar are on calendar basis below' };
@@ -53,8 +62,8 @@ function stateClause({ coverage }: SummaryNoteProps, format: Format): Clause | n
   return { key: 'state', content: <span data-testid="data-coverage">data covers {formatRatio(coverage?.ratio, 0, format.digits)} of the window</span> };
 }
 
-function classClause({ summary }: SummaryNoteProps): Clause | null {
-  if (!hasUnknownTime(summary)) return null;
+function classClause({ summary, omit }: SummaryNoteProps): Clause | null {
+  if (omit?.includes('unclassified') || !hasUnknownTime(summary)) return null;
   return { key: 'class', content: <span data-testid="unknown-lower-bound">some stop time is not classed planned or unplanned yet</span> };
 }
 

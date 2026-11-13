@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
-import { causesViewsFor, downtimeViewsOf, STOPS_VIEWS } from './page-modes';
+import { causesViewsFor, downtimeViewsOf, STOPS_VIEWS, TRENDS_VIEWS } from './page-modes';
 
 /** Page 15 rulings 1 and 2: "Rank by" becomes a row of views whose first view is the plant's default. */
 describe('Causes & Pareto views', () => {
@@ -22,11 +22,24 @@ describe('Causes & Pareto views', () => {
     expect(resolveView(causesViewsFor(false), 'unknown')).toBe('lost-production');
   });
 
-  it('names each page its row: Stops & timeline keeps page 14, Causes its own, the others none yet', () => {
+  it('names each page its row: Stops & timeline keeps page 14, Causes its own, Trends page 16, the others none', () => {
     expect(downtimeViewsOf('stops', { isDeclared: false })).toBe(STOPS_VIEWS);
     const causes = downtimeViewsOf('causes', { isDeclared: true });
     expect(causes).toMatchObject({ param: 'analysis', label: 'Causes & Pareto views' });
     expect(causes?.options.map((view) => view.value)).toEqual(['reasons', 'assets', 'lost-production']);
-    for (const view of ['overview', 'trends', 'reliability'] as const) expect(downtimeViewsOf(view, { isDeclared: false })).toBeUndefined();
+    expect(downtimeViewsOf('trends', { isDeclared: true })).toBe(TRENDS_VIEWS);
+    for (const view of ['overview', 'reliability'] as const) expect(downtimeViewsOf(view, { isDeclared: false })).toBeUndefined();
+  });
+});
+
+/** Page 16 ruling 1: "Compare" becomes a row of views with the same values, labels, order and default. */
+describe('Trends & comparisons views', () => {
+  it('downtimeViewsOf trends', () => {
+    const views = downtimeViewsOf('trends', { isDeclared: false });
+    expect(views).toMatchObject({ param: 'comparison', label: 'Trends & comparisons views' });
+    expect(views?.options.map((view) => view.value)).toEqual(['trend', 'crew', 'calendar']);
+    expect(views?.options.map((view) => view.label)).toEqual(['Time trend', 'Crew comparison', 'Previous-period comparison']);
+    expect(resolveView(TRENDS_VIEWS.options, null)).toBe('trend');
+    expect(resolveView(TRENDS_VIEWS.options, 'calendar')).toBe('calendar');
   });
 });

@@ -23,11 +23,11 @@ type Settings = ReturnType<typeof downtimePageSettings>;
 
 /**
  * The page snapshot's badge for its first snapshot card, or none: pages without the snapshot, and the previous-period
- * comparison (each window states its own approval). The crew comparison, not yet on card help, keeps the runs behind its ⓘ.
+ * comparison (each window states its own approval). Every snapshot card has its help button, so no ⓘ beside the badge.
  */
 function statusOf(view: DowntimeView, settings: Settings, response: DowntimeBundleResult['data'], approvedOnly: boolean): ReactNode {
   if (!settings.bundled || !response || (view === 'trends' && settings.mode === 'calendar')) return undefined;
-  return <SnapshotBadge response={response} approvedOnly={approvedOnly} withInfo={settings.mode === 'crew'} />;
+  return <SnapshotBadge response={response} approvedOnly={approvedOnly} />;
 }
 
 /**

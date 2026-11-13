@@ -73,13 +73,12 @@ describe('the downtime band on every page', () => {
     else expect(within(strip).getByRole('link', { name: /^Next: / })).toBeInTheDocument();
   });
 
-  it('mode selects keep their labels until their phase, first on the filters line', async () => {
+  it('no page keeps a mode select: Trends starts its filters line with Products (page 16 ruling 3)', async () => {
     open(`/downtime/trends?${WINDOW}`);
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
     const line2 = within(band).getByRole('group', { name: 'Filters' });
-    const label = within(line2).getByText('Compare');
-    expect(label).not.toHaveClass('sr-only');
-    expect(line2.querySelector('select, input, button')).toBe(within(line2).getByLabelText('Compare'));
+    expect(within(band).queryByText('Compare')).toBeNull();
+    expect(line2.querySelector('select, input, button')).toBe(within(line2).getByRole('combobox', { name: 'Products' }));
     expect(within(line2).getByLabelText('Trend by')).toHaveValue('day');
     expect([...(within(line2).getByLabelText('Trend by') as HTMLSelectElement).options].map((option) => option.text)).toEqual(['By shift', 'By day', 'By week', 'By month']);
   });

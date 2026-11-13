@@ -171,9 +171,12 @@ export function downtimeQuery(filters: DowntimeFilters, groupBy: DowntimeGroupBy
   return query;
 }
 
-/** The window of the same length right before the chosen one (calendar comparison). */
+/**
+ * The window of the same length right before the chosen one (calendar comparison), as chosen dates (page 16 ruling 15):
+ * its column is headed by its production days, and its drills open Stop records on those dates.
+ */
 export function previousWindow(filters: DowntimeFilters): DowntimeFilters {
   const length = Date.parse(filters.to) - Date.parse(filters.from);
   const from = new Date(Date.parse(filters.from) - length).toISOString();
-  return { ...filters, from, to: filters.from, windowLabel: `Previous ${filters.windowLabel.toLowerCase()}`, relativeWindow: null };
+  return { ...filters, from, to: filters.from, windowLabel: 'Chosen dates', relativeWindow: null };
 }

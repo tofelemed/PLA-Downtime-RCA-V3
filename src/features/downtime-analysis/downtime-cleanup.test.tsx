@@ -105,7 +105,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     openDowntime(`/downtime/trends?${WINDOW}`);
     const band = await screen.findByTestId('downtime-filters');
     expect(band).toHaveClass('rounded-lg', 'border', 'bg-card');
-    const order = ['filter-units', 'downtime-window', 'downtime-revision', 'analysis-comparison', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-class', 'downtime-trend', 'downtime-micro'];
+    const order = ['filter-units', 'downtime-window', 'downtime-revision', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-class', 'downtime-trend', 'downtime-micro'];
     const found = Array.from(band.querySelectorAll('[data-testid], select, button[role="checkbox"]'))
       .map((node) => node.getAttribute('data-testid') ?? node.id)
       .filter((id, index, all) => order.includes(id) && all.indexOf(id) === index);
@@ -115,8 +115,8 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
       expect(control.className).toContain('h-9');
       expect(document.querySelector(`label[for="${control.id}"]`)).toHaveClass('sr-only');
     }
-    // the page's mode keeps its visible label until its phase (pages 14–16)
-    expect(screen.getByText('Compare')).not.toHaveClass('sr-only');
+    // page 16 ruling 3: no Downtime page keeps a mode select; "Compare" is the Trends & comparisons views row
+    expect(screen.queryByText('Compare')).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Approved only' })).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Include micro-stops' })).toBeInTheDocument();
   });
@@ -227,16 +227,17 @@ describe('Downtime analysis cleanup: Causes & Pareto', () => {
 });
 
 describe('Downtime analysis cleanup: Trends & comparisons', () => {
-  it('crew comparison: the crew note is the ⓘ', async () => {
+  it('crew comparison: the crew note is in the card help (page 16 ruling 9)', async () => {
     openDowntime(`/downtime/trends?${WINDOW}&comparison=crew`);
-    await screen.findByRole('button', { name: 'About Crew comparison' });
+    await screen.findByRole('button', { name: 'About this card: Crew comparison' });
+    expect(screen.queryByRole('button', { name: 'About Crew comparison' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/Crew of the shift each period belongs to/);
   });
 
-  it('previous-period comparison: no header label; each window states its own approval on tiles in a card', async () => {
+  it('previous-period comparison: no header label; each window with a run states its own approval on tiles in a card', async () => {
     openDowntime(`/downtime/trends?${WINDOW}&comparison=calendar`);
     const grid = await screen.findByTestId('calendar-comparison');
-    await waitFor(() => expect(within(grid).getAllByTestId('report-meta')).toHaveLength(2));
+    await waitFor(() => expect(within(grid).getAllByTestId('figure-status')).toHaveLength(2));
     const [previous, chosen] = within(grid).getAllByTestId('figure-status');
     expect(previous).toHaveTextContent(/^Approved$/);
     expect(chosen).toHaveTextContent(/^Provisional$/);
@@ -247,7 +248,9 @@ describe('Downtime analysis cleanup: Trends & comparisons', () => {
 
   it('time trend: the one snapshot badge sits on the trend card', async () => {
     openDowntime(`/downtime/trends?${WINDOW}`);
-    expect(await screen.findByTestId('snapshot-runs')).toHaveTextContent('Provisional');
+    const status = await screen.findByTestId('snapshot-runs');
+    expect(status).toHaveTextContent('Provisional');
+    expect(screen.getByRole('region', { name: 'Downtime by day' })).toContainElement(status);
   });
 });
 

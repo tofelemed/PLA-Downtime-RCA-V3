@@ -1,31 +1,6 @@
 import type { DowntimeView } from '@/features/analysis-navigation/analysis-pages';
 import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
 
-export interface DowntimeModeOption {
-  value: string;
-  label: string;
-}
-
-export interface DowntimeModeSpec {
-  /** URL parameter that keeps the choice */
-  param: string;
-  label: string;
-  options: readonly DowntimeModeOption[];
-}
-
-/** The focused analysis of each page not yet on a views row (the "what" field of the band); the first option is the default. */
-export const DOWNTIME_MODES: Readonly<Partial<Record<DowntimeView, DowntimeModeSpec>>> = {
-  trends: {
-    param: 'comparison',
-    label: 'Compare',
-    options: [
-      { value: 'trend', label: 'Time trend' },
-      { value: 'crew', label: 'Crew comparison' },
-      { value: 'calendar', label: 'Previous-period comparison' },
-    ],
-  },
-};
-
 /** A page's distinct questions as a row of views under the tab row: the URL parameter, the row's name and the views. */
 export interface DowntimeViewSpec {
   param: string;
@@ -45,6 +20,20 @@ export const STOPS_VIEWS: DowntimeViewSpec = {
   ],
 };
 
+/**
+ * Trends & comparisons (page 16 ruling 1): the old "Compare" options as views, `?comparison=` as before, Time trend the
+ * default. With it no Downtime page keeps a mode select in its band (ruling 3).
+ */
+export const TRENDS_VIEWS: DowntimeViewSpec = {
+  param: 'comparison',
+  label: 'Trends & comparisons views',
+  options: [
+    { value: 'trend', label: 'Time trend' },
+    { value: 'crew', label: 'Crew comparison' },
+    { value: 'calendar', label: 'Previous-period comparison' },
+  ],
+};
+
 const LOST_PRODUCTION: ViewMode = { value: 'lost-production', label: 'Lost production' };
 const REASONS: ViewMode = { value: 'reasons', label: 'Downtime reasons' };
 const ASSETS: ViewMode = { value: 'assets', label: 'Assets / bad actors' };
@@ -58,9 +47,10 @@ export function causesViewsFor(isDeclared: boolean): ViewMode[] {
   return isDeclared ? [REASONS, ASSETS, LOST_PRODUCTION] : [LOST_PRODUCTION, REASONS, ASSETS];
 }
 
-/** The page's row of views, or none on a page whose questions are not views (Overview, Reliability; Trends until page 16). */
+/** The page's row of views, or none on a page whose questions are not views (Overview, Reliability). */
 export function downtimeViewsOf(view: DowntimeView, { isDeclared }: { isDeclared: boolean }): DowntimeViewSpec | undefined {
   if (view === 'stops') return STOPS_VIEWS;
+  if (view === 'trends') return TRENDS_VIEWS;
   if (view !== 'causes') return undefined;
   return { param: 'analysis', label: 'Causes & Pareto views', options: causesViewsFor(isDeclared) };
 }

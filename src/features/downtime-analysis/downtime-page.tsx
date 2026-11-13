@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AnalysisModeSelect } from '@/features/analysis-navigation/analysis-mode-select';
 import { AnalysisPageNav } from '@/features/analysis-navigation/analysis-page-nav';
 import { DOWNTIME_PAGES, type DowntimeView } from '@/features/analysis-navigation/analysis-pages';
 import { CloseStopDialog } from '@/features/event-hub/components/close-stop-dialog';
@@ -14,7 +13,6 @@ import { DowntimeExport } from './components/downtime-export';
 import { DowntimeFiltersBar } from './components/downtime-filters-bar';
 import { DowntimeHeader } from './components/downtime-header';
 import { useDowntimeScreen } from './hooks/use-downtime-screen';
-import { DOWNTIME_MODES } from './model/page-modes';
 
 const PAGES = {
   overview: lazy(() => import('./pages/overview-page').then((module) => ({ default: module.DowntimeOverviewPage }))),
@@ -28,12 +26,6 @@ export function DowntimeAnalysisPage() {
   const { pathname } = useLocation();
   const view = DOWNTIME_PAGES.find((page) => page.path === pathname)?.key ?? 'overview';
   return <EventHubFrame noTenantText="Choose a plant to analyse its downtime."><DowntimeScreen view={view} /></EventHubFrame>;
-}
-
-/** The page's mode select, labelled until its phase (Trends: page 16), its label beside it so the filters line keeps one height. */
-function ModeSelect({ view }: { view: DowntimeView }) {
-  const spec = DOWNTIME_MODES[view];
-  return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} /> : null;
 }
 
 /**
@@ -53,7 +45,7 @@ function DowntimeScreen({ view }: { view: DowntimeView }) {
         <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
         {views && !waiting && <ViewRow param={views.param} options={views.options} label={views.label} />}
-        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? <ModeSelect view={view} /> : undefined} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
+        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
         {waiting ? (
           <Skeleton className="h-64 w-full" data-testid="causes-mode-loading" />
         ) : (

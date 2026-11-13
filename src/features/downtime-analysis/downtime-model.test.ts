@@ -67,6 +67,15 @@ describe('Downtime Analysis filters in the URL (plan 3.3 step 1)', () => {
     expect(previous.to).toBe(filters.from);
     expect(previous.from).toBe('2026-09-24T00:00:00.000Z');
   });
+
+  it('the previous window is chosen dates (page 16 ruling 15): no "Previous last …" label, its drill opens chosen dates', () => {
+    const rolling = parseFilters(new URLSearchParams('window=30d&units=u1'), Date.parse('2026-11-12T02:30:00.000Z'));
+    const previous = previousWindow(rolling);
+    expect(previous.windowLabel).toBe('Chosen dates');
+    expect(previous.relativeWindow).toBeNull();
+    expect(previous.from).toBe('2026-09-13T02:30:00.000Z');
+    expect(previous.to).toBe(rolling.from);
+  });
 });
 
 describe('KPI labels and formatting (KPI05–KPI08)', () => {

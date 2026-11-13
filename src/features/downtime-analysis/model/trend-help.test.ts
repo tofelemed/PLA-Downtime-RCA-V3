@@ -33,3 +33,36 @@ describe('trend title and help', () => {
     expect(text).toContain('whole window, not one shift');
   });
 });
+
+const PARTS = ['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis'];
+
+/** Page 16 rulings 9–12 and 21: the trend help on Trends & comparisons; the gap rule shared with the Overview. */
+describe('trend help on Trends & comparisons', () => {
+  const BASIS = 'Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 12 Nov 02:28. The crew comparison and Export period summary use the same snapshot.';
+
+  it('parts in order', () => {
+    const help = trendHelp({ grain: 'day', basis: BASIS, onTrends: true });
+    expect(help.sections.map((section) => section.heading)).toEqual(PARTS);
+    expect(help.title).toBe('About downtime by day');
+  });
+
+  it('trend', () => {
+    const text = textOf(trendHelp({ grain: 'day', basis: BASIS, onTrends: true }));
+    for (const phrase of [
+      'never drawn as 0', 'the axis lists only days with figures', 'Opens nothing on its own', 'Total downtime minus Micro-stops', 'per unit and asset class', 'process trips',
+      'Duration · Frequency here also sets', 'whole window, not one day', 'does not carry products, shifts, crews', BASIS,
+    ]) {
+      expect(text).toContain(phrase);
+    }
+    expect(text).not.toMatch(/0 s|60 s|until that review/);
+    expect(text).not.toMatch(/server|bucket|slice|payload|engine/i);
+  });
+
+  it('the Overview keeps its help but draws no zero', () => {
+    const text = textOf(trendHelp({ grain: 'day', basis: 'Same calculation runs as the Downtime summary.' }));
+    expect(text).toContain('never drawn as 0');
+    expect(text).not.toMatch(/0 s|until that review|Duration · Frequency here|Opens nothing on its own/);
+    expect(text).toContain('chosen on Causes & Pareto or Trends & comparisons');
+    expect(textOf(trendHelp({ grain: 'day', unit: 'count', basis: null }))).not.toMatch(/reads 0/);
+  });
+});

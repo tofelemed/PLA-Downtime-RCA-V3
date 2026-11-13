@@ -29,3 +29,25 @@ export function trendRows(series: readonly TrendSeries[]): TrendRow[] {
   }
   return [...rows.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
+
+/** One bar of the chart: the row's label and each class's value as a number, or null where the report sent none. */
+export type TrendPoint = { label: string } & Partial<Record<ScheduleClass, number | null>>;
+
+/**
+ * The chart's points (page 16 ruling 10, downtime-sme G11): one per row, each class's value as the report sent it, and
+ * null — never 0 — for a class the report sent no value for, so the chart draws no segment and the tooltip reads "—".
+ */
+export function trendPoints(rows: readonly TrendRow[], classes: readonly ScheduleClass[]): TrendPoint[] {
+  return rows.map((row) => ({
+    label: row.label,
+    ...Object.fromEntries(classes.map((scheduleClass) => {
+      const value = row.values[scheduleClass];
+      return [scheduleClass, value === undefined ? null : Number(value)];
+    })),
+  }));
+}
+
+/** A tooltip line's value: "—" where the class has no value, else the value in the chart's format. */
+export function tooltipValue(value: unknown, format: (value: unknown) => string): string {
+  return value === null || value === undefined ? '—' : format(value);
+}
