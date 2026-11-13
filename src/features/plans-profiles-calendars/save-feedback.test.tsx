@@ -95,7 +95,9 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     wrap(<RateForm profileId="pr9" timebase="h" uom="t" timezone="Asia/Tehran" onDone={onDone} />);
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-10' } });
+    fireEvent.blur(screen.getByLabelText('Effective from date'));
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('Effective from time'));
     fireEvent.click(screen.getByTestId('rate-save'));
     const alert = await screen.findByTestId('save-failure-alert');
     expect(within(alert).getByTestId('refusal').getAttribute('data-kind')).toBe('validation');
@@ -149,7 +151,9 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     fireEvent.change(screen.getByLabelText(/Quantity unit/), { target: { value: 't' } });
     fireEvent.change(screen.getByLabelText(/^Rate timebase/), { target: { value: 'h' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-10' } });
+    fireEvent.blur(screen.getByLabelText('Effective from date'));
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('Effective from time'));
     fireEvent.click(screen.getByTestId('profile-save'));
     const dialog = await screen.findByRole('dialog', { name: 'Draft profile version created' });
     expect(within(dialog).getByText('Unit 1 · HDPE — version 1')).toBeTruthy();
@@ -259,7 +263,9 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     wrap(<EndRunAction runId="run-1" timezone="Asia/Tehran" />);
     fireEvent.click(screen.getByRole('button', { name: 'End run' }));
     fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-10' } });
+    fireEvent.blur(screen.getByLabelText('End date'));
     fireEvent.change(screen.getByLabelText('End time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('End time'));
     fireEvent.click(screen.getByRole('button', { name: 'Save end' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Run ended' }));
     expect(screen.getByRole('button', { name: 'End run' })).toBeTruthy();

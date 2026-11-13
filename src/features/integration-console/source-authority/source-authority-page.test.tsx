@@ -162,6 +162,7 @@ describe('source priority screen (maker-checker source authority)', () => {
     const commissioning = screen.getByTestId('authority-commissioning');
     expect(commissioning).toHaveTextContent('The check is repeated when it is approved');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(within(commissioning).getByLabelText('Effective from (commissioning only) date'));
     fireEvent.change(within(commissioning).getByLabelText(/Reason for backdating/), { target: { value: 'meter in service since start-up' } });
     fireEvent.click(screen.getByTestId('authority-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));

@@ -20,9 +20,14 @@ function relativeDate(days: number): string {
   return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 }
 
+/** A `DateTimeInput`: text entries read on Enter or blur (UI review X23); the time waits for the date. */
 async function fillDate(page: Page, label: string, date: string): Promise<void> {
-  await page.getByLabel(`${label} date`, { exact: true }).fill(date);
-  await page.getByLabel(`${label} time`, { exact: true }).fill('06:00');
+  const dateField = page.getByLabel(`${label} date`, { exact: true });
+  await dateField.fill(date);
+  await dateField.press('Enter');
+  const timeField = page.getByLabel(`${label} time`, { exact: true });
+  await timeField.fill('06:00');
+  await timeField.press('Enter');
 }
 
 async function createBudget(token: string, unitId: string): Promise<string> {

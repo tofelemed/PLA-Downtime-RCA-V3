@@ -43,7 +43,9 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     fireEvent.change(screen.getByLabelText('From unit (supplies)'), { target: { value: 'u1' } });
     fireEvent.change(screen.getByLabelText('To unit (is supplied)'), { target: { value: 'u2' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(screen.getByLabelText('Effective from date'));
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('Effective from time'));
     fireEvent.click(screen.getByRole('button', { name: 'Add draft route' }));
   };
 
@@ -72,7 +74,9 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
   const fillLevel = () => {
     fireEvent.change(screen.getByLabelText('Buffer'), { target: { value: 'u1|u2' } });
     fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(screen.getByLabelText('Read at date'));
     fireEvent.change(screen.getByLabelText('Read at time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('Read at time'));
     fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
     fireEvent.blur(screen.getByLabelText('Buffer level'));
     fireEvent.click(screen.getByRole('button', { name: 'Record level' }));

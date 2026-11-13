@@ -132,6 +132,7 @@ describe('Plant settings: Loss accounting card', () => {
     fireEvent.click(await screen.findByTestId('loss-change'));
     const commissioning = await screen.findByTestId('loss-commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(within(commissioning).getByLabelText('Effective from (commissioning only) date'));
     fireEvent.click(screen.getByTestId('loss-save'));
     expect(await screen.findByText('Give the reason for backdating')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);

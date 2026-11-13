@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CalendarSystem } from '@/lib/dates';
+import { plantToday } from '@/lib/dates/zoned-time';
 import { type LocalDateTime, joinInstant, splitInstant } from './date-input-model';
 import { DateInput } from './date-input';
 import { TimeField } from './time-field';
@@ -23,9 +24,23 @@ export interface DateTimeInputProps {
   compact?: boolean;
 }
 
+/** Built like a FormField label: inline text on the parent's line, so it sits level with the labels beside it. */
+function DateTimeLegend({ label, required }: { label: string; required?: boolean }) {
+  return (
+    <legend>
+      <span className="text-sm font-medium leading-none">
+        {label}
+        {required && <RequiredMarker />}
+      </span>
+    </legend>
+  );
+}
+
 /**
- * Date (tenant calendar) plus 24-hour time on the plant clock, converted DST-safely to UTC.
- * Picking a date without a time means 00:00; until a date is chosen the time says "Choose the date first".
+ * Date (tenant calendar) plus 24-hour time on the plant clock, converted DST-safely to UTC. Both are typed in the plant
+ * format whatever the browser's locale (UI review X23): the date as the band date fields (`YYYY-MM-DD`, or `YYYY/MM/DD`
+ * on a Jalali plant) with a calendar button that opens on the field's date, else today on the plant clock; the time as
+ * `HH:MM`. Picking a date without a time means 00:00; until a date is chosen the time says "Choose the date first".
  */
 export function DateTimeInput({ label, value, timeZone, onChange, calendar, disabled, required, error, compact }: DateTimeInputProps) {
   const [local, setLocal] = useState<LocalDateTime>(() => splitInstant(value, timeZone));
@@ -43,15 +58,10 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
 
   return (
     <fieldset className="space-y-1" disabled={disabled}>
-      {/* built like a FormField label: inline text on the parent's line, so it sits level with the labels beside it */}
-      <legend>
-        <span className="text-sm font-medium leading-none">
-          {label}
-          {required && <RequiredMarker />}
-        </span>
-      </legend>
+      <DateTimeLegend label={label} required={required} />
       <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-[10rem] flex-1">
+        {/* a compact date is sized to its 10 characters, so the time sits right after its calendar button */}
+        <div className={compact ? 'shrink-0' : 'min-w-[10rem] flex-1'}>
           <DateInput
             label={`${label} date`}
             hideLabel
@@ -61,6 +71,8 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
             required={required}
             error={error}
             compact={compact}
+            textEntry
+            calendarPicker={{ fallbackDate: plantToday(timeZone) }}
             onChange={(date) => update({ date, time: date ? local.time : '' })}
           />
         </div>

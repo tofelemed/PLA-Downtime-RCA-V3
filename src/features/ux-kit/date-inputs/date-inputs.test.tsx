@@ -80,9 +80,12 @@ describe('DateTimeInput', () => {
     render(<DateTimeInput label="Start" value="2026-03-08T05:00:00.000Z" timeZone="America/New_York" onChange={onChange} />);
     expect(screen.getByLabelText('Start date')).toHaveValue('2026-03-08');
     expect(screen.getByLabelText('Start time')).toHaveValue('00:00');
+    // X23: the date and time are text entries, read on blur
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '03:30' } });
+    fireEvent.blur(screen.getByLabelText('Start time'));
     expect(onChange).toHaveBeenLastCalledWith('2026-03-08T07:30:00.000Z');
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '' } });
+    fireEvent.blur(screen.getByLabelText('Start date'));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
@@ -169,10 +172,13 @@ describe('DateRangeInput', () => {
     const onChange = vi.fn();
     const value: InstantRange = { from: '2026-10-12T06:00:00.000Z', to: null };
     render(<DateRangeInput label="Window" mode="datetime" value={value} timeZone="UTC" onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-10-11' } });
+    const to = screen.getByLabelText('To date');
+    fireEvent.change(to, { target: { value: '2026-10-11' } });
+    fireEvent.blur(to);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText('The end must be after the start')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-10-13' } });
+    fireEvent.change(to, { target: { value: '2026-10-13' } });
+    fireEvent.blur(to);
     expect(onChange).toHaveBeenLastCalledWith({ from: value.from, to: '2026-10-13T00:00:00.000Z' });
   });
 });

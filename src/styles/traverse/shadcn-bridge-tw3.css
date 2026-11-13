@@ -49,3 +49,13 @@ button[data-state='on']:is([role='radio'], [aria-pressed]) {
   background-color: var(--traverse-surface-selected);
   color: var(--traverse-action-primary);
 }
+
+/*
+ * An invalid control: the status.danger.fg border (skill §8: invalid = danger border + message; UI review X24), app-wide,
+ * on every input, textarea, native select and button control (select trigger, checkbox) marked aria-invalid="true"
+ * (FormField and the date and time fields set it). An element name plus the attribute outranks the primitives'
+ * one-class `border-input`, so the generated shadcn files stay untouched. Border colour only: the focus ring is unchanged.
+ */
+:is(input, textarea, select, button)[aria-invalid='true'] {
+  border-color: var(--traverse-status-danger-fg);
+}

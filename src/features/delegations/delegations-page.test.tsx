@@ -168,7 +168,9 @@ describe('New delegation by a role holder (security: delegator is the current us
     await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Reza Deputy' })).toBeTruthy());
     fireEvent.change(within(dialog).getByTestId('delegation-delegate'), { target: { value: 'deputy' } });
     fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2026-10-20' } });
+    fireEvent.blur(within(dialog).getByLabelText('From date'));
     fireEvent.change(within(dialog).getByLabelText('Until (at most 90 days) date'), { target: { value: '2026-10-25' } });
+    fireEvent.blur(within(dialog).getByLabelText('Until (at most 90 days) date'));
     fireEvent.change(within(dialog).getByTestId('delegation-reason'), { target: { value: 'annual leave' } });
     fireEvent.click(within(dialog).getByTestId('delegation-save'));
     await waitFor(() => expect(posted).toHaveLength(1));

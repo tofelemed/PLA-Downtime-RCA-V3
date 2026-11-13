@@ -189,6 +189,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     const commissioning = screen.getByTestId('stop-engine-commissioning');
     expect(commissioning).toHaveTextContent('Only while commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(within(commissioning).getByLabelText('Effective from (commissioning only) date'));
     const save = screen.getByRole('button', { name: 'Record stop-engine settings (backdated)' });
     fireEvent.click(save);
     expect(await within(commissioning).findByText('Give the reason for backdating')).toBeInTheDocument();

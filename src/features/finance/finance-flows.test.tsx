@@ -73,7 +73,9 @@ describe('finance — exchange rates and valuation policy commands', () => {
     wrap(<FxRateForm timezone={TZ} onSaved={() => undefined} onCancel={() => undefined} />);
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '585000.1234567891' } });
     fireEvent.change(screen.getByLabelText('Valid from date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(screen.getByLabelText('Valid from date'));
     fireEvent.change(screen.getByLabelText('Valid from time'), { target: { value: '06:00' } });
+    fireEvent.blur(screen.getByLabelText('Valid from time'));
     fireEvent.click(screen.getByTestId('fx-save'));
     await waitFor(() => expect(screen.getByTestId('field-error-rate').textContent).toMatch(/at most 10 decimals/));
     expect(posts()[0].url.pathname).toMatch(/\/v2\/fx-rates$/);
@@ -86,13 +88,17 @@ describe('finance — exchange rates and valuation policy commands', () => {
     wrap(<FxRateForm timezone={TZ} onSaved={() => undefined} onCancel={() => undefined} />);
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
     fireEvent.change(screen.getByLabelText('Valid from date'), { target: { value: '2026-10-01' } });
+    fireEvent.blur(screen.getByLabelText('Valid from date'));
     fireEvent.change(screen.getByLabelText('Valid from time'), { target: { value: '00:00' } });
+    fireEvent.blur(screen.getByLabelText('Valid from time'));
     fireEvent.click(screen.getByTestId('fx-provisional'));
     fireEvent.click(screen.getByTestId('fx-save'));
     await waitFor(() => expect(screen.getByTestId('field-error-effectiveTo').textContent).toMatch(/provisional rate needs an end date/));
     expect(posts()).toHaveLength(0);
     fireEvent.change(screen.getByLabelText('Valid until (optional) date'), { target: { value: '2026-11-01' } });
+    fireEvent.blur(screen.getByLabelText('Valid until (optional) date'));
     fireEvent.change(screen.getByLabelText('Valid until (optional) time'), { target: { value: '00:00' } });
+    fireEvent.blur(screen.getByLabelText('Valid until (optional) time'));
     fireEvent.click(screen.getByTestId('fx-save'));
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0].body).toMatchObject({ provisional: true, rate: '600000' });
