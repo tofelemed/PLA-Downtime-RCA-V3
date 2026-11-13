@@ -1494,3 +1494,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **One plan with an approved version valid today:** the entry opens that plan's periods, as before. The resolution rule does not change.
 - **None or several:** the entry stays on `/period-accounting` and shows the page's own frame: the header, the band with the plan field ("Choose a plan", its list opens on focus) and "All plans" at the band end, and one line: "No plan is valid today: choose one in the plan field." or "Several plans are valid today: choose one in the plan field." No redirect to the plan list, no toast; the rail stays on Period accounting.
 - Frontend only; nothing on the server changes.
+
+## 2026-11-13 — A period outside its plan's window: the period page's list and steps follow the unit by date (page 10 UI review 10.10; recommended answer taken under standing approval D12, owner may override)
+
+- **Inside the plan's window nothing changes:** the band's period list and the ‹ newer / › older steps read the unit's periods in the plan version's validity, as built.
+- **Outside it** (seen on HDPE-TRAIN: the 29 Oct period opens under a plan version valid 17–18 Oct only): the list reads the unit's periods with no plan bound, newest first, and each step drops its far bound, so both directions behave alike. The foot strip says once that the period is outside the plan's window, with the window's dates.
+- **Not decided here:** whether the server should refuse a period that does not belong to the plan in the URL, or resolve the period's own plan. That stays a product decision (page 10 build-tasks, "Period outside its plan's window").
+- Frontend only; `GET /period-summaries` already takes `from` and `to` as optional.
+
+## 2026-11-13 — The period page states the revision once, in its strip (page 10 UI review 10.19; recommended answer taken under standing approval D12, owner may override; exception to D11)
+
+- The Accounting result card on the period page carries no Approved / Provisional marker of its own: the pinned strip under the band ("Revision 2 · Approved", with tone and glyph) is the page's one revision marker, about 100 px above the card, on every tab and every period, even when it holds a single badge.
+- Everywhere else the statement keeps its marker as D11 says (PLA statement, Event Hub day card, the day statement inside the period page's Production day card).

@@ -11,6 +11,7 @@ import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { EditorProblem } from '../editor/editor-problem';
 import { useCommandProblem } from '../hooks/use-command-problem';
 import { periodRefOf } from '../hooks/use-draft-editor';
+import { changeProposalsHelp } from '../model/history-card-help';
 import { correctionDialogText, proposalPathOpen } from '../model/month-lock';
 import { proposalTriggersText } from '../model/proposal-labels';
 import { EVIDENCE_LABELS } from '../model/line-evidence';
@@ -99,7 +100,7 @@ export function ChangeProposalsPanel({ view, timezone }: ChangeProposalsPanelPro
   const items = proposals.data?.items ?? [];
   useSeekAnchor(anchor, pageListState(proposals));
   return (
-    <Section framed title="Change proposals" headingLevel={3}>
+    <Section framed title="Change proposals" headingLevel={3} help={changeProposalsHelp()}>
       <div className="space-y-2 text-sm" data-testid="change-proposals">
         <FocusedListNotice anchor={anchor} what="proposals" />
         {items.length === 0 && <p className="text-muted-foreground">No proposals: the approved figures match the current inputs.</p>}

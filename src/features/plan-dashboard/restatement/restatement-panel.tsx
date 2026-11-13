@@ -1,84 +1,63 @@
 import { useRestatement } from '@/api/v2/queries/restatement';
-import type { DeltaFigureView, RestatementView, TotalsDeltaView } from '@/api/v2/types/restatement';
+import type { RestatementView } from '@/api/v2/types/restatement';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { Section } from '@/features/ux-kit/page-layout';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
-import { RESTATEMENT_FIGURE_LABELS } from '../model/restatement-labels';
+import { blankFiguresText } from '../model/restatement-rows';
 import { useReasonCodeName } from '../hooks/use-reason-code-name';
 import { reasonChangesOf } from '../model/reason-changes';
 import { restatementHelp } from '../model/review-card-help';
+import { DeltaRow, TotalsRows } from './delta-rows';
+import { DELTA_BODY, DELTA_HEAD, DELTA_NAME, DELTA_ROW, DELTA_TABLE, deltaColumns } from './delta-table-layout';
 import { PostingDecisionText } from './posting-decision-text';
 import { PostingForm } from './posting-form';
 import { RestatementValueRows } from './restatement-value-rows';
-
-function Cell({ value, digits }: { value: string | null; digits: ReturnType<typeof useCalendarPreference>['digits'] }) {
-  return <td className="px-2 text-right tabular-nums">{value === null ? '—' : formatDecimal(value, 2, digits)}</td>;
-}
 
 function QuantityText({ value, uom }: { value: string; uom: string | null }) {
   const { digits } = useCalendarPreference();
   return <>{formatDecimal(value, 2, digits)}{uom ? ` ${uom}` : ''}</>;
 }
 
-function Row({ label, figure, uom }: { label: string; figure: DeltaFigureView; uom: string | null }) {
-  const { digits } = useCalendarPreference();
-  const changed = figure.delta !== null && figure.delta !== '0';
-  return (
-    <tr className={changed ? 'font-medium' : 'text-muted-foreground'}>
-      <th scope="row" className="px-2 text-left font-normal">
-        {label}
-        {uom ? ` (${uom})` : ''}
-      </th>
-      <Cell value={figure.old} digits={digits} />
-      <Cell value={figure.new} digits={digits} />
-      <Cell value={figure.delta} digits={digits} />
-    </tr>
-  );
-}
-
-function TotalsRows({ rows }: { rows: TotalsDeltaView[] }) {
-  return (
-    <>
-      {rows.flatMap((t) =>
-        Object.entries(t.figures).map(([key, figure]) => <Row key={`${t.uom}-${key}`} label={RESTATEMENT_FIGURE_LABELS[key] ?? key} figure={figure} uom={t.uom} />),
-      )}
-    </>
-  );
-}
-
 function DeltaTable({ data }: { data: RestatementView }) {
   const reasonName = useReasonCodeName();
   const { changes, rest } = reasonChangesOf(data.lines);
+  const columns = deltaColumns(data.supersededRevision, data.revision);
   return (
-    <table className="w-full text-sm" data-testid="restatement-delta">
-      <thead>
+    <table className={DELTA_TABLE} data-testid="restatement-delta">
+      <thead className={DELTA_HEAD}>
         <tr className="border-b">
           <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-left`}>Figure</th>
-          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Approved revision {data.supersededRevision}</th>
-          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Revision {data.revision}</th>
-          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Change</th>
+          {columns.map((name) => (
+            <th key={name} scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>{name}</th>
+          ))}
         </tr>
       </thead>
-      <tbody>
-        <RestatementValueRows values={data.values} />
-        <TotalsRows rows={data.totals} />
-        <TotalsRows rows={data.actuals} />
+      <tbody className={DELTA_BODY}>
+        <RestatementValueRows values={data.values} columns={columns} />
+        <TotalsRows rows={data.totals} columns={columns} />
+        <TotalsRows rows={data.actuals} columns={columns} />
         {changes.map((c) => (
-          <tr key={`${c.kind}-${c.from ?? ''}-${c.to ?? ''}-${c.uom ?? ''}`} className="font-medium" data-testid="restatement-reason-change">
-            <th className="px-2 text-left font-normal" colSpan={4}>
+          <tr key={`${c.kind}-${c.from ?? ''}-${c.to ?? ''}-${c.uom ?? ''}`} className={`${DELTA_ROW} font-medium`} data-testid="restatement-reason-change">
+            <th className={DELTA_NAME} colSpan={4}>
               Reason changed: {reasonName(c.from)} → {reasonName(c.to)} · {c.kind} loss line, <QuantityText value={c.quantity} uom={c.uom} /> unchanged
             </th>
           </tr>
         ))}
         {rest.map((l) => (
-          <Row key={`${l.kind}-${l.reasonCodeId ?? ''}-${l.uom ?? ''}`} label={`Loss line · ${l.kind} · reason ${reasonName(l.reasonCodeId)}`} figure={l} uom={l.uom} />
+          <DeltaRow key={`${l.kind}-${l.reasonCodeId ?? ''}-${l.uom ?? ''}`} label={`Loss line · ${l.kind} · reason ${reasonName(l.reasonCodeId)}`} figure={l} uom={l.uom} columns={columns} />
         ))}
       </tbody>
     </table>
   );
+}
+
+/** The figures neither revision has, named once instead of rows of dashes. */
+function BlankFigures({ data }: { data: RestatementView }) {
+  const text = blankFiguresText([...data.totals, ...data.actuals]);
+  return text ? <p className="text-xs text-muted-foreground" data-testid="restatement-blank-figures">{text}</p> : null;
 }
 
 /**
@@ -101,6 +80,7 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
           Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
         </p>
         <DeltaTable data={data} />
+        <BlankFigures data={data} />
         {canDecidePosting && !data.posting && <PostingForm data={data} calendarPicker />}
         {canDecidePosting && data.posting && <p className="text-xs text-muted-foreground" data-testid="posting-final">The posting decision is final. To change it, propose a correction of this period: its new revision gets its own posting.</p>}
       </div>

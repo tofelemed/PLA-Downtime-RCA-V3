@@ -60,6 +60,16 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
     }, 15_000);
   }
 
+  it('recapture fix (D10) · each History & exports card has its one help button in its head', async () => {
+    server.reconciliation = () => json(recon({}, { lifecycle: 'approved' }));
+    open(`${BASE}/history`);
+    for (const title of ['Revision history', 'Change proposals', 'Export approved loss lines']) {
+      const heading = await screen.findByRole('heading', { name: title });
+      const head = heading.closest('[data-testid="section-head"]') as HTMLElement;
+      expect(within(head).getAllByRole('button', { name: `About this card: ${title}` })).toHaveLength(1);
+    }
+  }, 15_000);
+
   it('10.4 · “Accounting result” once, sharing its head with its help; the restatement has its own help', async () => {
     server.reconciliation = () => json(recon({}, { lifecycle: 'in_review', supersedesId: 'rev1' }));
     reply('/production-periods/p29/restatement', RESTATEMENT);

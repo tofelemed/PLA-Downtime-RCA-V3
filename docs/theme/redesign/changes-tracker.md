@@ -280,3 +280,46 @@ One entry per page phase: why, what changed, services updated, what to run, test
 - Checked live: omid's steppers and period list answer (operators read `/period-summaries`). Separation of duties (reza / shirin) is covered by the unit tests; no revision submitted by reza exists on HDPE-TRAIN and the screenshot runs are read-only.
 - Tests: page 10 (frame +1, checks on tests 5, 8, 11, 17), `period-options` +1, `loss-accounting-statement` +1, `band-select` +1, `plan-dashboard-model` +1, `source-segment-groups` (new, 2). plan-dashboard 339/339; pla-analytics green apart from the known three and two load-sensitive tooltip tests that pass alone. Typecheck 0; token gate clean.
 - E2E to update at the section end (from the build): `personas/hdpe-period-workspace.spec.ts:45,68`, `plan-dashboard-ux05.spec.ts:90,95,98`, `personas/engineer-period-accounting.spec.ts:76` (selectors listed in the build report).
+
+## UI review — page 10 refinements and owner answers (13 Nov 2026)
+
+**Why.** Owner D15 (post-build UI review): the findings in `ui-review/page-10.md` (10.1–10.19) and the shared fixes X20–X22. The owner answers 10.10 and 10.19 take the review's recommendations under the standing approval D12. Built by an implementer agent (commit a5c40843).
+
+**What changed.**
+- **Residual state (X22):** the "Accounting result" card and the approve dialog read the period summary's `residualState` (the grid's field, on the band's revision choice). The badge says "Balanced" or "Within tolerance" on real data, once, beside the card title. Slice flags give the state only in the equation layout of older servers.
+- **Stale reason (X21):** one helper names the trigger in words in the strip note and the history ("Inputs changed after submission (loss event changed)").
+- **One card look (X20):** every block is the report card of pages 1–9: Accounting result (statement, checks, flags, cross-check, raw calculation), Loss lines, Waterfall, Actuals, Actuals adjustments, Product dispositions, Approval, Bridge, coding, Deadlines, Restatement (now with its help), Production day, Loss value, Revision history, Change proposals and Export. Inner frames are gone. One table-header look. Empty lists are one plain line. The help button stays top right on phones.
+- **Approval card:** "No action for your role on this revision." when nothing applies.
+- **Coding and day:** the badge says the verdict only ("Complete"). On day-grain periods the day card drops the period list, folds the day statement (badge and help inside) and shows the day verdict as one line "… (daily target 99 %, to certify the day)"; the coding card says "(target 95 %, to submit)". Shift-grain days are unchanged.
+- **Band and tabs:** line 2 holds only the selects that change the tab (none on Actuals & quality). The operator's single section is a heading, not a tab row.
+- **Value:** the card status sits in the head. The note keeps only "Frozen at approval under valuation policy vN." while the views match. The tile status is a status badge.
+- **Phones:** history rows are stacked (X16); checks read as rows; candidate rows keep one order.
+- **Words:** "You"; export title "Export approved loss lines" with "CSV" / "PDF"; "contribution margin" mid-phrase; the restatement row "Loss value, contribution margin (USD)" with bare figures; the Treatment label above its select and the plant-calendar button on the posting date; U+2212 in the bar table; no "server" or "slice" on screen.
+- **Owner answers:** 10.10, a period outside its plan's window: the list and both steps read the unit's periods by date with no plan bound, and the foot strip says once "outside the plan’s window (<dates>)"; inside the window nothing changes. 10.19, the statement keeps no marker of its own; the pinned strip is the page's one revision marker on every tab.
+- **Shared, opt-in:** `Section` `framed` / `attributes`; `LossAccountingStatement` `captionInHead`; `ReconciliationSummary` `framed` / `shown`; `DayStatement` `collapsed`; `DetailToolbar` `withLedger`; `PostingForm` `calendarPicker`; `SliceFigures` `boxed`; new `VALUATION_STATUS_TONES`.
+- **Shared, not opt-in:**
+  - residual state source (X22: also the Approvals inline page and its approve dialog);
+  - `BridgeReviewPanel` framed (also Approvals inline);
+  - `ProposalValues` lower case (also Approvals inline);
+  - `PostingForm` Treatment label above its select (also Approvals inline);
+  - `Section` help geometry (help callers are all on page 10);
+  - `FigureCell` minus sign;
+  - slice checks as rows on phones.
+
+**Services updated.** Frontend only (no API, migration, config or script). Backend follow-ups flagged: `residualState` on the reconciliation view (X22 alternative, API contract); trigger code stored apart from the stale sentence (X21, also the Approvals inbox summary); the server-side plan-membership check (10.10, a product decision). **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.**
+- New suites: `page10-ui-review.test.tsx` (13) and `page10-ui-review-cards.test.tsx` (11), and `model/stale-reason.test.ts`.
+- Extended suites: `section.test.tsx`, `workflow-blockers`, `period-options`, `period-neighbours`, `period-foot`, `review-card-help`, coding gate, day flows, restatement flows, valuation basis, export panel, change proposals, candidate rows, and page 10 tests 3, 8, 9, 14, 16, 18.
+- Results: plan-dashboard 381/381; every consumer folder green in chunks. Known failures unchanged (pla-analytics-model ×3; availability-captions and oee-section pass alone).
+- Typecheck 0. Lint 0 errors, no new warnings. Token gate clean.
+- e2e not run; Playwright proofs for 10.4, 10.9, 10.11 and 10.13 are listed as follow-ups.
+
+**Recapture fixes (controller, 13 Nov 2026).** Retaken on the :8071 preview at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid on HDPE-TRAIN (29 Oct · Day, approved), and as jonas.weber on the demo plant (3 Nov · Morning, a computed shift-grain draft: Submit in the strip, "Unaccounted" from the summary, open day statement, Overdue amber). No sideways scroll; no write blocked. Fixed test-first:
+- **The period list froze the page when it held more than one page** (the demo unit has 57 periods, 50 a page). Focus and pointer-down both started `loadAll`; each `fetchNextPage` cancelled the other's fetch, and a cancelled call resolves at once with more pages to come, so the two loops spun in microtasks. New shared `useLoadAllPages` (`src/api/v2/queries/use-load-all-pages.ts`): one run at a time, `cancelRefetch: false`, stops when a fetch adds no page. Used by the period list and page 9's plan list (same pattern, over 200 plans). The test reproduces the old loop (the worker runs out of memory) and passes with the new one.
+- The folded day statement's summary had lost its disclosure triangle (`flex` on `summary`): the summary keeps its list-item display.
+- The posting form's "Treatment" label sat below "Posting date": the select and the button take the 40 px field height and the label the 20 px line of the inline date label.
+- Restatement: rows with no figure in either revision are left out and named once under the table; below 640 px each figure stacks with its three values named by their columns, the values on one line at the cell bottom.
+- History & exports: one help button on each card (D10), texts checked against the code (the server's proposal states are open, accepted and dismissed only).
+- Kept: the open day statement's "Accounting result" column caption under its "Day accounting" title, the shared statement look of page 2 and the Event Hub day card.
+- Tests: `use-load-all-pages` (3, new), `restatement-rows` (3, new), `history-card-help` (4, new), restatement flows +2 and two assertions, day flows +1 assertion, page 10 cards +1. plan-dashboard 394/394 before the last two class fixes, then the affected suites green. Typecheck 0; lint 0 errors, no new warnings; token gate clean.

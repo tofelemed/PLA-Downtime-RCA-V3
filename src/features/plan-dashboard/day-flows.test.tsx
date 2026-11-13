@@ -136,6 +136,8 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     const summary = folded.querySelector('summary') as HTMLElement;
     expect(summary).toHaveTextContent('Day accounting');
     expect(within(summary).getByTestId('statement-marker')).toHaveTextContent('Approved');
+    // recapture fix: a flex summary loses the disclosure triangle, so nothing says the line opens (as "Raw calculation" does)
+    expect(summary.className.split(/\s+/)).not.toContain('flex');
     expect(within(folded).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
     const verdict = within(screen.getByTestId('day-coding-gate')).getByTestId('day-coding-verdict');
     expect(verdict).toHaveTextContent(/^Complete$/);

@@ -20,9 +20,12 @@ function FoldedStatement({ statement }: { statement: NonNullable<DayStatementVie
   const help = useStatementHelp(statement);
   return (
     <details className="space-y-2">
-      <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm font-medium">
-        {TITLE}
-        <StatementMarker statement={statement} />
+      {/* the summary keeps its list-item display, so its disclosure triangle shows as on "Raw calculation" */}
+      <summary className="cursor-pointer text-sm font-medium">
+        <span className="inline-flex flex-wrap items-center gap-2 align-middle">
+          {TITLE}
+          <StatementMarker statement={statement} />
+        </span>
       </summary>
       <div className="space-y-1">
         <div className="flex justify-end">{help && <CardHelp cardTitle={TITLE} content={help} />}</div>

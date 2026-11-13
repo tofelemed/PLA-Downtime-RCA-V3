@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { QueryParams } from '@/api/v2/request-url';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
+import { useLoadAllPages } from '@/api/v2/queries/use-load-all-pages';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
 import { useCalendarPreference } from '@/lib/dates';
 import type { ListWindow, PlanWindow } from '../model/period-neighbours';
@@ -42,17 +43,11 @@ export function usePeriodOptions(scope: PeriodListScope | null, timezone: string
     key: { scope: { unitIds: [q.unitId] }, window: bounds, filters: { kind: 'period-options', sort: '-utcStart' } },
     enabled: scope !== null,
   });
-  const { data, fetchNextPage, hasNextPage } = query;
+  const { data } = query;
   const rows = useMemo(() => flattenPages(data?.pages), [data]);
   const withYear = crossesYear(scope, rows, timezone, pref);
   const labelOf = useCallback((row: Pick<PeriodSummaryView, 'localDate' | 'shiftName' | 'isDayGrain'>) => periodRowLabel(row, row.isDayGrain, pref, withYear), [pref, withYear]);
   const options = useMemo(() => rows.map((row) => ({ value: row.periodId, label: labelOf(row) })), [rows, labelOf]);
-  const loadAll = useCallback(async () => {
-    let more = Boolean(hasNextPage);
-    while (more) {
-      const result = await fetchNextPage();
-      more = !result.isError && result.hasNextPage;
-    }
-  }, [fetchNextPage, hasNextPage]);
+  const loadAll = useLoadAllPages(query);
   return { rows, options, loadAll, labelOf };
 }

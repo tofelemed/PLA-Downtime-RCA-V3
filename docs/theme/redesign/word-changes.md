@@ -293,3 +293,44 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Actuals card, declared period (controller fix) | — (counter readings "coverage 0 % · Missing" beside an actual of 208.00 t) | "Declared period: the accounting uses the actual production the OT system declared. The measured actuals below count only when no declared actual exists." |
 | Actuals findings (controller fix) | "Problem: no_data" (ten calculation codes had no words) | "Problem: No readings in the period"; words for every calculation code ("Readings are missing for part of the period", "A counter reset could not be resolved" …) |
 | Actuals source summary (controller fix) | "1 segments (1 missing) · 00:00 → 00:00" | "1 segment (1 missing) · 29 Oct 00:00 → 30 Oct 00:00" |
+
+## UI review — page 10 refinements and owner answers 10.10, 10.19 (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Reconciliation · Accounting result head | no state on a balanced period; red "Unaccounted" for a residual within tolerance | "Balanced" / "Within tolerance" (the grid's state for the period), once, beside the title |
+| Reconciliation · statement column head | "Accounting result" · "t" | "t" (the caption is the card title "Accounting result") |
+| Reconciliation · empty | "No calculated slices yet (recompute the period)." | "No calculated product parts yet (recompute the period)." |
+| Reconciliation · waterfall empty | "No computable slice for this ledger (see the status above)." | "No computable product part of the period for this ledger (see the checks above)." |
+| Reconciliation · waterfall bar table | "-32.00" | "−32.00" |
+| Reconciliation · loss lines, unsaved | "Unsaved changes — the figures above are the last saved state; the server recomputes them on save." | "Unsaved changes — the figures above are the last saved state; they are recalculated on save." |
+| Strip note · stale | "Inputs changed after submission (inputs changed after submission (loss event changed)):" | "Inputs changed after submission (loss event changed):" |
+| History · Reason (stale row) | "inputs changed after submission (loss_event_changed)" | "Inputs changed after submission (loss event changed)" |
+| History · By | "you" | "You" |
+| History · export title | "Export (approved figures only)" | "Export approved loss lines" |
+| History · export buttons | "Export approved loss lines (CSV)" / "Export approved loss lines (PDF)" | "CSV" / "PDF" (accessible names unchanged) |
+| History · change proposal values | "Loss value before (approved, Contribution margin)"; "Loss value after (revision 3, approved, Contribution margin)" | "Loss value before (approved, contribution margin)"; "Loss value after (revision 3, approved, contribution margin)" |
+| Review & close · Approval (nothing applies) | empty box | "No action for your role on this revision." |
+| Review & close · coding badge | "Production loss coding complete" / "Stop coding complete"; "… incomplete — submission is blocked"; "… incomplete — shown as a warning" | "Complete"; "Incomplete — submission is blocked"; "Incomplete — shown as a warning" |
+| Review & close · coding line | "(target 95 %)" | "(target 95 %, to submit)" |
+| Review & close · verify dialog | "The server skips stops that are uncoded, already verified or coded by you." | "Stops that are uncoded, already verified or coded by you are skipped." |
+| Review & close · day card (day grain) | "Day: Approved" | (removed: it is this period's state) |
+| Review & close · day statement (day grain) | heading "Day accounting" + badge + full table | closed disclosure "Day accounting" + badge (table and help inside) |
+| Review & close · day coding | bold "Production loss coding complete" / "Day stop coding complete", then "1 loss event, 0 uncoded · coded share of the shortfall 100 % (daily target 99 %)" | "Day coding · Complete · 1 loss event, 0 uncoded · coded share of the shortfall 100 % (daily target 99 %, to certify the day)"; blocked: "Incomplete — certification is blocked" |
+| Review & close · restatement value row | "Loss value (Contribution margin)" with "4,800.00 USD" cells; missing "— USD (not valued)" | "Loss value, contribution margin (USD)" with "4,800.00" cells; missing "— (not valued)" |
+| Review & close · restatement card | no help | help "About the restatement": What it shows · Operational date and posting date · Treatment · Decided once |
+| Review & close · posting form | — | calendar button "Open calendar for Posting date" (Treatment label now above its select) |
+| Value · basis note (views equal) | "Approved valuation view: Contribution margin, frozen at approval under valuation policy v2." | "Frozen at approval under valuation policy v2." |
+| Value · tile status | primary filled "Valued" | status badge "Valued" (success, glyph); "Partly valued" / "Not valued" as warnings |
+| Value · card status | under the tiles | the same words, in the card head beside the title |
+| Actuals & quality · empty lists | "No data" + "No adjustments for this period." (framed), likewise for dispositions | "No adjustments for this period." / "No dispositions recorded for this period." (one plain line) |
+| Actuals & quality · operator | tab row "Actuals & quality" | heading "Actuals & quality" |
+| Band · phone button | "Revision and ledger: Current revision · Plan ledger" (every tab) | Reconciliation / Value unchanged; Review & close / History: "Revision: Current revision"; Actuals & quality: none |
+| Band · steps (period outside its plan only) | "No newer period of this unit in the plan" | "No newer period of this unit" (likewise older) |
+| Foot strip (period outside its plan only) | — | "· outside the plan’s window (17 – 18 Oct 2026)" |
+| Review & close · restatement, figures neither revision has (controller fix) | "Gross production (t) — — —", "Good production (t) — — —", "Rejected (t) — — —" | Rows left out; one line under the table: "No figure in either revision: gross production, good production, rejected." |
+| Review & close · restatement on phones (controller fix) | Four squeezed columns; heads "APPROVED REVISION 1" over three lines; "Tolerance adjustment (t)" over three lines | Each figure stacked: its name, then the three values side by side, each under its column's name ("Approved revision 1", "Revision 2", "Change") |
+| Review & close · day statement, day grain (controller fix) | "Day accounting [Approved]" with no disclosure triangle | "▶ Day accounting [Approved]" (the triangle of "Raw calculation") |
+| Review & close · posting form (controller fix) | "Treatment" 7 px below "Posting date"; select and button 36 px | Both labels on one line; select and "Save posting…" at the 40 px field height |
+| History & exports · the three cards (controller fix, D10) | No help on "Revision history", "Change proposals", "Export approved loss lines" | One help button each: "About the revision history" (What it shows · Actions · By), "About change proposals" (What it shows · Decisions · Correcting an approved period · States), "About the export" (What it shows · Approved figures only · The file) |
+| Band · period list with more than 50 periods; page 9 plan list with more than 200 plans (controller fix) | Opening the list froze the page | The list opens with every period (plan) |

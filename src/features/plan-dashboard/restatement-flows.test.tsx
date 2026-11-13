@@ -65,6 +65,31 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(screen.getByRole('button', { name: 'About this card: Restatement of approved revision 1 — correction after month close' })).toBeInTheDocument();
   });
 
+  it('recapture fix: rows with no figure in either revision are left out and named once under the table', async () => {
+    actAs('manager_approver', 'm1');
+    const none = { old: null, new: null, delta: null };
+    const blank: RestatementView = { ...DELTA, actuals: [{ uom: 't', figures: { good: { old: '100', new: '95', delta: '-5' }, gross: none, reject: none } }] };
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, blank)));
+    wrap();
+    const table = await screen.findByTestId('restatement-delta');
+    expect(within(table).getByRole('rowheader', { name: 'Good production (t)' })).toBeInTheDocument();
+    expect(within(table).queryByRole('rowheader', { name: /Gross production|Rejected/ })).toBeNull();
+    expect(screen.getByTestId('restatement-blank-figures')).toHaveTextContent('No figure in either revision: gross production, rejected.');
+  });
+
+  it('recapture fix: below 640 px each row stacks, each value named by its column; from 640 px a table row', async () => {
+    actAs('manager_approver', 'm1');
+    wrap();
+    const table = await screen.findByTestId('restatement-delta');
+    const row = within(table).getByRole('rowheader', { name: 'Good production (t)' }).closest('tr') as HTMLElement;
+    expect(row).toHaveClass('grid', 'grid-cols-3', 'sm:table-row');
+    expect(within(row).getAllByRole('cell').map((cell) => cell.getAttribute('data-label'))).toEqual(['Approved revision 1', 'Revision 2', 'Change']);
+    // a column name that wraps to two lines must not lift its value off the row's line: values sit at the cell bottom
+    for (const cell of within(row).getAllByRole('cell')) expect(cell).toHaveClass('flex', 'flex-col', 'justify-end', 'sm:table-cell');
+    expect(table.querySelector('thead')).toHaveClass('sr-only', 'sm:not-sr-only');
+    expect(screen.queryByTestId('restatement-blank-figures')).toBeNull();
+  });
+
   it('finance sets the posting date and treatment', async () => {
     actAs('finance_approver', 'f1');
     wrap();
@@ -74,8 +99,12 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(date).toHaveAttribute('placeholder', 'YYYY-MM-DD');
     expect(screen.getByRole('button', { name: 'Open calendar for Posting date' })).toBeInTheDocument();
     const treatment = screen.getByText('Treatment', { selector: 'label' });
-    expect(treatment).toHaveClass('block');
+    // recapture fix: the date label is inline on the 20 px text line; the block label takes the same line height, so both labels share a line
+    expect(treatment).toHaveClass('block', 'leading-5');
     expect(treatment.compareDocumentPosition(screen.getByTestId('posting-treatment')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // recapture fix: the select and the button take the 40 px field height of the date entry, so the two labels share a line
+    expect(screen.getByTestId('posting-treatment')).toHaveClass('h-10');
+    expect(screen.getByTestId('posting-save')).not.toHaveClass('h-9');
     fireEvent.change(date, { target: { value: '2026-11-03' } });
     fireEvent.blur(date);
     // QA re-test: the treatment choices are sentence case

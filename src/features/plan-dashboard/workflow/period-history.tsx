@@ -5,6 +5,7 @@ import { DataTable } from '@/features/ux-kit/data-table';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { revisionHistoryHelp } from '../model/history-card-help';
 import { ChangeProposalsPanel } from './change-proposals-panel';
 import { ExportPanel } from './export-panel';
 import { historyColumns, historyStackedColumns } from './history-columns';
@@ -35,7 +36,7 @@ export function PeriodHistory({ view, timezone }: PeriodHistoryProps) {
   const context = { timezone, userId, nameOf: users.nameOf };
   return (
     <div className="space-y-6">
-      <Section framed title="Revision history" headingLevel={3}>
+      <Section framed title="Revision history" headingLevel={3} help={revisionHistoryHelp()}>
         <div data-testid="revision-history">
           <DataTable
             caption="Revision history"

@@ -14,6 +14,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { ActionIcon } from '@/lib/icons';
 import { EditorProblem } from '../editor/editor-problem';
+import { exportHelp } from '../model/history-card-help';
 import { issueText } from '../model/problem-text';
 import { periodRefOf } from '../hooks/use-draft-editor';
 import { workflowProblemOf, WorkflowProblem } from '../model/workflow-errors';
@@ -105,7 +106,7 @@ export function ExportPanel({ view, timezone, disabledReason = null }: { view: R
   const reasonId = useId();
   const blocked = { disabled: create.isPending || disabledReason !== null, 'aria-describedby': disabledReason ? reasonId : undefined };
   return (
-    <Section framed title={TITLE} headingLevel={3}>
+    <Section framed title={TITLE} headingLevel={3} help={exportHelp()}>
       <div className="space-y-2 text-sm" data-testid="export-panel">
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" data-testid="export-start" aria-label={`${TITLE} (CSV)`} {...blocked} onClick={() => void start('csv')}>

@@ -11,7 +11,8 @@ import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { POSTING_TREATMENT_LABELS, POSTING_TREATMENT_OPTIONS } from '../model/restatement-labels';
 
 const TREATMENTS: PostingTreatment[] = ['correction', 'estimate_change', 'other_adjustment', 'no_posting'];
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2';
+/** the 40 px field height of the date entry beside it (design system §7), so the labels share a line */
+const SELECT = 'h-10 rounded-md border border-input bg-background px-2';
 
 export interface PostingFormProps {
   data: RestatementView;
@@ -37,7 +38,8 @@ export function PostingForm({ data, calendarPicker = false }: PostingFormProps) 
     <div className="flex flex-wrap items-end gap-3 text-sm" data-testid="posting-form">
       <DateInput id={`${id}-date`} label="Posting date" value={postingDate} onChange={setPostingDate} required textEntry calendarPicker={calendarPicker ? { fallbackDate: data.operationalEffectiveDate } : undefined} />
       <div className="space-y-1">
-        <Label htmlFor={`${id}-treatment`} className="block">
+        {/* leading-5: the 20 px line of the inline date label beside it, so the two labels share a line */}
+        <Label htmlFor={`${id}-treatment`} className="block leading-5">
           Treatment
         </Label>
         <select id={`${id}-treatment`} className={SELECT} value={treatment} onChange={(e) => setTreatment(e.target.value as PostingTreatment)} data-testid="posting-treatment">
@@ -50,7 +52,7 @@ export function PostingForm({ data, calendarPicker = false }: PostingFormProps) 
       </div>
       <ConfirmDialog
         trigger={
-          <Button size="sm" disabled={!postingDate || command.isPending} aria-describedby={postingDate ? undefined : `${id}-reason`} data-testid="posting-save">
+          <Button disabled={!postingDate || command.isPending} aria-describedby={postingDate ? undefined : `${id}-reason`} data-testid="posting-save">
             Save posting…
           </Button>
         }
