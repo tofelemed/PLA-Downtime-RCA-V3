@@ -24,7 +24,7 @@ export function EventDialog({ title, initial = EMPTY, onSave, onClose }: { title
     if (!missing) onSave({ ...fields, label: fields.label.trim() });
   };
   return (
-    <ToolDialog title={title} info="An event before or during the failure (alarm, action, inspection …)." size="lg" submitLabel="Save event" submitTestId="save-event" onSubmit={save} onClose={onClose}>
+    <ToolDialog title={title} description="An event before or during the failure (alarm, action, inspection …)." size="lg" submitLabel="Save event" submitTestId="save-event" onSubmit={save} onClose={onClose}>
       <TextInputField id="event-label" label="What happened" value={fields.label} maxLength={255} required error={tried && missing ? 'Describe what happened.' : null} onChange={(label) => set({ label })} />
       <div className="grid gap-3 md:grid-cols-2">
         <ChoiceSelect id="event-type" label="Kind" value={fields.type ?? ''} options={choicesOf(DIAGRAM_EVENT_TYPES)} onChange={(type) => set({ type })} />

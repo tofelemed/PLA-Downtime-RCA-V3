@@ -61,13 +61,21 @@ export function newNode(nodes: readonly RcaLogicNode[], parentId: string | null,
   };
 }
 
-/** Counts shown above the tree: nodes, verified findings, root causes, evidence linked to a node. */
+/** A cause node (kind "Cause", or the older stored `root_cause`): a candidate until a person confirms it. */
+export const isCauseNode = (node: Pick<RcaLogicNode, 'kind'>): boolean => node.kind === 'Cause' || node.kind === 'root_cause';
+
+/**
+ * Counts shown above the tree: nodes, verified findings, cause nodes and how many of them a person confirmed (page 19
+ * Ask 3: an unconfirmed cause is never counted as a root cause), evidence linked to a node.
+ */
 export function treeCounts(nodes: readonly RcaLogicNode[], evidence: readonly RcaEvidenceItem[]) {
   const ids = new Set(nodes.map((node) => node.id));
+  const causes = nodes.filter(isCauseNode);
   return {
     nodes: nodes.length,
     verified: nodes.filter((node) => node.verified).length,
-    rootCauses: nodes.filter((node) => node.kind === 'Cause' || node.kind === 'root_cause').length,
+    causeNodes: causes.length,
+    confirmedCauses: causes.filter((node) => node.verified).length,
     linkedEvidence: evidence.filter((item) => item.nodeIds.some((id) => ids.has(id))).length,
   };
 }

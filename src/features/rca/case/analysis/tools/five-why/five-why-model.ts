@@ -86,6 +86,17 @@ export function depthCount(levels: number, guideline: number | null): string {
   return guideline ? `${levels} of ${guideline} guideline levels` : plural(levels, 'level', 'levels');
 }
 
+/** The most "why" levels a 5-Why holds. */
+export const MAX_WHY_LEVELS = 20;
+
+/** Why "Ask another why" is disabled (page 19 ruling 25): the last why is unanswered, or the levels are full; null when it is not. */
+export function askAnotherReason(levels: readonly FiveWhyLevel[]): string | null {
+  const last = levels[levels.length - 1];
+  if (levels.length >= MAX_WHY_LEVELS) return `At most ${MAX_WHY_LEVELS} levels.`;
+  if (last && !last.answer.trim()) return `Answer why ${last.level} first.`;
+  return null;
+}
+
 /** Plain-text report for the clipboard. */
 export function fiveWhyReport(content: FiveWhyContent): string {
   const chain = content.whyLevels.map((level) =>

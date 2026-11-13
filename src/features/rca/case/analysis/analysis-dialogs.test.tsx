@@ -34,15 +34,14 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
   beforeEach(() => stubAnalysesFetch());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Add cause (fishbone): md dialog, category line, ⓘ instead of the example paragraph, error under the field', async () => {
+  it('Add cause (fishbone): md dialog titled with its category, the example as the field hint (no ⓘ), error under the field', async () => {
     const onAdd = vi.fn();
     const onClose = vi.fn();
     renderInCase(<AddCauseDialog category="Material" onAdd={onAdd} onClose={onClose} />, false);
-    const dialog = screen.getByRole('dialog', { name: 'Add cause' });
+    const dialog = screen.getByRole('dialog', { name: 'Add cause · Material' });
     expect(dialog.className).toContain('sm:max-w-[560px]');
-    expect(dialog).toHaveTextContent('Category: Material');
-    expect(screen.queryByText(/Lubrication interval too long/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About Add cause' })).toBeInTheDocument();
+    expect(within(dialog).getByText(/Lubrication interval too long/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     await waitFor(() => expect(screen.getByLabelText(/^Cause/)).toHaveFocus());
     expect(screen.getByLabelText(/^Cause/)).toHaveAttribute('rows', '3');
     expect(screen.getByLabelText('Likelihood')).toBeInTheDocument();
@@ -64,7 +63,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     renderInCase(<NodeDialog title="Add a top-level node" onSave={onSave} onClose={onClose} />, false);
     const dialog = screen.getByRole('dialog', { name: 'Add a top-level node' });
     expect(dialog.className).toContain('sm:max-w-[720px]');
-    expect(screen.queryByText(/A failure, mode, hypothesis/)).toBeNull();
+    expect(dialog).toHaveAccessibleDescription('A node of the logic tree: a cause or a condition, by category.');
     await waitFor(() => expect(dialog.querySelector('#node-label')).toHaveFocus());
     for (const label of [/^Name/, 'Code', 'Category', 'Analysis / finding', 'Note']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Note')).toHaveAttribute('rows', '3');
@@ -106,7 +105,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     renderInCase(<ConnectionDialog diagram={{ nodes: [node('n1', 'Alarm'), node('n2', 'Trip')], edges: [] }} onAdd={vi.fn()} onClose={onClose} />, false);
     const dialog = screen.getByRole('dialog', { name: 'Add connection' });
     expect(dialog.className).toContain('sm:max-w-[560px]');
-    expect(screen.queryByText('Connect a cause to the event it led to.')).toBeNull();
+    expect(dialog).toHaveAccessibleDescription(/^Connect a cause to the event it led to/);
     expect(within(dialog).getByLabelText(/From \(cause\)/).className).toContain('h-9');
     const { submit } = expectFooter(dialog, 'Add connection');
     expect(submit).toBeDisabled();
@@ -129,7 +128,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
   it('fishbone "Add cause" opens the dialog for its category', async () => {
     renderInCase(<FishboneTool />, false);
     fireEvent.click(await screen.findByRole('button', { name: 'Add cause to Material' }));
-    expect(screen.getByRole('dialog', { name: 'Add cause' })).toHaveTextContent('Category: Material');
+    expect(screen.getByRole('dialog', { name: 'Add cause · Material' })).toBeInTheDocument();
   });
 
   it('logic tree: add, edit and delete open their dialogs; the delete confirm is destructive and Esc closes it', async () => {

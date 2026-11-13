@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { RcaEvidenceItem, RcaLogicNode } from '@/api/v2/types/rca';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { IconButton } from '@/features/ux-kit/icon-button';
-import { ActionIcon, UiIcon } from '@/lib/icons';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { ActionIcon, StatusIcon, UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
-import type { TreeNode } from '../../../../model/logic-tree';
+import { isCauseNode, type TreeNode } from '../../../../model/logic-tree';
 import { EvidenceLinkPopover } from '../evidence-link-popover';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
@@ -24,17 +24,33 @@ export interface LogicTreeActions {
   onLinkEvidence: (node: RcaLogicNode, evidenceId: string, linked: boolean) => void;
 }
 
-const isCauseNode = (node: RcaLogicNode) => node.kind === 'Cause' || node.kind === 'root_cause';
+/** The category in words; the older stored `root_cause` reads "Cause" (no stored code on screen). */
+const kindText = (kind: string) => (kind === 'root_cause' ? 'Cause' : kind);
 
-/** Kind, code and root-cause badges; a verified node says so ("Confirmed root cause" for a cause). */
-function NodeBadges({ node }: { node: RcaLogicNode }) {
+/**
+ * The verification of a node (page 19 Ask 3; rca-sme invariant 1): a cause a person has not confirmed is a neutral
+ * "Cause (not verified)", never a root cause; a confirmed cause a success "Confirmed root cause", any other ticked node
+ * "Verified", both with their glyph.
+ */
+function VerificationBadge({ node }: { node: RcaLogicNode }) {
   const isCause = isCauseNode(node);
+  if (node.verified) {
+    return (
+      <StatusBadge tone="success" icon={StatusIcon.success}>
+        {isCause ? 'Confirmed root cause' : 'Verified'}
+      </StatusBadge>
+    );
+  }
+  return isCause ? <StatusBadge tone="neutral">Cause (not verified)</StatusBadge> : null;
+}
+
+/** Category and code (neutral classification badges), then the verification. */
+function NodeBadges({ node }: { node: RcaLogicNode }) {
   return (
     <div className="flex flex-wrap gap-1">
-      {node.kind && <Badge variant="secondary" className="whitespace-nowrap">{node.kind}</Badge>}
-      {node.code && <Badge variant="outline" className="whitespace-nowrap">{node.code}</Badge>}
-      {isCause && !node.verified && <Badge variant="destructive" className="whitespace-nowrap">Root cause</Badge>}
-      {node.verified && <Badge className="whitespace-nowrap">{isCause ? 'Confirmed root cause' : 'Verified'}</Badge>}
+      {node.kind && <StatusBadge tone="neutral">{kindText(node.kind)}</StatusBadge>}
+      {node.code && <StatusBadge tone="neutral">{node.code}</StatusBadge>}
+      <VerificationBadge node={node} />
     </div>
   );
 }
@@ -60,11 +76,11 @@ function NodeTools({ node, actions, childCount }: { node: RcaLogicNode; actions:
   );
 }
 
-/** Editable: the verify checkbox. Read-only: a muted "Not verified" (a verified node shows its badge). */
+/** Editable: the verify checkbox. Read-only: a muted "Not verified" for a node that is not a cause (a cause's badge says it). */
 function NodeVerification({ node, actions }: { node: RcaLogicNode; actions: LogicTreeActions }) {
   const verifyId = `verify-${node.id}`;
   if (actions.readOnly) {
-    return node.verified ? null : <p className="text-sm text-muted-foreground" data-testid="node-not-verified">Not verified</p>;
+    return node.verified || isCauseNode(node) ? null : <p className="text-sm text-muted-foreground" data-testid="node-not-verified">Not verified</p>;
   }
   return (
     <div className="flex items-center gap-2">

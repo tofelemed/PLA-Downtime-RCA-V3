@@ -1,8 +1,7 @@
 import type { FishboneCategory } from '@/api/v2/types/rca-analyses';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/features/ux-kit/icon-button';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { ActionIcon } from '@/lib/icons';
 
 export interface FishboneCategoryProps {
@@ -29,11 +28,7 @@ function CauseItem({ cause, readOnly, onTogglePrimary, onRemove }: CauseItemProp
         {cause.description}
         <span className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
           {cause.likelihood} likelihood
-          {cause.isPrimary && (
-            <Badge variant="secondary" className="whitespace-nowrap px-1.5 py-0 text-[11px]">
-              Primary
-            </Badge>
-          )}
+          {cause.isPrimary && <StatusBadge tone="neutral">Primary</StatusBadge>}
         </span>
       </span>
       {!readOnly && (
@@ -48,19 +43,13 @@ function CauseItem({ cause, readOnly, onTogglePrimary, onRemove }: CauseItemProp
   );
 }
 
-/** One 6M bone: its causes (primary ones marked in words), with add / mark / remove while editable. */
+/** One 6M bone: its causes listed under its name (no count pill, ruling 26; primary ones marked), add / mark / remove while editable. */
 export function FishboneCategoryCard({ category, readOnly, onAdd, onChange }: FishboneCategoryProps) {
-  const { number } = useNumberFormat();
   const update = (causes: FishboneCategory['causes']) => onChange({ ...category, causes });
   const togglePrimary = (id: string) => update(category.causes.map((c) => (c.id === id ? { ...c, isPrimary: !c.isPrimary } : c)));
   return (
     <section className="flex min-w-0 flex-col gap-2 rounded-md border bg-card p-3" aria-label={category.name} data-testid="fishbone-category">
-      <h4 className="flex items-center justify-between gap-2 text-sm font-semibold text-heading">
-        {category.name}
-        <Badge variant="outline" className="whitespace-nowrap" aria-label={`${category.causes.length} causes`}>
-          {number(category.causes.length)}
-        </Badge>
-      </h4>
+      <h4 className="text-sm font-semibold text-heading">{category.name}</h4>
       {category.causes.length === 0 && <p className="text-xs text-muted-foreground">No causes yet.</p>}
       <ul className="space-y-1.5 text-sm">
         {category.causes.map((cause) => (

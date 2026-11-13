@@ -57,7 +57,7 @@ describe('analysis tools on a closed case (read-only renders text)', () => {
     expect(await screen.findByRole('button', { name: /Copy report/ })).toBeEnabled();
   });
 
-  it('FMEA is a compact table with the RPN in its own right-aligned column and the alert in words', async () => {
+  it('FMEA is a compact table with the RPN in its own right-aligned column and the alert as a warning badge in words', async () => {
     renderInCase(<FmeaTool />, true);
     const causes = await screen.findByRole('table', { name: 'Causes' });
     const rpn = within(causes).getByRole('columnheader', { name: 'RPN' });
@@ -65,7 +65,7 @@ describe('analysis tools on a closed case (read-only renders text)', () => {
     const cell = within(causes).getByTestId('fmea-rpn');
     expect(cell).toHaveTextContent('280');
     expect(cell.className).toContain('text-right');
-    expect(within(causes).getByTestId('fmea-score')).toHaveTextContent('needs action');
+    expect(within(within(causes).getByTestId('fmea-score')).getByText('Needs action')).toHaveAttribute('data-tone', 'warning');
     expect(within(screen.getByRole('table', { name: 'Effects' })).getByText('7')).toBeInTheDocument();
   });
 

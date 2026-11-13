@@ -73,9 +73,9 @@ describe('logic tree', () => {
     expect(newNode(nodes, 'a', { label: 'x' })).toMatchObject({ parentId: 'a', label: 'x', status: 'open' });
   });
 
-  it('counts nodes, verified findings, root causes and evidence linked to a node', () => {
+  it('counts nodes, verified findings, cause nodes and the confirmed ones, and evidence linked to a node', () => {
     const evidence = [{ ...evidenceItemOf({ ...EMPTY_EVIDENCE_FORM, title: 'e' }, { ...base, nodeIds: ['c'] }) }];
-    expect(treeCounts(nodes, evidence)).toEqual({ nodes: 4, verified: 1, rootCauses: 1, linkedEvidence: 1 });
+    expect(treeCounts(nodes, evidence)).toEqual({ nodes: 4, verified: 1, causeNodes: 1, confirmedCauses: 1, linkedEvidence: 1 });
     expect(toggleEvidenceLink(evidence, 'ev-1', 'a', true)[0].nodeIds).toEqual(['c', 'a']);
     expect(toggleEvidenceLink(evidence, 'ev-1', 'c', false)[0].nodeIds).toEqual([]);
   });

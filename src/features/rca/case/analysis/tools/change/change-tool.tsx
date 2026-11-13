@@ -19,11 +19,11 @@ import { SaveBar, ToolFrame, type ToolRecord } from '../tool-record';
 
 /** Date and "related" of a change: the date picker and checkbox while editable, words when read-only. */
 function DateAndRelated({ change, index, readOnly, set }: { change: ChangeRecord; index: number; readOnly: boolean; set: (patch: Partial<ChangeRecord>) => void }) {
-  const { day } = useRcaFormat();
+  const { shortDay } = useRcaFormat();
   if (readOnly) {
     return (
       <>
-        <ReadField label="Date of the change" value={day(change.changeDate)} />
+        <ReadField label="Date of the change" value={shortDay(change.changeDate)} />
         <ReadField label="Related to the incident" value={change.relatedToIncident ? 'Yes' : 'No'} />
       </>
     );

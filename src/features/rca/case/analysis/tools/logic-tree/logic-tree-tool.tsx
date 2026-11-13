@@ -15,7 +15,7 @@ import { useCasePatch } from '../../../use-case-patch';
 import { ToolCanvas } from '../tool-canvas';
 import { LogicNodeItem, type LogicTreeActions } from './logic-node-item';
 import { NodeDialog, type NodeFields } from './node-dialog';
-import { plural } from '@/features/ux-kit/format/plural';
+import { displayCount, plural } from '@/features/ux-kit/format/plural';
 
 type Editing = { mode: 'add'; parent: RcaLogicNode | null } | { mode: 'edit'; node: RcaLogicNode } | null;
 
@@ -106,12 +106,13 @@ function TreeCounts() {
   const counts = treeCounts(rca.logicTree, rca.evidence);
   return (
     <p className="text-sm text-muted-foreground" data-testid="logic-tree-counts">
-      {plural(counts.nodes, 'node', 'nodes')} · {counts.verified} verified · {plural(counts.rootCauses, 'root cause', 'root causes')} · {plural(counts.linkedEvidence, 'evidence item', 'evidence items')} linked
+      {plural(counts.nodes, 'node', 'nodes')} · {displayCount(counts.verified)} verified · {plural(counts.causeNodes, 'cause node', 'cause nodes')} ({displayCount(counts.confirmedCauses)} confirmed) ·{' '}
+      {plural(counts.linkedEvidence, 'evidence item', 'evidence items')} linked
     </p>
   );
 }
 
-/** Logic tree: failure → modes → hypotheses → verified causes, each change saved with the case. */
+/** Logic tree: causes by category with their evidence, each confirmed by a person; each change saved with the investigation. */
 export function LogicTreeTool() {
   const { rca } = useCaseWorkspace();
   const patch = useCasePatch();

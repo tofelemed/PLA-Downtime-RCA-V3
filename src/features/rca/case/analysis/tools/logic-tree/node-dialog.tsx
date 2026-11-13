@@ -34,7 +34,7 @@ export function NodeDialog({ title, initial = empty, onSave, onClose }: NodeDial
     onSave({ label: fields.label.trim(), code: orNull(fields.code), kind: orNull(fields.kind), description: orNull(fields.description), notes: orNull(fields.notes) });
   };
   return (
-    <ToolDialog title={title} info="A failure, mode, hypothesis or cause of the logic tree." size="lg" submitLabel="Save node" submitTestId="save-node" onSubmit={save} onClose={onClose}>
+    <ToolDialog title={title} description="A node of the logic tree: a cause or a condition, by category." size="lg" submitLabel="Save node" submitTestId="save-node" onSubmit={save} onClose={onClose}>
       <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
         <TextInputField id="node-label" label="Name" value={fields.label} maxLength={500} required error={tried && missing ? 'Enter a name.' : null} onChange={(label) => setFields({ ...fields, label })} />
         <TextInputField id="node-code" label="Code" value={fields.code} maxLength={50} onChange={(code) => setFields({ ...fields, code })} />

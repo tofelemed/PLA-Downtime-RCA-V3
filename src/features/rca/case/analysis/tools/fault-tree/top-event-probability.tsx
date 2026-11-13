@@ -12,7 +12,10 @@ const REASONS: Readonly<Record<string, string>> = {
 
 type Result = Pick<FaultTreeRecord, 'topEventProbability' | 'topEventProbabilityReason'>;
 
-/** RCA-06: the top-event probability the server computed for the saved tree (independent basic events). */
+/**
+ * RCA-06: the top-event probability computed for the saved tree, as one fact line under the drawing (page 19 ruling 28);
+ * its basis (saved tree, independent basic events) and that minimal cut sets are not computed are in the method's help.
+ */
 export function TopEventProbability({ record }: { record: Result | null }) {
   const { digits } = useCalendarPreference();
   if (!record) return null;
@@ -20,7 +23,7 @@ export function TopEventProbability({ record }: { record: Result | null }) {
   const text = p === null ? `Not available: ${REASONS[reason ?? ''] ?? 'the tree cannot be computed'}` : localizeNumber(`${formatSignificant(p * 100, 4)} %`, digits);
   return (
     <p className="text-sm" data-testid="ft-top-probability">
-      Probability of the top event (saved tree, independent basic events): <span className="font-medium">{text}</span>
+      Top event probability: <span className="font-medium">{text}</span>
     </p>
   );
 }

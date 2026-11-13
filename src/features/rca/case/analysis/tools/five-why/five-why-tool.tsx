@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FiveWhyContent } from '@/api/v2/types/rca-analyses';
 import { Button } from '@/components/ui/button';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ActionIcon } from '@/lib/icons';
 import { useRcaReadiness } from '@/api/v2/queries/rca-cases';
@@ -11,10 +12,11 @@ import { CopyReportButton } from '../copy-report-button';
 import { ToolChecklist } from '../tool-checklist';
 import { useToolDraft } from '../tool-draft';
 import { ToolTextField } from '../tool-fields';
+import { ToolPart } from '../tool-part';
 import { SaveBar, ToolFrame, type ToolRecord } from '../tool-record';
 import { ApplyRootCause } from './apply-root-cause';
 import { FiveWhySteps } from './five-why-steps';
-import { addLevel, applyByDefault, depthCount, depthGuidance, fiveWhyChecks, fiveWhyReport, firstLevel } from './five-why-model';
+import { addLevel, applyByDefault, askAnotherReason, depthCount, fiveWhyChecks, fiveWhyReport, firstLevel } from './five-why-model';
 
 /** The case policy's 5-Why rules from the readiness answer: depth guideline and refused root-cause phrases. */
 function useFiveWhyRules(rcaId: string) {
@@ -22,15 +24,28 @@ function useFiveWhyRules(rcaId: string) {
   return { guideline: rules?.fiveWhyGuidelineLevels ?? null, unsupported: rules?.fiveWhyUnsupportedRootCauses ?? [] };
 }
 
-function StepsTitle({ levels, guideline }: { levels: number; guideline: number | null }) {
+/** The depth beside the "Why steps" title: "3 of 5 guideline levels", a neutral badge (the guidance is in the help). */
+function DepthBadge({ levels, guideline }: { levels: number; guideline: number | null }) {
   const { text } = useNumberFormat();
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h3 className="text-sm font-semibold text-heading">Why steps</h3>
-      <KpiInfo label="Why steps" text={`${text(depthGuidance(levels, guideline))} A bare "operator error" is not accepted as the root cause.`} />
-      <span className="text-sm text-muted-foreground" data-testid="five-why-guidance">
-        {text(depthCount(levels, guideline))}
-      </span>
+    <StatusBadge tone="neutral" data-testid="five-why-guidance">
+      {text(depthCount(levels, guideline))}
+    </StatusBadge>
+  );
+}
+
+/** "Ask another why", disabled with its reason beside it ("Answer why 3 first.", "At most 20 levels."). */
+function AskAnotherWhy({ content, onAsk }: { content: FiveWhyContent; onAsk: () => void }) {
+  const { text } = useNumberFormat();
+  const reasonId = useId();
+  const reason = askAnotherReason(content.whyLevels);
+  return (
+    <div className="space-y-1">
+      <Button type="button" variant="outline" className="h-9" disabled={reason !== null} aria-describedby={reason ? reasonId : undefined} onClick={onAsk}>
+        <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
+        Ask another why
+      </Button>
+      <DisabledReason id={reasonId} reason={reason && text(reason)} />
     </div>
   );
 }
@@ -63,18 +78,14 @@ function Editor({ record, save }: { record: ToolRecord<'fiveWhy'>; save: (body: 
   const last = content.whyLevels[content.whyLevels.length - 1];
   return (
     <div className="space-y-5" data-testid="five-why-tool">
-      <ToolTextField id="why-problem" label="Problem statement" value={content.problem} maxLength={4000} multiline onChange={(problem) => setContent({ ...content, problem })} />
-      <div className="space-y-3">
-        <StepsTitle levels={content.whyLevels.length} guideline={guideline} />
+      <ToolPart title="Problem">
+        <ToolTextField id="why-problem" label="Problem statement" value={content.problem} maxLength={4000} multiline onChange={(problem) => setContent({ ...content, problem })} />
+      </ToolPart>
+      <ToolPart title="Why steps" aside={<DepthBadge levels={content.whyLevels.length} guideline={guideline} />}>
         <FiveWhySteps content={content} onChange={setContent} />
-        {!readOnly && (
-          <Button type="button" variant="outline" className="h-9" disabled={!last?.answer.trim() || content.whyLevels.length >= 20} onClick={() => setContent({ ...content, whyLevels: addLevel(content.whyLevels) })}>
-            <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
-            Ask another why
-          </Button>
-        )}
-      </div>
-      <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+        {!readOnly && <AskAnotherWhy content={content} onAsk={() => setContent({ ...content, whyLevels: addLevel(content.whyLevels) })} />}
+      </ToolPart>
+      <ToolPart title="Root cause">
         <ToolTextField id="why-root-cause" label="Root cause" value={content.rootCause} maxLength={4000} multiline onChange={(rootCause) => setContent({ ...content, rootCause })} />
         {!readOnly && last?.answer.trim() && (
           <Button type="button" variant="ghost" className="h-9" onClick={() => setContent({ ...content, rootCause: last.answer })}>
@@ -82,8 +93,10 @@ function Editor({ record, save }: { record: ToolRecord<'fiveWhy'>; save: (body: 
           </Button>
         )}
         {!readOnly && <ApplyRootCause checked={run.apply} onChange={run.setApply} current={rca.rootCause} error={run.error} />}
-      </div>
-      <ToolChecklist items={fiveWhyChecks(content, unsupported)} />
+      </ToolPart>
+      <ToolPart title="Checklist" aside={<StatusBadge tone="neutral" data-testid="five-why-checklist-guide">Guide</StatusBadge>}>
+        <ToolChecklist items={fiveWhyChecks(content, unsupported)} />
+      </ToolPart>
       <div className="flex flex-wrap items-start justify-between gap-3 border-t pt-3">
         <SaveBar onSave={run.onSave} disabled={content.problem.trim() === ''} hint="Write the problem statement first." label="Save 5-Why" updatedAt={record?.updatedAt} />
         <CopyReportButton text={() => fiveWhyReport(content)} />
@@ -92,7 +105,7 @@ function Editor({ record, save }: { record: ToolRecord<'fiveWhy'>; save: (body: 
   );
 }
 
-/** 5-Why: ask why until the root cause; the answer can become the case's root cause. */
+/** 5-Why in titled parts (ruling 25): ask why until the root cause; the answer can become the investigation's root cause. */
 export function FiveWhyTool() {
   return <ToolFrame tool="fiveWhy">{(record, save) => <Editor record={record} save={save} />}</ToolFrame>;
 }

@@ -34,7 +34,7 @@ export function ConnectionDialog({ diagram, onAdd, onClose }: ConnectionDialogPr
   return (
     <ToolDialog
       title="Add connection"
-      info="Connect a cause to the event it led to; the same as dragging from an event's bottom handle to another event."
+      description="Connect a cause to the event it led to; the same as dragging from an event's bottom handle to another event."
       submitLabel="Add connection"
       submitDisabled={!allowed}
       submitTestId="save-connection"

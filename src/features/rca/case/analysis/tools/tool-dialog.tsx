@@ -1,7 +1,6 @@
 import { useRef, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { cn } from '@/lib/utils';
 
 /** Dialog widths of the case pages: md 560 px for short forms, lg 720 px for multi-field editors. */
@@ -11,9 +10,7 @@ const FIRST_FIELD = 'input:not([type=hidden]):not([disabled]), textarea:not([dis
 
 export interface ToolDialogProps {
   title: string;
-  /** what the dialog is for, behind an ⓘ next to the title (no paragraphs in the body) */
-  info?: ReactNode;
-  /** one short line under the title, e.g. the category the cause is added to */
+  /** what the dialog is for, in one short line under the title (page 19 ruling 26: no ⓘ in a dialog title) */
   description?: ReactNode;
   size?: keyof typeof SIZE_CLASS;
   /** the primary verb, e.g. "Add cause" */
@@ -26,10 +23,11 @@ export interface ToolDialogProps {
 }
 
 /**
- * The form dialog of the analysis tools: sentence-case title with an optional ⓘ, labelled fields, Cancel left
- * of the primary action. The first field gets focus on open, Esc / Cancel close, Enter in a one-line field submits.
+ * The form dialog of the analysis tools: sentence-case title with what it is for in one line under it, labelled fields,
+ * Cancel left of the primary action. The first field gets focus on open, Esc / Cancel close, Enter in a one-line field
+ * submits.
  */
-export function ToolDialog({ title, info, description, size = 'md', submitLabel, submitDisabled, submitTestId, onSubmit, onClose, children }: ToolDialogProps) {
+export function ToolDialog({ title, description, size = 'md', submitLabel, submitDisabled, submitTestId, onSubmit, onClose, children }: ToolDialogProps) {
   const form = useRef<HTMLFormElement>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -48,10 +46,7 @@ export function ToolDialog({ title, info, description, size = 'md', submitLabel,
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
-            <DialogTitle>{title}</DialogTitle>
-            {info && <KpiInfo label={title} text={info} />}
-          </div>
+          <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <form ref={form} className="space-y-4" onSubmit={submit} noValidate>

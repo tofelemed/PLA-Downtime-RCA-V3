@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useRcaLinks } from '@/api/v2/queries/rca-cases';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { plural } from '@/features/ux-kit/format/plural';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ActionIcon } from '@/lib/icons';
 import { toggleEvidenceLink } from '../../../../model/logic-tree';
@@ -53,20 +53,21 @@ function EntryActions({ entry, onEdit }: { entry: TimelineEntry; onEdit: () => v
   );
 }
 
+/** One entry: time (short plant form, ruling 30) and title, then kind, severity and asset as neutral badges, and the evidence count. */
 function TimelineRow({ entry, readOnly, onEdit }: { entry: TimelineEntry; readOnly: boolean; onEdit: () => void }) {
-  const { dateTime } = useRcaFormat();
+  const { shortDateTime } = useRcaFormat();
   const { number } = useNumberFormat();
   return (
     <li className="flex flex-wrap items-start justify-between gap-2 rounded-md border bg-card p-3" data-testid="timeline-entry">
       <div className="min-w-0 space-y-1 text-sm">
         <p className="font-medium">
-          <span className="tabular-nums text-muted-foreground">{entry.at ? dateTime(entry.at) : 'No time'}</span> · {entry.title}
+          <span className="tabular-nums text-muted-foreground">{entry.at ? shortDateTime(entry.at) : 'No time'}</span> · {entry.title}
         </p>
-        <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary" className="whitespace-nowrap">{entry.type ?? 'Event'}</Badge>
-          {entry.severity && <Badge variant="outline" className="whitespace-nowrap">{entry.severity}</Badge>}
-          {entry.asset && <Badge variant="outline" className="whitespace-nowrap">{entry.asset}</Badge>}
-          <Badge variant="outline" className="whitespace-nowrap">{evidenceCountText(entry.evidence, number)}</Badge>
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusBadge tone="neutral">{entry.type ?? 'Event'}</StatusBadge>
+          {entry.severity && <StatusBadge tone="neutral">{entry.severity}</StatusBadge>}
+          {entry.asset && <StatusBadge tone="neutral">{entry.asset}</StatusBadge>}
+          <span className="text-xs text-muted-foreground">{evidenceCountText(entry.evidence, number)}</span>
         </div>
         {entry.description && <p className="max-w-[75ch] text-muted-foreground">{entry.description}</p>}
       </div>

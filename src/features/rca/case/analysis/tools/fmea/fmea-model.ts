@@ -19,20 +19,25 @@ export function contentOf(record: FmeaRecord | null, fallbackMode: string): Fmea
 const RATING_WORDS: Readonly<Record<string, string>> = { severity: 'severity', occurrence: 'occurrence', detection: 'detection' };
 
 export interface CauseScore {
-  text: string;
-  /** the server says it needs action (RPN at or over the threshold, high priority or severe) */
-  alert: boolean;
+  /** the assessment in words: the priority, the missing ratings, "No action needed" or "Scored after save" (null: none) */
+  text: string | null;
+  /** the scoring says it needs action (RPN at or over the threshold, high priority or severe): a "Needs action" badge */
+  needsAction: boolean;
 }
 
-/** The RPN column of a cause: the server's number, or "—" before a save or while a rating is missing. */
+/** The RPN column of a cause: the computed number, or "—" before a save or while a rating is missing. */
 export const rpnText = (scored: FmeaScoredCause | undefined): string => (scored?.rpn === null || scored?.rpn === undefined ? '—' : String(scored.rpn));
 
-/** The assessment column (beside the RPN column): priority and "needs action", the missing ratings, or "Scored after save". */
+/**
+ * The assessment column (beside the RPN column): the priority, and "needs action" as its own flag (page 19 ruling 29: a
+ * warning badge, a pending decision rather than an alarm); the missing ratings, or "Scored after save".
+ */
 export function causeStatus(scored: FmeaScoredCause | undefined): CauseScore {
-  if (!scored) return { text: 'Scored after save', alert: false };
-  if (scored.missing.length > 0) return { text: `Incomplete: ${scored.missing.map((rating) => RATING_WORDS[rating] ?? rating).join(', ')} missing`, alert: false };
-  const parts = [scored.actionPriority ? `Priority ${scored.actionPriority}` : '', scored.needsAction ? 'needs action' : ''].filter(Boolean);
-  return { text: parts.length ? parts.join(' · ') : scored.needsAction === false ? 'No action needed' : '—', alert: scored.needsAction === true };
+  if (!scored) return { text: 'Scored after save', needsAction: false };
+  if (scored.missing.length > 0) return { text: `Incomplete: ${scored.missing.map((rating) => RATING_WORDS[rating] ?? rating).join(', ')} missing`, needsAction: false };
+  const priority = scored.actionPriority ? `Priority ${scored.actionPriority}` : null;
+  if (scored.needsAction) return { text: priority, needsAction: true };
+  return { text: priority ?? (scored.needsAction === false ? 'No action needed' : '—'), needsAction: false };
 }
 
 /** The scoring rules of the saved record, in words (the tool's help, page 19 ruling 29); before a first save, the rule alone. */
