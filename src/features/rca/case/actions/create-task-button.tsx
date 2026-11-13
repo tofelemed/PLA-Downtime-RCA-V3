@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { actionTask, caseTask, recommendationTask } from '../../model/task-payload';
 import { useCaseWorkspace } from '../case-context';
 
@@ -35,13 +36,14 @@ function labelsOf({ recommendation, action }: CreateTaskButtonProps): { text: st
   return { text: 'Create investigation task', aria: 'Create investigation task' };
 }
 
-/** Item 5: the action already has an open task (409), with a link to it when the action names it. */
+/** Item 5: the action already has an open task (409), with a link to it when the action names it (it returns here, page 28). */
 function ExistingTaskNote({ action }: { action: TaskAction }) {
+  const here = useCurrentAddress();
   const task = action.linkedTask;
   return (
     <p role="status" className="text-sm" data-testid="action-task-exists">
       This action already has an open task.{' '}
-      <Link to={task ? `/tasks/${encodeURIComponent(task.id)}` : '/tasks'} className="underline">
+      <Link to={task ? withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here) : '/tasks'} className="underline">
         {task ? 'Open the task' : 'Open Task Management'}
       </Link>
     </p>

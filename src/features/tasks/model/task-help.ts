@@ -58,6 +58,38 @@ const LIST_COLUMNS: HelpSection = {
   ],
 };
 
+const FORM_FIELDS: HelpSection = {
+  heading: 'Fields',
+  terms: [
+    { term: 'Title · Description', text: 'What is to be done; the title is required' },
+    { term: 'Assignee', text: 'An active member of the plant; a person who has left stays shown by name until someone else is chosen' },
+    { term: 'Due date', text: 'A plant day. The task is overdue once that day has ended on the plant clock and it is neither completed nor cancelled' },
+    { term: 'Priority', text: 'Low, Medium, High or Critical: how urgent the work is' },
+    { term: 'Status', text: 'Open, In progress, Completed or Cancelled. Setting it back from Completed clears the completion time' },
+  ],
+};
+
+/** The help of the task page's one card "Details" (page 28 ruling 3). */
+export function taskFormHelp(): CardHelpContent {
+  return {
+    eyebrow: EYEBROW,
+    title: 'About tasks',
+    sections: [
+      {
+        heading: 'What a task is',
+        text: 'A piece of work in the plant with one assignee. Every member of the plant whose role is not read-only can create, change, complete or delete any task.',
+      },
+      FORM_FIELDS,
+      {
+        heading: 'Linked record',
+        text: 'A task opened from an investigation, or made for one of its actions or recommendations, keeps that link and opens it. “Remove link” takes the link away; a task made for an action then no longer tells the action when it is completed.',
+      },
+      { heading: 'Completing a task', text: `“Mark complete” or the status Completed. ${NEVER_COMPLETES_ACTION}` },
+      { heading: 'Delete or Cancelled', text: '“Delete task” removes it for good. The status Cancelled keeps the record.' },
+    ],
+  };
+}
+
 export function taskListHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,

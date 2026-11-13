@@ -127,7 +127,8 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     const linked = { ...ACTION, linkedTask: { id: 't1', status: 'Completed', assigneeId: 'u2', dueDate: null, completedAt: '2026-10-06T00:00:00Z' }, taskCompletedAt: '2026-10-06T00:00:00Z' };
     wrap(<ul><ActionRow action={linked} /></ul>);
     expect(screen.getByTestId('action-recommendation').textContent).toBe('Implements: Replace the seals');
-    expect(screen.getByRole('link', { name: 'Completed' })).toHaveAttribute('href', '/tasks/t1');
+    // page 28 ruling 12: the task page returns to this investigation
+    expect(screen.getByRole('link', { name: 'Completed' })).toHaveAttribute('href', expect.stringMatching(/^\/tasks\/t1\?back=/));
     expect(screen.getByTestId('action-task-completed-hint').textContent).toContain('Task completed — record completion evidence to complete the action');
   });
 
@@ -143,6 +144,18 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     expect(post?.url.pathname).toBe('/api/v2/tasks');
     expect(post?.body).toMatchObject({ title: 'Realign', assigneeId: 'u2', linkType: 'RCA', linkId: 'c1', rcaActionId: 'a1' });
     expect(calls.some((call) => call.method === 'GET' && call.url.pathname === '/api/v2/tasks')).toBe(false);
+  });
+
+  it('page 28 ruling 12: "Open the task" hands this address as the task page’s way back', async () => {
+    reply = (call) =>
+      call.method === 'POST'
+        ? json(409, { code: 'ACTION_TASK_EXISTS', message: 'this action already has an open task', correlationId: 'x', retryable: false })
+        : json(200, USERS);
+    const linked = { ...ACTION, linkedTask: { id: 't9', status: 'Completed', assigneeId: 'u2', dueDate: null, completedAt: '2026-10-06T00:00:00Z' } };
+    wrap(<ul><ActionRow action={linked} /></ul>);
+    fireEvent.click(screen.getByTestId('create-action-task'));
+    const note = await screen.findByTestId('action-task-exists');
+    expect(within(note).getByRole('link', { name: 'Open the task' })).toHaveAttribute('href', expect.stringMatching(/^\/tasks\/t9\?back=/));
   });
 
   it('item 7: the causes panel lists causes by kind (retired code marked) and adds a coded cause', async () => {

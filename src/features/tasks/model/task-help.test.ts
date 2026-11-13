@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
-import { SUMMARY_INFO, taskCountsHelp, taskListHelp } from './task-help';
+import { SUMMARY_INFO, taskCountsHelp, taskFormHelp, taskListHelp } from './task-help';
 
 const headings = (content: CardHelpContent) => content.sections.map((section) => section.heading);
 const allText = (content: CardHelpContent) => JSON.stringify(content);
@@ -29,8 +29,17 @@ describe('task help (page 27 ruling 6)', () => {
     expect(String(help.sections[2].text)).toContain('never completes the action');
   });
 
-  it('no code words in either help', () => {
-    for (const help of [taskCountsHelp({ asOf: '13 Nov 10:42' }), taskListHelp()]) {
+  it('the task form help (page 28 ruling 3): parts in order, Remove link, and that completing never completes the action', () => {
+    const help = taskFormHelp();
+    expect(help.title).toBe('About tasks');
+    expect(headings(help)).toEqual(['What a task is', 'Fields', 'Linked record', 'Completing a task', 'Delete or Cancelled']);
+    expect(help.sections[1].terms?.map((term) => term.term)).toEqual(['Title · Description', 'Assignee', 'Due date', 'Priority', 'Status']);
+    expect(String(help.sections[2].text)).toContain('“Remove link”');
+    expect(String(help.sections[3].text)).toContain('never completes the action');
+  });
+
+  it('no code words in any task help', () => {
+    for (const help of [taskCountsHelp({ asOf: '13 Nov 10:42' }), taskListHelp(), taskFormHelp()]) {
       expect(allText(help)).not.toMatch(/server|payload|slice|bucket|engine|upsert/i);
     }
   });

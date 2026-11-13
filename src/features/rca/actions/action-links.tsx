@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { RcaActionView } from '@/api/v2/types/rca';
 import { labelOf, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StatusIcon } from '@/lib/icons';
 import { CreateTaskButton } from '../case/actions/create-task-button';
@@ -13,14 +14,16 @@ type LinkedAction = Pick<RcaActionView, 'id' | 'title' | 'ownerId' | 'dueDate' |
 /** True when the action has a task that is still open (the server allows only one). */
 const hasOpenTask = (action: Pick<RcaActionView, 'linkedTask'>) => Boolean(action.linkedTask && !CLOSED_TASK.has(action.linkedTask.status));
 
+/** The task's page returns here (page 28 ruling 12). */
 function TaskLine({ action, canCreate }: { action: LinkedAction; canCreate: boolean }) {
+  const here = useCurrentAddress();
   const task = action.linkedTask;
   return (
     <span className="inline-flex flex-wrap items-center gap-2" data-testid="action-task">
       {task && (
         <span>
           Task:{' '}
-          <Link to={`/tasks/${encodeURIComponent(task.id)}`} className="underline">
+          <Link to={withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here)} className="underline">
             {labelOf(TASK_STATUS_LABELS, task.status)}
           </Link>
         </span>
