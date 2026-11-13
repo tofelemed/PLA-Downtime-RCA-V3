@@ -1532,3 +1532,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
   - Computed plants keep opening the stops.
   - The help's "Where the rows lead" says so (`lostProductionLink(…, { declared })`, `lost-production-help.ts`).
 
+## 2026-11-13 — RCA section, pages 18–28: the owner approved every recommended answer (plan.md D20)
+
+- **Source:** `docs/theme/redesign/rca-decisions.md`, with every Ask's Recommended answer taken. The proposals and build tasks are in `docs/theme/redesign/pages/18-rca-list/` … `28-task-form/`.
+- **Shared tones (R-1):** "Closure review" is warning. Priority and every severity badge are one neutral badge, because classification is not state. An empty priority reads "Not set".
+- **Product changes inside the approval:**
+  - operators open the knowledge base read-only (24.3);
+  - the task cost text is no longer copied for new tasks (27.4);
+  - page 15's "Assets / bad actors" view is renamed "Assets" (S2);
+  - "Stops" becomes "Incidents" on Bad actors (21-1);
+  - the consequence class is asked on New investigation (20.1).
+- **Not approved here:** deleting unused files and cleaning existing task descriptions each need their own go.
+
