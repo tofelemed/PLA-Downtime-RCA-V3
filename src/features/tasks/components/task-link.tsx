@@ -12,10 +12,10 @@ export function linkTargetOf(task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaAc
 
 /**
  * The linked record: "Investigation" / "Investigation action" open there with the exit glyph (page 27 ruling 15); the
- * other types are text; "—" without a link.
+ * other types are text; "Not linked" without a link, as "No due date" in the same table.
  */
 export function LinkedTo({ task }: { task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaActionId'> }) {
-  if (!task.linkType) return <span className="text-muted-foreground">—</span>;
+  if (!task.linkType) return <span className="text-muted-foreground">Not linked</span>;
   const linked = labelOf(TASK_LINK_LABELS, task.linkType);
   const label = task.linkType === 'RCA' && task.rcaActionId ? `${linked} action` : linked;
   const target = linkTargetOf(task);

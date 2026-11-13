@@ -6,7 +6,7 @@ const submit = vi.fn(async () => ({}));
 vi.mock('@/api/v2/queries/administration-tasks', () => ({ useCompleteTask: () => ({ submit, isPending: false }) }));
 
 const { taskColumns } = await import('./task-columns');
-const { linkTargetOf } = await import('./task-link');
+const { LinkedTo, linkTargetOf } = await import('./task-link');
 const { TaskSummary } = await import('./task-summary');
 const { TasksFilterBar } = await import('./tasks-filter-bar');
 const { DueDate, TaskStatusBadge } = await import('./task-badges');
@@ -82,5 +82,11 @@ describe('task due date (owner D17, page 27 ruling 14)', () => {
     render(<DueDate task={TASK} dueText={() => 'never'} />);
     expect(screen.getByText('No due date')).toBeInTheDocument();
     expect(screen.queryByTestId('task-overdue')).toBeNull();
+  });
+
+  it('a task without a linked record reads "Not linked", as "No due date" beside it, never a dash', () => {
+    render(<LinkedTo task={{ ...TASK, linkType: null, linkId: null }} />);
+    expect(screen.getByText('Not linked')).toHaveClass('text-muted-foreground');
+    expect(screen.queryByText('—')).toBeNull();
   });
 });
