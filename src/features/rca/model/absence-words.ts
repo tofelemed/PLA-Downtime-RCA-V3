@@ -27,7 +27,7 @@ export function requestStatusText(item: Pick<RcaEvidenceItem, 'task' | 'taskStat
 
 /**
  * Whether an evidence item was checked: "Verified by Farid, 18 Oct 18:00" with the server's stamp, "Verified" without
- * it, "Not verified" otherwise (never "No"). The same arguments as the evidence model's `verifiedText`.
+ * it, "Not verified" otherwise (never "No"). The only copy: the evidence screens read it since page 19 phase C.
  */
 export function verifiedText(item: Pick<RcaEvidenceItem, 'verified' | 'verifiedBy' | 'verifiedAt'>, nameOf: (id: string) => string, dateTime: (iso: string) => string): string {
   if (!item.verified) return 'Not verified';

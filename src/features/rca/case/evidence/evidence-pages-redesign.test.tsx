@@ -72,14 +72,13 @@ afterEach(() => {
 });
 
 describe('evidence list (RCA detail redesign)', () => {
-  it('sits in a card with its count, a labelled search and type counts that do not wrap', async () => {
+  it('sits in a card without a count (page 19 ruling 18), a search named by its placeholder and type counts that do not wrap', async () => {
     render(app('/rca/c1/evidence'));
     const card = await screen.findByTestId('evidence-card');
     expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
     expect(within(card).getByRole('heading', { level: 2, name: 'Evidence' })).toBeInTheDocument();
-    expect(within(card).getByTestId('card-count')).toHaveTextContent('1');
-    const search = within(card).getByLabelText('Search evidence');
-    expect(search).toHaveClass('h-9');
+    expect(within(card).queryByTestId('card-count')).toBeNull();
+    expect(within(card).getByRole('searchbox', { name: 'Search evidence' })).toBeInTheDocument();
     const byType = within(card).getByLabelText('Evidence by type');
     expect(within(byType).getByText(/Document/)).toHaveClass('whitespace-nowrap');
     expect(within(card).getByTestId('evidence-list')).toHaveTextContent('Vibration trend');
@@ -171,7 +170,7 @@ describe('closed investigation (evidence pages)', () => {
 });
 
 describe('evidence form (RCA detail redesign)', () => {
-  it('labels above h-9 controls and a footer with Cancel left of the primary', async () => {
+  it('labels above aligned h-9 controls and a footer with Cancel left of the primary', async () => {
     render(app('/rca/c1/evidence/new'));
     const form = await screen.findByTestId('evidence-form');
     expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-9');

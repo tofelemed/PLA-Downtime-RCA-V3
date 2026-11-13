@@ -164,7 +164,7 @@ describe('RCA U3 flows', () => {
       </CaseWorkspaceContext.Provider>,
       '/rca/c1/evidence/ev-1',
     );
-    await waitFor(() => expect(screen.getByTestId('evidence-verified')).toHaveTextContent(/^Verified by Sara Karimi at /));
+    await waitFor(() => expect(screen.getByTestId('evidence-verified')).toHaveTextContent(/^Verified by Sara Karimi, /));
     expect(screen.getByText('Reza Ahmadi')).toBeInTheDocument();
   });
 
@@ -172,7 +172,7 @@ describe('RCA U3 flows', () => {
     const onChange = vi.fn();
     wrap(<EvidenceTaskFields form={EMPTY_EVIDENCE_FORM} onChange={onChange} />);
     await screen.findByRole('option', { name: 'Reza Ahmadi' });
-    expect(screen.getByRole('heading', { name: 'Evidence request' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Evidence request' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Task/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Requested from'), { target: { value: 'u-2' } });
     expect(onChange).toHaveBeenCalledWith({ taskAssigneeId: 'u-2' });

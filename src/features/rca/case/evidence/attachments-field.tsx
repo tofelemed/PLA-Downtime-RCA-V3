@@ -3,9 +3,9 @@ import type { RcaEvidenceAttachment } from '@/api/v2/types/rca';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { uploadRcaFile } from '../../api/rca-files';
 import { AttachmentList } from './attachment-list';
-import { FieldGroup } from '../components/form-controls';
 
 export interface AttachmentsFieldProps {
   rcaId: string;
@@ -15,8 +15,8 @@ export interface AttachmentsFieldProps {
 }
 
 /**
- * Files of the evidence item: each file is uploaded at once (25 MB, documents, images, videos) and kept
- * with the item when the evidence is saved.
+ * Part "Files" of the evidence item: each file is uploaded at once (25 MB, documents, images, videos) and kept
+ * with the item when the evidence is saved; the size note is the part's hint (ruling 9).
  */
 export function AttachmentsField({ rcaId, value, onChange, onBusy }: AttachmentsFieldProps) {
   const inputId = useId();
@@ -39,8 +39,8 @@ export function AttachmentsField({ rcaId, value, onChange, onBusy }: Attachments
     }
   };
   return (
-    <FieldGroup title="Files" info="Photos, documents, spreadsheets or videos (up to 25 MB each).">
-      <div className="space-y-2 md:col-span-2">
+    <FormPart title="Files" hint="Photos, documents, spreadsheets or videos (up to 25 MB each).">
+      <div className="space-y-2 sm:col-span-2">
         <div className="space-y-1">
           <Label htmlFor={inputId}>Add files</Label>
           <Input id={inputId} type="file" multiple className="h-9 max-w-md" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
@@ -53,6 +53,6 @@ export function AttachmentsField({ rcaId, value, onChange, onBusy }: Attachments
         {error ? <FriendlyErrorAlert error={error} /> : null}
         <AttachmentList rcaId={rcaId} attachments={value} onRemove={(fileName) => onChange(value.filter((file) => file.fileName !== fileName))} />
       </div>
-    </FieldGroup>
+    </FormPart>
   );
 }

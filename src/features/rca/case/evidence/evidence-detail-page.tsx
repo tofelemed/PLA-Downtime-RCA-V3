@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { useAssetNames, useUserNames } from '@/features/ux-kit/labels';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ActionIcon, UiIcon } from '@/lib/icons';
 import { EVIDENCE_REQUEST_LABELS as REQ } from '../../model/evidence-request-labels';
 import { useCaseWorkspace } from '../case-context';
@@ -12,6 +11,7 @@ import { useCasePatch } from '../use-case-patch';
 import { AttachmentList } from './attachment-list';
 import { CaseCard } from '../components/case-card';
 import { EvidenceMainFacts, EvidenceRecordFacts, EvidenceRequestFacts, SeriesFacts } from './evidence-facts';
+import { EVIDENCE_ITEM_HELP } from './evidence-help';
 
 const peopleOf = (item: RcaEvidenceItem | undefined) => (item ? [item.collectedBy, item.verifiedBy, item.taskAssigneeId] : []);
 
@@ -49,13 +49,15 @@ function DetailActions({ item, editPath, onDelete, error }: { item: RcaEvidenceI
   );
 }
 
-/** `/rca/:caseId/evidence/:evidenceId`: one evidence item with its files, query and links (values as text). */
+/**
+ * `/rca/:caseId/evidence/:evidenceId` (page 19 ruling 21): one evidence item with its files, query and links (values as
+ * text). The item card carries the one help; Files, Time series, Evidence request and Record explain themselves.
+ */
 export function EvidenceDetailPage() {
   const { rca, readOnly, basePath } = useCaseWorkspace();
   const { evidenceId } = useParams();
   const navigate = useNavigate();
   const patch = useCasePatch();
-  const { number } = useNumberFormat();
   const item = rca.evidence.find((entry) => entry.id === evidenceId);
   const users = useUserNames(peopleOf(item));
   const assets = useAssetNames();
@@ -73,10 +75,15 @@ export function EvidenceDetailPage() {
       </Link>
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="min-w-0 space-y-4 xl:col-span-2">
-          <CaseCard title={item.title} actions={readOnly ? null : <DetailActions item={item} editPath={editPath} onDelete={remove} error={patch.error} />} testId="evidence-detail-card">
+          <CaseCard
+            title={item.title}
+            help={EVIDENCE_ITEM_HELP}
+            actions={readOnly ? null : <DetailActions item={item} editPath={editPath} onDelete={remove} error={patch.error} />}
+            testId="evidence-detail-card"
+          >
             <EvidenceMainFacts item={item} assetName={assets.nameOf} supports={supportedNames(item, rca)} />
           </CaseCard>
-          <CaseCard title="Files" count={number(item.attachments.length)}>
+          <CaseCard title="Files">
             <AttachmentList rcaId={rca.id} attachments={item.attachments} />
           </CaseCard>
           {item.type === 'Time Series' && (

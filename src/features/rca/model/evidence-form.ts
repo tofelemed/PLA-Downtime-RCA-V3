@@ -151,11 +151,3 @@ export function evidenceItemOf(form: EvidenceForm, base: EvidenceBase): RcaEvide
     attachments: form.attachments,
   };
 }
-
-/** "Verified by Sara Karimi at …" from the server-recorded fields (older items carry only the flag). */
-export function verifiedText(item: Pick<RcaEvidenceItem, 'verified' | 'verifiedBy' | 'verifiedAt'>, nameOf: (id: string) => string, dateTime: (iso: string) => string): string {
-  if (!item.verified) return 'No';
-  const by = item.verifiedBy ? ` by ${nameOf(item.verifiedBy)}` : '';
-  const at = item.verifiedAt ? ` at ${dateTime(item.verifiedAt)}` : '';
-  return by || at ? `Verified${by}${at}` : 'Yes';
-}

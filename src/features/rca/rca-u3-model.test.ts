@@ -3,7 +3,8 @@ import type { RcaLinkView } from '@/api/v2/types/rca';
 import { diagramText } from './case/analysis/tools/event-diagram/diagram-model';
 import { actionFiltersFromParams, paramsFromActionFilters, toActionQuery, DEFAULT_ACTION_FILTERS } from './model/action-queue-filters';
 import { EMPTY_CASE_FILTERS, filtersFromParams, filtersOfChip, hasCaseFilters, isChipActive, paramsFromFilters, toCaseQuery, type CaseListFilters } from './model/case-filters';
-import { EMPTY_EVIDENCE_FORM, evidenceFormOf, evidenceItemOf, verifiedText } from './model/evidence-form';
+import { verifiedText } from './model/absence-words';
+import { EMPTY_EVIDENCE_FORM, evidenceFormOf, evidenceItemOf } from './model/evidence-form';
 import { defaultPickerWindow, hasWindow, pickerWindow, triggerOfLinks } from './model/link-picker';
 import { addCalendarDays } from '@/lib/dates';
 import { actionProgressText } from './model/rca-labels';
@@ -78,9 +79,10 @@ describe('evidence task assignee and verification (U3)', () => {
   it('names who verified and when, when the server recorded it', () => {
     const nameOf = (id: string) => (id === 'u-9' ? 'Sara Karimi' : 'Unknown user');
     const at = (iso: string) => `at:${iso}`;
-    expect(verifiedText({ verified: true, verifiedBy: 'u-9', verifiedAt: 'T' }, nameOf, at)).toBe('Verified by Sara Karimi at at:T');
-    expect(verifiedText({ verified: true, verifiedBy: null, verifiedAt: null }, nameOf, at)).toBe('Yes');
-    expect(verifiedText({ verified: false, verifiedBy: 'u-9', verifiedAt: 'T' }, nameOf, at)).toBe('No');
+    // page 19 Ask 4: "Verified by …, <when>", "Verified" without the stamp, "Not verified" (never "Yes" / "No")
+    expect(verifiedText({ verified: true, verifiedBy: 'u-9', verifiedAt: 'T' }, nameOf, at)).toBe('Verified by Sara Karimi, at:T');
+    expect(verifiedText({ verified: true, verifiedBy: null, verifiedAt: null }, nameOf, at)).toBe('Verified');
+    expect(verifiedText({ verified: false, verifiedBy: 'u-9', verifiedAt: 'T' }, nameOf, at)).toBe('Not verified');
   });
 });
 

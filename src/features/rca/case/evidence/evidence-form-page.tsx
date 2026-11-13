@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { RcaEvidenceItem } from '@/api/v2/types/rca';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { useRcaFormat } from '../../use-rca-format';
@@ -12,7 +13,7 @@ import { useCaseWorkspace } from '../case-context';
 import { useCasePatch } from '../use-case-patch';
 import { AttachmentsField } from './attachments-field';
 import { CaseCard } from '../components/case-card';
-import { EvidenceClassificationFields, EvidenceDetailsFields, EvidenceTaskFields } from './evidence-fields';
+import { EvidenceClassificationFields, EvidenceDetailsFields, EvidenceTaskFields, TITLE_REQUIRED } from './evidence-fields';
 import { FormFooter } from '../components/form-controls';
 import { SeriesFields } from './series-fields';
 
@@ -38,11 +39,52 @@ function useEvidenceSave(existing: RcaEvidenceItem | undefined) {
   return { save, error: patch.error, isPending: patch.isPending };
 }
 
+/** Why Save is disabled (ruling 22): a title first, then the uploads; null while saving or when it can save. */
+function saveBlockedReason(form: EvidenceForm, uploading: boolean): string | null {
+  if (form.title.trim() === '') return TITLE_REQUIRED;
+  return uploading ? 'Files are still uploading.' : null;
+}
+
+interface EvidenceFormFooterProps {
+  saveLabel: string;
+  /** why Save is disabled, said beside it (H-5) */
+  blocked: string | null;
+  pending: boolean;
+  onCancel: () => void;
+}
+
+/** Cancel and Save; a disabled Save says why beside it, for sight and for assistive technology. */
+function EvidenceFormFooter({ saveLabel, blocked, pending, onCancel }: EvidenceFormFooterProps) {
+  const reasonId = useId();
+  return (
+    <FormFooter>
+      <DisabledReason id={reasonId} reason={blocked} />
+      <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button
+        type="submit"
+        size="sm"
+        disabled={blocked !== null || pending}
+        aria-describedby={blocked ? reasonId : undefined}
+        title={blocked ?? undefined}
+        data-testid="save-evidence"
+      >
+        {saveLabel}
+      </Button>
+    </FormFooter>
+  );
+}
+
 /** Where Cancel goes: the item being edited, else the list. */
 const backPath = (basePath: string, existing: RcaEvidenceItem | undefined) =>
   existing ? `${basePath}/evidence/${encodeURIComponent(existing.id)}` : `${basePath}/evidence`;
 
-/** `/rca/:caseId/evidence/new` and `…/:evidenceId/edit`: the evidence form with files and historian query. */
+/**
+ * `/rca/:caseId/evidence/new` and `…/:evidenceId/edit` (page 19 ruling 22): the evidence form in titled parts — Details,
+ * Time series (when chosen), Classification, Evidence request, Files — with the unsaved-changes guard; a disabled Save
+ * says why beside it.
+ */
 export function EvidenceFormPage() {
   const { rca, readOnly, basePath } = useCaseWorkspace();
   const { timezone } = useRcaFormat();
@@ -74,14 +116,7 @@ export function EvidenceFormPage() {
         <EvidenceTaskFields form={form} onChange={change} />
         <AttachmentsField rcaId={rca.id} value={form.attachments} onChange={(attachments) => change({ attachments })} onBusy={setBusy} />
         {saving.error ? <FriendlyErrorAlert error={saving.error} /> : null}
-        <FormFooter>
-          <Button type="button" size="sm" variant="outline" onClick={cancel}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={form.title.trim() === '' || busy || saving.isPending} data-testid="save-evidence">
-            {existing ? 'Save evidence' : 'Add evidence'}
-          </Button>
-        </FormFooter>
+        <EvidenceFormFooter saveLabel={existing ? 'Save evidence' : 'Add evidence'} blocked={saveBlockedReason(form, busy)} pending={saving.isPending} onCancel={cancel} />
       </form>
     </CaseCard>
   );
