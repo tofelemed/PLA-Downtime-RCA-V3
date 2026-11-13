@@ -14,14 +14,19 @@ export interface DecimalInputProps {
   placeholder?: string;
   disabled?: boolean;
   'aria-label'?: string;
+  /** from a wrapping `FormField`: the field's own error marks the input invalid too */
+  'aria-invalid'?: boolean | 'true' | 'false';
+  /** from a wrapping `FormField`: its hint or error, kept beside the input's own parse error */
+  'aria-describedby'?: string;
 }
 
 /**
  * String-based decimal entry (plan 3.1): up to `scale` (8) fraction digits, no float conversion, so
  * what the user types is exactly what the API receives. Invalid text stays visible with its error and
- * does not reach `onChange`.
+ * does not reach `onChange`. Inside a `FormField` the field's error and hint are kept: the input is invalid when either
+ * the field or its own parsing says so, and described by both messages.
  */
-export function DecimalInput({ value, onChange, onTextChange, scale = MAX_SCALE, allowNegative = false, ...rest }: DecimalInputProps) {
+export function DecimalInput({ value, onChange, onTextChange, scale = MAX_SCALE, allowNegative = false, 'aria-invalid': fieldInvalid, 'aria-describedby': fieldDescribedBy, ...rest }: DecimalInputProps) {
   const [text, setText] = useState(value ?? '');
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
@@ -46,8 +51,8 @@ export function DecimalInput({ value, onChange, onTextChange, scale = MAX_SCALE,
         {...rest}
         inputMode="decimal"
         value={text}
-        aria-invalid={error !== null}
-        aria-describedby={error ? errorId : undefined}
+        aria-invalid={error !== null || fieldInvalid === true || fieldInvalid === 'true'}
+        aria-describedby={[fieldDescribedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined}
         onChange={(event) => handleChange(event.target.value)}
       />
       {error && (

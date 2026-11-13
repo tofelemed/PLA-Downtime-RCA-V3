@@ -16,18 +16,14 @@ const SELECT = 'h-10 rounded-md border border-input bg-background px-2';
 
 export interface PostingFormProps {
   data: RestatementView;
-  /**
-   * opt-in (UI review 10.15, X1): the plant-calendar button beside the date, as on the band date fields — the period
-   * page's restatement card; the Approvals inline form keeps the text field alone
-   */
-  calendarPicker?: boolean;
 }
 
 /**
  * Finance's posting date and treatment of an undecided restatement (decided once: the server refuses a second decision).
- * The date is typed in the plant date format; both labels sit above their fields (UI review 10.15).
+ * The date is the plant-format entry with its calendar button, opening on the operational date, on the period page and
+ * in Approvals alike (X25); both labels sit above their fields (UI review 10.15).
  */
-export function PostingForm({ data, calendarPicker = false }: PostingFormProps) {
+export function PostingForm({ data }: PostingFormProps) {
   const command = usePostingDecision();
   const id = useId();
   const [postingDate, setPostingDate] = useState('');
@@ -36,7 +32,7 @@ export function PostingForm({ data, calendarPicker = false }: PostingFormProps) 
   const save = () => command.submit({ periodId: data.periodId, revision: data.revision, postingDate, treatment });
   return (
     <div className="flex flex-wrap items-end gap-3 text-sm" data-testid="posting-form">
-      <DateInput id={`${id}-date`} label="Posting date" value={postingDate} onChange={setPostingDate} required textEntry calendarPicker={calendarPicker ? { fallbackDate: data.operationalEffectiveDate } : false} />
+      <DateInput id={`${id}-date`} label="Posting date" value={postingDate} onChange={setPostingDate} required textEntry calendarPicker={{ fallbackDate: data.operationalEffectiveDate }} />
       <div className="space-y-1">
         {/* leading-5: the 20 px line of the inline date label beside it, so the two labels share a line */}
         <Label htmlFor={`${id}-treatment`} className="block leading-5">

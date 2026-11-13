@@ -394,3 +394,21 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Record disposition: period load error | Shared error, no Retry | "Retry"; on not found "Back to Period accounting" |
 | Record disposition: failed correction read | Endless loading skeleton | Shared error with "Retry" |
 | Every date-time field beside a form field (shared `DateTimeInput`, controller fix) | "Lab released" 3–4 px above "Evidence" | Both labels and fields level (the legend is built like a form-field label) |
+
+## Shared batch X23 + X24 + X25 — dates and times in the plant format, invalid fields with the danger border (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Every date-time field (`DateTimeInput`, 35 callers, and `DateRangeInput` datetime mode): date | The browser's date control in its locale ("dd/mm/yyyy" or "mm/dd/yyyy"; "29/10/2026") | "YYYY-MM-DD" text in the plant format ("2026-10-29"), or "YYYY/MM/DD" on a Jalali plant, with a calendar button |
+| Every date-time field: calendar button (accessible name) | none | "Open calendar for <label> date" |
+| Every date-time field: time | The browser's time control ("--:-- --", "12:00 AM" on a 12-hour system) | "HH:MM" placeholder, 24-hour ("00:00", "15:05"), in the plant digits |
+| Every date-time field: invalid time | none (the native control refused input silently) | "Enter the time as HH:MM (24-hour)." under the time |
+| Every date-time field: unreadable date | none (native control) | The existing date-field messages: "Use YYYY-MM-DD, e.g. 2026-10-17" (Gregorian) or "Enter a valid date (YYYY/MM/DD)" (Jalali) |
+| Every invalid input, textarea, select or button control | Message only, neutral border | Message plus the danger border (`status.danger.fg`) |
+| The 20 date-only fields (RCA Due, Verify from/until, Completed on, Due date ×3, Target close date ×2, Date of the change, link picker From/To, task Due date, shift handover Plant date, calendar preview first/last date, Date of holiday N, attribute dates) | The browser's date control in its locale ("dd/mm/yyyy", "mm/dd/yyyy") | "YYYY-MM-DD" text in the plant format ("YYYY/MM/DD" on a Jalali plant), with a calendar button "Open calendar for <label>" |
+| Those fields: unreadable or out-of-range date | none (native control) | "Use YYYY-MM-DD, e.g. 2026-10-17" / "Enter a valid date (YYYY/MM/DD)" / "Enter a date on or after <date>" / "Enter a date on or before <date>" (existing date-field messages) |
+| Holiday "Working start" / "Working end"; loss accounting "Day start" | The browser's time control ("--:-- --", "06:00 AM" on a 12-hour system) | "HH:MM" placeholder, 24-hour, in the plant digits |
+| Same three time fields: invalid time | none | "Enter the time as HH:MM (24-hour)." under the field |
+| Every typed date and time field | Read on blur or Enter only (first commit) | A complete value is taken as it is typed; Enter submits the form when the value is already taken |
+| Approvals · inline restatement posting date (controller follow-up) | Plant-format text field without a calendar button | The same field with "Open calendar for Posting date", as on the period page |
+| Every decimal field inside a form field (shared `DecimalInput`, controller follow-up) | A field error ("Enter the correction, e.g. -5 (not zero)") left the border neutral and the message unlinked | Danger border and the message read with the field, as every other field |

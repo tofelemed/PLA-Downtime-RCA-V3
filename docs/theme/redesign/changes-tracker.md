@@ -377,3 +377,40 @@ No sideways scroll; no write blocked. Review in `ui-review/page-12.md`: nothing 
 - Kept: the repeated "No product in this period to record." (field and button each explain themselves); the server's sentence without a full stop on "More than is left to recover"; no `<form>` element (as page 11).
 - Next: the shared batch X23 (plant-format date and 24-hour time in `DateTimeInput`) and X24 (danger border on invalid fields).
 - Tests: `date-inputs` (legend test replaced); page 12 test 6 reads the label from the span.
+
+## Shared batch X23 + X24 — date-time fields in the plant format; invalid fields with the danger border (13 Nov 2026)
+
+**Why.** UI reviews of pages 11 (11.3, 11.4) and 12 (12.3) deferred two app-wide fixes to one batch, approved under the owner's standing approval D12 (recommended options). CLAUDE.md: a plant date or time setting applies everywhere. Design system §8: invalid = `status.danger.fg` border + message. Built by an implementer agent (commit 350aac78).
+
+**What changed.**
+- **Date-time fields (X23, every `DateTimeInput` caller, 35 in 11 folders, and `DateRangeInput`'s datetime mode):**
+  - The date is the plant-format text entry with the calendar button, as the band date fields of pages 9 and 10 ("YYYY-MM-DD"; "YYYY/MM/DD" on a Jalali plant). The calendar opens on the field's date, else today on the plant clock.
+  - The time is a 24-hour "HH:MM" text entry in the plant digits. "0830" or "8:30" reads as 08:30 when the field is left or Enter is pressed; anything else shows "Enter the time as HH:MM (24-hour)." under the field and changes nothing.
+  - A compact date is sized to its 10 characters, with the time right after its calendar button.
+  - Unchanged: props, UTC conversion (DST-safe), the 00:00 default, the "Choose the date first" wait, the field names.
+- **Invalid fields (X24, app-wide):** every input, textarea, select and button control marked invalid takes the danger border, from one rule in the Forge bridge. The shadcn primitives and the focus ring are untouched.
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image.
+
+**Tests.** New: `date-time-plant-format` (16, 12 red against the old field), `time-text` (5), `invalid-field` (4). Caller tests blur after typing (14 files, no assertion changed). The four Playwright fill helpers press Enter after each part (not run). Results: ux-kit + styles 347/347; every consumer folder green in chunks (known failures only: pla-analytics-model ×3, navigation-items ×9, page-names ×1; oee-section and analysis-page-flows pass alone). Typecheck 0; lint 0 errors, no new warnings; token gate clean.
+
+## X23 follow-up and X25 — complete entries taken at once; every date field in the plant format (13 Nov 2026)
+
+**Why.** Controller rulings on the X23 concerns, under the owner's standing approval D12: a field takes a complete value as it is typed (ruling A); every date field and the two remaining time inputs in the plant format (ruling B, X25); Enter submits a form when the field's value is already taken. CLAUDE.md: a plant date or time setting applies everywhere. Built by an implementer agent (commit 82c571d3).
+
+**What changed.**
+- **Complete entries (every typed date and time field, including the page 9 and 10 band fields):** a full "YYYY-MM-DD" ("YYYY/MM/DD" on a Jalali plant) or "HH:MM" ("HHMM") is taken as it is typed. A button waiting for the field turns on at once, and one click sends it. Partial or invalid text waits for blur or Enter, then shows its message.
+- **Enter:** a field whose value is already taken lets Enter submit the form as before; it holds Enter only to take a value.
+- **Date fields (X25):** the shared date field is the plant-format text entry with the calendar button by default. The 20 date-only fields leave the browser's control: RCA Due, Verify from/until, Completed on, Target close date, Date of the change, link picker; task Due date; shift handover Plant date; calendar preview; holiday dates; attribute dates. An empty field's calendar opens on today on the plant clock. The Approvals inline posting date has its calendar button too (controller follow-up).
+- **Time fields (X25):** holiday "Working start/end" and loss accounting "Day start" use the shared 24-hour "HH:MM" entry.
+- **Unchanged:** ISO values, labels and ids.
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image.
+
+**Tests.** 27 new (`date-entry-complete` 13, `time-input` 5, `holidays-editor` 3, one each in `time-text`, `date-input-model`, `date-inputs`, `delegations-page` (one click, no blur), `plant-flow-forms` (Enter in a form), `loss-accounting-card`); 26 red first. The X23 caller tests are back to their original form. The Playwright fill helpers are back to plain fills (the finance one by placeholder); not run. Every consumer folder green in chunks (known failures only; availability-captions and actions-pages-redesign pass alone). Typecheck 0; lint 0 errors, no new warnings; token gate clean.
+
+**Screenshot check (controller, 13 Nov 2026).** Retaken on the :8071 preview as admin on HDPE-TRAIN: pages 11 and 12 (with the calendar open: October 2026, week from Saturday, 24-hour "00:00"), the Event Hub event form, the calendar version (compact dates, holiday row), the RCA action form (Due, Verify from/until), tasks, delegations and Approvals. No sideways scroll. Fixed test-first:
+- **Decimal fields ignored the form field's error:** `DecimalInput` overwrote the `aria-invalid` and `aria-describedby` that `FormField` gives it with its own parse state, so "Change (t)" showed its message without the danger border, and screen readers did not read the message with the field. It now keeps both: invalid when the field or its parsing says so, described by both messages (`decimal-input.test.tsx`, 2 new). Consumer folders green.
+- **The Approvals inline posting date** now has its calendar button, as every date field (X25 wins over the 10.15 note); `PostingForm` lost its `calendarPicker` opt-in (`approval-detail.test.tsx`).
+- Noted for the RCA section: the action form's "Type of action" label sits higher than its neighbours; the case header prints "opened 2026-10-24".
+- E2E at the section end: the four Playwright fill helpers and `reliability-rca-case.spec.ts` (not run).

@@ -194,7 +194,9 @@ describe('approval detail page', () => {
     const summary = screen.getByTestId('approval-summary');
     expect(within(summary).getByText('Awaiting posting')).toBeTruthy();
     expect(summary.textContent).not.toMatch(/awaiting posting|awaiting_posting/);
-    const date = within(form).getByLabelText(/Posting date/);
+    // X25: the posting date is the plant-format entry with its calendar button here too, as on the period page
+    expect(within(form).getByRole('button', { name: 'Open calendar for Posting date' })).toBeInTheDocument();
+    const date = within(form).getByRole('textbox', { name: /Posting date/ });
     fireEvent.change(date, { target: { value: '2026-11-03' } });
     fireEvent.blur(date);
     fireEvent.change(within(form).getByTestId('posting-treatment'), { target: { value: 'estimate_change' } });

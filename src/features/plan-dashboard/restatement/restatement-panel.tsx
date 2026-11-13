@@ -81,7 +81,7 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
         </p>
         <DeltaTable data={data} />
         <BlankFigures data={data} />
-        {canDecidePosting && !data.posting && <PostingForm data={data} calendarPicker />}
+        {canDecidePosting && !data.posting && <PostingForm data={data} />}
         {canDecidePosting && data.posting && <p className="text-xs text-muted-foreground" data-testid="posting-final">The posting decision is final. To change it, propose a correction of this period: its new revision gets its own posting.</p>}
       </div>
     </Section>
