@@ -43,7 +43,8 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
 
   return (
     <fieldset className="space-y-1" disabled={disabled}>
-      <legend className="text-sm font-medium leading-none">
+      {/* leading-5: the 20 px line of an inline form label (FormField), so every label sits the same distance above its field */}
+      <legend className="text-sm font-medium leading-5">
         {label}
         {required && <RequiredMarker />}
       </legend>

@@ -323,3 +323,27 @@ One entry per page phase: why, what changed, services updated, what to run, test
 - History & exports: one help button on each card (D10), texts checked against the code (the server's proposal states are open, accepted and dismissed only).
 - Kept: the open day statement's "Accounting result" column caption under its "Day accounting" title, the shared statement look of page 2 and the Event Hub day card.
 - Tests: `use-load-all-pages` (3, new), `restatement-rows` (3, new), `history-card-help` (4, new), restatement flows +2 and two assertions, day flows +1 assertion, page 10 cards +1. plan-dashboard 394/394 before the last two class fixes, then the affected suites green. Typecheck 0; lint 0 errors, no new warnings; token gate clean.
+
+## Page 11 — Propose an actuals adjustment (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–17 and asks 1–4 in `pages/11-adjustment-form/`, with the controller's rulings from page 10's review (X20 card frame with one help button, exit glyph, one-line band, the row anchor of the period page, short dates, X17 unit heading, no model words, the server's reason as the refusal title). Built by an implementer agent (commit 01df8f3b).
+
+**What changed.**
+- **Header and band:** eyebrow "Production loss analysis" + "Propose an actuals adjustment"; no breadcrumb, back link or description. The band states the period read-only ("29 Oct · Day") and the unit; its end holds "Actuals & quality" only when the form is not shown (no access, load error), Cancel being the one way back otherwise.
+- **Declared periods:** one warning note under the band ("Declared basis: the statement takes its actual from the production loss event, …"); nothing while that read loads or fails, never blocking.
+- **Form:** one framed card "Actuals adjustment" with one help button (what it does, each field, who decides, when it is refused, declared periods) and three titled parts — Correction (Product · Corrects / Change (t) · Basis), Reason and evidence (Reason across both columns), Measurement window (optional) with "Within <the product's time>". Selects at the 40 px form height; examples are placeholders; product options name the product, with their times when the period holds several.
+- **Submit and refusals:** "Proposing…" while sending; disabled with "No product in this period to adjust." on a period without a product. Refusals show the server's reason as the title, three codes in this form's words and refused fields under the form's labels.
+- **Return:** after a proposal, Actuals & quality at the new row (`#adjustment-<id>`, scrolled to and highlighted) with the period page's event origin and grid filters; Cancel hands them back too.
+- **States:** band skeleton, Retry on a load error, "Back to Period accounting" on not found; the no-access text names production accountants.
+- **Dates:** the short form, no zone per value.
+- **Shared:** `FormPart` (new; page 12 reuses it). Not opt-in: `DateTimeInput`'s time field says "Choose the date first" while it waits for a date, on every form. Opt-in: `ADJUSTMENT_MESSAGES`. `FriendlyErrorAlert` unchanged (no title = the derived title).
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** `page11-adjustment-form.test.tsx` (15), `adjustment-help` (4, new), `form-part` (3, new), `adjustment-model` (+8), `date-inputs` (+2), `errors` (+1), `adjustments-flows` (onSaved). plan-dashboard 417/418 (page 10 card test 10.4 times out under load, 12/12 alone); ux-kit 314/314; every `DateTimeInput` consumer folder green in chunks (rca 309/309 on re-run). Typecheck 0; lint 0 errors, 0 warnings; token gate clean. e2e not run; no spec reads the form.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).** On the :8071 preview at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid on HDPE-TRAIN (29 Oct · Day, declared) and as jonas.weber on the demo plant (3 Nov · Morning, computed). No sideways scroll; no write blocked. Review in `ui-review/page-11.md`: nothing congested, no tab, sub-page or dialog needed.
+- **Cancel after typing kept the context only without the app dialog:** the shared unsaved-changes guard held the link and then navigated to its bare address, dropping the link's state. After "Leave and discard" it now follows the held link again, so the link's own navigation (state, replace) runs. Shared by every guarded form; every consumer folder green (ux-kit + plan-dashboard 733, admin/codes-admin/finance/users 184, integration-console/master-data 339, plans-profiles-calendars/rca 406).
+- The date-time legend sat on line height 1, 4 px closer to its field than other labels: `leading-5` (shared).
+- Deferred to a shared batch after page 12, checked in the full recapture: **X23** `DateTimeInput` in the plant date format with the calendar button and a 24-hour text time (35 callers; today the browser's own "dd/mm/yyyy" and 12-hour time); **X24** invalid fields take the danger border (§8), app-wide.
+- Tests: `use-unsaved-changes-guard` +1, `date-inputs` +1.

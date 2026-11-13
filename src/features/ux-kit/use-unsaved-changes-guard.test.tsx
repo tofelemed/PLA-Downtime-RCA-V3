@@ -18,6 +18,25 @@ function Form() {
   );
 }
 
+function FormWithStateLink() {
+  const [name, setName] = useState('');
+  useUnsavedChangesGuard(valuesDiffer({ name }, { name: '' }));
+  return (
+    <div>
+      <label htmlFor="name">Name</label>
+      <input id="name" value={name} onChange={(event) => setName(event.target.value)} />
+      <Link to="/elsewhere" state={{ listSearch: '/events/e1' }}>
+        Cancel
+      </Link>
+    </div>
+  );
+}
+
+function StateProbe() {
+  const location = useLocation();
+  return <p data-testid="probe">{`${location.pathname} ${JSON.stringify(location.state)}`}</p>;
+}
+
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
@@ -132,6 +151,23 @@ describe('useUnsavedChangesGuard', () => {
       await userEvent.click(screen.getByRole('link', { name: 'Leave' }));
       await userEvent.click(await screen.findByRole('button', { name: 'Leave and discard' }));
       await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/elsewhere'));
+    });
+
+    it('Leave and discard keeps the link’s own navigation state (the page it opens keeps its way back)', async () => {
+      render(
+        <MemoryRouter initialEntries={['/form']}>
+          <UnsavedChangesDialogHost />
+          <StateProbe />
+          <Routes>
+            <Route path="/form" element={<FormWithStateLink />} />
+            <Route path="/elsewhere" element={<p>Elsewhere</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await userEvent.type(screen.getByLabelText('Name'), 'x');
+      await userEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Leave and discard' }));
+      await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('/elsewhere {"listSearch":"/events/e1"}'));
     });
 
     it('a clean form never opens the dialog', async () => {

@@ -334,3 +334,30 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Review & close · posting form (controller fix) | "Treatment" 7 px below "Posting date"; select and button 36 px | Both labels on one line; select and "Save posting…" at the 40 px field height |
 | History & exports · the three cards (controller fix, D10) | No help on "Revision history", "Change proposals", "Export approved loss lines" | One help button each: "About the revision history" (What it shows · Actions · By), "About change proposals" (What it shows · Decisions · Correcting an approved period · States), "About the export" (What it shows · Approved figures only · The file) |
 | Band · period list with more than 50 periods; page 9 plan list with more than 200 plans (controller fix) | Opening the list froze the page | The list opens with every period (plan) |
+
+### Page 11 — Propose an actuals adjustment (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Propose adjustment: header | Breadcrumb "Plans › Actuals & quality › Propose an actuals adjustment" | (none); eyebrow "Production loss analysis" |
+| Propose adjustment: header description | "Period 2026-10-29 00:00 (+03:30 Asia/Tehran) → 2026-10-30 00:00 (+03:30 Asia/Tehran). A manager approver who is not you approves it." | Band "29 Oct · Day" + "HDPE Extruder 1"; window part hint "Within 29 Oct 00:00 – 30 Oct 00:00"; approver sentence in the help, "Who decides" |
+| Propose adjustment: tab title | "Propose an actuals adjustment" | "Production loss analysis · Propose an actuals adjustment" |
+| Propose adjustment: back link | "Actuals & quality" (header) | "Cancel" while the form shows; band end "Actuals & quality" (exit glyph) without the form |
+| Propose adjustment: Product option | "HDPE grade A (t)" | "HDPE grade A"; with several products "HDPE grade A · 00:00 – 14:00" |
+| Propose adjustment: Change label | "Change (t), e.g. -5" | "Change (t)", placeholder "e.g. -5" |
+| Propose adjustment: Evidence label | "Evidence (ticket, report, sample number)" | "Evidence", placeholder "Ticket, report or sample number" |
+| Propose adjustment: window labels | "Measured from (optional)", "Measured to (optional)" | "Measured from", "Measured to" under the part title "Measurement window (optional)" |
+| Propose adjustment: form | (no titles) | Card "Actuals adjustment"; parts "Correction", "Reason and evidence", "Measurement window (optional)"; help "About actuals adjustments" |
+| Propose adjustment: declared period | (nothing) | "Declared basis: the statement takes its actual from the production loss event, not from the measured actuals this adjustment corrects." |
+| Propose adjustment: submit while sending | "Propose adjustment" (disabled) | "Proposing…" |
+| Propose adjustment: period without a product | (empty list; "Choose the product" on submit) | Submit disabled, "No product in this period to adjust." |
+| Propose adjustment: refusal title | "The adjustment was not saved" | The server's reason, e.g. "The adjustment makes good quantity negative" |
+| Propose adjustment: INVALID_QUANTITY | "The quantity is not valid" / "Enter a positive number." | "The change cannot be zero" / "Enter a positive or a negative number; a negative number lowers the figure." |
+| Propose adjustment: INVALID_RANGE | "The time range is not valid" / "Make sure the start is before the end." | "The measurement window is outside this product’s time" / "Enter both ends within the product’s time in the period, the end after the start." |
+| Propose adjustment: SLICE_SUPERSEDED | The server's English sentence | "This product’s part of the period was replaced" / "The period was recalculated. Reload the page and choose the product again." |
+| Propose adjustment: refused field names | Humanized server paths ("Evidence ref", "Window from", "Window to", "Slice id") | "Evidence", "Measured from", "Measured to", "Product" (also "Corrects", "Change", "Basis", "Reason") |
+| Propose adjustment: no access | "Production engineers and manager approvers propose adjustments." | "Production engineers, production accountants and manager approvers propose adjustments." |
+| Propose adjustment: period load error | Shared error, no Retry | "Retry"; on not found "Back to Period accounting" |
+| Every date-time field (shared `DateTimeInput`) | Disabled time field, no reason | "Choose the date first" (tooltip and accessible description) until a date is chosen |
+| Propose adjustment: Cancel after typing → "Leave and discard" (controller fix; shared guard) | Actuals & quality without the period page's way back ("Back to the event", grid filters) | The way back kept, as for Cancel with nothing typed |
+| Every date-time field (shared `DateTimeInput`, controller fix) | Label 4 px closer to its field than other labels | The same label-to-field gap as every form field |

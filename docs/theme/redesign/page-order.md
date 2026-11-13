@@ -56,7 +56,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 8. Capacity gap. Built 12 Nov 2026 (D12)
 - [x] 9. Period accounting: plan dashboard `/plans/:planId`. Built 12 Nov 2026 (D12); UI review done 13 Nov 2026 (D15, D17)
 - [x] 10. Period page `/plans/:planId/periods/:periodId`. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
-- [ ] 11. Propose an actuals adjustment
+- [x] 11. Propose an actuals adjustment. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [ ] 12. Record a product disposition
 - [ ] 13. Downtime overview (with the downtime filter band all 5 views share)
 - [ ] 14. Stops & timeline

@@ -55,22 +55,44 @@ function inAppHref(event: MouseEvent): string | null {
   return target === current ? null : target + url.hash;
 }
 
+/** The link being followed again after the user chose to leave: every guard lets that one click through. */
+let passingAnchor: HTMLAnchorElement | null = null;
+
+/**
+ * Follows the held link again so its own click handler runs (the router's `state` and `replace` travel with it: the
+ * page it opens keeps its way back); a link no longer on the page falls back to its bare address.
+ */
+function followAgain(anchor: HTMLAnchorElement | null, target: string, navigate: (to: string) => void): void {
+  if (!anchor?.isConnected) {
+    navigate(target);
+    return;
+  }
+  passingAnchor = anchor;
+  try {
+    anchor.click();
+  } finally {
+    passingAnchor = null;
+  }
+}
+
 /**
  * In-app link clicks: with the app's dialog mounted the click is held, the dialog asks, and leaving
- * navigates through the router; without it the browser's `confirm()` answers synchronously.
+ * follows the link again; without it the browser's `confirm()` answers synchronously.
  */
 function useLinkClickGuard(active: boolean, message: string): void {
   const navigate = useNavigate();
   useEffect(() => {
     if (!active) return undefined;
     const onClick = (event: MouseEvent) => {
+      const anchor = anchorOf(event);
+      if (anchor !== null && anchor === passingAnchor) return;
       const target = inAppHref(event);
       if (!target) return;
       const withDialog = hasLeaveHost();
       if (!withDialog && window.confirm(message)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (withDialog) void requestLeave(message).then((leave) => leave && navigate(target));
+      if (withDialog) void requestLeave(message).then((leave) => leave && followAgain(anchor, target, navigate));
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
