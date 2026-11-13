@@ -5,14 +5,16 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { DeclaredPeriodNote } from '../components/declared-period-note';
+import { PeriodContextBand } from '../components/period-context-band';
 import { returnHref } from '../model/adjustment-form';
-import { AdjustmentBand } from './adjustment-band';
 import { AdjustmentForm } from './adjustment-form';
-import { DeclaredBasisNote } from './declared-basis-note';
 import { useAdjustmentRoute } from './use-adjustment-route';
 
 /** Who may propose: the server's `PERIOD_WRITERS` (page 11 ruling 13). */
 const NO_ACCESS = 'Production engineers, production accountants and manager approvers propose adjustments.';
+/** Page 11 ruling 4: what an adjustment does not move on a declared period. */
+const DECLARED = 'the statement takes its actual from the production loss event, not from the measured actuals this adjustment corrects.';
 
 /** The period and what the page shows of it: the form only for a period writer once it loaded; the exit otherwise. */
 function useProposalPage() {
@@ -22,7 +24,7 @@ function useProposalPage() {
   const state = dataStateOf(period);
   const ready = canWritePeriods && state === 'ready' ? period.data?.data : undefined;
   const exitShown = !ready && !(canWritePeriods && state === 'loading');
-  return { route, canWritePeriods, period, state, ready, exit: exitShown ? { to: route.back, state: route.entryState } : null };
+  return { route, canWritePeriods, period, state, ready, exit: exitShown ? { to: route.back, label: 'Actuals & quality', state: route.entryState } : null };
 }
 
 /**
@@ -37,8 +39,8 @@ export function ProposeAdjustmentPage() {
   return (
     <Page>
       <PageHeader eyebrow="Production loss analysis" title="Propose an actuals adjustment" breadcrumbs={false} />
-      <AdjustmentBand detail={period.data?.data} loading={period.isLoading} exit={exit} />
-      {ready && <DeclaredBasisNote periodId={route.periodId} view={route.view} />}
+      <PeriodContextBand detail={period.data?.data} loading={period.isLoading} exit={exit} testId="adjustment-band" periodTestId="adjustment-period" />
+      {ready && <DeclaredPeriodNote periodId={route.periodId} view={route.view} text={DECLARED} testId="adjustment-declared-note" />}
       {!canWritePeriods ? (
         <DataState state="no-permission" detail={NO_ACCESS} />
       ) : ready ? (

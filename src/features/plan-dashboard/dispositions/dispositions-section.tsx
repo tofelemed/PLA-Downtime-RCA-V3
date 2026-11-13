@@ -50,10 +50,11 @@ interface ColumnOptions {
 }
 
 function ActionCell({ row, options }: { row: LotDispositionView; options: ColumnOptions }) {
+  const { state } = useLocation();
   if (row.state === 'proposed' && options.canDecide) return <DispositionActions disposition={row} />;
   if (options.correctLink && canCorrect(row, options.rows)) {
     return (
-      <Link className="text-sm underline" to={options.correctLink(row.id)} data-testid="disposition-correct">
+      <Link className="text-sm underline" to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
         Correct this disposition…
       </Link>
     );
@@ -86,13 +87,14 @@ function columnsOf(names: { products: NameResolver; users: NameResolver }, optio
   return [...columns, { id: 'actions', header: 'Action', cell: (d) => <ActionCell row={d} options={options} /> }];
 }
 
-/** "Record disposition" for disposition writers. */
+/** "Record disposition" for disposition writers; it keeps the navigation state the period was opened with (page 12 ruling 14). */
 function RecordLink({ to }: { to: string }) {
+  const { state } = useLocation();
   const { canWriteDispositions } = useCapabilities();
   if (!canWriteDispositions) return null;
   return (
     <Button asChild size="sm" variant="outline" data-testid="disposition-record">
-      <Link to={to}>
+      <Link to={to} state={state}>
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Record disposition
       </Link>

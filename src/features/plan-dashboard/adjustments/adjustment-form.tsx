@@ -15,14 +15,14 @@ import { adjustmentFormHelp } from '../model/adjustment-help';
 import { AdjustmentCorrectionPart } from './adjustment-correction-part';
 import { AdjustmentWindowPart } from './adjustment-window-part';
 import { useAdjustmentForm, type AdjustmentFormState } from './use-adjustment-form';
-import type { AdjustmentEntryState } from './use-adjustment-route';
+import type { PeriodEntryState } from '../model/period-entry-state';
 
 export interface AdjustmentFormProps {
   period: PeriodDetailView;
   timezone: string;
   backTo: string;
   /** the period page's navigation state, handed back by Cancel (page 11 ruling 12) */
-  backState?: AdjustmentEntryState;
+  backState?: PeriodEntryState;
   onSaved: (saved: PeriodAdjustmentView) => void;
 }
 
@@ -47,7 +47,7 @@ interface FormActionsProps {
   pending: boolean;
   /** why the proposal cannot run at all (no product in the period); null when it can */
   blocked: string | null;
-  back: { to: string; state?: AdjustmentEntryState };
+  back: { to: string; state?: PeriodEntryState };
   onSave: () => void;
 }
 

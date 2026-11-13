@@ -1,5 +1,8 @@
 import { useId, type ReactNode } from 'react';
 
+/** A form's native select at the 40 px height of the inputs and date fields beside it (pages 11 and 12, D2-2). */
+export const FORM_SELECT_CLASS = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
+
 export interface FormPartProps {
   /** the part's title, its group name ("Correction", "Measurement window (optional)") */
   title: string;

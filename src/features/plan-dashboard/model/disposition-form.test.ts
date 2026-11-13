@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LotDispositionView } from '@/api/v2/types/periods';
-import { canCorrect, correctionOf, dispositionBody, emptyDisposition, validateDisposition } from './disposition-form';
+import { canCorrect, correctionOf, dispositionBody, emptyDisposition, noProductReason, productOptions, recoveryOptionLabel, validateDisposition } from './disposition-form';
 
 const period = { unitId: 'unit-1', utcStart: '2027-03-01T02:30:00.000Z', utcEnd: '2027-03-01T10:30:00.000Z' };
 
@@ -76,5 +76,25 @@ describe('lot disposition form (SME E3)', () => {
       const pending = { ...approved, id: 'd-b', state: 'proposed', supersedesId: 'd-a' };
       expect(canCorrect(approved, [approved, pending])).toBe(false);
     });
+  });
+});
+
+describe('the product and Recovers choices (page 12 rulings 9-11)', () => {
+  it('lists each product once: its first part of the period, in the period order', () => {
+    const slices = [{ id: 's1', productId: 'prod-1' }, { id: 's2', productId: 'prod-2' }, { id: 's3', productId: 'prod-1' }];
+    expect(productOptions(slices).map((s) => s.id)).toEqual(['s1', 's2']);
+    expect(productOptions([])).toEqual([]);
+  });
+
+  it('says why nothing can be recorded on a period without a product', () => {
+    expect(noProductReason([])).toBe('No product in this period to record.');
+    expect(noProductReason([{ id: 's1' }])).toBeNull();
+  });
+
+  it('names a recoverable disposition by lot, class and quantity in the given number format', () => {
+    const decimal = (value: string) => `[${value}]`;
+    const row = { lotCode: 'L-1027-02', dispositionClass: 'downgrade', quantity: '1.2', uom: 't' };
+    expect(recoveryOptionLabel(row, decimal)).toBe('L-1027-02 · Downgrade / off-grade (sold at a discount) · [1.2] t');
+    expect(recoveryOptionLabel({ ...row, dispositionClass: 'odd_class' }, decimal)).toBe('L-1027-02 · Odd class · [1.2] t');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { FormPart } from './form-part';
+import { FORM_SELECT_CLASS, FormPart } from './form-part';
 
 describe('FormPart (a titled part of a form, page 11 ruling 6)', () => {
   it('is a group named by its title, with the fields in two aligned columns', () => {
@@ -36,5 +36,9 @@ describe('FormPart (a titled part of a form, page 11 ruling 6)', () => {
       </div>,
     );
     for (const name of ['One', 'Two']) expect(screen.getByRole('group', { name })).toHaveClass('border-t', 'first:border-t-0');
+  });
+
+  it('gives a form select the 40 px height of the inputs beside it (pages 11, 12)', () => {
+    expect(FORM_SELECT_CLASS.split(' ')).toEqual(expect.arrayContaining(['h-10', 'w-full', 'rounded-md', 'border-input']));
   });
 });

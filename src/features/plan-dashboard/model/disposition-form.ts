@@ -1,5 +1,7 @@
 import type { BodyOf } from '@/api/v2/schema-types';
 import type { LotDispositionView } from '@/api/v2/types/periods';
+import { DISPOSITION_CLASS_LABELS } from '@/features/ux-kit/disposition-labels';
+import { labelOf } from '@/features/ux-kit/labels';
 
 /** `POST /lot-dispositions` body (LotDispositionCreateDto): only these fields (the API refuses others). */
 export type DispositionProposal = BodyOf<'/api/v2/lot-dispositions', 'post'>;
@@ -108,4 +110,24 @@ export function dispositionBody(values: DispositionFormValues, scope: { unitId: 
     productionEnd: values.productionEnd as string,
     ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
   };
+}
+
+/** The Product choices (page 12 ruling 11): each product once, its first part of the period, in the period's order. */
+export function productOptions<T extends { productId: string }>(slices: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return slices.filter((slice) => {
+    if (seen.has(slice.productId)) return false;
+    seen.add(slice.productId);
+    return true;
+  });
+}
+
+/** Why nothing can be recorded: the period has no product (page 12 ruling 9). */
+export function noProductReason(slices: readonly unknown[]): string | null {
+  return slices.length === 0 ? 'No product in this period to record.' : null;
+}
+
+/** "L-1027-02 · Downgrade / off-grade (sold at a discount) · 1.20 t": a Recovers choice, the quantity in plant digits (ruling 10). */
+export function recoveryOptionLabel(row: Pick<LotDispositionView, 'lotCode' | 'dispositionClass' | 'quantity' | 'uom'>, decimal: (value: string) => string): string {
+  return `${row.lotCode} · ${labelOf(DISPOSITION_CLASS_LABELS, row.dispositionClass)} · ${decimal(row.quantity)} ${row.uom}`;
 }

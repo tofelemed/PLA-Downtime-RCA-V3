@@ -1,77 +1,74 @@
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useLotDispositions } from '@/api/v2/queries/lot-dispositions';
+import { useNavigate } from 'react-router-dom';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
-import type { LotDispositionView, PeriodDetailView } from '@/api/v2/types/periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
-import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { dataStateOf, type DataStateKind } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { PlantTime } from '@/features/ux-kit/plant-time';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { canCorrect, correctionOf, SUPERSEDES_PARAM } from '../model/disposition-form';
+import { DeclaredPeriodNote } from '../components/declared-period-note';
+import { PeriodContextBand } from '../components/period-context-band';
+import { useCorrectedDisposition, type CorrectedStatus } from '../hooks/use-corrected-disposition';
+import { correctionOf } from '../model/disposition-form';
+import { savedRowHref } from '../model/disposition-route';
 import { DispositionForm } from './disposition-form';
+import { useDispositionRoute } from './use-disposition-route';
 
-/** The approved disposition named by `?supersedes=`, among the period's; undefined while loading, null if not correctable. */
-function useCorrected(detail: PeriodDetailView | undefined, supersedesId: string | null): LotDispositionView | null | undefined {
-  const list = useLotDispositions(detail && supersedesId ? { unitId: detail.unitId, from: detail.utcStart, to: detail.utcEnd } : null);
-  if (!supersedesId) return null;
-  if (!list.data) return undefined;
-  const row = list.data.items.find((d) => d.id === supersedesId);
-  return row && canCorrect(row, list.data.items) ? row : null;
+/** Who may record: the server's `DISPOSITION_WRITERS` (text kept). */
+const NO_ACCESS = 'Operators, production engineers, production accountants, manager approvers and Quality / Lab approvers record dispositions.';
+const CANNOT_CORRECT = 'This disposition cannot be corrected: it is not approved, it was already corrected, or a correction of it is waiting for approval.';
+/** Page 12 ruling 4: what a disposition does not move on a declared period. */
+const DECLARED = 'the statement takes its actual from the production loss event, not from the measured actuals this disposition reclassifies.';
+
+/** The form shows once the period (and a corrected disposition) are there; while either loads the band end stays empty. */
+function viewOf(canWrite: boolean, period: DataStateKind, corrected: CorrectedStatus): { form: boolean; waiting: boolean } {
+  if (!canWrite) return { form: false, waiting: false };
+  if (period !== 'ready') return { form: false, waiting: period === 'loading' };
+  return { form: corrected === 'none' || corrected === 'ready', waiting: corrected === 'loading' };
 }
 
-interface BodyProps {
-  period: ReturnType<typeof useProductionPeriod>;
-  supersedesId: string | null;
-  timezone: string;
-  back: string;
-}
-
-/** The form once the period (and the corrected disposition) are loaded, otherwise their state. */
-function DispositionPageBody({ period, supersedesId, timezone, back }: BodyProps) {
-  const navigate = useNavigate();
+/** The period, the corrected disposition (`?supersedes=`) and what the page shows: the form, or why not, with the exit. */
+function useDispositionPage() {
+  const route = useDispositionRoute();
   const { canWriteDispositions } = useCapabilities();
+  const period = useProductionPeriod(route.periodId || null);
+  const corrected = useCorrectedDisposition(canWriteDispositions ? period.data?.data : undefined, route.supersedesId);
   const state = dataStateOf(period);
-  const detail = period.data?.data;
-  const corrected = useCorrected(detail, supersedesId);
-  if (!canWriteDispositions) {
-    return <DataState state="no-permission" detail="Operators, production engineers, production accountants, manager approvers and Quality / Lab approvers record dispositions." />;
-  }
-  if (supersedesId && corrected === null) {
-    return <DataState state="empty" detail="This disposition cannot be corrected: it is not approved, it was already corrected, or a correction of it is waiting for approval." />;
-  }
-  if (state !== 'ready' || !detail || corrected === undefined) return <DataState state={state === 'ready' ? 'loading' : state} error={period.error} />;
-  return <DispositionForm period={detail} timezone={timezone} backTo={back} onSaved={() => navigate(back)} initial={corrected ? correctionOf(corrected) : undefined} />;
+  const { form, waiting } = viewOf(canWriteDispositions, state, corrected.status);
+  const exit = form || waiting ? null : { to: route.back, label: 'Actuals & quality', state: route.entryState };
+  return { route, canWriteDispositions, period, state, corrected, form, exit };
 }
 
-/** The return path to Actuals & quality and the corrected disposition named by `?supersedes=`. */
-function useDispositionRoute() {
-  const { planId = '', periodId = null } = useParams();
-  const params = new URLSearchParams(useLocation().search);
-  const supersedesId = params.get(SUPERSEDES_PARAM);
-  params.delete(SUPERSEDES_PARAM);
-  const rest = params.toString();
-  return { periodId, supersedesId, back: `/plans/${planId}/periods/${periodId ?? ''}/actuals${rest ? `?${rest}` : ''}` };
+type DispositionPage = ReturnType<typeof useDispositionPage>;
+
+/** The form once the period (and the corrected disposition) are loaded, otherwise their state with Retry (ruling 12). */
+function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezone: string }) {
+  const navigate = useNavigate();
+  const { route, period, corrected } = page;
+  const detail = period.data?.data;
+  if (!page.canWriteDispositions) return <DataState state="no-permission" detail={NO_ACCESS} />;
+  if (page.state !== 'ready' || !detail) return <DataState state={page.state} error={period.error} onRetry={() => void period.refetch()} back={{ to: `/plans/${route.planId}`, label: 'Period accounting' }} />;
+  if (corrected.status === 'blocked') return <DataState state="empty" detail={CANNOT_CORRECT} />;
+  if (!page.form) return <DataState state={corrected.status === 'error' ? 'error' : 'loading'} error={corrected.error} onRetry={corrected.refetch} />;
+  const initial = corrected.row ? correctionOf(corrected.row) : undefined;
+  return <DispositionForm period={detail} timezone={timezone} backTo={route.back} backState={route.entryState} initial={initial} onSaved={(saved) => navigate(savedRowHref(route.ret, saved, detail), { state: route.entryState })} />;
 }
 
 /**
- * `/plans/:planId/periods/:periodId/dispositions/new`: record a lot disposition or a recovery movement; with
- * `?supersedes=<id>` a correction of that approved disposition (a Quality / Lab approver decides it).
+ * `/plans/:planId/periods/:periodId/dispositions/new` (page 12): record a lot disposition or a recovery movement; with
+ * `?supersedes=<id>` a correction of that approved disposition. The eyebrow and title, the band with the period it was
+ * opened from, the declared-basis note, then the form — or the no-access, cannot-be-corrected or load state. A record
+ * returns to Actuals & quality at its new row when its interval overlaps the period, with the navigation state.
  */
 export function RecordDispositionPage() {
-  const { periodId, supersedesId, back } = useDispositionRoute();
+  const page = useDispositionPage();
   const zone = usePlantTimezone();
-  const period = useProductionPeriod(periodId);
-  const detail = period.data?.data;
-  const until = supersedesId ? '; the approved disposition stays in force until then' : '';
+  const { route, period } = page;
   return (
     <Page>
-      <PageHeader
-        title={supersedesId ? 'Correct a product disposition' : 'Record a product disposition'}
-        description={detail ? <>Period <PlantTime iso={detail.utcStart} tz={zone.timezone} withDate /> → <PlantTime iso={detail.utcEnd} tz={zone.timezone} withDate />. A Quality / Lab approver who is not you approves it{until}.</> : undefined}
-        back={{ to: back, label: 'Actuals & quality' }}
-      />
-      <DispositionPageBody period={period} supersedesId={supersedesId} timezone={zone.timezone} back={back} />
+      <PageHeader eyebrow="Production loss analysis" title={route.supersedesId ? 'Correct a product disposition' : 'Record a product disposition'} breadcrumbs={false} />
+      <PeriodContextBand detail={period.data?.data} loading={period.isLoading} exit={page.exit} testId="disposition-band" periodTestId="disposition-period" />
+      {page.form && <DeclaredPeriodNote periodId={route.periodId} view={route.view} text={DECLARED} testId="disposition-declared-note" />}
+      <DispositionPageBody page={page} timezone={zone.timezone} />
     </Page>
   );
 }
