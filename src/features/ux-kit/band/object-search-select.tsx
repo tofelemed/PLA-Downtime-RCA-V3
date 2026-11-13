@@ -15,6 +15,13 @@ export interface ObjectSearchSelectProps {
   allLabel?: string;
   /** shown when several are ticked ("2 units"); not used in single mode */
   manyLabel?: (count: number) => string;
+  /**
+   * single mode: the chosen object's name as the field shows it, when its option says more (a plan's option adds
+   * " · <unit>" on a plant with several units; the field shows the plan name, UI review 9.4)
+   */
+  selectedLabel?: string;
+  /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
+  openOnFocus?: boolean;
   options: readonly ObjectSearchOption[];
   selected: readonly string[];
   /** called when the list closes (single mode: when an object is chosen), only if the choice changed */
@@ -27,13 +34,14 @@ export interface ObjectSearchSelectProps {
  * arrow lists everything; several can be ticked and the choice applies when the list closes. No registry list or
  * Clear button beside it (nothing ticked = all). In `single` mode one object is chosen and applied at once.
  */
-export function ObjectSearchSelect({ label, mode = 'multi', allLabel = '', manyLabel = () => '', options, selected, onChange, testId }: ObjectSearchSelectProps) {
+export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
+  const { label, mode = 'multi', options, selected, onChange, testId } = props;
   const single = mode === 'single';
   const search = useObjectSearch({ options, selected, onChange, single });
   const ref = useCloseOnOutsidePress(search.open, search.close);
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;
-  const summary = summaryOf(search.draft, options, allLabel, manyLabel);
+  const summary = fieldText(props, search.draft, single);
   const activeId = search.open && search.shown[search.active] ? optionId(search.active) : undefined;
   return (
     <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
@@ -48,9 +56,12 @@ export function ObjectSearchSelect({ label, mode = 'multi', allLabel = '', manyL
           aria-autocomplete="list"
           aria-activedescendant={activeId}
           placeholder={summary}
+          // a name too long for the field ends in "…"; the whole name is its tooltip (design system §13 rule 15)
+          title={single ? summary : undefined}
           value={search.query}
           onChange={(event) => search.type(event.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-foreground"
+          onFocus={props.openOnFocus ? search.openList : undefined}
+          className="h-full min-w-0 flex-1 text-ellipsis bg-transparent px-2 text-sm outline-none placeholder:text-ellipsis placeholder:text-foreground"
         />
         <button type="button" aria-label={single ? `Open the ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
           <UiIcon.chevronDown className="h-4 w-4" aria-hidden />
@@ -64,8 +75,10 @@ export function ObjectSearchSelect({ label, mode = 'multi', allLabel = '', manyL
 const FIELD_CLASS =
   'flex h-9 items-center rounded-md border border-input bg-background focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-[var(--traverse-focus)]';
 
-function summaryOf(draft: readonly string[], options: readonly ObjectSearchOption[], allLabel: string, manyLabel: (count: number) => string): string {
+/** What the field shows: "All units", one name, "2 units"; in single mode the chosen object's own name when given. */
+function fieldText({ options, allLabel = '', manyLabel = () => '', selectedLabel }: ObjectSearchSelectProps, draft: readonly string[], single: boolean): string {
   if (draft.length === 0) return allLabel;
+  if (single && selectedLabel) return selectedLabel;
   if (draft.length === 1) return options.find((option) => option.value === draft[0])?.label ?? (manyLabel(1) || allLabel);
   return manyLabel(draft.length);
 }

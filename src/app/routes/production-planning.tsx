@@ -33,6 +33,9 @@ const PeriodAccounting = lazyNamedWithPreload(() => import('@/features/shell/per
 /** SME E4 uncertainty budgets per measurement boundary (justification of the reconciliation tolerance). */
 const MeasurementUncertainty = lazyNamedWithPreload(() => import('@/features/measurement-uncertainty/uncertainty-page'), 'UncertaintyPage');
 
+/** The denied page of Period accounting (page 9): the PLA section as eyebrow and one way onward (owner D16 for 7.9). */
+const PERIOD_ACCOUNTING_GATE = { gateEyebrow: 'Production loss analysis', gateBack: { to: '/pla-analytics', label: 'PLA overview' } } as const;
+
 /**
  * Planning routes of the production area (owned by the planning track; spread into `PRODUCTION_ROUTES`).
  * The old `/production-plans` list now lives in `/planning`; its links keep working.
@@ -56,8 +59,9 @@ export const PLANNING_ROUTES: readonly AppRoute[] = [
   { path: '/planning/calendars/new', element: <NewCalendarVersion />, preload: NewCalendarVersion.preload, requires: 'canWriteCalendars', gateTitle: 'Calendar editing' },
   { path: '/planning/calendars/:versionId', element: <CalendarVersion />, preload: CalendarVersion.preload },
   { path: '/planning/calendars/:versionId/edit', element: <CalendarVersion />, preload: CalendarVersion.preload },
-  { path: '/period-accounting', element: <PeriodAccounting />, preload: PeriodAccounting.preload },
-  { path: '/plans/:planId', element: <PlanDashboard />, preload: PlanDashboard.preload },
+  // page 9's gate has the page header (eyebrow and title, no breadcrumb) and leads on to the PLA overview (UI review 9.17)
+  { path: '/period-accounting', element: <PeriodAccounting />, preload: PeriodAccounting.preload, ...PERIOD_ACCOUNTING_GATE },
+  { path: '/plans/:planId', element: <PlanDashboard />, preload: PlanDashboard.preload, ...PERIOD_ACCOUNTING_GATE },
   { path: '/plans/:planId/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Period accounting' },
   { path: '/plans/:planId/periods/:periodId/adjustments/new', element: <ProposeAdjustment />, preload: ProposeAdjustment.preload },
   { path: '/plans/:planId/periods/:periodId/dispositions/new', element: <RecordDisposition />, preload: RecordDisposition.preload, requires: 'canReachPeriodQuality', gateTitle: 'Product dispositions' },

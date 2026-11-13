@@ -10,12 +10,12 @@ import { StatusIcon } from '@/lib/icons';
 import { isActionOverdue } from '../model/due-date';
 import { useRcaFormat } from '../use-rca-format';
 
-/** "Overdue" in words with an icon: the due day has passed and the action is neither done nor cancelled. */
+/** "Overdue" in words with an icon, a warning (owner D17): the due day has passed and the action is neither done nor cancelled. */
 export function ActionOverdueBadge({ action }: { action: Pick<RcaActionView, 'dueDate' | 'status'> }) {
   const { timezone } = useRcaFormat();
   if (!isActionOverdue(action, timezone)) return null;
   return (
-    <StatusBadge tone="danger" icon={StatusIcon.warning} data-testid="action-overdue">
+    <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="action-overdue">
       Overdue
     </StatusBadge>
   );

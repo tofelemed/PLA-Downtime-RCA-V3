@@ -8,6 +8,7 @@ vi.mock('@/api/v2/queries/administration-tasks', () => ({ useCompleteTask: () =>
 const { linkTargetOf, taskColumns } = await import('./task-columns');
 const { TaskSummary } = await import('./task-summary');
 const { TasksFilterBar } = await import('./tasks-filter-bar');
+const { DueDate } = await import('./task-badges');
 
 const TASK: TaskView = {
   id: 't1', title: 'Replace seal', description: null, assigneeId: 'u1', assigneeName: 'Ali', assignedById: 'u2', assignedByName: null,
@@ -49,5 +50,16 @@ describe('task components (U1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalled();
     expect(screen.queryByLabelText('Task counts')).toBeNull();
+  });
+});
+
+describe('task due date (owner D17)', () => {
+  it('an overdue task reads "Overdue" with the warning glyph in the warning tone, not red', () => {
+    render(<DueDate task={{ ...TASK, dueDate: '2026-10-01', overdue: true }} format={() => '1 Oct 2026'} />);
+    const due = screen.getByText('Overdue').parentElement as HTMLElement;
+    expect(due).toHaveTextContent('1 Oct 2026');
+    expect(due).toHaveClass('text-warning');
+    expect(due).not.toHaveClass('text-destructive');
+    expect(due.querySelector('svg')).not.toBeNull();
   });
 });

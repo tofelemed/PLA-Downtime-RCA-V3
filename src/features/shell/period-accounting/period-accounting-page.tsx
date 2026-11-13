@@ -1,30 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { usePlans } from '@/api/v2/queries/plans';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
+import { PlanChooserFrame } from '@/features/plan-dashboard/plan-chooser-frame';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { toast } from '@/components/ui/sonner';
 import { PLAN_LIST_PATH, periodAccountingTarget, singleUnitOf, type PeriodAccountingTarget } from './period-accounting-target';
 
-const HINTS: Record<'none' | 'several', string> = {
-  none: 'No plan has an approved version valid today. Choose a plan and open its "Periods".',
-  several: 'Several plans have an approved version valid today. Choose one and open its "Periods".',
-};
-
-function Redirect({ target }: { target: PeriodAccountingTarget }) {
-  const hint = target.kind === 'list' ? HINTS[target.reason] : null;
-  useEffect(() => {
-    // QA P-14: the Sonner region is a labelled list without hidden focus proxies (the Radix toast failed axe here)
-    if (hint) toast('Period accounting', { description: hint });
-  }, [hint]);
-  return <Navigate to={target.to} replace />;
-}
-
 /**
- * `/period-accounting` (UX audit B-5): resolves the plan only when the menu entry is opened (the sidebar
- * itself fetches nothing) and redirects to its period grid, or to the plan list with a hint. Same header as the
- * period grid it leads to (page 9 ruling 23).
+ * `/period-accounting` (UX audit B-5): resolves the plan only when the menu entry is opened (the sidebar itself fetches
+ * nothing). One plan valid today opens its period grid; with none or several the page stays here and shows page 9's
+ * own frame with the plan selector and one line (UI review 9.1, owner D17: no toast, no redirect, the rail stays on
+ * Period accounting). The resolution rule is unchanged. Same header as the period grid (page 9 ruling 23).
  */
 export function PeriodAccountingPage() {
   const [params] = useSearchParams();
@@ -37,7 +24,8 @@ export function PeriodAccountingPage() {
     if (hasNextPage) return { kind: 'list', to: PLAN_LIST_PATH, reason: 'several' };
     return periodAccountingTarget(flattenPages(data.pages), unitId, Date.now());
   }, [data, hasNextPage, unitId]);
-  if (target) return <Redirect target={target} />;
+  if (target?.kind === 'plan') return <Navigate to={target.to} replace />;
+  if (target?.kind === 'list') return <PlanChooserFrame reason={target.reason} />;
   return (
     <Page>
       <PageHeader eyebrow="Production loss analysis" title="Period accounting" />

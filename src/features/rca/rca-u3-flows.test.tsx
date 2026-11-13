@@ -77,6 +77,7 @@ describe('RCA U3 flows', () => {
     expect(request?.searchParams.get('sort')).toBe('dueDate');
     expect(request?.searchParams.has('overdue')).toBe(false);
     expect(screen.getByTestId('action-overdue')).toHaveTextContent('Overdue');
+    expect(screen.getByTestId('action-overdue')).toHaveAttribute('data-tone', 'warning');
     await waitFor(() => expect(screen.getByText('Sara Karimi')).toBeInTheDocument());
     fireEvent.click(screen.getByLabelText('Mine'));
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_ACTION_FILTERS, mine: false });
@@ -117,6 +118,7 @@ describe('RCA U3 flows', () => {
     wrap(<CaseTable filters={{ ...EMPTY_CASE_FILTERS, priority: 'Critical', open: 'true' }} empty={{ text: 'none' }} />);
     expect(await screen.findByTestId('case-trigger')).toHaveAttribute('href', '/events/e1');
     expect(screen.getByTestId('case-actions')).toHaveTextContent('3/5 done · 1 overdue');
+    expect(screen.getByTestId('case-actions')).toHaveClass('text-warning');
     const params = requestTo('/rcas')?.searchParams;
     expect(params?.get('open')).toBe('true');
     expect(params?.get('priority')).toBe('Critical');

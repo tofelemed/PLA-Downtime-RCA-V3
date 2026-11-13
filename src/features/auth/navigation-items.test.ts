@@ -308,6 +308,14 @@ describe('navigation sections', () => {
     expect(activeNavItem(NAVIGATION_ITEMS, '/nowhere')).toBeUndefined();
   });
 
+  it('UI review 9.1: the rail stays on Period accounting while its page waits for a plan choice, and on the plan', () => {
+    for (const pathname of ['/period-accounting', '/plans/p1']) {
+      const active = activeNavItem(NAVIGATION_ITEMS, pathname);
+      expect(active?.name, pathname).toBe('Period accounting');
+      expect(active?.section, pathname).toBe('pla');
+    }
+  });
+
   it('lists no development-only item without a route', () => {
     expect(NAVIGATION_ITEMS.some((item) => item.href === '/data-seeding')).toBe(false);
   });

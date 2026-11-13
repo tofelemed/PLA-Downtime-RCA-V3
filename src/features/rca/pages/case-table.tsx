@@ -48,7 +48,7 @@ function ActionsCell({ row }: { row: RcaCaseListItemView }) {
   const { number } = useNumberFormat();
   if (row.actions.total === 0) return <span className="text-muted-foreground">No actions</span>;
   return (
-    <span className={row.actions.overdue > 0 ? 'font-medium text-destructive' : undefined} data-testid="case-actions">
+    <span className={row.actions.overdue > 0 ? 'font-medium text-warning' : undefined} data-testid="case-actions">
       {actionProgressText(row.actions, number)}
     </span>
   );

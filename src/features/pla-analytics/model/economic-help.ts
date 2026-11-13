@@ -1,5 +1,5 @@
 import type { HelpSection } from '@/features/ux-kit/card-help';
-import { declaredPart, DOLLARS, FINANCE_INPUTS, LEFT_OUT, ledgerPart, VALUATION_EYEBROW, type ValuationCardHelp, type ValuationHelpInput } from './valuation-help';
+import { declaredPart, DOLLARS, FINANCE_INPUTS, LEFT_OUT, ledgerPart, VALUATION_EYEBROW, VALUATION_HELP_TITLE, type ValuationCardHelp, type ValuationHelpInput } from './valuation-help';
 
 /** The economic view's identity in words (server `economic-view.ts`, `rework-parts.ts`): the parts never overlap. */
 const FIT_LINES = [
@@ -51,6 +51,6 @@ export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
   ];
   return {
     info: 'The economic impact of the losses of the selected units and dates, split into parts that do not overlap. Each part is added up from the stored line values.',
-    help: { eyebrow: VALUATION_EYEBROW, sections },
+    help: { eyebrow: VALUATION_EYEBROW, title: VALUATION_HELP_TITLE, sections },
   };
 }

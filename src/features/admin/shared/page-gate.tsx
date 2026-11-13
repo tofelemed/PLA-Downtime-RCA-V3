@@ -11,6 +11,11 @@ export interface PageGateProps {
   deniedText: string;
   /** one way onward under the refusal (e.g. a flat link back to the section's overview); none by default */
   onward?: ReactNode;
+  /**
+   * the menu section of the page ("Production loss analysis"): the denied page then has the page header pattern —
+   * eyebrow and title, no breadcrumb — at the page's own width (UI review 9.17)
+   */
+  eyebrow?: string;
   children: ReactNode;
 }
 
@@ -18,12 +23,12 @@ export interface PageGateProps {
  * Shows the page only with a selected plant and the needed capability; otherwise one header and a
  * plain explanation (the menu already hides the page; this covers a typed URL).
  */
-export function PageGate({ title, allowed, deniedText, onward, children }: PageGateProps) {
+export function PageGate({ title, allowed, deniedText, onward, eyebrow, children }: PageGateProps) {
   const tenantId = useV2TenantId();
   if (tenantId && allowed) return <>{children}</>;
   return (
-    <Page>
-      <PageHeader title={title} />
+    <Page width={eyebrow ? 'wide' : 'default'}>
+      {eyebrow ? <PageHeader eyebrow={eyebrow} title={title} breadcrumbs={false} /> : <PageHeader title={title} />}
       <DataState state="no-permission" detail={tenantId ? deniedText : 'Choose a plant first.'} />
       {tenantId && onward && <p className="text-center">{onward}</p>}
     </Page>

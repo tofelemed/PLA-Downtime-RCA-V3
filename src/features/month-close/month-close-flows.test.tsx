@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -109,6 +109,9 @@ describe('month close screen (SME R1 / R4)', () => {
     await waitFor(() => expect(screen.getByTestId('close-state').textContent).toBe('Open'));
     expect(calls[0].url.pathname).toMatch(/\/v2\/month-closes\/1405-07$/);
     expect(screen.getByTestId('deadline-quantities').getAttribute('data-overdue')).toBe('true');
+    const late = within(screen.getByTestId('deadline-quantities')).getByTestId('deadline-overdue');
+    expect(late).toHaveAttribute('data-tone', 'warning');
+    expect(late.querySelector('svg')).not.toBeNull();
     expect((screen.getByTestId('step-close-quantities') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByTestId('step-finance-sign-off')).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));

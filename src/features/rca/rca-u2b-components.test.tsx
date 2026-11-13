@@ -48,6 +48,8 @@ describe('RCA U2b components', () => {
     wrap(<CaseSummary filters={{ ...EMPTY_CASE_FILTERS, due: 'overdue' }} onPick={onPick} />);
     const overdue = await screen.findByRole('button', { name: 'Overdue: 2' });
     expect(overdue).toHaveAttribute('aria-pressed', 'true');
+    expect(overdue.className).toMatch(/text-warning/);
+    expect(overdue.className).not.toMatch(/text-danger/);
     expect(screen.getByRole('button', { name: 'All investigations: 7' })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Analysis: 3' }));
     expect(onPick).toHaveBeenCalledWith({ kind: 'status', status: 'Analysis' });
@@ -103,6 +105,8 @@ describe('RCA U2b components', () => {
     const inClient = (node: ReactNode) => <QueryClientProvider client={client}>{node}</QueryClientProvider>;
     const view = render(inClient(<TaskOverdueBadge item={{ taskDueDate: '2020-01-01T00:00:00.000Z', taskStatus: 'pending' }} />));
     expect(screen.getByTestId('evidence-task-overdue').textContent).toBe('Overdue');
+    // owner D17: Overdue is a warning on every surface
+    expect(screen.getByTestId('evidence-task-overdue')).toHaveAttribute('data-tone', 'warning');
     view.rerender(inClient(<TaskOverdueBadge item={{ taskDueDate: '2020-01-01T00:00:00.000Z', taskStatus: 'completed' }} />));
     expect(screen.queryByTestId('evidence-task-overdue')).toBeNull();
   });

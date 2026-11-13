@@ -124,6 +124,17 @@ describe('measurement uncertainty screen (SME E4)', () => {
     expect(screen.queryByTestId('budget-card')).toBeNull();
   });
 
+  it('a budget past its review reads "Review overdue" as a warning with its glyph (owner D17)', async () => {
+    const base = fetch as unknown as (url: string, init: RequestInit) => Promise<Response>;
+    const overdue = { ...PROPOSED, state: 'approved', inForce: true, reviewOverdue: true };
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => (new URL(url).pathname.endsWith('/uncertainty-budgets') ? json(200, { items: [overdue], nextCursor: null }) : base(url, init))));
+    renderPage();
+    const badge = await screen.findByTestId('budget-review-overdue');
+    expect(badge).toHaveTextContent('Review overdue');
+    expect(badge).toHaveAttribute('data-tone', 'warning');
+    expect(badge.querySelector('svg')).not.toBeNull();
+  });
+
   it('production accounting cannot approve a budget: the metrology owner decides', async () => {
     actAs('production_accountant', 'accountant-1');
     renderPage();

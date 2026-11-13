@@ -76,7 +76,8 @@ describe('period grid in declared mode', () => {
   });
 
   it('the note under the grid follows the mode', () => {
-    expect(gridNote({ isDay: false, isDeclared: false })).toMatch(/^Plan ledger\. Attributed/);
+    // formulas are said once, under "How the figures fit together" (UI review 9.11)
+    expect(gridNote({ isDay: false, isDeclared: false })).toBe('Plan ledger.');
     expect(gridNote({ isDay: true, isDeclared: true })).toContain('declared');
     expect(gridNote({ isDay: true, isDeclared: true })).toContain('one plant day');
   });

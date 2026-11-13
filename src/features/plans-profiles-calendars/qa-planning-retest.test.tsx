@@ -20,7 +20,7 @@ const { PlanVersionSummary } = await import('./plans/plan-version-summary');
 const { SlicesTable } = await import('./plans/slices-table');
 const { PLANNING_ROUTES } = await import('@/app/routes/production-planning');
 const { outsidePlanMessage } = await import('@/features/plan-dashboard/model/period-grid-params');
-const { PeriodGridFilters } = await import('@/features/plan-dashboard/components/period-grid-filters');
+const { OutsidePlanNote } = await import('@/features/plan-dashboard/components/outside-plan-note');
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
@@ -123,8 +123,8 @@ describe('QA planning re-test (19 Oct)', () => {
     expect(outsidePlanMessage('', bounds, (d) => d)).toBeNull();
     const message = '2026-09-01 is outside this plan (2026-10-17 – 2026-10-22): showing it from the plan start.';
     expect(outsidePlanMessage('2026-09-01', bounds, (d) => d)).toBe(message);
-    const params = { workflow: '' as const, residual: '' as const, date: '2026-09-01', view: 'current' as const };
-    wrap(<PeriodGridFilters params={params} onParam={vi.fn()} view="current" onView={vi.fn()} bounds={bounds} />);
+    // the band's last line, its own part since the filters fold on a phone (UI review 9.5, 9.8)
+    wrap(<OutsidePlanNote date="2026-09-01" bounds={bounds} />);
     expect(screen.getByTestId('grid-date-outside').textContent).toContain('is outside this plan');
   });
 });

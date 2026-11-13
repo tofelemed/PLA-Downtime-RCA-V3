@@ -91,9 +91,10 @@ describe('reconciliation SLA in the period workspace (SME R3 / R6)', () => {
     wrap(<SlaPanel view={{ ...VIEW, revision: { ...VIEW.revision, lifecycle: 'draft' } }} timezone="Asia/Tehran" />);
     expect(await screen.findByTestId('sla-overdue')).toBeTruthy();
     expect(screen.getByTestId('sla-escalated').textContent).toMatch(/production accountant/i);
-    // page 9 ruling 14: each badge takes the glyph of its tone; Overdue keeps its warning glyph, neutral badges none
+    // page 9 ruling 14: each badge takes the glyph of its tone, neutral badges none; Overdue is a warning (owner D17, UI review 9.9)
     expect(screen.getByTestId('sla-escalated')).toHaveAttribute('data-tone', 'info');
     expect(screen.getByTestId('sla-escalated').querySelector('svg')).not.toBeNull();
+    expect(screen.getByTestId('sla-overdue')).toHaveAttribute('data-tone', 'warning');
     expect(screen.getByTestId('sla-overdue').querySelector('svg')).not.toBeNull();
     expect(screen.getByTestId('sla-overdue')).toHaveTextContent(/^Overdue$/);
     expect(screen.getByTestId('sla-rejections')).toHaveAttribute('data-tone', 'neutral');

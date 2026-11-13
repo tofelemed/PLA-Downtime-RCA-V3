@@ -130,3 +130,41 @@ describe('ObjectSearchSelect, single choice', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 });
+
+/** UI review 9.4 and 9.1: the object's own name in the field, in full on hover; with nothing chosen, the list opens on focus. */
+describe('ObjectSearchSelect, single choice: shown name', () => {
+  const WITH_UNITS = PLANS.map((plan) => ({ ...plan, label: `${plan.label} · HDPE Extruder 1` }));
+
+  it('shows the chosen object\'s own name while its option says more, with the whole name as its tooltip', async () => {
+    render(<ObjectSearchSelect mode="single" label="Plan" options={WITH_UNITS} selected={['plan1']} selectedLabel="Extruder1 HD5502 — 17 Oct 2026" onChange={vi.fn()} />);
+    const field = screen.getByRole('combobox', { name: 'Plan' });
+    expect(field).toHaveAttribute('placeholder', 'Extruder1 HD5502 — 17 Oct 2026');
+    expect(field).toHaveAttribute('title', 'Extruder1 HD5502 — 17 Oct 2026');
+    expect(field).toHaveClass('text-ellipsis');
+    await userEvent.click(screen.getByRole('button', { name: 'Open the plan list' }));
+    expect(screen.getByRole('option', { name: 'Extruder1 HD5502 — 17 Oct 2026 · HDPE Extruder 1' })).toBeInTheDocument();
+  });
+
+  it('single mode without a separate name sets the title to the option text; multi mode has no title', () => {
+    const { unmount } = render(<ObjectSearchSelect mode="single" label="Plan" options={PLANS} selected={['plan2']} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Plan' })).toHaveAttribute('title', 'Extruder1 HD5502 — 18 Oct 2026');
+    unmount();
+    renderSelect(['u1']);
+    expect(screen.getByRole('combobox', { name: 'Units' })).not.toHaveAttribute('title');
+  });
+
+  it('with openOnFocus and nothing chosen, focusing the field opens the list', async () => {
+    render(<ObjectSearchSelect mode="single" label="Plan" allLabel="Choose a plan" options={PLANS} selected={[]} openOnFocus onChange={vi.fn()} />);
+    const field = screen.getByRole('combobox', { name: 'Plan' });
+    expect(field).toHaveAttribute('placeholder', 'Choose a plan');
+    await userEvent.click(field);
+    expect(screen.getByRole('listbox', { name: 'Plan' })).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('without openOnFocus, focus alone opens nothing', async () => {
+    renderSingle();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Plan' }));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});

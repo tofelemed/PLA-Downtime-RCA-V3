@@ -117,6 +117,8 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(within(tabs).queryByRole('link', { name: 'Capacity gap' })).toBeNull();
     const foot = screen.getByTestId('pla-foot-strip');
     expect(within(foot).getByRole('link', { name: 'Next: Reconciliation & data quality →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?.*units=u1/);
+    // no band and no figures, so no window to state: only the way on (batch B1 check)
+    expect(foot).toHaveTextContent(/^Next: Reconciliation & data quality →$/);
   });
 
   it('waits for the accounting mode', async () => {

@@ -1,11 +1,11 @@
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { ResidualBadge } from '@/features/ux-kit/residual-badge';
-import { formatShortDateTime, type CalendarPreference, type DateDisplayOptions, type DigitSystem } from '@/lib/dates';
+import type { CalendarPreference, DateDisplayOptions, DigitSystem } from '@/lib/dates';
+import { dueFactsOf } from '../model/due-facts';
 import { figureText } from '../model/period-grid-units';
 import { periodRowLabel } from '../model/period-row-label';
-import { SLA_STAGE_LABELS } from '../model/sla-labels';
-import { SlaBadges } from '../sla/sla-badges';
+import { OverdueBadge, SlaBadges } from '../sla/sla-badges';
 
 interface PeriodCellProps {
   row: PeriodSummaryView;
@@ -40,25 +40,25 @@ export function ResidualCell({ row, uom, digits }: { row: PeriodSummaryView; uom
   );
 }
 
-type Sla = NonNullable<PeriodSummaryView['sla']>;
-
-const hasBadges = (sla: Sla) => sla.overdue || sla.onHold || sla.escalationLevel > 0 || sla.rejectionEscalated;
-
-/** The stage word unless another element says it: the Workflow badge for "done", the Waiting badge while on hold (ruling 14). */
-const stageWord = (sla: Sla) => (sla.stage === 'done' || sla.onHold ? null : SLA_STAGE_LABELS[sla.stage]);
-
-/** Due time of the current stage with the server's overdue / waiting / escalation verdicts (SME R3 / R6), each fact once. */
+/**
+ * Due, at most two lines (UI review 9.2): the stage word when the Workflow badge does not already say it, the due time
+ * and "⚠ Overdue" beside it; then the waiting, escalation and rejection badges. Only server verdicts. With nothing to
+ * say it is a plain "—" on the row's baseline (9.10).
+ */
 export function DueCell({ row, dateOpts, withYear }: { row: PeriodSummaryView; dateOpts: DateDisplayOptions; withYear: boolean }) {
-  const sla = row.sla;
-  if (!sla) return <span>—</span>;
-  const word = stageWord(sla);
-  const due = sla.dueAt && sla.stage !== 'waiting_for_data' ? formatShortDateTime(sla.dueAt, dateOpts, withYear) : null;
+  const facts = dueFactsOf(row, dateOpts, withYear);
+  if (!facts) return <span data-testid="cell-due">—</span>;
+  const { sla, word, due } = facts;
+  const lead = [word, due].filter(Boolean).join(' · ');
   return (
     <span data-testid="cell-due" data-stage={sla.stage} data-overdue={sla.overdue} className="inline-grid justify-items-start gap-0.5 text-xs">
-      {word && <span>{word}</span>}
-      {due && <span>{due}</span>}
-      <SlaBadges sla={sla} />
-      {!word && !due && !hasBadges(sla) && <span>—</span>}
+      {(lead || sla.overdue) && (
+        <span className="inline-flex items-center gap-1.5" data-testid="due-line">
+          {lead && <span>{lead}</span>}
+          {sla.overdue && <OverdueBadge />}
+        </span>
+      )}
+      {facts.laterBadges && <SlaBadges sla={sla} omitOverdue />}
     </span>
   );
 }

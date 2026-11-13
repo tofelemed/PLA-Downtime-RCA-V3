@@ -31,10 +31,12 @@ describe('period grid help', () => {
     expect(section(help, 'Filters')?.terms?.map((term) => term.term)).toEqual(['Workflow state', 'Unaccounted', 'Figures of', 'Go to date']);
   });
 
-  it('"What it shows" carries the grid note of the listed rows\' regime and the window', () => {
+  it('"What it shows" carries the rows, the listed rows\' regime and the revision, without formulas or the window (UI review 9.11)', () => {
     const computed = textOf(section(periodGridHelp({ regime: COMPUTED, window: WINDOW, slaVersion: null, timezone: 'Asia/Tehran' }), 'What it shows')?.text);
-    expect(computed).toContain('Plan ledger. Attributed');
-    expect(computed).toContain(WINDOW);
+    expect(computed).toContain('Plan ledger.');
+    expect(computed).toContain('revision chosen in the band');
+    expect(computed).not.toContain(WINDOW);
+    expect(computed).not.toMatch(/=/);
     expect(computed).not.toContain('one plant day');
     const declared = textOf(section(periodGridHelp({ regime: DECLARED_DAY, window: WINDOW, slaVersion: null, timezone: 'Asia/Tehran' }), 'What it shows')?.text);
     expect(declared).toContain('OT declares');
@@ -51,6 +53,26 @@ describe('period grid help', () => {
     expect(text).toContain('Unaccounted, Over-accounted and Conflict');
     expect(text).toContain('Above tolerance');
     expect(text).not.toMatch(/ISO 22400/);
+  });
+
+  it('says each formula once, the window once, and no model words (UI review 9.11)', () => {
+    for (const regime of [COMPUTED, DECLARED_DAY]) {
+      const help = periodGridHelp({ regime, window: WINDOW, slaVersion: 2, timezone: 'Asia/Tehran' });
+      const text = allText(help);
+      expect(text.split('Gap = Attributed').length - 1).toBe(1);
+      expect(text.split('Gap = Target').length - 1).toBe(1);
+      expect(text.split(WINDOW).length - 1).toBe(1);
+      expect(textOf(section(help, 'Data basis')?.text)).toContain(WINDOW);
+      expect(text).not.toMatch(/server|slice/i);
+      expect(help.title).toBe('About production periods');
+    }
+  });
+
+  it('gives the declared meaning of Attributed and Unaccounted only for declared rows', () => {
+    const term = (regime: typeof COMPUTED, name: string) => textOf(section(periodGridHelp({ regime, window: WINDOW, slaVersion: null, timezone: 'Asia/Tehran' }), 'Figures')?.terms?.find((entry) => entry.term === name)?.text);
+    expect(term(DECLARED_DAY, 'Attributed')).toContain('reasons coded on the production loss event');
+    expect(term(DECLARED_DAY, 'Unaccounted')).toContain('the part of the shortfall without a reason');
+    expect(term(COMPUTED, 'Attributed')).not.toContain('production loss event');
   });
 
   it('names the SLA policy version of the rows, and none when no row has an SLA', () => {

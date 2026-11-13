@@ -97,3 +97,70 @@ describe('page band on a phone (UI review X2)', () => {
     expect(screen.getByTestId('filter-units')).toBeInTheDocument();
   });
 });
+
+const twoLine = () => (
+  <PageBand
+    label="Plan"
+    testId="band"
+    end={<a href="/planning">All plans</a>}
+    second={{ label: 'Filters', summary: 'All workflow states · Current revision', content: <select aria-label="Workflow state" id="gridWorkflow"><option>All workflow states</option></select>, note: <p data-testid="note">Outside the plan</p> }}
+  >
+    <input aria-label="Plan" />
+  </PageBand>
+);
+
+/** UI review X18: an object page's band has two planned lines — the object with its exits, then the page's own filters. */
+describe('page band with a second line (UI review X18)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('line 1 holds the object and the far-end slot; line 2 the filters; the note is the last line', () => {
+    viewport(1440);
+    render(twoLine());
+    const group = screen.getByRole('group', { name: 'Plan' });
+    const lineOne = group.querySelector('[data-band-line="1"]') as HTMLElement;
+    const lineTwo = within(group).getByRole('group', { name: 'Filters' });
+    expect(lineOne).toContainElement(screen.getByRole('textbox', { name: 'Plan' }));
+    expect(lineOne).toContainElement(screen.getByRole('link', { name: 'All plans' }));
+    expect(lineTwo).toContainElement(screen.getByRole('combobox', { name: 'Workflow state' }));
+    expect(lineOne.compareDocumentPosition(lineTwo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(group.lastElementChild).toBe(screen.getByTestId('note'));
+    for (const line of [lineOne, lineTwo]) expect(line).toHaveClass('flex', 'items-center');
+  });
+
+  it('below 640 px line 1 stays; line 2 is one button reading the filters that opens them in a sheet; the note stays', async () => {
+    viewport(390);
+    render(twoLine());
+    const group = screen.getByRole('group', { name: 'Plan' });
+    expect(within(group).getByRole('textbox', { name: 'Plan' })).toBeInTheDocument();
+    expect(within(group).getByRole('link', { name: 'All plans' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Workflow state' })).toBeNull();
+    expect(screen.getByTestId('note')).toBeInTheDocument();
+    await userEvent.click(within(group).getByRole('button', { name: 'Filters: All workflow states · Current revision' }));
+    expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('combobox', { name: 'Workflow state' })).toBeInTheDocument();
+  });
+
+  it('a second line without content (its object still loading) is left out, the band keeping its element', () => {
+    viewport(1440);
+    const { rerender } = render(
+      <PageBand label="Plan" second={{ label: 'Filters', summary: '', content: null }}>
+        <input aria-label="Plan" />
+      </PageBand>,
+    );
+    const group = screen.getByRole('group', { name: 'Plan' });
+    expect(within(group).queryByRole('group', { name: 'Filters' })).toBeNull();
+    rerender(twoLine());
+    expect(screen.getByRole('group', { name: 'Plan' })).toBe(group);
+  });
+});
+
+/** Batch B1 check: a text link at the band's end sat 8 px below the controls' middle line at 1440. */
+describe('page band end slot', () => {
+  it('is as tall as the controls and centres its content on their row', () => {
+    render(
+      <PageBand label="Capacity gap scope" end={<a href="/reports">Reports &amp; exports</a>}>
+        <select aria-label="Units"><option>All units</option></select>
+      </PageBand>,
+    );
+    expect(screen.getByRole('link', { name: 'Reports & exports' }).parentElement).toHaveClass('min-h-9', 'items-center', 'ms-auto');
+  });
+});

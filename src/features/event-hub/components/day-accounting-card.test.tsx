@@ -27,7 +27,7 @@ describe('event page: Day accounting card (Task 13)', () => {
     const card = within(screen.getByTestId('day-accounting-statement'));
     expect(card.getByText('Recovery (unverified)')).toBeInTheDocument();
     expect(card.getByTestId('statement-marker')).toHaveTextContent('Provisional');
-    expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent('−8.000');
+    expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent('−8.00');
     expect(screen.getByTestId('day-accounting-link').getAttribute('href')).toContain('focus=p-29');
   });
 

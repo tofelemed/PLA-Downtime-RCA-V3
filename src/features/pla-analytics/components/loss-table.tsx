@@ -1,6 +1,6 @@
 import { Link, type To } from 'react-router-dom';
 import type { LossTreeGroupView, LossTreeMetric, LossTreeTotalView } from '@/api/v2/types/pla-analytics';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
@@ -60,7 +60,7 @@ function AmountHeader({ amount, metric }: { amount: AmountColumn; metric: LossTr
   return (
     <span className="inline-flex flex-col items-end">
       <span>
-        Amount{unit && <span className="normal-case"> ({unit})</span>}
+        {unitHeading('Amount', unit).header}
       </span>
       {amount.view && <span className="text-xs font-normal normal-case tracking-normal">{amount.view}</span>}
     </span>

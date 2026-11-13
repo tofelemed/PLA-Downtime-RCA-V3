@@ -36,7 +36,7 @@ function columns(timezone: string, pref: CalendarPreference): DataTableColumn<Qu
     {
       id: 'task',
       header: 'To do',
-      // escalation is information (who acts now), not an alarm: only Overdue is red (in Status)
+      // escalation is information (who acts now), not an alarm; Overdue (in Status) is a warning (owner D17)
       cell: (row) => (
         <StatusBadge tone={row.task === 'escalated' ? 'info' : 'neutral'} data-testid="queue-task" data-task={row.task}>
           {QUEUE_TASK_LABELS[row.task]}

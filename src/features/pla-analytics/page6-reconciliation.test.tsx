@@ -297,7 +297,8 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     await screen.findByTestId('reconciliation-status');
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Reconciliation status and age' }));
-    const status = await screen.findByRole('dialog');
+    // the card title is hidden: the dialog names what the reader sees, in sentence case (batch B1 check)
+    const status = await screen.findByRole('dialog', { name: 'About the reconciliation status' });
     expect(within(status).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
     for (const words of ['current revision', 'plan-ledger', '43 periods', 'Age, Held up']) expect(status).toHaveTextContent(words);
     expect(status).toHaveTextContent(/no list/i);
@@ -338,7 +339,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(target.searchParams.get('periods')).toBe('quality');
     expect([target.searchParams.get('from'), target.searchParams.get('to'), target.searchParams.get('units')]).toEqual([FROM, TO, 'u1']);
     await userEvent.click(within(card).getByRole('button', { name: 'About this card: Actuals quality coverage' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('not the share of periods calculated');
+    expect(await screen.findByRole('dialog', { name: 'About actuals quality coverage' })).toHaveTextContent('not the share of periods calculated');
     await userEvent.keyboard('{Escape}');
     await userEvent.click(drill);
     const list = await screen.findByTestId('pla-period-list');

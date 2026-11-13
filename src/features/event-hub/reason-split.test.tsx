@@ -288,6 +288,6 @@ describe('event detail: a declared split with a recovery share', () => {
         ]}
       />,
     );
-    expect(screen.getByTestId('reason-weight-recovery')).toHaveTextContent('Recovery · Belt slip · 8.000 t');
+    expect(screen.getByTestId('reason-weight-recovery')).toHaveTextContent('Recovery · Belt slip · 8.00 t');
   });
 });

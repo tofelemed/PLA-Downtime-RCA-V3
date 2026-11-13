@@ -61,14 +61,15 @@ describe('My work page (UX audit §5.7)', () => {
     expect(myWorkSearchOf('tasks')).toEqual({ tab: 'tasks' });
   });
 
-  it('Periods: groups rows, keeps escalation neutral (red only for Overdue) and offers Open per row', async () => {
+  it('Periods: groups rows, keeps escalation neutral, shows Overdue as a warning (owner D17) and offers Open per row', async () => {
     const calls = stubV2Fetch(reply);
     open();
     expect(screen.getByRole('heading', { level: 1, name: 'My work' })).toBeInTheDocument();
     const overdue = await screen.findByRole('table', { name: 'My reconciliation queue: Overdue' });
     expect(screen.getByRole('table', { name: 'My reconciliation queue: Later' })).toBeInTheDocument();
     expect(within(overdue).getByTestId('queue-task')).not.toHaveAttribute('data-tone', 'danger');
-    expect(within(overdue).getByTestId('sla-overdue')).toHaveAttribute('data-tone', 'danger');
+    expect(within(overdue).getByTestId('sla-overdue')).toHaveAttribute('data-tone', 'warning');
+    expect(within(overdue).getByTestId('sla-overdue').querySelector('svg')).not.toBeNull();
     expect(within(overdue).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/plans/plan-1/periods/per-1');
     expect(calls.every((call) => call.url.pathname.endsWith('/reconciliation-queue'))).toBe(true);
   });

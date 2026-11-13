@@ -67,7 +67,7 @@ export function CaseSummary({ filters, onPick }: CaseSummaryProps) {
           <span key="none" className="text-xs text-muted-foreground">No status: {number(row.count)}</span>
         ),
       )}
-      <Chip {...chip} chip={{ kind: 'overdue' }} tone={overdue > 0 ? 'danger' : 'neutral'}>
+      <Chip {...chip} chip={{ kind: 'overdue' }} tone={overdue > 0 ? 'warning' : 'neutral'}>
         Overdue: {number(overdue)}
       </Chip>
       <Chip {...chip} chip={{ kind: 'critical' }} tone={critical > 0 ? 'danger' : 'neutral'}>

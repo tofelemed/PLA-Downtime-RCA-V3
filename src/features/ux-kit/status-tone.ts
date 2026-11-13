@@ -5,8 +5,8 @@ import { StatusIcon, type AppIcon } from '@/lib/icons';
  * - neutral: informational or inactive (draft, retired, escalated, waiting)
  * - info: in progress or needs a look (open, submitted, under analysis)
  * - success: done or healthy (approved, coded, within tolerance)
- * - warning: data quality or provisional figures (amber)
- * - danger: overdue, above tolerance, failed (red) — never for informational states
+ * - warning: data quality, provisional figures or overdue (amber; Overdue on every surface, owner D17)
+ * - danger: a balance that blocks submission, above tolerance, failed (red) — never for informational states or lateness
  */
 export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 

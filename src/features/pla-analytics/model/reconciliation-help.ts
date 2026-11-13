@@ -26,6 +26,7 @@ export function statusCardHelp(data: { periods: number }, number: Count): CardHe
   const periods = plural(data.periods, 'period', 'periods', number);
   return {
     eyebrow: EYEBROW,
+    title: 'About the reconciliation status',
     sections: [
       {
         heading: 'What it shows',
@@ -87,6 +88,7 @@ export function qualityCardHelp(approvedOnly: boolean, slices: number, number: C
   const share = approvedOnly ? 'approved' : 'calculated';
   return {
     eyebrow: EYEBROW,
+    title: 'About actuals quality coverage',
     sections: [
       {
         heading: 'What it shows',

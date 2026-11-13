@@ -14,14 +14,16 @@ export interface PlaFootStripProps {
   pages: readonly { path: string; label: string }[];
   /** the page's row of views (`?breakdown=` …): the strip steps through them before the next page; `reset` as the row */
   views?: ViewChoice;
+  /** false on a page that shows the declared note instead of figures: no band, so no window to state (batch B1 check) */
+  withWindow?: boolean;
 }
 
 /**
  * The PLA foot strip (owner page pattern, 11 Nov 2026): the window once, in plant production days ("12 Oct –
  * 11 Nov 2026"), and "Next: X →" with the same scope: the following view of the page's row of views, then the
- * following tab; none after the last tab.
+ * following tab; none after the last tab. A declared capacity page keeps only "Next" (`withWindow` false).
  */
-export function PlaFootStrip({ scope, timeZone, pages, views }: PlaFootStripProps) {
+export function PlaFootStrip({ scope, timeZone, pages, views, withWindow = true }: PlaFootStripProps) {
   const location = useLocation();
   const pref = useCalendarPreference();
   const { dayStart } = useProductionDayStart();
@@ -35,7 +37,7 @@ export function PlaFootStrip({ scope, timeZone, pages, views }: PlaFootStripProp
   return (
     <PageFootStrip
       testId="pla-foot-strip"
-      summary={formatShortDateRange(days.start, days.end, pref)}
+      summary={withWindow ? formatShortDateRange(days.start, days.end, pref) : undefined}
       next={next}
     />
   );

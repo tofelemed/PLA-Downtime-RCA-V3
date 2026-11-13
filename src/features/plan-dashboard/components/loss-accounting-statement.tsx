@@ -2,13 +2,12 @@ import type { ReactNode } from 'react';
 import type { LossStatementView } from '@/api/v2/types/loss-statement';
 import { CardHelp } from '@/features/ux-kit/card-help';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { statementMarker, statementRows, type StatementRow } from '../model/loss-accounting-statement';
 import { statementHelp } from '../model/statement-help';
-
-const DIGITS = 3;
 
 export interface LossAccountingStatementProps {
   statement: LossStatementView;
@@ -18,31 +17,29 @@ export interface LossAccountingStatementProps {
   actions?: ReactNode;
   /** inside a card that already carries the Approved / Provisional marker and the help (an opened per-day row) */
   embedded?: boolean;
-  /** decimals of the figures: the PLA pages pass the plant's 2 (owner D16); other hosts keep 3 until their own phase */
-  fractionDigits?: number;
   testId?: string;
 }
 
-function Figure({ row, digits }: { row: StatementRow; digits: number }) {
+function Figure({ row }: { row: StatementRow }) {
   const numbers = useNumberFormat();
   if (row.value === null) return <span className="text-muted-foreground">—</span>;
   // the unit is the column heading (owner D8 item 2), so the figure is the number only
   return (
     <span className="whitespace-nowrap tabular-nums">
       {row.negative && Number(row.value) !== 0 ? '−' : ''}
-      {numbers.decimal(row.value, digits)}
+      {numbers.decimal(row.value, QUANTITY_DIGITS)}
     </span>
   );
 }
 
-function StatementTableRow({ row, digits }: { row: StatementRow; digits: number }) {
+function StatementTableRow({ row }: { row: StatementRow }) {
   return (
     <tr className={cn('border-b last:border-b-0', row.total && 'font-semibold')} data-testid="statement-row" data-key={row.key} data-value={row.value ?? ''}>
       <th scope="row" className="py-1 pr-3 text-left font-normal">
         <span className={cn(row.total && 'font-semibold')}>{row.label}</span>
       </th>
       <td className="py-1 text-right">
-        <Figure row={row} digits={digits} />
+        <Figure row={row} />
       </td>
     </tr>
   );
@@ -91,11 +88,11 @@ function StatementHeader({ statement, title, heading, actions, embedded, format 
  * row's meaning (owner D10, D11); `embedded` inside a card that already has both, it shows neither.
  * Pure presentation: every figure is the server's.
  */
-export function LossAccountingStatement({ statement, title, actions, embedded = false, testId = 'loss-statement', fractionDigits = DIGITS }: LossAccountingStatementProps) {
+export function LossAccountingStatement({ statement, title, actions, embedded = false, testId = 'loss-statement' }: LossAccountingStatementProps) {
   const numbers = useNumberFormat();
   const rows = statementRows(statement);
   const unit = statement.uom ?? '';
-  const format = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, fractionDigits)} ${unit}`.trim());
+  const format = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, QUANTITY_DIGITS)} ${unit}`.trim());
   const heading = title ?? 'Accounting result';
   return (
     <section className="space-y-2" data-testid={testId} data-revision-state={statement.revisionState}>
@@ -113,7 +110,7 @@ export function LossAccountingStatement({ statement, title, actions, embedded = 
         </thead>
         <tbody>
           {rows.map((row) => (
-            <StatementTableRow key={row.key} row={row} digits={fractionDigits} />
+            <StatementTableRow key={row.key} row={row} />
           ))}
         </tbody>
       </table>

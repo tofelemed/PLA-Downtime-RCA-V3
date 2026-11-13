@@ -4,6 +4,7 @@ import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { usePeriodGrid, type PeriodGridQuery } from '../hooks/use-period-grid';
 import { usePeriodGridParams } from '../hooks/use-period-grid-params';
@@ -13,7 +14,7 @@ import { sharedUom } from '../model/period-grid-units';
 import { listRegime } from '../model/period-regime';
 import { periodRowLabel } from '../model/period-row-label';
 import { planCrossesYear, planWindowText } from '../model/plan-facts';
-import { periodGridColumns, type GridMode } from './period-grid-columns';
+import { periodGridColumns, periodStackedColumns, type GridMode } from './period-grid-columns';
 
 /** What a row hands to the period page: the grid's revision choice and its filters for the way back (ruling 19). */
 export interface PeriodOpen {
@@ -56,9 +57,14 @@ function emptyTextOf(generated: boolean, filtered: boolean): string {
   return filtered ? 'No production periods match these filters.' : 'No production periods in the plan window yet: generate and approve the plan first.';
 }
 
-/** The "Production periods" card: one help button (D10, ruling 10) and the compact report table of the listed rows. */
+/**
+ * The "Production periods" card: one help button (D10, ruling 10) and the compact report table of the listed rows.
+ * From 640 px the Period column stays at the start edge while the figures scroll (UI review 9.7, X5); below it each
+ * period is one stacked row (9.3, X16).
+ */
 function GridCard({ list, ctx }: { list: ListState; ctx: CardContext }) {
   const pref = useCalendarPreference();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const regime = listRegime(list.rows, ctx.mode);
   const window = planWindowText(ctx.planWindow.from, ctx.planWindow.to, ctx.timezone, pref);
   const help = periodGridHelp({ regime, window, slaVersion: slaPolicyVersionOf(list.rows), timezone: ctx.timezone });
@@ -66,12 +72,13 @@ function GridCard({ list, ctx }: { list: ListState; ctx: CardContext }) {
     <ReportCard title="Production periods" testId="period-grid" help={help} attributes={{ 'data-window-from': ctx.windowFrom }}>
       <DataTable
         caption="Production periods"
-        columns={periodGridColumns(ctx.timezone, pref, regime, { uom: sharedUom(list.rows), withYear: ctx.withYear })}
+        columns={(wide ? periodGridColumns : periodStackedColumns)(ctx.timezone, pref, regime, { uom: sharedUom(list.rows), withYear: ctx.withYear })}
         rows={list.rows}
         getRowKey={(row) => row.periodId}
         pager={list.pager}
         status={list.status}
         density="compact"
+        stickyFirstColumn={wide}
         empty={{ title: 'No periods', text: ctx.emptyText }}
         onRowClick={ctx.onOpen}
         rowLabel={(row) => `Open period ${periodRowLabel(row, row.isDayGrain ?? ctx.mode.isDay, pref, ctx.withYear)}`}

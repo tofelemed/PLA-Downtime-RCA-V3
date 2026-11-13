@@ -6,7 +6,7 @@ import { useEventHubEnv } from '../use-event-hub-env';
 
 function ShareText({ weight, uom }: { weight: ReasonWeightView; uom: string | null }) {
   const numbers = useNumberFormat();
-  if (weight.quantity) return <Quantity value={weight.quantity} uom={uom} fractionDigits={3} className="text-muted-foreground" />;
+  if (weight.quantity) return <Quantity value={weight.quantity} uom={uom} className="text-muted-foreground" />;
   return <span className="text-muted-foreground">{numbers.text(`${percentOf(weight.weight, 2)} %`)}</span>;
 }
 

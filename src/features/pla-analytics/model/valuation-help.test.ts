@@ -24,6 +24,11 @@ describe('loss value help (page 7 ruling 15)', () => {
     expect(headings(help.sections)).not.toContain('What it shows');
   });
 
+  it('both valuation cards title their help "About loss valuation" (the card title is hidden; batch B1 check)', () => {
+    expect(lossValueHelp(COMPUTED).help.title).toBe('About loss valuation');
+    expect(economicHelp({ ledger: 'plan', isDeclared: false, approvedOnly: false }).help.title).toBe('About loss valuation');
+  });
+
   it('never points to a currency choice', () => {
     for (const help of [lossValueHelp(COMPUTED), economicHelp({ ledger: 'plan', isDeclared: false, approvedOnly: false })]) {
       const text = textOf(help);

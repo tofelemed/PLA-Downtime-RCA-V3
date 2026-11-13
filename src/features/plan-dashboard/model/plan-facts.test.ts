@@ -17,10 +17,10 @@ describe('plan facts', () => {
     expect(planWindowText('2026-10-17T02:30:00.000Z', '2026-10-18T02:30:00.000Z', 'Asia/Tehran', { calendar: 'persian', digits: 'persian' })).toBe('۲۵ Mehr ۱۴۰۵ ۰۶:۰۰ – ۲۶ Mehr ۱۴۰۵ ۰۶:۰۰');
   });
 
-  it('states the window, the basis and the header target with its unit note', () => {
+  it('states the window, the basis and the header target with its unit note in the plan form wording (UI review 9.12)', () => {
     const window = '17 Oct 2026 06:00 – 18 Oct 2026 06:00';
-    expect(planFootSummary(version({}), window, decimal)).toBe(`${window} · Quantity-based · header target 224.00 (unit of each slice's profile)`);
-    expect(planFootSummary(version({ basis: 'time', headerTarget: null }), window, decimal)).toBe(`${window} · Time-based · header target — (unit of each slice's profile)`);
+    expect(planFootSummary(version({}), window, decimal)).toBe(`${window} · Quantity-based · header target 224.00 (profile unit)`);
+    expect(planFootSummary(version({ basis: 'time', headerTarget: null }), window, decimal)).toBe(`${window} · Time-based · header target — (profile unit)`);
     expect(planFootSummary(version({ basis: 'manual' }), window, decimal)).toContain(' · Manual targets · ');
   });
 

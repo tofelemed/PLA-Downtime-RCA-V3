@@ -71,7 +71,10 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     await waitFor(() => expect(urls).toHaveLength(1));
     expect(urls[0].searchParams.get('from')).toBe(PLAN.from);
     expect(urls[0].searchParams.getAll('workflowState')).toEqual(['draft']);
-    fireEvent.change(screen.getByLabelText('Go to date'), { target: { value: '2026-10-12' } });
+    // the band's plant-date field (UI review 9.5, X1): typed in the plant format, applied when the field is left
+    const field = screen.getByRole('textbox', { name: 'Go to date' });
+    fireEvent.change(field, { target: { value: '2026-10-12' } });
+    fireEvent.blur(field);
     await waitFor(() => expect(urls.some((u) => u.searchParams.get('from') === '2026-10-12T00:00:00.000Z')).toBe(true));
     expect(screen.getByTestId('location')).toHaveTextContent('/plans/plan1?state=draft&date=2026-10-12');
     fireEvent.click(screen.getByTestId('grid-date-clear'));

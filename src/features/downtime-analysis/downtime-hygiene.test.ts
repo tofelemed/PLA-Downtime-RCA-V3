@@ -42,4 +42,10 @@ describe('Downtime Analysis hygiene (plan 3.3)', () => {
     const chartImports = files.flatMap((file) => readFileSync(file, 'utf8').match(/import .* from '\.\/charts\/[^']+'/g) ?? []);
     expect(chartImports).toEqual([]);
   });
+
+  it('says a declared plant "declares its losses", the wording of the PLA pages (batch B1 check)', () => {
+    const old = files.filter((file) => /accounts declared losses/.test(readFileSync(file, 'utf8')));
+    expect(old.map((file) => relative(process.cwd(), file))).toEqual([]);
+    expect(readFileSync(join(ROOT, 'components', 'lost-production-pareto.tsx'), 'utf8')).toContain('This plant declares its losses, so stops carry no lost production.');
+  });
 });

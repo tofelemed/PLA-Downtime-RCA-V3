@@ -20,8 +20,9 @@ describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () =>
     expect(s.queryAllByRole('button', { name: /^About (?!this card)/ })).toHaveLength(0);
     expect(s.getByRole('columnheader', { name: 't' })).toBeInTheDocument();
     const availability = s.getAllByTestId('statement-row').find((r) => r.dataset.key === 'availability');
-    expect(availability).toHaveTextContent(/121\.000$/);
-    expect(s.getAllByTestId('statement-row').find((r) => r.dataset.key === 'recovery')).toHaveTextContent(/−8\.000$/);
+    // one quantity format, 2 decimals, on every host (period page, day statement, Event Hub, PLA pages; UI review 1.13)
+    expect(availability).toHaveTextContent(/121\.00$/);
+    expect(s.getAllByTestId('statement-row').find((r) => r.dataset.key === 'recovery')).toHaveTextContent(/−8\.00$/);
     expect(s.queryByTestId('statement-identity')).not.toBeInTheDocument();
   });
 
@@ -29,7 +30,7 @@ describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () =>
     render(<LossAccountingStatement statement={statement()} title="Day accounting" />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Day accounting' }));
     const dialog = screen.getByRole('dialog', { name: 'About Day accounting' });
-    expect(dialog).toHaveTextContent('Net accounted 132.000 t + unaccounted 8.000 t = shortfall 140.000 t');
+    expect(dialog).toHaveTextContent('Net accounted 132.00 t + unaccounted 8.00 t = shortfall 140.00 t');
     expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toContain('Verified recovery');
   });
 

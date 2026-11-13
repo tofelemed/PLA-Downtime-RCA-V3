@@ -54,14 +54,15 @@ export function useObjectSearch({ options, selected, onChange, single = false }:
     setActive(0);
     setOpen(true);
   };
-  const showAll = () => {
-    if (open) return close();
+  const openList = () => {
+    if (open) return;
     setQuery('');
     setActive(0);
     setOpen(true);
   };
+  const showAll = () => (open ? close() : openList());
   const onKeyDown = (event: KeyboardEvent) => keyAction(event, { open, active, shown, setActive, setOpen, toggle, close });
-  return { open, query, draft, active, shown, close, toggle, type, showAll, onKeyDown, setActive };
+  return { open, query, draft, active, shown, close, toggle, type, showAll, openList, onKeyDown, setActive };
 }
 
 interface KeyState {

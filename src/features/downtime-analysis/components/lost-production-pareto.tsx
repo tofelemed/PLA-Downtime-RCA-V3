@@ -13,7 +13,7 @@ import { ReportCard } from './report-card';
 
 const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity', value: 'Lost value' };
 
-const DECLARED_EMPTY = 'This plant accounts declared losses, so stops carry no lost production. Rank by downtime reasons to see stopped time and stop count.';
+const DECLARED_EMPTY = 'This plant declares its losses, so stops carry no lost production. Rank by downtime reasons to see stopped time and stop count.';
 
 /**
  * FE-08: what the stops cost in production — availability losses of the ledger per reason, as quantity

@@ -122,7 +122,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
             {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
-        {footed && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} />}
+        {footed && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} withWindow={!unavailable} />}
       </div>
     </Page>
   );

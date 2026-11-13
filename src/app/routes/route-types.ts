@@ -21,4 +21,6 @@ export interface AppRoute {
   gateTitle?: string;
   /** the denied page's one way onward, a flat link (Loss valuation → "PLA overview", owner D16); none by default */
   gateBack?: { to: string; label: string };
+  /** the denied page's eyebrow, the menu section ("Production loss analysis"); with it the gate has no breadcrumb (UI review 9.17) */
+  gateEyebrow?: string;
 }

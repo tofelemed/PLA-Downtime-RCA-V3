@@ -64,7 +64,7 @@ function Expansion({ row, revision }: { row: LossStatementRowView; revision: Rev
     <tr data-testid="statement-expansion" data-period-id={row.periodId}>
       <td colSpan={STATEMENT_COLUMNS.length + (revision === 'column' ? 2 : 1)} className="bg-surface-selected px-3 py-2">
         {row.statement ? (
-          <LossAccountingStatement statement={row.statement} actions={link} embedded testId="statement-row-statement" fractionDigits={QUANTITY_DIGITS} />
+          <LossAccountingStatement statement={row.statement} actions={link} embedded testId="statement-row-statement" />
         ) : (
           <p className="text-sm text-muted-foreground">
             Nothing to state yet for this period (no {row.revisionState === null ? 'revision in this selection' : 'calculation'}). {link}

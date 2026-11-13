@@ -8,9 +8,9 @@ export function planWindowText(from: string, to: string, timeZone: string, pref:
   return `${formatShortDateTime(from, opts, true)} – ${formatShortDateTime(to, opts, true)}`;
 }
 
-/** The foot strip: the window, the basis and the header target in the unit of each slice's profile ("—" without one). */
+/** The foot strip: the window, the basis and the header target in the profile unit, the plan form's words ("—" without one; UI review 9.12). */
 export function planFootSummary(version: Pick<PlanVersionView, 'basis' | 'headerTarget'>, window: string, decimal: (value: string | null) => string): string {
-  return `${window} · ${labelOf(BASIS_SHORT_LABELS, version.basis)} · header target ${decimal(version.headerTarget)} (unit of each slice's profile)`;
+  return `${window} · ${labelOf(BASIS_SHORT_LABELS, version.basis)} · header target ${decimal(version.headerTarget)} (profile unit)`;
 }
 
 const yearOf = (isoDate: string, calendar: CalendarSystem): number | null => {

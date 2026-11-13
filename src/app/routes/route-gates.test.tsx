@@ -7,6 +7,7 @@ import { RouteCapabilityGate } from './route-capability-gate';
 import { ADMINISTRATION_ROUTES } from './administration';
 import { INTEGRATION_ROUTES } from './integration';
 import { PRODUCTION_ROUTES } from './production';
+import { PLANNING_ROUTES } from './production-planning';
 import { canReachPath, routeOfPath, withMenuGates } from './route-gates';
 
 let capabilities: Capabilities = capabilitiesOf([]);
@@ -139,6 +140,34 @@ describe('RouteCapabilityGate', () => {
     const pla = PRODUCTION_ROUTES.filter((entry) => entry.path.startsWith('/pla-analytics'));
     expect(pla.find((entry) => entry.path === '/pla-analytics/valuation')?.gateBack).toEqual({ to: '/pla-analytics', label: 'PLA overview' });
     expect(pla.filter((entry) => entry.gateBack)).toHaveLength(1);
+  });
+
+  it('UI review 9.17: on a plan link an operator gets the page header — eyebrow, one "Period accounting", no breadcrumb — full width, with a way onward', () => {
+    capabilities = capabilitiesOf(['operator']);
+    const gated = withMenuGates(PLANNING_ROUTES);
+    for (const path of ['/period-accounting', '/plans/:planId']) {
+      const entry = gated.find((candidate) => candidate.path === path);
+      expect(entry, path).toMatchObject({ requires: 'canViewAnalysis', gateTitle: 'Period accounting', gateEyebrow: 'Production loss analysis', gateBack: { to: '/pla-analytics', label: 'PLA overview' } });
+    }
+    const plan = gated.find((candidate) => candidate.path === '/plans/:planId');
+    render(
+      <MemoryRouter initialEntries={['/plans/p1']}>
+        <Routes>
+          <Route path="/plans/:planId" element={<RouteCapabilityGate requires={plan?.requires} title={plan?.gateTitle} back={plan?.gateBack} eyebrow={plan?.gateEyebrow}><p>Plan</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Production loss analysis')).toBeInTheDocument();
+    expect(screen.getAllByText('Period accounting')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Period accounting' }).closest('.max-w-screen-2xl')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'PLA overview' })).toHaveAttribute('href', '/pla-analytics');
+  });
+
+  it('a gate without an eyebrow keeps its default header and width', () => {
+    capabilities = capabilitiesOf(['operator']);
+    at('/finance');
+    expect(screen.getByRole('heading', { level: 1, name: 'Finance' }).closest('.max-w-6xl')).not.toBeNull();
   });
 
   it('with the capability (or with none required) the page renders', () => {

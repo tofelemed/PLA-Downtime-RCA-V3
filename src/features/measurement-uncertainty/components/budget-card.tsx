@@ -1,5 +1,7 @@
 import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { StatusIcon } from '@/lib/icons';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
@@ -21,7 +23,11 @@ export function BudgetCard({ budget, timezone }: { budget: UncertaintyBudgetView
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">{budget.boundary}</h3>
         <Badge variant={budget.inForce ? 'default' : 'outline'}>{budget.inForce ? 'In force' : (STATE_LABELS[budget.state] ?? budget.state)}</Badge>
-        {budget.reviewOverdue && budget.state === 'approved' && <Badge variant="destructive">Review overdue</Badge>}
+        {budget.reviewOverdue && budget.state === 'approved' && (
+          <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="budget-review-overdue">
+            Review overdue
+          </StatusBadge>
+        )}
         <span className="text-xs text-muted-foreground">
           From <PlantTime iso={budget.effectiveFrom} tz={timezone} withDate withZone={false} />
           {budget.effectiveTo && (

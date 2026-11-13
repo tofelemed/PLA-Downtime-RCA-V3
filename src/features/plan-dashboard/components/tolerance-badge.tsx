@@ -6,8 +6,9 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 
 type Justification = NonNullable<ToleranceView['justification']>;
 
-/** A missing budget, a budget past its review or a value no longer equal to U is a failed check (red, §5.8). */
-const budgetFailed = (j: Justification) => !j.found || j.reviewOverdue || !j.valueMatchesExpandedUncertainty;
+/** A missing budget or a value no longer equal to U is a failed check (red, §5.8); a budget past its review is overdue, a warning (owner D17). */
+const budgetFailed = (j: Justification) => !j.found || !j.valueMatchesExpandedUncertainty;
+const justificationTone = (j: Justification) => (budgetFailed(j) ? 'danger' : j.reviewOverdue ? 'warning' : 'neutral');
 
 /**
  * The tolerance of the revision and, for an absolute tolerance adopted from an SME E4 uncertainty budget,
@@ -23,7 +24,7 @@ export function ToleranceBadge({ tolerance, timezone }: { tolerance: ToleranceVi
   return (
     <details className="text-xs" data-testid="tolerance-justification">
       <summary className="cursor-pointer">
-        <StatusBadge tone={budgetFailed(justification) ? 'danger' : 'neutral'}>Tolerance: {value} · expanded measurement uncertainty</StatusBadge>
+        <StatusBadge tone={justificationTone(justification)}>Tolerance: {value} · expanded measurement uncertainty</StatusBadge>
       </summary>
       {justification.found ? (
         <div className="mt-1 space-y-0.5 text-muted-foreground">
@@ -34,7 +35,7 @@ export function ToleranceBadge({ tolerance, timezone }: { tolerance: ToleranceVi
           <p>
             Calibration: {justification.calibrationRef} · review due {justification.reviewDueAt ? <PlantTime iso={justification.reviewDueAt} tz={timezone} withDate /> : '—'}
           </p>
-          {justification.reviewOverdue && <p className="text-destructive">The budget is past its review date.</p>}
+          {justification.reviewOverdue && <p className="text-warning">The budget is past its review date.</p>}
           {!justification.valueMatchesExpandedUncertainty && <p className="text-destructive">The tolerance no longer equals the budget&apos;s expanded uncertainty.</p>}
         </div>
       ) : (

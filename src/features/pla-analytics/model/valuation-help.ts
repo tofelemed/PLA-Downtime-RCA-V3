@@ -22,6 +22,9 @@ export interface ValuationHelpInput {
 
 export const VALUATION_EYEBROW = 'Loss valuation';
 
+/** The title of both valuation cards' help: the card title is hidden and changes with the view (batch B1 check). */
+export const VALUATION_HELP_TITLE = 'About loss valuation';
+
 /** Where finance keeps the inputs, in words only (pla-sme R4: nothing editable here). */
 export const FINANCE_INPUTS = 'Finance maintains valuation policies, rates, exchange rates and demand status under Configuration › Valuation.';
 
@@ -104,6 +107,6 @@ export function lossValueHelp({ metric, ...input }: ValuationHelpInput & { metri
   ];
   return {
     info: `What the losses of the selected units and dates are worth on the ${viewLabel} view, one row per unit, largest first. Each value prices a period’s loss lines with the valuation policy, rates and exchange rates its calculation captured, and these are added up.`,
-    help: { eyebrow: VALUATION_EYEBROW, sections },
+    help: { eyebrow: VALUATION_EYEBROW, title: VALUATION_HELP_TITLE, sections },
   };
 }

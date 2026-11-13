@@ -1,5 +1,5 @@
 import type { ReconciliationTrendBucketView, TrendGroup } from '@/api/v2/types/pla-analytics';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { formatDecimal, formatNumber } from '@/features/ux-kit/format/decimal';
 import { formatRatioPercent } from '@/features/plan-dashboard/model/display';
 import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
@@ -13,15 +13,6 @@ const AMOUNTS = [
   { key: 'overAccounted', label: 'Over-accounted' },
   { key: 'overproduction', label: 'Overproduction' },
 ] as const;
-
-/** "Unaccounted (t)": the table's one unit of measure in the heading, in its own case inside the uppercase header (ruling 10). */
-function AmountHeading({ label, uom }: { label: string; uom: string | null }) {
-  return (
-    <>
-      {label} <span className="normal-case">({uom ?? 'unit unknown'})</span>
-    </>
-  );
-}
 
 /**
  * Unaccounted loss against the gap (SME R7). Above the policy's improvement target: the danger tone, the warning glyph
@@ -64,7 +55,8 @@ function columnsOf({ grain, uom, labelOf, digits }: ColumnsInput): Array<DataTab
       ),
     },
     // the long figure headings may wrap to two lines at 1000 px; the cells stay on one line (UI review 4.2)
-    ...AMOUNTS.map<DataTableColumn<Bucket>>((a) => ({ id: a.key, header: <AmountHeading label={a.label} uom={uom} />, align: 'right', nowrap: true, wrapHeader: true, cell: (b) => formatDecimal(b[a.key], 2, digits) })),
+    // "Unaccounted (t)": the table's one unit in the heading, in its own case inside the uppercase header (ruling 10, X17)
+    ...AMOUNTS.map<DataTableColumn<Bucket>>((a) => ({ id: a.key, ...unitHeading(a.label, uom ?? 'unit unknown'), align: 'right', nowrap: true, wrapHeader: true, cell: (b) => formatDecimal(b[a.key], 2, digits) })),
     { id: 'unexplainedOfShortfall', header: 'Unaccounted / gap', align: 'right', nowrap: true, wrapHeader: true, cell: (b) => <UnexplainedShare bucket={b} digits={digits} /> },
     { id: 'unexplainedOfPlan', header: 'Unaccounted / plan', align: 'right', nowrap: true, wrapHeader: true, cell: (b) => formatRatioPercent(b.unexplainedOfPlan, digits) },
     { id: 'periods', header: 'Periods', align: 'right', cell: (b) => formatNumber(b.periods, 0, digits) },
