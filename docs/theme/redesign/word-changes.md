@@ -534,3 +534,36 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Foot strip | — | "11 Oct – 10 Nov 2026" (no "Next") |
 | Reliability help title (controller fix) | "About Reliability by unit" | "About reliability by unit" |
 | Downtime summary help, calendar MTBF (controller fix, page 17 ruling 25) | "Calendar MTBF: there is no list of failures yet; Reliability (MTBF/MTTR) shows MTBF by unit." | "Calendar MTBF: there is no list of failures yet." |
+
+## Page 16 — Trends & comparisons (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Band | label "Compare" with a select | views row: Time trend · Crew comparison · Previous-period comparison |
+| Trend tooltip | "Planned: 0 s" (no figure) | "Planned: —" (also the Overview) |
+| Trend, crew | — (measure only on Causes) | "Duration · Frequency" on the card |
+| Card titles | "Trend by day", "Crew comparison", "Window comparison" visible | screen readers only; "Previous-period comparison" |
+| Crew table | caption "Downtime by crew" | "Downtime by crew" / "Stops by crew" |
+| Crew table | "No crew" | "No crew" + "Periods without a crew rotation: no filter for them" |
+| Crew table | crew names as text | crew names as links to Causes & Pareto › Downtime reasons, with the exit glyph and the title "Causes & Pareto: this crew’s downtime by reason, same filters" |
+| Comparison | "Previous last 30 days", "2026-09-13 14:05 – 2026-10-13 14:05"; "Last 30 days" + bounds | "Previous window · 13 Sep – 12 Oct 2026"; "This window" |
+| Comparison | "Approved" on a window with no period | no badge; "No calculated period in this window." |
+| Comparison | "Coverage 98 %" in an ⓘ | "Totals are incomplete: 98 % of periods calculated (1 period missing); 40 periods in this window: No approved plan covers this period · Plans ↗; data covers 5 % of the window." |
+| Comparison tiles | ⓘ per tile | "Stop records ↗"; "Not available" + reason |
+| Trend, crew empty | "No downtime in this window." (always) | "No calculated period in this window." when nothing is calculated |
+| Foot strip | — | "13 Oct – 11 Nov 2026 · Next: Crew comparison →" |
+| Trend help (Overview too) | "A class without stops that day: No segment; until that review its tooltip reads 0 s." | "A class without figures that day: No segment, and “—” in the tooltip and in View values: the figures hold no value for it, and it is never drawn as 0." |
+| Trend help (Overview too) | "A day without figures: No bar and no label: the axis lists only days with figures, so the window can look shorter. This drawing is due for review." | "No bar and no label: no stop time that day, or no calculated period; the axis lists only days with figures, so the window can look shorter than the band’s." |
+| Trend help, Overview | "… the measure (stop time or stop count) is the one chosen on Causes & Pareto; …" | "… the one chosen on Causes & Pareto or Trends & comparisons; …" |
+| Trend help (sample text) | "… of that day, as the server sends them; …" | "… of that day, as calculated; …" |
+| Trend help (sample text) | "A bar: Opens nothing on its own: the server names a day, shift, week or month by its key, not by its start and end." | "Opens nothing on its own: the figures name a day, shift, week or month, not its start and end." |
+| Trend help (sample text) | "… the server sends no value, and it is never drawn as 0" | "… the figures hold no value for it, and it is never drawn as 0" |
+| Trend help (sample text) | "Days are production days (from 06:00); … By week the plant's week (from Saturday) …" | "Days are the plant’s production days (from the plant’s day start); … By week the plant’s week (from its week start) …" (no plant value in the help) |
+| Trend help (sample text) | Figures "Planned · Unplanned" in one row; "Stops (Frequency): … counted per day" | Planned and Unplanned as two rows with the tile notes; "Stops (Frequency): Stop occurrences starting in the window, counted per day" |
+| Crew help (sample text) | "The server sends every figure; the page adds and divides nothing" | "Every figure is calculated before it reaches this page; the page adds and divides nothing" |
+| Crew help (sample text) | "… micro-stops are left out unless …" | adds the source: "micro-stops (shorter than the micro-stop threshold of the unit’s OEE policy, set per unit and asset class; process trips never) are left out unless …" (ruling 21) |
+| Comparison help (sample text) | "Each column is its own server read; nothing is subtracted …" | "Each column is read on its own; nothing is subtracted …" |
+| Comparison help (sample text) | "Each window sums the periods that start in it (production days from 06:00)" | "… (the plant’s production days)" |
+| Comparison help (sample text) | "— · Not available: The server has no value; …" | "No value is available; …" |
+| Comparison help (sample text) | "No calculated period … (on HDPE-TRAIN, nothing before 17 Oct 2026). …" | the plant-specific parenthesis is dropped |
+| Comparison help (sample text) | term "Stop records ↗" | "Stop records" (no text arrow, UI review X3) |

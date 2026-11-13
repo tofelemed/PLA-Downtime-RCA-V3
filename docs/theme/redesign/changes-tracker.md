@@ -712,3 +712,80 @@ Built by an implementer agent (commit 89da924e) in the `redesign/p17` worktree.
   - sentence-case help title;
   - page 13's calendar-MTBF help sentence (ruling 25);
   - downtime-sme invariant 7 (exposure in its own column).
+
+## Page 16 — Trends & comparisons, with the views row (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–25 in `pages/16-downtime-trends/`, with the controller's page 16 rulings:
+- the X20 card look with one help button;
+- page 13's band without a mode select;
+- the exit glyph;
+- X16 stacked rows;
+- `DurationText` durations and short dates;
+- one status word and tone;
+- absence is not health;
+- no model words.
+
+Built by an implementer agent (commit f357a05f).
+
+**What changed.**
+- **Views:** the "Compare" select becomes a views row under the tab row, "Time trend · Crew comparison · Previous-period comparison" (`?comparison=` as before, Time trend default). The foot strip steps "Next: Crew comparison →", "Next: Previous-period comparison →", then "Next: Reliability (MTBF/MTTR) →".
+- **Band:** page 13's band without the mode slot; no Downtime page keeps a mode select. "By day" on Time trend only; "Export period summary" at the far end on all three views (money roles).
+- **Time trend:**
+  - The report card with a screen-reader heading ("Downtime by day" / "Stops by day"), the status badge, "Duration · Frequency" and one help dialog. The help covers allocation, the micro-stop source, Frequency, the shared measure, why a bar opens nothing, what the class drills carry, and the gap and axis rules.
+  - A class without a value draws no segment and reads "—" in the tooltip, never 0 (also the Overview's trend).
+  - "No calculated period in this window." when nothing is calculated, with no badge.
+- **Crew comparison:**
+  - The report card with a screen-reader heading, the status badge (no ⓘ), "Duration · Frequency" and one help dialog (the old ⓘ word for word).
+  - Crew names and "Unknown crew" open Causes & Pareto › Downtime reasons for that crew with every other filter kept. "No crew" reads "Periods without a crew rotation: no filter for them".
+  - Caption "Downtime by crew" / "Stops by crew"; stacked rows below 640 px.
+- **Previous-period comparison:**
+  - One report card ("Previous-period comparison" for screen readers, was "Window comparison") with one help dialog that holds both windows' data basis.
+  - Columns "Previous window · 13 Sep – 12 Oct 2026" and "This window". Each has its own badge (none without a calculation run), one note (coverage, periods without a plan, data coverage; no calendar or unclassified clause), and four tiles without ⓘ that open Stop records of that column's window ("Chosen dates" for the earlier one).
+  - "No calculated period in this window." in place of four "—" tiles.
+- **Shared, opt-in:**
+  - `TrendPanel` `titleHidden` and `onMetric`;
+  - `SummaryNote` `omit`;
+  - `trendHelp` `onTrends`;
+  - `crewReasonsHref`;
+  - `trendPoints` / `tooltipValue`;
+  - `MetricToggle` in its own file (Causes › Downtime reasons uses it unchanged).
+- **Shared, not opt-in:**
+  - the trend chart's no-zero tooltip and the trend help's missing-figure lines (Overview too);
+  - the band's `mode` slot removed (all five pages);
+  - `SnapshotBadge` without `withInfo`;
+  - `previousWindow` named "Chosen dates";
+  - a loading state instead of a false empty while the asked series loads (trend, crew).
+
+**Services updated.** Frontend only: no API, migration, config or script. **To run on deploy:** rebuild the frontend image at the end of the Downtime section (D7), after page 17.
+
+**Tests.**
+- New suites, all red first:
+  - `page16-trends` (13);
+  - `window-column` (7);
+  - `trend-rows` (4);
+  - `crew-help` (2);
+  - `comparison-help` (3).
+- Extended: `trend-help` +3, `downtime-links` +1, `page-modes` +1, `downtime-model` +1.
+- Updated suites:
+  - `downtime-cleanup` (filter order, crew help button, one badge per column with a run);
+  - `downtime-band` (no mode select);
+  - `analysis-page-flows` (views row link).
+- Results:
+  - downtime-analysis 294/294;
+  - event-hub 354/354;
+  - analysis-navigation 40/40;
+  - ux-kit 364/364;
+  - pla-analytics green apart from the known three (`oee-section` and `availability-captions` pass alone).
+- Typecheck 0; lint 0 errors on the changed files (one existing complexity warning, also on HEAD); token gate clean; build passes.
+- e2e not run. `downtime-analysis-an01.spec.ts:111` and `personas/manager-6-analytics.spec.ts:100` need `/downtime/trends?comparison=crew`.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).**
+- **Built:** in its own worktree (`.claude/worktrees/p16`, branch `redesign/p16`), in parallel with page 17. Cherry-picked onto `feat/forge-redesign` after pages 15 and 17. The one conflict (`components/summary-note.tsx`) was resolved by keeping both opt-ins: page 17's `calendarClause` and page 16's `omit`. `omit` wins over the caller's own clause.
+- **Gates:** typecheck 0. downtime-analysis (in chunks), event-hub and analysis-navigation green.
+- **Captured** on the :8071 preview:
+  - HDPE-TRAIN at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid;
+  - the three views;
+  - Overview and Causes after the merge;
+  - the demo plant.
+- **Result:** no sideways scroll and no fix needed. The review is in `ui-review/page-16.md`.
+- **Open:** deleting the now unused `analysis-mode-select.tsx` and `FigureTile` `info` (owner's go).

@@ -61,7 +61,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 13. Downtime overview (with the downtime filter band all 5 views share). Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 14. Stops & timeline. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 15. Causes & Pareto. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
-- [ ] 16. Trends & comparisons
+- [x] 16. Trends & comparisons. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 17. Reliability (MTBF/MTTR). Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [ ] 18. RCA Analysis list
 - [ ] 19. Investigation workspace `/rca/:caseId` (6 tabs)
