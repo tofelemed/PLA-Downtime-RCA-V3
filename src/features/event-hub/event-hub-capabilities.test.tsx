@@ -70,7 +70,11 @@ describe('Event Hub v2: event commands for the event writers (canWriteEvents)', 
     expect(screen.queryByTestId('current-stop-close')).toBeNull();
     stops.unmount();
     wrap(<EventsReadOnlyHint />);
-    expect(screen.getByTestId('events-read-only-hint')).toHaveTextContent('read-only for your role');
+    const hint = screen.getByTestId('events-read-only-hint');
+    expect(hint).toHaveTextContent(/^Read only$/);
+    expect(hint).toHaveAttribute('data-tone', 'neutral');
+    expect(hint).toHaveAttribute('title', 'Stops are recorded and coded by operators, production engineers, reliability engineers and manager approvers.');
+    expect(hint).toHaveAccessibleDescription('Stops are recorded and coded by operators, production engineers, reliability engineers and manager approvers.');
   });
 
   it('an engineer can close a running stop; a viewer only opens it', async () => {

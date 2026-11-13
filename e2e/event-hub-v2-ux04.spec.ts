@@ -61,8 +61,9 @@ async function openHub(page: Page, unitName: string): Promise<void> {
   await page.goto('/events');
   // first visit compiles the lazy page chunk on the dev server
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('filter-units').click();
-  await page.getByRole('checkbox', { name: unitName, exact: true }).click();
+  // page 29: the units are the band's search field; an option ticks, the list applies when it closes
+  await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+  await page.getByRole('option', { name: unitName, exact: true }).click();
   await page.keyboard.press('Escape');
 }
 

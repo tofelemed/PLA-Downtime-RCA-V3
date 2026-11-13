@@ -137,14 +137,16 @@ describe('window select (E-2)', () => {
     id: name, unitId: 'u1', localDate: start.slice(0, 10), shiftName: name, utcStart: start, utcEnd: end, durationSeconds: 28_800, localStart: start, localEnd: end, isExcluded: false,
   });
 
-  it('explains why shifts are hidden without exactly one unit in the ⓘ of the Window label, not as toolbar text', () => {
+  it('explains why shifts are hidden without exactly one unit as the select\u2019s description, not as toolbar text (page 29 ruling 4)', () => {
     const { unmount } = wrap(<WindowSelect unitIds={['u1', 'u2']} label="Last 24 h" bounds={{ from: null, to: null }} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Window')).toBe(screen.getByTestId('event-window'));
-    expect(screen.getByRole('button', { name: 'About Window' })).toBeInTheDocument();
-    expect(screen.queryByText(/one unit at a time|Choose one unit to pick a shift/)).toBeNull();
+    const select = screen.getByRole('combobox', { name: 'Window' });
+    expect(select).toBe(screen.getByTestId('event-window'));
+    expect(select).toHaveAccessibleDescription('Shifts are listed for one unit at a time.');
+    expect(select).toHaveAttribute('title', 'Shifts are listed for one unit at a time.');
+    expect(screen.queryByRole('button', { name: 'About Window' })).toBeNull();
     unmount();
     wrap(<WindowSelect unitIds={['u1']} label="Last 24 h" bounds={{ from: null, to: null }} onChange={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'About Window' })).toBeNull();
+    expect(screen.getByTestId('event-window')).not.toHaveAttribute('aria-describedby');
   });
 
   it('offers the current shift of the one unit and rolling presets kept relative', () => {
@@ -159,14 +161,14 @@ describe('window select (E-2)', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Last 8 h', relative: '8h' }));
   });
 
-  it('a plant that accounts by day is offered no window shorter than a day, and the ⓘ says why', () => {
+  it('a plant that accounts by day is offered no window shorter than a day, and the description says why', () => {
     accounting.isDay = true;
     try {
       wrap(<WindowSelect unitIds={['u1']} label="Last 24 h" bounds={{ from: null, to: null }} onChange={vi.fn()} />);
       const options = Array.from(screen.getByTestId('event-window').querySelectorAll('option')).map((option) => option.value);
       expect(options).not.toContain('preset:8h');
       expect(options).toEqual(expect.arrayContaining(['preset:24h', 'preset:7d', 'preset:30d']));
-      expect(screen.getByRole('button', { name: 'About Window' })).toBeInTheDocument();
+      expect(screen.getByTestId('event-window')).toHaveAccessibleDescription('This plant accounts losses by production day, so windows shorter than a day are not offered.');
       expect(offeredPresets(true).map((preset) => preset.key)).toEqual(['24h', '7d', '30d']);
       expect(offeredPresets(false).map((preset) => preset.key)).toEqual(['8h', '24h', '7d', '30d']);
     } finally {
@@ -211,7 +213,7 @@ describe('event list (C-9, C-10, E-1, E-6)', () => {
   it('shows the asset under the unit, a Source column, one inline state cell and a start-time sort toggle', () => {
     const onSort = vi.fn();
     const columns = eventColumns({ ...context, sort: { value: 'newest', onChange: onSort } });
-    expect(columns.map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'type', 'reason', 'states', 'origin']);
+    expect(columns.map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'states', 'origin']);
     const cell = (id: string) => columns.find((c) => c.id === id)?.cell(STOP, 0);
     wrap(<table><tbody><tr>{['unit', 'states', 'origin'].map((id) => <td key={id}>{cell(id)}</td>)}</tr></tbody></table>);
     expect(screen.getByTestId('unit-label')).toHaveTextContent('Extruder Line 1unit100');
@@ -221,7 +223,8 @@ describe('event list (C-9, C-10, E-1, E-6)', () => {
     expect(screen.getByTestId('event-origin')).toHaveAttribute('title', 'From a connected source');
     const states = screen.getByTestId('event-state-cell');
     expect(states.className).toContain('flex-wrap');
-    expect(within(states).getAllByText(/Ended|Closed|Uncoded|No RCA/).length).toBeGreaterThanOrEqual(2);
+    // page 29 ruling 14: no live or coding chip on the hub list (Duration and Reason say them)
+    expect(within(states).queryByText(/Ended|Closed|Not coded|Coded/)).toBeNull();
     render(<>{columns[0].header}</>);
     fireEvent.click(screen.getByTestId('sort-start'));
     expect(onSort).toHaveBeenCalledWith('oldest');

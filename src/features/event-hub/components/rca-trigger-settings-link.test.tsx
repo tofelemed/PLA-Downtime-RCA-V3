@@ -14,7 +14,12 @@ describe('RCA trigger settings link (E-L2)', () => {
   it('is shown to a role that may edit the RCA trigger policy', () => {
     actAs('manager_approver');
     render(<MemoryRouter><RcaTriggerSettingsLink /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: 'RCA trigger settings' })).toHaveAttribute('href', '/events/rca-triggers');
+    const link = screen.getByRole('link', { name: 'RCA trigger settings' });
+    expect(link).toHaveAttribute('href', '/events/rca-triggers');
+    // page 29 ruling 2: a flat exit at the band's far end, with the exit glyph and no settings icon or button look
+    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(link.querySelectorAll('svg')).toHaveLength(1);
+    expect(link.className).not.toMatch(/\bborder\b|\bh-10\b/);
   });
 
   it.each(['Operator', 'production_engineer', 'viewer'])('is hidden from %s', (role) => {

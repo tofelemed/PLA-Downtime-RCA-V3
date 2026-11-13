@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { declaredColumns } from './components/declared-columns';
 import { DeclaredFields } from './components/declared-fields';
 import { DeclaredSummary } from './components/declared-summary';
-import { eventColumns, type EventColumnContext } from './components/event-columns';
+import { declaredLossColumn, eventColumns, type EventColumnContext } from './components/event-columns';
 import { defaultFilters, isToCodeFilters, toCodeFilters, toEventQuery } from './model/event-filters';
 import { EMPTY_FORM, toCreateBody, toPatchBody, validateEventForm, type EventFormValues } from './model/event-form';
 import { periodLabel } from './model/period-label';
@@ -39,26 +38,27 @@ const context = (patch: Partial<EventColumnContext> = {}): EventColumnContext =>
 const ids = (ctx: EventColumnContext) => eventColumns(ctx).map((c) => c.id);
 const show = (node: ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
 
-describe('declared columns', () => {
-  it('appear only in declared mode', () => {
-    expect(ids(context())).not.toContain('planned');
-    expect(ids(context({ declared: true }))).toEqual(expect.arrayContaining(['planned', 'actual', 'lost']));
+describe('declared column (page 29 ruling 16)', () => {
+  it('appears only in declared mode, after Reason, as one "Declared loss (t)" column', () => {
+    expect(ids(context())).not.toContain('declared');
+    expect(ids(context({ declared: true }))).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'declared', 'states', 'origin']);
+    expect(declaredLossColumn().headerLabel).toBe('Declared loss (t)');
   });
 
-  it('show tonnes for a production loss row and stay blank for a stop', () => {
-    const [planned, actual, lost] = declaredColumns();
-    show(<>{planned.cell(lossDay, 0)}{actual.cell(lossDay, 0)}{lost.cell(lossDay, 0)}</>);
-    expect(screen.getByTestId('event-declared-planned').textContent).toBe('120');
-    expect(screen.getByTestId('event-declared-actual').textContent).toBe('112.5');
+  it('shows the shortfall, then planned and actual, for a production loss row and stays blank for a stop', () => {
+    const column = declaredLossColumn();
+    show(<>{column.cell(lossDay, 0)}</>);
     expect(screen.getByTestId('event-declared-shortfall').textContent).toBe('7.5');
-    show(<>{lost.cell(stop, 1)}</>);
+    expect(screen.getByTestId('event-declared-planned').textContent).toBe('Planned 120');
+    expect(screen.getByTestId('event-declared-actual').textContent).toBe('Actual 112.5');
+    show(<>{column.cell(stop, 1)}</>);
     expect(screen.getAllByTestId('event-declared-shortfall')).toHaveLength(1);
   });
 
-  it('the Duration cell of a production loss shows the plant date', () => {
+  it('the Duration cell of a production loss reads "Production day" (ruling 17)', () => {
     const duration = eventColumns(context()).find((c) => c.id === 'duration')!;
     show(<>{duration.cell(lossDay, 0)}</>);
-    expect(screen.getByTestId('event-duration').textContent).toBe('2026-10-09');
+    expect(screen.getByTestId('event-duration').textContent).toBe('Production day');
   });
 });
 

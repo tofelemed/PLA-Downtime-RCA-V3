@@ -29,8 +29,9 @@ const bar = (page: Page, key: string) => page.locator(`[data-testid="pareto-bar"
 async function openHub(page: Page): Promise<void> {
   await page.goto('/events');
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('filter-units').click();
-  await page.getByRole('checkbox', { name: world.unitName, exact: true }).check();
+  // page 29: the units are the band's search field; an option ticks, the list applies when it closes
+  await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+  await page.getByRole('option', { name: world.unitName, exact: true }).click();
   await page.keyboard.press('Escape');
   // the day under analysis is three days back: pick "Last 7 days" explicitly (the remembered window may differ)
   await page.getByTestId('event-window').selectOption('preset:7d');

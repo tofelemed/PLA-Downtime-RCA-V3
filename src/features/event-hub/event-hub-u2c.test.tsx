@@ -46,7 +46,7 @@ describe('owner finding 2: the coding state and the accounting workflow side by 
 
   it('a stop whose period is in review reads "Accounting: in review" next to its coding chip', () => {
     cell({ ...eventOf('downtime', 'none', null), states: { physical: 'closed', coding: 'uncoded', rca: 'none' }, accountingState: 'in_review' } as ProductionEventView);
-    expect(screen.getByLabelText('Coding state: Uncoded')).toBeInTheDocument();
+    expect(screen.getByLabelText('Coding state: Not coded')).toBeInTheDocument();
     expect(screen.getByTestId('event-accounting-state')).toHaveTextContent('Accounting: in review');
     expect(screen.getByTestId('event-accounting-state')).toHaveAttribute('data-tone', 'info');
   });

@@ -35,7 +35,7 @@ describe('event Values tab reads the current event (O1)', () => {
   it('shows the coding state of the event row, not the facts frozen in the latest revision', () => {
     const revisions = [revision(1, { codingState: 'uncoded', status: 'Open' }), revision(4, { codingState: 'coded', status: 'Coded' })];
     render(<SourceEffectiveTable revisions={revisions} overriddenFields={[]} current={{ codingState: 'uncoded', status: 'Open' }} />);
-    expect(within(rowOf('Coding state')).getByText('Uncoded')).toBeInTheDocument();
+    expect(within(rowOf('Coding state')).getByText('Not coded')).toBeInTheDocument();
     expect(within(rowOf('Status')).getByText('Open')).toBeInTheDocument();
     expect(screen.queryByText('Coded')).toBeNull();
     expect(screen.getByTestId('source-effective-note').textContent).toContain('latest: revision 4');

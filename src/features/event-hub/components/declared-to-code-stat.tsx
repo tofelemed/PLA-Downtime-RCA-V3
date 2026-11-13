@@ -1,26 +1,46 @@
 import { useProductionEvents } from '@/api/v2/queries/production-events';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
+import { KpiTile } from '@/features/pla-analytics/dashboard/kpi-tile';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { toCodeFilters, toEventQuery, type EventFilterState } from '../model/event-filters';
+import { toEventSearchParams } from '../model/event-url';
 import { useEventHubEnv } from '../use-event-hub-env';
 
-/** One page of days is enough for a window of a few weeks; beyond it the tile says "+". */
+/** One page of events is enough for a window of a few weeks; beyond it the tile says "+". */
 const PAGE_SIZE = 100;
 
+/** The tile's words per plant basis (page 29 ruling 8, Ask 3). */
+const WORDS = {
+  declared: { title: 'Production loss days to code', name: 'List the production loss days to code', testId: 'quick-stats-production-loss' },
+  computed: { title: 'Stops to code', name: 'List the stops to code', testId: 'quick-stats-stops-to-code' },
+} as const;
+
+export interface ToCodeTileProps {
+  filters: EventFilterState;
+  /** declared plant: production loss days without a reason; otherwise stops without one */
+  declared: boolean;
+}
+
 /**
- * Declared mode: how many production loss days of the chosen units and window are still without a reason
- * (a count only; tonnes are a server figure and are not computed here).
+ * How many events of the chosen units and window still wait for a reason, from the To code query: production loss days
+ * on a declared plant, stops elsewhere (Ask 3). A count only, the length of one listed page with "+" past it; "List"
+ * applies To code to the list below.
  */
-export function DeclaredToCodeStat({ filters }: { filters: EventFilterState }) {
+export function ToCodeTile({ filters, declared }: ToCodeTileProps) {
   const { number } = useNumberFormat();
   const env = useEventHubEnv();
-  const query = useProductionEvents({ ...toEventQuery(toCodeFilters(filters, true)), limit: PAGE_SIZE }, env.timezone);
+  const toCode = toCodeFilters(filters, declared);
+  const query = useProductionEvents({ ...toEventQuery(toCode), limit: PAGE_SIZE }, env.timezone);
   const count = flattenPages(query.data?.pages).length;
-  const text = query.isLoading ? '…' : query.isError ? '—' : `${number(count)}${query.hasNextPage ? '+' : ''}`;
+  const value = query.isLoading ? '…' : query.isError ? null : `${number(count)}${query.hasNextPage ? '+' : ''}`;
+  const words = declared ? WORDS.declared : WORDS.computed;
   return (
-    <div data-testid="quick-stats-production-loss">
-      <div className="text-xs text-muted-foreground">Production loss to code</div>
-      <div className="text-2xl font-semibold">{text}</div>
-    </div>
+    <KpiTile
+      stacked
+      spec={{ title: words.title }}
+      value={value}
+      testId={words.testId}
+      drill={{ to: { search: `?${toEventSearchParams(toCode).toString()}` }, label: 'List', inPage: true, name: words.name }}
+    />
   );
 }

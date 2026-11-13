@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
 import type { ProductionEventFilters } from '@/api/v2/queries/production-events';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
-import { ReportLookContext, type ReportLook } from '@/features/ux-kit/report-look';
+import { Section } from '@/features/ux-kit/page-layout';
 import type { EventColumnContext } from './event-columns';
 import { EventTable } from './event-table';
-
-/** Event rows are facts, not period figures: no Provisional marker in the table (the downtime card carries it). */
-const EVENT_LIST_LOOK: ReportLook = { provisional: false };
 
 export interface EventListCardProps {
   query: ProductionEventFilters;
@@ -14,27 +12,25 @@ export interface EventListCardProps {
   onCode?: EventColumnContext['onCode'];
   sort?: EventColumnContext['sort'];
   empty?: DataTableEmpty;
-  /** selection actions, at the right of the title */
+  /** the card head's actions: the selection toolbar, then New event or the read-only badge */
   actions?: ReactNode;
+  /** the card's one help button, last in its head */
+  help?: CardHelpContent;
   /** opt-in: the card title (default "Events") */
   title?: string;
   /** opt-in: test id of the table (default "event-list") */
   testId?: string;
 }
 
-/** The Event Hub list in a card with the shared report table look (compact rows, small uppercase headers). */
-export function EventListCard({ actions, title = 'Events', ...table }: EventListCardProps) {
+/**
+ * The Event Hub list as the framed report card "Events" (page 29 ruling 10): the head holds the actions and the one help
+ * button; the frame gives the table the report look (compact rows, one header look, its own empty line). Event rows are
+ * facts, not period figures: no Provisional marker (Window figures carries it).
+ */
+export function EventListCard({ actions, help, title = 'Events', ...table }: EventListCardProps) {
   return (
-    <ReportLookContext.Provider value={EVENT_LIST_LOOK}>
-      <section aria-labelledby="event-list-title" className="min-w-0 rounded-lg border bg-card p-4" data-testid="event-list-card">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="event-list-title" className="text-base font-semibold text-heading">
-            {title}
-          </h2>
-          {actions}
-        </div>
-        <EventTable caption="Production events" {...table} />
-      </section>
-    </ReportLookContext.Provider>
+    <Section framed title={title} actions={actions} help={help} attributes={{ 'data-testid': 'event-list-card' }}>
+      <EventTable caption="Production events" {...table} />
+    </Section>
   );
 }

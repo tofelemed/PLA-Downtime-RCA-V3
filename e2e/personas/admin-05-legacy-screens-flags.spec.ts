@@ -7,7 +7,6 @@ import {
   call,
   flagOn,
   note,
-  openDialog,
   selectPlant,
   signIn,
   suffix,
@@ -155,8 +154,9 @@ test.describe('ADM-08 feature flag switch for Partner Plant', () => {
     await selectPlant(page, PLANTS.partner);
     await page.goto('/events');
     await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId('filter-units').click();
-    const options = openDialog(page);
+    // page 29: the units are the band's search field and its list
+    await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+    const options = page.getByRole('listbox', { name: 'Units' });
     await expect(options.getByText('Partner Line 1', { exact: true })).toBeVisible();
     await expect(options.getByText('Line 1', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');

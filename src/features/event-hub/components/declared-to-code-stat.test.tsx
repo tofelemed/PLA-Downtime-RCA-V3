@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { defaultFilters } from '../model/event-filters';
 
-const state = { pages: [{ items: [{ id: 'a' }, { id: 'b' }] }], hasNextPage: false };
+const state = { pages: [{ items: [{ id: 'a' }, { id: 'b' }] }], hasNextPage: false, isError: false };
+const sent: unknown[] = [];
 vi.mock('@/api/v2/queries/production-events', () => ({
-  useProductionEvents: () => ({ data: { pages: state.pages }, hasNextPage: state.hasNextPage, isLoading: false, isError: false }),
+  useProductionEvents: (query: unknown) => {
+    sent.push(query);
+    return { data: { pages: state.pages }, hasNextPage: state.hasNextPage, isLoading: false, isError: state.isError };
+  },
 }));
 vi.mock('@/api/v2/queries/use-v2-list', () => ({
   flattenPages: (pages: Array<{ items: unknown[] }> | undefined) => (pages ?? []).flatMap((page) => page.items),
@@ -12,15 +17,46 @@ vi.mock('@/api/v2/queries/use-v2-list', () => ({
 vi.mock('../use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
 vi.mock('@/features/ux-kit/use-number-format', () => ({ useNumberFormat: () => ({ number: (value: number) => String(value) }) }));
 
-const { DeclaredToCodeStat } = await import('./declared-to-code-stat');
-const filters = defaultFilters({ from: '2026-10-01T00:00:00Z', to: '2026-10-31T00:00:00Z', label: 'October' });
+const { ToCodeTile } = await import('./declared-to-code-stat');
+const filters = { ...defaultFilters({ from: '2026-10-01T00:00:00.000Z', to: '2026-10-31T00:00:00.000Z', label: 'October' }), unitIds: ['u1'], q: 'seal' };
+const show = (declared: boolean) => render(<MemoryRouter initialEntries={['/events']}><ToCodeTile filters={filters} declared={declared} /></MemoryRouter>);
+const valueOf = (testId: string) => within(screen.getByTestId(testId)).getByText(/^\d+\+?$|^—$/).textContent;
 
-describe('production loss to code tile', () => {
-  it('shows the count only, with a plus when more pages exist, and no tonnes', () => {
-    const { rerender } = render(<DeclaredToCodeStat filters={filters} />);
-    expect(screen.getByTestId('quick-stats-production-loss').textContent).toBe('Production loss to code2');
+describe('to-code tile (page 29 ruling 8, Ask 3)', () => {
+  it('declared plant: production loss days to code, the count only, with a plus when more pages exist', () => {
+    const { unmount } = show(true);
+    const tile = screen.getByTestId('quick-stats-production-loss');
+    expect(tile).toHaveTextContent('Production loss days to code');
+    expect(valueOf('quick-stats-production-loss')).toBe('2');
+    expect(sent.at(-1)).toMatchObject({ physicalTypes: ['production_loss'], codingStates: ['uncoded'], limit: 100, unitIds: ['u1'] });
+    unmount();
     state.hasNextPage = true;
-    rerender(<DeclaredToCodeStat filters={filters} />);
-    expect(screen.getByTestId('quick-stats-production-loss').textContent).toBe('Production loss to code2+');
+    show(true);
+    expect(valueOf('quick-stats-production-loss')).toBe('2+');
+    state.hasNextPage = false;
+  });
+
+  it('declared plant: "List" applies the To code preset in the page', () => {
+    show(true);
+    const link = screen.getByRole('link', { name: 'List the production loss days to code' });
+    const url = new URL(link.getAttribute('href') ?? '', 'http://app');
+    expect(url.pathname).toBe('/events');
+    expect(url.searchParams.get('kinds')).toBe('production_loss');
+    expect(url.searchParams.get('coding')).toBe('uncoded');
+    expect(url.searchParams.get('units')).toBe('u1');
+    expect(url.searchParams.has('q')).toBe(false);
+    expect(link.querySelector('[data-in-page-glyph]')).not.toBeNull();
+  });
+
+  it('computed plant: stops to code, its own drill; "—" when the count failed', () => {
+    const { unmount } = show(false);
+    expect(screen.getByTestId('quick-stats-stops-to-code')).toHaveTextContent('Stops to code');
+    expect(sent.at(-1)).toMatchObject({ physicalTypes: ['downtime'], codingStates: ['uncoded'] });
+    expect(new URL(screen.getByRole('link', { name: 'List the stops to code' }).getAttribute('href') ?? '', 'http://app').searchParams.get('kinds')).toBe('downtime');
+    unmount();
+    state.isError = true;
+    show(false);
+    expect(valueOf('quick-stats-stops-to-code')).toBe('—');
+    state.isError = false;
   });
 });

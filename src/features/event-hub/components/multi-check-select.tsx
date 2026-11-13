@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { UiIcon } from '@/lib/icons';
+import { cn } from '@/lib/utils';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 
 export interface CheckOption {
@@ -23,20 +24,35 @@ export interface MultiCheckSelectProps {
    * choice instead of one per tick); default false sends every tick.
    */
   commitOnClose?: boolean;
+  /**
+   * opt-in (page 29 ruling 3): the trigger is named by its options, without the "Label:" prefix — this word when none is
+   * ticked ("All kinds"), the names of one or two, else `manyLabel` ("3 kinds"). The accessible name keeps the label.
+   */
+  allLabel?: string;
+  /** opt-in, with `allLabel`: the words for three or more ticked ("3 kinds") */
+  manyLabel?: (count: number) => string;
+  /** opt-in: a fixed trigger width (e.g. "w-40"), so a band line keeps one row */
+  widthClass?: string;
 }
 
 const sameSelection = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value) => b.includes(value));
 
+interface SummaryWords {
+  all: string;
+  many: (count: number) => string;
+}
+
 /** QA L19: the chosen names when one or two are chosen ("Shifts: A"), else the count. */
-function selectionSummary(current: readonly string[], options: readonly CheckOption[], number: (value: number) => string): string {
-  if (current.length === 0) return 'All';
-  if (current.length > 2) return `${number(current.length)} selected`;
+function selectionSummary(current: readonly string[], options: readonly CheckOption[], words: SummaryWords): string {
+  if (current.length === 0) return words.all;
+  if (current.length > 2) return words.many(current.length);
   return current.map((value) => options.find((option) => option.value === value)?.label ?? value).join(', ');
 }
 
 /** Multi-value filter (OR within one dimension, server-side); keyboard reachable checkboxes. */
-export function MultiCheckSelect({ label, options, selected, onChange, testId, commitOnClose = false }: MultiCheckSelectProps) {
+export function MultiCheckSelect({ label, options, selected, onChange, testId, commitOnClose = false, allLabel, manyLabel, widthClass }: MultiCheckSelectProps) {
   const { number } = useNumberFormat();
+  const words: SummaryWords = { all: allLabel ?? 'All', many: (count) => manyLabel?.(count) ?? `${number(count)} selected` };
   const [draft, setDraft] = useState<readonly string[] | null>(null);
   const current = draft ?? selected;
   const emit = (next: string[]) => (commitOnClose ? setDraft(next) : onChange(next));
@@ -46,13 +62,13 @@ export function MultiCheckSelect({ label, options, selected, onChange, testId, c
     if (!sameSelection(draft, selected)) onChange([...draft]);
     setDraft(null);
   };
-  const summary = selectionSummary(current, options, number);
+  const summary = selectionSummary(current, options, words);
   return (
     <Popover onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" data-testid={testId} aria-label={`${label}: ${summary}`}>
-          {label}: {summary}
-          <UiIcon.expand className="ml-1 h-3 w-3" aria-hidden />
+        <Button variant="outline" size="sm" data-testid={testId} aria-label={`${label}: ${summary}`} className={cn(widthClass && `${widthClass} justify-between`)}>
+          <span className="truncate">{allLabel ? summary : `${label}: ${summary}`}</span>
+          <UiIcon.expand className="ml-1 h-3 w-3 shrink-0" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="max-h-80 w-72 overflow-y-auto p-2" align="start">

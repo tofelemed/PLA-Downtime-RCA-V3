@@ -22,7 +22,7 @@ export type EventHubDialog =
  * Filters live in the URL (shareable, Back restores them). A rolling window is stored as its key
  * (`window=24h`) and resolved from a clock that moves on while the page is open (A-5), so the list keeps
  * showing new stops; a missing window becomes the preset this user last chose in this plant (remembered
- * per browser), else the last 7 days. Selection (merge / bulk coding) and the open dialog stay in memory.
+ * per browser), else the last 30 days. Selection (merge / bulk coding) and the open dialog stay in memory.
  */
 export function useEventHubState() {
   const [params, setParams] = useSearchParams();

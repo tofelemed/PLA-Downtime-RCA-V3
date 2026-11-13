@@ -69,7 +69,7 @@ function windowOf(params: URLSearchParams, now: number, preset: WindowPreset): F
 
 /**
  * Filters of the Event Hub list from its URL. A rolling window (`window=24h`) and a missing window — the
- * `preset` (the user's remembered choice, else the last 7 days) — are resolved at `now`; explicit
+ * `preset` (the user's remembered choice, else the last 30 days) — are resolved at `now`; explicit
  * `from` / `to` stay as they are.
  */
 export function parseEventFilters(params: URLSearchParams, now: number, preset: WindowPreset = DEFAULT_WINDOW_PRESET): EventFilterState {

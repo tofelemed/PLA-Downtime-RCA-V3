@@ -57,8 +57,9 @@ test.describe('Integration admin — MQTT subscription and payload profile', () 
     // on screen: Event Hub of Demo Plant, the demo unit, retracted rows shown on request (hidden by default)
     await page.goto('/events');
     await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId('filter-units').click();
-    await page.locator(`#filter-units-${unit.id}`).click();
+    // page 29: the units are the band's search field; an option ticks, the list applies when it closes
+    await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+    await page.getByRole('option', { name: unit.name, exact: true }).click();
     await page.keyboard.press('Escape');
     await showMoreFilters(page);
     await page.getByTestId('filter-physical-states').click();

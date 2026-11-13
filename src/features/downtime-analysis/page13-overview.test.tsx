@@ -295,16 +295,21 @@ describe('page 13 screenshot-check fixes', () => {
     expect(screen.queryByText('Current stops (0)')).toBeNull();
   });
 
-  it('F4: an open stop keeps the column beside the summary', async () => {
+  it('F4: an open stop keeps the column beside the summary; page 29: framed card without a count, stops only', async () => {
     world.openStop = true;
+    const fetchSpy = vi.mocked(fetch);
     openDowntime(WINDOW);
     await loaded();
     const stop = await screen.findByTestId('current-stop');
     const column = screen.getByTestId('downtime-view-overview').querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]') as HTMLElement;
     expect(column).toContainElement(summaryCard());
     expect(column).toContainElement(stop);
-    expect(screen.getByRole('heading', { level: 2, name: 'Current stops (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Current stops' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Current stops' })).toBeInTheDocument();
     expect(stop).toHaveTextContent('Not coded');
+    expect(within(stop).getByTestId('current-stop-elapsed').querySelector('svg')).not.toBeNull();
     expect(screen.queryByText('Current stops: none open.')).toBeNull();
+    const request = fetchSpy.mock.calls.map(([input]) => new URL(String(input))).find((url) => url.searchParams.get('isOpen') === 'true');
+    expect(request?.searchParams.getAll('physicalTypes')).toEqual(['downtime']);
   });
 });

@@ -5,6 +5,7 @@ import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
+import { isProductionLoss } from '../model/production-loss';
 
 /** FE-06 inline "Code" on an uncoded row; it codes without opening the row. `label` names the row ("stop on …"). */
 export function CodeButton({ event, label, onCode }: { event: ProductionEventView; label: string; onCode: (event: ProductionEventView) => void }) {
@@ -37,7 +38,8 @@ export interface StopReasonCellProps {
 /**
  * The Reason cell of a stop list (page 14 rulings 11, 12): the coding state lives here, once. A coded stop shows its
  * reason, with "Reviewed" beside it when the server says so; an uncoded stop the warning badge "Not coded" (glyph and
- * word), then Code for event writers.
+ * word), then Code for event writers. A coded or reviewed event without a reason code (a production output) reads
+ * "No reason", never "—" (page 29 ruling 14).
  */
 export function StopReasonCell({ event, reasonName, codeLabel, onCode }: StopReasonCellProps) {
   if (event.states.coding === 'uncoded') {
@@ -52,7 +54,13 @@ export function StopReasonCell({ event, reasonName, codeLabel, onCode }: StopRea
   }
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span data-testid="event-reason">{reasonName(event.reasonCodeId)}</span>
+      {event.reasonCodeId ? (
+        <span data-testid="event-reason">{reasonName(event.reasonCodeId)}</span>
+      ) : (
+        <span data-testid="event-reason" className="text-muted-foreground">
+          No reason
+        </span>
+      )}
       {event.states.coding === 'reviewed' && (
         <StatusBadge tone="success" icon={toneIcon('success')}>
           Reviewed
@@ -70,6 +78,21 @@ export function OngoingText({ seconds }: { seconds: number | null | undefined })
       Ongoing <DurationText seconds={seconds} />
     </span>
   );
+}
+
+/**
+ * An event's duration, or "Ongoing 1 h 20 min" with the live glyph while it runs (ruling 13); a production loss day has no
+ * stop duration of its own and reads "Production day" (page 29 ruling 17; never on a list of stops).
+ */
+export function EventDuration({ event }: { event: ProductionEventView }) {
+  if (isProductionLoss(event)) {
+    return (
+      <span data-testid="event-duration" className="text-muted-foreground">
+        Production day
+      </span>
+    );
+  }
+  return <span data-testid="event-duration">{event.isOpen ? <OngoingText seconds={event.elapsedSeconds} /> : <DurationText seconds={event.durationSeconds} />}</span>;
 }
 
 /** The schedule class alone (ruling 9): a classification, so plain words, no badge. */

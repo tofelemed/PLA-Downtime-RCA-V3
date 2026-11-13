@@ -43,7 +43,7 @@ export function ExportEventsButton({ filters }: { filters: EventFilterState }) {
   };
   const Icon = busy ? StatusIcon.loading : ActionIcon.export;
   return (
-    <Button variant="outline" disabled={busy || !filters.from || !filters.to} onClick={() => void run()} data-testid="export-events">
+    <Button variant="outline" size="sm" disabled={busy || !filters.from || !filters.to} onClick={() => void run()} data-testid="export-events">
       <Icon aria-hidden className={`mr-1 h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
       Export CSV
     </Button>

@@ -49,6 +49,14 @@ describe('stop-list cells (rulings 11–13)', () => {
     expect(container.querySelector('[data-tone]')).toBeNull();
   });
 
+  it('page 29 ruling 14: a reviewed event without a reason code reads "No reason" (muted), never "—"', () => {
+    render(<StopReasonCell event={{ ...stop('reviewed'), reasonCodeId: null }} reasonName={context.reasonName} codeLabel={label} />);
+    const reason = screen.getByTestId('event-reason');
+    expect(reason).toHaveTextContent(/^No reason$/);
+    expect(reason).toHaveClass('text-muted-foreground');
+    expect(screen.getByText('Reviewed')).toBeInTheDocument();
+  });
+
   it('OngoingText: the elapsed seconds in words, info tone, live glyph', () => {
     const { container } = render(<OngoingText seconds={4800} />);
     expect(container).toHaveTextContent(/^Ongoing 1 h 20 min$/);

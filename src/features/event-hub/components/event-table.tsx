@@ -10,6 +10,7 @@ import { useAssetNames } from '@/features/ux-kit/labels';
 import { useReportLook } from '@/features/ux-kit/report-look';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
+import { NO_EVENTS } from '../model/event-list-empty';
 import { listDateTime } from '../model/list-date';
 import { isProductionLoss } from '../model/production-loss';
 import { useDeclaredScope } from '../hooks/use-declared-scope';
@@ -17,6 +18,7 @@ import { usePlantFormat } from '../hooks/use-plant-format';
 import { usePrefetchEvent } from '../hooks/use-prefetch-event';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { eventColumns, type EventColumnContext } from './event-columns';
+import { eventNarrowColumns } from './event-stacked-column';
 import { stopListColumns } from './stop-list-columns';
 
 export interface EventTableProps {
@@ -33,7 +35,6 @@ export interface EventTableProps {
   stopList?: boolean;
 }
 
-const NO_EVENTS: DataTableEmpty = { title: 'No events', text: 'No event matches the filters in this window.' };
 
 function useEventPages(query: ProductionEventFilters, timezone: string) {
   const { from, to, unitIds, limit: _limit, ...rest } = query;
@@ -66,7 +67,8 @@ function useColumnContext({ query, selection, onCode, sort, stopList = false }: 
   const dateTime = useListDateTime(query, env.timezone);
   const declaredScope = useDeclaredScope(query.unitIds ?? []);
   const wide = useMediaQuery('(min-width: 640px)', true);
-  const narrow = stopList && !wide;
+  // below 640 px a row stacks: page 14's stop lists and, page 29 ruling 18, the Event Hub list
+  const narrow = !wide;
   // a stop carries no declared tonnes (only production-loss events do): never the three empty columns on a stop list
   const declared = !stopList && (declaredScope || rows.some(isProductionLoss));
   const oneUnit = query.unitIds?.length === 1 || env.units.length === 1;
@@ -96,7 +98,7 @@ export function EventTable(props: EventTableProps) {
   const paged = useEventPages(query, env.timezone);
   const listSearch = `${location.pathname}${location.search}`;
   const context = useColumnContext(props, { rows: paged.rows, listSearch, prefetch });
-  const columns = useMemo(() => (stopList ? stopListColumns(context) : eventColumns(context)), [context, stopList]);
+  const columns = useMemo(() => (stopList ? stopListColumns(context) : context.narrow ? eventNarrowColumns(context) : eventColumns(context)), [context, stopList]);
   const shownEmpty = empty ?? NO_EVENTS;
   // the report look would say "No data for these dates": the list keeps its own message
   if (look && paged.rows.length === 0 && !paged.status.isLoading && !paged.status.isError) return <ListEmpty empty={shownEmpty} testId={testId} />;

@@ -6,7 +6,6 @@ import {
   call,
   expandTreeNode,
   note,
-  openDialog,
   openPlantTree,
   plantTrigger,
   selectPlant,
@@ -55,8 +54,9 @@ test.describe('ADM-01 SuperAdmin plant switching', () => {
       await page.goto('/events');
       // one Event Hub (v2) on every plant, whatever v2.eventHub says (7801cae)
       await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-      await page.getByTestId('filter-units').click();
-      const options = openDialog(page);
+      // page 29: the units are the band's search field and its list
+      await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+      const options = page.getByRole('listbox', { name: 'Units' });
       for (const name of ownUnits.slice(0, 3)) await expect(options.getByText(name, { exact: true })).toBeVisible();
       await expect(options.getByText(FOREIGN_UNIT[plant.id], { exact: true })).toHaveCount(0);
       await page.keyboard.press('Escape');
@@ -111,8 +111,8 @@ test.describe('ADM-02 OrgAdmin plant isolation', () => {
     await selectPlant(page, PLANTS.demo2);
     await page.goto('/events');
     await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId('filter-units').click();
-    await expect(openDialog(page).getByText('Line 1', { exact: true })).toBeVisible();
+    await page.getByTestId('filter-units').getByRole('button', { name: 'Show all units' }).click();
+    await expect(page.getByRole('listbox', { name: 'Units' }).getByText('Line 1', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
 
     // API: acting on Partner Plant is refused, and the v1 unit list never shows Partner Plant's units

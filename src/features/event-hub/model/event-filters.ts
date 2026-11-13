@@ -158,6 +158,28 @@ export function toCodeFilters(state: EventFilterState, declared = false): EventF
   };
 }
 
+/**
+ * Page 29 ruling 8: the stops behind "Total downtime" — kind Downtime in the same units and window (and order); every
+ * other narrowing is dropped, as "To code" drops it, because the figure ignores them.
+ */
+export function windowStopsFilters(state: EventFilterState): EventFilterState {
+  return { ...toCodeFilters(state), codingStates: [] };
+}
+
+/** The query without what every list has (units, window, order): what the band's filters narrow. */
+function narrowingOf(state: EventFilterState): string {
+  const { unitIds: _units, from: _from, to: _to, sort: _sort, ...rest } = toEventQuery(state);
+  return JSON.stringify(rest);
+}
+
+/**
+ * Page 29 ruling 19: true when a filter other than the units, the window and the default State narrows the list (the
+ * empty list then says "No event matches the filters…" instead of "No events in this window.").
+ */
+export function isNarrowed(state: EventFilterState): boolean {
+  return narrowingOf(state) !== narrowingOf(defaultFilters({ from: '', to: '', label: '' }));
+}
+
 /** True when the list shows exactly the "To code" preset (same server query), e.g. for its empty text. */
 export function isToCodeFilters(state: EventFilterState, declared = false): boolean {
   return JSON.stringify(toEventQuery(toCodeFilters(state, declared))) === JSON.stringify(toEventQuery(state));
@@ -176,9 +198,9 @@ export function selectionQuery(state: EventFilterState): EventSelectionQuery | n
 /** Shortest free-text search the server accepts. */
 export const MIN_SEARCH = 2;
 
-/** Current stops (§16.2): open events of the same units, regardless of the list window. */
+/** Current stops (§16.2): open stops (kind Downtime, page 29 Ask 1) of the same units, regardless of the list window. */
 export function currentStopsQuery(state: EventFilterState): ProductionEventFilters {
-  const query: Record<string, unknown> = { limit: 50, sort: '-startTime', isOpen: true, physicalStates: ['open'] };
+  const query: Record<string, unknown> = { limit: 50, sort: '-startTime', isOpen: true, physicalStates: ['open'], physicalTypes: ['downtime'] };
   if (state.unitIds.length > 0) query.unitIds = [...state.unitIds].sort();
   return query as ProductionEventFilters;
 }

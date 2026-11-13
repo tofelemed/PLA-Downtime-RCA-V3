@@ -131,7 +131,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await page.goto(`/events?${DAY_WINDOW}`);
     await expect(page.getByRole('link', { name: OPEN_STOP_LINK })).toBeVisible({ timeout: 60_000 });
     // With no stop open the strip collapses to one line (the region and its heading render only for open stops).
-    await expect(page.getByText('Current stops (0)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Current stops: none open.', { exact: true })).toBeVisible();
 
     await page.goto(`/events/${OPEN_STOP}`);
     await expect(page.getByText('Verified by').first()).toBeVisible({ timeout: 60_000 });

@@ -3,7 +3,7 @@ import { StaleRevisionError, toV2Error, V2ApiError } from '@/api/v2/errors';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { UNEXPECTED_FIELDS_TEXT } from '@/features/ux-kit/errors/describe-error';
 import { changedFields } from './event-draft';
-import { currentStopsQuery, defaultFilters, isToCodeFilters, selectionQuery, toCodeFilters, toEventQuery, type EventFilterState } from './event-filters';
+import { currentStopsQuery, defaultFilters, isNarrowed, isToCodeFilters, selectionQuery, toCodeFilters, toEventQuery, windowStopsFilters, type EventFilterState } from './event-filters';
 import {
   EMPTY_FORM,
   END_BEFORE_START_MESSAGE,
@@ -82,14 +82,35 @@ describe('event filters → v2 query (plan 3.2 step 1)', () => {
     expect(selectionQuery(filters({ from: null }))).toBeNull();
   });
 
-  it('current stops: open events of the chosen units, independent of the window', () => {
-    expect(currentStopsQuery(filters({ unitIds: ['u1'] }))).toEqual({
+  it('current stops: open stops of the chosen units, independent of the window (page 29 Ask 1)', () => {
+    expect(currentStopsQuery(filters({ unitIds: ['u1'], reasonIds: ['r1'] }))).toEqual({
       limit: 50,
       sort: '-startTime',
       isOpen: true,
       physicalStates: ['open'],
+      physicalTypes: ['downtime'],
       unitIds: ['u1'],
     });
+  });
+
+  it("page 29 ruling 8: the window's stops keep units, window and sort, set kind Downtime and clear every other filter", () => {
+    const next = windowStopsFilters(
+      filters({ unitIds: ['u1'], sort: 'longest', reasonIds: ['r1'], physicalTypes: ['slowdown'], codingStates: ['uncoded'], q: 'seal', isOpen: 'open', possibleRepeat: true, minDurationSeconds: 300 }),
+    );
+    expect(next).toMatchObject({ unitIds: ['u1'], from: window.from, to: window.to, sort: 'longest', physicalTypes: ['downtime'], reasonIds: [], codingStates: [], q: '', isOpen: 'any' });
+    expect(next).toMatchObject({ possibleRepeat: false, minDurationSeconds: null, physicalStates: ['open', 'closed'], windowLabel: window.label });
+  });
+
+  it('page 29 ruling 19: narrowed by any filter other than units, window, sort and the default State', () => {
+    expect(isNarrowed(filters())).toBe(false);
+    expect(isNarrowed(filters({ unitIds: ['u1'], sort: 'oldest', windowLabel: 'Shift A', from: '2026-10-01T00:00:00.000Z' }))).toBe(false);
+    expect(isNarrowed(filters({ physicalStates: ['closed', 'open'] }))).toBe(false);
+    expect(isNarrowed(filters({ q: 's' }))).toBe(false);
+    const narrowings: Partial<EventFilterState>[] = [
+      { q: 'seal' }, { reasonIds: ['r1'] }, { physicalTypes: ['downtime'] }, { physicalStates: [] }, { codingStates: ['uncoded'] },
+      { isOpen: 'open' }, { possibleDuplicate: true }, { possibleRepeat: true }, { minDurationSeconds: 300 }, { assetIds: ['a1'] }, { severities: ['High'] },
+    ];
+    for (const patch of narrowings) expect(isNarrowed(filters(patch))).toBe(true);
   });
 });
 
@@ -262,7 +283,7 @@ describe('event form (plan 3.2 step 3)', () => {
 describe('state chips (DT11)', () => {
   it('shows the three server states with text labels; unknown values humanized, never hidden', () => {
     const chips = stateChips({ physical: 'open', coding: 'uncoded', rca: 'mystery_state' });
-    expect(chips.map((chip) => chip.label)).toEqual(['Ongoing', 'Uncoded', 'Mystery state']);
+    expect(chips.map((chip) => chip.label)).toEqual(['Ongoing', 'Not coded', 'Mystery state']);
     expect(chips.map((chip) => chip.dimension)).toEqual(['physical', 'coding', 'rca']);
   });
 });

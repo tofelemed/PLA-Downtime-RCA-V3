@@ -28,8 +28,9 @@ export const PHYSICAL_STATE_LABELS: Readonly<Record<PhysicalState, string>> = {
   retracted: 'Retracted',
 };
 
+/** "Not coded": the one word for an event without a reason on the Event Hub, its event page and form (page 29 Ask 2). */
 export const CODING_STATE_LABELS: Readonly<Record<CodingState, string>> = {
-  uncoded: 'Uncoded',
+  uncoded: 'Not coded',
   coded: 'Coded',
   reviewed: 'Reviewed',
 };

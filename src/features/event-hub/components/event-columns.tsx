@@ -1,16 +1,13 @@
 import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { DataTableColumn } from '@/features/ux-kit/data-table';
-import { DurationText } from '@/features/ux-kit/duration-text';
+import { unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { labelOf, PHYSICAL_TYPE_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { DurationSortHeader, StartSortHeader, type EventSortControl } from './event-sort-headers';
-import { isProductionLoss } from '../model/production-loss';
 import { sameName } from '../model/name-repeats';
-import { declaredColumns } from './declared-columns';
+import { DeclaredLossCell } from './declared-columns';
 import { EventStateCell } from './event-state-cell';
-import { StatesHeader } from './states-header';
-import { CodeButton } from './stop-list-cells';
+import { EventDuration, StopReasonCell } from './stop-list-cells';
 import { UnitLabel } from './unit-label';
 
 export interface EventColumnContext {
@@ -19,9 +16,9 @@ export interface EventColumnContext {
   /** E-1: asset names (absent: "—") */
   assetName?: (id: string | null | undefined) => string;
   dateTime: (iso: string | null | undefined) => string;
-  /** plant-local date; a production loss event (one day) shows it instead of a duration */
+  /** plant-local date (the narrow date of other lists; a production loss day's Duration reads "Production day") */
   date?: (iso: string | null | undefined) => string;
-  /** declared mode (the unit's policy, or a production loss event is listed): Planned / Actual / Lost columns */
+  /** declared mode (the unit's policy, or a production loss event is listed): the Declared loss (t) column */
   declared?: boolean;
   /** query string of the list, so Back from the detail restores the filters */
   listSearch: string;
@@ -45,7 +42,7 @@ export interface EventColumnContext {
   oneUnit?: boolean;
   /** stop lists: one schedule class chosen, so no class column (ruling 9) */
   oneClass?: boolean;
-  /** stop lists below 640 px: each stop as stacked lines (UI review X16) */
+  /** below 640 px: each event as stacked lines (UI review X16; page 14 stop lists and, page 29 ruling 18, the Event Hub) */
   narrow?: boolean;
 }
 
@@ -60,7 +57,8 @@ export function eventRowLabel(event: ProductionEventView, context: EventColumnCo
   return `${kindOf(event, context)} on ${context.unitName(event.unitId)}, starting ${context.dateTime(event.startTime)}`;
 }
 
-function selectColumn(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
+/** The writers' tick box column (none for read-only users and drill lists); kept as a narrow first column on phones. */
+export function selectColumn(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
   const selection = context.selection;
   if (!selection) return [];
   return [
@@ -94,14 +92,9 @@ function selectAllHeader(context: EventColumnContext) {
   );
 }
 
+/** The coding lives in the Reason cell once (page 29 ruling 14, page 14's cell): the reason, "Reviewed", or "Not coded" with Code. */
 function reasonCell(event: ProductionEventView, context: EventColumnContext) {
-  const uncoded = event.states.coding === 'uncoded';
-  return (
-    <span className="flex items-center gap-2">
-      <span data-testid="event-reason">{context.reasonName(event.reasonCodeId)}</span>
-      {uncoded && context.onCode && <CodeButton event={event} label={eventRowLabel(event, context)} onCode={context.onCode} />}
-    </span>
-  );
+  return <StopReasonCell event={event} reasonName={context.reasonName} codeLabel={eventRowLabel(event, context)} onCode={context.onCode} />;
 }
 
 /** The start on the plant clock as the row's link to the event ("Open stop on …, starting 29 Oct 09:30"). */
@@ -122,26 +115,11 @@ export function startCell(event: ProductionEventView, context: EventColumnContex
   );
 }
 
-function durationCell(event: ProductionEventView, context: EventColumnContext) {
-  if (isProductionLoss(event) && context.date) return <span data-testid="event-duration">{context.date(event.startTime)}</span>;
-  return (
-    <span data-testid="event-duration">
-      {event.isOpen ? (
-        <span className="text-info">
-          Ongoing <DurationText seconds={event.elapsedSeconds} />
-        </span>
-      ) : (
-        <DurationText seconds={event.durationSeconds} />
-      )}
-    </span>
-  );
-}
-
-function typeCell(event: ProductionEventView) {
+/** The kind with its schedule class under it (page 29 ruling 13: "Kind", the event page's word), keeping the column narrow. */
+export function kindCell(event: ProductionEventView) {
   return (
     <span className="block whitespace-nowrap">
       {labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)}
-      {/* the schedule class under the kind keeps the column narrow (the table fits without scrolling) */}
       <span className="block text-xs text-muted-foreground">{labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}</span>
     </span>
   );
@@ -171,17 +149,25 @@ export function unitCell(event: ProductionEventView, context: EventColumnContext
   );
 }
 
-/** Columns of the event list: start (link, sortable), duration (sortable), unit with asset, kind, reason, states, data source. */
+/** Declared mode: one column "Declared loss (t)" (the glossary's word, never "Lost"; page 29 ruling 16). */
+export function declaredLossColumn(): DataTableColumn<ProductionEventView> {
+  return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredLossCell event={event} /> };
+}
+
+/**
+ * Columns of the event list (page 29 ruling 13): start (link, sortable), duration (sortable), unit with asset, kind,
+ * reason, the declared loss (declared mode), states, source.
+ */
 export function eventColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
   return [
     ...selectColumn(context),
     { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context) },
-    { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => durationCell(event, context) },
-    ...(context.declared ? declaredColumns() : []),
+    { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => <EventDuration event={event} /> },
     { id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) },
-    { id: 'type', header: 'Type', cell: typeCell },
+    { id: 'kind', header: 'Kind', cell: kindCell },
     { id: 'reason', header: 'Reason', cell: (event) => reasonCell(event, context) },
-    { id: 'states', header: <StatesHeader />, headerLabel: 'States', cell: (event) => <EventStateCell event={event} /> },
+    ...(context.declared ? [declaredLossColumn()] : []),
+    { id: 'states', header: 'States', cell: (event) => <EventStateCell event={event} variant="hub" /> },
     { id: 'origin', header: 'Source', nowrap: true, cell: originCell },
   ];
 }

@@ -30,8 +30,8 @@ const { nameRepeats, sameName } = await import('./model/name-repeats');
 const { UnitLabel } = await import('./components/unit-label');
 const { eventColumns } = await import('./components/event-columns');
 const { EventStateCell } = await import('./components/event-state-cell');
-const { EventFiltersBar } = await import('./components/event-filters-bar');
-const { QuickStats } = await import('./components/quick-stats');
+const { EventHubBand } = await import('./components/event-hub-band');
+const { WindowFiguresCard } = await import('./components/window-figures-card');
 const { CurrentStopsPanel } = await import('./components/current-stops-panel');
 const { EventListCard } = await import('./components/event-list-card');
 
@@ -70,11 +70,11 @@ afterEach(() => {
 });
 
 describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
-  it('page header has no description, scope line or timezone badge; actions stay', () => {
+  it('page header has no description, scope line or timezone badge; the actions moved to the band and the Events card (page 29)', () => {
     const source = readFileSync(join(process.cwd(), 'src', 'features', 'event-hub', 'event-hub-page.tsx'), 'utf8');
     expect(source).not.toMatch(/Stops, losses and other production events|ScopeHeader|All units in your scope|description=/);
-    expect(source).toMatch(/ExportEventsButton/);
-    expect(source).toMatch(/RcaTriggerSettingsLink/);
+    expect(source).toMatch(/PageHeader eyebrow="Daily operations" title="Event Hub" \/>/);
+    expect(source).toMatch(/EventHubBand/);
     expect(source).toMatch(/New event/);
   });
 
@@ -115,7 +115,7 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     }
   });
 
-  it('the accounting badge is left out while draft (explained by the States header ⓘ) and shown otherwise, on one line', () => {
+  it('the accounting badge is left out while draft (explained by the Events help) and shown otherwise, on one line', () => {
     const { unmount } = wrap(<EventStateCell event={EVENT} />);
     expect(screen.queryByTestId('event-accounting-state')).toBeNull();
     expect(screen.queryByText('Accounting: draft')).toBeNull();
@@ -123,30 +123,31 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     wrap(<EventStateCell event={{ ...EVENT, accountingState: 'approved' } as ProductionEventView} />);
     expect(screen.getByTestId('event-accounting-state')).toHaveTextContent('Accounting: approved');
     expect(screen.getByTestId('event-accounting-state').className).toContain('whitespace-nowrap');
+    // page 29 ruling 11: no ⓘ on the column; its sentence is in the Events card's help
     const columns = eventColumns({ unitName: ENV.unitName, reasonName: ENV.reasonName, dateTime: () => '', listSearch: '', prefetch: () => undefined });
-    render(<>{columns.find((c) => c.id === 'states')?.header}</>);
-    expect(screen.getByRole('button', { name: 'About States' })).toBeInTheDocument();
+    expect(columns.find((c) => c.id === 'states')?.header).toBe('States');
   });
 
-  it('filters: one bottom-aligned row in the order Units, Type, Reason, Window, Custom range, ongoing / ended; no shift hint', () => {
+  it('band (page 29 ruling 2): units, window and custom range on line 1; kind, reason, ongoing / ended, More filters, To code on line 2', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
-    wrap(<EventFiltersBar filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
-    const row = screen.getByTestId('filter-units').parentElement as HTMLElement;
-    expect(row.className).toContain('items-end');
-    const ids = Array.from(row.querySelectorAll('[data-testid]')).map((node) => node.getAttribute('data-testid'));
-    const order = ['filter-units', 'filter-physical-types', 'filter-reasons', 'event-window', 'event-window-custom', 'filter-open', 'more-filters', 'filter-to-code'];
+    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
+    const band = screen.getByTestId('event-filters');
+    const ids = Array.from(band.querySelectorAll('[data-testid]')).map((node) => node.getAttribute('data-testid'));
+    const order = ['filter-units', 'event-window', 'event-window-custom', 'export-events', 'filter-physical-types', 'filter-reasons', 'filter-open', 'more-filters', 'filter-to-code'];
     expect(ids.filter((id) => order.includes(id ?? ''))).toEqual(order);
     expect(screen.getByLabelText('Window')).toBe(screen.getByTestId('event-window'));
     expect(screen.getByLabelText('Ongoing or ended')).toBe(screen.getByTestId('filter-open'));
-    expect(screen.queryByText(/Choose one unit to pick a shift/)).toBeNull();
+    // the shift hint is the window select's description (screen readers, hover), not visible band text
+    expect(screen.getByTestId('event-window')).toHaveAccessibleDescription('Choose one unit to pick a shift.');
+    expect(screen.getByText('Choose one unit to pick a shift.')).toHaveClass('sr-only');
     expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
   });
 
-  it('the downtime card is labelled "Downtime" without the window and keeps its Provisional label', () => {
+  it('the downtime tile is labelled "Total downtime" without the window and the card keeps its Provisional badge (page 29 ruling 6)', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
-    wrap(<QuickStats filters={filters} />);
+    wrap(<WindowFiguresCard filters={filters} />);
     const card = screen.getByTestId('quick-stats');
-    expect(within(card).getByText('Downtime')).toBeInTheDocument();
+    expect(within(card).getByText('Total downtime')).toBeInTheDocument();
     expect(card).not.toHaveTextContent('in window');
     expect(card).toHaveTextContent('Provisional');
   });
@@ -155,28 +156,30 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     downtimeReport.coverageRatio = 0;
     try {
       const filters = defaultFilters({ from: '2026-10-28T23:15:00.000Z', to: '2026-10-29T07:15:00.000Z', label: 'Last 8 h' });
-      wrap(<QuickStats filters={filters} />);
+      wrap(<WindowFiguresCard filters={filters} />);
       const card = screen.getByTestId('quick-stats');
-      expect(card).toHaveTextContent('Incomplete data');
-      expect(card).toHaveTextContent('No accounting period starts in this window; choose a whole production day or a longer window.');
-      expect(card).not.toHaveTextContent('Only calculated periods are counted.');
+      expect(within(card).getByRole('status')).toHaveTextContent('No accounting period starts in this window; choose a whole production day or a longer window.');
+      expect(card).not.toHaveTextContent(/only calculated periods are counted/i);
+      // page 29 ruling 7: the tile reads "—", never 0
+      expect(screen.getByTestId('quick-stats-downtime')).toHaveTextContent('—');
     } finally {
       downtimeReport.coverageRatio = 1;
     }
   });
 
-  it('no ongoing stop: the strip says "Current stops (0)" only', async () => {
+  it('no ongoing stop: the strip says "Current stops: none open." only (page 29 ruling 9)', async () => {
     wrap(<CurrentStopsPanel unitIds={[]} onClose={() => undefined} />);
-    await waitFor(() => expect(screen.getByTestId('current-stops')).toHaveTextContent(/^Current stops \(0\)$/));
+    await waitFor(() => expect(screen.getByTestId('current-stops')).toHaveTextContent(/^Current stops: none open\.$/));
   });
 
-  it('filters: compact gaps and search so the row fits one line at 1440 px, still wrapping item by item', () => {
+  it('filters line: wraps item by item at fixed widths (page 29 ruling 3)', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
-    wrap(<EventFiltersBar filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
-    const row = screen.getByTestId('filter-units').parentElement as HTMLElement;
-    expect(row.className).toContain('flex-wrap');
-    expect(row.className).toContain('gap-x-2');
-    expect(row.querySelector('input[type="search"], input')?.closest('div')?.className ?? '').not.toContain('w-56');
+    wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} />);
+    const line = screen.getByRole('group', { name: 'Filters' });
+    expect(line.className).toContain('flex-wrap');
+    expect(screen.getByTestId('filter-physical-types').className).toContain('w-40');
+    expect(screen.getByTestId('filter-reasons').className).toContain('w-48');
+    expect(screen.getByTestId('filter-open').className).toContain('w-44');
   });
 
   it('a current stop shows only "Since <time>" (date when not today), without type, "as of" or the zone', async () => {
