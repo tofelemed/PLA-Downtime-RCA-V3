@@ -880,3 +880,102 @@ Owner answers (D20): B1 (a) entry field and steppers; B2 (a) who closed, publish
   - 24.1 (fixed here): with no matching entry, Export CSV writes no file and the band says "No entry matches these filters, so there is nothing to export." (`use-knowledge-export.ts`; test page24-knowledge-base "UI review 24.1");
   - 24.3: drafts for every member (owner);
   - 24.5 and 25.1: backend items.
+
+## Page 21 — Bad actors (`/reliability/bad-actors`), 13 Nov 2026 (commit 4e13cff3 on redesign/rca-analysis, cherry-picked as 42ce3699; screenshot-check fixes 3f6ea035)
+- Shared 21–23 frame (`src/features/rca/reliability/`): eyebrow "Asset reliability", tab row "Bad actors · Recurring causes · Cause portfolio" (`RELIABILITY_PAGES`, no filter carried), `ReliabilityBand` (PageBand "Reliability scope", phone summary), `ReliabilityFootStrip` (scope + "Next: …", none after Cause portfolio), `UnitSearchField` + `useUnitOptions`, `RankToggle`.
+- Band: review month; "By asset / By asset and failure mode" and "Top 5 / 10 / 20" on line 2; labels for screen readers.
+- Card: "Top bad actors" for screen readers, rank toggle in the head ("Incidents", Ask 21-1), one help (old ⓘ word for word + view source, declared cause event, page 15 difference, why quantity and value open nothing); no ⓘ, no count pill.
+- Warning note "Totals are incomplete: …" (no second colon) above the table and the empty text.
+- Table: unit and currency in the headings, bare figures; "CODE · Name" with exit glyph; trigger status badges from `BAD_ACTOR_TRIGGER_TONES` (Triggered / Over the limit warning, Below the limit / Trigger off neutral; was red) with "Fired <date>"; own Investigation column (chip links to RCA analysis › Recommended, Ask 21-2; Start investigation flat); stacked rows below 640 px.
+- Window once in the foot strip, short plant form.
+- Shared, opt-in: `EventRcaChip recommendedHref`; `ObjectSearchSelect widthClass` in single mode; `status-tones.ts` one map.
+- Page 15 (Ask S2): view "Assets", hidden title "Downtime by asset", help "About downtime by asset" with one line on how it differs from Bad actors.
+- Open: trigger data check on HDPE-TRAIN (read-only query), dismissed recommendations still read "Triggered" (backend), basis sentence "cause stop", `waitingPeriods`.
+
+## Page 22 — Recurring causes (`/reliability/causes`), 13 Nov 2026 (commit 96e8cb29 on redesign/rca-analysis, cherry-picked as e23d784e)
+- Page 21's frame: eyebrow "Asset reliability", tab row, foot strip "All investigations to date · Next: Cause portfolio →".
+- Band (one line): Units search field ("All units") and "All cause kinds / Root / Direct / Contributing causes"; labels for screen readers; phone summary.
+- Card: "Top recurring causes" for screen readers; rank toggle "Investigations · Approved loss" (money roles only; none without money); one help (old ⓘ word for word, rows never added, what the approved-loss ranking re-orders, codeless investigations not ranked, the drill carries the code only, other rankings, data basis); no ⓘ, no count pill.
+- Table: # · Cause ("CODE · Name", Retired now neutral) · Investigations (count = link with exit glyph) · Causes recorded · Approved loss (USD) bare; Code and "Investigations list" columns folded in; stacked rows below 640 px; no total.
+- No shared component changed.
+
+## Page 23 — Cause portfolio (`/reliability/portfolio`), 13 Nov 2026 (commit 8a7b73b0 on redesign/rca-analysis, cherry-picked as 3509a698; screenshot-check fixes 3f6ea035, 90cd5f33, 7f7efe7e, e18fb801)
+- Page 21's frame: eyebrow "Asset reliability", tab row, foot strip "Investigations opened <short plant dates>" (no Next: last tab).
+- Band (one line): Units search field, "Last 30/90/180/365 days", "Root/Direct/Contributing causes"; labels for screen readers; phone summary.
+- Card: title for screen readers; one help (report note word for word first, rows never added, actions and verdicts count actions, realised difference with "Positive = fewer …", what each drill carries, Recurring causes, data basis); no ⓘ, no count pill (also after the last page).
+- Table: # · Cause ("CODE · Name", Retired neutral; "No root-cause code" by kind) · Investigations (count = link with exit glyph; status counts open that status, Ask 23-1; newest investigations in a closed disclosure) · Approved loss (USD) · Actions ("2 actions", counts, warning badge "1 overdue") · Effectiveness (Effective / Not effective / Not enough evidence yet / Not verified yet) · Claimed avoided (USD, "No claim") · Realised difference (sign kept, durations, "· 1 investigation"); "Investigations list" column folded in; stacked rows below 640 px.
+- Shared: `plantDaysText` (rca/reliability/window-text.ts), also used by Bad actors.
+
+## Page 26 — Work-order operations, with the band and one card (13 Nov 2026; commit 6a3b6e55 on redesign/rca-wo, cherry-picked as 702e0ff1)
+
+**Why.** Owner approval D20 (13 Nov 2026) of the RCA section: rulings 1–24 in `pages/26-work-order-operations/`, Ask 26.1 (the CMMS description as a muted second line, also on the stop's Repair tab) and Ask 26.2 (oldest first stays, the help says so), with the controller's cross-page rulings:
+- C-1 eyebrow "Asset reliability";
+- the X20 card look with one help button;
+- the object band with the exit glyph;
+- X16 stacked rows;
+- `DurationText` durations and short dates;
+- absence is not health;
+- no "server" or code words.
+
+Built by an implementer agent in worktree `rca-wo` (commit 6a3b6e55).
+
+**What changed.**
+- **Header:** eyebrow "Asset reliability" and "Work-order operations", no breadcrumb; tab "Asset reliability · Work-order operations". The refusal page (sara, leila, neda, omid) has the eyebrow too.
+- **Band "Operations scope":** the asset search field, unlabelled, named by its options ("Every asset" / "CODE — Name"); from a stop's Repair tab "Operations of one stop ↗" and "Show every stop". `assetId` / `eventId` and the request unchanged.
+- **Cards:** "Operations" and "Import the CMMS export" as report cards, one help each.
+  - "About work-order operations": today's definition word for word, oldest first, the columns, where the operations count (Mean active repair time (MTTR) vs Mean time to restore production), the filters, the missing-value words.
+  - "About the CMMS import": the matching rule in words, Check and Import, the times, the recalculation after an import.
+  - The two ⓘ go.
+- **Table:**
+  - "Work order" with the numbers in mono and the CMMS description under them (Ask 26.1);
+  - "17 Oct 08:10" (year only outside the plant year);
+  - Waiting "45 min · Permit to work" with exact seconds on hover;
+  - Stop "Open ↗" (named "Open the stop");
+  - "Not linked" muted;
+  - stacked rows below 640 px;
+  - the server's order (oldest first, Ask 26.2).
+- **Empty:** by reader and filter: stop, asset, writer, reader. A failed request shows the error and Retry only.
+- **Import:** "Paste the rows first." on Check and Import while the box is empty; "Importing…" while it runs; refusal "The import was refused; nothing was stored".
+- **Shared, opt-in:** `MasterDataLayout` / `MasterDataGate` `eyebrow`; `WorkOrderTable` `writer`; the route's `gateEyebrow`.
+- **Shared, not opt-in:**
+  - `WorkOrderTable` cells, phone rows and empty text also on each stop's Repair tab (page 30), which keeps its own facts, ⓘ and link;
+  - `RowsImportPanel` words and disabled reason (only caller: this page).
+
+**Services updated.** Frontend only: no API, migration, config or script. **To run on deploy:** rebuild the frontend image at the end of the RCA section.
+
+**Tests.**
+- New suites, all red first:
+  - `page26-work-orders` (19);
+  - `work-order-empty` (1);
+  - `work-order-help` (2);
+  - `master-data-layout` (4);
+  - `rows-import-panel` (3).
+- Extended: `route-gates` +1.
+- Updated: `work-orders-page` (help button names).
+- Results:
+  - master-data 216/216 (with setup-pages-redirect);
+  - app/routes, event-detail-tabs, reliability-queries, ux-kit band / data-table / page-layout 125/125.
+
+**Left for later.** Newest first and a time window (backend sort option); naming the stop; who may read the page; the Repair tab's own help (page 30); clean-up of `work-order-card.tsx` and `work-order-filters.tsx` after the RCA section (owner's go).
+
+## Page 27 — Tasks (`/tasks`) — built 13 Nov 2026 (commit 625ac025 on redesign/rca-tasks, cherry-picked as 030c5c72; controller fix 5ac55ccc)
+
+- Header: eyebrow "Asset reliability" + "Tasks"; "New task" moves to the "Task list" card head (writers).
+- Band "Tasks scope" above both cards: Search tasks, Status, Priority named by their options, My tasks, Overdue only; one summary button below 640 px.
+- "Task counts": six shared KPI tiles (Cancelled added, 27.3), each "List ↓" sets the list's Status or Overdue only and scrolls to it, the tile in force marked (27.2).
+- One help per card: "About task counts" (the former ⓘ sentence word for word, how the counts fit, data basis with the as-of time), "About the task list" (columns, completing never completes the action, who can change tasks).
+- Rows: status glyphs, neutral priority (R-1 from page 18, 27.1), short due day + warning "Overdue" badge, full description on hover, investigation links with ↗, stacked rows with "Mark complete" below 640 px.
+- Empty list by cause; rows open the task with `?back=` the list's address.
+- 27.4: new tasks from an RCA recommendation no longer copy "Estimated cost"; stored tasks unchanged.
+- Shared: `taskColumns` options object + stacked rows (My work › Tasks, page 36, follows); `KpiDrill.name` opt-in; `LinkedTo` / `linkTargetOf` / `CompleteButton` in their own files.
+
+## Page 28 — Task form (`/tasks/new`, `/tasks/:taskId`) — built 13 Nov 2026 (commit 87132293 on redesign/rca-tasks, cherry-picked as 6c35f31c)
+
+- Header: eyebrow "Asset reliability" + "New task" / the task's title; no breadcrumb, description, link or actions.
+- One framed card "Details" with one help ("About tasks"); titled parts Task · Assignment and status · Linked record (shared FormPart, plant-format DateInput); every field, default, check and payload unchanged.
+- Card head: "Assigned by … · created 7 Nov 09:12" (+ "· completed …", 28.2), the warning "Overdue" badge (28.2), Mark complete (disabled with "Save or cancel your changes first." while edits are unsaved), Read-only hint.
+- The link once ("Investigation ↗" / "Investigation action ↗") with Remove link.
+- Refusals inline above the buttons in the form's words; the Assignee trigger marked invalid and described; "Creating…" / "Saving…".
+- Cancel, Delete and Save-with-nothing-changed return to the opener (`?back=` under /tasks, /my-queue, /rca); a created task keeps it; read-only roles get "Back to tasks"; a viewer at /tasks/new gets the refusal.
+- The shared unsaved-changes guard (28.1).
+- Shared: the investigation's "Task: <status>" link and "Open the task" hand `?back=` (page 19).

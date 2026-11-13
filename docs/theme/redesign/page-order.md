@@ -64,16 +64,16 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 16. Trends & comparisons. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 17. Reliability (MTBF/MTTR). Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 18. RCA analysis list. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
-- [ ] 19. Investigation workspace `/rca/:caseId` (6 tabs)
+- [ ] 19. Investigation workspace `/rca/:caseId` (6 tabs). Phase A (shell) built 13 Nov 2026 (6c70394a); phases B–G building
 - [ ] 20. New investigation
-- [ ] 21. Bad actors
-- [ ] 22. Recurring causes
-- [ ] 23. Cause portfolio
+- [x] 21. Bad actors. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
+- [x] 22. Recurring causes. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
+- [x] 23. Cause portfolio. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 24. Knowledge base. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 25. Knowledge entry. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
-- [ ] 26. Work-order operations
-- [ ] 27. Tasks
-- [ ] 28. Task form (new / edit)
+- [x] 26. Work-order operations. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
+- [x] 27. Tasks. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
+- [x] 28. Task form (new / edit). Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [ ] 29. Event Hub list
 - [ ] 30. Event page `/events/:eventId`
 - [ ] 31. Event form (new / edit)

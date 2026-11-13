@@ -629,3 +629,115 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 |---|---|---|
 | Knowledge base band, Export CSV with no matching entry | a file with the header row only | no file; "No entry matches these filters, so there is nothing to export." |
 | GLOSSARY, rca-sme skill, e2e specs | RCA Analysis | RCA analysis |
+
+## Page 21 — Bad actors (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Bad actors" | eyebrow "Asset reliability", title "Bad actors" |
+| Between pages | — | tab row "Bad actors · Recurring causes · Cause portfolio" |
+| Filters | "Group by: Asset / Asset and failure mode", "Top: 5", "Review month" (labels above) | "By asset" / "By asset and failure mode", "Top 5", the month (labels for screen readers) |
+| Rank by | select "Approved lost quantity / Approved value / Stops" | toggle "Approved lost quantity · Approved value · Incidents" |
+| Card | "Top bad actors ⓘ (1)" | heading for screen readers; one help button "About top bad actors" |
+| Note | "41 periods not included: No approved plan covers these periods." | "Totals are incomplete: 41 periods not included because no approved plan covers them." |
+| Headings | "Approved lost quantity", "Approved value", "Stops", "Bad-actor trigger" | "Approved lost quantity (t)", "Approved value (USD)", "Incidents", "Bad-actor trigger", "Investigation" |
+| Asset | "EXT1-Main Main drive and gearbox" | "EXT1-Main · Main drive and gearbox" |
+| Trigger | "Bad actor (triggered)", "Over the bad-actor limit" | "Triggered", "Over the limit"; "Fired 9 Nov 14:20" |
+| Investigation | "Investigation recommended" (no link) | "Investigation recommended" (link to RCA analysis › Recommended) |
+| Window | "Rolling 90 days: 2026-09-02 – 2026-11-30 (both included)" (ⓘ) | foot strip "2 Sep – 30 Nov 2026"; the help keeps "Rolling 90 days: 2 Sep – 30 Nov 2026 (both included). Value basis: … (the view frozen when the periods were approved)." |
+| Prefill | "Bad actor: P-101 Feed pump …", "… with 8 stops" | "Bad actor: P-101 · Feed pump …", "… with 8 incidents" |
+| Page 15 | "Assets / bad actors", "Asset bad actors", "About Asset bad actors", "On Downtime reasons and Assets / bad actors" | "Assets", "Downtime by asset", "About downtime by asset", "On Downtime reasons and Assets" |
+
+## Page 22 — Recurring causes (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Recurring causes" | eyebrow "Asset reliability", title "Recurring causes" |
+| Filters | "Unit", "Cause kind: All kinds", "Rank by: Number of investigations" (labels above) | "All units" (search field), "All cause kinds" (labels for screen readers) |
+| Rank by | select "Number of investigations / Approved loss" | toggle "Investigations · Approved loss" |
+| Card | "Top recurring causes ⓘ (3)" | heading for screen readers; one help button "About top recurring causes" |
+| Columns | "Code", "Cause", "Investigations", "Causes recorded", "Approved loss", "Investigations list" | "Cause" (CODE · Name), "Investigations" (the link), "Causes recorded", "Approved loss (USD)" |
+| Retired | warning badge | neutral badge |
+| Drill | "Open investigations" | the count, with the exit glyph |
+| Foot strip | — | "All investigations to date · Next: Cause portfolio →" |
+
+## Page 23 — Cause portfolio (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Cause portfolio" | eyebrow "Asset reliability", title "Cause portfolio" |
+| Filters | "Unit", "Group by", "Investigations opened" (labels above) | "All units" (search field), "Last 90 days", "Root causes" (labels for screen readers) |
+| Card | "Loss, cause, action and outcome ⓘ (2)" | heading for screen readers; one help button "About loss, cause, action and outcome" |
+| Cause | "Uncoded (no catalogue cause of this kind)"; code and name apart | "No root-cause code" (by kind); "CODE · Name"; Retired neutral |
+| Drill | "All investigations of ME-INSPECTION-GAP", "See the investigations listed" | the count ("1 investigation"), with the exit glyph; status counts are links; "No list for investigations without a code: the newest are below" |
+| Investigations | the newest always listed | "Newest investigations" (closed) |
+| Actions | "2", "0 open · 0 overdue" (colour), "2 done · 0 cancelled" | "2 actions", "0 open · 2 done · 0 cancelled · 0 overdue"; badge "1 overdue" when there is one |
+| Effectiveness | "0 effective", "0 not effective", "1 insufficient evidence · 1 pending" | "0 Effective · 0 Not effective", "1 Not enough evidence yet · 1 Not verified yet" |
+| Claimed avoided | "None", "4,200.00 USD" | "No claim", "4,200.00" under "Claimed avoided (USD)" |
+| Approved loss | "4,200.00 USD" | "4,200.00" under "Approved loss (USD)" |
+| Realised difference | "0.01 recurrences (1 investigations)", "3600 s downtime" | "0.01 recurrences · 1 investigation", "1 h downtime · 1 investigation" (sign kept as "−") |
+| Foot strip | — | "Investigations opened 15 Aug – 13 Nov 2026" |
+
+## Page 26 — Work-order operations (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Work-order operations" | eyebrow "Asset reliability", title "Work-order operations" |
+| Filter | label "Asset" over a select | unlabelled search field "Every asset" in the band "Operations scope" |
+| Help | ⓘ "About work-order operations", ⓘ "About the CMMS import" | "?" "About this card: Operations", "About this card: Import the CMMS export" (dialogs "About work-order operations", "About the CMMS import") |
+| Help words | "Rows upsert on work order + operation; …" | "A row replaces the stored operation with the same work-order and operation numbers, or adds it; …" |
+| Help words | (none) | "One row per operation of the units you may see, oldest first, 20 per page." |
+| Column | "Work order / operation" | "Work order" (numbers, then the operation's text) |
+| Dates | "2026-10-17 08:10" | "17 Oct 08:10" |
+| Waiting | "30 min — Seal kit from store" | "30 min · Seal kit from store" |
+| Stop | "Open the stop" | "Open ↗" (named "Open the stop"); phone rows "Open the stop ↗" |
+| Empty | "Import the CMMS export to record active repair time." for everyone | by reader and filter: "No operations linked to this stop." · "No operations on this asset." · writers "Import the CMMS export to record active repair time." · readers "No operations imported yet." |
+| Empty (Repair tab, page 30) | "Import the CMMS export to record active repair time." | "No operations linked to this stop." |
+| Import buttons | disabled, no reason | "Paste the rows first."; "Importing…" while it runs |
+| Import refusal | "The server refused the import; nothing was stored" | "The import was refused; nothing was stored" |
+| Refusal page | title only | eyebrow + title |
+
+## Page 27 — Tasks (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Tasks header | "Tasks" + "New task" | eyebrow "Asset reliability", title "Tasks"; "New task" in the Task list card |
+| Tasks filters | labels "Search", "Status", "Priority" above | unlabelled in the band ("Search tasks", "All statuses", "All priorities"); accessible names "Search tasks", "Status", "Priority" |
+| Tasks cards | "Summary", "Tasks" | "Task counts", "Task list" |
+| Tasks help | ⓘ "About the task counts" | "About this card: Task counts" → "About task counts"; "About this card: Task list" → "About the task list" |
+| Tasks tiles | five, no drill | six (Cancelled), each "List ↓" ("List the open tasks" …) |
+| Tasks priority | Critical red, High amber | neutral badges (page 18 R-1) |
+| Tasks status | badge without glyph | badge with its glyph |
+| Tasks due | "2026-11-12" + amber "Overdue" | "12 Nov" + badge "Overdue" |
+| Tasks empty | "No task matches the filters." always | "No tasks in this plant yet." without filters |
+| Task from a recommendation | "… Estimated cost: 1200" | no cost line |
+| My work › Tasks | "2026-10-20", amber Overdue, no glyph | "20 Oct", Overdue badge, glyphs, stacked rows below 640 px |
+
+## Page 28 — Task form (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Task form header | breadcrumb "Tasks › …", description, "Open the linked investigation", Mark complete, Delete task | eyebrow "Asset reliability" + title |
+| Task form section | large "Details" | report card "Details" with "About this card: Details" → "About tasks" |
+| Task form parts | — | "Task", "Assignment and status", "Linked record" |
+| Task facts | "Assigned by … · created 2026-11-07" in the header | "Assigned by … · created 7 Nov 09:12" in the card head (+ " · completed …") |
+| Task overdue | not shown | warning badge "Overdue" |
+| Task link | "Linked to: Investigation" + header link | "Investigation ↗" / "Investigation action ↗" in "Linked record" |
+| Task refusal | toast | inline alert: "The assignee is not an active member of this plant" / "Choose another person."; "The investigation is closed" / "Reopen it to add tasks, or remove the link." |
+| Mark complete | always enabled | disabled with "Save or cancel your changes first." while edits are unsaved |
+| Busy | spinner | "Creating…" / "Saving…" |
+| Viewer on New task | enabled form | "Your role in this plant can view tasks but not create them." + "Back to tasks" |
+| Read-only edit | no way back | "Read-only" hint and "Back to tasks" (or "Back to My work" / "Back to the investigation") |
+| Task not found | "Back to Tasks" | "Back to tasks" |
+
+## Screenshot-check fixes — pages 19A, 21, 23, 27 (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Bad actors band | line 1 "November 2026"; line 2 "By asset", "Top 5" | one line: "November 2026", "By asset", "Top 5" |
+| Cause portfolio, Actions | "2 actions", "0 open · 2 done · 0 cancelled · 0 overdue" | "2 actions" (one line), "2 done"; "None" when there is no action; badge "1 overdue" unchanged |
+| Cause portfolio, Effectiveness | "0 Effective · 0 Not effective · 1 Not enough evidence yet · 1 Not verified yet" | "1 Not enough evidence yet · 1 Not verified yet"; "None" when every verdict is zero |
+| Cause portfolio, Realised difference | "0.01 recurrences · 1 investigation"; "−1 h 05 min downtime · 1 investigation" | "0.01 fewer recurrences than expected · 1 investigation"; "1 h 05 min more downtime than expected · 1 investigation"; "As expected" at zero (controller ruling F3b: the word carries the sign, no minus) |
+| Cause portfolio help | — | "Zero counts are left out; “None” when every count is zero."; the realised difference is "the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed"; "fewer" / "less" is better than the baseline, "more" is worse |
+| Investigation foot strip | "opened 18 Oct · target 30 Nov · closed 18 Oct" | "Opened 18 Oct · target 30 Nov · closed 18 Oct" |
+| Tasks, Linked to | "—" | "Not linked" |

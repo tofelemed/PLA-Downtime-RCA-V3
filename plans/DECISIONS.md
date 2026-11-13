@@ -1544,3 +1544,22 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
   - the consequence class is asked on New investigation (20.1).
 - **Not approved here:** deleting unused files and cleaning existing task descriptions each need their own go.
 
+
+## 2026-11-13 — The realised difference in words, and an open question on its exposure basis (page 23 screenshot check)
+
+- **What the figure is:** per evaluated action, the baseline's expected count (or downtime) scaled to the verification window by its days, minus what was observed (`domain/rca/rca-verification.ts` `realizedDifference`). The cause portfolio sums it over each investigation's latest evaluated action.
+- **Controller ruling F3b (wording; it replaces page 23 ruling 23.8):** the word carries the sign, with no minus:
+  - "0.01 fewer recurrences than expected", "0.50 more recurrences than expected";
+  - "2 h less downtime than expected", "1 h 05 min more downtime than expected";
+  - "As expected" at zero.
+
+  One shared rule (`src/features/rca/model/realized-difference.ts`, `RealizedFigure`) serves the cause portfolio and page 19's outcome card and action row. The maths is unchanged.
+- **Open for the owner:** the realised difference scales the baseline by **calendar days**, while the effectiveness verdict for the same action compares rates per **1,000 run hours** (the exposure frozen with the baseline, CA3). On a unit that ran for only part of the window, the two can disagree.
+  - Recommended: scale "expected" by run-hour exposure, so both figures share one basis. This is a backend change.
+  - Until it is decided, the help says the figure is scaled by days.
+
+## 2026-11-13 — Bad-actor badge "Triggered" while its figure reads below the limit (page 21, read-only data check)
+
+- **HDPE-TRAIN data:** the cumulative rule fired on 26 Oct 2026 15:33 (plant time) with 122,199 s, about 33.9 h, of same-mode downtime in its own 90-day window back from the stop, against a limit of 28,800 s (8 h). The page now shows 2 h 55 min, today's largest same-mode downtime in the review window after stops were corrected.
+- **Decision:** no change. The firing and today's figure are two facts, and the page 21 help already says "after a firing the figure can read below the limit".
+- **Still open (backend):** a dismissed recommendation still shows "Triggered", because the report's firings ignore its state.
