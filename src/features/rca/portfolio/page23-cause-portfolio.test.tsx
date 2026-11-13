@@ -207,6 +207,7 @@ describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10)', 
     expect(first).toHaveTextContent('4 actions');
     expect(first).toHaveTextContent('2 open · 1 done · 1 cancelled');
     expect(second).toHaveTextContent('2 actions');
+    expect(within(second).getByText('2 actions')).toHaveClass('whitespace-nowrap');
     expect(second).toHaveTextContent('2 done');
     expect(second.textContent).not.toMatch(/\b0 (open|cancelled|overdue)/);
     expect(second.querySelector('[data-tone]')).toBeNull();

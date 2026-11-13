@@ -39,9 +39,9 @@ export function nextSectionOf(subPath: string): CaseSection | null {
   return CASE_SECTIONS[CASE_SECTIONS.indexOf(sectionOf(subPath)) + 1] ?? null;
 }
 
-/** "opened 18 Oct · target 30 Nov · closed 18 Oct" in the foot strip: the set dates only (ruling 6). */
+/** "Opened 18 Oct · target 30 Nov · closed 18 Oct" in the foot strip: the set dates only (ruling 6), sentence case. */
 export function caseDatesText(rca: Pick<RcaCaseView, 'createdAt' | 'targetCloseDate' | 'actualCloseDate'>, day: (value: string) => string): string {
-  const parts = [`opened ${day(rca.createdAt)}`];
+  const parts = [`Opened ${day(rca.createdAt)}`];
   if (rca.targetCloseDate) parts.push(`target ${day(rca.targetCloseDate)}`);
   if (rca.actualCloseDate) parts.push(`closed ${day(rca.actualCloseDate)}`);
   return parts.join(' · ');

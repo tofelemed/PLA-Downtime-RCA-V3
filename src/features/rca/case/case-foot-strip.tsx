@@ -5,7 +5,7 @@ import { useRcaFormat } from '../use-rca-format';
 import { useCaseWorkspace } from './case-context';
 
 /**
- * The workspace foot strip (page 19 ruling 6): "opened 18 Oct · target 30 Nov · closed 18 Oct" (the set dates, short
+ * The workspace foot strip (page 19 ruling 6): "Opened 18 Oct · target 30 Nov · closed 18 Oct" (the set dates, short
  * plant form) and "Next: <tab> →" in work order, none after History. A sub-page carries its tab's strip. The link keeps
  * the query and the navigation state, as the tabs do.
  */

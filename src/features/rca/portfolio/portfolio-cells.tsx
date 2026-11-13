@@ -126,7 +126,7 @@ export function ActionsCell({ row }: { row: RcaPortfolioRowView }) {
   }
   return (
     <span className="flex flex-col gap-0.5 text-xs" data-testid="portfolio-actions">
-      <span className="text-sm font-medium">{plural(row.actions.total, 'action', 'actions')}</span>
+      <span className="whitespace-nowrap text-sm font-medium">{plural(row.actions.total, 'action', 'actions')}</span>
       {parts.length > 0 && (
         <span className="text-muted-foreground">
           <CountParts parts={parts} />

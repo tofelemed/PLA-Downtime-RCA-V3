@@ -227,7 +227,7 @@ describe('page 19 phase A: tabs, foot strip and notes (rulings 5–7)', () => {
     stubWorkspace();
     const view = renderWorkspace('/rca/c1');
     await loaded();
-    expect(foot()).toHaveTextContent('opened 18 Oct · target 30 Nov · closed 18 Oct');
+    expect(foot()).toHaveTextContent('Opened 18 Oct · target 30 Nov · closed 18 Oct');
     expect(within(foot()).getByRole('link', { name: 'Next: Evidence →' })).toHaveAttribute('href', '/rca/c1/evidence');
     view.unmount();
     renderWorkspace('/rca/c1/history');
@@ -239,7 +239,7 @@ describe('page 19 phase A: tabs, foot strip and notes (rulings 5–7)', () => {
     stubWorkspace();
     renderWorkspace('/rca/c2/evidence');
     await loaded();
-    expect(foot().textContent).toMatch(/^opened 24 Oct/);
+    expect(foot().textContent).toMatch(/^Opened 24 Oct/);
     expect(foot()).not.toHaveTextContent('target');
     expect(within(foot()).getByRole('link', { name: 'Next: Analysis →' })).toHaveAttribute('href', '/rca/c2/analysis');
   });

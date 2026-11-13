@@ -37,8 +37,8 @@ describe('page 19: the investigation sections (Ask 1 A, rulings 5 and 6)', () =>
   });
 
   it('the dates of the foot strip: only the set ones', () => {
-    expect(caseDatesText({ createdAt: 'c', targetCloseDate: 't', actualCloseDate: 'a' }, day)).toBe('opened day(c) · target day(t) · closed day(a)');
-    expect(caseDatesText({ createdAt: 'c', targetCloseDate: null, actualCloseDate: null }, day)).toBe('opened day(c)');
+    expect(caseDatesText({ createdAt: 'c', targetCloseDate: 't', actualCloseDate: 'a' }, day)).toBe('Opened day(c) · target day(t) · closed day(a)');
+    expect(caseDatesText({ createdAt: 'c', targetCloseDate: null, actualCloseDate: null }, day)).toBe('Opened day(c)');
   });
 
   it('the band exit returns to the list with the query the investigation was opened from (ruling 3)', () => {
