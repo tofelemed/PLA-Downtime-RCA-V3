@@ -35,4 +35,10 @@ describe('causes page default analysis', () => {
     renderAt('/downtime/causes?analysis=lost-production', true);
     expect(screen.getByTestId('lost-production')).toBeInTheDocument();
   });
+
+  it('opens the assets on a declared plant when the URL asks for them (page 15 ruling 2)', () => {
+    renderAt('/downtime/causes?analysis=assets', true);
+    expect(screen.getByTestId('bad-actors')).toBeInTheDocument();
+    expect(screen.queryByTestId('reason-pareto')).toBeNull();
+  });
 });

@@ -14,7 +14,7 @@ import { DowntimeExport } from './components/downtime-export';
 import { DowntimeFiltersBar } from './components/downtime-filters-bar';
 import { DowntimeHeader } from './components/downtime-header';
 import { useDowntimeScreen } from './hooks/use-downtime-screen';
-import { DOWNTIME_MODES, DOWNTIME_VIEWS } from './model/page-modes';
+import { DOWNTIME_MODES } from './model/page-modes';
 
 const PAGES = {
   overview: lazy(() => import('./pages/overview-page').then((module) => ({ default: module.DowntimeOverviewPage }))),
@@ -30,35 +30,38 @@ export function DowntimeAnalysisPage() {
   return <EventHubFrame noTenantText="Choose a plant to analyse its downtime."><DowntimeScreen view={view} /></EventHubFrame>;
 }
 
-/** The page's mode select, labelled until its phase (pages 15–16), its label beside it so the filters line keeps one height. */
-function ModeSelect({ view, fallback }: { view: DowntimeView; fallback?: string }) {
+/** The page's mode select, labelled until its phase (Trends: page 16), its label beside it so the filters line keeps one height. */
+function ModeSelect({ view }: { view: DowntimeView }) {
   const spec = DOWNTIME_MODES[view];
-  return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} fallback={fallback} /> : null;
+  return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} /> : null;
 }
 
 /**
  * One Downtime page (page 13 rulings 1–8): the header (eyebrow and the tab's label), the tab row, the page's views row
- * where it has one (page 14 ruling 1), the downtime band with the export at its far end on the snapshot pages, the
- * page's cards, and the foot strip with the window once and the next view, then the next tab.
+ * where it has one (page 14 ruling 1, page 15 ruling 1), the downtime band with the export at its far end on the snapshot
+ * pages, the page's cards, and the foot strip with the window once and the next view, then the next tab. While Causes &
+ * Pareto waits for the plant's accounting mode, a skeleton holds the place of its views, cards and foot strip (ruling 3).
  */
 function DowntimeScreen({ view }: { view: DowntimeView }) {
   const screen = useDowntimeScreen(view);
-  const { env, filters, change, settings, bundle, snapshot, status, causes, params } = screen;
+  const { env, filters, change, settings, views, bundle, snapshot, status, waiting, params } = screen;
   const Content = PAGES[view];
   const showSchedule = params.get('presentation') !== 'timeline' || view !== 'stops';
-  const mode = <ModeSelect view={view} fallback={view === 'causes' ? causes.fallback : undefined} />;
-  const views = DOWNTIME_VIEWS[view];
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="downtime-analysis">
         <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
-        {views && <ViewRow param={views.param} options={views.options} label={views.label} />}
-        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? mode : undefined} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
-        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-          <Content filters={filters} bundle={bundle} onChange={change} onClose={screen.setClosing} onCode={screen.setCoding} status={status} />
-        </Suspense>
-        <PlaFootStrip scope={{ from: filters.from, to: filters.to }} timeZone={env.timezone} pages={DOWNTIME_PAGES} views={views} testId="downtime-foot-strip" />
+        {views && !waiting && <ViewRow param={views.param} options={views.options} label={views.label} />}
+        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? <ModeSelect view={view} /> : undefined} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
+        {waiting ? (
+          <Skeleton className="h-64 w-full" data-testid="causes-mode-loading" />
+        ) : (
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <Content filters={filters} bundle={bundle} onChange={change} onClose={screen.setClosing} onCode={screen.setCoding} status={status} />
+          </Suspense>
+        )}
+        {!waiting && <PlaFootStrip scope={{ from: filters.from, to: filters.to }} timeZone={env.timezone} pages={DOWNTIME_PAGES} views={views} testId="downtime-foot-strip" />}
         {screen.closing && <CloseStopDialog event={screen.closing} onClose={() => screen.setClosing(null)} onDone={() => screen.setClosing(null)} />}
         {screen.coding && <CodeEventDialog event={screen.coding} onClose={() => screen.setCoding(null)} onDone={() => screen.setCoding(null)} />}
       </div>

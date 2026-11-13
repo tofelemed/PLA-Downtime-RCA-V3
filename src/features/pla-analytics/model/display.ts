@@ -5,6 +5,7 @@ import { formatRatio, reasonText } from '@/features/downtime-analysis/model/kpi-
 import { valuationReasonLabel } from '@/features/plan-dashboard/model/display';
 import { currencyDigits, formatCurrencyAmount } from '@/features/display-currency/money-format';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
+import { plural } from '@/features/ux-kit/format/plural';
 import { type DigitSystem, toDigits } from '@/lib/dates';
 
 /** Labels and display rules of PLA Analytics (plan 3.6); the browser formats server figures, never derives them. */
@@ -92,6 +93,14 @@ export const METRIC_BAND_LABELS: Record<LossTreeMetricParam, string> = {
   value: 'Policy default view',
   operational_cost: 'Operational cost',
 };
+
+/**
+ * The groups a limited loss table leaves out (pla-sme invariant 12; Top opportunities and Downtime › Lost production,
+ * page 15 ruling 16): "2 smaller groups not listed; totals cover every group." The count is the server's `truncated`.
+ */
+export function truncationText(count: number): string {
+  return `${plural(count, 'smaller group', 'smaller groups')} not listed; totals cover every group.`;
+}
 
 /** The heading of a loss view: the resolved metric, marked when it is the policy's default view (SME V8). */
 export function shownMetricLabel(asked: LossTreeMetricParam, data: { metric: LossTreeMetric; defaultView: boolean } | undefined): string {

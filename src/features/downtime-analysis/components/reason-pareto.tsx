@@ -1,18 +1,16 @@
 import { lazy, Suspense } from 'react';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { DurationText } from '@/features/ux-kit/duration-text';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { StartRcaLink } from '@/features/rca/components/start-rca-link';
-import { useCalendarPreference } from '@/lib/dates';
+import { useCausesBasis } from '../hooks/use-causes-basis';
 import type { DowntimeFilters, DowntimeMetric } from '../model/downtime-filters';
-import { formatCount, formatRatio } from '../model/kpi-display';
-import { barAction, barLabel, drillCrumbs, paretoQuery, type DrillSelection } from '../model/reason-drill';
-import { reasonStartRca } from '../model/start-rca-context';
-import { useRcaWindowText } from '../hooks/use-rca-window-text';
+import { noPeriodText } from '../model/empty-text';
+import { barAction, paretoQuery, reasonBarLabel, type DrillSelection } from '../model/reason-drill';
+import { reasonCardTitle, reasonHelp } from '../model/reason-help';
+import { ReasonLevelPath } from './reason-level-path';
+import { ReasonTable } from './reason-table';
 import { ReportCard } from './report-card';
 
 const ParetoChart = lazy(() => import('./charts/pareto-chart').then((module) => ({ default: module.ParetoChart })));
@@ -24,67 +22,52 @@ export interface ReasonParetoProps {
   onEvents: (selection: DrillSelection) => void;
 }
 
-/**
- * Reason Pareto (AN01): level-1 reasons, then the children of the chosen reason, down to the event list;
- * duration or frequency; bars and the cumulative share are the server's.
- */
-export function ReasonPareto({ filters, onChange, onEvents }: ReasonParetoProps) {
+/** The ranking of the band's scope at the current level, and what a bar or row does when chosen. */
+function useReasonRanking({ filters, onChange, onEvents }: ReasonParetoProps) {
   const env = useEventHubEnv();
-  const { digits } = useCalendarPreference();
   const query = useDowntimeReport(paretoQuery(filters), env.timezone);
   const report = query.data?.data;
-  const groups = report?.groups ?? [];
-  const labelOf = barLabel;
+  const unit = report?.unit ?? 's';
+  const labelOf = (group: DowntimeGroupView) => reasonBarLabel(group, env.allReasonCodes);
+  const actionOf = (group: DowntimeGroupView) => barAction(group, filters.reasonPath, env.allReasonCodes);
   const choose = (group: DowntimeGroupView) => {
-    const action = barAction(group, filters.reasonPath, env.allReasonCodes);
+    const action = actionOf(group);
     if (action.kind === 'drill') onChange({ reasonPath: [...filters.reasonPath, action.reasonId] });
-    else onEvents({ reasonId: action.reasonId, label: labelOf(group), group, unit: report?.unit ?? 's' });
+    else onEvents({ reasonId: action.reasonId, label: labelOf(group), group, unit });
   };
+  return { query, groups: report?.groups ?? [], unit, labelOf, drills: (group: DowntimeGroupView) => actionOf(group).kind === 'drill', choose };
+}
+
+/**
+ * Downtime reasons (AN01; page 15 rulings 5–13): level-1 reasons, then the children of the chosen reason, down to the
+ * stops list; duration or frequency. The card's title is for screen readers (the views row names it); the level path
+ * stands in its place, with the status badge, the measure and one help button. The chart is drawn as before (D4-C);
+ * the table under it holds the same rows with their figures. Bars and the cumulative share are the server's.
+ */
+export function ReasonPareto(props: ReasonParetoProps) {
+  const { filters, onChange } = props;
+  const { query, groups, unit, labelOf, drills, choose } = useReasonRanking(props);
+  const basis = useCausesBasis(query.data, filters.approvedOnly);
   return (
     <ReportCard
-      title="Downtime by reason"
+      title={reasonCardTitle(filters.metric)}
+      titleHidden
+      lead={<ReasonLevelPath path={filters.reasonPath} onChange={(reasonPath) => onChange({ reasonPath })} />}
+      help={reasonHelp({ metric: filters.metric, basis })}
       testId="reason-pareto"
       approvedOnly={filters.approvedOnly}
       query={query}
       response={query.data}
       isEmpty={groups.length === 0}
-      emptyText="No coded or uncoded downtime in the calculated periods."
+      emptyText={noPeriodText(query.data, 'No coded or uncoded downtime in the calculated periods.')}
       actions={<MetricToggle metric={filters.metric} onChange={(metric) => onChange({ metric })} />}
-      note={<Breadcrumb path={filters.reasonPath} onChange={(reasonPath) => onChange({ reasonPath })} />}
     >
       <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-        <ParetoChart groups={groups} unit={report?.unit ?? 's'} labelOf={labelOf} onBar={choose} />
+        <ParetoChart groups={groups} unit={unit} labelOf={labelOf} onBar={choose} />
       </Suspense>
-      <ol className="space-y-1" aria-label="Reasons, largest first">
-        {groups.map((group) => (
-          <li key={group.key ?? 'none'} className="flex items-center gap-2">
-            <button
-              type="button"
-              className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              data-testid="pareto-bar"
-              data-key={group.key ?? ''}
-              data-value={group.value}
-              data-cumulative={group.cumulativeShare ?? ''}
-              onClick={() => choose(group)}
-            >
-              <span className="font-medium">{labelOf(group)}</span>
-              <span className="flex gap-3 font-mono text-xs">
-                <span data-testid="pareto-value">{report?.unit === 'count' ? formatCount(group.value, digits) : <DurationText seconds={group.value} />}</span>
-                <span>{formatRatio(group.share, 1, digits)}</span>
-                <span data-testid="pareto-cumulative">Σ {formatRatio(group.cumulativeShare, 1, digits)}</span>
-              </span>
-            </button>
-            <ReasonStartRca group={group} label={labelOf(group)} filters={filters} />
-          </li>
-        ))}
-      </ol>
+      <ReasonTable groups={groups} unit={unit} filters={filters} labelOf={labelOf} drills={drills} onChoose={choose} />
     </ReportCard>
   );
-}
-
-function ReasonStartRca({ group, label, filters }: { group: DowntimeGroupView; label: string; filters: DowntimeFilters }) {
-  const context = reasonStartRca(group, label, filters, useRcaWindowText(filters));
-  return context ? <StartRcaLink context={context} label={`Start investigation for ${label}`} /> : null;
 }
 
 function MetricToggle({ metric, onChange }: { metric: DowntimeMetric; onChange: (metric: DowntimeMetric) => void }) {
@@ -93,25 +76,5 @@ function MetricToggle({ metric, onChange }: { metric: DowntimeMetric; onChange: 
       <ToggleGroupItem value="duration">Duration</ToggleGroupItem>
       <ToggleGroupItem value="frequency">Frequency</ToggleGroupItem>
     </ToggleGroup>
-  );
-}
-
-function Breadcrumb({ path, onChange }: { path: string[]; onChange: (path: string[]) => void }) {
-  const env = useEventHubEnv();
-  const crumbs = drillCrumbs(path, env.allReasonCodes);
-  return (
-    <nav aria-label="Reason level" className="flex flex-wrap items-center gap-1" data-testid="pareto-breadcrumb">
-      <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onChange([])} disabled={path.length === 0}>
-        All reasons
-      </Button>
-      {crumbs.map((crumb, index) => (
-        <span key={crumb.id} className="flex items-center gap-1">
-          <span aria-hidden>›</span>
-          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => onChange(path.slice(0, index + 1))} disabled={index === crumbs.length - 1}>
-            {crumb.label}
-          </Button>
-        </span>
-      ))}
-    </nav>
   );
 }

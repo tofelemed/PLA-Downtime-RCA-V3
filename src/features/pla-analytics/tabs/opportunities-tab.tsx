@@ -4,7 +4,7 @@ import { entriesInCurrency } from '@/features/display-currency/money-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel } from '../model/display';
+import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel, truncationText } from '../model/display';
 import { cn } from '@/lib/utils';
 import { AnalyticsCard } from '../components/analytics-card';
 import { LossTable } from '../components/loss-table';
@@ -56,7 +56,7 @@ function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope
           <LossTable groups={data.groups.filter((g) => g.unit === total.unit)} total={total} metric={data.metric} groupTitle={`Reason (top ${TOP})`} viewLabel={shownMetricLabel(scope.valueMetric, data)} testId="opportunity-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
         </section>
       ))}
-      {data.truncated > 0 && <p className="text-xs text-muted-foreground">{data.truncated} smaller groups not listed; totals cover every group.</p>}
+      {data.truncated > 0 && <p className="text-xs text-muted-foreground">{truncationText(data.truncated)}</p>}
     </div>
   );
 }

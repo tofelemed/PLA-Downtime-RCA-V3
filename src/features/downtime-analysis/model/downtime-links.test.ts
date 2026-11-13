@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseFilters } from './downtime-filters';
-import { stopRecordsHref, stopsToCodeHref, tileDrill } from './downtime-links';
+import { assetStopsHref, lostProductionLink, reasonStopsHref, stopRecordsHref, stopsToCodeHref, tileDrill } from './downtime-links';
 
 const NOW = Date.parse('2026-11-12T00:00:00.000Z');
 const ROLLING = parseFilters(new URLSearchParams('window=30d&units=u1&products=p1&shifts=Day&crews=c1&micro=1&approved=1&reasons=r1&metric=frequency'), NOW);
@@ -65,5 +65,44 @@ describe('downtime drill links', () => {
     }
     expect(tileDrill('downtime_unplanned', CHOSEN, calendar)?.to).toBe(stopRecordsHref(CHOSEN, { unitIds: ['u2'], scheduleClass: 'unplanned' }));
     expect(tileDrill('mtbf', CHOSEN, calendar)).toBeNull();
+  });
+});
+
+/** Page 15 rulings 14 and 21: reason and asset rows open their stops in the Event Hub with the units and window. */
+describe('causes drill links', () => {
+  const UNPLANNED = parseFilters(new URLSearchParams('window=30d&units=u1&class=unplanned&products=p1&approved=1'), NOW);
+
+  it('a reason opens its stops: units and window only', () => {
+    const rolling = parts(reasonStopsHref(ROLLING, 'r1'));
+    expect(rolling.path).toBe('/events');
+    expect(rolling.params.get('kinds')).toBe('downtime');
+    expect(rolling.params.get('reasons')).toBe('r1');
+    expect(rolling.params.get('units')).toBe('u1');
+    expect(rolling.params.get('window')).toBe('30d');
+    for (const key of ['class', 'classes', 'products', 'approved', 'coding']) expect(rolling.params.has(key)).toBe(false);
+    const chosen = parts(reasonStopsHref(CHOSEN, 'r1'));
+    expect(chosen.params.get('from')).toBe('2026-10-13T02:30:00.000Z');
+    expect(chosen.params.get('to')).toBe('2026-11-12T02:30:00.000Z');
+    expect(chosen.params.has('classes')).toBe(false);
+  });
+
+  it('an asset opens its stops, with the schedule class only when one is chosen', () => {
+    const unplanned = parts(assetStopsHref(UNPLANNED, 'p1'));
+    expect(unplanned.path).toBe('/events');
+    expect(unplanned.params.get('assets')).toBe('p1');
+    expect(unplanned.params.get('kinds')).toBe('downtime');
+    expect(unplanned.params.get('classes')).toBe('unplanned');
+    expect(unplanned.params.get('units')).toBe('u1');
+    expect(unplanned.params.get('window')).toBe('30d');
+    for (const key of ['class', 'products', 'approved']) expect(unplanned.params.has(key)).toBe(false);
+    expect(parts(assetStopsHref(ROLLING, 'p1')).params.has('classes')).toBe(false);
+  });
+
+  it('a lost production row: none for manual lines, "To code" for Not coded, else the stops of its reason', () => {
+    expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 0 })).toBeNull();
+    expect(lostProductionLink(ROLLING, { key: null, eventLines: 0 })).toBeNull();
+    expect(lostProductionLink(ROLLING, { key: null, eventLines: 3 })).toBe(stopsToCodeHref(ROLLING));
+    expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 2 })).toBe(reasonStopsHref(ROLLING, 'r1'));
+    expect(lostProductionLink(ROLLING, { key: 'r1' })).toBe(reasonStopsHref(ROLLING, 'r1'));
   });
 });

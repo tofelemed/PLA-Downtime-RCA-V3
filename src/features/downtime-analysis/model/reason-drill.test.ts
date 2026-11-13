@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CodeView } from '@/api/v2/types/flags';
-import { drillCrumbs, drillParamOf, drillSelectionOf, subtreeIds } from './reason-drill';
+import { drillCrumbs, drillParamOf, drillSelectionOf, paretoAxisLabel, reasonBarLabel, reasonCodeName, subtreeIds } from './reason-drill';
 
 const code = (id: string, parentId: string | null, path: string, active = true) =>
   ({
@@ -45,5 +45,30 @@ describe('listed Pareto bar in the URL (QA audit L15)', () => {
     expect(drillSelectionOf(null, report, level)).toBeNull();
     expect(drillSelectionOf('p', undefined, level)).toBeNull();
     expect(drillSelectionOf('m', report, { path: [], codes: library })).toBeNull();
+  });
+});
+
+/** Page 15 ruling 12: the reason card names a reason as the library does, so the axis tick shows its code. */
+describe('reason names on the reason card', () => {
+  const named = (id: string, codeText: string, name: string, active = true) => ({ ...code(id, null, id, active), code: codeText, name }) as CodeView;
+  const codes = [named('gear', 'MECH-GEARBOX', 'Gearbox failure'), named('old', 'MECH-OLD', 'Old gearbox', false)];
+  const bar = (key: string | null, label: string | null) => ({ key, label, value: '60', share: '0.5', cumulativeShare: '1', periods: 1 });
+
+  it('the library name with the code, marked when retired; the label sent when the library lacks it; "Not coded" for none', () => {
+    expect(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes)).toBe('MECH-GEARBOX · Gearbox failure');
+    expect(reasonBarLabel(bar('old', 'MECH-OLD Old gearbox'), codes)).toBe('MECH-OLD · Old gearbox (retired)');
+    expect(reasonBarLabel(bar('gone', 'GONE Removed code'), codes)).toBe('GONE Removed code');
+    expect(reasonBarLabel(bar('gone', null), codes)).toBe('Unknown reason');
+    expect(reasonBarLabel(bar(null, null), codes)).toBe('Not coded');
+    expect(reasonCodeName(codes[1])).toBe('MECH-OLD · Old gearbox (retired)');
+  });
+
+  it('the axis tick shows the code alone', () => {
+    expect(paretoAxisLabel(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes))).toBe('MECH-GEARBOX');
+  });
+
+  it('the listed bar from the URL carries the library name', () => {
+    const report = { unit: 's' as const, groups: [bar('gear', 'MECH-GEARBOX Gearbox failure')] };
+    expect(drillSelectionOf('gear', report, { path: [], codes })).toMatchObject({ reasonId: 'gear', label: 'MECH-GEARBOX · Gearbox failure' });
   });
 });

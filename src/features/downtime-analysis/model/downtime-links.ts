@@ -1,4 +1,5 @@
 import { withAnalysisContext, type AnalysisContext } from '@/features/analysis-navigation/analysis-context';
+import type { LossTreeGroupView } from '@/api/v2/types/pla-analytics';
 import type { KpiDrill } from '@/features/pla-analytics/dashboard/kpi-tile';
 import { toSearchParams, type DowntimeFilters, type ScheduleClass } from './downtime-filters';
 
@@ -27,6 +28,30 @@ function unitsAndWindow(filters: DowntimeFilters): AnalysisContext {
 /** Event Hub "To code": the uncoded stops of the same units and window, with Code for event writers (ruling 16). */
 export function stopsToCodeHref(filters: DowntimeFilters): string {
   return withAnalysisContext('/events?kinds=downtime&coding=uncoded', unitsAndWindow(filters));
+}
+
+/**
+ * Event Hub: the stops coded in one reason, same units and window (page 15 ruling 14). Not the schedule class, products,
+ * shifts or crews: the Lost production card does not apply them. Every coding state; the reason's own id only.
+ */
+export function reasonStopsHref(filters: DowntimeFilters, reasonId: string): string {
+  return withAnalysisContext(`/events?${new URLSearchParams({ kinds: 'downtime', reasons: reasonId })}`, unitsAndWindow(filters));
+}
+
+/** Event Hub: the stops of one asset, same units, window and schedule class (page 15 ruling 21, the dashboard's pattern). */
+export function assetStopsHref(filters: DowntimeFilters, assetId: string): string {
+  const own = new URLSearchParams({ kinds: 'downtime', assets: assetId });
+  if (filters.scheduleClass !== 'all') own.set('classes', filters.scheduleClass);
+  return withAnalysisContext(`/events?${own}`, unitsAndWindow(filters));
+}
+
+/**
+ * Where a Lost production row leads (page 15 ruling 14): nowhere when its lines explain no event (manual lines), Event Hub
+ * "To code" for "Not coded", else the stops of its reason.
+ */
+export function lostProductionLink(filters: DowntimeFilters, group: Pick<LossTreeGroupView, 'key' | 'eventLines'>): string | null {
+  if (group.eventLines === 0) return null;
+  return group.key === null ? stopsToCodeHref(filters) : reasonStopsHref(filters, group.key);
 }
 
 /** Where a tile sits: the period summary, or the calendar-basis section with its units. */

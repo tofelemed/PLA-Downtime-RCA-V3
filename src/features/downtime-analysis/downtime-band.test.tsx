@@ -201,7 +201,6 @@ describe('one control joins line 1', () => {
 
   it.each([
     ['/downtime/stops', 'Schedule class'],
-    ['/downtime/causes', 'Rank by'],
   ])('%s: one band row, the single control at its end', async (path, label) => {
     open(`${path}?${WINDOW}`);
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
@@ -212,6 +211,17 @@ describe('one control joins line 1', () => {
     const control = within(one).getByLabelText(label);
     const controls = Array.from(one.querySelectorAll('input, select, button[role="combobox"]'));
     expect(controls[controls.length - 1]).toBe(control);
+  });
+
+  it('/downtime/causes on Lost production: one band row ending with Revision, no mode select (page 15 ruling 4)', async () => {
+    open(`/downtime/causes?${WINDOW}`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    await screen.findByTestId('downtime-foot-strip');
+    const { one, two } = lines(band);
+    expect(two).toBeNull();
+    const controls = Array.from(one.querySelectorAll('input, select, button[role="combobox"]'));
+    expect(controls[controls.length - 1]).toBe(within(one).getByLabelText('Revision'));
+    expect(within(band).queryByLabelText('Rank by')).toBeNull();
   });
 
   it.each(['/downtime', '/downtime/trends'])('%s: two rows, line 2 the filters', async (path) => {

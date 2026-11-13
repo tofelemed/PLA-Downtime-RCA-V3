@@ -68,11 +68,16 @@ export function drillEventQuery(filters: DowntimeFilters, reasonId: string | nul
   return query as ProductionEventFilters;
 }
 
+/** A library code as every reason surface names it: "CODE · Name", marked "(retired)" (page 15 ruling 12). */
+export function reasonCodeName(code: Pick<CodeView, 'code' | 'name' | 'active'>): string {
+  return `${code.code} · ${code.name}${code.active ? '' : ' (retired)'}`;
+}
+
 /** Breadcrumb of the drill path with the library names. */
 export function drillCrumbs(path: readonly string[], codes: readonly CodeView[]): Array<{ id: string; label: string }> {
   return path.map((id) => {
     const code = codes.find((entry) => entry.id === id);
-    return { id, label: code ? `${code.code} · ${code.name}${code.active ? '' : ' (retired)'}` : 'Unknown reason' };
+    return { id, label: code ? reasonCodeName(code) : 'Unknown reason' };
   });
 }
 
@@ -83,6 +88,16 @@ const UNCODED_BAR = 'uncoded';
 /** Name of a Pareto bar: the server label, else "Unknown reason" / "Not coded". */
 export function barLabel(group: DowntimeGroupView): string {
   return group.label ?? (group.key ? 'Unknown reason' : 'Not coded');
+}
+
+/**
+ * Name of a reason on the reason card (page 15 ruling 12): the library's "CODE · Name" as the level path and the stops
+ * list name it, so the axis tick shows the code; the label sent when the library lacks the code; "Not coded" for none.
+ */
+export function reasonBarLabel(group: Pick<DowntimeGroupView, 'key' | 'label'>, codes: readonly CodeView[]): string {
+  if (group.key === null) return 'Not coded';
+  const code = codes.find((entry) => entry.id === group.key);
+  return code ? reasonCodeName(code) : (group.label ?? 'Unknown reason');
 }
 
 const AXIS_LABEL_MAX = 18;
@@ -114,5 +129,5 @@ export function drillSelectionOf(
   const key = value === UNCODED_BAR ? null : value;
   const group = report.groups.find((entry) => entry.key === key);
   if (!group || barAction(group, context.path, context.codes).kind !== 'events') return null;
-  return { reasonId: key, label: barLabel(group), group, unit: report.unit };
+  return { reasonId: key, label: reasonBarLabel(group, context.codes), group, unit: report.unit };
 }

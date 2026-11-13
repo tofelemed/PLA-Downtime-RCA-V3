@@ -7,6 +7,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { SnapshotBadge } from '../components/snapshot-badge';
 import { pageBundleQuery } from '../model/bundle-views';
 import { reportBase } from '../model/downtime-filters';
+import { downtimeViewsOf } from '../model/page-modes';
 import { downtimePageSettings } from '../model/page-settings';
 import { useCausesMode } from './use-causes-mode';
 import { useDowntimeBundle, type DowntimeBundleResult } from './use-downtime-bundle';
@@ -22,16 +23,17 @@ type Settings = ReturnType<typeof downtimePageSettings>;
 
 /**
  * The page snapshot's badge for its first snapshot card, or none: pages without the snapshot, and the previous-period
- * comparison (each window states its own approval). Cards not yet on card help keep the runs behind its ⓘ.
+ * comparison (each window states its own approval). The crew comparison, not yet on card help, keeps the runs behind its ⓘ.
  */
 function statusOf(view: DowntimeView, settings: Settings, response: DowntimeBundleResult['data'], approvedOnly: boolean): ReactNode {
   if (!settings.bundled || !response || (view === 'trends' && settings.mode === 'calendar')) return undefined;
-  return <SnapshotBadge response={response} approvedOnly={approvedOnly} withInfo={view === 'causes' || settings.mode === 'crew'} />;
+  return <SnapshotBadge response={response} approvedOnly={approvedOnly} withInfo={settings.mode === 'crew'} />;
 }
 
 /**
- * Everything one Downtime page needs: the filters, its settings, the page snapshot and — built once — the snapshot's
- * status badge for the page's first snapshot card (page 13 ruling 8).
+ * Everything one Downtime page needs: the filters, its settings and row of views, the page snapshot and — built once —
+ * the snapshot's status badge for the page's first snapshot card (page 13 ruling 8). `waiting`: Causes & Pareto does not
+ * know its default view yet (page 15 ruling 3).
  */
 export function useDowntimeScreen(view: DowntimeView) {
   const env = useEventHubEnv();
@@ -40,12 +42,13 @@ export function useDowntimeScreen(view: DowntimeView) {
   const [closing, setClosing] = useState<ProductionEventView | null>(null);
   const [coding, setCoding] = useState<ProductionEventView | null>(null);
   const causes = useCausesMode(filters.unitIds[0]);
-  const settings = downtimePageSettings(view, view === 'causes' && causes.mode ? withAnalysis(params, causes.mode) : params);
+  const settings = downtimePageSettings(view, view === 'causes' ? withAnalysis(params, causes.mode) : params);
+  const views = downtimeViewsOf(view, { isDeclared: causes.isDeclared });
   const bundle = useDowntimeBundle(pageBundleQuery(filters, view, settings.mode), env.timezone, settings.bundled);
   const snapshot = settings.bundled && bundle.data ? reportSnapshot(bundle.data, reportBase(filters)) : null;
   const status = statusOf(view, settings, bundle.data, filters.approvedOnly);
   return {
-    env, filters, change, params, settings, bundle, snapshot, status, causes,
+    env, filters, change, params, settings, views, bundle, snapshot, status, waiting: view === 'causes' && causes.waiting,
     closing, setClosing, coding, setCoding,
   };
 }

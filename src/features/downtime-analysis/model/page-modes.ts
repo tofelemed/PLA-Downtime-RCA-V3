@@ -15,15 +15,6 @@ export interface DowntimeModeSpec {
 
 /** The focused analysis of each page not yet on a views row (the "what" field of the band); the first option is the default. */
 export const DOWNTIME_MODES: Readonly<Partial<Record<DowntimeView, DowntimeModeSpec>>> = {
-  causes: {
-    param: 'analysis',
-    label: 'Rank by',
-    options: [
-      { value: 'lost-production', label: 'Lost production' },
-      { value: 'reasons', label: 'Downtime reasons' },
-      { value: 'assets', label: 'Assets / bad actors' },
-    ],
-  },
   trends: {
     param: 'comparison',
     label: 'Compare',
@@ -54,5 +45,22 @@ export const STOPS_VIEWS: DowntimeViewSpec = {
   ],
 };
 
-/** The pages whose questions are views rather than a select (Causes and Trends keep their selects until pages 15–16). */
-export const DOWNTIME_VIEWS: Readonly<Partial<Record<DowntimeView, DowntimeViewSpec>>> = { stops: STOPS_VIEWS };
+const LOST_PRODUCTION: ViewMode = { value: 'lost-production', label: 'Lost production' };
+const REASONS: ViewMode = { value: 'reasons', label: 'Downtime reasons' };
+const ASSETS: ViewMode = { value: 'assets', label: 'Assets / bad actors' };
+
+/**
+ * Causes & Pareto (page 15 rulings 1, 2): the old "Rank by" options as views, `?analysis=` as before. The first view is
+ * the plant's default: lost production on a computed plant (SME D14); downtime reasons on a declared one, whose stops
+ * carry no lost production, so Lost production comes last and explains why it is empty.
+ */
+export function causesViewsFor(isDeclared: boolean): ViewMode[] {
+  return isDeclared ? [REASONS, ASSETS, LOST_PRODUCTION] : [LOST_PRODUCTION, REASONS, ASSETS];
+}
+
+/** The page's row of views, or none on a page whose questions are not views (Overview, Reliability; Trends until page 16). */
+export function downtimeViewsOf(view: DowntimeView, { isDeclared }: { isDeclared: boolean }): DowntimeViewSpec | undefined {
+  if (view === 'stops') return STOPS_VIEWS;
+  if (view !== 'causes') return undefined;
+  return { param: 'analysis', label: 'Causes & Pareto views', options: causesViewsFor(isDeclared) };
+}

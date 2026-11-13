@@ -15,8 +15,15 @@ import { FigureStatus } from './figure-status';
 
 type RunResponse = AnalyticsResponse<{ calculationRunIds: string[] }>;
 
+interface ReportMetaProps {
+  response: RunResponse;
+  approvedOnly?: boolean;
+  /** false on a card with a help button: the runs, coverage and policy are its help's "Data basis" (page 15 ruling 7) */
+  withInfo?: boolean;
+}
+
 /** What a figure set states about itself (UX03): approval as the badge; runs, coverage and policy versions behind its ⓘ. */
-export function ReportMeta({ response, approvedOnly = false }: { response: RunResponse; approvedOnly?: boolean }) {
+export function ReportMeta({ response, approvedOnly = false, withInfo = true }: ReportMetaProps) {
   const { digits, number } = useNumberFormat();
   const runs = response.data.calculationRunIds.length;
   const parts = [
@@ -24,7 +31,7 @@ export function ReportMeta({ response, approvedOnly = false }: { response: RunRe
     runs === 1 ? `${number(1)} calculation run` : `${number(runs)} calculation runs`,
     ...(response.policyVersion ? [policyVersionsLabel(response.policyVersion)] : []),
   ];
-  return <FigureStatus provisional={response.isProvisional} approvedOnly={approvedOnly} info={parts.join(' · ')} testId="report-meta" data={{ 'data-run-count': runs }} />;
+  return <FigureStatus provisional={response.isProvisional} approvedOnly={approvedOnly} info={withInfo ? parts.join(' · ') : undefined} testId="report-meta" data={{ 'data-run-count': runs }} />;
 }
 
 /**
@@ -69,15 +76,18 @@ export interface ReportCardProps {
   titleHidden?: boolean;
   /** opt-in: a chart's legend on the head row, after the title (the stop timeline) */
   legend?: ReactNode;
+  /** opt-in: the card's visible top line in the title's place, before the status (the reason level path, page 15 ruling 6) */
+  lead?: ReactNode;
   children: ReactNode;
 }
 
-/** The status beside the title: the page's badge, else — for reads outside the page snapshot — the card's own; then the legend. */
-function titleAsideOf({ title, info, status, response, showMeta = true, approvedOnly, legend }: ReportCardProps): ReactNode {
-  const meta = status ?? (response && showMeta ? <ReportMeta response={response} approvedOnly={approvedOnly} /> : null);
-  if (!info && !meta && !legend) return null;
+/** The lead, then the status beside the title: the page's badge, else — for reads outside the page snapshot — the card's own; then the legend. */
+function titleAsideOf({ title, info, status, response, showMeta = true, approvedOnly, legend, lead, help }: ReportCardProps): ReactNode {
+  const meta = status ?? (response && showMeta ? <ReportMeta response={response} approvedOnly={approvedOnly} withInfo={!help} /> : null);
+  if (!lead && !info && !meta && !legend) return null;
   return (
     <>
+      {lead}
       {info && <KpiInfo label={title} text={info} />}
       {meta}
       {legend}

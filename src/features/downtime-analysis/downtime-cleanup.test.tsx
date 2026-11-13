@@ -186,19 +186,20 @@ describe('Downtime analysis cleanup: Stops & timeline', () => {
 });
 
 describe('Downtime analysis cleanup: Causes & Pareto', () => {
-  it('lost production: card with its ⓘ and one Provisional label; no ledger sentence or coverage line', async () => {
+  it('lost production: one help button and one Provisional label; no ledger sentence or coverage line (page 15 rulings 1, 7, 9)', async () => {
     openDowntime(`/downtime/causes?${WINDOW}`);
-    await screen.findByTestId('lost-production');
-    expect(screen.getByRole('button', { name: 'About Lost production by stop reason' })).toBeInTheDocument();
+    await screen.findByTestId('lost-production', {}, { timeout: 4000 });
+    expect(screen.getByRole('button', { name: 'About this card: Lost production by stop reason' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Availability losses of the plan ledger|Coverage 100/);
     await waitFor(() => expect(screen.getAllByText('Provisional', { ignore: 'option, script, style' })).toHaveLength(1));
     expect(screen.getByTestId('report-meta')).toHaveAttribute('data-run-count', '2');
-    expect(screen.getByLabelText('Rank by')).toHaveValue('lost-production');
+    expect(screen.getByRole('link', { name: 'Lost production' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByLabelText('Rank by')).toBeNull();
   });
 
   it('no losses: the card says so in the centred empty style, not the generic "No data for these dates"', async () => {
     openDowntime(`/downtime/causes?${WINDOW}`);
-    const empty = await screen.findByTestId('card-empty');
+    const empty = await screen.findByTestId('card-empty', {}, { timeout: 4000 });
     expect(empty).toHaveTextContent(/^No availability losses in this scope\.$/);
     expect(document.body.textContent).not.toMatch(/No data for these dates|Try other dates or units/);
   });
@@ -211,9 +212,9 @@ describe('Downtime analysis cleanup: Causes & Pareto', () => {
     expect(screen.queryByTestId('card-empty')).toBeNull();
   });
 
-  it('asset bad actors: the allocation note is the ⓘ', async () => {
+  it('asset bad actors: the allocation note is in the card help (page 15 ruling 9)', async () => {
     openDowntime(`/downtime/causes?${WINDOW}&analysis=assets`);
-    await screen.findByRole('button', { name: 'About Asset bad actors' });
+    await screen.findByRole('button', { name: 'About this card: Asset bad actors' }, { timeout: 4000 });
     expect(document.body.textContent).not.toMatch(/Allocated: overlapping stops/);
   });
 

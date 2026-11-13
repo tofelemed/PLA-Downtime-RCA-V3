@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { lostProductionHelp } from './lost-production-help';
+
+const headings = (help: CardHelpContent) => help.sections.map((section) => section.heading);
+const textOf = (help: CardHelpContent) =>
+  help.sections
+    .flatMap((section) => [section.heading, section.text, ...(section.lines ?? []), ...(section.terms ?? []).flatMap((term) => [term.term, term.text])])
+    .filter((part): part is string => typeof part === 'string')
+    .join('\n');
+
+const SCREEN_WORDS = /\b(server|slice|bucket|payload|engine)\b/i;
+const BASIS = 'Plan ledger · Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of 10 Nov 23:40';
+/** The card's former ⓘ (`lost-production-pareto.tsx` before page 15), word for word. */
+const LEDGER_INFO = 'Availability losses of the plan ledger: approved lines where the period is approved, else its current calculation.';
+
+describe('Lost production help (page 15 rulings 9, 14–17, 22)', () => {
+  it('parts in order; Declared accounting only on a declared plant; the data basis last', () => {
+    const computed = lostProductionHelp({ declared: false, basis: BASIS });
+    expect(computed.title).toBe('About Lost production by stop reason');
+    expect(computed.eyebrow).toBe('Downtime analysis');
+    expect(headings(computed)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'When figures are missing', 'Data basis']);
+    expect(headings(lostProductionHelp({ declared: true, basis: null }))).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'Declared accounting', 'When figures are missing']);
+  });
+
+  it('starts with the old ⓘ word for word', () => {
+    const [first] = lostProductionHelp({ declared: false, basis: BASIS }).sections;
+    expect(typeof first.text === 'string' && first.text.startsWith(LEDGER_INFO)).toBe(true);
+  });
+
+  it('basis words: not the statement total, the whole of Share, the rows without a link, where to investigate', () => {
+    const text = textOf(lostProductionHelp({ declared: false, basis: BASIS }));
+    for (const phrase of ['not the Accounting statement’s gross attributed loss', 'Share and Cumulative are of the total of all groups', 'Manual loss lines with no event: nothing to open', 'Manual line, no event', 'On Downtime reasons and Assets / bad actors']) {
+      expect(text).toContain(phrase);
+    }
+    expect(text).not.toMatch(SCREEN_WORDS);
+  });
+
+  it('the declared part names the stops cross-check', () => {
+    const declared = lostProductionHelp({ declared: true, basis: null }).sections.find((section) => section.heading === 'Declared accounting');
+    expect(declared?.text).toContain('stops cross-check');
+  });
+});

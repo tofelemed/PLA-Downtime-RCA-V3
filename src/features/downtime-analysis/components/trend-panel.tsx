@@ -9,7 +9,7 @@ import { useAsOfText, useSnapshotBasis } from '../hooks/use-snapshot-basis';
 import { trendClasses, viewOf, type PageViews } from '../model/bundle-views';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { stopRecordsHref } from '../model/downtime-links';
-import { NO_CALCULATED_PERIOD } from '../model/kpi-display';
+import { noPeriodText } from '../model/empty-text';
 import { trendHelp, trendTitle, type TrendUnit } from '../model/trend-help';
 import { trendRows } from '../model/trend-rows';
 import { ReportCard } from './report-card';
@@ -68,7 +68,7 @@ export function TrendPanel({ filters, bundle, views, status, sharedStatus = fals
       sharedStatus={sharedStatus}
       approvedOnly={filters.approvedOnly}
       help={trendHelp({ grain: filters.trendBy, unit, basis })}
-      emptyText={bundle.data?.coverage.ratio === 0 ? NO_CALCULATED_PERIOD : 'No downtime in this window.'}
+      emptyText={noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={rows.length === 0}
     >
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
