@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { ActionIcon, StatusIcon, UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { useCloseOnOutsidePress, useObjectSearch, type ObjectSearchOption } from './use-object-search';
@@ -33,6 +33,11 @@ export interface ObjectSearchSelectProps {
   selected: readonly string[];
   /** called when the list closes (single mode: when an object is chosen), only if the choice changed */
   onChange: (next: string[]) => void;
+  /**
+   * opt-in: hears the typed text, and '' when the list closes or reopens, so the page can ask the server for matching
+   * options (page 19's investigation selector, `GET /v2/rcas?q=`); the shown options are still filtered as typed
+   */
+  onQueryChange?: (query: string) => void;
   testId?: string;
 }
 
@@ -42,9 +47,12 @@ export interface ObjectSearchSelectProps {
  * Clear button beside it (nothing ticked = all). In `single` mode one object is chosen and applied at once.
  */
 export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
-  const { label, mode = 'multi', options, selected, onChange, testId } = props;
+  const { label, mode = 'multi', options, selected, onChange, onQueryChange, testId } = props;
   const single = mode === 'single';
   const search = useObjectSearch({ options, selected, onChange, single });
+  useEffect(() => {
+    onQueryChange?.(search.query);
+  }, [onQueryChange, search.query]);
   const ref = useCloseOnOutsidePress(search.open, search.close);
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;

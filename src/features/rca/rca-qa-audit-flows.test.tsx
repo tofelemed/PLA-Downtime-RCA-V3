@@ -14,7 +14,7 @@ const toast = vi.fn();
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 const { CaseWorkspaceContext } = await import('./case/case-context');
-const { ClosedCaseNotice } = await import('./case/closed-case-notice');
+const { CaseLockChip } = await import('./case/closed-case-notice');
 const { workspaceOf } = await import('./case/workspace-of');
 const { ActionsTab } = await import('./actions/actions-tab');
 const { DefinitionSummary } = await import('./case/overview/definition-summary');
@@ -66,13 +66,14 @@ describe('QA audit RCA fixes: screens', () => {
     wrap(
       inClosedCase(
         <>
-          <ClosedCaseNotice />
+          <CaseLockChip />
           <DefinitionSummary />
           <ActionsTab rcaId="c1" />
         </>,
       ),
     );
-    expect(screen.getByTestId('closed-case-notice')).toHaveTextContent('Closed investigation — reopen to change');
+    // page 19 ruling 4: the case strip's lock chip, not a banner
+    expect(screen.getByTestId('case-lock')).toHaveTextContent('Closed: read only');
     expect(await screen.findByTestId('action-row')).toBeInTheDocument();
     expect(screen.queryByTestId('edit-definition')).toBeNull();
     expect(screen.queryByTestId('edit-action')).toBeNull();
@@ -82,14 +83,15 @@ describe('QA audit RCA fixes: screens', () => {
     expect(screen.getByTestId('verification-status')).toHaveTextContent('Not enough evidence yet');
   });
 
-  it('H1: the notice is not shown to a reader, nor on an open investigation', () => {
+  it('H1, page 19 ruling 4: a reader reads "Read only" with its reason; a writer on an open investigation gets no chip', () => {
     actAs('viewer');
-    const { unmount } = wrap(<CaseWorkspaceContext.Provider value={workspaceOf(CLOSED, false)}><ClosedCaseNotice /></CaseWorkspaceContext.Provider>);
-    expect(screen.queryByTestId('closed-case-notice')).toBeNull();
+    const { unmount } = wrap(<CaseWorkspaceContext.Provider value={workspaceOf(CLOSED, false)}><CaseLockChip /></CaseWorkspaceContext.Provider>);
+    expect(screen.getByTestId('case-lock')).toHaveTextContent(/^Read only$/);
+    expect(screen.queryByText('Closed: read only')).toBeNull();
     unmount();
     actAs('reliability_engineer');
-    wrap(<CaseWorkspaceContext.Provider value={workspaceOf({ ...CLOSED, status: 'Analysis' }, true)}><ClosedCaseNotice /></CaseWorkspaceContext.Provider>);
-    expect(screen.queryByTestId('closed-case-notice')).toBeNull();
+    wrap(<CaseWorkspaceContext.Provider value={workspaceOf({ ...CLOSED, status: 'Analysis' }, true)}><CaseLockChip /></CaseWorkspaceContext.Provider>);
+    expect(screen.queryByTestId('case-lock')).toBeNull();
   });
 
   it('L15: a non-writer on /rca/new gets the "New investigation" heading and title with the refusal', async () => {

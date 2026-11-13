@@ -201,4 +201,13 @@ describe('ObjectSearchSelect, single choice: shown name', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Plan' }));
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('opt-in onQueryChange hears the typed text and its reset when a choice closes the list (page 19 ruling 2: a server search)', async () => {
+    const onQueryChange = vi.fn();
+    render(<ObjectSearchSelect mode="single" label="Investigation" options={PLANS} selected={['plan1']} onChange={vi.fn()} onQueryChange={onQueryChange} />);
+    await userEvent.type(screen.getByRole('combobox', { name: 'Investigation' }), 'ext');
+    expect(onQueryChange).toHaveBeenLastCalledWith('ext');
+    await userEvent.keyboard('{Escape}');
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+  });
 });

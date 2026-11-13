@@ -1,18 +1,22 @@
-import { useId, type ReactNode } from 'react';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { ReportLookContext, type ReportLook } from '@/features/ux-kit/report-look';
+import type { ReactNode } from 'react';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { Section } from '@/features/ux-kit/page-layout';
 import { cn } from '@/lib/utils';
-
-/** Case records are not period figures: no Provisional marker; lists keep their own empty messages. */
-const CASE_LOOK: ReportLook = { provisional: false, ownEmpty: true };
 
 export interface CaseCardProps {
   title: string;
-  /** a count (or short count line) after the title, muted */
-  count?: ReactNode;
-  /** what the section means, behind the ⓘ next to the title */
+  /** opt-in: the card's status badge beside the title (e.g. "Guide", a save state, "Locked") */
+  status?: ReactNode;
+  /** the card's one help button (owner D10), its parts named per card (page 19 ruling 8) */
+  help?: CardHelpContent;
+  /**
+   * until a tab's phase gives the card its `help`: the old ⓘ text, shown as the help's one part "What it shows".
+   * `help` wins when both are given.
+   */
   info?: ReactNode;
-  /** at the right of the title row */
+  /** until a tab's phase drops it (each fact once, rulings 18, 32, 34): a count after the title, muted */
+  count?: ReactNode;
+  /** at the right of the title row, before the help button */
   actions?: ReactNode;
   /** DOM id (deep links such as `#rca-workflow`) */
   id?: string;
@@ -21,31 +25,31 @@ export interface CaseCardProps {
   children: ReactNode;
 }
 
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** The help of a card that still carries its old ⓘ text: one part, titled "About <card>" in lower case (owner word rule). */
+function helpOf({ title, help, info }: Pick<CaseCardProps, 'title' | 'help' | 'info'>): CardHelpContent | undefined {
+  if (help) return help;
+  if (!info) return undefined;
+  return { title: `About ${lowerFirst(title)}`, sections: [{ heading: 'What it shows', text: info }] };
+}
+
 /**
- * A section of an RCA case page (redesign 24 Oct 2026): card `rounded-lg border bg-card p-4`, h2 title with
- * its count and ⓘ, actions right, content in the shared compact report look.
+ * A card of the investigation workspace (page 19 ruling 8): the framed report card (`Section framed`, X20) — a
+ * `text-base` title with its status badge beside it, the actions, one help button last — and the compact report look
+ * for the tables and states inside (their own empty lines, no Provisional marker). Every RCA case card uses it.
  */
-export function CaseCard({ title, count, info, actions, id, testId, className, children }: CaseCardProps) {
-  const headingId = useId();
+export function CaseCard({ title, status, help, info, count, actions, id, testId, className, children }: CaseCardProps) {
+  const counted = count !== undefined && (
+    <span className="whitespace-nowrap text-sm text-muted-foreground" data-testid="card-count">
+      {count}
+    </span>
+  );
+  const aside = status || counted ? <>{status}{counted}</> : undefined;
   return (
-    <ReportLookContext.Provider value={CASE_LOOK}>
-      <section id={id} aria-labelledby={headingId} className={cn('min-w-0 scroll-mt-24 space-y-3 rounded-lg border bg-card p-4', className)} data-testid={testId}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <h2 id={headingId} className="text-base font-semibold text-heading">
-              {title}
-            </h2>
-            {count !== undefined && (
-              <span className="whitespace-nowrap text-sm text-muted-foreground" data-testid="card-count">
-                {count}
-              </span>
-            )}
-            {info && <KpiInfo label={title} text={info} />}
-          </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </div>
-        {children}
-      </section>
-    </ReportLookContext.Provider>
+    <Section framed title={title} titleAside={aside} actions={actions} help={helpOf({ title, help, info })} id={id} className={cn('scroll-mt-24', className)} attributes={{ 'data-testid': testId }}>
+      {/* the card's parts keep their 12 px rhythm inside the section's one content box */}
+      <div className="space-y-3">{children}</div>
+    </Section>
   );
 }

@@ -15,7 +15,8 @@ import { workspaceOf } from './workspace-of';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const { CaseHeader } = await import('./case-header');
+const { DefinitionSummary } = await import('./overview/definition-summary');
+const { CaseExportMenu } = await import('./case-export-menu');
 const { MoveControls } = await import('./workflow/move-controls');
 const { DefinitionPage } = await import('./definition/definition-page');
 const { CauseItem } = await import('./causes/cause-item');
@@ -99,8 +100,8 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Delete investigation (header): destructive confirm, one-line description, Cancel focused, Esc closes', async () => {
-    renderInCase(<CaseHeader />);
+  it('Delete investigation (Definition card, page 19 ruling 12): destructive confirm, one-line description, Cancel focused, Esc closes', async () => {
+    renderInCase(<DefinitionSummary />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = await expectDialog('Delete this investigation?', 'Delete investigation');
     expect(within(dialog).getByRole('button', { name: 'Delete investigation' }).className).toMatch(/destructive/);
@@ -179,8 +180,8 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('Export menu (header): opens with its items and Esc closes it', async () => {
-    renderInCase(<CaseHeader />);
+  it('Export menu (band end, page 19 ruling 3): opens with its items and Esc closes it', async () => {
+    renderInCase(<CaseExportMenu />);
     await userEvent.click(screen.getByRole('button', { name: 'Export' }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'Evidence (CSV)' })).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { formatDate, formatDateTime, formatOperationalDate, formatShortDate, formatShortDateTime, useCalendarPreference } from '@/lib/dates';
+import { formatDate, formatDateTime, formatOperationalDate, formatShortDate, formatShortDateTime, formatTime, useCalendarPreference } from '@/lib/dates';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { plantDayOf } from './model/plant-day';
@@ -21,7 +21,15 @@ function useShortForms(timezone: string) {
     (iso: string | null | undefined) => formatShortDateTime(iso, { timeZone: timezone, ...preference }, outside(iso)),
     [timezone, preference, outside],
   );
-  return { shortDay, shortDateTime };
+  /** "17 Oct 08:00–09:00", the end's time only on the same plant day; else "17 Oct 23:00 – 18 Oct 01:00" (page 19 Ask 5) */
+  const shortSpan = useCallback(
+    (start: string, end: string) => {
+      if (plantDayOf(start, timezone) !== plantDayOf(end, timezone)) return `${shortDateTime(start)} – ${shortDateTime(end)}`;
+      return `${shortDateTime(start)}–${formatTime(end, { timeZone: timezone, ...preference })}`;
+    },
+    [timezone, preference, shortDateTime],
+  );
+  return { shortDay, shortDateTime, shortSpan };
 }
 
 /** Plant-zone, tenant-calendar text for RCA screens (dates, date-times and calendar days, and their short forms). */
@@ -35,6 +43,6 @@ export function useRcaFormat() {
     (value: string | null | undefined) => formatOperationalDate(plantDayOf(value, timezone) || null, preference),
     [timezone, preference],
   );
-  const { shortDay, shortDateTime } = useShortForms(timezone);
-  return useMemo(() => ({ timezone, dateTime, date, day, shortDay, shortDateTime }), [timezone, dateTime, date, day, shortDay, shortDateTime]);
+  const { shortDay, shortDateTime, shortSpan } = useShortForms(timezone);
+  return useMemo(() => ({ timezone, dateTime, date, day, shortDay, shortDateTime, shortSpan }), [timezone, dateTime, date, day, shortDay, shortDateTime, shortSpan]);
 }

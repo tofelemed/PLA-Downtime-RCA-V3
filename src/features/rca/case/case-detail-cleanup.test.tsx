@@ -48,14 +48,14 @@ describe('investigation detail cleanup: section explanations sit behind the ⓘ'
     wrap(<LinksPage />);
     expect(screen.queryByText(/three separate figures, never added up/)).toBeNull();
     expect(screen.queryByText(/occurrences this investigation covers/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Outcome' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Links' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Outcome' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Links' })).toBeInTheDocument();
   });
 
   it('History: no description; ⓘ next to the title', () => {
     wrap(<HistoryPage />);
     expect(screen.queryByText(/with who made it and when/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About History' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: History' })).toBeInTheDocument();
   });
 
   it('Analysis methods: the instruction moves to the ⓘ; the link to the case definition stays', () => {

@@ -1,6 +1,6 @@
 import ReactFlow, { Background, Controls, MiniMap, type Connection, type Edge, type Node, type OnEdgesChange, type OnNodesChange } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import type { EventNodeData } from './diagram-model';
 import { EventNode } from './event-node';
 
@@ -10,18 +10,15 @@ const NODE_TYPES = { rcaEvent: EventNode };
 const canvasLabel = (readOnly: boolean) =>
   readOnly ? 'Event diagram canvas (read-only); the list below has every connection' : 'Event diagram canvas: drag events to arrange them; the list below has every connection';
 
-/** What the badge colours on the events mean (the severity word is always on the badge too). */
+/**
+ * What the badge on an event means: its severity in words, one neutral badge for every level (R-1, page 19 Ask 2;
+ * severity is a classification, coloured only by the site's alarm configuration, design system §13 rule 6).
+ */
 export function SeverityLegend() {
   return (
     <span className="inline-flex items-center gap-1.5" data-testid="diagram-legend">
-      <Badge variant="destructive" className="px-1.5 py-0 text-[11px]">
-        High
-      </Badge>
-      High or critical severity
-      <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[11px]">
-        Low
-      </Badge>
-      Other severities
+      <StatusBadge tone="neutral">Severity</StatusBadge>
+      Each event's severity in words: Low, Medium, High or Critical
     </span>
   );
 }

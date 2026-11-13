@@ -13,8 +13,8 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { CaseNav } = await import('./case-nav');
-const { CaseHeader } = await import('./case-header');
-const { ClosedCaseNotice } = await import('./closed-case-notice');
+const { CaseStrip } = await import('./case-strip');
+const { CaseLockChip } = await import('./closed-case-notice');
 const { OverviewPage } = await import('./overview/overview-page');
 const { DefinitionPage } = await import('./definition/definition-page');
 const { LinksPage } = await import('./links/links-page');
@@ -87,7 +87,7 @@ describe('RCA case shell redesign', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('tabs: one segmented row of six links, the active one marked', () => {
+  it('tabs: one row of six links in the shared tab look, the active one marked', () => {
     renderInCase(<CaseNav />, SHELL_CASE, '/rca/c1/links');
     const nav = screen.getByRole('navigation', { name: 'Investigation sections' });
     expect(within(nav).getAllByRole('link')).toHaveLength(6);
@@ -96,21 +96,21 @@ describe('RCA case shell redesign', () => {
     expect(screen.getByTestId('tab-overview')).not.toHaveAttribute('aria-current');
   });
 
-  it('header: one meta row with status, priority, unit, dates, trigger and approved loss; no timezone', async () => {
-    renderInCase(<CaseHeader />);
-    const meta = screen.getByTestId('case-meta');
-    expect(within(meta).getByTestId('case-status')).toHaveTextContent('Analysis');
-    expect(within(meta).getByText('High')).toBeInTheDocument();
-    expect(await within(meta).findByTestId('case-trigger')).toBeInTheDocument();
-    expect(within(meta).getByTestId('case-approved-loss')).toHaveTextContent('No approved loss yet');
-    expect(meta.textContent).not.toMatch(/UTC|\+0[34]:/);
+  it('case strip (page 19 ruling 4): status, priority, unit, trigger and approved loss; no timezone', async () => {
+    renderInCase(<CaseStrip />);
+    const strip = screen.getByTestId('case-strip');
+    expect(within(strip).getByTestId('case-status')).toHaveTextContent('Analysis');
+    expect(within(strip).getByText('High priority')).toBeInTheDocument();
+    expect(await within(strip).findByTestId('case-trigger')).toBeInTheDocument();
+    expect(await within(strip).findByTestId('case-approved-loss')).toHaveTextContent('No approved loss yet');
+    expect(strip.textContent).not.toMatch(/UTC|\+0[34]:/);
   });
 
-  it('closed banner: one slim note with the lock, the short text and a link to the workflow', () => {
-    renderInCase(<ClosedCaseNotice />, CLOSED, '/rca/c1/links');
-    const notice = screen.getByTestId('closed-case-notice');
-    expect(notice).toHaveTextContent('Closed investigation — reopen to change');
-    expect(within(notice).getByRole('link', { name: 'Go to workflow' })).toHaveAttribute('href', '/rca/c1#rca-workflow');
+  it('lock chip (page 19 ruling 4): the lock, the short text and a link to the workflow', () => {
+    renderInCase(<CaseLockChip />, CLOSED, '/rca/c1/links');
+    const chip = screen.getByTestId('case-lock');
+    expect(chip).toHaveTextContent('Closed: read only');
+    expect(within(chip).getByRole('link', { name: 'Go to workflow' })).toHaveAttribute('href', '/rca/c1#rca-workflow');
   });
 
   it('overview: progress, definition and team in cards with workflow in the side column; no explanatory sentences', async () => {
@@ -127,10 +127,10 @@ describe('RCA case shell redesign', () => {
     expect(await screen.findByTestId('workflow-panel')).toBeInTheDocument();
   });
 
-  it('overview: the fixed-team rule is behind the Team ⓘ, not a paragraph', () => {
+  it('overview: the fixed-team rule is behind the Team card help (page 19 ruling 8), not a paragraph', () => {
     renderInCase(<OverviewPage />, { ...SHELL_CASE, status: 'Monitoring' });
     expect(screen.queryByText(/team is fixed until the investigation is reopened/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Team' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Team' })).toBeInTheDocument();
   });
 
   it('definition, read-only (closed): values as text, no inputs, Back to overview kept', () => {
@@ -176,11 +176,11 @@ describe('RCA case shell redesign', () => {
     expect(screen.queryByText(/they are never added together/)).toBeNull();
   });
 
-  it('outcome ⓘ: only the server note when it sends one (no repeated rule); the short rule without a note', async () => {
+  it('outcome help: only the server note when it sends one (no repeated rule); the short rule without a note', async () => {
     const view = renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
     await screen.findByTestId('outcome-panel');
-    fireEvent.focus(screen.getByRole('button', { name: 'About Outcome' }));
-    expect((await screen.findByRole('tooltip')).textContent).toBe(OUTCOME.note);
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Outcome' }));
+    expect(await screen.findByTestId('card-help-body')).toHaveTextContent(OUTCOME.note);
     expect(screen.queryByText(/three separate figures/)).toBeNull();
     view.unmount();
     client.clear();
@@ -190,8 +190,8 @@ describe('RCA case shell redesign', () => {
     }));
     renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
     await screen.findByTestId('outcome-panel');
-    fireEvent.focus(screen.getByRole('button', { name: 'About Outcome' }));
-    expect((await screen.findAllByText(/three separate figures, never added up/)).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Outcome' }));
+    expect(await screen.findByTestId('card-help-body')).toHaveTextContent(/three separate figures, never added up/);
   });
 
   it('links: an empty reason reads as a dash', async () => {

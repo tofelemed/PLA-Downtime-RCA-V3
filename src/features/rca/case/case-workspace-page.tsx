@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, type ComponentType } from 'react';
+import { lazy, Suspense, useMemo, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { useRcaCase } from '@/api/v2/queries/rca-cases';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
@@ -6,15 +6,19 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page } from '@/features/ux-kit/page-layout';
-import { CaseWorkspaceContext, useCaseWorkspace, type CaseWorkspaceValue } from './case-context';
-import { ClosedCaseNotice } from './closed-case-notice';
-import { workspaceOf } from './workspace-of';
 import { normalizeCase } from '../model/normalize-case';
+import { CaseBand } from './case-band';
+import { CaseWorkspaceContext, useCaseWorkspace, type CaseWorkspaceValue } from './case-context';
+import { CaseExportMenu } from './case-export-menu';
+import { CaseExportPdf } from './case-export-pdf';
+import { CaseFootStrip } from './case-foot-strip';
 import { CaseHeader } from './case-header';
 import { CaseNav } from './case-nav';
-import { OverviewPage } from './overview/overview-page';
+import { CaseNotes } from './case-notes';
+import { CaseStrip } from './case-strip';
 import { useRcaDraftOwner } from './definition/use-definition-draft';
-import { PendingDraftNotice } from './definition/pending-draft-notice';
+import { OverviewPage } from './overview/overview-page';
+import { workspaceOf } from './workspace-of';
 
 const named = <T,>(load: () => Promise<T>, name: keyof T) =>
   lazy(async () => ({ default: (await load())[name] as unknown as ComponentType }));
@@ -54,27 +58,61 @@ function CaseRoutes() {
   );
 }
 
+/** The exports of a loaded investigation at the band's far end (ruling 3): Export PDF (money roles), Export ▾. */
+function CaseExports() {
+  return (
+    <>
+      <CaseExportPdf />
+      <CaseExportMenu />
+    </>
+  );
+}
+
+/**
+ * The workspace root (`case-detail`): everything of the page in one column, so the case strip stays pinned while the
+ * tab's content scrolls under it (a sticky element sticks only inside its parent).
+ */
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <Page width="wide">
+      <div className="space-y-4" data-testid="case-detail">
+        {children}
+      </div>
+    </Page>
+  );
+}
+
+/**
+ * One investigation (page 19 phase A): header, band, case strip, notes, the six tabs, the tab's page and the foot
+ * strip. While the investigation loads or fails, the header and the band stay (ruling 45): the selector still offers
+ * another one, and a failure shows its error with Retry and nothing else.
+ */
 function Workspace({ caseId }: { caseId: string }) {
   const detail = useRcaCase(caseId);
   const { canWriteRca } = useCapabilities();
   const rca = detail.data;
   const value = useMemo<CaseWorkspaceValue | null>(() => (rca ? workspaceOf(normalizeCase(rca), canWriteRca) : null), [rca, canWriteRca]);
+  if (!value) {
+    return (
+      <Frame>
+        <CaseHeader caseTitle={null} />
+        <CaseBand caseId={caseId} title={null} />
+        <DataState state={dataStateOf(detail)} error={detail.error} onRetry={() => detail.refetch()} />
+      </Frame>
+    );
+  }
   return (
-    <DataState state={dataStateOf(detail)} error={detail.error} onRetry={() => detail.refetch()}>
-      {value && (
-        <CaseWorkspaceContext.Provider value={value}>
-          <Page width="wide">
-            <div className="space-y-3" data-testid="case-detail">
-              <CaseHeader />
-              <CaseNav />
-              <ClosedCaseNotice />
-              <PendingDraftNotice />
-            </div>
-            <CaseRoutes />
-          </Page>
-        </CaseWorkspaceContext.Provider>
-      )}
-    </DataState>
+    <CaseWorkspaceContext.Provider value={value}>
+      <Frame>
+        <CaseHeader caseTitle={value.rca.title} />
+        <CaseBand caseId={caseId} title={value.rca.title} exports={<CaseExports />} />
+        <CaseStrip />
+        <CaseNotes />
+        <CaseNav />
+        <CaseRoutes />
+        <CaseFootStrip />
+      </Frame>
+    </CaseWorkspaceContext.Provider>
   );
 }
 

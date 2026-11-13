@@ -198,10 +198,13 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     expect(await screen.findByRole('alertdialog', { name: 'Delete "Trip alarm"?' })).toBeInTheDocument();
   });
 
-  it('event diagram: the toolbar (h-9, icon + words) opens add and connect; the legend explains the badge colours', async () => {
+  it('event diagram: the toolbar (h-9, icon + words) opens add and connect; the legend reads severity as a neutral word (R-1)', async () => {
     renderInCase(<EventDiagramTool />, false);
     expect(screen.getByTestId('add-event').className).toContain('h-9');
-    expect(screen.getByTestId('diagram-legend')).toHaveTextContent('High or critical severity');
+    const legend = screen.getByTestId('diagram-legend');
+    expect(legend).toHaveTextContent('Low, Medium, High or Critical');
+    expect(within(legend).getByText('Severity')).toHaveAttribute('data-tone', 'neutral');
+    expect(legend.querySelector('[class*="destructive"]')).toBeNull();
     fireEvent.click(screen.getByTestId('add-connection'));
     expect(screen.getByRole('dialog', { name: 'Add connection' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

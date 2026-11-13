@@ -6,21 +6,28 @@ import { ActionIcon } from '@/lib/icons';
 import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
 import { CaseFact, CaseFacts } from '../components/case-facts';
+import { DeleteCase } from '../delete-case';
 
-/** Saved definition facts on the overview; the definition and team editor has its own focused route. */
+/**
+ * Saved definition facts on the overview; the definition and team editor has its own focused route. Delete acts on the
+ * record this card describes, so it sits here for writers (page 19 ruling 12), no longer in the header.
+ */
 export function DefinitionSummary() {
   const { rca, readOnly, basePath } = useCaseWorkspace();
   const { search } = useLocation();
-  const edit = readOnly ? null : (
-    <Button asChild variant="outline" size="sm">
-      <Link to={`${basePath}/definition${search}`} data-testid="edit-definition">
-        <ActionIcon.edit aria-hidden="true" className="mr-1 h-4 w-4" />
-        Edit definition
-      </Link>
-    </Button>
+  const actions = readOnly ? null : (
+    <>
+      <Button asChild variant="outline" size="sm">
+        <Link to={`${basePath}/definition${search}`} data-testid="edit-definition">
+          <ActionIcon.edit aria-hidden="true" className="mr-1 h-4 w-4" />
+          Edit definition
+        </Link>
+      </Button>
+      <DeleteCase />
+    </>
   );
   return (
-    <CaseCard title="Definition" info="Saved investigation facts; changes are made in the definition editor." actions={edit}>
+    <CaseCard title="Definition" info="Saved investigation facts; changes are made in the definition editor." actions={actions}>
       <CaseFacts testId="definition-summary">
         <CaseFact label="Consequence class">{rca.consequenceClass ? labelOf(RCA_CONSEQUENCE_LABELS, rca.consequenceClass) : null}</CaseFact>
         <CaseFact label="Problem statement">{rca.description}</CaseFact>

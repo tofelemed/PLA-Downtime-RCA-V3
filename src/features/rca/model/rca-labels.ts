@@ -1,6 +1,7 @@
-import { RCA_STATUSES, type RcaActionView, type RcaLinkType, type RcaRecommendationView } from '@/api/v2/types/rca';
+import { RCA_STATUSES, type RcaActionView, type RcaEvidenceItem, type RcaLinkType, type RcaRecommendationView } from '@/api/v2/types/rca';
 import type { DigitSystem } from '@/lib/dates';
-import { labelOf } from '@/features/ux-kit/labels';
+import { labelOf, RCA_CASE_STATUS_TONES, RCA_EVIDENCE_REQUEST_TONES, RCA_VERDICT_TONES, RCA_VERIFICATION_TONES } from '@/features/ux-kit/labels';
+import { toneOf, type StatusTone } from '@/features/ux-kit/status-tone';
 import { capitalizedNoun, eventNoun, PHYSICAL_TYPE_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { RCA_VERDICT_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { TRIGGER_LABELS, triggerDetailText } from './trigger-detail';
@@ -50,6 +51,20 @@ const VERIFICATION_LABELS: Readonly<Record<RcaActionView['verificationStatus'], 
 export function verificationLabel(action: Pick<RcaActionView, 'verificationStatus' | 'verdict'>): string {
   if (action.verificationStatus === 'evaluated' && action.verdict) return RCA_VERDICT_LABELS[action.verdict] ?? VERIFICATION_LABELS.evaluated;
   return VERIFICATION_LABELS[action.verificationStatus];
+}
+
+/** The tone of a case status (Closure review warning, R-1); no status is a draft. */
+export const caseStatusTone = (status: string | null): StatusTone => toneOf(RCA_CASE_STATUS_TONES, status ?? 'Draft');
+
+/** The tone of an action's verification badge: an evaluated action reads its verdict's tone (page 19 ruling 10). */
+export function verificationTone(action: Pick<RcaActionView, 'verificationStatus' | 'verdict'>): StatusTone {
+  if (action.verificationStatus === 'evaluated' && action.verdict) return toneOf(RCA_VERDICT_TONES, action.verdict);
+  return toneOf(RCA_VERIFICATION_TONES, action.verificationStatus);
+}
+
+/** The tone of an evidence request's status: no request is neutral (absence is not a pending request, Ask 4). */
+export function requestStatusTone(item: Pick<RcaEvidenceItem, 'task' | 'taskStatus'>): StatusTone {
+  return item.task?.trim() ? toneOf(RCA_EVIDENCE_REQUEST_TONES, item.taskStatus ?? 'pending') : 'neutral';
 }
 
 /**

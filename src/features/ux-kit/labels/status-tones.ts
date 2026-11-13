@@ -173,6 +173,33 @@ export const RCA_RECOMMENDATION_STATUS_TONES: Readonly<Record<string, StatusTone
 };
 
 /**
+ * Effectiveness verdicts (labels in `RCA_VERDICT_LABELS`, page 19 ruling 10): success only for a recorded effective
+ * verdict, a fix found not effective is danger, not enough evidence yet is a warning (a decision still pending).
+ */
+export const RCA_VERDICT_TONES: Readonly<Record<string, StatusTone>> = {
+  effective: 'success',
+  not_effective: 'danger',
+  insufficient_evidence: 'warning',
+};
+
+/**
+ * An action's verification state (page 19 ruling 10): not planned neutral, window open info, due warning. An evaluated
+ * action reads its verdict's tone (`verificationTone` in the RCA model); `evaluated` alone is neutral.
+ */
+export const RCA_VERIFICATION_TONES: Readonly<Record<string, StatusTone>> = {
+  not_planned: 'neutral',
+  pending: 'info',
+  due: 'warning',
+  evaluated: 'neutral',
+};
+
+/** An evidence request (labels in `RCA_EVIDENCE_TASK_LABELS`, page 19 ruling 19): pending waits (warning), done is success. */
+export const RCA_EVIDENCE_REQUEST_TONES: Readonly<Record<string, StatusTone>> = {
+  pending: 'warning',
+  completed: 'success',
+};
+
+/**
  * CA9 lesson status of a knowledge entry (labels in `RCA_LESSON_STATUS_LABELS`, page 24 ruling 8): success only for a
  * recorded effective verdict; a fix verified not effective is a caution (warning, never an alarm, D17); not verified is
  * neutral. An entry written before lesson statuses existed (null) reads "Not verified".

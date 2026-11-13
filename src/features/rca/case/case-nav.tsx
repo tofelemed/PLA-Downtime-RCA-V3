@@ -1,41 +1,34 @@
 import { Link, useLocation } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
+import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { CASE_SECTIONS, sectionOf, subPathOf } from '../model/case-sections';
 import { useCaseWorkspace } from './case-context';
 
-const SECTIONS = [
-  { path: '', label: 'Overview', testId: 'tab-overview', end: true },
-  { path: '/evidence', label: 'Evidence', testId: 'tab-evidence', end: false },
-  { path: '/analysis', label: 'Analysis', testId: 'tab-analysis', end: false },
-  { path: '/actions', label: 'Recommendations & actions', testId: 'tab-actions', end: false },
-  { path: '/links', label: 'Links & outcome', testId: 'tab-links', end: false },
-  { path: '/history', label: 'History', testId: 'tab-history', end: false },
-] as const;
-
-/** Segmented tab of the case (same look as the RCA Analysis tab row): one row, scrolls sideways when narrow. */
-const TAB_CLASS =
-  'inline-flex items-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-/** The six sub-pages of a case as links (each is its own route, so Back and bookmarks work). */
+/**
+ * The six tabs of an investigation (page 19 ruling 5, Ask 1 A) as real child-route links, so Back and bookmarks work;
+ * same labels, paths and test ids, in the one tab look app-wide (`tabLinkClass`, design system §13 rule 7, C-2). Each
+ * link keeps the query and the navigation state (the list's query for the band exit). On a phone one row that scrolls
+ * sideways, the current tab brought into view. A sub-page marks its tab; the definition marks Overview.
+ */
 export function CaseNav() {
   const { basePath } = useCaseWorkspace();
-  const { pathname, search } = useLocation();
-  const currentPath = pathname.replace(/\/+$/, '');
-  const active = (path: string) => path === ''
-    ? currentPath === basePath || currentPath === `${basePath}/definition`
-    : currentPath === `${basePath}${path}` || currentPath.startsWith(`${basePath}${path}/`);
+  const { pathname, search, state } = useLocation();
+  const current = sectionOf(subPathOf(pathname, basePath));
+  const ref = useSelectedInView<HTMLElement>(current.testId);
   return (
-    <nav aria-label="Investigation sections" className="max-w-full overflow-x-auto">
-      <ul className="inline-flex items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground">
-        {SECTIONS.map((section) => {
-          const isActive = active(section.path);
+    <nav ref={ref} aria-label="Investigation sections" className={TAB_ROW_CLASSES.nav}>
+      <ul className={TAB_ROW_CLASSES.list}>
+        {CASE_SECTIONS.map((section) => {
+          const active = section === current;
           return (
-            <li key={section.testId}>
+            <li key={section.testId} className={TAB_ROW_CLASSES.item}>
               <Link
                 to={`${basePath}${section.path}${search}`}
+                state={state}
                 data-testid={section.testId}
-                data-state={isActive ? 'active' : 'inactive'}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(TAB_CLASS, isActive ? 'bg-background text-foreground shadow-sm' : 'hover:text-foreground')}
+                data-state={active ? 'active' : 'inactive'}
+                aria-current={active ? 'page' : undefined}
+                className={tabLinkClass(active)}
               >
                 {section.label}
               </Link>

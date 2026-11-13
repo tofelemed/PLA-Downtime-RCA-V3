@@ -53,7 +53,8 @@ describe('QA H1: a closed investigation is read-only in the workspace', () => {
     expect(workspaceAccess({ status: 'Closed' }, true)).toEqual({ readOnly: true, canWrite: true, closed: true });
     expect(workspaceAccess({ status: 'Monitoring' }, true)).toEqual({ readOnly: false, canWrite: true, closed: false });
     expect(workspaceAccess({ status: 'Draft' }, false)).toEqual({ readOnly: true, canWrite: false, closed: false });
-    expect(CLOSED_CASE_NOTICE).toBe('Closed investigation — reopen to change');
+    // page 19 ruling 4: the strip's lock chip, not a banner
+    expect(CLOSED_CASE_NOTICE).toBe('Closed: read only');
   });
 });
 

@@ -1,10 +1,15 @@
 import { Handle, Position, type NodeProps } from 'reactflow';
-import { Badge } from '@/components/ui/badge';
+import { PRIORITY_TONES } from '@/features/ux-kit/labels';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneOf } from '@/features/ux-kit/status-tone';
 import { cn } from '@/lib/utils';
 import { useRcaFormat } from '../../../../use-rca-format';
 import type { EventNodeData } from './diagram-model';
 
-/** One event on the diagram canvas: what, kind, when, where and severity; connect from the bottom handle. */
+/**
+ * One event on the diagram canvas: what, kind, when, where and severity; connect from the bottom handle. Severity is a
+ * classification, so one neutral badge with its word (R-1, page 19 Ask 2; design system §13 rule 6).
+ */
 export function EventNode({ data, selected }: NodeProps<EventNodeData>) {
   const { dateTime } = useRcaFormat();
   return (
@@ -18,9 +23,9 @@ export function EventNode({ data, selected }: NodeProps<EventNodeData>) {
       {data.asset && <p>{data.asset}</p>}
       {data.description && <p className="line-clamp-3 text-muted-foreground">{data.description}</p>}
       {data.severity && (
-        <Badge variant={data.severity === 'Critical' || data.severity === 'High' ? 'destructive' : 'outline'} className="mt-1">
+        <StatusBadge tone={toneOf(PRIORITY_TONES, data.severity)} className="mt-1" data-testid="event-severity">
           {data.severity}
-        </Badge>
+        </StatusBadge>
       )}
       <Handle type="source" position={Position.Bottom} />
     </div>

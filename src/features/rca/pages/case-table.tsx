@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { usePrefetchRcaCase, useRcaCasePage } from '@/api/v2/queries/rca-cases';
 import { useReevaluateRecommendations } from '@/api/v2/queries/rca-reevaluations';
 import { DataTable, type DataTableEmpty } from '@/features/ux-kit/data-table';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import type { CaseNavState } from '../model/case-sections';
 import type { CaseListFilters } from '../model/case-filters';
 import { toCaseQuery } from '../model/case-filters';
 import { useRcaFormat } from '../use-rca-format';
@@ -14,10 +15,12 @@ import { stackedColumns, wideColumns } from './case-columns';
 
 /**
  * The cases of the scope, 20 per server page, newest first, with trigger event and action progress; a row opens the
- * case. Below 640 px the rows stack (page 18 ruling 14). The empty state is the tab's (ruling 18).
+ * case, carrying the list's query for its band exit. Below 640 px the rows stack (page 18 ruling 14). The empty state is
+ * the tab's (ruling 18).
  */
 export function CaseTable({ filters, empty }: { filters: CaseListFilters; empty: DataTableEmpty }) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const { unitName } = useUnitNames();
   const { shortDay, shortDateTime } = useRcaFormat();
@@ -42,7 +45,8 @@ export function CaseTable({ filters, empty }: { filters: CaseListFilters; empty:
         pager={paged.pager}
         status={paged.status}
         empty={empty}
-        onRowClick={(row) => navigate(`/rca/${row.id}`)}
+        // page 19 ruling 3: the investigation's band exit returns to the list as the user left it
+        onRowClick={(row) => navigate(`/rca/${row.id}`, { state: { rcaListSearch: search } satisfies CaseNavState })}
         rowLabel={(row) => `Open investigation ${row.title}`}
       />
     </div>

@@ -8,7 +8,6 @@ import { useScrollToWorkflow } from '../workflow/workflow-anchor';
 import { WorkflowPanel } from '../workflow/workflow-panel';
 import { CaseStepper } from './case-stepper';
 import { DefinitionSummary } from './definition-summary';
-import { ReevaluateNotice } from './reevaluate-notice';
 import { TeamSummary } from './team-summary';
 
 function Progress({ rca }: { rca: RcaCaseView }) {
@@ -18,13 +17,15 @@ function Progress({ rca }: { rca: RcaCaseView }) {
   return <CaseStepper status={rca.status} steps={progressSteps(rca, hasRecord, actions.isError ? 'error' : actions.data)} />;
 }
 
-/** Overview of a case: progress and the saved definition (main), workflow and team (side column from 1280 px). */
+/**
+ * Overview of a case: progress and the saved definition (main), workflow and team (side column from 1280 px). The
+ * re-evaluate notice sits in the shell's notes slot under the case strip (page 19 ruling 7).
+ */
 export function OverviewPage() {
   const { rca } = useCaseWorkspace();
   useScrollToWorkflow();
   return (
     <div className="space-y-4">
-      <ReevaluateNotice />
       <CaseColumns
         testId="overview-layout"
         main={
