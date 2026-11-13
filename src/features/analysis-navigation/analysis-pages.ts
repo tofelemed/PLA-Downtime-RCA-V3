@@ -3,7 +3,7 @@ import { analysisAreaOf, readAnalysisContext, withAnalysisContext } from './anal
 
 export const DOWNTIME_PAGES = [
   { key: 'overview', path: '/downtime', label: 'Overview', name: 'Downtime analysis', icon: EntityIcon.downtime, description: 'Current stops and the key figures of the selected period' },
-  { key: 'stops', path: '/downtime/stops', label: 'Stops & timeline', name: 'Stops & timeline', icon: EntityIcon.stop, description: 'Inspect stop records and the physical state timeline' },
+  { key: 'stops', path: '/downtime/stops', label: 'Stops & timeline', name: 'Stops & timeline', icon: EntityIcon.stop, description: 'Stop records and the stop timeline' },
   { key: 'causes', path: '/downtime/causes', label: 'Causes & Pareto', name: 'Causes & Pareto', icon: EntityIcon.code, description: 'Rank reasons and assets by lost production, duration or frequency' },
   { key: 'trends', path: '/downtime/trends', label: 'Trends & comparisons', name: 'Trends & comparisons', icon: EntityIcon.downtimeTrends, description: 'Compare downtime over time, by crew or with the previous period' },
   { key: 'reliability', path: '/downtime/reliability', label: 'Reliability (MTBF/MTTR)', name: 'Reliability (MTBF/MTTR)', icon: EntityIcon.maintenance, description: 'Failures, exposure, MTBF and repair or restoration evidence' },

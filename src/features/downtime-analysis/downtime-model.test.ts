@@ -6,7 +6,7 @@ import type { DowntimeGroupView, KpiAggregateView, ReliabilityRowView } from '@/
 import { downtimeQuery, parseFilters, previousWindow, reportBase, toSearchParams } from './model/downtime-filters';
 import { formatCount, formatRatio, hasUnknownTime, reasonText, REPAIR_COLUMNS, SUMMARY_TILES } from './model/kpi-display';
 import { barAction, drillEventQuery, paretoQuery, subtreeIds } from './model/reason-drill';
-import { timelineRows } from './model/timeline';
+import { boundaryLeft, oldestStart, segmentText, timelineRows } from './model/timeline';
 import { trendRows } from './model/trend-rows';
 
 const NOW = Date.parse('2026-10-09T12:00:00.000Z');
@@ -148,10 +148,48 @@ describe('Trend and timeline layout (no aggregation)', () => {
     const [row] = timelineRows(
       [event('a', '2026-09-30T23:00:00.000Z', '2026-10-01T06:00:00.000Z'), event('b', '2026-10-01T09:00:00.000Z', null, 'unknown')],
       { from: '2026-10-01T00:00:00.000Z', to: '2026-10-02T00:00:00.000Z' },
+      () => 'Kiln 1',
     );
     expect(row.segments.map((s) => [s.event.id, s.left, s.width, s.unknown, s.open])).toEqual([
       ['a', 0, 25, false, false],
       ['b', 37.5, 12.5, true, true],
     ]);
+  });
+
+  const DAY = { from: '2026-10-01T00:00:00.000Z', to: '2026-10-02T00:00:00.000Z' };
+  const stopOn = (id: string, unitId: string, start: string, patch: Partial<ProductionEventView> = {}) =>
+    ({
+      id, unitId, startTime: start, endTime: new Date(Date.parse(start) + 600_000).toISOString(), isOpen: false, durationSeconds: 600, elapsedSeconds: 600,
+      asOf: DAY.to, reasonCodeId: 'r1', classification: { physicalType: 'downtime', scheduleClass: 'unplanned' }, states: { physical: 'closed', coding: 'coded', rca: 'none' }, ...patch,
+    }) as ProductionEventView;
+
+  it('rows by unit name, then id (ruling 19)', () => {
+    const names: Record<string, string> = { u1: 'Zeta line', u2: 'Alpha line', u3: 'Alpha line' };
+    const rows = timelineRows([stopOn('a', 'u1', '2026-10-01T01:00:00.000Z'), stopOn('b', 'u3', '2026-10-01T02:00:00.000Z'), stopOn('c', 'u2', '2026-10-01T03:00:00.000Z')], DAY, (id) => names[id]);
+    expect(rows.map((row) => row.unitId)).toEqual(['u2', 'u3', 'u1']);
+  });
+
+  it('an edge bar stays inside the row (ruling 19)', () => {
+    const [row] = timelineRows([stopOn('edge', 'u1', '2026-10-01T23:59:00.000Z')], DAY, () => 'Kiln 1');
+    const [segment] = row.segments;
+    expect(segment.width).toBeCloseTo(0.4, 6);
+    expect(segment.left + segment.width).toBeCloseTo(100, 6);
+  });
+
+  it('segment text: unit, start, duration or elapsed time, class, reason or Not coded (ruling 20)', () => {
+    const fmt = { unitName: () => 'HDPE Extruder 1', dateTime: () => '29 Oct 09:30', duration: (s: number | null) => (s === 4800 ? '1 h 20 min' : '12 min'), reasonName: () => 'ELEC-TRIP · Electrical trip' };
+    expect(segmentText(stopOn('a', 'u1', DAY.from), fmt)).toBe('HDPE Extruder 1 · 29 Oct 09:30 · 12 min · Unplanned · ELEC-TRIP · Electrical trip');
+    const open = stopOn('b', 'u1', DAY.from, { isOpen: true, endTime: null, durationSeconds: null, elapsedSeconds: 4800, reasonCodeId: null, states: { physical: 'open', coding: 'uncoded', rca: 'none' } });
+    expect(segmentText(open, fmt)).toBe('HDPE Extruder 1 · 29 Oct 09:30 · Ongoing 1 h 20 min · Unplanned · Not coded');
+    const unclassed = stopOn('c', 'u1', DAY.from, { classification: { physicalType: 'downtime', scheduleClass: 'unknown' } as ProductionEventView['classification'] });
+    expect(segmentText(unclassed, fmt)).toContain(' · Not classified · ');
+  });
+
+  it('the oldest loaded start and where it sits on the window (ruling 17)', () => {
+    expect(oldestStart([stopOn('a', 'u1', '2026-10-01T12:00:00.000Z'), stopOn('b', 'u1', '2026-10-01T06:00:00.000Z')])).toBe('2026-10-01T06:00:00.000Z');
+    expect(oldestStart([])).toBeNull();
+    expect(boundaryLeft('2026-10-01T06:00:00.000Z', DAY)).toBeCloseTo(25, 6);
+    expect(boundaryLeft('2026-09-30T06:00:00.000Z', DAY)).toBeNull();
+    expect(boundaryLeft(null, DAY)).toBeNull();
   });
 });

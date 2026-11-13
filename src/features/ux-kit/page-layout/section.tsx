@@ -30,6 +30,8 @@ export interface SectionProps {
   framed?: boolean;
   /** opt-in: `data-*` attributes of the section element (e.g. the test id end-to-end tests read) */
   attributes?: Readonly<Record<`data-${string}`, string | undefined>>;
+  /** opt-in: the title repeats what the page already names (a view row above the card): a heading for screen readers only */
+  titleHidden?: boolean;
 }
 
 const HEADING_CLASS = 'text-lg font-semibold tracking-tight';
@@ -45,11 +47,12 @@ interface SectionTitleProps {
   collapsible: boolean;
   open: boolean;
   framed: boolean;
+  hidden: boolean;
 }
 
-function SectionTitle({ id, title, level, collapsible, open, framed }: SectionTitleProps) {
+function SectionTitle({ id, title, level, collapsible, open, framed, hidden }: SectionTitleProps) {
   const Heading = level === 2 ? 'h2' : 'h3';
-  const className = framed ? FRAMED_HEADING_CLASS : HEADING_CLASS;
+  const className = hidden ? 'sr-only' : framed ? FRAMED_HEADING_CLASS : HEADING_CLASS;
   if (!collapsible) {
     return (
       <Heading id={id} className={className}>
@@ -75,8 +78,8 @@ interface SectionHeadProps {
 
 /** The title (with its aside) and the description: the part of the head that shrinks and wraps. */
 function TitleGroup({ props, headingId, open }: SectionHeadProps) {
-  const { title, titleAside, description, headingLevel = 2, collapsible = false, framed = false } = props;
-  const heading = <SectionTitle id={headingId} title={title} level={headingLevel} collapsible={collapsible} open={open} framed={framed} />;
+  const { title, titleAside, description, headingLevel = 2, collapsible = false, framed = false, titleHidden = false } = props;
+  const heading = <SectionTitle id={headingId} title={title} level={headingLevel} collapsible={collapsible} open={open} framed={framed} hidden={titleHidden} />;
   return (
     <div className="min-w-0 space-y-1">
       {titleAside ? (

@@ -1,7 +1,7 @@
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { EVENT_ACCOUNTING_LABELS, GRID_WORKFLOW_TONES, labelOf } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneOf } from '@/features/ux-kit/status-tone';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 
 /**
  * Owner finding 2: the accounting workflow of the periods the event overlaps ("Accounting: in review"),
@@ -11,9 +11,11 @@ import { toneOf } from '@/features/ux-kit/status-tone';
 export function AccountingStateChip({ event }: { event: Pick<ProductionEventView, 'accountingState'> }) {
   const state = event.accountingState;
   if (!state || state === 'none') return null;
+  const tone = toneOf(GRID_WORKFLOW_TONES, state);
   return (
     <StatusBadge
-      tone={toneOf(GRID_WORKFLOW_TONES, state)}
+      tone={tone}
+      icon={toneIcon(tone)}
       className="whitespace-nowrap"
       data-testid="event-accounting-state"
       data-state={state}

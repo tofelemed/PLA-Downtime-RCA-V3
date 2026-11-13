@@ -8,12 +8,13 @@ import { CloseStopDialog } from '@/features/event-hub/components/close-stop-dial
 import { CodeEventDialog } from '@/features/event-hub/components/code-event-dialog';
 import { EventHubFrame } from '@/features/event-hub/event-hub-frame';
 import { PlaFootStrip } from '@/features/pla-analytics/components/pla-foot-strip';
+import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { Page } from '@/features/ux-kit/page-layout';
 import { DowntimeExport } from './components/downtime-export';
 import { DowntimeFiltersBar } from './components/downtime-filters-bar';
 import { DowntimeHeader } from './components/downtime-header';
 import { useDowntimeScreen } from './hooks/use-downtime-screen';
-import { DOWNTIME_MODES } from './model/page-modes';
+import { DOWNTIME_MODES, DOWNTIME_VIEWS } from './model/page-modes';
 
 const PAGES = {
   overview: lazy(() => import('./pages/overview-page').then((module) => ({ default: module.DowntimeOverviewPage }))),
@@ -29,16 +30,16 @@ export function DowntimeAnalysisPage() {
   return <EventHubFrame noTenantText="Choose a plant to analyse its downtime."><DowntimeScreen view={view} /></EventHubFrame>;
 }
 
-/** The page's mode select, labelled until its phase (pages 14–16), its label beside it so the filters line keeps one height. */
+/** The page's mode select, labelled until its phase (pages 15–16), its label beside it so the filters line keeps one height. */
 function ModeSelect({ view, fallback }: { view: DowntimeView; fallback?: string }) {
   const spec = DOWNTIME_MODES[view];
   return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} fallback={fallback} /> : null;
 }
 
 /**
- * One Downtime page (page 13 rulings 1–8): the header (eyebrow and the tab's label), the tab row, the downtime band with
- * the export at its far end on the snapshot pages, the page's cards, and the foot strip with the window once and the
- * next tab.
+ * One Downtime page (page 13 rulings 1–8): the header (eyebrow and the tab's label), the tab row, the page's views row
+ * where it has one (page 14 ruling 1), the downtime band with the export at its far end on the snapshot pages, the
+ * page's cards, and the foot strip with the window once and the next view, then the next tab.
  */
 function DowntimeScreen({ view }: { view: DowntimeView }) {
   const screen = useDowntimeScreen(view);
@@ -46,16 +47,18 @@ function DowntimeScreen({ view }: { view: DowntimeView }) {
   const Content = PAGES[view];
   const showSchedule = params.get('presentation') !== 'timeline' || view !== 'stops';
   const mode = <ModeSelect view={view} fallback={view === 'causes' ? causes.fallback : undefined} />;
+  const views = DOWNTIME_VIEWS[view];
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="downtime-analysis">
         <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
+        {views && <ViewRow param={views.param} options={views.options} label={views.label} />}
         <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? mode : undefined} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <Content filters={filters} bundle={bundle} onChange={change} onClose={screen.setClosing} onCode={screen.setCoding} status={status} />
         </Suspense>
-        <PlaFootStrip scope={{ from: filters.from, to: filters.to }} timeZone={env.timezone} pages={DOWNTIME_PAGES} testId="downtime-foot-strip" />
+        <PlaFootStrip scope={{ from: filters.from, to: filters.to }} timeZone={env.timezone} pages={DOWNTIME_PAGES} views={views} testId="downtime-foot-strip" />
         {screen.closing && <CloseStopDialog event={screen.closing} onClose={() => screen.setClosing(null)} onDone={() => screen.setClosing(null)} />}
         {screen.coding && <CodeEventDialog event={screen.coding} onClose={() => screen.setCoding(null)} onDone={() => screen.setCoding(null)} />}
       </div>

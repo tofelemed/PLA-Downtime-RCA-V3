@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
@@ -11,6 +10,7 @@ import { sameName } from '../model/name-repeats';
 import { declaredColumns } from './declared-columns';
 import { EventStateCell } from './event-state-cell';
 import { StatesHeader } from './states-header';
+import { CodeButton } from './stop-list-cells';
 import { UnitLabel } from './unit-label';
 
 export interface EventColumnContext {
@@ -39,14 +39,25 @@ export interface EventColumnContext {
   onCode?: (event: ProductionEventView) => void;
   /** E-1: one list order, toggled from the Start and Duration headers (absent: fixed order, no toggle) */
   sort?: EventSortControl;
+  /** page 14: a list of stops only — "stop" in the row names, the stop-list columns (`stop-list-columns.tsx`) */
+  stopList?: boolean;
+  /** stop lists: one unit in scope, so the unit column holds the asset (ruling 10) */
+  oneUnit?: boolean;
+  /** stop lists: one schedule class chosen, so no class column (ruling 9) */
+  oneClass?: boolean;
+  /** stop lists below 640 px: each stop as stacked lines (UI review X16) */
+  narrow?: boolean;
 }
 
 /** E-1 Origin column: short words; the full label is the tooltip. */
 const ORIGIN_SHORT: Readonly<Record<string, string>> = { manual: 'Manual', source: 'Source', derived: 'Derived', imported: 'Imported' };
 
+/** The row's noun: "stop" on a list of stops only (page 14 ruling 15, invariant 22), else the event's kind. */
+const kindOf = (event: ProductionEventView, context: EventColumnContext) => (context.stopList ? 'stop' : labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType));
+
 /** Kind, unit and start on the plant clock (never an id): names the row's checkbox and link. */
 export function eventRowLabel(event: ProductionEventView, context: EventColumnContext): string {
-  return `${labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)} on ${context.unitName(event.unitId)}, starting ${context.dateTime(event.startTime)}`;
+  return `${kindOf(event, context)} on ${context.unitName(event.unitId)}, starting ${context.dateTime(event.startTime)}`;
 }
 
 function selectColumn(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
@@ -88,36 +99,23 @@ function reasonCell(event: ProductionEventView, context: EventColumnContext) {
   return (
     <span className="flex items-center gap-2">
       <span data-testid="event-reason">{context.reasonName(event.reasonCodeId)}</span>
-      {uncoded && context.onCode && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2"
-          data-testid="event-code"
-          aria-label={`Code ${eventRowLabel(event, context)}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            context.onCode?.(event);
-          }}
-        >
-          Code
-        </Button>
-      )}
+      {uncoded && context.onCode && <CodeButton event={event} label={eventRowLabel(event, context)} onCode={context.onCode} />}
     </span>
   );
 }
 
-function startCell(event: ProductionEventView, context: EventColumnContext) {
+/** The start on the plant clock as the row's link to the event ("Open stop on …, starting 29 Oct 09:30"). */
+export function startCell(event: ProductionEventView, context: EventColumnContext) {
   return (
     <span data-testid="event-row" data-event-id={event.id}>
       <Link
         to={`/events/${event.id}`}
         state={{ listSearch: context.listSearch }}
+        aria-label={`Open ${eventRowLabel(event, context)}`}
         className="underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2"
         onMouseEnter={() => context.prefetch(event.id)}
         onFocus={() => context.prefetch(event.id)}
       >
-        <span className="sr-only">{`Open ${labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)} on ${context.unitName(event.unitId)}, starting `}</span>
         {context.dateTime(event.startTime)}
       </Link>
     </span>
@@ -149,7 +147,8 @@ function typeCell(event: ProductionEventView) {
   );
 }
 
-function originCell(event: ProductionEventView) {
+/** Where the event came from: the source's name ("MQTT", "PI"), else its kind in short words. */
+export function originCell(event: ProductionEventView) {
   return (
     <span title={labelOf(SOURCE_KIND_LABELS, event.sourceKind)} data-testid="event-origin">
       {(event.sourceKind !== 'manual' && event.source?.trim()) || ORIGIN_SHORT[event.sourceKind] || labelOf(SOURCE_KIND_LABELS, event.sourceKind)}
@@ -158,7 +157,7 @@ function originCell(event: ProductionEventView) {
 }
 
 /** Unit name with the asset under it when the event names one that is not the unit's own name (most stops carry no asset). */
-function unitCell(event: ProductionEventView, context: EventColumnContext) {
+export function unitCell(event: ProductionEventView, context: EventColumnContext) {
   const asset = event.assetId && context.assetName ? context.assetName(event.assetId) : null;
   return (
     <div>

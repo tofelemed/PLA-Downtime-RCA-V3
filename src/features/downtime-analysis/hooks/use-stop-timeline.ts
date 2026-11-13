@@ -1,0 +1,69 @@
+import { useCallback, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useProductionEvents } from '@/api/v2/queries/production-events';
+import { flattenPages } from '@/api/v2/queries/use-v2-list';
+import type { ProductionEventView } from '@/api/v2/types/events';
+import { usePlantFormat } from '@/features/event-hub/hooks/use-plant-format';
+import { listDateTime } from '@/features/event-hub/model/list-date';
+import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { useOperationalDayStart } from '@/features/ux-kit/use-operational-day-start';
+import { useCalendarPreference } from '@/lib/dates';
+import type { DowntimeFilters } from '../model/downtime-filters';
+import { boundaryLeft, oldestStart, segmentText, timelineRows } from '../model/timeline';
+import { axisTicks } from '../model/timeline-axis';
+
+/** 500 stops a load; "Load more stops" asks for the next 500 (ruling 26). */
+const PAGE = 500;
+
+/** The timeline's request: the units and window, every class (ruling 22), newest first. Unchanged by page 14. */
+function useTimelineQuery(filters: DowntimeFilters, timeZone: string) {
+  return useProductionEvents(
+    {
+      limit: PAGE,
+      sort: '-startTime',
+      from: filters.from,
+      to: filters.to,
+      physicalTypes: ['downtime'],
+      physicalStates: ['closed', 'open'],
+      ...(filters.unitIds.length > 0 ? { unitIds: [...filters.unitIds].sort() } : {}),
+    },
+    timeZone,
+  );
+}
+
+/** The plant's words for a bar: the short start (year when the window is not of this year) and the duration. */
+function useBarWords(filters: DowntimeFilters) {
+  const env = useEventHubEnv();
+  const pref = useCalendarPreference();
+  const { duration } = usePlantFormat();
+  const [now] = useState(() => new Date().toISOString());
+  const dateTime = useMemo(() => listDateTime(filters, { timeZone: env.timezone, ...pref }, now), [filters, env.timezone, pref, now]);
+  const describe = useCallback(
+    (event: ProductionEventView) => segmentText(event, { unitName: env.unitName, dateTime, duration, reasonName: env.reasonName }),
+    [env.unitName, env.reasonName, dateTime, duration],
+  );
+  return { dateTime, describe };
+}
+
+/**
+ * Everything the stop timeline draws (layout read off the loaded stops, no figure): the lanes in unit-name order, the
+ * axis ticks on the plant's production days, the oldest loaded start and where it sits while older stops are not loaded.
+ */
+export function useStopTimeline(filters: DowntimeFilters) {
+  const env = useEventHubEnv();
+  const pref = useCalendarPreference();
+  const dayStart = useOperationalDayStart() ?? '00:00';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const query = useTimelineQuery(filters, env.timezone);
+  const words = useBarWords(filters);
+  const events = useMemo(() => flattenPages(query.data?.pages), [query.data]);
+  const rows = useMemo(() => timelineRows(events, filters, env.unitName), [events, filters, env.unitName]);
+  const ticks = useMemo(() => axisTicks(filters, { timeZone: env.timezone, dayStart, pref }), [filters, env.timezone, dayStart, pref]);
+  const oldest = query.hasNextPage ? oldestStart(events) : null;
+  const left = boundaryLeft(oldest, filters);
+  const onOpen = useCallback((event: ProductionEventView) => navigate(`/events/${event.id}`, { state: { listSearch: `${location.pathname}${location.search}` } }), [navigate, location]);
+  const since = oldest ? words.dateTime(oldest) : null;
+  const scale = { describe: words.describe, grid: ticks.map((tick) => tick.left), boundary: left !== null && since ? { left, title: `Stops before ${since} are not drawn yet` } : null, onOpen };
+  return { query, events, rows, ticks, since, dayStart, scale, unitName: env.unitName };
+}

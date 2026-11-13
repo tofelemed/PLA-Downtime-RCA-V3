@@ -1,88 +1,27 @@
-import { useId } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useProductionEvents } from '@/api/v2/queries/production-events';
-import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
-import { DataState } from '@/features/ux-kit/data-state';
-import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { VirtualList } from '@/features/ux-kit/virtual-list';
-import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { usePlantFormat } from '@/features/event-hub/hooks/use-plant-format';
-import type { DowntimeFilters } from '../model/downtime-filters';
-import { CLASS_COLOURS } from '../model/class-colours';
-import type { ScheduleClass } from '../model/downtime-filters';
-import { timelineRows, type TimelineRow } from '../model/timeline';
+import { useStopTimeline } from '../hooks/use-stop-timeline';
+import type { DowntimeFilters, ScheduleClass } from '../model/downtime-filters';
+import { stopTimelineHelp } from '../model/stop-timeline-help';
+import { TIMELINE_LOOK } from '../model/timeline-look';
+import { ReportCard } from './report-card';
+import { TimelineAxis } from './timeline-axis';
+import { TimelineIncompleteNote } from './timeline-incomplete-note';
+import { TimelineLane } from './timeline-lane';
 
-const ROW_HEIGHT = 36;
-const PAGE = 500;
 const LEGEND: readonly ScheduleClass[] = ['unplanned', 'planned', 'external', 'unknown'];
-const fillOf = (scheduleClass: string) => (CLASS_COLOURS[scheduleClass as ScheduleClass] ?? CLASS_COLOURS.unknown).fill;
-const TIMELINE_INFO = 'Hatched: schedule class not set yet. Outlined: still ongoing. A bar opens its stop.';
-
-/**
- * State timeline (lazy chunk): downtime intervals per unit across the window, unknown schedule class
- * hatched, running stops to the server's as-of; a bar opens the event page. Rows are virtualized;
- * the events come page by page from the server (until the 1.10 state segments exist).
- */
-export function StateTimeline({ filters }: { filters: DowntimeFilters }) {
-  const env = useEventHubEnv();
-  const { dateTime, duration } = usePlantFormat();
-  const headingId = useId();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const onOpen = (event: ProductionEventView) => navigate(`/events/${event.id}`, { state: { listSearch: `${location.pathname}${location.search}` } });
-  const query = useProductionEvents(
-    {
-      limit: PAGE,
-      sort: '-startTime',
-      from: filters.from,
-      to: filters.to,
-      physicalTypes: ['downtime'],
-      physicalStates: ['closed', 'open'],
-      ...(filters.unitIds.length > 0 ? { unitIds: [...filters.unitIds].sort() } : {}),
-    },
-    env.timezone,
-  );
-  const events = flattenPages(query.data?.pages);
-  const rows = timelineRows(events, filters);
-  return (
-    <section aria-labelledby={headingId} className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <h2 id={headingId} className="text-base font-semibold text-heading">Stop timeline</h2>
-          <KpiInfo label="Stop timeline" text={TIMELINE_INFO} />
-        </div>
-        {query.hasNextPage && (
-          <Button size="sm" variant="outline" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-            Load more stops
-          </Button>
-        )}
-      </div>
-      <div className="space-y-2" data-testid="state-timeline">
-        <ClassLegend />
-        <DataState state={dataStateOf(query, { isEmpty: rows.length === 0 })} error={query.error} onRetry={() => query.refetch()}>
-          <VirtualList
-            items={rows}
-            rowHeight={ROW_HEIGHT}
-            height={Math.min(rows.length, 8) * ROW_HEIGHT + 4}
-            getKey={(row) => row.unitId}
-            renderRow={(row) => <TimelineLane row={row} unitName={env.unitName(row.unitId)} dateTime={dateTime} duration={duration} onOpen={onOpen} />}
-          />
-        </DataState>
-      </div>
-    </section>
-  );
-}
+/** Ruling 15: a window without a stop says none was recorded, not that nothing stopped. */
+const NO_STOPS = 'No stops recorded in this window.';
+/** Eight rows show; the rest scroll inside the card. */
+const VISIBLE_ROWS = 8;
 
 function ClassLegend() {
   return (
     <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label="Legend">
       {LEGEND.map((scheduleClass) => (
         <li key={scheduleClass} className="flex items-center gap-1">
-          <span aria-hidden="true" className={`inline-block h-3 w-3 rounded-sm ${fillOf(scheduleClass)}`} />
+          <span aria-hidden="true" className={`inline-block h-3 w-3 rounded-sm ${TIMELINE_LOOK.fillOf(scheduleClass)}`} />
           {labelOf(SCHEDULE_CLASS_LABELS, scheduleClass)}
         </li>
       ))}
@@ -90,36 +29,53 @@ function ClassLegend() {
   );
 }
 
-interface LaneProps {
-  row: TimelineRow;
-  unitName: string;
-  dateTime: (iso: string) => string;
-  duration: (seconds: number | null) => string;
-  onOpen: (event: ProductionEventView) => void;
+type Timeline = ReturnType<typeof useStopTimeline>;
+
+/** The incomplete note while older stops are not loaded, the lanes, and the axis under them. */
+function TimelineBody({ timeline }: { timeline: Timeline }) {
+  const { number } = useNumberFormat();
+  const { query, rows, scale, since } = timeline;
+  return (
+    <>
+      {query.hasNextPage && since && (
+        <TimelineIncompleteNote count={number(timeline.events.length)} since={since} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
+      )}
+      <div>
+        <VirtualList
+          items={rows}
+          rowHeight={TIMELINE_LOOK.rowHeight}
+          height={Math.min(rows.length, VISIBLE_ROWS) * TIMELINE_LOOK.rowHeight + 4}
+          getKey={(row) => row.unitId}
+          className={TIMELINE_LOOK.gutterClass}
+          renderRow={(row) => <TimelineLane row={row} unitName={timeline.unitName(row.unitId)} scale={scale} />}
+        />
+        <TimelineAxis ticks={timeline.ticks} />
+      </div>
+    </>
+  );
 }
 
-function TimelineLane({ row, unitName, dateTime, duration, onOpen }: LaneProps) {
+/**
+ * Stop timeline (lazy chunk; page 14 rulings 2, 4, 5, 15, 17–22): the report card with its heading for screen readers
+ * and one help button, the class legend on the head row, then one lane per unit with a stop in unit-name order, the
+ * stops placed on the window with a time axis under them. A partial load says so, with "Load more stops", and marks
+ * where the drawing stops. Layout only: every duration is the server's.
+ */
+export function StateTimeline({ filters }: { filters: DowntimeFilters }) {
+  const timeline = useStopTimeline(filters);
   return (
-    <div className="flex items-center gap-2" style={{ height: ROW_HEIGHT }} data-testid="timeline-lane" data-unit-id={row.unitId}>
-      <span className="w-32 shrink-0 truncate text-xs">{unitName}</span>
-      <div className="relative h-5 flex-1 rounded bg-muted">
-        {row.segments.map((segment) => {
-          const { event } = segment;
-          const label = `${dateTime(event.startTime)} · ${event.isOpen ? 'ongoing' : duration(event.durationSeconds)} · ${labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}`;
-          return (
-            <button
-              key={event.id}
-              type="button"
-              title={label}
-              aria-label={`Stop ${label}`}
-              data-testid="timeline-segment"
-              className={`absolute top-0 h-5 rounded-sm ${fillOf(event.classification.scheduleClass)} ${segment.open ? 'border-2 border-foreground' : ''}`}
-              style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
-              onClick={() => onOpen(event)}
-            />
-          );
-        })}
-      </div>
-    </div>
+    <ReportCard
+      title="Stop timeline"
+      titleHidden
+      testId="state-timeline"
+      query={timeline.query}
+      response={undefined}
+      isEmpty={timeline.rows.length === 0}
+      emptyText={NO_STOPS}
+      help={stopTimelineHelp({ dayStart: timeline.dayStart })}
+      legend={<ClassLegend />}
+    >
+      <TimelineBody timeline={timeline} />
+    </ReportCard>
   );
 }

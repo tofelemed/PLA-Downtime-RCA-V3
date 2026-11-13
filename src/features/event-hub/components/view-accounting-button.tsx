@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Button } from '@/components/ui/button';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { accountingHrefOf, NO_ACCOUNTING_PERIOD } from '../model/accounting-link';
 
 /**
@@ -30,13 +31,14 @@ export function ViewAccountingButton({ event }: { event: ProductionEventView }) 
   );
 }
 
-/** The same link as a small text entry of an event list row. */
+/** The same link as a small text entry of an event list row; it leaves the list, so it ends with the exit glyph (page 14 ruling 14). */
 export function ViewAccountingLink({ event }: { event: ProductionEventView }) {
   const href = accountingHrefOf(event);
   if (!href) return null;
   return (
     <Link to={href} className="whitespace-nowrap text-xs font-medium text-primary hover:underline" data-testid="row-view-accounting">
       View accounting
+      <ExitGlyph />
     </Link>
   );
 }

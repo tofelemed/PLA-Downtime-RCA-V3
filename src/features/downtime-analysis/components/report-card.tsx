@@ -65,17 +65,22 @@ export interface ReportCardProps {
   incompleteExtra?: string | null;
   /** the band shows approved figures only (coverage reads "approved"; an approved set needs no badge) */
   approvedOnly?: boolean;
+  /** opt-in: the title repeats the page's view row (page 14 ruling 4): a heading for screen readers only */
+  titleHidden?: boolean;
+  /** opt-in: a chart's legend on the head row, after the title (the stop timeline) */
+  legend?: ReactNode;
   children: ReactNode;
 }
 
-/** The status beside the title: the page's badge, else — for reads outside the page snapshot — the card's own. */
-function titleAsideOf({ title, info, status, response, showMeta = true, approvedOnly }: ReportCardProps): ReactNode {
+/** The status beside the title: the page's badge, else — for reads outside the page snapshot — the card's own; then the legend. */
+function titleAsideOf({ title, info, status, response, showMeta = true, approvedOnly, legend }: ReportCardProps): ReactNode {
   const meta = status ?? (response && showMeta ? <ReportMeta response={response} approvedOnly={approvedOnly} /> : null);
-  if (!info && !meta) return null;
+  if (!info && !meta && !legend) return null;
   return (
     <>
       {info && <KpiInfo label={title} text={info} />}
       {meta}
+      {legend}
     </>
   );
 }
@@ -86,9 +91,9 @@ function titleAsideOf({ title, info, status, response, showMeta = true, approved
  * figures, with one warning note "Totals are incomplete: …" when periods lack a calculation (page 13 ruling 11).
  */
 export function ReportCard(props: ReportCardProps) {
-  const { title, testId, note, actions, help } = props;
+  const { title, testId, note, actions, help, titleHidden } = props;
   return (
-    <Section framed title={title} titleAside={titleAsideOf(props) ?? undefined} actions={actions} help={help}>
+    <Section framed title={title} titleHidden={titleHidden} titleAside={titleAsideOf(props) ?? undefined} actions={actions} help={help}>
       <div className="space-y-3">
         {note}
         <div data-testid={testId} className="space-y-2">

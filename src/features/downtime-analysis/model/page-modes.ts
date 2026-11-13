@@ -1,4 +1,5 @@
 import type { DowntimeView } from '@/features/analysis-navigation/analysis-pages';
+import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
 
 export interface DowntimeModeOption {
   value: string;
@@ -12,16 +13,8 @@ export interface DowntimeModeSpec {
   options: readonly DowntimeModeOption[];
 }
 
-/** The focused analysis of each page (the "what" field of the filter row); the first option is the default. */
+/** The focused analysis of each page not yet on a views row (the "what" field of the band); the first option is the default. */
 export const DOWNTIME_MODES: Readonly<Partial<Record<DowntimeView, DowntimeModeSpec>>> = {
-  stops: {
-    param: 'presentation',
-    label: 'Show',
-    options: [
-      { value: 'list', label: 'Stop records' },
-      { value: 'timeline', label: 'State timeline' },
-    ],
-  },
   causes: {
     param: 'analysis',
     label: 'Rank by',
@@ -41,3 +34,25 @@ export const DOWNTIME_MODES: Readonly<Partial<Record<DowntimeView, DowntimeModeS
     ],
   },
 };
+
+/** A page's distinct questions as a row of views under the tab row: the URL parameter, the row's name and the views. */
+export interface DowntimeViewSpec {
+  param: string;
+  /** the row's accessible name */
+  label: string;
+  /** the first is the default and is left out of the URL */
+  options: readonly ViewMode[];
+}
+
+/** Stops & timeline (page 14 rulings 1, 2): the stop records and the stop timeline, `?presentation=` as before. */
+export const STOPS_VIEWS: DowntimeViewSpec = {
+  param: 'presentation',
+  label: 'Stops & timeline views',
+  options: [
+    { value: 'list', label: 'Stop records' },
+    { value: 'timeline', label: 'Stop timeline' },
+  ],
+};
+
+/** The pages whose questions are views rather than a select (Causes and Trends keep their selects until pages 15–16). */
+export const DOWNTIME_VIEWS: Readonly<Partial<Record<DowntimeView, DowntimeViewSpec>>> = { stops: STOPS_VIEWS };

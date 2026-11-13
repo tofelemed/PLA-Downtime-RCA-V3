@@ -1,0 +1,52 @@
+import type { ProductionEventView } from '@/api/v2/types/events';
+import { cn } from '@/lib/utils';
+import type { TimelineRow } from '../model/timeline';
+import { TIMELINE_LOOK } from '../model/timeline-look';
+
+/** What every lane shares: the bar words, the axis grid, the load boundary and the bar's target. */
+export interface LaneScale {
+  /** a bar's tooltip and accessible name (ruling 20) */
+  describe: (event: ProductionEventView) => string;
+  /** the axis ticks' places, drawn as faint grid lines (ruling 18) */
+  grid: readonly number[];
+  /** where the drawing stops while older stops are not loaded, with its words (ruling 17) */
+  boundary: { left: number; title: string } | null;
+  onOpen: (event: ProductionEventView) => void;
+}
+
+/**
+ * One unit's row of the stop timeline: its name (cut at the column, in full on hover, ruling 19) and its stops as bars
+ * placed on the window, coloured by class, Not classified hatched, ongoing outlined; a bar opens its stop.
+ */
+export function TimelineLane({ row, unitName, scale }: { row: TimelineRow; unitName: string; scale: LaneScale }) {
+  return (
+    <div className="flex items-center gap-2" style={{ height: TIMELINE_LOOK.rowHeight }} data-testid="timeline-lane" data-unit-id={row.unitId}>
+      <span className={cn(TIMELINE_LOOK.nameClass, 'truncate text-xs')} title={unitName}>
+        {unitName}
+      </span>
+      <div className="relative h-5 flex-1 rounded bg-muted">
+        {scale.grid.map((left) => (
+          <span key={left} aria-hidden="true" className="absolute -bottom-2 -top-2 border-l border-chart-grid" style={{ left: `${left}%` }} />
+        ))}
+        {scale.boundary && (
+          <span title={scale.boundary.title} className="absolute -bottom-2 -top-2 z-[1] border-l-2 border-dashed border-status-warning-fg" style={{ left: `${scale.boundary.left}%` }} />
+        )}
+        {row.segments.map(({ event, left, width, open }) => {
+          const label = scale.describe(event);
+          return (
+            <button
+              key={event.id}
+              type="button"
+              title={label}
+              aria-label={label}
+              data-testid="timeline-segment"
+              className={cn('absolute top-0 h-5 rounded-sm', TIMELINE_LOOK.fillOf(event.classification.scheduleClass), open && 'border-2 border-foreground')}
+              style={{ left: `${left}%`, width: `${width}%` }}
+              onClick={() => scale.onOpen(event)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
