@@ -18,6 +18,7 @@ interface Call {
   body: Record<string, unknown> | null;
 }
 
+const sectionLink = (name: string) => within(screen.getByRole('navigation', { name: 'Month close sections' })).getByRole('link', { name });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const VIEW: MonthCloseView = {
@@ -114,10 +115,10 @@ describe('month close screen (SME R1 / R4)', () => {
     expect(late.querySelector('svg')).not.toBeNull();
     expect((screen.getByTestId('step-close-quantities') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByTestId('step-finance-sign-off')).toBeNull();
-    await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));
+    await userEvent.click(sectionLink('Periods'));
     expect(screen.getByTestId('pending-periods').textContent).toContain('Demo unit 100');
     expect(screen.getByTestId('pending-periods').textContent).toContain('In review');
-    await userEvent.click(screen.getByRole('tab', { name: 'Days' }));
+    await userEvent.click(sectionLink('Days'));
     expect(screen.getByTestId('uncertified-days').textContent).toContain('Demo unit 100');
   });
 
@@ -175,8 +176,8 @@ describe('month close screen (SME R1 / R4)', () => {
     };
     reply = () => json(200, locked);
     renderPage();
-    expect((await screen.findByTestId('locked-note')).textContent).toContain('Propose a correction');
-    await userEvent.click(screen.getByRole('tab', { name: 'Proposals' }));
+    expect((await screen.findByTestId('locked-note')).textContent).toContain('correction proposal, marked after close');
+    await userEvent.click(sectionLink('Proposals'));
     const list = await screen.findByTestId('open-proposals');
     expect(list.textContent).toContain('Correction proposed');
     expect(list.textContent).toContain('Demo: lab re-test');

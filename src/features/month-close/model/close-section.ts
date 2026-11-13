@@ -19,3 +19,15 @@ export function closeSearch(params: URLSearchParams, key: 'month' | 'section', v
   next.set(key, value);
   return next;
 }
+
+/** The address of a section's link: `?…` with every other key kept (month, unit, problem, source). */
+export function sectionSearch(params: URLSearchParams, section: CloseSection): string {
+  return `?${closeSearch(params, 'section', section).toString()}`;
+}
+
+/** The foot strip's forward link (page 37 ruling 5): the next section in tab order; none after History. */
+export function nextSectionOf(section: CloseSection, params: URLSearchParams): { to: { search: string }; label: string } | undefined {
+  const index = CLOSE_SECTIONS.findIndex((item) => item.value === section);
+  const next = CLOSE_SECTIONS[index + 1];
+  return next ? { to: { search: sectionSearch(params, next.value) }, label: next.label } : undefined;
+}

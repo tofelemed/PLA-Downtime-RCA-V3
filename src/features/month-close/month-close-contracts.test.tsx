@@ -13,6 +13,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { MonthClosePage } = await import('./month-close-page');
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 interface Call { path: string; method: string; body: unknown; headers: Headers }
+const sectionLink = (name: string) => within(screen.getByRole('navigation', { name: 'Month close sections' })).getByRole('link', { name });
 
 function LocationProbe() {
   const location = useLocation(); const navigate = useNavigate();
@@ -49,12 +50,12 @@ describe('month-close contracts retained during section restructuring', () => {
     mount('?month=1405-07&section=history&source=review');
     await screen.findByTestId('month-label');
     fireEvent.click(screen.getByTestId('month-previous'));
-    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveTextContent('Shahrivar 1405'));
+    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-06'));
     expect(screen.getByTestId('test-location')).toHaveTextContent('month=1405-06&section=history&source=review');
     fireEvent.click(screen.getByRole('button', { name: 'Test Back' }));
-    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveTextContent('Mehr 1405'));
+    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-07'));
     fireEvent.click(screen.getByRole('button', { name: 'Test Forward' }));
-    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveTextContent('Shahrivar 1405'));
+    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-06'));
     expect(calls.every((call) => call.method === 'GET')).toBe(true);
   });
 
@@ -70,22 +71,22 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.getByTestId('close-count-periods-value')).toHaveTextContent('70');
     expect(screen.getByTestId('close-count-days-value')).toHaveTextContent('60');
     expect(screen.getByTestId('close-count-proposals-value')).toHaveTextContent('56');
-    await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));
+    await userEvent.click(sectionLink('Periods'));
     const pending = await screen.findByTestId('pending-periods');
     expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('table a[href^="/plans/"]')).toBeNull();
     // a row without its plan (an older server) says so and leads to Plans, never to an invented period link
     expect(within(pending).getAllByTestId('no-plan')[0]).toHaveTextContent('No approved plan covers this period');
-    expect(screen.getByText(/First 50 of 70 shown/)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Open My work' })).toHaveAttribute('href', '/my-queue');
-    await userEvent.click(screen.getByRole('tab', { name: 'Days' }));
+    expect(screen.getByText('The first 50 of 70 are listed.')).toBeVisible();
+    expect(within(pending).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
+    await userEvent.click(sectionLink('Days'));
     const days = screen.getByTestId('uncertified-days');
     expect(days.querySelectorAll('tbody tr')).toHaveLength(50); expect(days.querySelector('a')).toBeNull();
-    expect(screen.getByText(/First 50 of 60 shown/)).toBeVisible();
-    await userEvent.click(screen.getByRole('tab', { name: 'Proposals' }));
-    expect(screen.getByRole('heading', { name: /Proposals.*56 open/ })).toBeVisible();
-    expect(screen.getByText(/First 50 of 56 shown/)).toBeVisible();
+    expect(screen.getByText('The first 50 of 60 are listed.')).toBeVisible();
+    await userEvent.click(sectionLink('Proposals'));
+    expect(screen.getByRole('heading', { name: 'Open change proposals' })).toBeVisible();
+    expect(screen.getByText('The first 50 of 56 are listed.')).toBeVisible();
     expect(screen.getByTestId('open-proposals').querySelectorAll('tbody tr')).toHaveLength(50);
-    expect(screen.getByTestId('open-proposals').querySelectorAll('a')).toHaveLength(1);
+    expect(screen.getByTestId('open-proposals').querySelectorAll('a[href^="/plans/"]')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
   });
 
@@ -101,7 +102,7 @@ describe('month-close contracts retained during section restructuring', () => {
     mount(); expect(await screen.findByTestId('step-materiality-review')).toBeEnabled();
     expect(screen.queryByTestId('step-finance-sign-off')).not.toBeInTheDocument();
     expect(screen.queryByTestId('step-close-quantities')).not.toBeInTheDocument();
-    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('2.5 t adjusted (threshold 1 t)');
+    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('2.50 t adjusted, threshold 1.00 t');
   });
 
   it('blocks finance sign-off until the required review exists even for an independent signer', async () => {
@@ -172,7 +173,7 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.getByTestId('close-prerequisites')).toHaveTextContent('Month locked.');
     expect(screen.getByTestId('close-count-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Proposals' }));
+    await userEvent.click(sectionLink('Proposals'));
     expect(screen.getByTestId('open-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
@@ -200,12 +201,15 @@ describe('month-close contracts retained during section restructuring', () => {
     view.prerequisites.pending = [{ periodId: 'p-9', unitId: 'u1', unitName: 'HDPE Extruder 1', localDate: '2026-10-17', shiftName: 'A', workflow: 'draft', planId: 'plan-a' }];
     view.prerequisites.pendingCount = 1;
     mount();
+    const note = await screen.findByTestId('close-uncovered-note');
+    expect(note).toHaveTextContent('2 production days have no approved plan, so their periods are not counted above.');
+    expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
+    await userEvent.click(within(note).getByRole('link', { name: 'Days' }));
     const notice = await screen.findByTestId('uncovered-days');
-    expect(notice).toHaveTextContent('2 production days have no approved plan.');
-    expect(within(notice).getByRole('button', { name: /About days without an approved plan/ })).toBeVisible();
+    expect(within(notice).getByRole('button', { name: 'About this card: Days without an approved plan' })).toBeVisible();
     expect(within(notice).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     expect(within(notice).getAllByRole('row')).toHaveLength(3);
-    await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));
+    await userEvent.click(sectionLink('Periods'));
     expect(await screen.findByTestId('pending-open')).toHaveAttribute('href', '/plans/plan-a/periods/p-9');
   });
 });

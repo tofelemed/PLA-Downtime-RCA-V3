@@ -94,6 +94,17 @@ export const DAY_STATE_TONES: Readonly<Record<string, StatusTone>> = {
 };
 
 /**
+ * A plant month's close state (labels in `CLOSE_STATE_LABELS`, page 37 ruling 11): open neutral, the two signing
+ * steps in progress (info), locked done (success).
+ */
+export const MONTH_CLOSE_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  open: 'neutral',
+  quantities_closed: 'info',
+  finance_signed_off: 'info',
+  locked: 'success',
+};
+
+/**
  * The CA8 bad-actor trigger of an asset (labels in `TRIGGER_LABELS`, page 21 ruling 21.6): a firing and a figure over
  * the limit recommend an investigation (warning, never an alarm red); below the limit and no rule are neutral.
  */

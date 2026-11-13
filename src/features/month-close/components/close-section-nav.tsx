@@ -1,11 +1,25 @@
-import { TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CLOSE_SECTIONS } from '../model/close-section';
+import { Link } from 'react-router-dom';
+import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
+import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { CLOSE_SECTIONS, sectionSearch, type CloseSection } from '../model/close-section';
 
-/** Views of the same monthly close; Radix supplies roving keyboard focus and panel relationships. */
-export function CloseSectionNav() {
+/**
+ * The month close's six sections as links in the shared tab row (page 37 ruling 3): each keeps month, unit and
+ * problem; one history entry per click; on a phone one row that scrolls sideways with the current tab in view.
+ */
+export function CloseSectionNav({ current, params }: { current: CloseSection; params: URLSearchParams }) {
+  const ref = useSelectedInView<HTMLElement>(current);
   return (
-    <TabsList aria-label="Month close sections" className="h-auto w-full flex-wrap justify-start gap-1">
-      {CLOSE_SECTIONS.map(({ value, label }) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
-    </TabsList>
+    <nav ref={ref} aria-label="Month close sections" className={TAB_ROW_CLASSES.nav}>
+      <ul className={TAB_ROW_CLASSES.list}>
+        {CLOSE_SECTIONS.map(({ value, label }) => (
+          <li key={value} className={TAB_ROW_CLASSES.item}>
+            <Link to={{ search: sectionSearch(params, value) }} data-testid={`close-tab-${value}`} aria-current={value === current ? 'page' : undefined} className={tabLinkClass(value === current)}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

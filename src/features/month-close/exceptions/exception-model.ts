@@ -1,4 +1,4 @@
-import type { ExceptionTarget, ExceptionType, ExceptionWorkflow } from '@/api/v2/types/reconciliation-exceptions';
+import type { ExceptionTarget, ExceptionType } from '@/api/v2/types/reconciliation-exceptions';
 import { periodStopsHref } from '@/features/plan-dashboard/coding/period-stops-href';
 
 /** Problem types in display order with their filter / column labels. */
@@ -12,13 +12,6 @@ export const EXCEPTION_TYPE_LABELS: ReadonlyArray<readonly [ExceptionType, strin
   ['uncoded_stop_time', 'Uncoded stops'],
   ['duplicate_merge_pending', 'Duplicate stops to review'],
 ];
-
-export const WORKFLOW_LABELS: Readonly<Record<ExceptionWorkflow, string>> = {
-  none: 'Not started',
-  draft: 'Draft',
-  in_review: 'In review',
-  stale: 'In review (stale)',
-};
 
 export function isExceptionType(value: string): value is ExceptionType {
   return EXCEPTION_TYPE_LABELS.some(([type]) => type === value);

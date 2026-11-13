@@ -1,67 +1,64 @@
-import type { MonthCloseState, MonthCloseView } from '@/api/v2/types/month-close';
+import type { MonthCloseView } from '@/api/v2/types/month-close';
+import { MONTH_CLOSE_STATE_TONES } from '@/features/ux-kit/labels/status-tones';
+import { Section } from '@/features/ux-kit/page-layout/section';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import type { StatusTone } from '@/features/ux-kit/status-tone';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
-import { formatDateTime, formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { CLOSE_STATE_LABELS, weekendText } from '../model/close-labels';
-import { CloseCard } from './close-card';
+import { formatShortDate, formatShortDateTime, useCalendarPreference } from '@/lib/dates';
+import { CLOSE_STATE_LABELS } from '../model/close-labels';
+import { closeStatusHelp } from '../model/close-help';
+import { MonthEndRow } from './close-month-end';
 
-const CLOSE_STATE_TONES: Readonly<Record<MonthCloseState, StatusTone>> = {
-  open: 'neutral',
-  quantities_closed: 'info',
-  finance_signed_off: 'info',
-  locked: 'success',
-};
+interface DeadlineRowProps {
+  label: string;
+  date: string;
+  workingDay: number;
+  overdue: boolean;
+  testId: string;
+}
 
-function Deadline({ label, date, at, overdue, timezone, testId }: { label: string; date: string; at: string; overdue: boolean; timezone: string; testId: string }) {
+/** "Quantities closed by · 24 Nov · working day 3", with the Overdue badge once the day has passed (D17). */
+function DeadlineRow({ label, date, workingDay, overdue, testId }: DeadlineRowProps) {
   const pref = useCalendarPreference();
   return (
-    <div className="rounded-md border p-3" data-testid={testId} data-overdue={overdue}>
-      <p className="text-xs text-muted-foreground" title={`Until ${formatDateTime(at, { timeZone: timezone, ...pref })}`}>{label}</p>
-      <p className="font-medium">
-        {formatOperationalDate(date, pref)} {overdue && <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="deadline-overdue">Overdue</StatusBadge>}
-      </p>
+    <div className="contents" data-testid={testId} data-overdue={overdue}>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="flex flex-wrap items-center gap-2">
+        <span>{formatShortDate(date, pref, false)} · working day {workingDay}</span>
+        {overdue && <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="deadline-overdue">Overdue</StatusBadge>}
+      </dd>
     </div>
   );
 }
 
-/** State and working-day deadlines of the month, as the server computed them from the plant calendar. */
+/** The month's state as tone, glyph and word, from the shared tone map. */
+function StateBadge({ view }: { view: MonthCloseView }) {
+  const tone = toneOf(MONTH_CLOSE_STATE_TONES, view.state);
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="close-state" data-state={view.state}>
+      {CLOSE_STATE_LABELS[view.state]}
+    </StatusBadge>
+  );
+}
+
+/** "Close status" (page 37 ruling 11): the state beside the title, then the month end and the working-day deadlines. */
 export function CloseDeadlines({ view }: { view: MonthCloseView }) {
   const { deadlines, policy } = view;
   const pref = useCalendarPreference();
+  const asOf = formatShortDateTime(view.asOf, { timeZone: deadlines.timezone, ...pref });
   return (
-    <CloseCard
-      title="Status and deadlines"
-      info={`Working days skip ${weekendText(policy.weekendDays)} and the plant's holidays (policy version ${policy.version}).`}
-    >
-      <div className="space-y-3">
-        <p>
-          <StatusBadge tone={CLOSE_STATE_TONES[view.state]} data-testid="close-state" data-state={view.state}>
-            {CLOSE_STATE_LABELS[view.state]}
-          </StatusBadge>
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Deadline
-            label={`Quantities closed by working day ${policy.quantitiesCloseWorkingDay}`}
-            date={deadlines.quantitiesDue}
-            at={deadlines.quantitiesDueAt}
-            overdue={deadlines.quantitiesOverdue}
-            timezone={deadlines.timezone}
-            testId="deadline-quantities"
-          />
-          <Deadline
-            label={`Finance sign-off by working day ${policy.financeSignOffWorkingDay}`}
-            date={deadlines.financeDue}
-            at={deadlines.financeDueAt}
-            overdue={deadlines.financeOverdue}
-            timezone={deadlines.timezone}
-            testId="deadline-finance"
-          />
-        </div>
+    <Section framed title="Close status" titleAside={<StateBadge view={view} />} help={closeStatusHelp(view, asOf)}>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <MonthEndRow view={view} />
+        <DeadlineRow label="Quantities closed by" date={deadlines.quantitiesDue} workingDay={policy.quantitiesCloseWorkingDay} overdue={deadlines.quantitiesOverdue} testId="deadline-quantities" />
+        <DeadlineRow label="Finance sign-off by" date={deadlines.financeDue} workingDay={policy.financeSignOffWorkingDay} overdue={deadlines.financeOverdue} testId="deadline-finance" />
         {deadlines.holidays.length > 0 && (
-          <p className="text-xs text-muted-foreground">Holidays counted: {deadlines.holidays.map((d) => formatOperationalDate(d, pref)).join(', ')}</p>
+          <div className="contents">
+            <dt className="text-muted-foreground">Holidays counted</dt>
+            <dd>{deadlines.holidays.map((d) => formatShortDate(d, pref, false)).join(', ')}</dd>
+          </div>
         )}
-      </div>
-    </CloseCard>
+      </dl>
+    </Section>
   );
 }

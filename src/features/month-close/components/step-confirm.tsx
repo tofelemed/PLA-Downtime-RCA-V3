@@ -22,28 +22,38 @@ export interface StepConfirmProps {
   destructive?: boolean;
   /** an irreversible step: the user types this text (the month as shown) before confirming */
   typedConfirmation?: string;
+  /** opt-in: the trigger's look; default outline when `destructive`, else primary (page 37 ruling 13: one primary) */
+  emphasis?: 'primary' | 'outline';
+  /** opt-in: one more sentence after the description (e.g. the days the close leaves out, page 37 ruling 27) */
+  extraDescription?: string | null;
   /** resolves when the step succeeded (closes the dialog); rejects to keep it open */
   onConfirm: (text: string) => Promise<unknown>;
   children?: ReactNode;
 }
 
+/** The trigger's look: the caller's emphasis, else outline for a destructive step and primary for the others. */
+const lookOf = (emphasis: StepConfirmProps['emphasis'], destructive?: boolean) => emphasis ?? (destructive ? 'outline' : 'primary');
+
+const withExtra = (description: string, extra?: string | null) => (extra ? `${description} ${extra}` : description);
+
 /** A month close step behind a confirmation with a comment (or a required reason). */
-export function StepConfirm({ trigger, testId, title, description, confirmLabel, textRequired, disabled, disabledReason, destructive, typedConfirmation, onConfirm, children }: StepConfirmProps) {
+export function StepConfirm({ trigger, testId, title, description, confirmLabel, textRequired, disabled, disabledReason, destructive, typedConfirmation, emphasis, extraDescription, onConfirm, children }: StepConfirmProps) {
   const [text, setText] = useState('');
   const [typed, setTyped] = useState('');
   const id = useId();
   const typedMissing = typedConfirmation !== undefined && !typedMonthMatches(typed, typedConfirmation);
   const reason = disabled ? disabledReason : null;
+  const look = lookOf(emphasis, destructive);
   return (
     <div className="space-y-1">
     <ConfirmDialog
       trigger={
-        <Button id={`close-${testId}`} size="sm" variant={destructive ? 'outline' : 'default'} data-testid={testId} disabled={disabled} aria-describedby={reason ? `${id}-reason` : undefined}>
+        <Button id={`close-${testId}`} size="sm" variant={look === 'primary' ? 'default' : 'outline'} data-testid={testId} data-emphasis={look} disabled={disabled} aria-describedby={reason ? `${id}-reason` : undefined}>
           {trigger}
         </Button>
       }
       title={title}
-      description={description}
+      description={withExtra(description, extraDescription)}
       confirmLabel={confirmLabel}
       destructive={destructive}
       confirmDisabled={(textRequired ? !text.trim() : false) || typedMissing}

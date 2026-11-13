@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { MonthCloseView, UncoveredDayView } from '@/api/v2/types/month-close';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { plural } from '@/features/ux-kit/format/plural';
-import { formatOperationalDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
+import { Section } from '@/features/ux-kit/page-layout/section';
+import { formatShortDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { uncoveredHelp } from '../model/close-list-help';
 
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
@@ -37,15 +37,16 @@ export function NoPlanLink({ text = NO_PLAN_TEXT, inheritTone = false }: NoPlanL
 
 function columns(pref: CalendarPreference): DataTableColumn<UncoveredDayView>[] {
   return [
-    { id: 'date', header: 'Date', cell: (d) => formatOperationalDate(d.localDate, pref), nowrap: true },
+    { id: 'date', header: 'Date', cell: (d) => formatShortDate(d.localDate, pref, false), nowrap: true },
     { id: 'unit', header: 'Unit', cell: (d) => <span className="break-words">{d.unitName ?? 'Unit'}</span> },
     { id: 'shifts', header: 'Shifts', align: 'right', cell: (d) => d.shifts },
   ];
 }
 
 /**
- * The month's production days that no approved plan covers: information, never a prerequisite. They are
- * left out of every count of the month close until a plan covers them (owner decision 2026-10-19).
+ * "Days without an approved plan" (page 37 ruling 10), on the Days tab only: the month's production days whose periods
+ * no approved plan (or, on a declared unit, no declared target) covers. Never a prerequisite: they are left out of
+ * every count of the month close until a plan covers them (owner decision 2026-10-19; Overview names them).
  */
 export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const pref = useCalendarPreference();
@@ -53,15 +54,10 @@ export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const days = view.prerequisites.uncoveredDays ?? [];
   if (count === 0) return null;
   return (
-    <div className="space-y-2 rounded-md border border-dashed p-3" role="note" data-testid="uncovered-days">
-      <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
-        <span className="font-medium">{plural(count, 'production day has', 'production days have')} no approved plan.</span>
-        <KpiInfo label="days without an approved plan" text="Their periods are not counted above and need no approval until a plan covers them. Create or approve a plan version to include them." />
-        <NoPlanLink text="" />
-      </p>
+    <Section framed id="uncovered-days" title="Days without an approved plan" actions={<NoPlanLink text="" />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
       {days.length > 0 && (
-        <DataTable caption="Days without an approved plan" columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" density="compact" maxHeight="16rem" />
+        <DataTable caption="Days without an approved plan" columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" maxHeight="30rem" />
       )}
-    </div>
+    </Section>
   );
 }

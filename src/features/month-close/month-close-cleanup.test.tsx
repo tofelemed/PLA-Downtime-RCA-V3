@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { monthCloseFixture } from './month-close-test-fixtures';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 const { MonthClosePage } = await import('./month-close-page');
+const sectionLink = (name: string) => within(screen.getByRole('navigation', { name: 'Month close sections' })).getByRole('link', { name });
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 describe('month close page cleanup', () => {
@@ -44,34 +45,36 @@ describe('month close page cleanup', () => {
     expect(screen.getByTestId('deadline-quantities')).toBeVisible();
     expect(screen.getByTestId('signoff-finance')).toBeVisible();
     expect(screen.getByTestId('step-close-quantities')).toBeDisabled();
-    expect(screen.getByTestId('close-blocked')).toHaveTextContent('Month not ended yet.');
+    expect(screen.queryByTestId('close-blocked')).toBeNull();
+    expect(screen.getByTestId('step-close-quantities')).toHaveAccessibleDescription('The month ends 23 Oct 06:00.');
   });
 
-  it('keeps the definitions behind info tooltips next to the card titles', async () => {
+  it('keeps the definitions behind one help button per card', async () => {
     mount(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByRole('button', { name: 'About Status and deadlines' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'About Sign-offs' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'About this card: Close status' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'About this card: Sign-offs' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Sign-offs' })).toBeVisible();
   });
 
-  it('shows the uncovered days as a short line with the table in a compact card', async () => {
+  it('names the uncovered days in a note on Overview (Ask 1) and lists them on Days', async () => {
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 1, uncoveredDays: [{ unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-23', shifts: 3 }] };
-    mount(); await screen.findByTestId('uncovered-days');
-    const note = screen.getByTestId('uncovered-days');
-    expect(note).toHaveTextContent('1 production day has no approved plan');
-    expect(note).not.toHaveTextContent('Their periods are not counted');
-    expect(screen.getByRole('columnheader', { name: 'Date' })).toBeVisible();
+    const first = mount(); const note = await screen.findByTestId('close-uncovered-note');
+    expect(note).toHaveTextContent('1 production day has no approved plan, so its periods are not counted above.');
+    expect(screen.queryByTestId('uncovered-days')).toBeNull();
+    first.unmount();
+    mount('?month=1405-07&section=days'); await screen.findByTestId('uncovered-days');
+    expect(within(screen.getByTestId('uncovered-days')).getByRole('columnheader', { name: 'Date' })).toBeVisible();
     expect(screen.queryByRole('columnheader', { name: 'Operational date' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Plans' })).toBeVisible();
   });
 
   it('removes the section descriptions of the list tabs but keeps counts and the My work link', async () => {
     mount(); await screen.findByTestId('close-prerequisites');
-    await userEvent.click(screen.getByRole('tab', { name: 'Periods' }));
-    expect(screen.getByRole('heading', { name: /Periods/ })).toBeVisible();
+    await userEvent.click(sectionLink('Periods'));
+    expect(screen.getByRole('heading', { name: 'Periods not approved' })).toBeVisible();
     expect(screen.getByTestId('month-close')).not.toHaveTextContent('not a complete list');
-    expect(screen.getByRole('link', { name: 'Open My work' })).toBeVisible();
-    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    expect(screen.getByRole('link', { name: 'My work' })).toBeVisible();
+    await userEvent.click(sectionLink('History'));
     expect(screen.getByTestId('month-close')).not.toHaveTextContent('newest first');
   });
 });
@@ -99,11 +102,11 @@ describe('month close overview trims (24 Oct 2026)', () => {
     expect(screen.getByTestId('close-count-periods')).toHaveTextContent(/\d+ of \d+ approved/);
   });
 
-  it('shows the deadline date only; the exact instant sits in the label tooltip', async () => {
+  it('shows the deadline day and its working day; the midnight rule sits in the help, not a hover title', async () => {
     mount(); await screen.findByTestId('deadline-quantities');
-    const card = screen.getByTestId('deadline-quantities');
-    expect(card).not.toHaveTextContent(/until/i);
-    expect(card.querySelector('[title^="Until "]')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Close status' })).toHaveTextContent('26 Oct · working day 3');
+    expect(screen.getByRole('region', { name: 'Close status' })).not.toHaveTextContent(/until/i);
+    expect(document.querySelector('[title^="Until "]')).toBeNull();
   });
 
   it('renders the Materiality card only when the policy enables it', async () => {

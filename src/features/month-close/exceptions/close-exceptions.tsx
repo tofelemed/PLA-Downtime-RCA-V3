@@ -1,91 +1,93 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
-import type { ExceptionType, ReconciliationExceptionView } from '@/api/v2/types/reconciliation-exceptions';
+import type { ReconciliationExceptionView } from '@/api/v2/types/reconciliation-exceptions';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { StackedCell } from '@/features/ux-kit/data-table/stacked-cell';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Section } from '@/features/ux-kit/page-layout/section';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { type CalendarPreference, formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { CloseCard } from '../components/close-card';
-import { CloseEmpty } from '../components/close-empty';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
+import { StatusIcon } from '@/lib/icons';
+import { type CalendarPreference, formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { NoPlanLink } from '../components/no-plan-notice';
-import { exceptionHref, exceptionLinkText, isExceptionType, typeLabel, WORKFLOW_LABELS } from './exception-model';
-import { ExceptionFilters } from './exception-filters';
+import { exceptionsHelp } from '../model/close-list-help';
+import { exceptionHref, exceptionLinkText, typeLabel } from './exception-model';
 import { useCloseExceptions } from './use-close-exceptions';
+import { useExceptionParams } from './use-exception-params';
 
 function FixLink({ row }: { row: ReconciliationExceptionView }) {
   const href = exceptionHref(row.target);
   if (!href) return <NoPlanLink />;
   return (
-    <Link to={href} className="text-sm underline" data-testid="exception-link">
+    <Link to={href} className="text-sm underline underline-offset-2" data-testid="exception-link">
       {exceptionLinkText(row.target)}
+      <ExitGlyph />
     </Link>
   );
 }
 
-function columns(pref: CalendarPreference): DataTableColumn<ReconciliationExceptionView>[] {
+const ProblemBadge = ({ row }: { row: ReconciliationExceptionView }) => (
+  <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="exception-type" data-type={row.type}>{typeLabel(row.type)}</StatusBadge>
+);
+
+const periodText = (row: ReconciliationExceptionView, pref: CalendarPreference) =>
+  [row.unitName ?? 'Unit', formatShortDate(row.localDate, pref, false), row.shiftName].filter(Boolean).join(' · ');
+
+function wideColumns(pref: CalendarPreference): DataTableColumn<ReconciliationExceptionView>[] {
   return [
-    {
-      id: 'type',
-      header: 'Problem',
-      cell: (row) => <StatusBadge tone="warning" data-testid="exception-type" data-type={row.type}>{typeLabel(row.type)}</StatusBadge>,
-    },
-    {
-      id: 'period',
-      header: 'Period',
-      nowrap: true,
-      cell: (row) => (
-        <span data-testid="exception-row" data-period-id={row.periodId}>
-          {row.unitName ?? 'Unit'} · {formatOperationalDate(row.localDate, pref)}
-          {row.shiftName ? ` · ${row.shiftName}` : ''}
-        </span>
-      ),
-    },
+    { id: 'type', header: 'Problem', cell: (row) => <ProblemBadge row={row} /> },
+    { id: 'period', header: 'Period', nowrap: true, cell: (row) => <span data-testid="exception-row" data-period-id={row.periodId}>{periodText(row, pref)}</span> },
     { id: 'message', header: 'What is wrong', cell: (row) => <span data-testid="exception-message">{row.message}</span> },
-    { id: 'workflow', header: 'Workflow', nowrap: true, cell: (row) => WORKFLOW_LABELS[row.workflowState] },
+    { id: 'workflow', header: 'Workflow', nowrap: true, cell: (row) => <WorkflowBadge state={row.workflowState} /> },
     { id: 'fix', header: '', headerLabel: 'Actions', align: 'right', cell: (row) => <FixLink row={row} /> },
   ];
 }
 
-/** Filters in the URL (`problem`, `unit`), so a shared link keeps them; unknown values read as "all". */
-function useExceptionParams(): { type: ExceptionType | null; unitId: string | null; set: (key: 'problem' | 'unit', value: string) => void } {
-  const [params, setParams] = useSearchParams();
-  const raw = params.get('problem') ?? '';
-  const set = (key: 'problem' | 'unit', value: string) => setParams((current) => {
-    const next = new URLSearchParams(current);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    return next;
-  }, { replace: true });
-  return { type: isExceptionType(raw) ? raw : null, unitId: params.get('unit') || null, set };
+/** Below 640 px one column of stacked rows with every fact of the wide row (page 37 ruling 22). */
+function narrowColumns(pref: CalendarPreference): DataTableColumn<ReconciliationExceptionView>[] {
+  return [{
+    id: 'exception',
+    header: 'Exception',
+    cell: (row) => (
+      <StackedCell
+        testId="exception-row"
+        attributes={{ 'data-period-id': row.periodId }}
+        lines={[
+          { parts: [periodText(row, pref)], tone: 'strong', badge: <ProblemBadge row={row} /> },
+          { parts: [<span key="m" data-testid="exception-message">{row.message}</span>] },
+          { parts: [], badge: <WorkflowBadge state={row.workflowState} /> },
+        ]}
+        action={<FixLink row={row} />}
+      />
+    ),
+  }];
 }
 
 const EMPTY = { title: 'No open accounting problems', text: 'No period of this month that is not approved has a stored problem matching these filters.' };
 
 /**
- * Month close → Exceptions (plan 2.4): every open accounting problem of the month's periods that are not
- * approved, as the server lists them (stored state only), with the screen that fixes each one.
+ * Month close → Exceptions (plan 2.4; page 37 ruling 19): every open accounting problem of the month's periods that
+ * are not approved, as the server lists them (stored state only), with the screen that fixes each one. The filters
+ * sit on the band's second line.
  */
 export function CloseExceptions({ view }: { view: Pick<MonthCloseView, 'firstDate' | 'endDate'> }) {
   const pref = useCalendarPreference();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const filters = useExceptionParams();
   const list = useCloseExceptions({ fromDate: view.firstDate, toDate: view.endDate, type: filters.type, unitId: filters.unitId });
-  const empty = list.rows.length === 0 && !list.status.isLoading && !list.status.isError;
   return (
-    <CloseCard title="Exceptions" info="Open problems of this month's periods that are not approved yet, from the latest calculation and the recorded stops. Fix each one on the screen its link opens.">
-      <div className="space-y-4" data-testid="close-exceptions">
-        <ExceptionFilters type={filters.type} unitId={filters.unitId} onChange={filters.set} />
-        {empty ? <CloseEmpty title={EMPTY.title} text={EMPTY.text} /> : (
-          <DataTable
-            caption="Accounting exceptions"
-            columns={columns(pref)}
-            rows={list.rows}
-            pager={list.pager}
-            status={list.status}
-            empty={EMPTY}
-            getRowKey={(row) => row.id}
-            density="compact"
-          />
-        )}
-      </div>
-    </CloseCard>
+    <Section framed title="Accounting exceptions" titleHidden help={exceptionsHelp()} attributes={{ 'data-testid': 'close-exceptions' }}>
+      <DataTable
+        caption="Accounting exceptions"
+        columns={wide ? wideColumns(pref) : narrowColumns(pref)}
+        rows={list.rows}
+        pager={list.pager}
+        status={list.status}
+        empty={EMPTY}
+        getRowKey={(row) => row.id}
+        density="compact"
+      />
+    </Section>
   );
 }
