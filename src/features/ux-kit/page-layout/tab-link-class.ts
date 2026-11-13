@@ -1,20 +1,21 @@
 import { cn } from '@/lib/utils';
 
 /**
- * The tab row of page 10 (Production period), shared by the RCA list and the investigation workspace (C-2): an
- * underlined current tab, one row under a bottom rule that scrolls sideways on a phone (UI review X2), each tab kept
- * whole. The nav needs `relative` so `useSelectedInView` can bring the current tab into view.
+ * One tab look app-wide (design system §13 rule 7, the PLA / Downtime page nav), shared by the production period
+ * (page 10), the RCA list and the investigation workspace (C-2): one row under a bottom rule that scrolls sideways on a
+ * phone (UI review X2), each tab kept whole. The nav needs `relative` so `useSelectedInView` can bring the current tab
+ * into view.
  */
 export const TAB_ROW_CLASSES = {
-  nav: 'relative overflow-x-auto border-b',
-  list: '-mb-px flex flex-nowrap gap-x-1',
+  nav: 'relative overflow-x-auto border-b pb-2',
+  list: 'flex flex-nowrap gap-1',
   item: 'shrink-0',
 } as const;
 
-/** The class of one tab link: the current one carries the primary underline. */
+/** The class of one tab link: the current one is the selected surface with primary text (§13 rule 7). */
 export function tabLinkClass(current: boolean): string {
   return cn(
-    'inline-block whitespace-nowrap border-b-2 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    current ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+    'inline-block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    current ? 'bg-surface-selected font-semibold text-action-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
   );
 }
