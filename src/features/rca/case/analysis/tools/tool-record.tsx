@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { StatusIcon } from '@/lib/icons';
 import { useRcaFormat } from '../../../use-rca-format';
 import { useCaseWorkspace } from '../../case-context';
 import { ToolConflict } from './tool-conflict';
 import { ToolDraftContext, useToolDraftContext } from './tool-draft';
+import { BarSaveState } from './tool-head';
+import { useReportToHead } from './tool-head-context';
 import type { ToolRecord } from './tool-record-query';
 import { useToolFrame } from './use-tool-frame';
 
@@ -45,34 +45,6 @@ export function ToolFrame<K extends RcaRecordTool>({ tool, children }: ToolFrame
   );
 }
 
-/** "Unsaved changes" or "Saved" next to the save button (F-6), with the last-saved time; nothing before a first save. */
-function SaveState({ dirty, justSaved, updatedAt }: { dirty: boolean; justSaved: boolean; updatedAt?: string | null }) {
-  const { dateTime } = useRcaFormat();
-  if (dirty) {
-    return (
-      <StatusBadge tone="info" icon={StatusIcon.pending} data-testid="save-state" data-state="unsaved">
-        Unsaved changes
-      </StatusBadge>
-    );
-  }
-  if (justSaved) {
-    return (
-      <span role="status" className="text-sm text-muted-foreground">
-        Saved.
-      </span>
-    );
-  }
-  if (!updatedAt) return null;
-  return (
-    <>
-      <StatusBadge tone="success" icon={StatusIcon.success} data-testid="save-state" data-state="saved">
-        Saved
-      </StatusBadge>
-      <span className="text-sm text-muted-foreground">Last saved {dateTime(updatedAt)}.</span>
-    </>
-  );
-}
-
 /** Runs a save and keeps its busy / error / saved state for the bar. */
 function useSaveRun(onSave: () => Promise<unknown>) {
   const [state, setState] = useState<{ busy: boolean; error: unknown; saved: boolean }>({ busy: false, error: null, saved: false });
@@ -105,13 +77,26 @@ export interface SaveBarProps {
   dirty?: boolean;
 }
 
-/** Save button with its status, the saved / unsaved indicator, the friendly error and the last-saved time. */
+/** The last-saved time of a read-only tool when no card head shows it. */
+function LastSaved({ at }: { at: string | null }) {
+  const { shortDateTime } = useRcaFormat();
+  return at ? <p className="text-sm text-muted-foreground">Last saved {shortDateTime(at)}.</p> : null;
+}
+
+/** Why saving is not possible yet, beside the disabled button. */
+const reasonOf = (disabled: boolean | undefined, hint: string | undefined) => (disabled && hint ? hint : null);
+
+/**
+ * Save button with its disabled reason and the friendly error. The saved / unsaved state and the last-saved time go
+ * to the card head when the tool page has one (page 19 ruling 24); otherwise they stay next to the button.
+ */
 export function SaveBar({ onSave, disabled, hint, label = 'Save', updatedAt, dirty }: SaveBarProps) {
   const { readOnly } = useCaseWorkspace();
-  const { dateTime } = useRcaFormat();
-  const unsaved = useUnsaved(dirty);
   const save = useSaveRun(onSave);
-  if (readOnly) return updatedAt ? <p className="text-sm text-muted-foreground">Last saved {dateTime(updatedAt)}.</p> : null;
+  const view = { dirty: useUnsaved(dirty), justSaved: save.saved, updatedAt: updatedAt ?? null };
+  const headed = useReportToHead(view);
+  const reason = reasonOf(disabled, hint);
+  if (readOnly) return headed ? null : <LastSaved at={view.updatedAt} />;
   return (
     <div className="space-y-2">
       {save.error ? <FriendlyErrorAlert error={save.error} /> : null}
@@ -119,8 +104,8 @@ export function SaveBar({ onSave, disabled, hint, label = 'Save', updatedAt, dir
         <Button type="button" className="h-9" disabled={disabled || save.busy} onClick={() => void save.run()} data-testid="save-tool">
           {save.busy ? 'Saving…' : label}
         </Button>
-        <SaveState dirty={unsaved} justSaved={save.saved} updatedAt={updatedAt} />
-        {disabled && hint && <span className="text-sm text-muted-foreground">{hint}</span>}
+        {!headed && <BarSaveState {...view} />}
+        {reason && <span className="text-sm text-muted-foreground">{reason}</span>}
       </div>
     </div>
   );

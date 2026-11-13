@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useRcaCauses } from '@/api/v2/queries/rca-cases';
 import { Button } from '@/components/ui/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { RCA_CAUSE_KIND_LABELS } from '@/features/ux-kit/labels/rca-labels';
-import { Section } from '@/features/ux-kit/page-layout';
-import { ActionIcon } from '@/lib/icons';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { ActionIcon, StatusIcon } from '@/lib/icons';
 import { CAUSES_ANCHOR, causesLocked, groupCauses } from '../../model/cause-form';
 import { useCaseWorkspace } from '../case-context';
+import { CaseCard } from '../components/case-card';
 import { CauseEditor } from './cause-editor';
 import { CauseItem } from './cause-item';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { CAUSES_HELP, CAUSES_LOCKED_REASON } from './causes-help';
 
 /** `new` = the add form is open; a cause id = that cause is edited; null = none. */
 type Editing = 'new' | string | null;
@@ -23,22 +24,28 @@ function useScrollToAnchor() {
   }, [hash]);
 }
 
-const CAUSES_INFO = 'Root, direct and contributing causes, each with a code from the cause library when one fits.';
-const LOCKED_INFO = 'Causes are locked once closure is requested; they can be changed again if the closure is sent back.';
-
-/** The Causes ⓘ; once closure is requested it also says why the causes cannot be changed. */
-function CausesInfo({ locked }: { locked: boolean }) {
-  if (!locked) return <KpiInfo label="Causes" text={CAUSES_INFO} />;
+/**
+ * "Locked" beside the title once closure is requested (ruling 31; invariant 14 "locks say why"): a neutral badge with
+ * the lock glyph, focusable so keyboard users reach the reason a pointer gets on hover.
+ */
+function LockedBadge() {
+  const reasonId = useId();
   return (
-    <span className="inline-flex" data-testid="causes-locked">
-      <KpiInfo label="Causes" text={`${CAUSES_INFO} ${LOCKED_INFO}`} />
-    </span>
+    <>
+      <StatusBadge tone="neutral" icon={StatusIcon.locked} tabIndex={0} title={CAUSES_LOCKED_REASON} aria-describedby={reasonId} data-testid="causes-locked">
+        Locked
+      </StatusBadge>
+      <span id={reasonId} className="sr-only">
+        {CAUSES_LOCKED_REASON}
+      </span>
+    </>
   );
 }
 
 /**
- * Item 7: the direct, contributing and root causes of the case, coded from the cause library. Read-only
- * once closure is requested or for users who cannot write RCA; the free-text root cause stays the narrative.
+ * Item 7: the direct, contributing and root causes of the investigation, coded from the cause library, in the framed
+ * card (ruling 31). Read-only once closure is requested ("Locked") or for users who cannot write RCA; the free-text root
+ * cause stays the narrative.
  */
 export function CausesPanel() {
   const { rca, readOnly } = useCaseWorkspace();
@@ -55,7 +62,7 @@ export function CausesPanel() {
     </Button>
   ) : null;
   return (
-    <Section id={CAUSES_ANCHOR} title="Causes" titleAside={<CausesInfo locked={locked} />} actions={add}>
+    <CaseCard id={CAUSES_ANCHOR} title="Causes" status={locked ? <LockedBadge /> : undefined} help={CAUSES_HELP} actions={add}>
       <div className="space-y-3" data-testid="causes-panel">
         {canWrite && editing === 'new' && <CauseEditor onDone={() => setEditing(null)} />}
         <DataState state={dataStateOf(causes, { isEmpty: items.length === 0 })} error={causes.error} onRetry={() => causes.refetch()} detail="No causes recorded yet.">
@@ -75,6 +82,6 @@ export function CausesPanel() {
           ))}
         </DataState>
       </div>
-    </Section>
+    </CaseCard>
   );
 }

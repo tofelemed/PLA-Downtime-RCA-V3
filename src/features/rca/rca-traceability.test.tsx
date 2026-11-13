@@ -169,7 +169,7 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     const root = await screen.findByTestId('causes-root');
     expect(within(root).getByText('Seal worn beyond limit')).toBeInTheDocument();
     expect(within(root).getByTestId('cause-code-retired').textContent).toBe('Retired');
-    expect(within(root).getByText('Evidence: Vibration trend')).toBeInTheDocument();
+    expect(within(root).getByTestId('cause-evidence-links')).toHaveTextContent('Evidence: Vibration trend');
     fireEvent.click(screen.getByTestId('add-cause'));
     const editor = screen.getByTestId('cause-editor');
     fireEvent.change(within(editor).getByLabelText('Kind'), { target: { value: 'direct' } });
@@ -184,14 +184,11 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     expect(calls.find((call) => call.method === 'POST')?.url.pathname).toBe('/api/v2/rcas/c1/causes');
   });
 
-  it('item 7: causes are read-only once closure is requested (the rule behind the Causes ⓘ); a CAUSES_LOCKED refusal reads in words', async () => {
+  it('item 7: causes are read-only once closure is requested (a "Locked" badge says why); a CAUSES_LOCKED refusal reads in words', async () => {
     reply = (call) => (call.url.pathname.endsWith('/rcas/c1/causes') ? json(200, [CAUSE]) : json(200, USERS));
     const view = wrap(<CausesPanel />, { ...CASE, status: 'Closure Review' } as RcaCaseView);
     await screen.findByTestId('cause-item');
-    expect(screen.queryByText(/Causes are locked once closure is requested/)).toBeNull();
-    const info = within(screen.getByTestId('causes-locked')).getByRole('button', { name: 'About Causes' });
-    fireEvent.focus(info);
-    expect((await screen.findAllByText(/Causes are locked once closure is requested/)).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('causes-locked')).toHaveAccessibleDescription(/Causes are locked once closure is requested/);
     expect(screen.queryByTestId('add-cause')).toBeNull();
     expect(screen.queryByTestId('edit-cause')).toBeNull();
     view.unmount();

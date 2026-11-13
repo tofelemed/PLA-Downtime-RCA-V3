@@ -35,9 +35,9 @@ export function causeStatus(scored: FmeaScoredCause | undefined): CauseScore {
   return { text: parts.length ? parts.join(' · ') : scored.needsAction === false ? 'No action needed' : '—', alert: scored.needsAction === true };
 }
 
-/** The scoring rules of the saved record, as the server returned them. */
-export function rulesText(record: FmeaRecord | null): string {
-  if (!record) return 'Scored by the server with the RCA policy rules when saved.';
-  const method = record.method === 'action_priority' ? 'action priority' : `RPN (worst severity × occurrence × detection)`;
-  return `Scored by ${method}; needs action from RPN ${record.rpnThreshold} or severity ${record.severityReview}.${record.complete ? '' : ' Not every rating is filled in yet.'}`;
+/** The scoring rules of the saved record, in words (the tool's help, page 19 ruling 29); before a first save, the rule alone. */
+export function rulesText(record: Pick<FmeaRecord, 'method' | 'rpnThreshold' | 'severityReview'> | null): string {
+  if (!record) return 'Scored with the RCA policy rules when saved.';
+  const method = record.method === 'action_priority' ? 'action priority' : 'RPN (worst severity × occurrence × detection)';
+  return `Scored with the RCA policy rules when saved: ${method}; needs action from RPN ${record.rpnThreshold} or severity ${record.severityReview}.`;
 }

@@ -23,7 +23,7 @@ export interface AnalysisTool {
 }
 
 export const ANALYSIS_TOOLS: readonly AnalysisTool[] = [
-  { slug: 'logic-tree', name: 'Logic tree', description: 'Failure, modes, hypotheses and verified causes, with evidence.', record: null },
+  { slug: 'logic-tree', name: 'Logic tree', description: 'Causes by category, with their evidence; a person confirms each one.', record: null },
   { slug: 'event-diagram', name: 'Event diagram', description: 'Events before the failure and how they connect.', record: null },
   { slug: 'timeline', name: 'Event timeline', description: 'Diagram events and linked production events in time order.', record: null },
   { slug: 'five-why', name: '5-Why', description: 'Ask why until the root cause is reached.', record: 'fiveWhy' },

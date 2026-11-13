@@ -49,7 +49,7 @@ export function CauseCodeSelect({ id, value, assigned, onChange }: CauseCodeSele
         ))}
       </select>
       {retired && (
-        <StatusBadge tone="warning" className="mt-1" data-testid="cause-code-retired">
+        <StatusBadge tone="neutral" className="mt-1" data-testid="cause-code-retired">
           Retired
         </StatusBadge>
       )}

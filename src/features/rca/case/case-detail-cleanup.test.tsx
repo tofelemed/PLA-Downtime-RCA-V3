@@ -58,10 +58,10 @@ describe('investigation detail cleanup: section explanations sit behind the ⓘ'
     expect(screen.getByRole('button', { name: 'About this card: History' })).toBeInTheDocument();
   });
 
-  it('Analysis methods: the instruction moves to the ⓘ; the link to the case definition stays', () => {
+  it('Analysis methods: the instruction moves to the help; the link to the definition stays (page 19 ruling 23)', () => {
     wrap(<AnalysisIndexPage />);
     expect(screen.queryByText(/Use the methods that fit the problem/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Analysis methods' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Case definition' })).toHaveAttribute('href', '/rca/c1/definition');
+    expect(screen.getByRole('button', { name: 'About this card: Analysis methods' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Definition' })).toHaveAttribute('href', '/rca/c1/definition');
   });
 });
