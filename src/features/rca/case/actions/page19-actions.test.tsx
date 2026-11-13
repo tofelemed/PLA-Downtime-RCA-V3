@@ -192,7 +192,9 @@ describe('page 19 phase E: actions (rulings 10, 34–36; Ask 4)', () => {
     }
     expect(help).toHaveTextContent('Owned actions with due dates, verified against a baseline after their window.');
     expect(help).toHaveTextContent('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
-    expect(help).toHaveTextContent('or by calendar days when the baseline or the verification window has no run time recorded');
+    expect(help).toHaveTextContent('when nothing ran in the window, nothing was expected');
+    expect(help).toHaveTextContent('Calendar days are used instead when the baseline has no run hours or the window’s run time is not known (no state data)');
+    expect(help).toHaveTextContent('When state data covers only part of the window, the figure is less certain; the verdict says so.');
     await waitFor(() => expect(help.textContent).not.toMatch(/server/i));
   });
 });

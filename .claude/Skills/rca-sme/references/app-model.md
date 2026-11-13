@@ -201,7 +201,20 @@ Occurrence. Linking an event moves its RCA state to `linked`; closing to `comple
 Outcome (`rca-case/rca-outcome.ts`, `features/rca/outcome-panel.tsx`): approved historical loss (plan
 ledger, approved revisions only, valued in the view frozen in the periods' approval snapshots),
 claimed avoided loss (owners, per currency), realized difference (per evaluated action: expected,
-observed, difference, verdict). Never added or netted. Money only with `canViewMoney`.
+observed, difference, basis, verdict). Never added or netted. Money only with `canViewMoney`.
+
+Realized difference (`domain/rca/rca-verification.ts` `realizedDifference`, owner and controller
+13 Nov 2026): expected = baseline value × (verification-window run seconds ÷ baseline run seconds),
+the same exposure as the verdict; difference = expected − observed; `basis` says which scaling:
+- `run_hours`: the baseline's frozen run time is positive and the window's run time is known. A known
+  zero (state data covers at least part of the window, or the standby log on the standby basis)
+  expects nothing: expected 0. Partial coverage keeps run hours; the verdict says the evidence is short.
+- `calendar_days` (expected = value × window days ÷ baseline days) only when an exposure is unknown: a
+  baseline typed before CA3 or with zero run time (nothing to scale from), or a window without exposure,
+  counted before state coverage, or without any state data (coverage 0, e.g. no state mapping).
+- Results stored before 13 Nov 2026 carry no `basis` and were scaled by calendar days; they are not
+  recomputed without the owner's go. Screen words stay ("0.01 fewer recurrences than expected"); the
+  helps (portfolio, Outcome, Actions) share `REALIZED_SCALING` (`features/rca/model/realized-difference.ts`).
 
 Recurrence watch (DECISIONS 2026-10-20 Tier 2 2.2, `domain/rca/recurrence-watch.ts`): closed cases with
 a verified action, 180 days; fires `reevaluate` when the same-mode rate beats the frozen baseline; never

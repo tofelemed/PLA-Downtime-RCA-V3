@@ -127,7 +127,7 @@ export class RcaVerificationService {
       from: start.toISOString(),
       to: end.toISOString(),
       evaluatedAt: now.toISOString(),
-      // scaled by the same run-hour exposure as the verdict, calendar days without it (owner, 13 Nov 2026)
+      // scaled by the same run-hour exposure as the verdict; calendar days only when it is unknown (13 Nov 2026)
       realized: realizedDifference(baseline, observation, exposure),
       exposure,
       ...(effectiveness ? { effectiveness } : {}),

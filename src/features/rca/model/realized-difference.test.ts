@@ -35,10 +35,12 @@ describe('realizedWords', () => {
   });
 });
 
-describe('REALIZED_SCALING (owner, 13 Nov 2026)', () => {
-  it('names run hours, the same as the verdict, and the calendar-day fallback, in plain words', () => {
+describe('REALIZED_SCALING (owner and controller, 13 Nov 2026)', () => {
+  it('names run hours, the same as the verdict, a window that did not run, the calendar-day fallback and partial coverage, in plain words', () => {
     expect(REALIZED_SCALING).toContain('by run hours, the same run hours as the effectiveness verdict');
-    expect(REALIZED_SCALING).toContain('by calendar days when the baseline or the verification window has no run time recorded');
-    for (const word of ['server', 'exposure', 'basis', 'run_hours', 'calendar_days', 'its days']) expect(REALIZED_SCALING).not.toContain(word);
+    expect(REALIZED_SCALING).toContain('when nothing ran in the window, nothing was expected');
+    expect(REALIZED_SCALING).toContain('Calendar days are used instead when the baseline has no run hours or the window’s run time is not known (no state data)');
+    expect(REALIZED_SCALING).toContain('When state data covers only part of the window, the figure is less certain; the verdict says so.');
+    for (const word of ['server', 'exposure', 'basis', 'run_hours', 'calendar_days', 'its days', 'coverage']) expect(REALIZED_SCALING).not.toContain(word);
   });
 });

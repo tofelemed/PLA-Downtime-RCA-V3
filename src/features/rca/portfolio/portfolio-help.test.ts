@@ -42,7 +42,9 @@ describe('page 23: the help of the cause portfolio (ruling 23.14)', () => {
     const fitWords = wordsOf(fit);
     expect(fitWords).toContain('what the baseline expected against what was observed, summed over each investigation’s latest evaluated action');
     expect(fitWords).toContain('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
-    expect(fitWords).toContain('or by calendar days when the baseline or the verification window has no run time recorded');
+    expect(fitWords).toContain('when nothing ran in the window, nothing was expected');
+    expect(fitWords).toContain('Calendar days are used instead when the baseline has no run hours or the window’s run time is not known (no state data)');
+    expect(fitWords).toContain('When state data covers only part of the window, the figure is less certain; the verdict says so.');
     expect(fitWords).not.toContain('by its days');
     expect(fitWords).toContain('“fewer” or “less” means better than the baseline, “more” means worse');
     expect(fitWords).toContain('It is a difference, not a rate per investigation');

@@ -36,6 +36,12 @@ const POST: PostActionObservation = {
   observedLossSeconds: '1800',
 };
 const ran = (runHours: number) => ({ exposureSeconds: HOURS(runHours) });
+/** A verification window on unit run time with no run time and the given state coverage (decimal string 0–1). */
+const knownZero = (coverage: string) => ({
+  exposureSeconds: '0',
+  exposureBasis: 'unit_run_time' as const,
+  coverage,
+});
 
 describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
   it('scales the baseline by run hours: 6 in 600 run h before, 300 run h after = 3 expected', () => {
@@ -103,6 +109,56 @@ describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
   });
 });
 
+describe('realizedDifference: known zero run time expects nothing (controller ruling, 13 Nov 2026)', () => {
+  it('state data shows the unit never ran in the window: expected 0, on run hours', () => {
+    expect(realizedDifference(baseline(600), POST, knownZero('0.98'))).toEqual({
+      metric: 'recurrences',
+      expected: '0',
+      observed: '1',
+      difference: '-1',
+      basis: 'run_hours',
+    });
+  });
+
+  it('partial coverage keeps the run-hour figure (the verdict says the evidence is short)', () => {
+    expect(
+      realizedDifference(baseline(600), POST, knownZero('0.4')),
+    ).toMatchObject({ expected: '0', basis: 'run_hours' });
+    expect(
+      realizedDifference(baseline(600), POST, {
+        ...ran(150),
+        exposureBasis: 'unit_run_time',
+        coverage: '0.5',
+      }),
+    ).toMatchObject({ expected: '1.5', basis: 'run_hours' });
+  });
+
+  it('downtime metric: no run time known in the window expects no downtime', () => {
+    expect(
+      realizedDifference(
+        baseline(600, 'downtime_seconds'),
+        POST,
+        knownZero('1'),
+      ),
+    ).toEqual({
+      metric: 'downtime_seconds',
+      expected: '0',
+      observed: '1800',
+      difference: '-1800',
+      basis: 'run_hours',
+    });
+  });
+
+  it('standby basis: the standby log shows the spare never ran, so expected 0', () => {
+    expect(
+      realizedDifference(baseline(600), POST, {
+        exposureSeconds: '0',
+        exposureBasis: 'standby_running_time',
+      }),
+    ).toMatchObject({ expected: '0', basis: 'run_hours' });
+  });
+});
+
 describe('realizedDifference: calendar days as the fallback', () => {
   const CALENDAR = {
     metric: 'recurrences',
@@ -131,19 +187,43 @@ describe('realizedDifference: calendar days as the fallback', () => {
     ).toEqual(CALENDAR);
   });
 
-  it('zero run time before the action: scaled by days', () => {
+  it('zero run time before the action: nothing to scale from, scaled by days', () => {
     expect(realizedDifference(baseline(0), POST, ran(150))).toEqual(CALENDAR);
   });
 
-  it('zero run time in the verification window: scaled by days', () => {
+  it('zero baseline run time: scaled by days even when the window is known not to have run', () => {
+    expect(realizedDifference(baseline(0), POST, knownZero('0.98'))).toEqual(
+      CALENDAR,
+    );
+  });
+
+  it('zero run time in a window counted before state coverage (an old window): scaled by days', () => {
     expect(realizedDifference(baseline(600), POST, ran(0))).toEqual(CALENDAR);
+    expect(
+      realizedDifference(baseline(600), POST, {
+        exposureSeconds: '0',
+        exposureBasis: 'unit_run_time',
+      }),
+    ).toEqual(CALENDAR);
+  });
+
+  it('zero run time and no state data at all in the window: scaled by days', () => {
+    expect(realizedDifference(baseline(600), POST, knownZero('0'))).toEqual(
+      CALENDAR,
+    );
+    expect(
+      realizedDifference(baseline(600), POST, {
+        ...knownZero('0.98'),
+        coverage: null,
+      }),
+    ).toEqual(CALENDAR);
   });
 
   it('both exposures zero (a unit without a state mapping): scaled by days', () => {
     const result = realizedDifference(
       { ...baseline(0), windowDays: 14, value: '3' },
       { windowDays: 18, recurrences: 3, observedLossSeconds: '8100' },
-      { exposureSeconds: '0' },
+      knownZero('0'),
     );
     expect(result).toEqual({
       metric: 'recurrences',

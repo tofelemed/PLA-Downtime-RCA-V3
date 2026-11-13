@@ -79,6 +79,12 @@ export function windowDays(from: Date, to: Date): number {
   return days;
 }
 
+/** The run time of a verification window as the verdict reads it (`ExposureWindow`). */
+export type RunTimeExposure = Pick<
+  ExposureWindow,
+  'exposureSeconds' | 'exposureBasis' | 'coverage'
+>;
+
 /** Seconds of an exposure when positive; null when absent, empty, non-numeric or zero. */
 function positiveSeconds(seconds: string | undefined): Dec | null {
   const value = toDec(seconds);
@@ -86,17 +92,40 @@ function positiveSeconds(seconds: string | undefined): Dec | null {
 }
 
 /**
- * Owner, 13 Nov 2026: the run-hour exposure the verdict uses (run seconds of the verification window ÷ the
- * run seconds frozen with the baseline, CA3); calendar days when either is absent or zero (a baseline typed
- * before CA3, a verification without exposure, a window without known run time).
+ * A zero run time is known when the window's running is recorded: the standby log of the spares (standby
+ * basis), or state data covering at least part of the window (rca-exposure-v3, the coverage the verdict
+ * uses). A window counted before state coverage, or without any state data, leaves it unknown.
+ */
+function zeroIsKnown(exposure: RunTimeExposure): boolean {
+  if (exposure.exposureBasis === 'standby_running_time') return true;
+  const coverage = toDec(exposure.coverage);
+  return coverage !== null && coverage.gt(0);
+}
+
+/** Run seconds of the verification window when known (positive, or a known zero); null when unknown. */
+function knownRunSeconds(
+  exposure: RunTimeExposure | null | undefined,
+): Dec | null {
+  if (!exposure) return null;
+  const seconds = toDec(exposure.exposureSeconds);
+  if (seconds === null || seconds.lt(0)) return null;
+  return seconds.gt(0) || zeroIsKnown(exposure) ? seconds : null;
+}
+
+/**
+ * Owner and controller, 13 Nov 2026: the run-hour exposure the verdict uses (run seconds of the verification
+ * window ÷ the run seconds frozen with the baseline, CA3), so a window known not to have run expects nothing;
+ * calendar days only when an exposure is unknown: none on the baseline or its run time zero (nothing to scale
+ * from), or the window's run time missing or without any state data. Partial coverage keeps run hours (the
+ * verdict beside it says the evidence is short).
  */
 function scaleOf(
   baseline: ActionBaseline,
   post: PostActionObservation,
-  postExposure: Pick<ExposureWindow, 'exposureSeconds'> | null | undefined,
+  postExposure: RunTimeExposure | null | undefined,
 ): { scale: Dec; basis: RealizedBasis } {
   const before = positiveSeconds(baseline.window?.exposureSeconds);
-  const after = positiveSeconds(postExposure?.exposureSeconds);
+  const after = knownRunSeconds(postExposure);
   if (before && after) return { scale: after.div(before), basis: 'run_hours' };
   return {
     scale: new Dec(post.windowDays).div(new Dec(baseline.windowDays)),
@@ -112,7 +141,7 @@ function scaleOf(
 export function realizedDifference(
   baseline: ActionBaseline,
   post: PostActionObservation,
-  postExposure?: Pick<ExposureWindow, 'exposureSeconds'> | null,
+  postExposure?: RunTimeExposure | null,
 ): RealizedResult {
   const { scale, basis } = scaleOf(baseline, post, postExposure);
   const expected = new Dec(baseline.value).mul(scale);
