@@ -43,10 +43,15 @@ describe('DateInput compact option', () => {
 
   it('a compact typed date is as wide as a 10-character date, not the whole column (UI review X1)', () => {
     const { unmount } = render(<DateInput label="Day" value="2026-10-12" onChange={vi.fn()} textEntry compact />);
-    expect(screen.getByLabelText('Day')).toHaveClass('w-[7.5rem]');
+    expect(screen.getByLabelText('Day')).toHaveClass('md:w-[7.5rem]');
     unmount();
     render(<DateInput label="Day" value="2026-10-12" onChange={vi.fn()} textEntry />);
-    expect(screen.getByLabelText('Day')).not.toHaveClass('w-[7.5rem]');
+    expect(screen.getByLabelText('Day')).not.toHaveClass('md:w-[7.5rem]');
+  });
+
+  it('below md the input text is 16 px, so the compact field is wider there and "YYYY-MM-DD" is never clipped (batch B2 check)', () => {
+    render(<DateInput label="Day" value="" onChange={vi.fn()} textEntry compact />);
+    expect(screen.getByLabelText('Day')).toHaveClass('w-[8.5rem]', 'md:w-[7.5rem]');
   });
 });
 

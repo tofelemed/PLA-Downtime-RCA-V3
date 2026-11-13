@@ -69,7 +69,7 @@ export function PersianDateField({ id, value, onChange, ariaLabel, min, max, dis
           id={id}
           type="text"
           // a toolbar date is as wide as its 10 characters, not its column (UI review X1)
-          className={compact ? 'h-9 w-[7.5rem]' : undefined}
+          className={compact ? 'h-9 w-[8.5rem] md:w-[7.5rem]' : undefined}
           inputMode="numeric"
           autoComplete="off"
           placeholder={calendar === 'persian' ? 'YYYY/MM/DD' : 'YYYY-MM-DD'}

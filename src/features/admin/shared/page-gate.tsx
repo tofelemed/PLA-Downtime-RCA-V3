@@ -30,7 +30,8 @@ export function PageGate({ title, allowed, deniedText, onward, eyebrow, children
     <Page width={eyebrow ? 'wide' : 'default'}>
       {eyebrow ? <PageHeader eyebrow={eyebrow} title={title} breadcrumbs={false} /> : <PageHeader title={title} />}
       <DataState state="no-permission" detail={tenantId ? deniedText : 'Choose a plant first.'} />
-      {tenantId && onward && <p className="text-center">{onward}</p>}
+      {/* centred under the default narrow refusal; at the start edge of the full-width page header pattern */}
+      {tenantId && onward && <p className={eyebrow ? undefined : 'text-center'}>{onward}</p>}
     </Page>
   );
 }

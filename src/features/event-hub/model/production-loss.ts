@@ -1,3 +1,4 @@
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import type { DeclaredFigures, ProductionEventView } from '@/api/v2/types/events';
 
 /** Declared mode: the one-day, OT-declared loss of a unit (physical type `production_loss`). */
@@ -14,7 +15,7 @@ export function shortfallOf(event: Pick<ProductionEventView, 'classification' | 
 
 /** "Planned 240.000 t · Actual 208.000 t · Shortfall 32.000 t · GOOD · DETECTED · plan SRC / PLAN-1 rev 1 (approved)" in the plant's digits; what OT did not declare is left out. */
 export function declaredFiguresText(figures: DeclaredFigures, decimal: (value: string, fractionDigits: number) => string): string {
-  const tonnes = (label: string, value: number | null) => (value === null ? null : `${label} ${decimal(String(value), 3)} ${figures.uom}`);
+  const tonnes = (label: string, value: number | null) => (value === null ? null : `${label} ${decimal(String(value), QUANTITY_DIGITS)} ${figures.uom}`);
   const plan = figures.plan;
   const planParts = plan ? [[plan.source, plan.planId].filter(Boolean).join(' / '), plan.revision === null ? '' : `rev ${plan.revision}`].filter(Boolean).join(' ') : '';
   const approval = plan?.approved === null || plan === null ? '' : plan.approved ? ' (approved)' : ' (not approved)';

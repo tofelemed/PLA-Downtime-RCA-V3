@@ -144,7 +144,7 @@ describe('period label', () => {
 
 describe('Values tab: declared figures', () => {
   const resolvers = { decimal: (value: string, digits: number) => Number(value).toFixed(digits) } as unknown as FactResolvers;
-  const text = 'Planned 240.000 t · Actual 208.000 t · Shortfall 32.000 t · CONFIRMED';
+  const text = 'Planned 240.00 t · Actual 208.00 t · Shortfall 32.00 t · CONFIRMED';
 
   it('reads the revision facts (JSON text) as words, not raw JSON', () => {
     const stored = JSON.stringify({ planned: 240, actual: 208, shortfall: 32, uom: 't', measurementQuality: null, sourceStatus: 'CONFIRMED', plan: null, piSource: null });

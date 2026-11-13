@@ -64,7 +64,7 @@ describe('Capacity gap band (page 8 rulings 2–4)', () => {
   it('8.3 · As of is the plant-date field of the window controls: typed date sized to a date, with the calendar button', () => {
     renderBand();
     const field = within(band()).getByRole('textbox', { name: 'As of' });
-    expect(field).toHaveClass('w-[7.5rem]');
+    expect(field).toHaveClass('md:w-[7.5rem]');
     expect(field).toHaveAttribute('placeholder', 'YYYY-MM-DD');
     expect(within(band()).getByRole('button', { name: 'Open calendar for As of' })).toBeInTheDocument();
   });

@@ -1488,3 +1488,9 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Overdue = warning** (amber, with the warning glyph and the word), wherever it shows: the period grid's Due cell, the period page's SLA panel, My work › Periods, RCA actions (case, queue and My work lists), RCA evidence tasks, the RCA case counts chip and action progress, tasks, the month-close deadlines, and an uncertainty budget past its review date (the budget card and the tolerance justification on the period page). Design system §13 rule 5 (one status, one word, one colour) lists Overdue as warning; the 2026-10-18 rule "only Overdue is danger" is withdrawn.
 - **Red stays for real danger:** a balance that blocks submission (Unaccounted, Over-accounted, Conflict), above tolerance, failed (including a tolerance budget that is missing or no longer equals the expanded uncertainty).
 - Escalation stays info; Waiting for data and repeated rejections stay neutral. Frontend only; nothing on the server changes.
+
+## 2026-11-13 — Period accounting entry stays on its own page when no single plan is valid (owner D17; supersedes the landing of 2026-10-18 "Period accounting entry: which plan", B-5)
+
+- **One plan with an approved version valid today:** the entry opens that plan's periods, as before. The resolution rule does not change.
+- **None or several:** the entry stays on `/period-accounting` and shows the page's own frame: the header, the band with the plan field ("Choose a plan", its list opens on focus) and "All plans" at the band end, and one line: "No plan is valid today: choose one in the plan field." or "Several plans are valid today: choose one in the plan field." No redirect to the plan list, no toast; the rail stays on Period accounting.
+- Frontend only; nothing on the server changes.

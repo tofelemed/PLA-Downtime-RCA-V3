@@ -1,3 +1,4 @@
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import type { ReactNode } from 'react';
 import type { DeclaredFigures } from '@/api/v2/types/events';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -18,7 +19,7 @@ function Fact({ term, children, testId }: { term: string; children: ReactNode; t
  */
 export function DeclaredSummary({ figures }: { figures: DeclaredFigures }) {
   const { decimal } = useNumberFormat();
-  const tonnes = (value: number | null) => (value === null ? '—' : `${decimal(String(value), 3)} ${figures.uom}`);
+  const tonnes = (value: number | null) => (value === null ? '—' : `${decimal(String(value), QUANTITY_DIGITS)} ${figures.uom}`);
   const plan = figures.plan ? planText(figures.plan) : '';
   return (
     <>

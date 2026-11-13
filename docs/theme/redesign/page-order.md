@@ -54,7 +54,7 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 6. Reconciliation & data quality. Built 12 Nov 2026 (D12)
 - [x] 7. Loss valuation. Built 12 Nov 2026 (D12)
 - [x] 8. Capacity gap. Built 12 Nov 2026 (D12)
-- [x] 9. Period accounting: plan dashboard `/plans/:planId`. Built 12 Nov 2026 (D12); UI review pending
+- [x] 9. Period accounting: plan dashboard `/plans/:planId`. Built 12 Nov 2026 (D12); UI review done 13 Nov 2026 (D15, D17)
 - [ ] 10. Period page `/plans/:planId/periods/:periodId`
 - [ ] 11. Propose an actuals adjustment
 - [ ] 12. Record a product disposition

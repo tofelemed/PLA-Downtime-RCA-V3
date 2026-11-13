@@ -220,3 +220,35 @@ One entry per page phase: why, what changed, services updated, what to run, test
 **Services updated.** Frontend only. **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
 
 **Tests.** Every consumer folder is green in chunks. Known failures are unchanged: pla-analytics-model ×3, navigation-items ×9, page-names ×1. Typecheck 0 errors; lint 0 errors, and its 8 warnings were all there before.
+
+## UI review batch B2 — page 9 refinements and owner answers D17 (13 Nov 2026)
+
+**Why.** Owner D15 (post-build UI review) and D17 (answers to page 9: "Stay on the page", "Warning, app-wide"). The findings are in `ui-review/page-09.md`: 9.1–9.17 and the shared fixes X16–X19. The batch also covers the 1.13 follow-up (one quantity format) and four leftovers from batch B1. Built by an implementer agent (commit 817613dc).
+
+**What changed.**
+- **Period accounting, Due cell:** at most two lines. The stage word appears only where the Workflow badge does not say it, the due time sits with Overdue, and the other badges go on line 2. With nothing to say the cell is a plain "—".
+- **Period accounting, band:** two planned lines. Line 1 holds the plan with "Plan ↗" and "All plans ↗"; line 2 holds the grid's filters, including the band's plant-date "Go to date". On phones only the filters fold into a sheet. The plan field shows the plan name only, in full on hover. The steppers stay focusable with their reason.
+- **Period accounting, grid:** stacked rows on phones, every fact kept in decision order. The unit in the headings keeps its own case. The Period column is sticky from 640 px.
+- **Period accounting, help and foot strip:** formulas and the window are said once, with no "server" or "slice"; the title is "About production periods"; "(profile unit)".
+- **Owner answers:**
+  - The Period accounting entry stays on its own page with the plan selector and one line when no single plan is valid today (no toast, no redirect).
+  - Overdue is a warning on every surface: period grid, SLA panel, My work, RCA, tasks, month close and uncertainty budgets. Recorded in DECISIONS 2026-11-13.
+- **Gate:** the Period accounting denied page has the page header, full width, and a "PLA overview" link.
+- **Shared fixes:**
+  - X16 `StackedCell` (page 3 loss events use it too)
+  - X17 `unitHeading` (also pages 3 and 4)
+  - X18 the two-line object band
+  - X19 SLA badges in grids
+  - the band's end slot centred on its controls
+  - 2-decimal tonnes in `LossAccountingStatement` on every host
+- **B1 leftovers:** no window in the declared OEE foot strip; help titles on pages 6 and 7; the declared wording on the Downtime Pareto.
+
+**Controller follow-ups after the screenshot check.**
+- Event Hub's declared summary and declared-figures text read the shared 2 quantity decimals. Uncertainty figures keep their 3-decimal metrology precision, and so does the reason split's entry check.
+- The denied page's "PLA overview" link sits at the refusal's start edge in the full-width header pattern.
+- Below 768 px the compact band date field is 8.5 rem wide, because phone inputs use 16 px text and the placeholder was clipped. This applies to every band date field.
+- A DECISIONS entry (2026-11-13) records the Period accounting landing (9.1).
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** Every consumer folder is green in chunks. Known failures are unchanged: pla-analytics-model ×3, navigation-items ×9, page-names ×1. One load-sensitive timeout (analysis-page-flows) passed when re-run alone. Typecheck 0 errors. Lint 0 errors; the 25 warnings in three files were all there at HEAD.

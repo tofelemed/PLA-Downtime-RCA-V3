@@ -162,6 +162,8 @@ describe('RouteCapabilityGate', () => {
     expect(screen.getAllByText('Period accounting')).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Period accounting' }).closest('.max-w-screen-2xl')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'PLA overview' })).toHaveAttribute('href', '/pla-analytics');
+    // in the full-width page the way onward starts at the panel's edge, not centred under it (batch B2 check)
+    expect(screen.getByRole('link', { name: 'PLA overview' }).closest('p')).not.toHaveClass('text-center');
   });
 
   it('a gate without an eyebrow keeps its default header and width', () => {

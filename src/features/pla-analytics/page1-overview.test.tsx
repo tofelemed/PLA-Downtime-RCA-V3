@@ -89,7 +89,7 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(group).toContainElement(screen.getByTestId('pla-window'));
     const from = within(group).getByRole('textbox', { name: 'From' });
     expect(group).toContainElement(within(group).getByRole('textbox', { name: 'To' }));
-    expect(from).toHaveClass('w-[7.5rem]');
+    expect(from).toHaveClass('md:w-[7.5rem]');
   });
 
   it('3–5 · the band: units search field first, unlabelled controls, the export at the far end', async () => {

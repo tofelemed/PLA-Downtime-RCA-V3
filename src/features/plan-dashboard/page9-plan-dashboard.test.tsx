@@ -66,7 +66,7 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     const field = await within(band).findByRole('textbox', { name: 'Go to date' });
     expect(field).toHaveAttribute('id', 'gridDate');
     expect(field).toHaveAttribute('placeholder', 'YYYY-MM-DD');
-    expect(field).toHaveClass('h-9', 'w-[7.5rem]');
+    expect(field).toHaveClass('h-9', 'md:w-[7.5rem]');
     expect(within(band).getByRole('button', { name: 'Open calendar for Go to date' })).toBeInTheDocument();
     const label = within(band).getByText('Go to date', { selector: 'label' });
     expect(label.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
