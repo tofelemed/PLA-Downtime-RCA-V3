@@ -169,7 +169,7 @@ describe('RCA case shell redesign', () => {
     renderInCase(<LinksPage />, CLOSED, '/rca/c1/links');
     const row = await screen.findByTestId('link-row');
     expect(row.tagName).toBe('TR');
-    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence']);
+    expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence package']);
     expect(screen.getByTestId('links-closed')).toHaveTextContent('reopen it to add a link');
     expect(screen.queryByText(/Work orders are referenced by their number/)).toBeNull();
     expect(await screen.findByTestId('outcome-panel')).toBeInTheDocument();

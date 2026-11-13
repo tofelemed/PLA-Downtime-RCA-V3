@@ -2,7 +2,7 @@ import type { RcaLinkView } from '@/api/v2/types/rca';
 import { labelOf } from '@/features/ux-kit/labels';
 import { OEE_COMPONENT_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { plural } from '@/features/ux-kit/format/plural';
-import { linkedEventKind } from './rca-labels';
+import { LINK_TYPE_LABELS, linkedEventKind } from './rca-labels';
 
 /** The event that started the case: the first event linked (the server lists links in link order). */
 export function triggerLinkOf(links: readonly RcaLinkView[]): { trigger: RcaLinkView | null; others: number } {
@@ -76,4 +76,16 @@ export function occurrenceTargetText(evidence: Evidence, format: Pick<TraceForma
 /** The occurrence's first stop, opened from its row; null without stops. */
 export function occurrenceFirstStopHref(evidence: Evidence): string | null {
   return eventHref(eventIdsOf(evidence)[0] ?? null);
+}
+
+/**
+ * A link's target in words (page 19 ruling 39, Ask 5 A): "Stop · 17 Oct 08:00", "Availability loss · 28.00 t ·
+ * 17 Oct 08:00–09:00", "Occurrence · 3 stops" or "Work order WO-12"; a loss line whose package holds no line reads
+ * "Approved loss line".
+ */
+export function linkTargetText(link: Pick<RcaLinkView, 'linkType' | 'targetId' | 'evidence'>, format: TraceFormat): string {
+  if (link.linkType === 'event') return triggerText(link, format);
+  if (link.linkType === 'loss_line') return lossLineTargetText(link.evidence, format) ?? LINK_TYPE_LABELS.loss_line;
+  if (link.linkType === 'occurrence') return occurrenceTargetText(link.evidence, format);
+  return `${LINK_TYPE_LABELS.work_order} ${link.targetId}`;
 }

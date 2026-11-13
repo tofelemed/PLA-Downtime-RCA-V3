@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RcaLinkView } from '@/api/v2/types/rca';
 import {
+  linkTargetText,
   lossLineCauseHref,
   lossLineTargetText,
   NO_CAUSE_STOP,
@@ -61,5 +62,15 @@ describe('page 19: the investigation trace texts (ruling 4, Ask 5 A)', () => {
     const first = link({ id: 'l1', targetId: 'e1', linkedAt: '2026-10-18T00:00:00Z' });
     const line = link({ id: 'l3', linkType: 'loss_line', targetId: 'line-1', linkedAt: '2026-10-17T00:00:00Z' });
     expect(triggerLinkOf([later, line, first])).toEqual({ trigger: first, others: 1 });
+  });
+});
+
+describe('page 19 phase F: a link target in words (ruling 39)', () => {
+  it('names every link type; a loss line without its line reads "Approved loss line"', () => {
+    expect(linkTargetText(link({ evidence: { event: { physicalType: 'downtime', start: '2026-10-17T04:30:00Z' } } }), FORMAT)).toBe('Stop · 17 Oct 08:00');
+    expect(linkTargetText(link({ linkType: 'loss_line', evidence: LOSS_LINE }), FORMAT)).toBe('Availability loss · 28.00 t · 17 Oct 08:00–09:00');
+    expect(linkTargetText(link({ linkType: 'loss_line', evidence: null }), FORMAT)).toBe('Approved loss line');
+    expect(linkTargetText(link({ linkType: 'occurrence', evidence: { eventIds: ['a', 'b'] } }), FORMAT)).toBe('Occurrence · 2 stops');
+    expect(linkTargetText(link({ linkType: 'work_order', targetId: 'WO-7' }), FORMAT)).toBe('Work order WO-7');
   });
 });

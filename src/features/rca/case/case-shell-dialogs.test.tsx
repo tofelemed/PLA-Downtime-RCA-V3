@@ -163,9 +163,10 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     await expectEscCloses();
   });
 
-  it('Add a link: labelled h-9 controls in one row; the Reason popover opens with its search and Esc closes it', async () => {
+  it('Add a link: titled parts (the card title belongs to the page, ruling 40), labelled h-9 controls; the Reason popover opens with its search and Esc closes it', async () => {
     renderInCase(<AddLinkForm rcaId="c1" />);
-    expect(screen.getByRole('heading', { name: 'Add a link' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'What to link' })).toContainElement(screen.getByLabelText('Link'));
+    expect(screen.getByRole('group', { name: 'Find it' })).toContainElement(screen.getByLabelText('Unit'));
     expect(screen.getByLabelText('Link').className).toMatch(/h-9/);
     expect(screen.getByLabelText('Unit').className).toMatch(/h-9/);
     expect(screen.getByTestId('link-reference').className).toMatch(/\bh-9\b/);

@@ -13,15 +13,20 @@ export interface ApprovedImpactProps {
   impact: ApprovedImpactView;
   /** where the value view comes from, after its name ("at link time" for a frozen evidence package) */
   viewNote?: string;
+  /**
+   * opt-in (page 19 ruling 41): the server's basis sentence is said in the card's help, so only "1 approved line." stays
+   * here; the evidence package keeps the sentence
+   */
+  basisInHelp?: boolean;
 }
 
 /**
  * Approved historical loss from the ledger (approved revisions only, in the value view the server names —
  * older packages: contribution margin): one row per loss kind and unit, then the value in the user's display
- * currency (the server reports each reporting currency); a currency without a full valuation says so, and a
- * provisional exchange rate is named. The basis sentence is the server's (QA M3).
+ * currency, the currency said once ("4,200.00 USD"; the server reports each reporting currency); a currency without a
+ * full valuation says so, and a provisional exchange rate is named. The basis sentence is the server's (QA M3).
  */
-export function ApprovedImpact({ impact, viewNote }: ApprovedImpactProps) {
+export function ApprovedImpact({ impact, viewNote, basisInHelp = false }: ApprovedImpactProps) {
   const { number } = useNumberFormat();
   // owner 19 Oct 2026 (QA audit): no money for operators
   const { canViewMoney } = useCapabilities();
@@ -38,7 +43,9 @@ export function ApprovedImpact({ impact, viewNote }: ApprovedImpactProps) {
         ))}
       </ul>
       {canViewMoney && <ApprovedImpactValues impact={impact} viewNote={viewNote} />}
-      <p className="text-xs text-muted-foreground">{plural(impact.lines, 'approved line', 'approved lines', number)}. {basisSentence(impact.basis)}</p>
+      <p className="text-xs text-muted-foreground">
+        {plural(impact.lines, 'approved line', 'approved lines', number)}.{basisInHelp ? '' : ` ${basisSentence(impact.basis)}`}
+      </p>
     </div>
   );
 }
@@ -54,9 +61,10 @@ function ApprovedImpactValues({ impact, viewNote }: ApprovedImpactProps) {
       <ul>
         {entriesInCurrency(impact.values ?? [], (row) => row.currency, currency).map((row) => (
           <li key={row.currency}>
-            {row.currency}:{' '}
             {row.amount === null ? (
-              <span className="text-muted-foreground">Not valued (<NumberText value={row.unvaluedLines} /> of <NumberText value={row.valuedLines + row.unvaluedLines} /> lines without a value)</span>
+              <span className="text-muted-foreground">
+                Not valued in {row.currency} (<NumberText value={row.unvaluedLines} /> of <NumberText value={row.valuedLines + row.unvaluedLines} /> lines without a value)
+              </span>
             ) : (
               <Quantity value={row.amount} uom={row.currency} fractionDigits={currencyDigits(row.currency)} />
             )}

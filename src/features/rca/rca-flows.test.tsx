@@ -132,7 +132,8 @@ describe('RCA flows (v2 case workspace)', () => {
     wrap(<OutcomePanel rcaId="c1" />);
     expect((await screen.findByTestId('approved-impact')).textContent).toContain('Not valued');
     expect(screen.getByTestId('outcome-claimed').textContent).toContain('1,000.00');
-    expect(screen.getByTestId('outcome-realized').textContent).toContain('Realign: 2.00 recurrences');
+    // controller ruling F3b: the word carries the sign (no minus)
+    expect(screen.getByTestId('outcome-realized').textContent).toContain('Realign: 2.00 fewer recurrences than expected (expected 3.00, observed 1.00)');
   });
 
   it('QA re-test N1: an operator sees the approved quantities but no claimed avoided loss (the server omits money)', async () => {
