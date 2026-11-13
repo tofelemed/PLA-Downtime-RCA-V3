@@ -22,7 +22,7 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
 
 const { DowntimeAnalysisPage } = await import('./downtime-page');
 
-const world: WorldState = { provisional: true, empty: false };
+const world: WorldState = { provisional: true, empty: false, openStop: false };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 let client: QueryClient;
@@ -38,14 +38,14 @@ const openDowntime = (search: string, path = '/downtime') =>
   );
 
 beforeEach(() => {
-  Object.assign(world, { provisional: true, empty: false });
+  Object.assign(world, { provisional: true, empty: false, openStop: false });
   actAs('SuperAdmin');
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     const url = new URL(input);
-    return json(url.pathname.endsWith('/reports/downtime-bundle') ? bundleBody(url, world) : listBody(url));
+    return json(url.pathname.endsWith('/reports/downtime-bundle') ? bundleBody(url, world) : listBody(url, world));
   }));
 });
 afterEach(() => {
@@ -264,5 +264,47 @@ describe('page 13: trend, foot strip and roles', () => {
     const exporter = screen.getByTestId('downtime-export');
     expect(exporter).toBeDisabled();
     expect(exporter).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
+  });
+});
+
+describe('page 13 screenshot-check fixes', () => {
+  it('F3: every tile fills its row; the drill sits on its own line under the value', async () => {
+    openDowntime(WINDOW);
+    await loaded();
+    for (const row of ['figures-headline', 'figures-split', 'figures-other']) {
+      for (const cell of screen.getByTestId(row).querySelectorAll('[data-value]')) {
+        expect(cell).toHaveClass('h-full');
+        expect(cell.firstElementChild).toHaveClass('flex', 'h-full', 'flex-col');
+      }
+    }
+    const total = within(screen.getByTestId('figures-headline')).getByTestId('kpi-downtime_total');
+    const value = within(total).getByTestId('kpi-value');
+    const link = within(total).getByRole('link', { name: 'Stop records' });
+    expect(value.parentElement?.parentElement).not.toContainElement(link);
+    expect(value.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('F4: no open stop: no side column; one quiet line above the full-width summary', async () => {
+    openDowntime(WINDOW);
+    await loaded();
+    const line = await screen.findByText('Current stops: none open.');
+    expect(line).toHaveAttribute('data-testid', 'current-stops');
+    expect(line.compareDocumentPosition(summaryCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const view = screen.getByTestId('downtime-view-overview');
+    expect(view.querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]')).toBeNull();
+    expect(screen.queryByText('Current stops (0)')).toBeNull();
+  });
+
+  it('F4: an open stop keeps the column beside the summary', async () => {
+    world.openStop = true;
+    openDowntime(WINDOW);
+    await loaded();
+    const stop = await screen.findByTestId('current-stop');
+    const column = screen.getByTestId('downtime-view-overview').querySelector('[class*="grid-cols-[minmax(0,1fr)_20rem]"]') as HTMLElement;
+    expect(column).toContainElement(summaryCard());
+    expect(column).toContainElement(stop);
+    expect(screen.getByRole('heading', { level: 2, name: 'Current stops (1)' })).toBeInTheDocument();
+    expect(stop).toHaveTextContent('Not coded');
+    expect(screen.queryByText('Current stops: none open.')).toBeNull();
   });
 });

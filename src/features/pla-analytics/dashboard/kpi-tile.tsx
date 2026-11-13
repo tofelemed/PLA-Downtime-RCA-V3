@@ -28,6 +28,11 @@ export interface KpiTileProps {
   drill?: KpiDrill;
   /** opt-in: a small line under the value, e.g. why a figure is missing or its exception badge (page 13 ruling 14) */
   caption?: ReactNode;
+  /**
+   * opt-in (page 13 F3): the tile fills its grid cell, so the tiles of a row are as tall as the row, and the drill sits on
+   * its own line under the value and the caption, at the tile's foot
+   */
+  stacked?: boolean;
 }
 
 /** Grid for a section's tiles. */
@@ -35,33 +40,56 @@ export function KpiTileRow({ children, className }: { children: ReactNode; class
   return <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5', className)}>{children}</div>;
 }
 
-/** One figure: small uppercase label (with its ⓘ when the card has no card help), large value. No change/previous-period line. */
-export function KpiTile({ spec, value, testId, drill, caption }: KpiTileProps) {
+function DrillLink({ drill }: { drill: KpiDrill }) {
   return (
-    <div
-      data-testid={testId}
-      className={cn(
-        'min-w-0 rounded-md border bg-canvas p-3',
-        spec.highlight && 'border-primary shadow-[inset_3px_0_0_var(--primary)]',
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{spec.title}</span>
-        {spec.info && <KpiInfo label={spec.title} text={spec.info} />}
-      </div>
-      {/* the value stays on one line; on a narrow tile the drill link wraps below it */}
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
-        <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">{value ?? '—'}</span>
-        {drill && (
-          <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
-            {drill.label}
-            {drill.inPage ? <UiIcon.inPage aria-hidden="true" data-in-page-glyph="" className="ms-1 inline-block h-3.5 w-3.5 shrink-0 align-[-0.125em]" /> : <ExitGlyph />}
-          </Link>
-        )}
-      </div>
-      {caption && (
-        <div className="mt-1 space-y-0.5 text-xs font-medium text-muted-foreground" data-testid="kpi-caption">
-          {caption}
+    <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
+      {drill.label}
+      {drill.inPage ? <UiIcon.inPage aria-hidden="true" data-in-page-glyph="" className="ms-1 inline-block h-3.5 w-3.5 shrink-0 align-[-0.125em]" /> : <ExitGlyph />}
+    </Link>
+  );
+}
+
+function Caption({ caption }: { caption: ReactNode }) {
+  return (
+    <div className="mt-1 space-y-0.5 text-xs font-medium text-muted-foreground" data-testid="kpi-caption">
+      {caption}
+    </div>
+  );
+}
+
+const tileClass = (spec: KpiTileSpec, stacked: boolean) =>
+  cn('min-w-0 rounded-md border bg-canvas p-3', stacked && 'flex h-full flex-col', spec.highlight && 'border-primary shadow-[inset_3px_0_0_var(--primary)]');
+
+function TitleRow({ spec }: { spec: KpiTileSpec }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{spec.title}</span>
+      {spec.info && <KpiInfo label={spec.title} text={spec.info} />}
+    </div>
+  );
+}
+
+/** The value on one line; on a narrow tile the drill beside it wraps below it. */
+function ValueRow({ value, drill }: { value: ReactNode | null; drill?: KpiDrill }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+      <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">{value ?? '—'}</span>
+      {drill && <DrillLink drill={drill} />}
+    </div>
+  );
+}
+
+/** One figure: small uppercase label (with its ⓘ when the card has no card help), large value. No change/previous-period line. */
+export function KpiTile({ spec, value, testId, drill, caption, stacked = false }: KpiTileProps) {
+  return (
+    <div data-testid={testId} className={tileClass(spec, stacked)}>
+      <TitleRow spec={spec} />
+      <ValueRow value={value} drill={stacked ? undefined : drill} />
+      {caption && <Caption caption={caption} />}
+      {stacked && drill && (
+        // stacked: the drill on its own line at the tile's foot, so the links of a row line up (page 13 F3)
+        <div className="mt-auto pt-2">
+          <DrillLink drill={drill} />
         </div>
       )}
     </div>

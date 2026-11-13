@@ -21,7 +21,7 @@ export function choiceSummary(selected: readonly string[], options: readonly Obj
   return words.many(selected.length);
 }
 
-/** "Time trend · All products · All classes · By day": the filters line in its controls' words, the parts shown only. */
+/** "All units · Last 30 days · Include drafts · Planned": parts in the controls' words, the parts given only. */
 export function filtersSummary(parts: ReadonlyArray<string | null | undefined | false>): string {
   return parts.filter((part): part is string => Boolean(part)).join(' · ');
 }

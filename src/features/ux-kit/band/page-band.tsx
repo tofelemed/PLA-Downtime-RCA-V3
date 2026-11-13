@@ -15,12 +15,12 @@ export interface PageBandProps {
   /**
    * what the band is set to, in its controls' words ("All units · Last 30 days · Include drafts"): below 640 px the
    * band folds into one button that reads it and opens the controls in a sheet (UI review X2). Without it the band
-   * never folds. Not used with `second`.
+   * never folds. With `second` (opt-in, a scope band of two lines, page 13 F1) both lines and the far end fold into it.
    */
   summary?: string;
   /**
    * an object page's own filters on a second line (UI review X18): `children` and `end` make line 1, these line 2.
-   * Below 640 px line 1 stays and only line 2 folds into its sheet.
+   * Below 640 px line 1 stays and only line 2 folds into its sheet, unless the band also has a `summary`.
    */
   second?: BandSecondLine;
 }
@@ -34,18 +34,20 @@ const UNFOLDED = '(min-width: 640px)';
  */
 export function PageBand({ label, children, end, testId, summary, second }: PageBandProps) {
   const unfolded = useMediaQuery(UNFOLDED, true);
+  if (summary && !unfolded) {
+    return (
+      <FoldedBand label={label} summary={summary} end={end} testId={testId}>
+        {children}
+        {second?.content}
+        {second?.note}
+      </FoldedBand>
+    );
+  }
   if (second) {
     return (
       <TwoLineBand label={label} end={end} second={second} unfolded={unfolded} testId={testId}>
         {children}
       </TwoLineBand>
-    );
-  }
-  if (summary && !unfolded) {
-    return (
-      <FoldedBand label={label} summary={summary} end={end} testId={testId}>
-        {children}
-      </FoldedBand>
     );
   }
   return (

@@ -58,13 +58,15 @@ export function FigureTile(props: FigureTileProps) {
   const { spec, view, drill, info = false } = props;
   const value = view?.value ?? null;
   return (
-    <div className="min-w-0" data-testid={`kpi-${spec.metric}`} data-value={value ?? ''}>
+    // the cell takes the row's height and the tile fills it; the drill sits under the value (page 13 F3)
+    <div className="h-full min-w-0" data-testid={`kpi-${spec.metric}`} data-value={value ?? ''}>
       <KpiTile
         spec={{ title: spec.title, info: info ? tileInfo(spec, view) : undefined }}
         value={value === null ? null : <span data-testid="kpi-value"><TileValue spec={spec} value={value} /></span>}
         testId={`kpi-${spec.metric}-tile`}
         drill={value === null || !drill ? undefined : drill}
         caption={captionOf(props)}
+        stacked
       />
     </div>
   );

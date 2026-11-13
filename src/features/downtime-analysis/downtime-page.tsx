@@ -51,7 +51,7 @@ function DowntimeScreen({ view }: { view: DowntimeView }) {
       <div className="space-y-5" data-testid="downtime-analysis">
         <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
-        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? mode : undefined} modeText={screen.modeText} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
+        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? mode : undefined} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <Content filters={filters} bundle={bundle} onChange={change} onClose={screen.setClosing} onCode={screen.setCoding} status={status} />
         </Suspense>

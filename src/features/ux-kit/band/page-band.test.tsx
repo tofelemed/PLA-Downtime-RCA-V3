@@ -164,3 +164,38 @@ describe('page band end slot', () => {
     expect(screen.getByRole('link', { name: 'Reports & exports' }).parentElement).toHaveClass('min-h-9', 'items-center', 'ms-auto');
   });
 });
+
+/** Page 13 F1: a scope band with two lines and a summary folds whole below 640 px, as the PLA band (opt-in: both props). */
+describe('page band: two lines with a summary', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const twoLines = (
+    <PageBand label="Downtime scope" testId="band" summary="All units · Last 30 days · Include drafts" end={<button type="button">Export</button>} second={{ label: 'Filters', summary: 'All products', content: <select aria-label="Schedule class" data-testid="class"><option>All classes</option></select> }}>
+      <select aria-label="Units" data-testid="filter-units"><option>All units</option></select>
+    </PageBand>
+  );
+
+  it('below 640 px: one button; line 1, line 2 and the far end wait in the sheet in that order', async () => {
+    viewport(390);
+    const user = userEvent.setup();
+    render(twoLines);
+    const group = screen.getByRole('group', { name: 'Downtime scope' });
+    expect(within(group).getAllByRole('button')).toHaveLength(1);
+    expect(screen.queryByTestId('filter-units')).toBeNull();
+    expect(screen.queryByTestId('class')).toBeNull();
+    await user.click(within(group).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts' }));
+    const sheet = screen.getByRole('dialog', { name: 'Downtime scope' });
+    const units = within(sheet).getByTestId('filter-units');
+    const schedule = within(sheet).getByTestId('class');
+    const exporter = within(sheet).getByRole('button', { name: 'Export' });
+    expect(units.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(schedule.compareDocumentPosition(exporter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('from 640 px: the two lines', () => {
+    viewport(1440);
+    render(twoLines);
+    const group = screen.getByRole('group', { name: 'Downtime scope' });
+    expect(group.querySelector('[data-band-line="1"]')).toContainElement(screen.getByTestId('filter-units'));
+    expect(within(group).getByRole('group', { name: 'Filters' })).toContainElement(screen.getByTestId('class'));
+  });
+});

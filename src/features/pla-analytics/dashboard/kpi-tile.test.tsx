@@ -67,3 +67,33 @@ describe('KpiTile', () => {
     expect(screen.getByTestId('l')).toHaveAttribute('href', '/reports');
   });
 });
+
+/** Page 13 F3: tiles of one row are as tall as the row; the drill sits on its own line under the value and caption (opt-in). */
+describe('KpiTile, stacked', () => {
+  it('fills its cell; value, caption, then the drill on its own line', () => {
+    render(
+      <MemoryRouter>
+        <KpiTile spec={{ title: 'Total downtime' }} value="7 d 16 h" testId="t" drill={{ to: '/downtime/stops', label: 'Stop records' }} caption={<span>Above 100 %</span>} stacked />
+      </MemoryRouter>,
+    );
+    const tile = screen.getByTestId('t');
+    expect(tile).toHaveClass('flex', 'h-full', 'flex-col');
+    const value = screen.getByText('7 d 16 h');
+    const caption = screen.getByTestId('kpi-caption');
+    const link = screen.getByRole('link', { name: 'Stop records' });
+    expect(value.parentElement).not.toContainElement(link);
+    expect(value.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(caption.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.parentElement).toHaveClass('mt-auto');
+  });
+
+  it('without `stacked` the drill keeps its place beside the value', () => {
+    render(
+      <MemoryRouter>
+        <KpiTile spec={{ title: 'Total downtime' }} value="7 d 16 h" testId="t" drill={{ to: '/downtime/stops', label: 'Stop records' }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('7 d 16 h').parentElement).toContainElement(screen.getByRole('link', { name: 'Stop records' }));
+    expect(screen.getByTestId('t')).not.toHaveClass('h-full');
+  });
+});

@@ -13,6 +13,8 @@ export const RUNS = Array.from({ length: 42 }, (_, i) => `run-${i + 1}`);
 export interface WorldState {
   provisional: boolean;
   empty: boolean;
+  /** one stop is open on HDPE Extruder 1 (illustrative; HDPE-TRAIN had none at 02:28) */
+  openStop?: boolean;
 }
 
 const kpi = (metric: string, value: string | null, extra: Record<string, unknown> = {}) => ({
@@ -81,9 +83,16 @@ export function bundleBody(url: URL, state: WorldState) {
   };
 }
 
-/** Lists the band and the page read: the default site (production day from 06:00) and one product. */
-export function listBody(url: URL) {
+const OPEN_STOP = {
+  id: 'e-open', unitId: 'u1', assetId: null, startTime: '2026-11-11T21:38:00.000Z', endTime: null, isOpen: true, durationSeconds: null,
+  elapsedSeconds: 4800, asOf: '2026-11-11T22:58:00.000Z', sourceKind: 'source', source: 'MQTT', reasonCodeId: null, rowVersion: 1, accountingState: 'draft',
+  classification: { physicalType: 'downtime', scheduleClass: 'unplanned' }, states: { physical: 'open', coding: 'uncoded', rca: 'none' },
+};
+
+/** Lists the band and the page read: the default site (production day from 06:00), one product, and the open stop when asked. */
+export function listBody(url: URL, state?: Pick<WorldState, 'openStop'>) {
   const page = (items: unknown[]) => ({ items, nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
+  if (url.pathname.endsWith('/production-events') && url.searchParams.get('isOpen') === 'true') return page(state?.openStop ? [OPEN_STOP] : []);
   if (url.pathname.endsWith('/sites')) return page([{ id: 's1', name: 'HDPE plant', code: 'HDPE', isDefault: true, operationalDayStart: '06:00:00', timezone: 'Asia/Tehran' }]);
   if (url.pathname.endsWith('/products')) return page([{ id: 'p1', code: 'HD1', name: 'Film grade' }]);
   return page([]);

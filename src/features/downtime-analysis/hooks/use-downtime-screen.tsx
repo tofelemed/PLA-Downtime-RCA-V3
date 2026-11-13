@@ -7,7 +7,6 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { SnapshotBadge } from '../components/snapshot-badge';
 import { pageBundleQuery } from '../model/bundle-views';
 import { reportBase } from '../model/downtime-filters';
-import { DOWNTIME_MODES } from '../model/page-modes';
 import { downtimePageSettings } from '../model/page-settings';
 import { useCausesMode } from './use-causes-mode';
 import { useDowntimeBundle, type DowntimeBundleResult } from './use-downtime-bundle';
@@ -17,14 +16,6 @@ function withAnalysis(params: URLSearchParams, mode: string): URLSearchParams {
   const next = new URLSearchParams(params);
   next.set('analysis', mode);
   return next;
-}
-
-/** The chosen option of the page's mode select in words (the band's phone summary). */
-function modeTextOf(view: DowntimeView, params: URLSearchParams, fallback: string | undefined): string | undefined {
-  const spec = DOWNTIME_MODES[view];
-  if (!spec) return undefined;
-  const value = params.get(spec.param) ?? fallback;
-  return (spec.options.find((option) => option.value === value) ?? spec.options[0]).label;
 }
 
 type Settings = ReturnType<typeof downtimePageSettings>;
@@ -55,7 +46,6 @@ export function useDowntimeScreen(view: DowntimeView) {
   const status = statusOf(view, settings, bundle.data, filters.approvedOnly);
   return {
     env, filters, change, params, settings, bundle, snapshot, status, causes,
-    modeText: modeTextOf(view, params, view === 'causes' ? causes.fallback : undefined),
     closing, setClosing, coding, setCoding,
   };
 }

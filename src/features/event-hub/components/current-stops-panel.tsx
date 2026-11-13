@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useProductionEvents } from '@/api/v2/queries/production-events';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Button } from '@/components/ui/button';
@@ -9,32 +8,29 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCalendarPreference } from '@/lib/dates';
-import { defaultFilters, currentStopsQuery } from '../model/event-filters';
 import { stopSinceText } from '../model/stop-since';
+import { useCurrentStops } from '../hooks/use-current-stops';
 import { usePrefetchEvent } from '../hooks/use-prefetch-event';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { UnitLabel } from './unit-label';
-
-/** The server computes elapsed time as of `asOf`; refreshed every 30 s and on realtime notices. */
-const CURRENT_STOPS_REFRESH_MS = 30_000;
 
 export interface CurrentStopsPanelProps {
   unitIds: readonly string[];
   onClose: (event: ProductionEventView) => void;
   /** FE-06 inline "Code" (absent: no Code button) */
   onCode?: (event: ProductionEventView) => void;
+  /** opt-in: the quiet line when nothing is open (default "Current stops (0)"; the Downtime overview, page 13 F4) */
+  emptyLine?: string;
 }
 
 /**
  * Ongoing (open) events of the chosen units (§16.2 current stops), independent of the list window: cards
  * that fill the available width (a strip above the Event Hub table), one quiet line ("Current stops (0)") when none is running.
  */
-export function CurrentStopsPanel({ unitIds, onClose, onCode }: CurrentStopsPanelProps) {
+export function CurrentStopsPanel({ unitIds, onClose, onCode, emptyLine = 'Current stops (0)' }: CurrentStopsPanelProps) {
   const { number } = useNumberFormat();
-  const env = useEventHubEnv();
-  const filters = { ...defaultFilters({ from: '', to: '', label: '' }), unitIds: [...unitIds] };
-  const query = useProductionEvents(currentStopsQuery(filters), env.timezone, { refetchInterval: CURRENT_STOPS_REFRESH_MS });
+  const query = useCurrentStops(unitIds);
   const stops = flattenPages(query.data?.pages);
   const state = dataStateOf(query, { isEmpty: stops.length === 0 });
   const count = query.hasNextPage ? `${number(stops.length)}+` : number(stops.length);
@@ -42,7 +38,7 @@ export function CurrentStopsPanel({ unitIds, onClose, onCode }: CurrentStopsPane
     // nothing running: one quiet line instead of an empty box (the count says it)
     return (
       <p className="rounded-md border px-3 py-2 text-sm font-medium" data-testid="current-stops" data-empty="true">
-        Current stops (0)
+        {emptyLine}
       </p>
     );
   }

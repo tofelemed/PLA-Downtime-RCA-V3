@@ -89,6 +89,19 @@ function renderSingle(selected: string[] = ['plan1'], onChange = vi.fn()) {
 }
 
 /** Page 9 ruling 3: the object page's selector picks one object, applied at once (opt-in; the Units field stays multi-choice). */
+/** Page 13 F2: a band line of several search fields keeps one line at 1440 when each has a fixed width (opt-in). */
+describe('ObjectSearchSelect width', () => {
+  it('a multi field is at least 14 rem by default; `widthClass` replaces that with a fixed width', () => {
+    const { unmount } = render(<ObjectSearchSelect label="Units" allLabel="All units" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Units' }).parentElement).toHaveClass('min-w-[14rem]');
+    unmount();
+    render(<ObjectSearchSelect label="Products" allLabel="All products" options={OPTIONS} selected={[]} onChange={vi.fn()} widthClass="sm:w-40" />);
+    const field = screen.getByRole('combobox', { name: 'Products' }).parentElement;
+    expect(field).toHaveClass('sm:w-40');
+    expect(field).not.toHaveClass('min-w-[14rem]');
+  });
+});
+
 describe('ObjectSearchSelect, single choice', () => {
   it('shows the chosen object as the placeholder', () => {
     renderSingle();

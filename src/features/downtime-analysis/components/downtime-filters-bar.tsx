@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { ObjectSearchSelect, PageBand, type BandSecondLine } from '@/features/ux-kit/band';
+import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { usePeriodSelectionOptions } from '../hooks/use-period-selection-options';
-import { choiceSummary, classLabel, filtersSummary, trendLabel } from '../model/band-summary';
+import { useDowntimeBandSummary } from '../hooks/use-downtime-band-summary';
+import { choiceSummary } from '../model/band-summary';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
 import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
@@ -16,8 +17,6 @@ export interface DowntimeFiltersBarProps {
   showSchedule?: boolean;
   /** the page's focused analysis select (Show / Rank by / Compare), first on the filters line; it keeps its label until its phase */
   mode?: ReactNode;
-  /** the mode's chosen option in words, for the phone summary */
-  modeText?: string;
   filters: DowntimeFilters;
   onChange: (patch: Partial<DowntimeFilters>) => void;
   /** the page's export at the band's far end (snapshot pages, money roles) */
@@ -46,25 +45,18 @@ function shownFilters({ scope = 'period', showTrend = true, showSchedule = true 
   };
 }
 
-/** The product, shift and crew fields in their own words ("All products · 2 shifts · All crews"), for the phone summary. */
+/** The chosen products, shifts and crews in their fields' words ("Film grade", "2 shifts"); choices left at "all" give none. */
 function usePeriodWords(filters: DowntimeFilters): string[] {
   const options = usePeriodSelectionOptions();
-  return [
-    choiceSummary(filters.productIds, options.products, { all: 'All products', many: (count) => `${count} products` }),
-    choiceSummary(filters.shiftNames, options.shifts, { all: 'All shifts', many: (count) => `${count} shifts` }),
-    choiceSummary(filters.crewIds, options.crews, { all: 'All crews', many: (count) => `${count} crews` }),
+  const narrowed = [
+    filters.productIds.length > 0 && choiceSummary(filters.productIds, options.products, { all: 'All products', many: (count) => `${count} products` }),
+    filters.shiftNames.length > 0 && choiceSummary(filters.shiftNames, options.shifts, { all: 'All shifts', many: (count) => `${count} shifts` }),
+    filters.crewIds.length > 0 && choiceSummary(filters.crewIds, options.crews, { all: 'All crews', many: (count) => `${count} crews` }),
   ];
+  return narrowed.filter((word): word is string => Boolean(word));
 }
 
 type Shown = ReturnType<typeof shownFilters>;
-
-/** Line 2 in its controls' words, the parts shown only ("Time trend · All products · … · By day"), for the phone button. */
-function lineSummary({ filters, modeText }: DowntimeFiltersBarProps, shown: Shown, periodWords: readonly string[]): string {
-  const schedule = shown.schedule ? classLabel(filters.scheduleClass) : null;
-  const trend = shown.trend ? trendLabel(filters.trendBy) : null;
-  const micro = shown.micro && filters.includeMicroStops ? 'Include micro-stops' : null;
-  return filtersSummary([modeText, ...periodWords, schedule, trend, micro]);
-}
 
 /** Line 2's controls: the page's mode first, then the filters its figures take. */
 function LineControls({ filters, onChange, mode, shown }: Pick<DowntimeFiltersBarProps, 'filters' | 'onChange' | 'mode'> & { shown: Shown }) {
@@ -79,20 +71,17 @@ function LineControls({ filters, onChange, mode, shown }: Pick<DowntimeFiltersBa
   );
 }
 
-/** Line 2, "Filters" (the controller's band ruling, X18): the selects that change the view, folded into a sheet on phones. */
-function filtersLine(props: DowntimeFiltersBarProps, periodWords: readonly string[]): BandSecondLine {
-  const shown = shownFilters(props);
-  const any = Boolean(props.mode) || shown.period || shown.schedule || shown.trend;
-  const content = any ? <LineControls filters={props.filters} onChange={props.onChange} mode={props.mode} shown={shown} /> : null;
-  return { label: 'Filters', summary: lineSummary(props, shown, periodWords), content };
-}
-
-/** The band itself: line 1 the scope with the export at its far end, line 2 the filters. */
+/** The band itself: line 1 the scope with the export at its far end, line 2 "Filters"; below 640 px one summary button. */
 function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { periodWords: readonly string[] }) {
   const { filters, onChange, scope = 'period', end } = props;
   const env = useEventHubEnv();
+  const shown = shownFilters(props);
+  const revision = scope !== 'operational';
+  const summary = useDowntimeBandSummary(filters, { revision, schedule: shown.schedule, micro: shown.micro }, periodWords);
+  const any = Boolean(props.mode) || shown.period || shown.schedule || shown.trend;
+  const content = any ? <LineControls filters={filters} onChange={onChange} mode={props.mode} shown={shown} /> : null;
   return (
-    <PageBand label="Downtime scope" testId="downtime-filters" end={end} second={filtersLine(props, periodWords)}>
+    <PageBand label="Downtime scope" testId="downtime-filters" end={end} summary={summary} second={{ label: 'Filters', summary, content }}>
       <ObjectSearchSelect
         label="Units"
         allLabel="All units"
@@ -103,7 +92,7 @@ function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { period
         onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
       />
       <WindowGroup filters={filters} onChange={onChange} timeZone={env.timezone} />
-      {scope !== 'operational' && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
+      {revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
     </PageBand>
   );
 }
@@ -116,8 +105,9 @@ function PeriodScopeBand(props: DowntimeFiltersBarProps) {
 /**
  * The downtime band (page 13 rulings 3–7, the PLA band pattern X18): line 1 holds the scope — the units as the band's
  * search field, the window and its plant dates, the revision — with the export at its far end; line 2 holds the
- * page's mode, products / shifts / crews, schedule class, trend step and micro-stops, folded into one "Filters" button
- * below 640 px. Dropdowns are named by their options. Filters that do not apply to the page's figures are not offered.
+ * page's mode, products / shifts / crews, schedule class, trend step and micro-stops, each at a fixed width (F2). Below
+ * 640 px the whole band is one summary button whose sheet holds both lines and the export (F1, as the PLA pages).
+ * Dropdowns are named by their options. Filters that do not apply to the page's figures are not offered.
  */
 export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
   return shownFilters(props).period ? <PeriodScopeBand {...props} /> : <ScopeBand {...props} periodWords={[]} />;

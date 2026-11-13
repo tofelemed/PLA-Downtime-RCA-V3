@@ -123,3 +123,74 @@ describe('the downtime band on every page', () => {
     await waitFor(() => expect(new URLSearchParams(search).get('micro')).toBe('1'));
   });
 });
+
+/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
+function viewport(width: number) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+/** Unprefixed width classes wider than a 390 px phone's content (390 − 2 × 16 px gutter). */
+function tooWide(root: HTMLElement): string[] {
+  const tokens = [...root.querySelectorAll('[class]')].flatMap((node) => (node.getAttribute('class') ?? '').split(/\s+/));
+  return tokens.filter((token) => {
+    const match = /^(?:min-)?w-(?:\[(\d+(?:\.\d+)?)rem\]|\[(\d+)px\]|(\d+))$/.exec(token);
+    if (!match) return false;
+    const px = match[1] ? Number(match[1]) * 16 : match[2] ? Number(match[2]) : Number(match[3]) * 4;
+    return px > 358;
+  });
+}
+
+/** Screenshot check F1 (PLA pages 1–8 pattern, UI review X2): on a phone the band is one summary button with every control in its sheet. */
+describe('the downtime band on a phone', () => {
+  it.each(DOWNTIME_PAGES.map((page) => page.path))('%s: one summary button; no band control or wide element on the page', async (path) => {
+    viewport(390);
+    open(`${path}?${WINDOW}`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    await screen.findByTestId('downtime-foot-strip');
+    expect(within(band).getAllByRole('button')).toEqual([within(band).getByTestId('band-summary')]);
+    expect(within(band).queryByRole('combobox')).toBeNull();
+    expect(screen.queryByLabelText('From')).toBeNull();
+    expect(screen.queryByTestId('downtime-export')).toBeNull();
+    expect(tooWide(screen.getByTestId('downtime-analysis'))).toEqual([]);
+  });
+
+  it('the button reads the scope; its sheet holds line 1, line 2 and the export, in that order', async () => {
+    viewport(390);
+    open(`/downtime?${WINDOW}&class=planned`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    // the production day (06:00) comes with the plant's site, so the range settles once the site is read
+    fireEvent.click(await within(band).findByRole('button', { name: 'Downtime scope: HDPE Extruder 1 · 13 Oct – 11 Nov 2026 · Include drafts · Planned' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Downtime scope' });
+    await waitFor(() => expect(within(sheet).getByLabelText('From')).toBeInTheDocument());
+    const order = [
+      within(sheet).getByRole('combobox', { name: 'Units' }), within(sheet).getByLabelText('Window'), within(sheet).getByLabelText('From'), within(sheet).getByLabelText('To'),
+      within(sheet).getByLabelText('Revision'), within(sheet).getByRole('combobox', { name: 'Products' }), within(sheet).getByLabelText('Schedule class'),
+      within(sheet).getByRole('checkbox', { name: 'Include micro-stops' }), within(sheet).getByTestId('downtime-export'),
+    ];
+    expect(order.slice(1).every((node, i) => order[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it('a rolling window reads by its name; narrowing filters are named, defaults are not', async () => {
+    viewport(390);
+    open('/downtime/trends?window=30d&products=p1&micro=1');
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    await waitFor(() => expect(within(band).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts · HD1 Film grade · Include micro-stops' })).toBeInTheDocument());
+  });
+});
+
+/** Screenshot check F2: line 2's fields have fixed widths (as page 10's band), so the line keeps one row at 1440. */
+describe('the filters line keeps one row', () => {
+  it('fixed widths on the search fields and selects of line 2', async () => {
+    open(`/downtime/trends?${WINDOW}`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    const line2 = within(band).getByRole('group', { name: 'Filters' });
+    for (const name of ['Products', 'Shifts', 'Crews']) expect(within(line2).getByRole('combobox', { name }).parentElement).toHaveClass('sm:w-40');
+    expect(within(line2).getByLabelText('Schedule class')).toHaveClass('sm:w-36');
+    expect(within(line2).getByLabelText('Trend by')).toHaveClass('sm:w-32');
+  });
+});

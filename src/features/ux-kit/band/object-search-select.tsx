@@ -20,6 +20,11 @@ export interface ObjectSearchSelectProps {
    * " · <unit>" on a plant with several units; the field shows the plan name, UI review 9.4)
    */
   selectedLabel?: string;
+  /**
+   * opt-in, multi mode: a fixed field width (e.g. "sm:w-40") instead of the 14 rem minimum, so a band line of several
+   * fields keeps one row (page 13 F2); in a phone sheet the field still takes the sheet's width
+   */
+  widthClass?: string;
   /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
   openOnFocus?: boolean;
   options: readonly ObjectSearchOption[];
@@ -46,7 +51,7 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
   return (
     <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
       {/* one object's name (a plan) needs more room than a summary ("2 units"); it narrows with a narrow band */}
-      <div className={cn(FIELD_CLASS, single ? 'w-80 max-w-full' : 'min-w-[14rem]')}>
+      <div className={cn(FIELD_CLASS, fieldWidth(single, props.widthClass))}>
         <ActionIcon.search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           role="combobox"
@@ -70,6 +75,12 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
       {search.open && <SearchList id={listId} label={label} optionId={optionId} search={search} single={single} />}
     </div>
   );
+}
+
+/** One object's name (single) needs more room than a summary; a multi field is at least 14 rem unless given a width. */
+function fieldWidth(single: boolean, widthClass: string | undefined): string {
+  if (single) return 'w-80 max-w-full';
+  return widthClass ?? 'min-w-[14rem]';
 }
 
 const FIELD_CLASS =
