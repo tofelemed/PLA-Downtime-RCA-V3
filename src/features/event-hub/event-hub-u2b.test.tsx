@@ -179,7 +179,6 @@ describe('window select (E-2)', () => {
     wrap(<WindowSelect unitIds={[]} label="Last 24 h" bounds={{ from: '2026-10-17T06:00:00.000Z', to: '2026-10-18T06:00:00.000Z' }} onChange={onChange} />);
     fireEvent.click(screen.getByTestId('event-window-custom'));
     fireEvent.change(await screen.findByLabelText('From time'), { target: { value: '08:00' } });
-    fireEvent.blur(screen.getByLabelText('From time'));
     fireEvent.click(screen.getByTestId('event-window-custom-apply'));
     expect(onChange).toHaveBeenCalledWith({ from: '2026-10-17T08:00:00.000Z', to: '2026-10-18T06:00:00.000Z', label: 'Custom range' });
   });
@@ -189,11 +188,9 @@ describe('window select (E-2)', () => {
     wrap(<WindowSelect unitIds={[]} label="Last 24 h" bounds={{ from: '2026-10-17T06:00:00.000Z', to: '2026-10-17T08:00:00.000Z' }} onChange={onChange} />);
     fireEvent.click(screen.getByTestId('event-window-custom'));
     fireEvent.change(await screen.findByLabelText('To time'), { target: { value: '05:00' } });
-    fireEvent.blur(screen.getByLabelText('To time'));
     expect(screen.getByTestId('event-window-custom-apply')).toBeDisabled();
     expect(screen.getByText('The end must be after the start')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('To time'), { target: { value: '09:00' } });
-    fireEvent.blur(screen.getByLabelText('To time'));
     expect(screen.getByTestId('event-window-custom-apply')).toBeEnabled();
     expect(onChange).not.toHaveBeenCalled();
     expect(customRangeProblem({ from: '2026-10-18T07:00:00.000Z', to: '2026-10-18T05:00:00.000Z' })).toBe('The end must be after the start');
@@ -274,14 +271,12 @@ describe('event detail and form context (E-5, E-8, E-9, E-10, C-10)', () => {
     const time = screen.getByLabelText('Split at (plant time) time');
     expect(time).toHaveValue('07:00');
     fireEvent.change(time, { target: { value: '07:30' } });
-    fireEvent.blur(time);
     expect(screen.getByTestId('split-preview')).toHaveTextContent('Part 1: 06:00');
     expect(screen.getByTestId('split-preview')).toHaveTextContent('07:30');
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '90');
     // QA audit F6: the drag handle has an accessible name and reads the chosen instant
     expect(screen.getByRole('slider', { name: 'Split at' })).toHaveAttribute('aria-valuetext', expect.stringContaining('07:30'));
     fireEvent.change(time, { target: { value: '09:30' } });
-    fireEvent.blur(time);
     expect(screen.getByText(/Choose a time inside the stop/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Split' })).toBeDisabled();
   });

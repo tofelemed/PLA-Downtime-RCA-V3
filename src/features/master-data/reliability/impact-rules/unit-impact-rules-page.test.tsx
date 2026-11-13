@@ -37,7 +37,6 @@ async function fillDraft() {
   fireEvent.change(screen.getByLabelText('Asset'), { target: { value: 'a1' } });
   fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'one of two trains' } });
   fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2027-02-01' } });
-  fireEvent.blur(screen.getByLabelText('Effective from date'));
 }
 
 const renderPage = (entry = '/master-data/unit-impact-rules') =>

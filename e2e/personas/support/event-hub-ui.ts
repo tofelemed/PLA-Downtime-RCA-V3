@@ -20,17 +20,10 @@ export async function backToList(page: Page): Promise<void> {
   await expect(page.getByTestId('event-hub-v2')).toBeVisible();
 }
 
-/**
- * Types a plant wall-clock time (`YYYY-MM-DDTHH:mm`) into a date + time field of the event form. Both are text entries
- * read on Enter or blur (UI review X23); the time waits for the date.
- */
+/** Types a plant wall-clock time (`YYYY-MM-DDTHH:mm`) into a date + time field of the event form. */
 export async function fillPlantTime(form: Locator, label: 'Start' | 'End (empty = still ongoing)', local: string): Promise<void> {
-  const dateField = form.getByLabel(`${label} date`, { exact: true });
-  await dateField.fill(local.slice(0, 10));
-  await dateField.press('Enter');
-  const timeField = form.getByLabel(`${label} time`, { exact: true });
-  await timeField.fill(local.slice(11, 16));
-  await timeField.press('Enter');
+  await form.getByLabel(`${label} date`, { exact: true }).fill(local.slice(0, 10));
+  await form.getByLabel(`${label} time`, { exact: true }).fill(local.slice(11, 16));
 }
 
 /** Opens the "More filters" row when it is closed (state, coding, RCA, origin … filters live there). */

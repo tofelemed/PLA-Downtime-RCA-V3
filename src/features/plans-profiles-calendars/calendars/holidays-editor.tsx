@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { HOLIDAY_TREATMENTS, type Holiday, type HolidayTreatment } from '@/api/v2/types/calendars';
-import { DateInput } from '@/features/ux-kit/date-inputs';
+import { HOLIDAY_TREATMENTS, type Holiday, type HolidayTreatment, type WorkingInterval } from '@/api/v2/types/calendars';
+import { DateInput, TimeInput } from '@/features/ux-kit/date-inputs';
 import { HOLIDAY_TREATMENT_LABELS } from '@/features/ux-kit/labels';
 import { NativeSelect } from '../components/native-select';
 import type { FieldErrors } from '../model/profile-form';
@@ -14,6 +14,30 @@ export interface HolidaysEditorProps {
 }
 
 const TREATMENTS = HOLIDAY_TREATMENTS.map((value) => ({ value, label: HOLIDAY_TREATMENT_LABELS[value] }));
+
+interface WorkingWindowRowProps {
+  /** zero-based holiday and window positions */
+  at: { holiday: number; window: number };
+  value: WorkingInterval;
+  readOnly: boolean;
+  onChange: (patch: Partial<WorkingInterval>) => void;
+  onRemove: () => void;
+}
+
+/** One working window of a reduced-hours holiday: start and end on the 24-hour clock (X25), in calendar local time. */
+function WorkingWindowRow({ at, value, readOnly, onChange, onRemove }: WorkingWindowRowProps) {
+  const name = (part: 'start' | 'end') => `Holiday ${at.holiday + 1} working ${part} ${at.window + 1}`;
+  const id = (part: 'start' | 'end') => `holiday-${at.holiday}-${part}-${at.window}`;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <label htmlFor={id('start')}>Working start</label>
+      <TimeInput id={id('start')} ariaLabel={name('start')} value={value.startLocal} disabled={readOnly} onChange={(startLocal) => onChange({ startLocal })} />
+      <label htmlFor={id('end')}>Working end</label>
+      <TimeInput id={id('end')} ariaLabel={name('end')} value={value.endLocal} disabled={readOnly} onChange={(endLocal) => onChange({ endLocal })} />
+      {!readOnly && <Button type="button" variant="ghost" onClick={onRemove}>Remove window</Button>}
+    </div>
+  );
+}
 
 /**
  * Holidays per operational date. "No production" takes the day out of scheduled time; "Reduced hours" requires explicit local working windows; the server applies the exclusions.
@@ -37,11 +61,16 @@ export function HolidaysEditor({ rows, errors, readOnly, onChange }: HolidaysEdi
           </div>
           {row.treatment === 'reduced' && <div className="space-y-2 rounded border p-3">
             <p className="text-xs text-muted-foreground">Working windows on this operational date, in calendar local time. Time outside these windows is excluded. An end at or before its start continues into the next day.</p>
-            {(row.workingIntervals ?? []).map((window, wi) => <div key={wi} className="flex flex-wrap items-center gap-2">
-              <label className="text-sm">Working start <Input type="time" aria-label={`Holiday ${index + 1} working start ${wi + 1}`} value={window.startLocal} disabled={readOnly} onChange={(e) => update(index, { workingIntervals: row.workingIntervals?.map((w, j) => j === wi ? { ...w, startLocal: e.target.value } : w) })} /></label>
-              <label className="text-sm">Working end <Input type="time" aria-label={`Holiday ${index + 1} working end ${wi + 1}`} value={window.endLocal} disabled={readOnly} onChange={(e) => update(index, { workingIntervals: row.workingIntervals?.map((w, j) => j === wi ? { ...w, endLocal: e.target.value } : w) })} /></label>
-              {!readOnly && <Button type="button" variant="ghost" onClick={() => update(index, { workingIntervals: row.workingIntervals?.filter((_, j) => j !== wi) })}>Remove window</Button>}
-            </div>)}
+            {(row.workingIntervals ?? []).map((window, wi) => (
+              <WorkingWindowRow
+                key={wi}
+                at={{ holiday: index, window: wi }}
+                value={window}
+                readOnly={readOnly}
+                onChange={(patch) => update(index, { workingIntervals: row.workingIntervals?.map((w, j) => (j === wi ? { ...w, ...patch } : w)) })}
+                onRemove={() => update(index, { workingIntervals: row.workingIntervals?.filter((_, j) => j !== wi) })}
+              />
+            ))}
             {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => update(index, { workingIntervals: [...(row.workingIntervals ?? []), { startLocal: '', endLocal: '' }] })}>Add working window</Button>}
             {errors[`holidays.${index}.workingIntervals`] && <p className="text-xs text-destructive">{errors[`holidays.${index}.workingIntervals`]}</p>}
           </div>}

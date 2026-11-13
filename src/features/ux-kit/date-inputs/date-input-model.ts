@@ -62,6 +62,13 @@ export function parseDateText(text: string, calendar: CalendarSystem): ParsedDat
   return { value: iso, error: null };
 }
 
+const WHOLE_DATE = /^\d{4}[/-]\d{2}[/-]\d{2}$/;
+
+/** A whole typed date, 10 characters (`2026-10-29`, `1405/08/07`, Persian digits too): taken as soon as it is typed. */
+export function isCompleteDateText(text: string): boolean {
+  return WHOLE_DATE.test(toLatinDigits(text.trim()));
+}
+
 /**
  * ISO date → the text shown in the field (`1405/07/20` / `2026-10-12`), in the plant's digits (typed Persian
  * digits parse back, `parseDateText`); `''` for empty or invalid.

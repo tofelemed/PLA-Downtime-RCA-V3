@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -43,9 +44,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     fireEvent.change(screen.getByLabelText('From unit (supplies)'), { target: { value: 'u1' } });
     fireEvent.change(screen.getByLabelText('To unit (is supplied)'), { target: { value: 'u2' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-01' } });
-    fireEvent.blur(screen.getByLabelText('Effective from date'));
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
-    fireEvent.blur(screen.getByLabelText('Effective from time'));
     fireEvent.click(screen.getByRole('button', { name: 'Add draft route' }));
   };
 
@@ -74,9 +73,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
   const fillLevel = () => {
     fireEvent.change(screen.getByLabelText('Buffer'), { target: { value: 'u1|u2' } });
     fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
-    fireEvent.blur(screen.getByLabelText('Read at date'));
     fireEvent.change(screen.getByLabelText('Read at time'), { target: { value: '06:00' } });
-    fireEvent.blur(screen.getByLabelText('Read at time'));
     fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
     fireEvent.blur(screen.getByLabelText('Buffer level'));
     fireEvent.click(screen.getByRole('button', { name: 'Record level' }));
@@ -92,6 +89,28 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Buffer level recorded' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
+  });
+
+  it('X23 follow-up: Enter in a time already taken submits the dialog; Enter in one still to be read is held back', async () => {
+    let posts = 0;
+    reply = (call) => (call.method === 'POST' ? (posts += 1, jsonResponse(201, LEVEL)) : undefined);
+    const onClose = vi.fn();
+    wrap(<BufferLevelDialog bufferOptions={BUFFERS} timezone={TZ} onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText('Buffer'), { target: { value: 'u1|u2' } });
+    fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
+    fireEvent.blur(screen.getByLabelText('Buffer level'));
+    fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
+    const time = screen.getByLabelText('Read at time');
+    fireEvent.change(time, { target: { value: '6:0' } });
+    time.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText('Enter the time as HH:MM (24-hour).')).toBeInTheDocument();
+    expect(posts).toBe(0);
+    fireEvent.change(time, { target: { value: '06:00' } });
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Buffer level recorded' }));
+    expect(posts).toBe(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('a refused level is the red alert at the top, the input kept', async () => {

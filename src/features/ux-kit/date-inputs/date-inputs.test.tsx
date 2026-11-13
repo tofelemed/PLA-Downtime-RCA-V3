@@ -25,9 +25,9 @@ function ControlledDate({ initial, onChange }: { initial: string; onChange: (v: 
 const persian = { calendar: 'persian', digits: 'latin' } as const;
 
 describe('DateInput', () => {
-  it('uses the native date input for Gregorian and emits ISO', () => {
+  it('a caller may opt out to the native date input for Gregorian; it emits ISO', () => {
     const onChange = vi.fn();
-    render(<DateInput label="Day" value="2026-10-12" onChange={onChange} />);
+    render(<DateInput label="Day" value="2026-10-12" textEntry={false} onChange={onChange} />);
     const input = screen.getByLabelText('Day');
     expect(input).toHaveAttribute('type', 'date');
     fireEvent.change(input, { target: { value: '2026-10-13' } });
@@ -80,10 +80,9 @@ describe('DateTimeInput', () => {
     render(<DateTimeInput label="Start" value="2026-03-08T05:00:00.000Z" timeZone="America/New_York" onChange={onChange} />);
     expect(screen.getByLabelText('Start date')).toHaveValue('2026-03-08');
     expect(screen.getByLabelText('Start time')).toHaveValue('00:00');
-    // X23: the date and time are text entries, read on blur
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '03:30' } });
-    fireEvent.blur(screen.getByLabelText('Start time'));
     expect(onChange).toHaveBeenLastCalledWith('2026-03-08T07:30:00.000Z');
+    // X23: clearing is not a complete entry, so the date is read when the field is left
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '' } });
     fireEvent.blur(screen.getByLabelText('Start date'));
     expect(onChange).toHaveBeenLastCalledWith(null);
@@ -135,15 +134,32 @@ describe('DateRangeInput', () => {
     fireEvent.change(screen.getByLabelText('To (inclusive)'), { target: { value: '2026-10-13' } });
     expect(onChange).toHaveBeenLastCalledWith({ from: value.from, to: '2026-10-13T20:30:00.000Z' });
     onChange.mockClear();
-    fireEvent.change(screen.getByLabelText('To (inclusive)'), { target: { value: '2026-09-01' } });
+    // X25: the typed end is bounded by the start, so an earlier end is refused when the field is left
+    const to = screen.getByLabelText('To (inclusive)');
+    fireEvent.change(to, { target: { value: '2026-09-01' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(to);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a date on or after 2026-10-01')).toBeInTheDocument();
+    expect(to).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('a start moved past the end shows the order error on the end and emits nothing', () => {
+    const onChange = vi.fn();
+    const value: InstantRange = { from: '2026-09-30T20:30:00.000Z', to: '2026-10-12T20:30:00.000Z' };
+    render(<DateRangeInput label="Period" value={value} timeZone="Asia/Tehran" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-20' } });
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText('The end date must be on or after the start date')).toBeInTheDocument();
     expect(screen.getByLabelText('To (inclusive)')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('keeps "To (inclusive)" and no calendar button unless the page opts in', () => {
-    render(<DateRangeInput label="Period" value={{ from: null, to: null }} timeZone="UTC" onChange={vi.fn()} />);
+  it('keeps "To (inclusive)"; a calendar button per field by default (X25), none when the page opts out', () => {
+    const { unmount } = render(<DateRangeInput label="Period" value={{ from: null, to: null }} timeZone="UTC" onChange={vi.fn()} />);
     expect(screen.getByLabelText('To (inclusive)')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Open calendar/ })).toHaveLength(2);
+    unmount();
+    render(<DateRangeInput label="Period" value={{ from: null, to: null }} timeZone="UTC" calendarPicker={false} onChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /Open calendar/ })).toBeNull();
   });
 
@@ -172,13 +188,10 @@ describe('DateRangeInput', () => {
     const onChange = vi.fn();
     const value: InstantRange = { from: '2026-10-12T06:00:00.000Z', to: null };
     render(<DateRangeInput label="Window" mode="datetime" value={value} timeZone="UTC" onChange={onChange} />);
-    const to = screen.getByLabelText('To date');
-    fireEvent.change(to, { target: { value: '2026-10-11' } });
-    fireEvent.blur(to);
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-10-11' } });
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText('The end must be after the start')).toBeInTheDocument();
-    fireEvent.change(to, { target: { value: '2026-10-13' } });
-    fireEvent.blur(to);
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-10-13' } });
     expect(onChange).toHaveBeenLastCalledWith({ from: value.from, to: '2026-10-13T00:00:00.000Z' });
   });
 });

@@ -3,6 +3,7 @@ export { CalendarPopover, type CalendarPopoverProps } from './calendar-popover';
 export { DateInput, type CalendarPickerOptions, type DateInputProps } from './date-input';
 export { DateTimeInput, type DateTimeInputProps } from './date-time-input';
 export { DateRangeInput, type DateRangeInputProps } from './date-range-input';
+export { TimeInput, type TimeInputProps } from './time-input';
 export {
   type InstantRange,
   type LocalDateRange,

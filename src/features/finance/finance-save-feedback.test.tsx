@@ -58,9 +58,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
   const posts = () => calls.filter((call) => call.method === 'POST');
   const setDateTime = (label: string, date: string, time: string) => {
     fireEvent.change(screen.getByLabelText(`${label} date`), { target: { value: date } });
-    fireEvent.blur(screen.getByLabelText(`${label} date`));
     fireEvent.change(screen.getByLabelText(`${label} time`), { target: { value: time } });
-    fireEvent.blur(screen.getByLabelText(`${label} time`));
   };
 
   beforeEach(() => {

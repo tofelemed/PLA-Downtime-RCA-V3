@@ -4,6 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { type CalendarSystem, type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
 import { useActingTenant } from '@/features/settings/use-tenant-display-settings';
+import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { plantToday } from '@/lib/dates/zoned-time';
 import { CalendarMonthGrid } from './calendar-month-grid';
 import { type CalendarMonth, firstDayOf, monthOfDate, monthTitle, shiftMonth } from './calendar-month-model';
 
@@ -19,7 +21,7 @@ export interface CalendarPopoverProps {
   digits?: DigitSystem;
   /** first day of the week (`saturday` …); defaults to the acting plant's week start, else Saturday */
   weekStart?: string | null;
-  /** the date shown when `value` is empty (e.g. today on the plant clock) */
+  /** the date shown when `value` is empty; defaults to today on the plant clock (read only while the calendar is open) */
   fallbackDate?: string;
   disabled?: boolean;
   /** a 36 px button, for toolbars where every control is h-9 */
@@ -34,8 +36,9 @@ export interface CalendarPopoverProps {
 export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDate, disabled, compact, ...shown }: CalendarPopoverProps) {
   const preference = useCalendarPreference();
   const [open, setOpen] = useState(false);
+  const opening = value || fallbackDate;
   const panel = {
-    value: value || fallbackDate,
+    weekStart,
     selected: value,
     calendar: shown.calendar ?? preference.calendar,
     digits: shown.digits ?? preference.digits,
@@ -52,7 +55,7 @@ export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDat
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-3" onOpenAutoFocus={(event) => event.preventDefault()}>
-        {weekStart === undefined ? <PlantWeekPanel {...panel} /> : <CalendarPanel {...panel} weekStart={weekStart} />}
+        {opening ? <WeekPanel {...panel} value={opening} /> : <PlantTodayPanel {...panel} />}
       </PopoverContent>
     </Popover>
   );
@@ -67,10 +70,20 @@ interface PanelProps {
   onSelect: (isoDate: string) => void;
 }
 
-/** The panel on the acting plant's week start (read only while the calendar is open). */
+/** `weekStart` when given, else the acting plant's week start (read only while the calendar is open). */
+function WeekPanel({ weekStart, ...props }: PanelProps & { weekStart?: string | null }) {
+  return weekStart === undefined ? <PlantWeekPanel {...props} /> : <CalendarPanel {...props} weekStart={weekStart} />;
+}
+
 function PlantWeekPanel(props: PanelProps) {
   const plant = useActingTenant();
   return <CalendarPanel {...props} weekStart={plant.data?.weekStart} />;
+}
+
+/** An empty field without a fallback date opens on today on the plant clock (X25). */
+function PlantTodayPanel(props: Omit<PanelProps, 'value'> & { weekStart?: string | null }) {
+  const { timezone } = usePlantTimezone();
+  return <WeekPanel {...props} value={plantToday(timezone)} />;
 }
 
 function CalendarPanel({ value, selected, calendar, digits, weekStart, onSelect }: PanelProps & { weekStart: string | null | undefined }) {

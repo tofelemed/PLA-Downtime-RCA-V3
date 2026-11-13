@@ -6,15 +6,15 @@ import { describedBy } from './described-by';
 import { FieldMessages } from './field-messages';
 import { RequiredMarker } from '../form-field';
 import { PersianDateField } from './persian-date-field';
-import { CalendarPopover } from './calendar-popover';
+import { CalendarPopover, type CalendarPopoverProps } from './calendar-popover';
 import { WithTrailing } from './with-trailing';
 
-/** Opt-in calendar button beside the field (see {@link CalendarPopover}). */
+/** The calendar button beside the field (see {@link CalendarPopover}). */
 export interface CalendarPickerOptions {
   /** defaults to the acting plant's week start */
   weekStart?: string | null;
-  /** the date the calendar opens on while the field is empty (today on the plant clock) */
-  fallbackDate: string;
+  /** the date the calendar opens on while the field is empty; defaults to today on the plant clock */
+  fallbackDate?: string;
 }
 
 /** Props of {@link DateInput}. Dates are ISO `YYYY-MM-DD` whatever calendar is shown. */
@@ -36,27 +36,29 @@ export interface DateInputProps {
   required?: boolean;
   /** an error owned by the caller, shown under the field */
   error?: string | null;
-  /** typed in the plant date format in every calendar (the browser's native picker shows its own locale) */
+  /**
+   * typed in the plant date format in every calendar (default, X25); `false` opts out to the browser's native picker,
+   * which shows the browser's locale, so a caller that opts out says why
+   */
   textEntry?: boolean;
-  /** shows a calendar button that opens a month grid in the plant calendar */
-  calendarPicker?: CalendarPickerOptions;
+  /** the calendar button that opens a month grid in the plant calendar (default on, X25); `false` hides it */
+  calendarPicker?: CalendarPickerOptions | false;
   /** a 36 px field and button, for toolbars where every control is h-9 */
   compact?: boolean;
 }
 
 /**
- * A date field in the tenant calendar: the native picker for Gregorian, a `YYYY/MM/DD` text field
- * for Jalali (`persian`). Always emits an ISO date, so models and payloads stay Gregorian.
+ * A date field in the tenant calendar, typed in the plant format whatever the browser's locale (X25): `YYYY-MM-DD`, or
+ * `YYYY/MM/DD` for Jalali (`persian`), with a calendar button. Always emits an ISO date, so models and payloads stay
+ * Gregorian.
  */
-export function DateInput({ id, label, hideLabel = false, calendar, error, textEntry = false, calendarPicker, compact, ...field }: DateInputProps) {
+export function DateInput({ id, label, hideLabel = false, calendar, error, textEntry = true, calendarPicker, compact, ...field }: DateInputProps) {
   const preference = useCalendarPreference();
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const shown = calendar ?? preference.calendar;
   const ariaLabel = hideLabel ? label : undefined;
-  const trailing = calendarPicker && (
-    <CalendarPopover label={label} value={field.value} onSelect={field.onChange} calendar={shown} disabled={field.disabled} compact={compact} {...calendarPicker} />
-  );
+  const trailing = calendarButton(calendarPicker, { label, value: field.value, onSelect: field.onChange, calendar: shown, disabled: field.disabled, compact });
   return (
     <div className="space-y-1">
       {!hideLabel && <FieldLabel htmlFor={inputId} label={label} required={field.required} />}
@@ -67,6 +69,12 @@ export function DateInput({ id, label, hideLabel = false, calendar, error, textE
       )}
     </div>
   );
+}
+
+/** The calendar button, on unless the caller passes `false` (X25). */
+function calendarButton(picker: CalendarPickerOptions | false | undefined, props: Omit<CalendarPopoverProps, 'weekStart' | 'fallbackDate'>): ReactNode {
+  if (picker === false) return null;
+  return <CalendarPopover {...props} {...picker} />;
 }
 
 function FieldLabel({ htmlFor, label, required }: { htmlFor: string; label: string; required?: boolean }) {

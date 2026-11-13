@@ -73,17 +73,13 @@ export async function confirmDialog(page: Page, label: string): Promise<void> {
 
 /**
  * Fills a date-time input (tenant calendar Gregorian) by its legend prefix, e.g. "Valid from". The date and the 24-hour
- * time are text entries read on Enter or blur (UI review X23); the time waits for the date.
+ * time are plant-format text entries (UI review X23) that take a complete value as it is typed.
  */
 export async function fillDateTime(page: Page, legend: string, isoLocal: string): Promise<void> {
   const [date, time] = isoLocal.split('T');
   const group = page.getByRole('group').filter({ hasText: legend }).first();
-  const dateField = group.getByPlaceholder('YYYY-MM-DD');
-  await dateField.fill(date);
-  await dateField.press('Enter');
-  const timeField = group.getByPlaceholder('HH:MM');
-  await timeField.fill(time.slice(0, 5));
-  await timeField.press('Enter');
+  await group.getByPlaceholder('YYYY-MM-DD').fill(date);
+  await group.getByPlaceholder('HH:MM').fill(time.slice(0, 5));
 }
 
 /** Adds an exchange rate draft through the dialog; "View rate" in the result dialog opens the new rate's page. */

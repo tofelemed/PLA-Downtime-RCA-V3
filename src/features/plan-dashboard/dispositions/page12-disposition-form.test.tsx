@@ -435,13 +435,9 @@ describe('page 12 — Record a product disposition', () => {
     await form();
     fillValid();
     fireEvent.change(screen.getByLabelText('Produced from date'), { target: { value: '2026-10-26' } });
-    fireEvent.blur(screen.getByLabelText('Produced from date'));
     fireEvent.change(screen.getByLabelText('Produced from time'), { target: { value: '08:00' } });
-    fireEvent.blur(screen.getByLabelText('Produced from time'));
     fireEvent.change(screen.getByLabelText('Produced to date'), { target: { value: '2026-10-26' } });
-    fireEvent.blur(screen.getByLabelText('Produced to date'));
     fireEvent.change(screen.getByLabelText('Produced to time'), { target: { value: '12:00' } });
-    fireEvent.blur(screen.getByLabelText('Produced to time'));
     fireEvent.click(screen.getByTestId('disposition-save'));
     await waitFor(() => expect(probe().textContent).toBe(BACK));
     expect(probeState()).toEqual(ENTRY);

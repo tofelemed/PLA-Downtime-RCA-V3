@@ -101,6 +101,24 @@ describe('Plant settings: Loss accounting card', () => {
     await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting · computed from measurements and stops'));
   });
 
+  it('X25: Day start is the 24-hour HH:MM entry; "0530" goes out as 05:30', async () => {
+    current = inForce({ ...COMPUTED, grain: 'day' });
+    actAs('production_accountant', 'author-1');
+    renderCard();
+    fireEvent.click(await screen.findByTestId('loss-change'));
+    const panel = await screen.findByRole('dialog');
+    const dayStart = within(panel).getByLabelText('Day start');
+    expect(dayStart).toBe(within(panel).getByTestId('loss-day-start'));
+    expect(dayStart).toHaveAttribute('type', 'text');
+    expect(dayStart).toHaveAttribute('placeholder', 'HH:MM');
+    expect(dayStart).toHaveValue('06:00');
+    fireEvent.change(dayStart, { target: { value: '0530' } });
+    expect(dayStart).toHaveValue('05:30');
+    fireEvent.click(within(panel).getByTestId('loss-save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ grain: 'day', dayStart: '05:30' });
+  });
+
   it('a writer drafts a declared version for the accounting unit; the POST carries exactly the DTO keys', async () => {
     current = inForce(COMPUTED);
     actAs('production_accountant', 'author-1');
@@ -132,7 +150,6 @@ describe('Plant settings: Loss accounting card', () => {
     fireEvent.click(await screen.findByTestId('loss-change'));
     const commissioning = await screen.findByTestId('loss-commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
-    fireEvent.blur(within(commissioning).getByLabelText('Effective from (commissioning only) date'));
     fireEvent.click(screen.getByTestId('loss-save'));
     expect(await screen.findByText('Give the reason for backdating')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);

@@ -36,7 +36,7 @@ export function PostingForm({ data, calendarPicker = false }: PostingFormProps) 
   const save = () => command.submit({ periodId: data.periodId, revision: data.revision, postingDate, treatment });
   return (
     <div className="flex flex-wrap items-end gap-3 text-sm" data-testid="posting-form">
-      <DateInput id={`${id}-date`} label="Posting date" value={postingDate} onChange={setPostingDate} required textEntry calendarPicker={calendarPicker ? { fallbackDate: data.operationalEffectiveDate } : undefined} />
+      <DateInput id={`${id}-date`} label="Posting date" value={postingDate} onChange={setPostingDate} required textEntry calendarPicker={calendarPicker ? { fallbackDate: data.operationalEffectiveDate } : false} />
       <div className="space-y-1">
         {/* leading-5: the 20 px line of the inline date label beside it, so the two labels share a line */}
         <Label htmlFor={`${id}-treatment`} className="block leading-5">

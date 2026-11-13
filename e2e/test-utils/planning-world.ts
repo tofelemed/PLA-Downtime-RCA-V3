@@ -105,16 +105,9 @@ export function plantLocal(iso: string, timezone: string): string {
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }
 
-/**
- * The date + time fields the planning forms use (`DateTimeInput`, Gregorian plant): fills a plant-local `YYYY-MM-DDTHH:mm`.
- * Both are text entries read on Enter or blur (UI review X23); the time waits for the date.
- */
+/** The date + time fields the planning forms use (`DateTimeInput`, Gregorian plant): fills a plant-local `YYYY-MM-DDTHH:mm`. */
 export async function fillPlantDateTime(page: Page, label: string, local: string): Promise<void> {
   const [date, time] = local.split('T');
-  const dateField = page.getByLabel(`${label} date`, { exact: true });
-  await dateField.fill(date);
-  await dateField.press('Enter');
-  const timeField = page.getByLabel(`${label} time`, { exact: true });
-  await timeField.fill(time);
-  await timeField.press('Enter');
+  await page.getByLabel(`${label} date`, { exact: true }).fill(date);
+  await page.getByLabel(`${label} time`, { exact: true }).fill(time);
 }

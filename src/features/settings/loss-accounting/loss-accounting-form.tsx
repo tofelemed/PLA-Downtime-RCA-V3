@@ -12,6 +12,7 @@ import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap-list';
+import { TimeInput } from '@/features/ux-kit/date-inputs';
 import { backdateBodyOf, backdateErrors, EMPTY_BACKDATE, type BackdateErrors } from '@/features/policy-backdate/backdate-model';
 import { CommissioningBackdateFields } from '@/features/policy-backdate/commissioning-backdate-fields';
 import {
@@ -69,7 +70,7 @@ export function LossAccountingForm({ base, onDone }: { base: LossAccountingPolic
       </Field>
       {values.grain === 'day' && (
         <Field id="loss-day-start" label="Day start" error={errors.dayStart} hint="Plant time, e.g. 00:00">
-          <Input id="loss-day-start" type="time" value={values.dayStart} onChange={(e) => set('dayStart', e.target.value)} data-testid="loss-day-start" />
+          <TimeInput id="loss-day-start" value={values.dayStart} onChange={(dayStart) => set('dayStart', dayStart)} data-testid="loss-day-start" />
         </Field>
       )}
       <Field id="loss-basis" label={<Labelled text="Loss basis" info={BASIS_INFO} />}>

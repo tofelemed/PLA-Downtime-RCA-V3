@@ -23,11 +23,11 @@ export interface DateRangeInputProps {
   mode?: 'date' | 'datetime';
   calendar?: CalendarSystem;
   disabled?: boolean;
-  /** `date` mode: days typed in the plant date format (see `DateInput.textEntry`) */
+  /** `date` mode: days typed in the plant date format (default; see `DateInput.textEntry`) */
   textEntry?: boolean;
   /** `date` mode: label of the end field (default "To (inclusive)") */
   toLabel?: string;
-  /** `date` mode: a calendar button beside each field (opt-in) */
+  /** `date` mode: a calendar button beside each field (default on, X25; `false` hides it) */
   calendarPicker?: boolean;
   /** with `calendarPicker`: first day of the week; defaults to the acting plant's week start */
   weekStart?: string | null;
@@ -72,8 +72,9 @@ function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled,
   };
   const error = dateRangeError(dates);
   const common = { calendar, disabled, textEntry, compact: toolbar, hideLabel: hideFieldLabels };
-  const pickerOn = (other: string) =>
-    picker.calendarPicker ? { calendarPicker: { weekStart: picker.weekStart, fallbackDate: other || plantToday(timeZone) } } : {};
+  const pickerOn = (other: string) => ({
+    calendarPicker: picker.calendarPicker === false ? (false as const) : { weekStart: picker.weekStart, fallbackDate: other || plantToday(timeZone) },
+  });
   return (
     <fieldset className={toolbar ? 'contents' : 'space-y-1'} disabled={disabled}>
       <legend className={hideLegend || toolbar ? 'sr-only' : 'text-sm font-medium leading-none'}>{label}</legend>

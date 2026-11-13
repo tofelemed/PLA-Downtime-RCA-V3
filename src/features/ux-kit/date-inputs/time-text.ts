@@ -23,6 +23,13 @@ export function parseTimeText(text: string): ParsedTimeText {
   return { value: `${pad(hours)}:${pad(minutes)}`, error: null };
 }
 
+const WHOLE_TIME = /^\d{2}:?\d{2}$/;
+
+/** A whole typed time, `HH:MM` or `HHMM` (Persian digits too): taken as soon as it is typed. */
+export function isCompleteTimeText(text: string): boolean {
+  return WHOLE_TIME.test(toLatinDigits(text.trim()));
+}
+
 /** `HH:MM` → the text shown in the field, in the plant's digits (typed Persian digits read back, `parseTimeText`). */
 export function timeToText(time: string, digits: DigitSystem = 'latin'): string {
   return time ? toDigits(time, digits) : '';

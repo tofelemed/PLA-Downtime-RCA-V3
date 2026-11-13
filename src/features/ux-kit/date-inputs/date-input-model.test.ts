@@ -8,6 +8,7 @@ import {
   dateToText,
   datesFromRange,
   instantRangeError,
+  isCompleteDateText,
   joinInstant,
   parseDateText,
   rangeFromDates,
@@ -20,6 +21,11 @@ describe('date-input-model', () => {
     expect(parseDateText(' ۱۴۰۵-۷-۲۰ ', 'persian')).toEqual({ value: '2026-10-12', error: null });
     expect(parseDateText('1403/12/30', 'persian').value).toBe('2025-03-20');
     expect(parseDateText('', 'persian')).toEqual({ value: '', error: null });
+  });
+
+  it('a whole date is 10 characters in the plant format (ruling A); shorter text is not', () => {
+    for (const text of ['2026-10-29', '1405/08/07', '۱۴۰۵/۰۸/۰۷', '2026-02-30']) expect(isCompleteDateText(text)).toBe(true);
+    for (const text of ['2026-10-2', '2026-1-29', '1405/8/7', '', '29/10/2026', '20261029']) expect(isCompleteDateText(text)).toBe(false);
   });
 
   it('rejects unreadable or non-existent dates', () => {

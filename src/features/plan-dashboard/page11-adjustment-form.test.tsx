@@ -375,13 +375,9 @@ describe('page 11 — Propose an actuals adjustment', () => {
     await form();
     fillValid();
     fireEvent.change(screen.getByLabelText('Measured from date'), { target: { value: '2026-10-29' } });
-    fireEvent.blur(screen.getByLabelText('Measured from date'));
     fireEvent.change(screen.getByLabelText('Measured from time'), { target: { value: '08:00' } });
-    fireEvent.blur(screen.getByLabelText('Measured from time'));
     fireEvent.change(screen.getByLabelText('Measured to date'), { target: { value: '2026-10-29' } });
-    fireEvent.blur(screen.getByLabelText('Measured to date'));
     fireEvent.change(screen.getByLabelText('Measured to time'), { target: { value: '12:00' } });
-    fireEvent.blur(screen.getByLabelText('Measured to time'));
     fireEvent.click(screen.getByTestId('adjustment-save'));
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0].body).toEqual({ sliceId: 's1', kind: 'good', quantity: '-5', basis: 'measured', reason: 'Silo 3 recount', evidenceRef: 'WB-1029', windowFrom: '2026-10-29T04:30:00.000Z', windowTo: '2026-10-29T08:30:00.000Z' });

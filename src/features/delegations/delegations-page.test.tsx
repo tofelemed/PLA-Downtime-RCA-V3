@@ -145,7 +145,8 @@ describe('New delegation by a role holder (security: delegator is the current us
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('submits a POST whose delegatorId is the signed-in role holder', async () => {
+  /** Opens "New delegation" as the manager_approver holder, with a server that records each POST. */
+  const openNewDelegation = async () => {
     const posted: unknown[] = [];
     const people = [
       { id: 'manager', name: 'Parisa Manager', isActive: true },
@@ -166,15 +167,36 @@ describe('New delegation by a role holder (security: delegator is the current us
     fireEvent.click(await screen.findByTestId('delegation-new'));
     const dialog = await screen.findByRole('dialog', { name: 'New delegation' });
     await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Reza Deputy' })).toBeTruthy());
+    return { dialog, posted };
+  };
+
+  it('submits a POST whose delegatorId is the signed-in role holder', async () => {
+    const { dialog, posted } = await openNewDelegation();
     fireEvent.change(within(dialog).getByTestId('delegation-delegate'), { target: { value: 'deputy' } });
     fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2026-10-20' } });
-    fireEvent.blur(within(dialog).getByLabelText('From date'));
     fireEvent.change(within(dialog).getByLabelText('Until (at most 90 days) date'), { target: { value: '2026-10-25' } });
-    fireEvent.blur(within(dialog).getByLabelText('Until (at most 90 days) date'));
     fireEvent.change(within(dialog).getByTestId('delegation-reason'), { target: { value: 'annual leave' } });
     fireEvent.click(within(dialog).getByTestId('delegation-save'));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ delegatorId: 'manager', delegateId: 'deputy', role: 'manager_approver', scopeKind: 'tenant', scopeId: 'tenant-a' });
+  });
+
+  it('X23 ruling A: "Delegate" turns on as soon as the last date is complete and one click sends it, without leaving the field', async () => {
+    const { dialog, posted } = await openNewDelegation();
+    const save = within(dialog).getByTestId('delegation-save');
+    fireEvent.change(within(dialog).getByTestId('delegation-delegate'), { target: { value: 'deputy' } });
+    fireEvent.change(within(dialog).getByTestId('delegation-reason'), { target: { value: 'annual leave' } });
+    fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2026-10-20' } });
+    const until = within(dialog).getByLabelText('Until (at most 90 days) date');
+    until.focus();
+    fireEvent.change(until, { target: { value: '2026-10-2' } });
+    expect(save).toBeDisabled();
+    fireEvent.change(until, { target: { value: '2026-10-25' } });
+    expect(until).toHaveFocus();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ validFrom: '2026-10-19T20:30:00.000Z', validUntil: '2026-10-24T20:30:00.000Z' });
   });
 });
 

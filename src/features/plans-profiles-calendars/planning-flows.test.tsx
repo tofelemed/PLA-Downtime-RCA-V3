@@ -79,9 +79,7 @@ describe('plans, profiles, calendars — forms and commands (plan 3.4)', () => {
     fireEvent.change(screen.getByLabelText(/Quantity unit/), { target: { value: 'x'.repeat(60) } });
     fireEvent.change(screen.getByLabelText(/^Rate timebase/), { target: { value: 'h' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-10' } });
-    fireEvent.blur(screen.getByLabelText('Effective from date'));
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
-    fireEvent.blur(screen.getByLabelText('Effective from time'));
     fireEvent.click(screen.getByTestId('profile-save'));
     await waitFor(() => expect(screen.getByTestId('field-error-quantityUom').textContent).toMatch(/50 characters/));
     const [post] = calls;

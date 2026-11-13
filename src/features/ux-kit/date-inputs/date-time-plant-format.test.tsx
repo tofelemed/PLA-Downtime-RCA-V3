@@ -90,7 +90,7 @@ describe('DateTimeInput time part on the 24-hour clock (X23)', () => {
     expect(screen.getByLabelText('Start time')).toHaveValue('15:05');
   });
 
-  it('"0830" normalises to 08:30 on blur and reaches the caller as the UTC instant', () => {
+  it('"0830" normalises to 08:30 and reaches the caller as the UTC instant', () => {
     const onChange = vi.fn();
     render(<DateTimeInput label="Start" value="2026-10-29T00:00:00.000Z" timeZone="Asia/Tehran" onChange={onChange} />);
     const time = screen.getByLabelText('Start time');
