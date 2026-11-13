@@ -73,18 +73,18 @@ describe('FMEA scores come from the server (SME CA5)', () => {
   it('a missing rating reads as incomplete, never as a default score; before a save it says so', () => {
     expect(causeStatus(cause({ rpn: null, actionPriority: null, needsAction: null, missing: ['detection'] }))).toEqual({
       text: 'Incomplete: detection missing',
-      alert: false,
+      needsAction: false,
     });
     expect(causeStatus(cause({ missing: ['severity', 'occurrence'] })).text).toBe('Incomplete: severity, occurrence missing');
-    expect(causeStatus(undefined)).toEqual({ text: 'Scored after save', alert: false });
+    expect(causeStatus(undefined)).toEqual({ text: 'Scored after save', needsAction: false });
   });
 
-  it('shows the server priority and needs-action without a browser threshold', () => {
-    expect(causeStatus(cause({ rpn: 40, needsAction: true, severity: 10, actionPriority: 'high' }))).toEqual({ text: 'Priority high · needs action', alert: true });
-    expect(causeStatus(cause({}))).toEqual({ text: 'Priority medium', alert: false });
-    expect(causeStatus(cause({ actionPriority: null, needsAction: true }))).toEqual({ text: 'needs action', alert: true });
-    expect(causeStatus(cause({ actionPriority: null, needsAction: false }))).toEqual({ text: 'No action needed', alert: false });
-    expect(causeStatus(cause({ actionPriority: null, needsAction: null }))).toEqual({ text: '—', alert: false });
+  it('shows the server priority, and needs-action as its own flag (the "Needs action" badge, page 19 phase D2), without a browser threshold', () => {
+    expect(causeStatus(cause({ rpn: 40, needsAction: true, severity: 10, actionPriority: 'high' }))).toEqual({ text: 'Priority high', needsAction: true });
+    expect(causeStatus(cause({}))).toEqual({ text: 'Priority medium', needsAction: false });
+    expect(causeStatus(cause({ actionPriority: null, needsAction: true }))).toEqual({ text: null, needsAction: true });
+    expect(causeStatus(cause({ actionPriority: null, needsAction: false }))).toEqual({ text: 'No action needed', needsAction: false });
+    expect(causeStatus(cause({ actionPriority: null, needsAction: null }))).toEqual({ text: '—', needsAction: false });
   });
 
   it('the RPN column is the server number, or a dash before a save or with a rating missing', () => {
