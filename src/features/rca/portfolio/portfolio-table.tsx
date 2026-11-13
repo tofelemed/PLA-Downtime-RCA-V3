@@ -1,34 +1,60 @@
-import { Link } from 'react-router-dom';
-import type { RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import type { ReactNode } from 'react';
+import type { RcaPortfolioCauseKind, RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
+import { DataTable, StackedCell, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { plural } from '@/features/ux-kit/format/plural';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { ActionsCell, ApprovedLossCell, CasesCell, CauseCell, ClaimedCell, RealizedCell, VerdictsCell } from './portfolio-cells';
-import { portfolioCasesHref } from './portfolio-model';
+import { CaseSample } from './portfolio-case-sample';
+import { ActionsCell, CasesCell, CasesCount, CauseCell, OverdueBadge, StatusCounts } from './portfolio-cells';
+import { actionCountsText, verdictParts } from './portfolio-model';
+import { ApprovedLossCell, ClaimedCell, RealizedCell, VerdictsCell } from './portfolio-outcome-cells';
 
-function DrillCell({ row }: { row: RcaPortfolioRowView }) {
-  const href = portfolioCasesHref(row.causeCode?.id ?? null);
-  if (!href || !row.causeCode) return <span className="text-muted-foreground">See the investigations listed</span>;
-  return (
-    <Link to={href} className="text-primary underline-offset-2 hover:underline" data-testid="portfolio-drill" data-code={row.causeCode.code}>
-      All investigations of {row.causeCode.code}
-    </Link>
-  );
+interface ColumnContext {
+  number: (value: number) => string;
+  currency: string;
+  withMoney: boolean;
+  kind: RcaPortfolioCauseKind;
 }
 
-function columnsOf(number: (value: number) => string, currency: string, withMoney: boolean): Array<DataTableColumn<RcaPortfolioRowView>> {
-  const money = (column: DataTableColumn<RcaPortfolioRowView>) => (withMoney ? [column] : []);
+type Column = DataTableColumn<RcaPortfolioRowView>;
+
+/**
+ * From 640 px (ruling 23.3): # · Cause · Investigations (the drill) · Approved loss · Actions · Effectiveness · Claimed
+ * avoided · Realised difference, the chain cause → loss → action → outcome; the money headings carry the currency.
+ */
+function wideColumns({ number, currency, withMoney, kind }: ColumnContext): Column[] {
+  const money = (column: Column) => (withMoney ? [column] : []);
   return [
     // the position in the server's order, not a client ranking
     { id: 'rank', header: '#', align: 'right', cell: (_, index) => number(index + 1) },
-    { id: 'cause', header: 'Cause', cell: (row) => <CauseCell row={row} /> },
+    { id: 'cause', header: 'Cause', cell: (row) => <CauseCell row={row} kind={kind} /> },
     { id: 'cases', header: 'Investigations', cell: (row) => <CasesCell row={row} /> },
-    ...money({ id: 'approved', header: 'Approved loss', align: 'right', cell: (row) => <ApprovedLossCell row={row} currency={currency} /> }),
+    ...money({ id: 'approved', ...unitHeading('Approved loss', currency), align: 'right', cell: (row) => <ApprovedLossCell row={row} currency={currency} /> }),
     { id: 'actions', header: 'Actions', cell: (row) => <ActionsCell row={row} /> },
     { id: 'verdicts', header: 'Effectiveness', cell: (row) => <VerdictsCell row={row} /> },
-    ...money({ id: 'claimed', header: 'Claimed avoided', align: 'right', cell: (row) => <ClaimedCell row={row} currency={currency} /> }),
+    ...money({ id: 'claimed', ...unitHeading('Claimed avoided', currency), align: 'right', cell: (row) => <ClaimedCell row={row} currency={currency} /> }),
     { id: 'realized', header: 'Realised difference', align: 'right', cell: (row) => <RealizedCell row={row} /> },
-    { id: 'drill', header: 'Investigations list', cell: (row) => <DrillCell row={row} /> },
   ];
+}
+
+/** The phone lines of one row in decision order (ruling 23.13); money lines only for money roles. */
+function stackedLines(row: RcaPortfolioRowView, index: number, { number, currency, withMoney, kind }: ColumnContext) {
+  const moneyLine = (key: string, label: string, cell: ReactNode) => ({ parts: withMoney ? [<span key={key}>{label} {cell}</span>] : [], tone: 'muted' as const });
+  return [
+    { parts: [`#${number(index + 1)}`, <CauseCell key="cause" row={row} kind={kind} />], tone: 'strong' as const },
+    { parts: [<CasesCount key="count" row={row} />, <StatusCounts key="statuses" row={row} />] },
+    { parts: row.cases.sample.length > 0 ? [<CaseSample key="sample" row={row} />] : [] },
+    moneyLine('approved', 'Approved loss', <ApprovedLossCell row={row} currency={currency} withCurrency />),
+    { parts: [plural(row.actions.total, 'action', 'actions'), actionCountsText(row.actions, number)], badge: <OverdueBadge overdue={row.actions.overdue} />, tone: 'muted' as const },
+    { parts: verdictParts(row.effectiveness, number), tone: 'muted' as const },
+    moneyLine('claimed', 'Claimed', <ClaimedCell row={row} currency={currency} withCurrency />),
+    { parts: [<span key="realized">Realised <RealizedCell row={row} /></span>], tone: 'muted' as const },
+  ];
+}
+
+/** Below 640 px each cause is stacked lines (rulings S11, 23.13), every fact of the wide row kept. */
+function stackedColumns(context: ColumnContext): Column[] {
+  return [{ id: 'cause', header: 'Cause', cell: (row, index) => <StackedCell testId="portfolio-stacked" lines={stackedLines(row, index, context)} /> }];
 }
 
 export interface PortfolioTableProps {
@@ -36,15 +62,19 @@ export interface PortfolioTableProps {
   currency: string;
   /** false for a role without the money capability (the server leaves the amounts out) */
   withMoney: boolean;
+  /** the band's cause kind: names the no-code row */
+  kind: RcaPortfolioCauseKind;
 }
 
-/** The server's rows as they come; nothing is summed, netted or re-sorted in the browser. */
-export function PortfolioTable({ rows, currency, withMoney }: PortfolioTableProps) {
+/** The server's rows as they come; nothing is summed, netted or re-sorted in the browser, and no total row. */
+export function PortfolioTable({ rows, currency, withMoney, kind }: PortfolioTableProps) {
   const { number } = useNumberFormat();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const context = { number, currency, withMoney, kind };
   return (
     <DataTable
       caption="Loss, cause, action and outcome by cause"
-      columns={columnsOf(number, currency, withMoney)}
+      columns={wide ? wideColumns(context) : stackedColumns(context)}
       scrollable
       rows={rows}
       getRowKey={(row) => row.key}

@@ -1,5 +1,7 @@
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
-import type { RcaPortfolioCauseKind, RcaPortfolioQuery } from '@/api/v2/types/rca-portfolio';
+import type { RcaPortfolioCauseKind, RcaPortfolioQuery, RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
+import type { DateDisplayOptions } from '@/lib/dates';
+import { plantDaysText } from '../reliability/window-text';
 
 /** Windows of the portfolio (days back from now); the server counts a case by its opening. */
 export const WINDOW_DAYS = [30, 90, 180, 365] as const;
@@ -70,4 +72,40 @@ export function portfolioCasesHref(causeCodeId: string | null): string | null {
 /** One investigation; `tab` opens its actions or its links (loss lines and events). */
 export function caseHref(caseId: string, tab?: 'actions' | 'links'): string {
   return tab ? `/rca/${encodeURIComponent(caseId)}/${tab}` : `/rca/${encodeURIComponent(caseId)}`;
+}
+
+/** The no-code row by the band's kind, "No root-cause code" (page 23 ruling 23.5): it says what is missing. */
+export function noCodeLabel(kind: RcaPortfolioCauseKind): string {
+  return `No ${kind}-cause code`;
+}
+
+/** A code's investigations of one status (Ask 23-1): the RCA list's cause-code and status filters, the status as sent. */
+export function statusCasesHref(causeCodeId: string, status: string): string {
+  return `/rca?${new URLSearchParams({ causeCodeId, status }).toString()}`;
+}
+
+/** The band's phone summary in its options' words: "All units · Last 90 days · Root causes" (ruling 23.1). */
+export function bandSummary(filters: Pick<PortfolioFilters, 'days' | 'causeKind'>, unitText: string): string {
+  return `${unitText} · ${WINDOW_LABELS[filters.days]} · ${PORTFOLIO_KIND_LABELS[filters.causeKind]}`;
+}
+
+/** The window in force, "Investigations opened 15 Aug – 13 Nov 2026" (ruling 23.12), from the report's own window. */
+export function openedWindowText(window: { from: string; to: string }, opts: DateDisplayOptions): string {
+  return `Investigations opened ${plantDaysText(window, opts)}`;
+}
+
+/** "2 open · 1 done · 1 cancelled", with "· 0 overdue" when nothing is overdue (the badge says it otherwise, ruling 23.6). */
+export function actionCountsText(actions: RcaPortfolioRowView['actions'], number: (value: number) => string): string {
+  const counts = `${number(actions.open)} open · ${number(actions.done)} done · ${number(actions.cancelled)} cancelled`;
+  return actions.overdue === 0 ? `${counts} · ${number(0)} overdue` : counts;
+}
+
+/** The verdicts of the row's actions in the app's words (ruling 23.7: was "insufficient evidence", "pending"). */
+export function verdictParts(effectiveness: RcaPortfolioRowView['effectiveness'], number: (value: number) => string): string[] {
+  return [
+    `${number(effectiveness.effective)} Effective`,
+    `${number(effectiveness.notEffective)} Not effective`,
+    `${number(effectiveness.insufficientEvidence)} Not enough evidence yet`,
+    `${number(effectiveness.pending)} Not verified yet`,
+  ];
 }

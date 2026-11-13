@@ -8,7 +8,7 @@ import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-p
 import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
 import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
-import { caseHref, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery } from './portfolio-model';
+import { bandSummary, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, statusCasesHref } from './portfolio-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -91,6 +91,13 @@ describe('item 2.1 cause portfolio', () => {
     expect(caseHref('c 1', 'links')).toBe('/rca/c%201/links');
   });
 
+  it('page 23: the no-code row names its kind; a status count opens that status; the phone summary in the options’ words', () => {
+    expect(['root', 'direct', 'contributing'].map((kind) => noCodeLabel(kind as 'root'))).toEqual(['No root-cause code', 'No direct-cause code', 'No contributing-cause code']);
+    expect(statusCasesHref('b', 'Closure Review')).toBe('/rca?causeCodeId=b&status=Closure+Review');
+    expect(bandSummary({ days: 90, causeKind: 'root' }, 'All units')).toBe('All units · Last 90 days · Root causes');
+    expect(bandSummary({ days: 365, causeKind: 'contributing' }, 'EXT1 — Extruder1')).toBe('EXT1 — Extruder1 · Last 365 days · Contributing causes');
+  });
+
   it('shows the server rows in order with separate figures, drills to cases, and loads the next page', async () => {
     renderAt('/reliability/portfolio?causeKind=direct');
     await screen.findByTestId('portfolio');
@@ -101,16 +108,19 @@ describe('item 2.1 cause portfolio', () => {
     expect(drills.map((link) => link.dataset.code)).toEqual(['RC-b', 'RC-a']);
     expect(drills[1]).toHaveAttribute('href', '/rca?causeCodeId=a');
     const first = screen.getAllByRole('row')[1];
-    expect(within(first).getByTestId('portfolio-approved')).toHaveTextContent('1,500.50 USD');
-    expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900.00 USD');
+    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
+    expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900.00');
+    expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
-    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 recurrences');
+    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 recurrences · 1 investigation');
     expect(within(first).getByTestId('portfolio-actions')).toHaveTextContent('1 overdue');
-    expect(within(first).getByRole('link', { name: 'Loss lines and events of Trip b' })).toHaveAttribute('href', '/rca/case-b/links');
+    const details = within(first).getByText('Newest investigations').closest('details') as HTMLDetailsElement;
+    details.open = true;
+    expect(within(details).getByRole('link', { name: 'Loss lines and events of Trip b' })).toHaveAttribute('href', '/rca/case-b/links');
     // never a client total of the three figures (1,500.50 + 900 = 2,400.50)
     expect(screen.queryByText(/2,400/)).toBeNull();
     fireEvent.click(screen.getByTestId('portfolio-more'));
-    await waitFor(() => expect(screen.getByText(/Uncoded/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No direct-cause code')).toBeInTheDocument());
     expect(urls.some((url) => url.searchParams.get('cursor') === 'next')).toBe(true);
     expect(screen.queryByTestId('portfolio-more')).toBeNull();
   });
@@ -139,22 +149,23 @@ describe('item 2.1 cause portfolio', () => {
     expect(screen.getByTestId('dashboard-rca-portfolio')).toHaveAttribute('href', '/reliability/portfolio');
   });
 
-  it('cleanup: title only, Unit first in one labelled row, the server note and value basis behind the card ⓘ', async () => {
+  it('cleanup (page 23): the band names its fields by their options; the note and value basis in the card help; currency in the headings', async () => {
     renderAt('/reliability/portfolio');
     await screen.findByTestId('portfolio');
     expect(screen.queryByText(/Approved loss linked to investigations by coded cause/)).toBeNull();
     expect(screen.queryByText(/never added together/)).toBeNull();
     expect(screen.queryByText(/Value basis/)).toBeNull();
-    const card = screen.getByRole('region', { name: 'Loss, cause, action and outcome' });
-    fireEvent.focus(within(card).getByRole('button', { name: 'About Loss, cause, action and outcome' }));
-    expect((await screen.findAllByTestId('portfolio-note'))[0].textContent).toMatch(/never added together.*Value basis: Contribution margin/);
-    const labels = Array.from(screen.getByTestId('portfolio-controls').querySelectorAll('label')).map((label) => label.textContent);
-    expect(labels).toEqual(['Unit', 'Group by', 'Investigations opened']);
+    expect(screen.queryByTestId('portfolio-controls')).toBeNull();
+    expect(screen.queryByTestId('portfolio-count')).toBeNull();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    for (const name of ['Units', 'Investigations opened', 'Group by']) expect(within(band).getByRole('combobox', { name })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Last 90 days' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Approved loss' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Claimed avoided' })).toBeInTheDocument();
-    // more pages to load: no count of the loaded rows in the title
-    expect(within(card).queryByTestId('portfolio-count')).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Claimed avoided (USD)' })).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Loss, cause, action and outcome' });
+    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Loss, cause, action and outcome' }));
+    expect((await screen.findByTestId('portfolio-note')).textContent).toMatch(/never added together/);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Value basis: Contribution margin');
   });
 
   it('a window without investigations keeps its own empty message', async () => {
@@ -162,7 +173,7 @@ describe('item 2.1 cause portfolio', () => {
     renderAt('/reliability/portfolio');
     expect(await screen.findByText('No investigation was opened in this window.')).toBeInTheDocument();
     expect(screen.queryByText('No data for these dates')).toBeNull();
-    expect(screen.getByTestId('portfolio-count')).toHaveTextContent('(0)');
+    expect(screen.queryByTestId('portfolio-count')).toBeNull();
   });
 });
 

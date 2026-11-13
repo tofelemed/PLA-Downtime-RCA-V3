@@ -1,8 +1,9 @@
 import type { BadActorQuery } from '@/api/v2/queries/bad-actors';
 import type { BadActorGroupBy, BadActorItemView, BadActorRankBy, BadActorReportView, BadActorTriggerState, BadActorTriggerView } from '@/api/v2/types/bad-actors';
-import { formatDate, formatShortDateRange, formatShortDateTime, monthNames, parsePlantMonth, toDigits, utcToPlantLocal, type CalendarPreference, type DateDisplayOptions } from '@/lib/dates';
+import { formatDate, formatShortDateTime, monthNames, parsePlantMonth, toDigits, type CalendarPreference, type DateDisplayOptions } from '@/lib/dates';
 import type { StartRcaContext } from '../model/start-rca';
 import { displayCount, plural } from '@/features/ux-kit/format/plural';
+import { plantDaysText } from '../reliability/window-text';
 
 /** Choices of the CA8 bad-actor review; ranking, window and trigger state are the server's. */
 export interface BadActorFilters {
@@ -108,16 +109,12 @@ export function reviewWindowDates(report: Pick<BadActorReportView, 'from' | 'to'
   return `${formatDate(report.from, opts)} – ${formatDate(lastDay, opts)}`;
 }
 
-/** The plant day (`YYYY-MM-DD`) of an instant. */
-const plantDayOf = (iso: string, timeZone: string) => utcToPlantLocal(iso, timeZone).slice(0, 10);
-
 /**
  * The review window in the plant's short form, "2 Sep – 30 Nov 2026" (ruling 21.9): the server's bounds are local
  * midnights, so the last day is the plant day of `to` less a millisecond.
  */
 export function reviewWindowText(report: Pick<BadActorReportView, 'from' | 'to'>, opts: DateDisplayOptions): string {
-  const lastDay = new Date(Date.parse(report.to) - 1).toISOString();
-  return formatShortDateRange(plantDayOf(report.from, opts.timeZone), plantDayOf(lastDay, opts.timeZone), opts);
+  return plantDaysText(report, opts);
 }
 
 /** When the bad-actor rule fired, "Fired 9 Nov 14:20" on the plant clock (ruling 21.6); null without a firing. */
