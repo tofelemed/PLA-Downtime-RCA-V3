@@ -5,10 +5,11 @@ import type { TaskView } from '@/api/v2/types/administration';
 const submit = vi.fn(async () => ({}));
 vi.mock('@/api/v2/queries/administration-tasks', () => ({ useCompleteTask: () => ({ submit, isPending: false }) }));
 
-const { linkTargetOf, taskColumns } = await import('./task-columns');
+const { taskColumns } = await import('./task-columns');
+const { linkTargetOf } = await import('./task-link');
 const { TaskSummary } = await import('./task-summary');
 const { TasksFilterBar } = await import('./tasks-filter-bar');
-const { DueDate } = await import('./task-badges');
+const { DueDate, TaskStatusBadge } = await import('./task-badges');
 
 const TASK: TaskView = {
   id: 't1', title: 'Replace seal', description: null, assigneeId: 'u1', assigneeName: 'Ali', assignedById: 'u2', assignedByName: null,
@@ -16,13 +17,15 @@ const TASK: TaskView = {
   createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 
-describe('tasks filter bar labels', () => {
-  it('Search, Status and Priority labels name their controls', () => {
-    const options = [{ value: 'all', label: 'All' }];
-    render(<TasksFilterBar values={{ q: '', status: 'all', priority: 'all', mine: '', overdue: '' }} statusOptions={options} priorityOptions={options} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Search')).toHaveAttribute('type', 'search');
-    expect(screen.getByLabelText('Status')).toHaveAttribute('role', 'combobox');
-    expect(screen.getByLabelText('Priority')).toHaveAttribute('role', 'combobox');
+const columnsOf = (wide: boolean) => taskColumns({ dueText: () => '', canWrite: true, wide, withAssignee: true });
+
+describe('tasks band controls (page 27 ruling 3)', () => {
+  it('the search, Status and Priority are named by their placeholder and options, without visible labels', () => {
+    render(<TasksFilterBar values={{ q: '', status: 'all', priority: 'all', mine: '', overdue: '' }} onChange={vi.fn()} />);
+    expect(screen.getByRole('searchbox', { name: 'Search tasks' })).toHaveAttribute('placeholder', 'Search tasks');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('All statuses');
+    expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveTextContent('All priorities');
+    expect(screen.queryByText('Search', { selector: 'label' })).toBeNull();
   });
 });
 
@@ -33,7 +36,7 @@ describe('task components (U1)', () => {
   });
 
   it('F-9: asks before marking a task complete, and the dialog click does not open the row', async () => {
-    const column = taskColumns(() => '', true).find((c) => c.id === 'complete');
+    const column = columnsOf(true).find((c) => c.id === 'complete');
     const onRow = vi.fn();
     render(<div onClick={onRow}>{column?.cell(TASK, 0)}</div>);
     fireEvent.click(screen.getByRole('button', { name: 'Mark "Replace seal" complete' }));
@@ -44,6 +47,11 @@ describe('task components (U1)', () => {
     expect(onRow).not.toHaveBeenCalled();
   });
 
+  it('below 640 px the table is one column (page 27 ruling 16)', () => {
+    expect(columnsOf(false)).toHaveLength(1);
+    expect(columnsOf(true).map((column) => column.id)).toEqual(['title', 'assignee', 'priority', 'status', 'due', 'link', 'complete']);
+  });
+
   it('shows a failed summary as an error with retry instead of loading forever', () => {
     const retry = vi.fn();
     render(<TaskSummary summary={undefined} loading={false} isError error={new Error('down')} onRetry={retry} />);
@@ -51,15 +59,28 @@ describe('task components (U1)', () => {
     expect(retry).toHaveBeenCalled();
     expect(screen.queryByLabelText('Task counts')).toBeNull();
   });
+
+  it('the status badge carries its tone’s glyph (page 27 ruling 13)', () => {
+    render(<TaskStatusBadge status="In Progress" />);
+    const badge = screen.getByText('In progress').closest('[data-tone]') as HTMLElement;
+    expect(badge).toHaveAttribute('data-tone', 'info');
+    expect(badge.querySelector('svg')).not.toBeNull();
+  });
 });
 
-describe('task due date (owner D17)', () => {
-  it('an overdue task reads "Overdue" with the warning glyph in the warning tone, not red', () => {
-    render(<DueDate task={{ ...TASK, dueDate: '2026-10-01', overdue: true }} format={() => '1 Oct 2026'} />);
-    const due = screen.getByText('Overdue').parentElement as HTMLElement;
-    expect(due).toHaveTextContent('1 Oct 2026');
-    expect(due).toHaveClass('text-warning');
-    expect(due).not.toHaveClass('text-destructive');
-    expect(due.querySelector('svg')).not.toBeNull();
+describe('task due date (owner D17, page 27 ruling 14)', () => {
+  it('an overdue task reads its day and the warning badge "Overdue" with its glyph, not red', () => {
+    render(<DueDate task={{ ...TASK, dueDate: '2026-10-01', overdue: true }} dueText={() => '1 Oct 2026'} />);
+    expect(screen.getByText('1 Oct 2026')).toBeInTheDocument();
+    const badge = screen.getByTestId('task-overdue');
+    expect(badge).toHaveTextContent('Overdue');
+    expect(badge).toHaveAttribute('data-tone', 'warning');
+    expect(badge.querySelector('svg')).not.toBeNull();
+  });
+
+  it('a task without a due day reads "No due date"', () => {
+    render(<DueDate task={TASK} dueText={() => 'never'} />);
+    expect(screen.getByText('No due date')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-overdue')).toBeNull();
   });
 });

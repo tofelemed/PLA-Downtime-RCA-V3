@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTasksPage, type TaskFilters } from '@/api/v2/queries/administration-tasks';
-import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
 import { taskColumns } from '@/features/tasks/components/task-columns';
+import { useTaskDates } from '@/features/tasks/model/task-dates';
 import { DataTable } from '@/features/ux-kit/data-table';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { MyWorkCard } from './my-work-card';
 import { MY_WORK_LOOK } from './my-work-look';
 
@@ -16,13 +18,16 @@ const MY_TASKS_HREF = '/tasks?mine=1';
 
 /**
  * "My work" → Tasks: a compact, read-only list of the user's open tasks (no assignee column — they are
- * all the user's); a row opens the task, and the footer opens the Tasks page filtered to "My tasks".
+ * all the user's); a row opens the task with this tab in `back`, and the footer opens the Tasks page filtered to
+ * "My tasks". The table is the Tasks page's (page 27): short due day with the Overdue badge, stacked rows on phones.
  */
 export function MyTasksTab() {
   const navigate = useNavigate();
-  const dates = usePlantDates();
+  const here = useCurrentAddress();
+  const { dueText } = useTaskDates();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const tasks = useTasksPage(MY_OPEN_TASKS);
-  const columns = useMemo(() => taskColumns(dates.date, false).filter((column) => column.id !== 'assignee'), [dates]);
+  const columns = useMemo(() => taskColumns({ dueText, canWrite: false, wide, withAssignee: false }), [dueText, wide]);
   return (
     <ReportLookContext.Provider value={MY_WORK_LOOK}>
       <MyWorkCard
@@ -43,7 +48,7 @@ export function MyTasksTab() {
           status={tasks.status}
           density="compact"
           empty={{ title: 'No open tasks', text: 'No open or in-progress task is assigned to you.' }}
-          onRowClick={(task) => navigate(`/tasks/${task.id}`)}
+          onRowClick={(task) => navigate(withReturnTo(`/tasks/${task.id}`, here))}
           rowLabel={(task) => `Open task ${task.title}`}
         />
       </MyWorkCard>

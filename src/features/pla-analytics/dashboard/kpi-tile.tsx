@@ -17,6 +17,8 @@ export interface KpiDrill {
   to: To;
   label: string;
   inPage?: boolean;
+  /** opt-in: the link's accessible name when the label alone does not name its rows ("List" → "List the open tasks", page 27) */
+  name?: string;
 }
 
 export interface KpiTileProps {
@@ -42,7 +44,7 @@ export function KpiTileRow({ children, className }: { children: ReactNode; class
 
 function DrillLink({ drill }: { drill: KpiDrill }) {
   return (
-    <Link to={drill.to} className="shrink-0 text-sm text-primary hover:underline">
+    <Link to={drill.to} aria-label={drill.name} className="shrink-0 text-sm text-primary hover:underline">
       {drill.label}
       {drill.inPage ? <UiIcon.inPage aria-hidden="true" data-in-page-glyph="" className="ms-1 inline-block h-3.5 w-3.5 shrink-0 align-[-0.125em]" /> : <ExitGlyph />}
     </Link>

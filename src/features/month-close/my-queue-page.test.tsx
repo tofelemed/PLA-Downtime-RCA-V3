@@ -133,6 +133,9 @@ describe('My work page (UX audit §5.7)', () => {
     expect(request?.url.searchParams.getAll('statuses').join(',')).toMatch(/Open.*In Progress|In Progress.*Open/);
     expect(screen.getByRole('link', { name: 'All my tasks' })).toHaveAttribute('href', '/tasks?mine=1');
     expect(screen.queryByRole('columnheader', { name: 'Assignee' })).toBeNull();
+    // page 27 (shared table): the row opens the task with this tab as its way back (page 28 ruling 12)
+    fireEvent.click(screen.getByText('Replace seal').closest('tr') as HTMLElement);
+    expect(screen.getByTestId('location').textContent).toBe('?back=%2Fmy-queue%3Ftab%3Dtasks');
   });
 
   it('switching tabs writes ?tab= (and clears it for Periods)', async () => {

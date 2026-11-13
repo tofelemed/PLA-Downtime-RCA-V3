@@ -14,7 +14,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { resolvedActorText } from '@/features/ux-kit/labels/actor-labels';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { ActionIcon } from '@/lib/icons';
-import { linkTargetOf } from './components/task-columns';
+import { linkTargetOf } from './components/task-link';
 import { TaskForm } from './components/task-form';
 import { formOfTask, newTaskForm, toCreateTask, toUpdateTask, type TaskFormValues } from './model/task-form';
 

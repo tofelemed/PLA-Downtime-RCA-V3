@@ -87,6 +87,26 @@ describe('KpiTile, stacked', () => {
     expect(link.parentElement).toHaveClass('mt-auto');
   });
 
+  it('a drill with a name is read by that name and keeps its visible label (page 27 ruling 9, opt-in)', () => {
+    render(
+      <MemoryRouter>
+        <KpiTile spec={{ title: 'Open' }} value="5" testId="t" drill={{ to: { search: '?status=Open', hash: 'task-list' }, label: 'List', inPage: true, name: 'List the open tasks' }} stacked />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'List the open tasks' });
+    expect(link).toHaveTextContent('List');
+    expect(link).toHaveAttribute('href', '/?status=Open#task-list');
+  });
+
+  it('a drill without a name is read by its label, as before', () => {
+    render(
+      <MemoryRouter>
+        <KpiTile spec={{ title: 'Total downtime' }} value="7 d 16 h" testId="t" drill={{ to: '/downtime/stops', label: 'Stop records' }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Stop records' })).not.toHaveAttribute('aria-label');
+  });
+
   it('without `stacked` the drill keeps its place beside the value', () => {
     render(
       <MemoryRouter>

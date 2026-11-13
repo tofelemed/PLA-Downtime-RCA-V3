@@ -1,78 +1,57 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useCompleteTask } from '@/api/v2/queries/administration-tasks';
 import type { TaskView } from '@/api/v2/types/administration';
-import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import type { DataTableColumn } from '@/features/ux-kit/data-table';
-import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { IconButton } from '@/features/ux-kit/icon-button';
-import { labelOf, resolvedActorText, TASK_LINK_LABELS } from '@/features/ux-kit/labels';
-import { ActionIcon } from '@/lib/icons';
+import { resolvedActorText } from '@/features/ux-kit/labels';
 import { DueDate, PriorityBadge, TaskStatusBadge } from './task-badges';
+import { CompleteButton } from './task-complete-button';
+import { LinkedTo } from './task-link';
+import { TaskStackedCell } from './task-stacked-cell';
 
-/** Where a linked record opens (only links with a screen of their own). */
-export function linkTargetOf(task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaActionId'>): string | null {
-  if (task.linkType !== 'RCA' || !task.linkId) return null;
-  const casePath = `/rca/${encodeURIComponent(task.linkId)}`;
-  return task.rcaActionId ? `${casePath}/actions#action-${encodeURIComponent(task.rcaActionId)}` : casePath;
+export interface TaskColumnOptions {
+  /** the due instant as its short plant day */
+  dueText: (iso: string | null | undefined) => string;
+  /** adds "Mark complete" (writers) */
+  canWrite: boolean;
+  /** from 640 px every column; below it one stacked column (page 27 ruling 16) */
+  wide: boolean;
+  /** false on My work › Tasks, where every task is the reader's own */
+  withAssignee: boolean;
 }
 
-export function LinkedTo({ task }: { task: TaskView }) {
-  if (!task.linkType) return <span className="text-muted-foreground">—</span>;
-  const linked = labelOf(TASK_LINK_LABELS, task.linkType);
-  const label = task.linkType === 'RCA' && task.rcaActionId ? `${linked} action` : linked;
-  const target = linkTargetOf(task);
-  return target ? (
-    <Link to={target} className="underline-offset-2 hover:underline" onClick={(event) => event.stopPropagation()}>
-      {label}
-    </Link>
-  ) : (
-    <span>{label}</span>
-  );
-}
-
-function CompleteButton({ task }: { task: TaskView }) {
-  const complete = useCompleteTask();
-  const feedback = useCommandFeedback();
-  const [open, setOpen] = useState(false);
-  if (task.status === 'Completed' || task.status === 'Cancelled') return null;
+/** The title and the description's first line, truncated, its whole text on hover and in the cell (ruling 11). */
+function taskCell(task: TaskView) {
   return (
-    // the dialog renders in a portal, but its clicks still bubble through React to the row's open handler
-    <span onClick={(event) => event.stopPropagation()}>
-      <IconButton icon={ActionIcon.approve} label={`Mark "${task.title}" complete`} disabled={complete.isPending} onClick={() => setOpen(true)} />
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Mark "${task.title}" complete?`}
-        description="The task is closed for its assignee and leaves the open and overdue counts."
-        confirmLabel="Mark complete"
-        onConfirm={() => feedback(() => complete.submit(task.id), 'Task completed')}
-      />
-    </span>
+    <div className="min-w-0 max-w-md">
+      <p className="font-medium">{task.title}</p>
+      {task.description && (
+        <p className="truncate text-xs text-muted-foreground" title={task.description}>
+          {task.description}
+        </p>
+      )}
+    </div>
   );
 }
 
-/** Columns of the tasks table; `canWrite` adds the "Mark complete" action. */
-export function taskColumns(formatDate: (iso: string | null | undefined) => string, canWrite: boolean): ReadonlyArray<DataTableColumn<TaskView>> {
+function wideColumns({ dueText, canWrite, withAssignee }: TaskColumnOptions): DataTableColumn<TaskView>[] {
   const columns: DataTableColumn<TaskView>[] = [
-    {
-      id: 'title',
-      header: 'Task',
-      cell: (task) => (
-        <div className="min-w-0 max-w-md">
-          <p className="font-medium">{task.title}</p>
-          {task.description && <p className="truncate text-xs text-muted-foreground">{task.description}</p>}
-        </div>
-      ),
-    },
+    { id: 'title', header: 'Task', cell: taskCell },
     { id: 'assignee', header: 'Assignee', cell: (task) => resolvedActorText(task.assigneeId, task.assigneeName) },
     { id: 'priority', header: 'Priority', cell: (task) => <PriorityBadge priority={task.priority} />, nowrap: true },
     { id: 'status', header: 'Status', cell: (task) => <TaskStatusBadge status={task.status} />, nowrap: true },
-    { id: 'due', header: 'Due', cell: (task) => <DueDate task={task} format={formatDate} />, nowrap: true },
+    { id: 'due', header: 'Due', cell: (task) => <DueDate task={task} dueText={dueText} />, nowrap: true },
     { id: 'link', header: 'Linked to', cell: (task) => <LinkedTo task={task} /> },
   ];
   if (canWrite) {
     columns.push({ id: 'complete', header: <span className="sr-only">Complete</span>, headerLabel: 'Complete', cell: (task) => <CompleteButton task={task} /> });
   }
-  return columns;
+  return withAssignee ? columns : columns.filter((column) => column.id !== 'assignee');
+}
+
+/**
+ * Columns of the task tables (the Tasks page and My work › Tasks, page 36): Task · Assignee · Priority · Status · Due ·
+ * Linked to · Complete from 640 px; below it one column of stacked rows with every fact kept.
+ */
+export function taskColumns(options: TaskColumnOptions): ReadonlyArray<DataTableColumn<TaskView>> {
+  if (options.wide) return wideColumns(options);
+  const { dueText, canWrite, withAssignee } = options;
+  return [{ id: 'title', header: 'Task', cell: (task) => <TaskStackedCell task={task} dueText={dueText} canWrite={canWrite} withAssignee={withAssignee} /> }];
 }

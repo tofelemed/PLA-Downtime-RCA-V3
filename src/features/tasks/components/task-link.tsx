@@ -1,0 +1,29 @@
+import { Link } from 'react-router-dom';
+import type { TaskView } from '@/api/v2/types/administration';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { labelOf, TASK_LINK_LABELS } from '@/features/ux-kit/labels';
+
+/** Where a linked record opens (only links with a screen of their own). */
+export function linkTargetOf(task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaActionId'>): string | null {
+  if (task.linkType !== 'RCA' || !task.linkId) return null;
+  const casePath = `/rca/${encodeURIComponent(task.linkId)}`;
+  return task.rcaActionId ? `${casePath}/actions#action-${encodeURIComponent(task.rcaActionId)}` : casePath;
+}
+
+/**
+ * The linked record: "Investigation" / "Investigation action" open there with the exit glyph (page 27 ruling 15); the
+ * other types are text; "—" without a link.
+ */
+export function LinkedTo({ task }: { task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaActionId'> }) {
+  if (!task.linkType) return <span className="text-muted-foreground">—</span>;
+  const linked = labelOf(TASK_LINK_LABELS, task.linkType);
+  const label = task.linkType === 'RCA' && task.rcaActionId ? `${linked} action` : linked;
+  const target = linkTargetOf(task);
+  if (!target) return <span>{label}</span>;
+  return (
+    <Link to={target} className="whitespace-nowrap font-medium text-primary underline underline-offset-4" onClick={(event) => event.stopPropagation()}>
+      {label}
+      <ExitGlyph />
+    </Link>
+  );
+}

@@ -7,11 +7,14 @@ const PRIORITIES: readonly TaskPriority[] = ['Low', 'Medium', 'High', 'Critical'
 const status = (value: string | null): TaskStatus => STATUSES.find((s) => s === value) ?? 'Open';
 const priority = (value: string | null): TaskPriority => PRIORITIES.find((p) => p === value) ?? 'Medium';
 
-/** A task for one recommendation, linked to the case (owner = the recommendation's owner, else you). */
+/**
+ * A task for one recommendation, linked to the case (owner = the recommendation's owner, else you). Its text never
+ * carries the recommendation's estimated cost: every role, operators included, reads task text (page 27 Ask 4).
+ */
 export function recommendationTask(rca: Pick<RcaCaseView, 'id' | 'title'>, rec: RcaRecommendationItem, userId: string): CreateTaskInput {
   return {
     title: rec.title,
-    description: [rec.description, `Recommendation of investigation "${rca.title}"`, rec.estimatedCost ? `Estimated cost: ${rec.estimatedCost}` : ''].filter(Boolean).join('\n'),
+    description: [rec.description, `Recommendation of investigation "${rca.title}"`].filter(Boolean).join('\n'),
     assigneeId: rec.ownerId ?? userId,
     priority: priority(rec.priority),
     status: status(rec.status),

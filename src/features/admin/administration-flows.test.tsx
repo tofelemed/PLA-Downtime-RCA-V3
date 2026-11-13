@@ -111,20 +111,22 @@ describe('administration screens on v2', () => {
 
   it('shows server task counts, names instead of ids and the overdue state in words', async () => {
     wrap(<TasksPage />, '/tasks');
-    expect(await screen.findByText('Replace seal')).toBeTruthy();
-    expect(screen.getByText('Overdue', { selector: 'span' })).toBeTruthy();
-    expect(screen.getByText('In progress', { selector: 'div' })).toBeTruthy();
-    expect(screen.getByText('Investigation').getAttribute('href')).toBe('/rca/c1');
+    const row = (await screen.findByText('Replace seal')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Overdue').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
+    expect(within(row).getByText('In progress').closest('[data-tone]')).toHaveAttribute('data-tone', 'info');
+    expect(within(row).getByText('Investigation').closest('a')?.getAttribute('href')).toBe('/rca/c1');
     expect(calls.some((call) => call.url.pathname === '/api/v2/tasks/summary')).toBe(true);
   });
 
-  it('keeps the tasks page free of explanatory text: definitions in the info button, labelled filters above the controls', async () => {
+  it('keeps the tasks page free of explanatory text: definitions in the card help, unlabelled band controls named by their options', async () => {
     wrap(<TasksPage />, '/tasks');
     expect(await screen.findByText('Replace seal')).toBeTruthy();
     expect(screen.queryByText(/Assign, track and complete tasks/)).toBeNull();
     expect(screen.queryByText(/Counts use search, priority and My tasks/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About the task counts' })).toBeTruthy();
-    ['Search', 'Status', 'Priority'].forEach((name) => expect(screen.getByText(name, { selector: 'label' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'About this card: Task counts' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search tasks' })).toBeTruthy();
+    ['Status', 'Priority'].forEach((name) => expect(screen.getByRole('combobox', { name })).toBeTruthy());
+    ['Search', 'Status', 'Priority'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
     expect(screen.getByRole('link', { name: /New task/ })).toBeTruthy();
   });
 

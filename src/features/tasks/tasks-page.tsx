@@ -1,39 +1,22 @@
-import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { type TaskFilters, useTaskSummary, useTasksPage } from '@/api/v2/queries/administration-tasks';
+import { useEffect, useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTaskSummary, useTasksPage } from '@/api/v2/queries/administration-tasks';
 import { Button } from '@/components/ui/button';
-import { ALL, optionsOf } from '@/features/admin/shared/filter-select';
 import { PageGate } from '@/features/admin/shared/page-gate';
-import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
-import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { taskColumns } from './components/task-columns';
 import { TaskSummary } from './components/task-summary';
 import { TasksFilterBar } from './components/tasks-filter-bar';
+import { useTaskDates } from './model/task-dates';
+import { taskCountsHelp, taskListHelp } from './model/task-help';
+import { isFiltered, TASK_LIST_DEFAULTS, toFilters } from './model/task-list-filters';
 
-const DEFAULTS = { q: '', status: ALL, priority: ALL, mine: '', overdue: '' } as const;
-const STATUS_OPTIONS = optionsOf(TASK_STATUS_LABELS, 'All statuses');
-const PRIORITY_OPTIONS = optionsOf(TASK_PRIORITY_LABELS, 'All priorities');
-
-/** The shared report table look (compact rows, small uppercase headers); tasks have no provisional figures. */
-const TASKS_LOOK = { provisional: false, ownEmpty: true } as const;
-const SUMMARY_INFO = 'Counts use search, priority and My tasks. Status and Overdue only filter the task list.';
-
-function toFilters(values: Record<keyof typeof DEFAULTS, string>): TaskFilters {
-  return {
-    q: values.q || undefined,
-    statuses: values.status === ALL ? undefined : [values.status],
-    priorities: values.priority === ALL ? undefined : [values.priority],
-    assignedToMe: values.mine === '1',
-    overdue: values.overdue === '1',
-  };
-}
+const LIST_ANCHOR = 'task-list';
 
 /** Action items of the selected plant (owner requirement "v2 only": replaces the v1 Tasks page). */
 export function TasksPage() {
@@ -45,55 +28,64 @@ export function TasksPage() {
   );
 }
 
+/** A tile's "List ↓" lands on the list card (ruling 9). */
+function useScrollToList() {
+  const { hash, search } = useLocation();
+  useEffect(() => {
+    if (hash === `#${LIST_ANCHOR}`) document.getElementById(LIST_ANCHOR)?.scrollIntoView?.({ block: 'start' });
+  }, [hash, search]);
+}
+
+function NewTaskLink() {
+  return (
+    <Button asChild>
+      <Link to="/tasks/new">
+        <ActionIcon.add aria-hidden="true" />
+        New task
+      </Link>
+    </Button>
+  );
+}
+
+/**
+ * Page 27: the eyebrow and the title; the band (search, Status, Priority, My tasks, Overdue only) above the cards "Task
+ * counts" (six tiles that list their tasks) and "Task list" (New task in its head); one help button per card. A row opens
+ * the task with this list's address in `back`, so the task page returns here as left.
+ */
 function TasksScreen() {
   const navigate = useNavigate();
+  const here = useCurrentAddress();
   const { canWriteTasks } = useCapabilities();
-  const dates = usePlantDates();
-  const [values, setValues] = useUrlFilters(DEFAULTS);
+  const { dueText, atText } = useTaskDates();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const [values, setValues] = useUrlFilters(TASK_LIST_DEFAULTS);
   const filters = toFilters(values);
   const tasks = useTasksPage(filters);
   const summary = useTaskSummary(filters);
-  const columns = useMemo(() => taskColumns(dates.date, canWriteTasks), [dates, canWriteTasks]);
+  const columns = useMemo(() => taskColumns({ dueText, canWrite: canWriteTasks, wide, withAssignee: true }), [dueText, canWriteTasks, wide]);
+  useScrollToList();
+  const emptyText = isFiltered(values) ? 'No task matches the filters.' : 'No tasks in this plant yet.';
   return (
     <Page width="wide">
-      <PageHeader
-        title="Tasks"
-        actions={
-          canWriteTasks && (
-            <Button asChild>
-              <Link to="/tasks/new">
-                <ActionIcon.add aria-hidden="true" />
-                New task
-              </Link>
-            </Button>
-          )
-        }
-      />
-      <ReportLookContext.Provider value={TASKS_LOOK}>
-        <section aria-labelledby="tasks-summary-title" className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
-          <div className="flex items-center gap-1.5">
-            <h2 id="tasks-summary-title" className="text-base font-semibold text-heading">Summary</h2>
-            <KpiInfo label="the task counts" text={SUMMARY_INFO} />
-          </div>
-          <TaskSummary summary={summary.data} loading={summary.isLoading} isError={summary.isError} error={summary.error} onRetry={() => void summary.refetch()} />
-        </section>
-        <section aria-labelledby="tasks-list-title" className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
-          <h2 id="tasks-list-title" className="text-base font-semibold text-heading">Tasks</h2>
-          <TasksFilterBar values={values} statusOptions={STATUS_OPTIONS} priorityOptions={PRIORITY_OPTIONS} onChange={setValues} />
-          <DataTable
-            caption="Tasks"
-            columns={columns}
-            rows={tasks.rows}
-            getRowKey={(task) => task.id}
-            pager={tasks.pager}
-            status={tasks.status}
-            density="compact"
-            empty={{ title: 'No tasks', text: 'No task matches the filters.' }}
-            onRowClick={(task) => navigate(`/tasks/${task.id}`)}
-            rowLabel={(task) => `Open task ${task.title}`}
-          />
-        </section>
-      </ReportLookContext.Provider>
+      <PageHeader eyebrow="Asset reliability" title="Tasks" />
+      <TasksFilterBar values={values} onChange={setValues} />
+      <Section framed title="Task counts" help={taskCountsHelp({ asOf: summary.data ? atText(summary.data.asOf) : null })}>
+        <TaskSummary summary={summary.data} loading={summary.isLoading} isError={summary.isError} error={summary.error} onRetry={() => void summary.refetch()} values={values} />
+      </Section>
+      <Section framed id={LIST_ANCHOR} title="Task list" actions={canWriteTasks && <NewTaskLink />} help={taskListHelp()}>
+        <DataTable
+          caption="Tasks"
+          columns={columns}
+          rows={tasks.rows}
+          getRowKey={(task) => task.id}
+          pager={tasks.pager}
+          status={tasks.status}
+          density="compact"
+          empty={{ title: 'No tasks', text: emptyText }}
+          onRowClick={(task) => navigate(withReturnTo(`/tasks/${task.id}`, here))}
+          rowLabel={(task) => `Open task ${task.title}`}
+        />
+      </Section>
     </Page>
   );
 }
