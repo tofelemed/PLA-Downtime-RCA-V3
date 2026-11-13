@@ -21,8 +21,9 @@ export interface ObjectSearchSelectProps {
    */
   selectedLabel?: string;
   /**
-   * opt-in, multi mode: a fixed field width (e.g. "sm:w-40") instead of the 14 rem minimum, so a band line of several
-   * fields keeps one row (page 13 F2); in a phone sheet the field still takes the sheet's width
+   * opt-in: a fixed field width. Multi mode (e.g. "sm:w-40"): instead of the 14 rem minimum, so a band line of several
+   * fields keeps one row (page 13 F2); in a phone sheet the field still takes the sheet's width. Single mode (e.g.
+   * "sm:w-[32rem]", a knowledge entry's long title, page 25 ruling 21): instead of `w-80`, still never wider than the band
    */
   widthClass?: string;
   /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
@@ -79,7 +80,7 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
 
 /** One object's name (single) needs more room than a summary; a multi field is at least 14 rem unless given a width. */
 function fieldWidth(single: boolean, widthClass: string | undefined): string {
-  if (single) return 'w-80 max-w-full';
+  if (single) return cn(widthClass ?? 'w-80', 'max-w-full');
   return widthClass ?? 'min-w-[14rem]';
 }
 

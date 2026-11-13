@@ -100,6 +100,17 @@ describe('ObjectSearchSelect width', () => {
     expect(field).toHaveClass('sm:w-40');
     expect(field).not.toHaveClass('min-w-[14rem]');
   });
+
+  it('page 25 ruling 21: a single field takes an opt-in width and keeps max-w-full; without it it stays w-80', () => {
+    const { unmount } = render(<ObjectSearchSelect mode="single" label="Knowledge entry" options={OPTIONS} selected={[]} onChange={vi.fn()} widthClass="sm:w-[32rem]" />);
+    const field = screen.getByRole('combobox', { name: 'Knowledge entry' }).parentElement;
+    expect(field).toHaveClass('sm:w-[32rem]');
+    expect(field).toHaveClass('max-w-full');
+    expect(field).not.toHaveClass('w-80');
+    unmount();
+    render(<ObjectSearchSelect mode="single" label="Plan" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Plan' }).parentElement).toHaveClass('w-80', 'max-w-full');
+  });
 });
 
 describe('ObjectSearchSelect, single choice', () => {

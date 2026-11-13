@@ -88,10 +88,10 @@ test.describe('Reliability engineer — RCA knowledge base (journey 5)', () => {
     await expect(row).toBeVisible();
     await row.click();
     const detail = page.getByTestId('knowledge-detail');
-    await expect(detail.getByRole('heading', { name: caseTitle })).toBeVisible();
+    // page 25: the entry's title is said once, in the band's entry field (the h1 reads "Knowledge entry")
+    await expect(page.getByRole('combobox', { name: 'Knowledge entry' })).toHaveAttribute('placeholder', caseTitle);
     await expect(detail).toContainText(rootCause);
-    await detail.getByRole('button', { name: 'Quality' }).click(); // secondary detail behind a disclosure
-    await expect(detail.getByTestId('quality-breakdown')).toBeVisible();
+    await expect(detail.getByTestId('quality-breakdown')).toBeVisible(); // always open (page 25 ruling 10)
     await page.screenshot({ path: test.info().outputPath('j5-knowledge-entry.png'), fullPage: true });
 
     const entryOf = async () =>

@@ -37,8 +37,8 @@ const ENTRY: RcaKnowledgeView = {
   shareScope: 'tenant', sharedAt: null,
 };
 
-/** The entry for its own reads; the plant failure dictionary (failure-mode names, QA L7) is empty. */
-const entryOr = (call: { url: URL }) => (call.url.pathname.endsWith('/failure-dictionary') ? json(200, list([])) : json(200, ENTRY));
+/** The entry for its own read; every other read (failure dictionary, member directory) is an empty list. */
+const entryOr = (call: { url: URL }) => (call.url.pathname === '/api/v2/rca-knowledge/k1' ? json(200, ENTRY) : json(200, list([])));
 
 describe('model', () => {
   it('maps the filter bar to the server query and leaves "all" out', () => {
@@ -133,17 +133,17 @@ describe('RCA knowledge base v2 screen', () => {
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('shows the server score breakdown, votes once and publishes with If-Match', async () => {
+  it('shows the score breakdown at once, votes once and publishes with If-Match', async () => {
     reply = (call) => {
       if (call.method === 'POST') return json(200, { ...ENTRY, rowVersion: 4, isPublished: true, myVote: 'helpful', helpfulCount: 3 });
       return entryOr(call);
     };
     actAs('reliability_engineer');
     wrap(<KnowledgeDetail id="k1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Quality' }));
     expect((await screen.findByTestId('quality-breakdown')).textContent).toContain('30 / 30');
+    expect(screen.queryByRole('button', { name: 'Quality' })).toBeNull();
     expect(screen.queryByText('How the server scored this entry.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Quality' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Record quality' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Helpful/ }));
     await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/votes'))).toBe(true));
     const vote = calls.find((call) => call.url.pathname.endsWith('/votes'));
@@ -157,7 +157,10 @@ describe('RCA knowledge base v2 screen', () => {
 
   it('CA9: shows the lesson status and shares a published lesson with If-Match', async () => {
     const published = { ...ENTRY, isPublished: true };
-    reply = (call) => (call.method === 'POST' ? json(200, { ...published, rowVersion: 4, shareScope: 'organization' }) : json(200, published));
+    reply = (call) => {
+      if (call.method === 'POST') return json(200, { ...published, rowVersion: 4, shareScope: 'organization' });
+      return call.url.pathname === '/api/v2/rca-knowledge/k1' ? json(200, published) : json(200, list([]));
+    };
     actAs('manager_approver');
     wrap(<KnowledgeDetail id="k1" />);
     expect((await screen.findByTestId('knowledge-lesson-status')).textContent).toBe('Verified practice');
@@ -172,8 +175,8 @@ describe('RCA knowledge base v2 screen', () => {
     reply = entryOr;
     actAs('manager_approver');
     wrap(<KnowledgeDetail id="k1" />);
-    expect(await screen.findByTestId('knowledge-share')).toBeDisabled();
-    expect(screen.getByText('Publish it first.')).toBeTruthy();
+    expect((await screen.findByTestId('knowledge-share')).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Publish the entry first: only published entries can be shared.')).toBeTruthy();
   });
 
   it('CA9: lists the lessons other plants shared, read-only, with their status', async () => {
@@ -196,12 +199,14 @@ describe('RCA knowledge base v2 screen', () => {
     expect(await screen.findByTestId('knowledge-detail')).toBeTruthy();
     expect(screen.queryByTestId('knowledge-publish')).toBeNull();
     expect(screen.getByRole('button', { name: /^Helpful/ })).toBeTruthy();
+    expect(screen.getByText('Reliability engineers and manager approvers publish entries; manager approvers share them with other plants.')).toBeTruthy();
     first.unmount();
     actAs('viewer');
     wrap(<KnowledgeDetail id="k1" />);
     expect(await screen.findByTestId('knowledge-detail')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Helpful/ })).toBeNull();
     expect(screen.queryByTestId('knowledge-publish')).toBeNull();
+    expect(screen.getByTestId('read-only-hint')).toBeTruthy();
   });
 
   it('lists similar past RCAs of an event with what matched', async () => {

@@ -1,4 +1,5 @@
 import type { KnowledgeQualityPart } from '@/api/v2/types/rca-knowledge';
+import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { QUALITY_FACTOR_LABELS } from '../model/knowledge-filters';
 
@@ -26,18 +27,16 @@ export function QualityScore({ score }: { score: number }) {
   );
 }
 
-/** The score's factors: points per factor out of its maximum, as the record carries them. */
+const FACTOR_COLUMNS: DataTableColumn<KnowledgeQualityPart>[] = [
+  { id: 'factor', header: 'Factor', cell: (part) => QUALITY_FACTOR_LABELS[part.factor] ?? part.factor },
+  { id: 'points', header: 'Points', cell: (part) => `${part.points} / ${part.max}`, align: 'right', nowrap: true },
+];
+
+/** The score's factors, always open (page 25 ruling 10): points per factor out of its maximum, as the record carries them. */
 export function QualityBreakdown({ parts }: { parts: KnowledgeQualityPart[] }) {
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm" data-testid="quality-breakdown">
-      {parts.map((part) => (
-        <div key={part.factor} className="contents">
-          <dt className="text-muted-foreground">{QUALITY_FACTOR_LABELS[part.factor] ?? part.factor}</dt>
-          <dd className="text-right tabular-nums">
-            {part.points} / {part.max}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div data-testid="quality-breakdown">
+      <DataTable caption="Record quality by factor" columns={FACTOR_COLUMNS} rows={parts} getRowKey={(part) => part.factor} pager="none" density="compact" />
+    </div>
   );
 }
