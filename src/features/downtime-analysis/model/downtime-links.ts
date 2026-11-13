@@ -60,8 +60,24 @@ export function assetStopsHref(filters: DowntimeFilters, assetId: string): strin
  * Where a Lost production row leads (page 15 ruling 14): nowhere when its lines explain no event (manual lines), Event Hub
  * "To code" for "Not coded", else the stops of its reason.
  */
-export function lostProductionLink(filters: DowntimeFilters, group: Pick<LossTreeGroupView, 'key' | 'eventLines'>): string | null {
+/** The plant's accounting basis: on a declared plant a Lost production row stands for production loss events, not stops. */
+export interface LossRowPlant {
+  declared: boolean;
+}
+
+/** Event Hub: the OT-declared production loss events of one reason, or the uncoded ones (`null`), same units and window. */
+function declaredEventsHref(filters: DowntimeFilters, reasonId: string | null): string {
+  const own = reasonId === null ? { kinds: 'production_loss', coding: 'uncoded' } : { kinds: 'production_loss', reasons: reasonId };
+  return withAnalysisContext(`/events?${new URLSearchParams(own)}`, unitsAndWindow(filters));
+}
+
+/**
+ * Where a Lost production row leads: nowhere for manual lines; on a computed plant the stops of its reason (Not coded:
+ * "To code"); on a declared plant the production loss events its tonnes come from (owner 2026-11-13, page 15 review 15.5).
+ */
+export function lostProductionLink(filters: DowntimeFilters, group: Pick<LossTreeGroupView, 'key' | 'eventLines'>, plant?: LossRowPlant): string | null {
   if (group.eventLines === 0) return null;
+  if (plant?.declared) return declaredEventsHref(filters, group.key);
   return group.key === null ? stopsToCodeHref(filters) : reasonStopsHref(filters, group.key);
 }
 

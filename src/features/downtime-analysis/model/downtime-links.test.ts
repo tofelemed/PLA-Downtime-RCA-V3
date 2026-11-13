@@ -105,6 +105,19 @@ describe('causes drill links', () => {
     expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 2 })).toBe(reasonStopsHref(ROLLING, 'r1'));
     expect(lostProductionLink(ROLLING, { key: 'r1' })).toBe(reasonStopsHref(ROLLING, 'r1'));
   });
+
+  it('owner 2026-11-13: on a declared plant a row opens the production loss events of its reason (where its tonnes come from); Not coded the uncoded ones', () => {
+    const reason = parts(lostProductionLink(ROLLING, { key: 'r1', eventLines: 2 }, { declared: true }) ?? '');
+    expect(reason.path).toBe('/events');
+    expect(reason.params.get('kinds')).toBe('production_loss');
+    expect(reason.params.get('reasons')).toBe('r1');
+    const uncoded = parts(lostProductionLink(ROLLING, { key: null, eventLines: 3 }, { declared: true }) ?? '');
+    expect(uncoded.params.get('kinds')).toBe('production_loss');
+    expect(uncoded.params.get('coding')).toBe('uncoded');
+    expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 0 }, { declared: true })).toBeNull();
+    // computed plants keep opening the stops
+    expect(lostProductionLink(ROLLING, { key: 'r1', eventLines: 2 }, { declared: false })).toBe(reasonStopsHref(ROLLING, 'r1'));
+  });
 });
 
 /** Page 16 ruling 13: a crew opens Causes & Pareto › Downtime reasons with that crew in the band, every other filter kept. */

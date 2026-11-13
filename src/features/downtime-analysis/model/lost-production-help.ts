@@ -1,4 +1,4 @@
-import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
+import type { CardHelpContent, HelpSection, HelpTerm } from '@/features/ux-kit/card-help';
 
 /** The card's former ⓘ, word for word (page 15 ruling 9). */
 const LEDGER_INFO = 'Availability losses of the plan ledger: approved lines where the period is approved, else its current calculation.';
@@ -38,15 +38,30 @@ const FIGURES: HelpSection = {
   ],
 };
 
-const LEADS: HelpSection = {
-  heading: 'Where the rows lead',
-  terms: [
-    { term: 'A reason', text: 'Event Hub: the stops coded in that reason, same units and window, every coding state. The list shows time, not tonnes, and lists stops overlapping the window while the figures sum periods starting in it.' },
-    { term: 'Not coded', text: 'Event Hub “To code”: the uncoded stops of the same units and window, with Code for event writers.' },
-    { term: 'Manual line, no event', text: 'Manual loss lines with no event: nothing to open.' },
-    { term: 'Start investigation', text: 'On Downtime reasons and Assets / bad actors, for investigation writers.' },
-  ],
-};
+/** The reason and Not coded rows: stops on a computed plant, the OT-declared production loss events on a declared one (owner 2026-11-13). */
+function leadTerms(declared: boolean): HelpTerm[] {
+  if (!declared) {
+    return [
+      { term: 'A reason', text: 'Event Hub: the stops coded in that reason, same units and window, every coding state. The list shows time, not tonnes, and lists stops overlapping the window while the figures sum periods starting in it.' },
+      { term: 'Not coded', text: 'Event Hub “To code”: the uncoded stops of the same units and window, with Code for event writers.' },
+    ];
+  }
+  return [
+    { term: 'A reason', text: 'Event Hub: the production loss events of that reason, same units and window, every coding state, the events the row’s tonnes come from. The list lists events overlapping the window while the figures sum periods starting in it.' },
+    { term: 'Not coded', text: 'Event Hub “To code”: the uncoded production loss events of the same units and window, with Code for event writers.' },
+  ];
+}
+
+function leads(declared: boolean): HelpSection {
+  return {
+    heading: 'Where the rows lead',
+    terms: [
+      ...leadTerms(declared),
+      { term: 'Manual line, no event', text: 'Manual loss lines with no event: nothing to open.' },
+      { term: 'Start investigation', text: 'On Downtime reasons and Assets / bad actors, for investigation writers.' },
+    ],
+  };
+}
 
 const DECLARED: HelpSection = {
   heading: 'Declared accounting',
@@ -82,7 +97,7 @@ export function lostProductionHelp({ declared, basis }: LostProductionHelpInput)
     whatItShows(declared),
     fit(declared),
     FIGURES,
-    LEADS,
+    leads(declared),
     ...(declared ? [DECLARED] : []),
     whenMissing(declared),
     ...(basis ? [{ heading: 'Data basis', text: `${basis}.` }] : []),

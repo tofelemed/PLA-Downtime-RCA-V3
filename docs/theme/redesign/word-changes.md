@@ -567,3 +567,4 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Comparison help (sample text) | "— · Not available: The server has no value; …" | "No value is available; …" |
 | Comparison help (sample text) | "No calculated period … (on HDPE-TRAIN, nothing before 17 Oct 2026). …" | the plant-specific parenthesis is dropped |
 | Comparison help (sample text) | term "Stop records ↗" | "Stop records" (no text arrow, UI review X3) |
+| Causes › Lost production, declared plant, help "Where the rows lead" (owner 13 Nov 2026) | "A reason: Event Hub: the stops coded in that reason …"; "Not coded: … the uncoded stops …" | "A reason: Event Hub: the production loss events of that reason, … the events the row's tonnes come from …"; "Not coded: … the uncoded production loss events …" (computed plants unchanged) |

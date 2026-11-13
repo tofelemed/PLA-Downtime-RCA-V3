@@ -801,3 +801,5 @@ Pages 13–17 are built, reviewed (D15) and committed. Pages 16 and 17 were buil
   - deletion of the unused `analysis-mode-select.tsx` and `FigureTile` `info`;
   - the declared Lost production drill (`plans/DECISIONS.md`);
   - the e2e spec updates listed per page above (run with the owner's go).
+
+**Owner decision built (13 Nov 2026).** Causes › Lost production on a declared plant: a reason row opens the production loss events of that reason, and "Not coded" opens the uncoded ones. These are where the row's tonnes come from. Computed plants keep opening the stops. Built test-first by the controller: `downtime-links.test.ts` +1, `lost-production-help.test.ts` +1. Page 15 suite and lost-production tests green; typecheck 0.

@@ -36,6 +36,15 @@ describe('Lost production help (page 15 rulings 9, 14–17, 22)', () => {
     expect(text).not.toMatch(SCREEN_WORDS);
   });
 
+  it('owner 2026-11-13: on a declared plant the rows lead to the production loss events of the reason, not to stops', () => {
+    const lead = lostProductionHelp({ declared: true, basis: null }).sections.find((section) => section.heading === 'Where the rows lead');
+    const words = JSON.stringify(lead);
+    expect(words).toContain('production loss events of that reason');
+    expect(words).toContain('uncoded production loss events');
+    expect(words).not.toContain('the stops coded in that reason');
+    expect(JSON.stringify(lostProductionHelp({ declared: false, basis: null }).sections.find((section) => section.heading === 'Where the rows lead'))).toContain('the stops coded in that reason');
+  });
+
   it('the declared part names the stops cross-check', () => {
     const declared = lostProductionHelp({ declared: true, basis: null }).sections.find((section) => section.heading === 'Declared accounting');
     expect(declared?.text).toContain('stops cross-check');

@@ -67,7 +67,7 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
       help={lostProductionHelp({ declared: isDeclared, basis })}
       actions={canViewMoney && <MeasureToggle metric={metric} onChange={setMetric} />}
     >
-      {data && <LostProductionBody data={data} filters={filters} />}
+      {data && <LostProductionBody data={data} filters={filters} declared={isDeclared} />}
     </ReportCard>
   );
 }
@@ -87,7 +87,7 @@ function shownTotals(data: LossTreeView, currency: string): LossTreeView['totals
  * stops, "Not coded" opens "To code", manual lines say why they open nothing (ruling 14); Lost value names its view
  * (ruling 15); the groups the 20-row limit leaves out are said under the tables (ruling 16).
  */
-export function LostProductionBody({ data, filters }: { data: LossTreeView; filters: DowntimeFilters }) {
+export function LostProductionBody({ data, filters, declared = false }: { data: LossTreeView; filters: DowntimeFilters; declared?: boolean }) {
   const { currency } = useDisplayCurrency();
   const totals = shownTotals(data, currency);
   return (
@@ -101,7 +101,7 @@ export function LostProductionBody({ data, filters }: { data: LossTreeView; filt
             metric={data.metric}
             groupTitle="Reason"
             testId={`lost-production-table-${total.unit ?? 'none'}`}
-            rowLink={(group) => lostProductionLink(filters, group)}
+            rowLink={(group) => lostProductionLink(filters, group, { declared })}
             noLinkReason={(group) => noLinkReason('reason', group)}
             viewLabel={data.metric === 'qty' ? undefined : shownMetricLabel('value', data)}
           />
