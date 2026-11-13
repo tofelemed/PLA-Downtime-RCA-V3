@@ -1,3 +1,4 @@
+import type { PlanScenarioView } from '@/api/v2/types/plans';
 import { humanize } from '@/features/ux-kit/labels';
 
 /** Plain words for the plan preview's warnings (backend `domain/plans/period-generator.ts`). */
@@ -10,7 +11,7 @@ export const PLAN_WARNING_LABELS: Readonly<Record<string, string>> = {
   dst_leaf: 'Clock change inside this shift',
   clipped_leaf: 'Shift cut by the plan window',
   excluded_leaf: 'Shift excluded by the calendar',
-  unassigned_leaf: 'Shift outside every product slice',
+  unassigned_leaf: 'Shift outside every product’s campaign',
   unscheduled_time: 'Time without a scheduled shift',
 };
 
@@ -28,4 +29,9 @@ export const PERIOD_EXCLUSION_LABELS: Readonly<Record<string, string>> = {
  */
 export function operatingModeLabel(mode: string): string {
   return humanize(mode.trim()) || mode;
+}
+
+/** A scenario as the plan form names it: "Baseline (accounting baseline)" (page 34 ruling 5). */
+export function scenarioLabel(scenario: Pick<PlanScenarioView, 'name' | 'isAccountingBaseline'>): string {
+  return `${scenario.name}${scenario.isAccountingBaseline ? ' (accounting baseline)' : ''}`;
 }

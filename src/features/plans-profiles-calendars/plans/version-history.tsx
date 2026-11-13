@@ -1,52 +1,58 @@
+import { useLocation } from 'react-router-dom';
 import { usePlanVersions } from '@/api/v2/queries/plans';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import type { PlanVersionView } from '@/api/v2/types/plans';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { BASIS_SHORT_LABELS, DISTRIBUTION_LABELS, labelOf, useUserNames } from '@/features/ux-kit/labels';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
+import { useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { PlantTime } from '@/features/ux-kit/plant-time';
-import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { planHistoryHelp } from '../model/plan-page-help';
+import { historyColumns, historyStackedColumns, type HistoryContext } from './history-columns';
 
-/** Versions newest first with approval, supersession and change reasons (plan history), 20 per page. */
-export function VersionHistory({ planId, timezone }: { planId: string; timezone: string }) {
+/** This page's address showing version `n` (other parameters, the list's `back` included, kept). */
+function useVersionHref(): (version: number) => string {
+  const { pathname, search } = useLocation();
+  return (version) => {
+    const params = new URLSearchParams(search);
+    params.set('version', String(version));
+    return `${pathname}?${params.toString()}`;
+  };
+}
+
+/**
+ * The Version history card (page 34 ruling 14): every version newest first with its state, content, approval,
+ * replaced version and reasons, "Open" on each other version; the row named by `#plan-version-<n>` (the approval
+ * inbox's link) is highlighted by the app's highlight target. Its own error and Retry.
+ */
+export function VersionHistory({ planId, timezone, shown }: { planId: string; timezone: string; shown: number }) {
   const versions = usePlanVersions(planId);
   const users = useUserNames();
+  const { decimal } = useNumberFormat();
+  const hrefOf = useVersionHref();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const items = flattenPages(versions.data?.pages);
-  const numberOf = new Map(items.map((v) => [v.id, v.version]));
-  const columns: DataTableColumn<PlanVersionView>[] = [
-    { id: 'version', header: 'Version', nowrap: true, cell: (v) => <span data-testid="history-row" data-version={v.version} data-state={v.approvalState}>Version {v.version}</span> },
-    { id: 'state', header: 'State', cell: (v) => <VersionStateBadge state={v.approvalState} /> },
-    { id: 'content', header: 'Content', cell: (v) => `${labelOf(BASIS_SHORT_LABELS, v.basis)} · ${labelOf(DISTRIBUTION_LABELS, v.distribution)}${v.headerTarget ? ` · header ${v.headerTarget}` : ''}` },
-    {
-      id: 'approved',
-      header: 'Approved',
-      nowrap: true,
-      cell: (v) =>
-        v.approvedAt ? (
-          <span className="text-xs">
-            <PlantTime iso={v.approvedAt} tz={timezone} withDate /> · {users.nameOf(v.approvedBy)} <SelfDecisionBadge selfDecided={v.selfDecided} />
-          </span>
-        ) : (
-          '—'
-        ),
-    },
-    { id: 'supersedes', header: 'Replaces', cell: (v) => (v.supersedesVersionId ? `Version ${numberOf.get(v.supersedesVersionId) ?? 'earlier'}` : '—') },
-    { id: 'reason', header: 'Change reason', cell: (v) => v.changeReason ?? '—' },
-  ];
+  const ctx: HistoryContext = {
+    timezone,
+    nameOf: users.nameOf,
+    figure: (value) => decimal(value, QUANTITY_DIGITS),
+    numberOf: new Map(items.map((v) => [v.id, v.version])),
+    shown,
+    hrefOf,
+    withApprovalReason: items.some((v) => Boolean(v.approvalReason)),
+  };
   return (
-    <Section title="Version history">
-      <div data-testid="version-history">
-        <DataTable
-          caption="Plan versions"
-          columns={columns}
-          rows={items}
-          getRowKey={(v) => v.id}
-          getRowAnchor={(v) => `plan-version-${v.version}`}
-          status={{ isLoading: versions.isLoading, isError: versions.isError, error: versions.error, onRetry: () => void versions.refetch() }}
-          empty={{ text: 'No versions yet.' }}
-        />
-      </div>
+    <Section framed title="Version history" help={planHistoryHelp()} attributes={{ 'data-testid': 'version-history' }}>
+      <DataTable
+        caption="Plan versions"
+        columns={wide ? historyColumns(ctx) : historyStackedColumns(ctx)}
+        rows={items}
+        getRowKey={(v) => v.id}
+        getRowAnchor={(v) => `plan-version-${v.version}`}
+        status={{ isLoading: versions.isLoading, isError: versions.isError, error: versions.error, onRetry: () => void versions.refetch() }}
+        empty={{ text: 'No versions yet.' }}
+        density="compact"
+      />
     </Section>
   );
 }

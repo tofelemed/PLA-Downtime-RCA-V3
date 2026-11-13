@@ -4,20 +4,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
-import type { PlanVersionView } from '@/api/v2/types/plans';
+import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import { actAs } from '@/test/acting-user';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { VersionActions } = await import('./profiles/version-actions');
-const { OpenVersionActions } = await import('./plans/open-version-actions');
+const { ApprovalCard, PeriodsCard } = await import('./plans/open-version-actions');
+const { VersionCardActions } = await import('./plans/version-card-actions');
+const { SEPARATION_OF_DUTIES_HINT } = await import('@/features/auth/approval-gate');
 const { CrewRotationEditor } = await import('./calendars/crew-rotation-editor');
 const { PlansHeaderActions } = await import('./plans/plans-header-actions');
 
 const VERSION = {
   id: 'v1', planId: 'plan-1', version: 1, unitId: 'u1', validFrom: '2026-11-01T02:30:00.000Z', validTo: '2026-11-02T02:30:00.000Z', basis: 'quantity',
-  headerTarget: '1000', distribution: 'scheduled_capacity', approvalState: 'draft', periodsGeneratedAt: null, generationError: null, rowVersion: 3, slices: [],
+  headerTarget: '1000', distribution: 'scheduled_capacity', approvalState: 'draft', periodsGeneratedAt: '2026-10-31T00:00:00.000Z', generationError: null, rowVersion: 3, slices: [],
 } as unknown as PlanVersionView;
 
 describe('planning screens show only the controls the role can use (owner decision 2026-10-12)', () => {
@@ -28,8 +30,17 @@ describe('planning screens show only the controls the role can use (owner decisi
         <MemoryRouter>{node}</MemoryRouter>
       </QueryClientProvider>,
     );
-  const openVersion = (version: PlanVersionView = VERSION) =>
-    wrap(<OpenVersionActions version={version} timezone="UTC" productName={() => 'P'} onGenerated={() => undefined} />);
+  // page 34: the open version's controls sit in the Version card head, the Periods card and the Approval card
+  const openVersion = (version: PlanVersionView = VERSION) => {
+    const plan = { id: 'plan-1', name: 'Plan', currentVersion: 1, review: null, version } as unknown as PlanView;
+    return wrap(
+      <>
+        <VersionCardActions version={version} isCurrent />
+        <PeriodsCard version={version} timezone="UTC" productName={() => 'P'} job={{ id: null, onAccepted: () => undefined }} />
+        <ApprovalCard plan={plan} version={version} history={[]} timezone="UTC" />
+      </>,
+    );
+  };
 
   beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -53,14 +64,15 @@ describe('planning screens show only the controls the role can use (owner decisi
     expect(screen.getAllByTestId('plan-edit')).toHaveLength(1);
   });
 
-  it('canApprovePlans: a manager approves; the author of the version gets the separation-of-duties tooltip', () => {
+  it('canApprovePlans: a manager approves; the author of the version gets the separation-of-duties reason beside the button', () => {
     actAs('Manager', 'me');
     openVersion();
     expect(screen.getByTestId('approve-plan-submit').hasAttribute('disabled')).toBe(false);
     openVersion({ ...VERSION, createdBy: 'me' });
     const disabled = screen.getAllByTestId('approve-plan-submit')[1];
     expect(disabled.hasAttribute('disabled')).toBe(true);
-    expect(screen.getByTestId('sod-disabled').getAttribute('title')).toMatch(/separation of duties/);
+    expect(screen.getByTestId('sod-disabled')).toBeTruthy();
+    expect(screen.getByText(SEPARATION_OF_DUTIES_HINT)).toBeTruthy();
   });
 
   it('SuperAdmin approves their own plan and profile drafts', () => {

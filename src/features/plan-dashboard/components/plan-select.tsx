@@ -10,6 +10,11 @@ export interface PlanSelectProps {
   planId: string | null;
   /** the open plan's name while the plan list loads (null until the plan itself is loaded) */
   planName: string | null;
+  /**
+   * opt-in: the address a chosen or stepped-to plan opens (the plan page, page 34 ruling 2); default the period grid
+   * with the grid's filters (`planSwitchHref`)
+   */
+  hrefOf?: (planId: string) => string;
 }
 
 /** ‹ the newer and › the older plan of the open plan's unit; › past the oldest loaded plan loads the rest first. */
@@ -38,11 +43,11 @@ function PlanSteppers({ planId, open }: { planId: string; open: (id: string) => 
  * same unit. Choosing keeps the grid's filters and drops "Go to date"; the remaining pages of plans load when the field
  * is used. With no plan chosen yet the list opens on focus and there is nothing to step from.
  */
-export function PlanSelect({ planId, planName }: PlanSelectProps) {
+export function PlanSelect({ planId, planName, hrefOf }: PlanSelectProps) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { plans, options, loadAll } = usePlanOptions();
-  const open = (id: string) => navigate(planSwitchHref(id, search));
+  const open = (id: string) => navigate(hrefOf ? hrefOf(id) : planSwitchHref(id, search));
   const choose = (next: string[]) => {
     if (next[0] && next[0] !== planId) open(next[0]);
   };

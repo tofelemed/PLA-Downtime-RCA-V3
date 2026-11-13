@@ -23,7 +23,7 @@ export function GenerationProgress({ jobId }: { jobId: string }) {
     if (tenantId && state && TERMINAL.has(state)) void invalidateForChange(queryClient, { tenantId, entityType: 'production_plan', window: null });
   }, [state, tenantId, queryClient]);
   const view = job.data;
-  if (!view) return <p className="text-sm" role="status">Generation accepted — waiting for the worker…</p>;
+  if (!view) return <p className="text-sm" role="status">Generation accepted: waiting to start…</p>;
   return (
     <p className="text-sm" role="status" data-testid="generation-status" data-state={view.state}>
       Generation of version {view.version}: <strong>{STATE_LABELS[view.state] ?? 'running'}</strong>

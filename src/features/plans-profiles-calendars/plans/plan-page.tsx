@@ -1,45 +1,43 @@
-import { Link, useParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { useParams } from 'react-router-dom';
 import { usePlan } from '@/api/v2/queries/period-overview';
+import { V2ApiError } from '@/api/v2/errors';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { EntityIcon } from '@/lib/icons';
+import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
+import { DeclaredTargetNote } from './declared-target-note';
 import { PlanDetail } from './plan-detail';
+import { PlanPageBand } from './plan-page-band';
 
-const BACK = { to: '/planning', label: 'Plans' };
+type PlanQuery = ReturnType<typeof usePlan>;
 
-/** `/planning/plans/:planId`: one plan — current version, preview, generation, approval and history. */
+const NOT_IN_PLANT = 'This plan is not in this plant.';
+
+/** The plan while it loads or after it failed: Retry on every error, the not-found line for a 404 (ruling 16). */
+function PlanLoadState({ plan }: { plan: PlanQuery }) {
+  const notFound = plan.error instanceof V2ApiError && plan.error.status === 404;
+  if (notFound) return <DataState state="empty" detail={NOT_IN_PLANT} />;
+  const state = dataStateOf(plan);
+  return <DataState state={state === 'ready' ? 'loading' : state} error={plan.error} onRetry={() => void plan.refetch()} />;
+}
+
+/**
+ * `/planning/plans/:planId` (page 34): the eyebrow and title, the object band (plan, unit, version, exits) that renders
+ * while the plan loads or fails, the declared-unit note, then the cards — Version, Periods and Approval (the current
+ * open version only), Version history. The browser tab reads "<plan> · plan".
+ */
 export function PlanPage() {
   const { planId = null } = useParams();
   const plan = usePlan(planId);
   const refs = usePlanningRefs();
-  const state = dataStateOf(plan);
-  if (state !== 'ready' || !plan.data) {
-    return (
-      <Page>
-        <PageHeader title="Plan" back={BACK} />
-        <DataState state={state} error={plan.error} />
-      </Page>
-    );
-  }
+  const data = plan.data ?? null;
+  useDocumentTitle(data ? `${data.name} · plan` : 'Daily operations · Plan');
   return (
     <Page>
-      <PageHeader
-        title={plan.data.name}
-        description={`${refs.unitName(plan.data.version.unitId)} · version ${plan.data.currentVersion ?? plan.data.version.version}`}
-        back={BACK}
-        actions={
-          <Button asChild variant="outline" size="sm" data-testid="plan-open-periods">
-            <Link to={`/plans/${plan.data.id}`}>
-              <EntityIcon.plan className="h-4 w-4" aria-hidden="true" />
-              Period accounting
-            </Link>
-          </Button>
-        }
-      />
-      <PlanDetail plan={plan.data} refs={refs} />
+      <PageHeader eyebrow="Daily operations" title="Plan" breadcrumbs={false} documentTitle={false} />
+      <PlanPageBand planId={planId} plan={data} unitName={data ? refs.unitName(data.version.unitId) : null} />
+      {data && <DeclaredTargetNote unitId={data.version.unitId} />}
+      {data ? <PlanDetail plan={data} refs={refs} /> : <PlanLoadState plan={plan} />}
     </Page>
   );
 }

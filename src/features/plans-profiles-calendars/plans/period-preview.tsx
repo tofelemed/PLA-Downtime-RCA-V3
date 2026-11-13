@@ -1,81 +1,84 @@
-import { Badge } from '@/components/ui/badge';
-import type { PlanPeriodView, PlanPreviewView } from '@/api/v2/types/plans';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { DurationText } from '@/features/ux-kit/duration-text';
+import type { PlanPreviewView } from '@/api/v2/types/plans';
+import { DataTable } from '@/features/ux-kit/data-table';
 import { DISTRIBUTION_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { PlantTime } from '@/features/ux-kit/plant-time';
-import { Quantity } from '@/features/ux-kit/quantity';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { StatusIcon } from '@/lib/icons';
-import { PERIOD_EXCLUSION_LABELS, PLAN_WARNING_LABELS } from '../model/plan-labels';
-import { sumMatchesHeader } from '../model/plan-form';
+import { WarningNote } from '@/features/ux-kit/report-look';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, type StatusTone } from '@/features/ux-kit/status-tone';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { QUANTITY_DIGITS, withUnit } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useCalendarPreference } from '@/lib/dates';
+import { PLAN_WARNING_LABELS } from '../model/plan-labels';
+import { sumMatchesHeader } from '../model/plan-form';
+import { previewColumns, previewStackedColumns } from './preview-columns';
 
 export interface PeriodPreviewProps {
   preview: PlanPreviewView;
-  /** the version's entered header target (quantity basis), for the Σ indicator */
+  /** the version's entered plan target (quantity basis), for the Σ comparison */
   headerTarget: string | null;
   timezone: string;
   productName: (id: string | null | undefined) => string;
 }
 
-/** Σ of the server totals against the header target — "= header" or "≠ header" in words, not colour only. */
-function SumBadge({ preview, headerTarget }: { preview: PlanPreviewView; headerTarget: string | null }) {
-  const { text } = useNumberFormat();
+/**
+ * Σ of the server totals against the plan target (ruling 10): success "= plan target", danger "≠ plan target 672.00 t"
+ * (generation refuses a mismatch), neutral with nothing to compare. The match compares the API's decimals; no sum here.
+ */
+function SumBadge({ preview, headerTarget }: Pick<PeriodPreviewProps, 'preview' | 'headerTarget'>) {
+  const { decimal } = useNumberFormat();
+  const quantity = (value: string | null, uom: string | null) => withUnit(decimal(value, QUANTITY_DIGITS), uom);
   const matches = sumMatchesHeader(preview.totals, headerTarget);
-  const totals = preview.totals.map((total) => `${text(total.target)} ${total.quantityUom ?? '(unit unknown)'}`).join(' · ');
-  if (matches === null) return <Badge variant="outline" data-testid="sum-badge" data-match="n/a">Σ {totals || '—'}</Badge>;
-  const Icon = matches ? StatusIcon.success : StatusIcon.error;
+  const uom = preview.totals.length === 1 ? preview.totals[0].quantityUom : null;
+  const totals = preview.totals.map((total) => quantity(total.target, total.quantityUom ?? '(unit unknown)')).join(' · ');
+  const tone: StatusTone = matches === null ? 'neutral' : matches ? 'success' : 'danger';
+  const comparison = matches === null ? '' : matches ? ' = plan target' : ` ≠ plan target ${quantity(headerTarget, uom)}`;
   return (
-    <Badge className={matches ? 'bg-success text-success-foreground' : 'bg-danger text-danger-foreground'} data-testid="sum-badge" data-match={String(matches)}>
-      <Icon className="mr-1 h-3 w-3" aria-hidden="true" />Σ {totals} {matches ? '= header' : `≠ header ${text(headerTarget ?? '')}`}
-    </Badge>
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="sum-badge" data-match={matches === null ? 'n/a' : String(matches)}>
+      Σ {totals || 'no totals'}
+      {comparison}
+    </StatusBadge>
   );
 }
 
-function useColumns({ timezone, productName }: Pick<PeriodPreviewProps, 'timezone' | 'productName'>): DataTableColumn<PlanPeriodView>[] {
-  const pref = useCalendarPreference();
-  return [
-    { id: 'date', header: 'Date', nowrap: true, cell: (p) => <span data-testid="preview-period" data-shift={p.shiftName} data-target={p.target} data-excluded={p.isExcluded}>{formatOperationalDate(p.localDate, pref)}</span> },
-    { id: 'shift', header: 'Shift', cell: (p) => p.shiftName },
-    { id: 'interval', header: 'Interval', nowrap: true, cell: (p) => <span className="text-xs"><PlantTime iso={p.utcStart} tz={timezone} /> → <PlantTime iso={p.utcEnd} tz={timezone} /></span> },
-    { id: 'scheduled', header: 'Scheduled', align: 'right', nowrap: true, cell: (p) => <DurationText seconds={p.scheduledSeconds} variant="compact" /> },
-    { id: 'product', header: 'Product', cell: (p) => productName(p.productId) },
-    { id: 'target', header: 'Target', align: 'right', nowrap: true, cell: (p) => <span data-testid="period-target"><Quantity value={p.target} uom={p.quantityUom} /></span> },
-    { id: 'planning', header: 'Planning capacity', align: 'right', nowrap: true, cell: (p) => <Quantity value={p.planningCapacityQty} uom={p.quantityUom} /> },
-    { id: 'sustained', header: 'Sustained capacity', align: 'right', nowrap: true, cell: (p) => <Quantity value={p.sustainedCapacityQty} uom={p.quantityUom} /> },
-    { id: 'status', header: 'Status', cell: (p) => (p.isExcluded ? `Excluded${p.exclusionKind ? ` (${labelOf(PERIOD_EXCLUSION_LABELS, p.exclusionKind)})` : ''}` : 'Eligible') },
-  ];
+/** One warning note listing each warning with its short time (ruling 10). */
+function PreviewWarnings({ preview, timezone }: Pick<PeriodPreviewProps, 'preview' | 'timezone'>) {
+  if (preview.warnings.length === 0) return null;
+  return (
+    <WarningNote lead="Preview warnings:" testId="preview-warnings" as="div">
+      <ul className="list-disc space-y-0.5 pl-5">
+        {preview.warnings.map((warning, index) => (
+          <li key={`${warning.code}-${warning.at ?? index}`} data-code={warning.code}>
+            {labelOf(PLAN_WARNING_LABELS, warning.code)}
+            {warning.at && (
+              <>
+                {' · '}
+                <PlantTime iso={warning.at} tz={timezone} short />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </WarningNote>
+  );
 }
 
-/** The preview: every period the server would store, its target and capacities, totals and warnings (20 per page). */
+/** The preview: every period generation would store, its target and capacities, the Σ check and the warnings (20 per page). */
 export function PeriodPreview({ preview, headerTarget, timezone, productName }: PeriodPreviewProps) {
   const { number } = useNumberFormat();
-  const columns = useColumns({ timezone, productName });
+  const preference = useCalendarPreference();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const input = { timezone, productName, preference };
   return (
-    <section className="space-y-2" data-testid="period-preview">
+    <section className="space-y-2" data-testid="period-preview" aria-label={`Preview of version ${preview.version}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">Preview of version {preview.version}</span>
-        <Badge variant="outline">{labelOf(DISTRIBUTION_LABELS, preview.distribution)}</Badge>
+        <span>
+          <span className="font-medium">Preview of version {preview.version}</span> · {labelOf(DISTRIBUTION_LABELS, preview.distribution)} · {number(preview.periods.length)} periods, nothing stored
+        </span>
         <SumBadge preview={preview} headerTarget={headerTarget} />
-        <span className="text-muted-foreground">{number(preview.periods.length)} periods · nothing stored</span>
       </div>
-      {preview.warnings.length > 0 && (
-        <ul className="list-disc pl-5 text-xs text-warning" data-testid="preview-warnings">
-          {preview.warnings.map((warning, index) => (
-            <li key={`${warning.code}-${warning.at ?? index}`} data-code={warning.code}>
-              {labelOf(PLAN_WARNING_LABELS, warning.code)}
-              {warning.at && (
-                <>
-                  {' '}
-                  at <PlantTime iso={warning.at} tz={timezone} withDate />
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <DataTable caption="Previewed periods" columns={columns} rows={preview.periods} getRowKey={(p) => `${p.sliceId}-${p.utcStart}`} density="compact" />
+      <PreviewWarnings preview={preview} timezone={timezone} />
+      <DataTable caption="Previewed periods" columns={wide ? previewColumns(input) : previewStackedColumns(input)} rows={preview.periods} getRowKey={(p) => `${p.sliceId}-${p.utcStart}`} density="compact" />
     </section>
   );
 }

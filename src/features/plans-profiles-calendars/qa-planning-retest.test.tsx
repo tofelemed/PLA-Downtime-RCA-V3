@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -107,14 +107,14 @@ describe('QA planning re-test (19 Oct)', () => {
     expect(await screen.findByRole('columnheader', { name: 'Actions' })).toBeTruthy();
   });
 
-  it('the plan header target names its unit; empty slice cells say why', async () => {
+  it('the plan target names its unit; empty product cells say why (page 34: "Plan target")', async () => {
     expect(targetUomOf([PROFILE], ['p1'])).toBe('t');
     expect(targetUomOf([PROFILE, { productId: 'p2', quantityUom: 'kg' }], ['p1', 'p2'])).toBeNull();
-    wrap(<PlanVersionSummary version={VERSION} timezone="Asia/Tehran" uom="t" />);
+    wrap(<PlanVersionSummary version={VERSION} timezone="Asia/Tehran" uom="t" withPeriods />);
     expect(screen.getByTestId('plan-header-target').textContent).toMatch(/672\.00\s+t/);
     wrap(<SlicesTable version={VERSION} refs={REFS} uom="t" />);
     expect(screen.getByText('Not used')).toBeTruthy();
-    expect(screen.getByText('Header target')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-slices')).getByText('Plan target')).toBeTruthy();
   });
 
   it('Go to date outside the plan says so and that the grid shows the plan from its start', () => {

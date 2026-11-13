@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
-import type { PlanPreviewView, PlanVersionView } from '@/api/v2/types/plans';
+import type { PlanPreviewView, PlanVersionView, PlanView } from '@/api/v2/types/plans';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { ProfileEditor } = await import('./profiles/profile-editor');
 const { VersionActions } = await import('./profiles/version-actions');
-const { OpenVersionActions } = await import('./plans/open-version-actions');
+const { ApprovalCard, PeriodsCard } = await import('./plans/open-version-actions');
 
 interface Call {
   method: string;
@@ -105,15 +105,24 @@ describe('plans, profiles, calendars — forms and commands (plan 3.4)', () => {
       periods: [period('A', '300'), period('B', '300'), period('C', '400')], warnings: [],
     };
     reply = (call) => (call.url.pathname.endsWith('/approve') ? json(403, refusal('FORBIDDEN_ROLE')) : json(200, preview));
-    wrap(<OpenVersionActions version={VERSION} timezone="Asia/Tehran" productName={() => 'HDPE'} onGenerated={() => undefined} />);
+    // page 34: preview in the Periods card, approval (periods generated) in the Approval card
+    const generated = { ...VERSION, periodsGeneratedAt: '2026-10-31T00:00:00.000Z' };
+    const plan = { id: 'plan-1', name: 'Plan', currentVersion: 1, review: null, version: generated } as unknown as PlanView;
+    wrap(
+      <>
+        <PeriodsCard version={generated} timezone="Asia/Tehran" productName={() => 'HDPE'} job={{ id: null, onAccepted: () => undefined }} />
+        <ApprovalCard plan={plan} version={generated} history={[]} timezone="Asia/Tehran" />
+      </>,
+    );
     fireEvent.click(screen.getByTestId('plan-preview'));
     await waitFor(() => expect(screen.getByTestId('sum-badge').getAttribute('data-match')).toBe('true'));
-    expect(calls[0].body).toEqual({ version: 1, preview: true });
-    expect(calls[0].url.pathname).toMatch(/\/v2\/production-plans\/plan-1\/generate-periods$/);
+    const posts = () => calls.filter((call) => call.method === 'POST');
+    expect(posts()[0].body).toEqual({ version: 1, preview: true });
+    expect(posts()[0].url.pathname).toMatch(/\/v2\/production-plans\/plan-1\/generate-periods$/);
     fireEvent.click(screen.getByTestId('approve-plan-submit'));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve version' }));
     await waitFor(() => expect(screen.getAllByTestId('refusal').some((node) => node.getAttribute('data-kind') === 'role')).toBe(true));
-    expect(calls[1].body).toEqual({ expectedVersion: 1 });
+    expect(posts()[1].body).toEqual({ expectedVersion: 1 });
   });
 
   it('a stale draft edit (412) is reported as changed by someone else', async () => {
