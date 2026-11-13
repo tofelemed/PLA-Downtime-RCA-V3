@@ -516,3 +516,21 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Lost production help › When figures are missing (declared) | "No availability losses in this scope" | "No declared availability loss in this window — Periods are calculated and their declared losses hold no availability loss line." |
 | Causes help titles (controller fix) | "About Lost production by stop reason", "About Downtime by reason", "About Stops by reason" | "About lost production by stop reason", "About downtime by reason", "About stops by reason" |
 | Causes › Lost production, declared plant (recorded) | "This plant accounts declared losses, …" (ruling 17) | "This plant declares its losses, …" (batch B1 wording kept) |
+
+## Page 17 — Reliability (MTBF/MTTR) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Downtime analysis · Reliability (MTBF/MTTR)" | eyebrow "Downtime analysis", title "Reliability (MTBF/MTTR)" (page 13) |
+| Card title | "Reliability" visible, with an ⓘ | for screen readers only: "Reliability by unit"; one help button "About this card: Reliability by unit"; dialog "About Reliability by unit" |
+| Status | "Provisional" plain badge with an ⓘ "Coverage 98 % · 42 calculation runs · OEE policy v2" | "Provisional" warning status badge (or "Approved" success), no ⓘ; none under Approved only or while nothing is calculated; runs, policy, coverage and as-of in the help's "Data basis" |
+| Notes | "Incomplete data · Only calculated periods are counted here. Units/days without a plan or calendar are shown separately on calendar basis in the downtime summary." + "Data covers 5 % of the window" + "40 periods in this window: …" | "Totals are incomplete: 98 % of periods calculated (1 period missing); units and days without a plan or calendar are on calendar basis in the Downtime summary; 40 periods in this window: No approved plan covers this period · Plans ↗; data covers 5 % of the window." |
+| MTBF cell, no failure | "No failures in the window · exposure 22 h 30 min" | "No failures in the window" (exposure in its own column) |
+| Columns | Unit · MTBF ⓘ · Failures · Mean active repair time (MTTR) ⓘ · Mean time to restore production ⓘ | Unit · MTBF · Failures · Exposure · Mean active repair time (MTTR) · Mean time to restore production |
+| Phones (below 640 px) | the six-column table | stacked lines: "HDPE Extruder 1" / "MTBF 22 h 30 min · Failures 1 · Exposure 22 h 30 min" / "Mean active repair time (MTTR) 30 min" / "Mean time to restore production 1 h" |
+| Empty | "No data for these dates" | "No calculated period in this window." (when nothing is calculated) |
+| Carried filters | — | "Not applied to these figures: … carried from another page. They cover every failure and all run time of the units and window." |
+| Help (new) | five ⓘ texts | one dialog: What it shows · How the figures fit together · Figures · Where the figures lead · Micro-stops · When figures are missing · Data basis (texts as in `sample.html`) |
+| Foot strip | — | "11 Oct – 10 Nov 2026" (no "Next") |
+| Reliability help title (controller fix) | "About Reliability by unit" | "About reliability by unit" |
+| Downtime summary help, calendar MTBF (controller fix, page 17 ruling 25) | "Calendar MTBF: there is no list of failures yet; Reliability (MTBF/MTTR) shows MTBF by unit." | "Calendar MTBF: there is no list of failures yet." |

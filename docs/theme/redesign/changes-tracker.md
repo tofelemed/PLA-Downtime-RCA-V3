@@ -657,3 +657,58 @@ Built by an implementer agent (commit 56297c60).
 - **Fix round `815e8396`:** tooltip words, no bar labels on phones, and the declared Lost production words. The help said "empty by construction" while HDPE-TRAIN lists 121 t; it now follows pla-sme.
 - **Controller fixes:** sentence-case help titles (tests first). The downtime-sme skill's "empty by construction" corrected in `SKILL.md` (S9), `references/domain-model.md` and `references/page-checks.md`.
 - **Open:** the declared drill question is recorded in `plans/DECISIONS.md`.
+
+## Page 17 — Reliability (MTBF/MTTR), the last Downtime view (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–25 in `pages/17-reliability/`, with the controller's page 17 rulings:
+- the X20 card look with one help button;
+- page 13's band unchanged;
+- X16 stacked rows;
+- `DurationText` durations;
+- one status word and tone;
+- absence is not health;
+- no model words.
+
+Built by an implementer agent (commit 89da924e) in the `redesign/p17` worktree.
+
+**What changed.**
+- **Card:** "Reliability" becomes the screen-reader heading "Reliability by unit" with one status badge ("Provisional" warning / "Approved" success; none under Approved only or while nothing is calculated) and one help dialog: what it shows; how MTBF, exposure and failures fit together (one row as shown: "HDPE Extruder 1 22 h 30 min ÷ 1 = 22 h 30 min"); figures with the server's failure definition, the MTBF text (SMRP 3.5.1) and both repair notes word for word; why nothing drills yet (no list of failures); micro-stops and the threshold's source; missing figures with the server's MTTR note; the data basis. The five ⓘ are gone.
+- **Note:** one "Totals are incomplete: …" note with the coverage, the calendar clause (while periods are missing), the periods no approved plan covers ("Plans ↗" for analysis roles) and the state data coverage.
+- **Table:** Unit · MTBF · Failures · **Exposure** · Mean active repair time (MTTR) · Mean time to restore production. Every value right-aligned; a zero-failure MTBF reads "No failures in the window" alone; no drill, no total; stacked lines below 640 px.
+- **Empty:** "No calculated period in this window." when nothing is calculated.
+- **Carried filters:** one note "Not applied to these figures: … They cover every failure and all run time of the units and window." when products, shifts, crews, a schedule class or "Include micro-stops" arrive in the URL. They stay in the URL.
+- **Foot strip:** the window once, no "Next" (last Downtime tab).
+- **Shared, opt-in:** `SummaryNote` `calendarClause` (the Overview reads as before); a `reliability` view in `notAppliedKinds` / `notAppliedText`; a `noPeriodText` overload for a card without its own text.
+- **Shared, removed:** the `DataCoverageNote` component (no caller left); `UNKNOWN_TIME_INFO` stays in `data-coverage-note.tsx`.
+
+**Services updated.** Frontend only: no API, migration, config or script. **To run on deploy:** rebuild the frontend image now that the Downtime section is complete (D7).
+
+**Tests.**
+- New suites, all red first:
+  - `page17-reliability` (17);
+  - `reliability-help` (6);
+  - `summary-note` (3).
+- Extended: `carried-filters` +2, `empty-text` +1.
+- Updated suites: `downtime-cleanup` (Reliability: one card help), `downtime-round3` (N5 through `SummaryNote`), `analysis-page-flows` (the carried note).
+- Results:
+  - downtime-analysis 288/288;
+  - pla-analytics: known `pla-analytics-model` ×3 only;
+  - analysis-navigation, event-hub and ux-kit pass, with the load-sensitive suites passing alone.
+
+**Open.**
+- B1: failure definition text (server).
+- B2: failure list filter (owner).
+- B3: MTTR reason when nothing was restored (server).
+- O1: asset rows (owner).
+- Page 13's summary help: drop "Reliability (MTBF/MTTR) shows MTBF by unit" (ruling 25).
+- E2E: `downtime-analysis-an01.spec.ts:88`.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).**
+- **How it was built:** in its own worktree (`.claude/worktrees/p17`, branch `redesign/p17`) in parallel with page 16 (owner: "For page 16,17 we can use diff agents"). Cherry-picked onto `feat/forge-redesign` without conflict after page 15's fix round.
+- **Gates:** typecheck 0; downtime-analysis model, components, page 17 and cleanup suites green.
+- **Captured** on the :8071 preview: HDPE-TRAIN at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid; the demo plant. No sideways scroll.
+- **Review:** in `ui-review/page-17.md`.
+- **Controller fixes:**
+  - sentence-case help title;
+  - page 13's calendar-MTBF help sentence (ruling 25);
+  - downtime-sme invariant 7 (exposure in its own column).

@@ -120,5 +120,5 @@ export function reliabilityHelp({ definition, example, basis, mttrNote }: Reliab
     whenMissing(mttrNote),
     ...(basis ? [{ heading: 'Data basis', text: basis }] : []),
   ];
-  return { eyebrow: 'Downtime analysis', sections };
+  return { eyebrow: 'Downtime analysis', title: 'About reliability by unit', sections };
 }

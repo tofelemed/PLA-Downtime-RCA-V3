@@ -58,7 +58,7 @@ const WHERE_THEY_LEAD: HelpSection = {
     { term: 'To code', text: 'Event Hub “To code”: the uncoded stops of the same units and window, with Code for event writers.' },
     {
       term: 'No link',
-      text: 'Micro-stops, Equivalent downtime and Maintenance overrun: no list filter holds only these stops yet. Calendar MTBF: there is no list of failures yet; Reliability (MTBF/MTTR) shows MTBF by unit.',
+      text: 'Micro-stops, Equivalent downtime and Maintenance overrun: no list filter holds only these stops yet. Calendar MTBF: there is no list of failures yet.',
     },
     { term: 'Plans', text: 'In the note, for periods no approved plan covers (roles that open Plans).' },
   ],

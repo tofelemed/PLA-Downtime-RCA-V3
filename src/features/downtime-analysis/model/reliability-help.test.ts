@@ -36,6 +36,8 @@ describe('Reliability help (page 17 rulings 6, 11, 14, 16–18, 20, 22)', () => 
   it('parts in order', () => {
     const help = full();
     expect(help.eyebrow).toBe('Downtime analysis');
+    // sentence case mid-phrase, as every help title (batch B2): not the card title's capital
+    expect(help.title).toBe('About reliability by unit');
     expect(headings(help)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Micro-stops', 'When figures are missing', 'Data basis']);
     expect(help.sections.at(-1)?.text).toBe(BASIS);
     expect(headings(reliabilityHelp({ definition: DEFINITION, example: null, basis: null, mttrNote: null }))).not.toContain('Data basis');

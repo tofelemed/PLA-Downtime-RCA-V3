@@ -69,7 +69,7 @@ const reads = () => calls.filter((url) => url.pathname.includes('/reports/'));
 const order = (nodes: Element[]) => nodes.slice(1).every((node, i) => nodes[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
 const openHelp = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'About this card: Reliability by unit' }, LONG));
-  return screen.findByRole('dialog', { name: 'About Reliability by unit' });
+  return screen.findByRole('dialog', { name: 'About reliability by unit' });
 };
 
 describe('page 17: header, band and carried filters (rulings 1–3)', () => {

@@ -114,7 +114,7 @@ maryam (manager, RCA closure), bahram (codes, assets) and mina (intake) touch do
 4. "Not classified" stop time is its own class (hatched on the timeline) with the "split incomplete" note.
 5. One duration format: `DurationText` / `formatDuration` ("42 min", "3 h 25 min", "2 d 11 h"), exact seconds in the tooltip. No decimal hours, no h:mm.
 6. Counts and durations share the units, window, class, product / shift / crew and revision of the figures beside them. Each exception is labelled: current stops (live, not windowed), drill lists (units, window, class only), event lists (overlapping events vs periods starting in the window).
-7. MTBF states its basis: run-time exposure, confirmed failures, the failure definition one tap away; zero failures → "No failures in the window · exposure <duration>", never ∞.
+7. MTBF states its basis: run-time exposure, confirmed failures, the failure definition one tap away; zero failures → "No failures in the window" with the exposure beside it in its own column, never ∞.
 8. Repair measures carry their full names; missing evidence shows the server reason; one never stands in for the other.
 9. Availability names its denominator: scheduled time (planned and external stops inside it count), controllable (own name), calendar time (onstream, calendar basis). Never "ISO 22400 availability".
 10. Unknown state time is never available time: "Data covers X % of the window" whenever it exists; no known time → "—" with the reason, never 0 %.
