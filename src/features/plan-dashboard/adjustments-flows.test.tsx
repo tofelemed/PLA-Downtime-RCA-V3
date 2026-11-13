@@ -95,7 +95,7 @@ describe('actuals adjustments in the period workspace', () => {
     fireEvent.change(screen.getByLabelText(/^Evidence/), { target: { value: 'WB-1' } });
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'weighbridge recount' } });
     fireEvent.click(screen.getByTestId('adjustment-save'));
-    await waitFor(() => expect(saved).toHaveBeenCalled());
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'adj-1' })));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toMatch(/\/v2\/actuals\/adjustments$/);
     expect(post?.body).toEqual({ sliceId: 's1', kind: 'good', quantity: '-5', basis: 'measured', reason: 'weighbridge recount', evidenceRef: 'WB-1' });

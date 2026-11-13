@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Input } from '@/components/ui/input';
 import type { CalendarSystem } from '@/lib/dates';
 import { type LocalDateTime, joinInstant, splitInstant } from './date-input-model';
 import { DateInput } from './date-input';
+import { TimeField } from './time-field';
 import { RequiredMarker } from '../form-field';
 
 /** Props of {@link DateTimeInput}: a UTC instant shown and entered on the plant clock. */
@@ -25,7 +25,7 @@ export interface DateTimeInputProps {
 
 /**
  * Date (tenant calendar) plus 24-hour time on the plant clock, converted DST-safely to UTC.
- * Picking a date without a time means 00:00.
+ * Picking a date without a time means 00:00; until a date is chosen the time says "Choose the date first".
  */
 export function DateTimeInput({ label, value, timeZone, onChange, calendar, disabled, required, error, compact }: DateTimeInputProps) {
   const [local, setLocal] = useState<LocalDateTime>(() => splitInstant(value, timeZone));
@@ -61,15 +61,7 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
             onChange={(date) => update({ date, time: date ? local.time : '' })}
           />
         </div>
-        <Input
-          type="time"
-          className={compact ? 'h-9 w-[8rem]' : 'w-[8rem]'}
-          aria-label={`${label} time`}
-          value={local.time}
-          disabled={disabled || !local.date}
-          required={required}
-          onChange={(event) => update({ ...local, time: event.target.value })}
-        />
+        <TimeField label={`${label} time`} value={local.time} hasDate={Boolean(local.date)} disabled={disabled} required={required} compact={compact} onChange={(time) => update({ ...local, time })} />
       </div>
     </fieldset>
   );

@@ -1,0 +1,32 @@
+import { useId, type ReactNode } from 'react';
+
+export interface FormPartProps {
+  /** the part's title, its group name ("Correction", "Measurement window (optional)") */
+  title: string;
+  /** one muted line under the title that applies to the whole part; it describes the group */
+  hint?: ReactNode;
+  children: ReactNode;
+  testId?: string;
+}
+
+/**
+ * A titled part of a form (owner dialog rule: titled parts, aligned columns; page 11 ruling 6): a `fieldset` named by
+ * its `legend`, an optional hint, the fields in two columns from 640 px. Parts after the first are separated by a rule.
+ * The legend floats so that the rule runs above it instead of through it.
+ *
+ * @example <FormPart title="Correction"><FormField …/><FormField …/></FormPart>
+ */
+export function FormPart({ title, hint, children, testId }: FormPartProps) {
+  const hintId = useId();
+  return (
+    <fieldset aria-describedby={hint ? hintId : undefined} data-testid={testId} className="min-w-0 border-t pt-4 first:border-t-0 first:pt-0">
+      <legend className="float-left mb-1 w-full p-0 text-sm font-semibold">{title}</legend>
+      {hint && (
+        <p id={hintId} className="clear-both text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      <div className="clear-both grid gap-3 pt-2 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}

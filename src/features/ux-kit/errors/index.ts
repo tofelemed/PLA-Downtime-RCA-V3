@@ -3,7 +3,7 @@ export { ERROR_MESSAGES, NETWORK_MESSAGE, UNKNOWN_MESSAGE, statusMessage, type E
 export { describeError, refusalTitle, isHumanMessage, UNNAMED_VALUE_TEXT, UNEXPECTED_FIELDS_TEXT, type FriendlyError, type SupportReferenceInfo } from './describe-error';
 export { fieldReason, unshownFieldMessages, UNEXPECTED_FIELD_LABEL, type FieldMessage } from './field-messages';
 export { humanizeEnumMessage, vocabularyEntry, type FieldVocabulary, type FieldVocabularyEntry } from './field-vocabulary';
-export { PLANT_WIDE_POLICY_MESSAGES } from './messages-context';
+export { ADJUSTMENT_MESSAGES, PLANT_WIDE_POLICY_MESSAGES } from './messages-context';
 export { fieldLabel } from './field-label';
 export { friendlyToastContent } from './friendly-toast';
 export { supportReferenceText } from './support-reference-text';

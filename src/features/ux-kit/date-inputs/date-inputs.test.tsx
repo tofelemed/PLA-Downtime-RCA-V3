@@ -92,6 +92,25 @@ describe('DateTimeInput', () => {
     await userEvent.type(screen.getByLabelText('Start date'), '1405/07/20{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('2026-10-11T20:30:00.000Z');
   });
+
+  it('the time field waiting for a date says why (skill §13 rule 15, page 11 ruling 9)', () => {
+    const { rerender } = render(<DateTimeInput label="Measured from" value={null} timeZone="UTC" onChange={vi.fn()} />);
+    const time = screen.getByLabelText('Measured from time');
+    expect(time).toBeDisabled();
+    expect(time).toHaveAccessibleDescription('Choose the date first');
+    expect(time.parentElement).toHaveAttribute('title', 'Choose the date first');
+    rerender(<DateTimeInput label="Measured from" value="2026-10-29T08:00:00.000Z" timeZone="UTC" onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Measured from time')).toBeEnabled();
+    expect(screen.getByLabelText('Measured from time')).toHaveAccessibleDescription('');
+    expect(screen.queryByTitle('Choose the date first')).toBeNull();
+  });
+
+  it('a disabled field adds no reason to its time', () => {
+    render(<DateTimeInput label="Measured from" value={null} timeZone="UTC" disabled onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Measured from time')).toBeDisabled();
+    expect(screen.getByLabelText('Measured from time')).toHaveAccessibleDescription('');
+    expect(screen.queryByTitle('Choose the date first')).toBeNull();
+  });
 });
 
 describe('DateRangeInput', () => {

@@ -7,7 +7,7 @@ import { ERROR_MESSAGES } from './error-messages';
 import { fieldLabel } from './field-label';
 import { FriendlyErrorAlert } from './friendly-error-alert';
 import { friendlyToastContent } from './friendly-toast';
-import { PLANT_WIDE_POLICY_MESSAGES } from './messages-context';
+import { ADJUSTMENT_MESSAGES, PLANT_WIDE_POLICY_MESSAGES } from './messages-context';
 import { SupportReference } from './support-reference';
 
 const CORR = '7e1d2c3b-1234-4abc-8def-0123456789ab';
@@ -45,6 +45,18 @@ describe('describeError', () => {
     expectNothingInternal(`${inContext.title} ${inContext.message}`);
     expect(describeError(refusal).title).toBe(ERROR_MESSAGES.TENANT_SCOPE_REQUIRED.title);
     expect(describeError(v2(422, 'INVALID_POLICY', 'x'), PLANT_WIDE_POLICY_MESSAGES).title).toBe(ERROR_MESSAGES.INVALID_POLICY.title);
+  });
+
+  it('the actuals adjustment form words three codes for itself; elsewhere the shared texts stay (page 11 ruling 11)', () => {
+    const zero = describeError(v2(400, 'INVALID_QUANTITY', 'quantity must not be zero'), ADJUSTMENT_MESSAGES);
+    expect(zero).toMatchObject({ title: 'The change cannot be zero', message: 'Enter a positive or a negative number; a negative number lowers the figure.' });
+    const outside = describeError(v2(422, 'INVALID_RANGE', 'window outside slice'), ADJUSTMENT_MESSAGES);
+    expect(outside).toMatchObject({ title: 'The measurement window is outside this product’s time', message: 'Enter both ends within the product’s time in the period, the end after the start.' });
+    const replaced = describeError(v2(409, 'SLICE_SUPERSEDED', 'slice superseded'), ADJUSTMENT_MESSAGES);
+    expect(replaced).toMatchObject({ title: 'This product’s part of the period was replaced', message: 'The period was recalculated. Reload the page and choose the product again.' });
+    for (const friendly of [zero, outside, replaced]) expect(`${friendly.title} ${friendly.message}`).not.toMatch(/\bslices?\b/i);
+    expect(describeError(v2(400, 'INVALID_QUANTITY', 'x')).message).toBe(ERROR_MESSAGES.INVALID_QUANTITY.text);
+    expect(describeError(v2(422, 'INVALID_RANGE', 'x')).title).toBe(ERROR_MESSAGES.INVALID_RANGE.title);
   });
 
   it('DAY_NOT_READY: a period without computable figures asks for a recompute; unapproved shifts keep the approval text', () => {
