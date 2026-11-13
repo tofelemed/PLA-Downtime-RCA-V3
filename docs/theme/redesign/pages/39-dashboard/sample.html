@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'hdpe';
+  S.role = q.get('role') === 'omid' ? 'omid' : 'admin';
+  S.asset = q.get('asset') === '1' ? 'yes' : 'no';
+  S.help = pick('help', ['production', 'oee', 'downtime', 'reliability', 'reconciliation', 'events'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.analysis = S.role === 'omid' ? 'no' : 'yes';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .scope { font-size: 0.875rem; font-weight: 500; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; width: 9rem; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .bandnote { margin: 0; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 0.875rem; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .lnk { color: var(--traverse-action-primary); font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--traverse-border-strong); position: relative; flex-shrink: 0; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--traverse-surface-panel); }
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .t { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .v { margin-top: 8px; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .c { margin-top: 4px; font-size: 0.75rem; color: var(--traverse-text-secondary); display: grid; gap: 2px; }
+  .tile .d { margin-top: auto; padding-top: 8px; font-size: 0.875rem; }
+  .rowreason { margin: -4px 0 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+  .split.half { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  h3 { margin: 0 0 8px; font-size: 0.875rem; font-weight: 500; }
+  .sub { margin: -6px 0 8px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .chart { height: 160px; display: flex; align-items: flex-end; gap: 18%; padding: 8px 12px 0; border-left: 1px solid var(--traverse-chart-axis); border-bottom: 1px solid var(--traverse-chart-axis); }
+  .bar { flex: 1; display: flex; flex-direction: column-reverse; min-width: 0; }
+  .bar span { display: block; }
+  .xl { display: flex; justify-content: space-around; font-size: 0.6875rem; color: var(--traverse-chart-tick); padding-top: 4px; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--traverse-text-secondary); margin-top: 6px; }
+  .sq { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .hbars { display: grid; gap: 6px; font-size: 0.75rem; }
+  .hbars div { display: grid; grid-template-columns: 6.5rem 1fr 3.5rem; align-items: center; gap: 6px; }
+  .hbars b { display: block; height: 12px; border-radius: 2px; background: var(--traverse-chart-series-1); }
+  .list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.875rem; }
+  .list li { display: flex; justify-content: space-between; gap: 12px; }
+  .drills { font-size: 0.8125rem; color: var(--traverse-text-secondary); display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .r { text-align: right; }
+  .muted { color: var(--traverse-text-secondary); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .b-danger { color: var(--traverse-status-danger-fg); background: var(--traverse-status-danger-bg); }
+  .note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border: 1px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-text-primary); font-size: 0.8125rem; }
+  .note svg { flex-shrink: 0; color: var(--traverse-status-warning-fg); margin-top: 1px; }
+  .na { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .empty { margin: 0; padding: 14px; text-align: center; font-size: 0.875rem; color: var(--traverse-text-secondary); border: 1px dashed var(--traverse-border-subtle); border-radius: 6px; }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h4 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .split, .split.half { grid-template-columns: minmax(0, 1fr); } }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .tiles, .narrow .tiles.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .narrow .split, .narrow .split.half { grid-template-columns: minmax(0, 1fr); } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .tiles, .tiles.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .split, .split.half { grid-template-columns: minmax(0, 1fr); } .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="crumb">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem" id="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i class="on" title="Dashboard (selected)"></i><i></i><i></i><i></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Overview</div><h1>Dashboard</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card band rel" role="group" aria-label="Dashboard scope" data-if="narrow=no" style="display:flex">
+    <span class="scope" id="scope-text">HDPE plant · whole plant</span>
+    <span class="field" role="combobox" aria-label="Time period">30 days<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Dashboard scope" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary">HDPE plant · 30 days</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <p class="bandnote rel" data-if="asset=yes">OEE, production and downtime are reported per unit: they show HDPE Extruder 1, the selected asset's unit.<span class="n" style="left:-30px;top:-3px">3</span></p>
+
+  <!-- Production vs plan -->
+  <section class="card" aria-labelledby="h-prod">
+    <div class="head rel"><h2 id="h-prod">Production vs plan</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="acts"><a class="lnk" href="#">Production loss analysis<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Production vs plan"><span class="ring">?</span></button></span></div>
+    <p class="note" data-if="plant=demo"><svg width="16" height="16"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 180 periods are not approved yet and are left out.</span></p>
+    <div class="tiles rel" id="plan-tiles" data-if="plant=hdpe"></div>
+    <p class="empty" data-if="plant=demo">No approved period in this window yet.</p>
+    <div class="split" data-if="plant=hdpe">
+      <div class="rel"><h3>Plan trend</h3>
+        <div class="chart" aria-label="Plan trend (sketch)">
+          <div class="bar" style="height:100%"><span style="height:92%;background:var(--traverse-chart-series-5)"></span><span style="height:8%;background:var(--traverse-chart-series-3)"></span></div>
+          <div class="bar" style="height:36%"><span style="height:88%;background:var(--traverse-chart-series-5)"></span><span style="height:12%;background:var(--traverse-chart-series-3)"></span></div>
+          <div class="bar" style="height:36%"><span style="height:88%;background:var(--traverse-chart-series-5)"></span><span style="height:12%;background:var(--traverse-chart-series-3)"></span></div>
+        </div>
+        <div class="xl"><span>17 Oct</span><span>28 Oct</span><span>29 Oct</span></div>
+        <div class="legend-row"><span><i class="sq" style="background:var(--traverse-chart-series-5)"></i>Actual</span><span><i class="sq" style="background:var(--traverse-chart-series-3)"></i>Explained by causes</span><span><i class="sq" style="background:var(--traverse-chart-series-4)"></i>Not explained by a cause</span></div>
+        <span class="ill">Chart sketch: the built chart keeps today's design and colours (D4-C); only the legend words change (Ask 1).</span>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="rel"><h3>Where production was lost · t</h3><span class="n" style="left:-28px;top:-4px">5</span>
+          <div class="hbars"><div><span>Availability</span><b style="width:90%"></b><span class="r">106.00 t</span></div><div><span>Quality</span><b style="width:5%"></b><span class="r">5.00 t</span></div><div><span>Performance</span><b style="width:4%"></b><span class="r">4.00 t</span></div></div><span class="ill">Values illustrative; labels and chart design as today.</span>
+        </div>
+        <div class="rel"><h3>Top loss reasons</h3><span class="n" style="left:-28px;top:-4px">13</span>
+          <ul class="list" id="reasons"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OEE -->
+  <section class="card" aria-labelledby="h-oee">
+    <div class="head rel"><h2 id="h-oee">OEE</h2>
+      <span class="acts"><a class="lnk" href="#" data-if="analysis=yes">OEE and downtime report<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: OEE"><span class="ring">?</span></button></span></div>
+    <p class="na rel" role="status" data-if="plant=hdpe">Not available: this plant declares its losses, so capacity figures are not computed<span class="n" style="left:-28px;top:6px">9</span></p>
+    <p class="note" data-if="plant=demo"><svg width="16" height="16"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 180 periods are not approved yet and are left out.</span></p>
+    <div class="tiles rel" id="oee-tiles" data-if="plant=demo"></div>
+    <p class="rowreason rel" data-if="plant=demo">No approved period in this window yet.<span class="n" style="left:-28px;top:-4px">11</span></p>
+  </section>
+
+  <!-- Downtime -->
+  <section class="card" aria-labelledby="h-dt">
+    <div class="head"><h2 id="h-dt">Downtime</h2>
+      <span class="acts"><span><span class="sw"></span>Show controllable view</span><a class="lnk" href="#">Downtime analysis<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Downtime"><span class="ring">?</span></button></span></div>
+    <p class="note" data-if="plant=demo"><svg width="16" height="16"><use href="#warn"/></svg><span><b>Totals are incomplete:</b> 180 periods are not approved yet and are left out.</span></p>
+    <div class="tiles rel" id="dt-tiles" data-if="plant=hdpe"></div>
+    <p class="empty" data-if="plant=demo">No approved period in this window yet.<span class="n" style="position:relative;display:inline-grid;margin-left:8px;vertical-align:middle">10</span></p>
+    <div class="split" data-if="plant=hdpe">
+      <div><h3>Downtime trend</h3>
+        <div class="chart"><div class="bar" style="height:10%"><span style="height:100%;background:var(--traverse-chart-series-4)"></span></div><div class="bar" style="height:100%"><span style="height:20%;background:var(--traverse-chart-series-5)"></span><span style="height:50%;background:var(--traverse-chart-series-4)"></span><span style="height:30%;background:var(--traverse-chart-series-6)"></span></div><div class="bar" style="height:8%"><span style="height:100%;background:var(--traverse-chart-series-4)"></span></div></div>
+        <div class="xl"><span>17 Oct</span><span>28 Oct</span><span>29 Oct</span></div>
+        <div class="legend-row"><span><i class="sq" style="background:var(--traverse-chart-series-5)"></i>Planned</span><span><i class="sq" style="background:var(--traverse-chart-series-4)"></i>Unplanned</span><span><i class="sq" style="background:var(--traverse-chart-series-6)"></i>Not classified</span><span>— Stops</span></div>
+      </div>
+      <div><h3>Top unplanned causes</h3>
+        <div class="hbars"><div><span>MECH-GEARBOX</span><b style="width:95%"></b><span class="r">4 h 34 min</span></div><div><span>SPEED-LOSS</span><b style="width:86%"></b><span class="r">4 h 08 min</span></div><div><span>ELEC-TRIP</span><b style="width:28%"></b><span class="r">1 h 21 min</span></div><div><span>Not coded</span><b style="width:14%"></b><span class="r">40 min</span></div></div>
+        <div class="drills rel">Show what is behind a bar: <a href="#">MECH-GEARBOX<svg class="exit"><use href="#exit"/></svg></a><a href="#">SPEED-LOSS<svg class="exit"><use href="#exit"/></svg></a><a href="#">ELEC-TRIP<svg class="exit"><use href="#exit"/></svg></a><a href="#">Not coded<svg class="exit"><use href="#exit"/></svg></a><span class="n" style="right:-10px;top:-10px">8</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Asset reliability -->
+  <section class="card" aria-labelledby="h-rel">
+    <div class="head"><h2 id="h-rel">Asset reliability</h2>
+      <span class="acts"><a class="lnk" href="#" data-if="analysis=yes">Cause portfolio<svg class="exit"><use href="#exit"/></svg></a><a class="lnk" href="#">RCA analysis<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Asset reliability"><span class="ring">?</span></button></span></div>
+    <p class="bandnote" data-if="asset=yes">Investigation counts cover every unit of the plant.</p>
+    <div class="tiles rel" id="rca-tiles"></div>
+    <div class="split">
+      <div class="rel"><h3>MTBF and mean active repair time (MTTR)</h3><p class="sub">Monthly · last 6 months</p><span class="n" style="left:-28px;top:-4px">14</span>
+        <svg viewBox="0 0 300 120" width="100%" height="140" aria-label="MTBF and repair time by month (sketch)"><line x1="20" y1="100" x2="290" y2="100" stroke="var(--traverse-chart-axis)"/><line x1="20" y1="10" x2="20" y2="100" stroke="var(--traverse-chart-axis)"/><polyline points="30,20 280,40" fill="none" stroke="var(--traverse-chart-series-1)" stroke-width="2"/><polyline points="30,90 280,85" fill="none" stroke="var(--traverse-chart-series-3)" stroke-width="2" stroke-dasharray="4 3"/><text x="30" y="114" font-size="9" fill="var(--traverse-chart-tick)">Oct 2026</text><text x="240" y="114" font-size="9" fill="var(--traverse-chart-tick)">Nov 2026</text></svg>
+        <div class="legend-row"><span>— MTBF</span><span>- - Mean active repair time (MTTR)</span></div>
+      </div>
+      <div><div class="head" style="min-height:0;margin-bottom:6px"><h3 style="margin:0">Most stopped assets (top 5)</h3><span class="acts"><a class="lnk" href="#">Repeat causes<svg class="exit"><use href="#exit"/></svg></a></span></div>
+        <table><caption hidden>Most stopped assets</caption><thead><tr><th>Asset</th><th class="r">Stops</th><th class="r">Downtime</th></tr></thead>
+        <tbody id="assets"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <div class="split half">
+    <section class="card" aria-labelledby="h-rec">
+      <div class="head"><h2 id="h-rec">Reconciliation</h2><span class="acts rel"><a class="lnk" href="#">Reconciliation &amp; data quality<svg class="exit"><use href="#exit"/></svg></a><span class="n" style="left:-26px;top:-8px">6</span><button class="help" type="button" aria-label="About this card: Reconciliation"><span class="ring">?</span></button></span></div>
+      <div class="tiles three rel" id="rec-tiles"></div>
+      <p class="rowreason rel" data-if="plant=demo">22 periods no approved plan covers are not counted · <a href="#">Plans<svg class="exit"><use href="#exit"/></svg></a><span class="n" style="right:-10px;top:-6px">12</span></p>
+      <span class="ill">Counts illustrative: under Ask 3 they follow the work lists' coverage rule, so they can differ from today's capture.</span>
+    </section>
+    <section class="card" aria-labelledby="h-ev">
+      <div class="head"><h2 id="h-ev">Latest loss events</h2><span class="acts"><a class="lnk" href="#">Event Hub<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Latest loss events"><span class="ring">?</span></button></span></div>
+      <div class="rel" id="events"></div>
+    </section>
+  </div>
+
+  <section class="legend">
+    <h2>Changes on page 39 (Dashboard) · this sample: ?w=390 · &amp;plant=demo · &amp;role=omid · &amp;asset=1 · &amp;help=production | oee | downtime | reliability | reconciliation | events · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Plant: <a id="t-hdpe" href="#">HDPE-TRAIN (declared)</a> · <a id="t-demo" href="#">demo plant (computed, all drafts)</a>. Shows the Recommended answer of each Ask (Ask 1: plan words; Ask 2: OEE not available on a declared plant; Ask 3: reconciliation counts follow the coverage rule; Ask 4: Effectiveness pending opens its actions).</p>
+    <p>Figures: HDPE-TRAIN's tiles, events and assets are read from the before captures (30 days, 13 Nov). Drill targets, help texts, the incomplete note's count, the reconciliation counts under Ask 3 and the demo plant's uncovered line are illustrative.</p>
+    <ol>
+      <li>Header: eyebrow "Overview" and the title only; the period leaves the header.</li>
+      <li>Band: the scope in words from the header's selection, then the window as a select ("30 days"); at 390 one summary button (add <code>?w=390</code>).</li>
+      <li>One note under the band for an asset or an organization, instead of three per-card notes (add <code>&amp;asset=1</code>).</li>
+      <li>Production vs plan first; every card is the framed report card with one help button (add <code>&amp;help=…</code>).</li>
+      <li>"Where production was lost" moves from OEE into Production vs plan, unchanged.</li>
+      <li>Card links with the exit glyph, named by their page ("Reconciliation &amp; data quality", "Event Hub", "RCA analysis", "Repeat causes").</li>
+      <li>Plan tiles: Plan · Actual · Below plan · Explained by causes · Not explained by a cause; notes "of below plan"; "Above target" as a danger badge (Ask 1).</li>
+      <li>Every tile drills to its rows ("Per day ↗", "Loss breakdown ↗", "Stop records ↗", "Investigations ↗", "Periods ↗"…), carrying Approved only; Effectiveness pending opens the actions waiting for their result (Ask 4); the causes chart and Top loss reasons get their drills.</li>
+      <li>OEE on a declared plant: page 5's not-available line, no request (Ask 2; add <code>&amp;plant=demo</code> for a computed plant).</li>
+      <li>Incomplete data said once per card ("Totals are incomplete: 180 periods are not approved yet …"); empty cards read "No approved period in this window yet." (demo plant).</li>
+      <li>Absence: "—" with the reason as a caption, once per row when every tile shares it.</li>
+      <li>Reconciliation: counts under the coverage rule, the uncovered periods named once with "Plans ↗" (Ask 3; demo plant); no highlight on Overdue.</li>
+      <li>"Not coded" for a reason group without a reason (Top loss reasons, Top unplanned causes).</li>
+      <li>"MTBF and mean active repair time (MTTR)", "Monthly · last 6 months".</li>
+      <li>Latest loss events: "29 Oct 09:30"; at 390 each event stacks into lines; no sideways scroll at 390.</li>
+      <li class="kept">Kept: route, gate and width; the header-driven scope, the presets and <code>?window=</code>, approved revisions only, no Provisional badge or As-of line; every server read; every figure and chart (design and colours, D4-C); the unit-of-measure picker; the controllable switch and its tile; the asset rules; the plant-wide investigation note; Most stopped assets and its links; the five latest events and their row opening; every card link and its role gate (omid: no OEE report, no Cause portfolio; add <code>&amp;role=omid</code>); per-card loading and error with Retry; sizes and density; the test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" data-if="help=production">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-p"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-p">About production vs plan</h2></header>
+    <div class="body">
+      <h4>What it shows</h4><p>Planned and actual output of the approved periods in the window, how much fell below plan and how much of that the recorded causes explain.</p>
+      <h4>How the figures fit together</h4><div class="eq"><span>Explained by causes + Not explained by a cause = Below plan</span><span>115.00 t + 0.00 t = 115.00 t <span class="ill">(illustrative)</span></span></div>
+      <h4>Figures</h4>
+      <dl><dt>Plan · Actual</dt><dd>Planned output of the approved plans over the calculated periods, in the selected unit · output actually recorded over the same periods</dd>
+      <dt>Below plan</dt><dd>Each period's output under its plan, added up over the periods that missed it; a period above plan does not offset another. Not the accounting statement's Production shortfall, which is signed</dd>
+      <dt>Explained by causes</dt><dd>Part of Below plan attributed to coded causes (stops, slow running, quality)</dd>
+      <dt>Not explained by a cause</dt><dd>Part of Below plan no cause has been given for yet, including any tolerance adjustment and loss classified as unaccounted; never more than a period's own shortfall. Not the statement's Unaccounted loss</dd></dl>
+      <h4>Where production was lost</h4><p>Lost tonnes by loss category. On a plant that declares its losses the three categories are the labels of the reason codes, not measured components.</p>
+      <h4>Data basis</h4><p>Approved revisions only · 14 Oct 13:00 – 13 Nov 13:00 · by day · as of 13 Nov 13:00 <span class="ill">(illustrative)</span>.</p>
+      <h4>Where the tiles lead</h4><p>Plan, Actual and Below plan open the accounting statement's days; Explained by causes the loss breakdown; Not explained by a cause the periods with unaccounted loss. Each opens with approved figures only.</p>
+    </div><footer><button type="button">Close</button></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=oee">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-o"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-o">About OEE</h2></header>
+    <div class="body"><h4>What it shows</h4><p>Operational OEE with its availability, performance and quality, and the reconciled PLA OEE, over the approved periods of the window.</p>
+      <h4>How the figures fit together</h4><div class="eq">Availability × Performance × Quality = Operational OEE, over the same periods</div>
+      <dl><dt>Operational OEE</dt><dd>Operational OEE (ISO 22400): good output at the sustained rate (as time) ÷ scheduled time.</dd><dt>Availability</dt><dd>OEE component of the calculated periods (not the downtime scheduled availability)</dd><dt>Performance</dt><dd>Output at the sustained rate ÷ run time, over the same periods.</dd><dt>Quality</dt><dd>Good ÷ total output, over the same periods.</dd><dt>Reconciled PLA OEE</dt><dd>Reconciled PLA OEE: capacity-ledger good ÷ capacity.</dd></dl>
+      <h4>Plants that declare their losses</h4><p>They compute no capacity figures, so the card shows no OEE.</p></div><footer><button type="button">Close</button></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=downtime">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-d"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-d">About downtime</h2></header>
+    <div class="body"><h4>What it shows</h4><p>Stopped time of the approved periods by class, the number of stops, scheduled availability, the trend by class and the five largest unplanned causes.</p>
+      <dl><dt>Total downtime</dt><dd>Every stopped second of the window, micro-stops included</dd><dt>Planned · Unplanned</dt><dd>Stopped time of each class</dd><dt>Scheduled availability</dt><dd>Run time ÷ scheduled time, from the stop records of the window (not the OEE availability)</dd></dl>
+      <h4>Top unplanned causes</h4><p>Micro-stops are left out of the causes unless the Downtime pages include them, so the bars can add up to less than Total downtime. "Not coded" collects the stops without a reason.</p></div><footer><button type="button">Close</button></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=reliability">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-r"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-r">About asset reliability</h2></header>
+    <div class="body"><dl><dt>Open investigations</dt><dd>Investigations not closed</dd><dt>Overdue investigations</dt><dd>Open investigations past their due date</dd><dt>Open critical</dt><dd>Critical priority investigations, not closed</dd><dt>Overdue actions</dt><dd>Open or in-progress actions past their due date</dd><dt>Effectiveness pending</dt><dd>Actions waiting for their effectiveness result</dd></dl>
+      <p style="margin-top:8px">The counts cover every unit of the plant and every date. The chart shows MTBF and mean active repair time by plant month; a window under 3 months shows the last 6 months. Failures and exposure are on Reliability (MTBF/MTTR).</p></div><footer><button type="button">Close</button></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=reconciliation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-c"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-c">About reconciliation</h2></header>
+    <div class="body"><h4>What it shows</h4><p>Production periods of the window in each workflow state, and how many are past their reconciliation deadline.</p><h4>Which periods</h4><p>The periods an approved plan covers, and on a unit that declares its losses the periods its declared target covers: the same periods My work and Month close count. The others are named under the counts.</p><h4>Overdue</h4><p>Still open after its reconciliation deadline; time waiting for data is not counted.</p></div><footer><button type="button">Close</button></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=events">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-e"><header><div class="eyebrow">Dashboard</div><h2 id="h-help-e">About latest loss events</h2></header>
+    <div class="body"><p>The five newest stops, slowdowns, quality losses and production loss events of the window on the chosen units. "Ongoing" marks an event still running. A row opens the event; Event Hub lists them all.</p></div><footer><button type="button">Close</button></footer></div></div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-hdpe').href = href({ plant: null });
+  document.getElementById('t-demo').href = href({ plant: 'demo' });
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  if (S.plant === 'demo') { document.getElementById('crumb').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>'; document.getElementById('zone').textContent = 'Plant time zone unknown: times in UTC'; document.getElementById('scope-text').textContent = 'HDPE · whole plant'; document.getElementById('band-summary').textContent = 'HDPE · 30 days'; }
+  if (S.asset === 'yes') { document.getElementById('scope-text').textContent = 'Main drive and gearbox · HDPE Extruder 1'; document.getElementById('band-summary').textContent = 'Main drive and gearbox · 30 days'; }
+  const tile = (t, v, drill, caption, num) => `<div class="tile"><span class="t">${t}</span><span class="v">${v}</span>${caption ? `<span class="c">${caption}</span>` : ''}${drill ? `<span class="d"><a href="#">${drill}${exit}</a></span>` : ''}${num ? `<span class="n" style="right:-10px;top:-10px">${num}</span>` : ''}</div>`;
+  document.getElementById('plan-tiles').innerHTML = [
+    tile('Plan', '1,152.00 t', 'Per day', '', 8), tile('Actual', '1,037.00 t', 'Per day'), tile('Below plan', '115.00 t', 'Per day', '', 7),
+    tile('Explained by causes', '115.00 t', 'Loss breakdown'), tile('Not explained by a cause', '0.00 t', 'Reconciliation', '<span>0 % of plan</span><span>0 % of below plan</span>'),
+  ].join('');
+  document.getElementById('oee-tiles').innerHTML = ['Operational OEE', 'Availability', 'Performance', 'Quality', 'Reconciled PLA OEE'].map((t) => tile(t, '—', '')).join('');
+  document.getElementById('dt-tiles').innerHTML = [
+    tile('Total downtime', '19 h 30 min', 'Stop records'), tile('Planned', '2 h 56 min', 'Stop records'), tile('Unplanned', '10 h 33 min', 'Stop records'), tile('Stops', '220', 'Stop records'), tile('Scheduled availability', '93.8 %', 'Stop records'),
+  ].join('');
+  const rca = S.plant === 'demo' ? [4, 0, 1, 0, 1] : [1, 0, 0, 0, 0];
+  document.getElementById('rca-tiles').innerHTML = [
+    tile('Open investigations', rca[0], 'Investigations'), tile('Overdue investigations', rca[1], 'Investigations'), tile('Open critical', rca[2], 'Investigations'), tile('Overdue actions', rca[3], 'Actions'), tile('Effectiveness pending', rca[4], 'Actions'),
+  ].join('');
+  const rec = S.plant === 'demo' ? [0, 158, 0, 0, 0, 152] : [1, 40, 0, 0, 5, 40];
+  document.getElementById('rec-tiles').innerHTML = [
+    tile('Not calculated', rec[0], 'Periods'), tile('Draft', rec[1], 'Periods'), tile('In review', rec[2], 'Periods'), tile('In review (inputs changed)', rec[3], 'Periods'), tile('Approved', rec[4], 'Periods'), tile('Overdue', rec[5], 'Overdue periods'),
+  ].join('');
+  const reasons = S.plant === 'demo' ? [] : [['MECH-GEARBOX Gearbox failure', '68.00 t', true], ['FEED-STARVED No upstream feed', '24.00 t', true], ['Not coded', '14.00 t', true], ['Quality (dispositions)', '5.00 t', true], ['SPEED-LOSS Reduced extrusion rate', '4.00 t', true]];
+  document.getElementById('reasons').innerHTML = reasons.map(([name, value]) => `<li><a href="#">${name}${exit}</a><span>${value}</span></li>`).join('');
+  document.getElementById('assets').innerHTML = S.plant === 'demo' ? '<tr><td colspan="3" class="muted">No stops on assets in this window.</td></tr>' : '<tr><td>No asset recorded</td><td class="r">211</td><td class="r">15 h 33 min</td></tr><tr><td><a href="#" style="text-decoration:underline">Main drive and gearbox</a></td><td class="r">9</td><td class="r">3 h 57 min</td></tr>';
+  const EVENTS = S.plant === 'demo'
+    ? [['12 Nov 07:27', 'unit100', 'Downtime', 'MECH-DIE · Die plate blockage', 'Ongoing'], ['12 Nov 06:50', 'unit200', 'Downtime', 'Not coded', 'Ongoing'], ['12 Nov 05:07', 'unit200', 'Downtime', 'PROC-STRD · Strand breaks / pellet agglomerates', '2 min']]
+    : [['30 Oct 00:00', 'HDPE Extruder 1', 'Production loss', 'FEED-STARVED · No upstream feed', '24 h'], ['29 Oct 09:30', 'HDPE Extruder 1', 'Downtime', 'ELEC-TRIP · Electrical trip', '12 min'], ['29 Oct 08:00', 'HDPE Extruder 1', 'Downtime', 'FEED-STARVED · No upstream feed', '30 min'], ['29 Oct 06:12', 'HDPE Extruder 1', 'Downtime', 'MECH-GEARBOX · Gearbox failure', '35 min'], ['29 Oct 06:00', 'HDPE Extruder 1', 'Downtime', 'GRADE-CHANGE · Grade change', '20 min']];
+  const reason = (r) => (r === 'Not coded' ? '<span class="badge b-warn"><svg aria-hidden="true"><use href="#warn"/></svg>Not coded</span>' : r);
+  document.getElementById('events').innerHTML = S.narrow === 'yes'
+    ? `<table><caption hidden>Latest loss events</caption><thead><tr><th>Event</th></tr></thead><tbody>${EVENTS.map((e) => `<tr><td><div class="stack"><b>${e[0]} · ${e[4]}</b><span class="muted">${e[1]} · ${e[2]}</span><span>${reason(e[3])}</span></div></td></tr>`).join('')}</tbody></table><span class="n" style="left:-12px;top:20px">15</span>`
+    : `<table><caption hidden>Latest loss events</caption><thead><tr><th>Start</th><th>Unit</th><th>Type</th><th>Reason</th><th class="r">Duration</th></tr></thead><tbody>${EVENTS.map((e) => `<tr><td style="white-space:nowrap">${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${reason(e[3])}</td><td class="r">${e[4]}</td></tr>`).join('')}</tbody></table><span class="n" style="left:-12px;top:20px">15</span>`;
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>
