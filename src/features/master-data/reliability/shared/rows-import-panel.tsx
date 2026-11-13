@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { SaveFailureAlert, useSaveFeedback, type SaveResult } from '@/features/ux-kit/save-result';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import type { TextRow } from './delimited-rows';
@@ -31,6 +32,9 @@ interface Outcome {
 
 const NONE: Outcome = { status: null, problems: [] };
 
+/** Why Check and Import are disabled while the box is empty (owner rule: disabled buttons say why; page 26 ruling 17). */
+const EMPTY_BOX = 'Paste the rows first.';
+
 function ProblemList({ problems }: { problems: RowProblem[] }) {
   const { number } = useNumberFormat();
   if (problems.length === 0) return null;
@@ -38,6 +42,51 @@ function ProblemList({ problems }: { problems: RowProblem[] }) {
     <ul className="list-disc pl-5 text-sm text-destructive" aria-label="Row problems">
       {problems.map((p) => <li key={`${p.line}-${p.message}`}>Row {number(p.line)}: {p.message}</li>)}
     </ul>
+  );
+}
+
+interface RowsBoxProps {
+  id: string;
+  columns: string;
+  example: string;
+  text: string;
+  onChange: (text: string) => void;
+}
+
+/** The labelled box with the file's columns as its hint and the example as placeholder. */
+function RowsBox({ id, columns, example, text, onChange }: RowsBoxProps) {
+  return (
+    <>
+      <Label htmlFor={id}>Rows to import (CSV or JSON list)</Label>
+      <p id={`${id}-columns`} className="break-words text-xs text-muted-foreground">
+        Columns: {columns}. The first line of a CSV names the columns exactly as in the example.
+      </p>
+      <Textarea id={id} rows={6} aria-describedby={`${id}-columns`} className="whitespace-pre-wrap break-all" value={text} onChange={(e) => onChange(e.target.value)} placeholder={example} />
+    </>
+  );
+}
+
+interface ImportButtonsProps {
+  id: string;
+  empty: boolean;
+  pending: boolean;
+  onCheck: () => void;
+  onImport: () => void;
+}
+
+/** Check (outline) and Import (primary): while the box is empty both say why they are disabled; Import reads "Importing…" while it runs. */
+function ImportButtons({ id, empty, pending, onCheck, onImport }: ImportButtonsProps) {
+  const reasonId = `${id}-disabled-reason`;
+  const reason = empty && !pending ? EMPTY_BOX : null;
+  const why = { 'aria-describedby': reason ? reasonId : undefined, title: reason ?? undefined };
+  return (
+    <div className="space-y-1">
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" disabled={empty || pending} onClick={onCheck} {...why}>Check</Button>
+        <Button type="button" disabled={empty || pending} onClick={onImport} {...why}>{pending ? 'Importing…' : 'Import'}</Button>
+      </div>
+      <DisabledReason id={reasonId} reason={reason} />
+    </div>
   );
 }
 
@@ -74,17 +123,10 @@ export function RowsImportPanel<TRow, TResult>({ id, columns, example, mapRow, s
   const refused = feedback.failure !== null;
   return (
     <div className="space-y-2" data-testid={`${id}-import`}>
-      <SaveFailureAlert error={feedback.failure} title="The server refused the import; nothing was stored" />
+      <SaveFailureAlert error={feedback.failure} title="The import was refused; nothing was stored" />
       {refused && <ProblemList problems={serverRowProblems(feedback.failure)} />}
-      <Label htmlFor={id}>Rows to import (CSV or JSON list)</Label>
-      <p id={`${id}-columns`} className="break-words text-xs text-muted-foreground">
-        Columns: {columns}. The first line of a CSV names the columns exactly as in the example.
-      </p>
-      <Textarea id={id} rows={6} aria-describedby={`${id}-columns`} className="whitespace-pre-wrap break-all" value={text} onChange={(e) => setText(e.target.value)} placeholder={example} />
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" disabled={!text.trim() || pending} onClick={check}>Check</Button>
-        <Button type="button" disabled={!text.trim() || pending} onClick={() => void run()}>Import</Button>
-      </div>
+      <RowsBox id={id} columns={columns} example={example} text={text} onChange={setText} />
+      <ImportButtons id={id} empty={!text.trim()} pending={pending} onCheck={check} onImport={() => void run()} />
       {outcome.status && <p className="text-sm" role="status">{outcome.status}</p>}
       {!refused && <ProblemList problems={outcome.problems} />}
       {feedback.dialog}

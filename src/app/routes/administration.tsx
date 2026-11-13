@@ -86,7 +86,8 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/standby-equipment', element: <StandbyEquipment />, preload: StandbyEquipment.preload },
   { path: '/master-data/standby-equipment/import', element: <StandbyImport />, preload: StandbyImport.preload },
   { path: '/master-data/unit-impact-rules', element: <UnitImpactRules />, preload: UnitImpactRules.preload },
-  { path: '/master-data/work-orders', element: <WorkOrders />, preload: WorkOrders.preload },
+  // page 26 ruling 20: the refusal names the menu section (eyebrow, no breadcrumb); who may open the page is unchanged
+  { path: '/master-data/work-orders', element: <WorkOrders />, preload: WorkOrders.preload, gateEyebrow: 'Asset reliability' },
   { path: '/master-data/unit-state', element: <UnitState />, preload: UnitState.preload },
   { path: '/master-data/codes-rules', element: <CodesAdmin />, preload: CodesAdmin.preload },
   { path: '/master-data/codes-rules/rules/new', element: <RuleNew />, preload: RuleNew.preload },

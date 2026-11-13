@@ -204,6 +204,26 @@ describe('RouteCapabilityGate', () => {
     expect(capabilitiesOf(['operator']).canReachPeriodQuality).toBe(true);
   });
 
+  it('page 26: a member without the master-data reach at Work-order operations gets the page header — eyebrow, one title, no breadcrumb — and the gate is unchanged', () => {
+    const entry = withMenuGates(ADMINISTRATION_ROUTES).find((candidate) => candidate.path === '/master-data/work-orders');
+    expect(entry).toMatchObject({ requires: 'canReachMasterData', gateTitle: 'Work-order operations', gateEyebrow: 'Asset reliability' });
+    // an operator passes this gate (operators write the standby log) and meets the page's own refusal, also with the eyebrow
+    expect(capabilitiesOf(['operator']).canReachMasterData).toBe(true);
+    capabilities = capabilitiesOf([]);
+    render(
+      <MemoryRouter initialEntries={['/master-data/work-orders']}>
+        <Routes>
+          <Route path="/master-data/work-orders" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Operations</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Asset reliability')).toBeInTheDocument();
+    expect(screen.getAllByText('Work-order operations')).toHaveLength(1);
+    expect(screen.getByText('Your roles in this plant do not include Work-order operations.')).toBeInTheDocument();
+    expect(screen.queryByText('Operations')).toBeNull();
+  });
+
   it('a gate without an eyebrow keeps its default header and width', () => {
     capabilities = capabilitiesOf(['operator']);
     at('/finance');

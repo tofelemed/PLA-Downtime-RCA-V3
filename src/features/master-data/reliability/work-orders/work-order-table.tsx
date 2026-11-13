@@ -1,48 +1,41 @@
-import { Link } from 'react-router-dom';
 import { useWorkOrderOperationsPage, type WorkOrderFilters } from '@/api/v2/queries/reliability-work-orders';
-import type { OperationKind, WorkOrderOperationView } from '@/api/v2/types/reliability';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
+import { workOrderColumns } from './work-order-columns';
+import { emptyOf } from './work-order-empty';
+import { useOperationTimes } from './work-order-times';
 
-const OPERATION_KIND_LABELS: Readonly<Record<OperationKind, string>> = {
-  diagnosis: 'Diagnosis',
-  repair: 'Repair',
-  test: 'Functional test',
-  other: 'Other (not counted)',
-};
-
-function columnsOf(format: ReliabilityFormat, assetLabel: (id: string | null) => string, withStop: boolean): DataTableColumn<WorkOrderOperationView>[] {
-  const columns: DataTableColumn<WorkOrderOperationView>[] = [
-    { id: 'wo', header: 'Work order / operation', cell: (o) => `${o.workOrderId} / ${o.operationId}`, nowrap: true },
-    { id: 'kind', header: 'Kind', cell: (o) => OPERATION_KIND_LABELS[o.kind] },
-    { id: 'asset', header: 'Asset', cell: (o) => assetLabel(o.assetId) },
-    { id: 'start', header: 'Actual start', cell: (o) => format.dateTime(o.startedAt), nowrap: true },
-    { id: 'end', header: 'Actual end', cell: (o) => (o.endedAt ? format.dateTime(o.endedAt) : 'Still running'), nowrap: true },
-    { id: 'waiting', header: 'Waiting', cell: (o) => (o.waitingSeconds > 0 ? `${format.duration(o.waitingSeconds)}${o.waitingReason ? ` — ${o.waitingReason}` : ''}` : '—') },
-    { id: 'stop', header: 'Stop', cell: (o) => (o.eventId ? <Link className="underline" to={`/events/${o.eventId}?tab=repair`}>Open the stop</Link> : 'Not linked') },
-    { id: 'source', header: 'Source', cell: (o) => o.source },
-  ];
-  return withStop ? columns : columns.filter((column) => column.id !== 'stop');
+export interface WorkOrderTableProps {
+  filters: WorkOrderFilters;
+  format: ReliabilityFormat;
+  /** shown on the stop's own page, so the Stop column (a link to the same page, QA L13) is left out */
+  onStopPage?: boolean;
+  density?: 'compact';
+  /** opt-in (page 26 ruling 14): the reader imports the CMMS export, so an empty list without filters says to import it */
+  writer?: boolean;
 }
 
 /**
- * CMMS operations per stop or asset, as the server filters them (keyset pages of 20). `onStopPage`: shown on
- * the stop's own page, so the "Open the stop" column (a link to the same page, QA L13) is left out.
+ * CMMS operations per stop or asset, as the server filters and orders them (keyset pages of 20, oldest first). From
+ * 640 px the wide table, below it one stacked row per operation; the stop's Repair tab (page 30) shares both.
  */
-export function WorkOrderTable({ filters, format, onStopPage = false, density }: { filters: WorkOrderFilters; format: ReliabilityFormat; onStopPage?: boolean; density?: 'compact' }) {
+export function WorkOrderTable({ filters, format, onStopPage = false, density, writer = false }: WorkOrderTableProps) {
   const page = useWorkOrderOperationsPage(filters);
   const { labelOf } = useAssetLookup();
+  const times = useOperationTimes(format.timezone);
+  const wide = useMediaQuery('(min-width: 640px)', true);
   return (
     <DataTable
       caption="Work-order operations"
-      columns={columnsOf(format, labelOf, !onStopPage)}
+      columns={workOrderColumns({ times, assetLabel: labelOf, withStop: !onStopPage }, wide)}
       rows={page.rows}
       pager={page.pager}
       getRowKey={(o) => o.id}
       status={page.status}
       density={density}
-      empty={{ title: 'No operations', text: 'Import the CMMS export to record active repair time.' }}
+      empty={emptyOf({ writer, ...filters })}
     />
   );
 }

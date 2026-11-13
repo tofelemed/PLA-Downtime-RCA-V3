@@ -14,16 +14,23 @@ export interface MasterDataLayoutProps {
   back?: { to: string; label: string };
   /** admit the roles that write this page's records besides the master-data administrators */
   alsoAllowed?: boolean;
+  /**
+   * opt-in: the menu section above the title ("Asset reliability", page 26 ruling 1); the header is then the eyebrow and
+   * the title, with no breadcrumb, and the refusal page carries it too
+   */
+  eyebrow?: string;
   children: ReactNode;
 }
 
 /** Frame of every master-data page: access gate, one page header, the section links (list and sub-pages alike). */
-export function MasterDataLayout({ title, description, actions, titleAside, back, alsoAllowed, children }: MasterDataLayoutProps) {
+export function MasterDataLayout({ title, description, actions, titleAside, back, alsoAllowed, eyebrow, children }: MasterDataLayoutProps) {
   return (
-    <MasterDataGate title={title} alsoAllowed={alsoAllowed}>
+    <MasterDataGate title={title} alsoAllowed={alsoAllowed} eyebrow={eyebrow}>
       <Page>
         <PageHeader
           title={title}
+          eyebrow={eyebrow}
+          breadcrumbs={eyebrow ? false : undefined}
           description={description}
           titleAside={titleAside}
           back={back}
