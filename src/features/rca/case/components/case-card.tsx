@@ -27,11 +27,14 @@ export interface CaseCardProps {
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** Every card help of the workspace sits under the page's own name (page 19 close), as page 25's under "Knowledge entry". */
+const CASE_HELP_EYEBROW = 'Investigation';
+
 /** The help of a card that still carries its old ⓘ text: one part, titled "About <card>" in lower case (owner word rule). */
 function helpOf({ title, help, info }: Pick<CaseCardProps, 'title' | 'help' | 'info'>): CardHelpContent | undefined {
-  if (help) return help;
+  if (help) return { ...help, eyebrow: CASE_HELP_EYEBROW };
   if (!info) return undefined;
-  return { title: `About ${lowerFirst(title)}`, sections: [{ heading: 'What it shows', text: info }] };
+  return { eyebrow: CASE_HELP_EYEBROW, title: `About ${lowerFirst(title)}`, sections: [{ heading: 'What it shows', text: info }] };
 }
 
 /**

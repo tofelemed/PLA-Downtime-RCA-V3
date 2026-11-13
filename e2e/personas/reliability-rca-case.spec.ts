@@ -180,7 +180,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(add.getByRole('status')).toHaveText('Linked.');
     await expect(page.getByTestId('link-row')).toHaveCount(2);
     const row = page.locator(`[data-testid="link-row"][data-target-id="${world.secondStopId}"]`);
-    await row.getByRole('button', { name: 'Evidence' }).click();
+    await row.getByRole('button', { name: 'Show package' }).click();
     await expect(row.getByTestId('evidence-package')).toContainText('Approved impact');
     const links = await call<Array<{ linkType: string; targetId: string }>>(viktor.token, 'GET', `/v2/rcas/${world.caseId}/links`);
     expect(links.body.map((link) => link.targetId).sort()).toEqual([world.stopId, world.secondStopId].sort());

@@ -127,7 +127,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await expect(page.getByTestId('logic-tree')).toContainText('Pump trips');
     await page.getByTestId('tab-links').click();
     const link = page.locator(`[data-testid="link-row"][data-target-id="${world.stopId}"]`);
-    await link.getByRole('button', { name: 'Evidence' }).click();
+    await link.getByRole('button', { name: 'Show package' }).click();
     await expect(link.getByTestId('evidence-package')).toContainText('Approved impact');
   });
 

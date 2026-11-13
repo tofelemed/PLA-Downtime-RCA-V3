@@ -170,24 +170,24 @@ describe('closed investigation (evidence pages)', () => {
 });
 
 describe('evidence form (RCA detail redesign)', () => {
-  it('labels above aligned h-9 controls and a footer with Cancel left of the primary', async () => {
+  it('labels above aligned 40 px controls (h-10) and a footer with Cancel left of the primary', async () => {
     render(app('/rca/c1/evidence/new'));
     const form = await screen.findByTestId('evidence-form');
-    expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-9');
-    expect(within(form).getByLabelText(/^Source/)).toHaveClass('h-9');
+    expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-10');
+    expect(within(form).getByLabelText(/^Source/)).toHaveClass('h-10');
     expect(within(form).getByLabelText('Description')).toHaveAttribute('rows', '3');
     const footer = within(form).getByTestId('form-footer');
     expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Add evidence']);
   });
 
-  it('date and time fields are compact (h-9) in the evidence form and the historian query', async () => {
+  it('date and time fields are 40 px (h-10), as every other control, in the evidence form and the historian query', async () => {
     const series = { streams: 'P101.VIB', mode: 'summary', start: '2026-10-01T06:00:00.000Z', end: '2026-10-01T08:00:00.000Z', interval: null, intervals: 12, summaryTypes: 'max' };
     query.rca = { ...structuredClone(CASE), evidence: [{ ...ITEM, type: 'Time Series', timeSeries: series } as unknown as RcaEvidenceItem] };
     render(app('/rca/c1/evidence/ev-1/edit'));
     const form = await screen.findByTestId('evidence-form');
     for (const label of ['Observed at', 'From', 'To']) {
-      expect(within(form).getByLabelText(`${label} date`)).toHaveClass('h-9');
-      expect(within(form).getByLabelText(`${label} time`)).toHaveClass('h-9');
+      expect(within(form).getByLabelText(`${label} date`)).toHaveClass('h-10');
+      expect(within(form).getByLabelText(`${label} time`)).toHaveClass('h-10');
     }
   });
 

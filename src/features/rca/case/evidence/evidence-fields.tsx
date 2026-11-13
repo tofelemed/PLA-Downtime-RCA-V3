@@ -43,7 +43,7 @@ export function EvidenceDetailsFields({ form, onChange, titleTouched = false, on
       <Wide>
         <AreaField id="ev-description" label="Description" value={form.description} maxLength={4000} onChange={(description) => onChange({ description })} />
       </Wide>
-      <DateTimeInput compact label="Observed at" value={form.occurredAt} timeZone={timezone} onChange={(occurredAt) => onChange({ occurredAt })} />
+      <DateTimeInput label="Observed at" value={form.occurredAt} timeZone={timezone} onChange={(occurredAt) => onChange({ occurredAt })} />
       <ChoiceField id="ev-asset" label="Related asset" value={form.assetId} options={assets} allowNone="No asset" onChange={(assetId) => onChange({ assetId })} />
     </FormPart>
   );
@@ -55,7 +55,7 @@ const VERIFIED_HINT_ID = 'ev-verified-hint';
 function VerifiedField({ checked, onChange }: { checked: boolean; onChange: (verified: boolean) => void }) {
   return (
     <div className="space-y-1 self-end">
-      <div className="flex h-9 items-center gap-2">
+      <div className="flex h-10 items-center gap-2">
         <Checkbox id="ev-verified" checked={checked} aria-describedby={VERIFIED_HINT_ID} onCheckedChange={(value) => onChange(value === true)} />
         <Label htmlFor="ev-verified">Verified</Label>
       </div>
@@ -95,7 +95,7 @@ export function EvidenceTaskFields({ form, onChange }: EvidenceFieldsProps) {
         <AreaField id="ev-task" label={REQ.request} value={form.task} maxLength={2000} onChange={(task) => onChange({ task })} />
       </Wide>
       <OwnerSelect id="ev-task-assignee" label={REQ.requestedFrom} noneLabel="Not assigned" value={form.taskAssigneeId} onChange={(taskAssigneeId) => onChange({ taskAssigneeId })} />
-      <DateInput id="ev-task-due" label={REQ.due} compact value={form.taskDueDate} onChange={(taskDueDate) => onChange({ taskDueDate })} />
+      <DateInput id="ev-task-due" label={REQ.due} value={form.taskDueDate} onChange={(taskDueDate) => onChange({ taskDueDate })} />
       <ChoiceField
         id="ev-task-status"
         label={REQ.status}
