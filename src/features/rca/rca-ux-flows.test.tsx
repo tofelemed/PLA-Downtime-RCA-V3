@@ -34,7 +34,7 @@ const CASE = {
 
 const EVIDENCE = {
   kind: 'event', builtAt: '2026-10-10T00:00:00Z',
-  event: { id: 'e1', unitId: 'u-1', assetId: 'a1', start: '2026-10-09T00:00:00Z', end: null, durationSeconds: null },
+  event: { id: 'e1', unitId: 'u-1', assetId: 'a1', physicalType: 'downtime', start: '2026-10-09T00:00:00Z', end: null, durationSeconds: null },
   revisions: [], causeCodes: { reasonCode: { id: 'r1', code: 'DP', name: 'Die plate blockage', versionId: null }, impactCode: null, failureMode: null },
   recurrence: { windowDays: 90, sameAsset: null, sameReason: null }, trendWindow: { from: '2026-10-09T00:00:00Z', to: '2026-10-09T02:00:00Z', signalIds: [] },
   approvedImpact: { lines: 0, quantities: [], values: [], basis: 'b' },
@@ -74,17 +74,21 @@ describe('RCA UX remediation flows (U1)', () => {
       return json(200, path.endsWith('/similar') ? [] : list([]));
     };
     wrap(<EventCaseSection eventId="e1" />);
-    const card = await screen.findByTestId('event-header-card');
+    // page 20 ruling 2: the band states the stop once; its reason is the evidence package's Cause, not repeated here
+    const card = await screen.findByRole('group', { name: 'Stop being investigated' });
+    expect(card).toHaveAttribute('data-testid', 'event-header-card');
     expect(card.textContent).toContain('Unit 100');
     expect(card.textContent).toContain('Extruder E-1');
-    expect(card.textContent).toContain('Die plate blockage');
-    expect(screen.getByTestId('event-header-time').textContent).toContain('Ongoing');
+    expect(card.textContent).not.toContain('Die plate blockage');
+    expect(screen.getByTestId('evidence-package').textContent).toContain('Die plate blockage');
+    expect(screen.getByTestId('event-header-time').textContent).toContain('– ongoing');
     const title = screen.getByLabelText(/^Title/) as HTMLInputElement;
     expect(title.value).toMatch(/^Unit 100 · Die plate blockage · /);
     expect((screen.getByLabelText('Problem statement') as HTMLTextAreaElement).value).toMatch(/Stop on Unit 100, Extruder E-1 since .* \(ongoing\)/);
     fireEvent.change(title, { target: { value: 'My own title' } });
     expect(title.value).toBe('My own title');
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/events/e1');
+    // ruling 3: Cancel is a button that goes back to the opener (the event page when opened directly)
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
   it('F-8: leaves an existing root cause alone by default and reports a failed root-cause save on its own', async () => {

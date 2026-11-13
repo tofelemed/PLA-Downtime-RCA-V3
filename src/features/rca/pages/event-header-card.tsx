@@ -7,7 +7,10 @@ export interface EventHeaderCardProps {
   facts: EventCaseFacts;
 }
 
-/** The stop being investigated: unit, asset, start → end (or "Ongoing"), duration and reason. */
+/**
+ * The stop being investigated: unit, asset, time span, duration and reason. No caller since page 20 (the event band
+ * states the event); kept until the owner's go to delete it.
+ */
 export function EventHeaderCard({ event, facts }: EventHeaderCardProps) {
   const seconds = event.durationSeconds ?? null;
   return (
@@ -18,10 +21,10 @@ export function EventHeaderCard({ event, facts }: EventHeaderCardProps) {
       <dd>{facts.assetName ?? 'No asset recorded'}</dd>
       <dt className="text-muted-foreground">Time</dt>
       <dd data-testid="event-header-time">
-        {facts.start} → {facts.end ?? 'Ongoing'}
+        {facts.span}
       </dd>
       <dt className="text-muted-foreground">Duration</dt>
-      <dd>{seconds === null ? (facts.end ? '—' : 'Ongoing') : <DurationText seconds={seconds} />}</dd>
+      <dd>{seconds === null ? (facts.storedEnd ? '—' : 'Ongoing') : <DurationText seconds={seconds} />}</dd>
       <dt className="text-muted-foreground">Reason</dt>
       <dd>{facts.reasonName ?? 'Not coded yet'}</dd>
     </dl>

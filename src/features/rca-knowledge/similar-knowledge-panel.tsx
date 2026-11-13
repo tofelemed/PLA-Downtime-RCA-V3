@@ -1,22 +1,48 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSimilarKnowledge } from '@/api/v2/queries/rca-knowledge';
 import { Badge } from '@/components/ui/badge';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { MATCH_LABELS } from './model/knowledge-filters';
+import { LessonStatusBadge } from './components/lesson-status-badge';
 import { QualityBadge } from './components/quality-score';
+
+export interface SimilarKnowledgePanelProps {
+  eventId: string;
+  /** opt-in (page 20): the card around the panel names it, so the panel has no heading or region of its own */
+  headingHidden?: boolean;
+  /** opt-in (page 20): the empty result in the page's own words instead of the generic one */
+  emptyText?: string;
+  /** opt-in (page 20): each entry's lesson status, page 24's badge */
+  showLesson?: boolean;
+}
+
+const NAME = 'Similar past investigations';
+
+/** The event page keeps its own heading and region; page 20's card supplies both. */
+function Frame({ headingHidden, children }: { headingHidden: boolean; children: ReactNode }) {
+  if (headingHidden) return <div data-testid="similar-knowledge">{children}</div>;
+  return (
+    <section className="space-y-1" aria-label={NAME} data-testid="similar-knowledge">
+      <h4 className="text-sm font-semibold">{NAME}</h4>
+      {children}
+    </section>
+  );
+}
 
 /**
  * "Similar past RCAs" of an event (owner decision 2026-10-12): knowledge entries the server ranks by the
- * event's asset, reason code and unit. Shown in the event detail (RCA is v2 for every plant).
+ * event's asset, reason code and unit. Shown in the event detail (RCA is v2 for every plant) and on New investigation.
  */
-export function SimilarKnowledgePanel({ eventId }: { eventId: string }) {
+export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyText, showLesson = false }: SimilarKnowledgePanelProps) {
   const similar = useSimilarKnowledge(eventId);
   const items = similar.data ?? [];
+  const state = dataStateOf(similar, { isEmpty: items.length === 0 });
   return (
-    <section className="space-y-1" aria-label="Similar past investigations" data-testid="similar-knowledge">
-      <h4 className="text-sm font-semibold">Similar past investigations</h4>
-      <DataState state={dataStateOf(similar, { isEmpty: items.length === 0 })} error={similar.error} onRetry={() => similar.refetch()}>
+    <Frame headingHidden={headingHidden}>
+      {/* the own empty words only for an empty result: an error keeps its own message and Retry */}
+      <DataState state={state} error={similar.error} onRetry={() => similar.refetch()} detail={state === 'empty' ? emptyText : undefined}>
         <ul className="space-y-1 text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-1">
@@ -26,11 +52,12 @@ export function SimilarKnowledgePanel({ eventId }: { eventId: string }) {
               {item.matchedOn.map((match) => (
                 <Badge key={match} variant="secondary">{MATCH_LABELS[match] ?? match}</Badge>
               ))}
+              {showLesson && <LessonStatusBadge status={item.lessonStatus} />}
               <QualityBadge score={item.qualityScore} />
             </li>
           ))}
         </ul>
       </DataState>
-    </section>
+    </Frame>
   );
 }

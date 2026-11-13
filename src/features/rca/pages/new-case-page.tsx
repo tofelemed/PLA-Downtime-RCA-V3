@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useCreateRcaCase } from '@/api/v2/queries/rca-commands';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Button } from '@/components/ui/button';
-import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
@@ -11,13 +10,19 @@ import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { hasUnsavedChanges } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useRcaFormat } from '../use-rca-format';
+import { newCaseHelp } from '../model/new-case-help';
 import { buildCreateBody, emptyCaseForm, type RcaCaseForm } from '../model/rca-form';
 import { readStartRca, type StartRcaContext } from '../model/start-rca';
 import { EventCaseSection } from './event-case-section';
+import { NewCaseExitBand } from './new-case-exit-band';
 import { NewCaseFields } from './new-case-form';
 import { LossLineFollowUpError } from './loss-line-follow-up-error';
+import { useLeaveTarget } from './use-leave-target';
 import { useLossLineFollowUp } from './use-loss-line-follow-up';
-import { TITLE_REQUIRED_REASON, useNewCaseGuard } from './use-new-case-guard';
+import { TITLE_REQUIRED_REASON } from './use-new-case-guard';
+
+/** C-1: the eyebrow of every RCA page, 18–28. */
+const EYEBROW = 'Asset reliability';
 
 const prefilledForm = (start: StartRcaContext): RcaCaseForm => ({
   ...emptyCaseForm(start.unitId ?? null),
@@ -25,22 +30,26 @@ const prefilledForm = (start: StartRcaContext): RcaCaseForm => ({
   description: start.description ?? '',
 });
 
+const primaryWord = (running: boolean, lossLine: boolean) =>
+  running ? 'Creating…' : lossLine ? 'Create investigation and link the loss line' : 'Create investigation';
+
+/** A new investigation from the list or a "Start RCA" link: one framed card, its help, Cancel back to the opener (rulings 3, 5, 7). */
 function StandaloneCase({ start }: { start: StartRcaContext }) {
-  const navigate = useNavigate();
   const create = useCreateRcaCase();
   const followUp = useLossLineFollowUp(start.lossLineId);
   const { timezone } = useRcaFormat();
   const [form, setForm] = useState<RcaCaseForm>(() => prefilledForm(start));
   const [initial] = useState(form);
-  const busy = create.isPending || followUp.isPending || followUp.unlinkedCaseId !== null;
-  const mayLeave = useNewCaseGuard(hasUnsavedChanges(form, initial, [busy, create.isSuccess]));
+  const running = create.isPending || followUp.isPending;
+  const busy = running || followUp.unlinkedCaseId !== null;
+  const leave = useLeaveTarget('/rca', hasUnsavedChanges(form, initial, [busy, create.isSuccess]));
   const missingTitle = form.title.trim() === '';
   const submit = async () => {
     const created = await create.submit(buildCreateBody(form, timezone)).catch(() => null);
     if (created) await followUp.finish(created.id);
   };
   return (
-    <Section title="Investigation">
+    <Section framed title="Investigation" help={newCaseHelp(start.lossLineId ? 'lossLine' : 'standalone')}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -51,11 +60,11 @@ function StandaloneCase({ start }: { start: StartRcaContext }) {
         <NewCaseFields form={form} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
         {create.error ? <FriendlyErrorAlert error={create.error} /> : null}
         <LossLineFollowUpError error={followUp.error} caseId={followUp.unlinkedCaseId} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={missingTitle || busy} aria-describedby={missingTitle ? 'create-case-reason' : undefined} data-testid="create-case">
-            {start.lossLineId ? 'Create investigation and link the loss line' : 'Create investigation'}
+            {primaryWord(running, Boolean(start.lossLineId))}
           </Button>
-          <Button type="button" variant="outline" onClick={() => void mayLeave().then((leave) => leave && navigate('/rca'))}>
+          <Button type="button" variant="outline" onClick={() => void leave()}>
             Cancel
           </Button>
         </div>
@@ -65,42 +74,34 @@ function StandaloneCase({ start }: { start: StartRcaContext }) {
   );
 }
 
-/** QA L15: the refusal keeps the page's heading and document title ("New investigation"). */
-function NoAccess() {
+/** QA L15: the refusal keeps the page's heading and document title ("New investigation"); the band holds the way out (ruling 14). */
+function NoAccess({ eventId }: { eventId: string | null }) {
   return (
     <Page>
-      <PageHeader title="New investigation" back={{ to: '/rca', label: pageNameOf('/rca') }} />
+      <PageHeader eyebrow={EYEBROW} title="New investigation" breadcrumbs={false} />
+      <NewCaseExitBand eventId={eventId} />
       <DataState state="no-permission" detail="Only reliability engineers and manager approvers open investigations." />
     </Page>
   );
 }
 
-const DESCRIPTIONS = {
-  event: 'Add the event to an existing investigation or open a new one. The link stores the evidence package; it never codes the event or changes its loss.',
-  lossLine: 'The new investigation is linked to the loss line, with its approved impact in the evidence package.',
-  standalone: 'The investigation starts as Draft. Link events, approved loss lines or work orders from it afterwards.',
-};
-
 /**
  * `/rca/new`: opens a case. `?eventId=` (Event Hub, loss lines with a cause event) links the event to an
  * existing case or a new one with its evidence package; `?lossLineId=` also links that loss line; the
- * Pareto and bad-actor actions prefill `title`, `description` and `unitId`. Starts as Draft.
+ * Pareto and bad-actor actions prefill `title`, `description` and `unitId`. Starts as Draft. The header is the
+ * eyebrow and the title only (page 20 ruling 1): the former descriptions are in the Investigation card's help.
  */
 export function NewCasePage() {
   const tenantId = useV2TenantId();
   const { canWriteRca } = useCapabilities();
   const [params] = useSearchParams();
   const start = readStartRca(params);
-  const eventId = start.eventId;
+  const eventId = start.eventId ?? null;
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to open an investigation." />;
-  if (!canWriteRca) return <NoAccess />;
+  if (!canWriteRca) return <NoAccess eventId={eventId} />;
   return (
     <Page>
-      <PageHeader
-        title={eventId ? 'Investigate an event' : 'New investigation'}
-        description={eventId ? DESCRIPTIONS.event : start.lossLineId ? DESCRIPTIONS.lossLine : DESCRIPTIONS.standalone}
-        back={eventId ? { to: `/events/${encodeURIComponent(eventId)}`, label: 'Back to the stop' } : { to: '/rca', label: pageNameOf('/rca') }}
-      />
+      <PageHeader eyebrow={EYEBROW} title={eventId ? 'Investigate an event' : 'New investigation'} breadcrumbs={false} />
       {eventId ? (
         <EventCaseSection eventId={eventId} initialMode={params.get('mode') === 'existing' ? 'existing' : 'new'} lossLineId={start.lossLineId} />
       ) : (

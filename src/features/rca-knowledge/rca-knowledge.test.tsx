@@ -218,5 +218,24 @@ describe('RCA knowledge base v2 screen', () => {
     expect(screen.getByText('same asset')).toBeTruthy();
     expect(calls[0].url.pathname).toBe('/api/v2/rca-knowledge/similar');
     expect(calls[0].url.searchParams.get('eventId')).toBe('e1');
+    // the default (the event page) keeps its own heading and region, and shows no lesson badge
+    expect(screen.getByRole('heading', { level: 4, name: 'Similar past investigations' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Similar past investigations' })).toBeInTheDocument();
+    expect(screen.queryByTestId('knowledge-lesson-status')).toBeNull();
+  });
+
+  it('page 20 opt-ins: no heading of its own, the lesson badge, and its own empty text', async () => {
+    const similar: RcaKnowledgeSimilarView = { ...ENTRY, matchedOn: ['failure_mode'], relevance: 4 };
+    reply = () => json(200, [similar]);
+    const { unmount } = wrap(<SimilarKnowledgePanel eventId="e1" headingHidden showLesson emptyText="No similar past investigation found." />);
+    expect(await screen.findByRole('link', { name: 'Extruder coupling failures' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Similar past investigations' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Similar past investigations' })).toBeNull();
+    expect(screen.getByTestId('knowledge-lesson-status')).toHaveTextContent('Verified practice');
+    expect(screen.getByTestId('quality-score')).toHaveAttribute('data-tone', 'neutral');
+    unmount();
+    reply = () => json(200, []);
+    wrap(<SimilarKnowledgePanel eventId="e2" headingHidden emptyText="No similar past investigation found." />);
+    expect(await screen.findByText('No similar past investigation found.')).toBeInTheDocument();
   });
 });

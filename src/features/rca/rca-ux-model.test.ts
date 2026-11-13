@@ -5,27 +5,30 @@ import { progressSteps } from './model/case-progress';
 import { moveConfirmation, workflowMoves } from './model/case-workflow';
 import { eventCaseProblem, eventCaseTitle, type EventCaseFacts } from './model/event-case-prefill';
 
+// page 20 ruling 9: the stored prefills keep the year in the short plant form ("15 Oct 2026 22:39")
 const FACTS: EventCaseFacts = {
+  kind: 'Stop',
   unitName: 'Unit 100',
   assetName: 'Extruder E-1',
   reasonName: 'Die plate blockage',
-  start: '2026-10-15 22:39',
-  end: '2026-10-18 09:43',
-  duration: '59 h 4 min',
+  span: '15 Oct 22:39 – 18 Oct 09:43',
+  storedStart: '15 Oct 2026 22:39',
+  storedEnd: '18 Oct 2026 09:43',
+  duration: '2 d 11 h',
 };
 
 describe('event case prefill (F-2)', () => {
   it('titles the case with unit, reason and plant start', () => {
-    expect(eventCaseTitle(FACTS)).toBe('Unit 100 · Die plate blockage · 2026-10-15 22:39');
-    expect(eventCaseTitle({ ...FACTS, reasonName: null })).toBe('Unit 100 · Stop · 2026-10-15 22:39');
+    expect(eventCaseTitle(FACTS)).toBe('Unit 100 · Die plate blockage · 15 Oct 2026 22:39');
+    expect(eventCaseTitle({ ...FACTS, reasonName: null })).toBe('Unit 100 · Stop · 15 Oct 2026 22:39');
   });
 
   it('states the problem from the facts, ongoing when the stop has no end', () => {
     expect(eventCaseProblem(FACTS)).toBe(
-      'Stop on Unit 100, Extruder E-1 from 2026-10-15 22:39 to 2026-10-18 09:43, 59 h 4 min. Reason recorded: Die plate blockage.',
+      'Stop on Unit 100, Extruder E-1 from 15 Oct 2026 22:39 to 18 Oct 2026 09:43, 2 d 11 h. Reason recorded: Die plate blockage.',
     );
-    expect(eventCaseProblem({ ...FACTS, assetName: null, end: null, duration: null, reasonName: null })).toBe(
-      'Stop on Unit 100 since 2026-10-15 22:39 (ongoing). No reason recorded yet.',
+    expect(eventCaseProblem({ ...FACTS, assetName: null, storedEnd: null, duration: null, reasonName: null })).toBe(
+      'Stop on Unit 100 since 15 Oct 2026 22:39 (ongoing). No reason recorded yet.',
     );
   });
 });

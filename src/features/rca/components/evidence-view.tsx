@@ -7,7 +7,7 @@ import { plural } from '@/features/ux-kit/format/plural';
 
 export interface EvidenceViewProps {
   evidence: Record<string, unknown> | null;
-  /** kept for the callers; times use the plant formatter of every RCA screen (QA L7) */
+  /** kept for the callers; times use the plant formatter of every RCA screen (QA L7), in the short form (page 20 ruling 19) */
   timezone?: string;
 }
 
@@ -17,7 +17,7 @@ export interface EvidenceViewProps {
  */
 export function EvidenceView({ evidence }: EvidenceViewProps) {
   const { number } = useNumberFormat();
-  const { dateTime } = useRcaFormat();
+  const { shortSpan } = useRcaFormat();
   const modeLabel = useFailureModeLabel(Boolean(evidence));
   if (!evidence) return <p className="text-sm text-muted-foreground">No evidence package.</p>;
   const summary = summarizeEvidence(evidence);
@@ -35,8 +35,7 @@ export function EvidenceView({ evidence }: EvidenceViewProps) {
         <>
           <dt className="text-muted-foreground">Trend window</dt>
           <dd>
-            {dateTime(summary.trendWindow.from)} – {dateTime(summary.trendWindow.to)}{' '}
-            ({plural(summary.trendWindow.signals, 'signal', 'signals')})
+            {shortSpan(summary.trendWindow.from, summary.trendWindow.to)} ({plural(summary.trendWindow.signals, 'signal', 'signals')})
           </dd>
         </>
       )}
