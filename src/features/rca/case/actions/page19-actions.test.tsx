@@ -36,6 +36,8 @@ describe('page 19 phase E: recommendations (rulings 32, 33; Ask 7)', () => {
     expect(card).not.toHaveTextContent('2 · 2 closed');
     expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
     expect(within(card).getByRole('searchbox', { name: 'Search recommendations' })).toHaveAttribute('placeholder', 'Title or description');
+    // an estimated cost nobody typed names its absence (Ask 4 words), never a dash
+    expect(within(card).getByRole('cell', { name: 'Not stated' })).toBeInTheDocument();
     expect(within(card).queryByText('Search recommendations')).toBeNull();
     const status = within(card).getByRole('combobox', { name: 'Status' });
     const priority = within(card).getByRole('combobox', { name: 'Priority' });

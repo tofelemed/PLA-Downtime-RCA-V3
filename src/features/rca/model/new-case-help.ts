@@ -86,7 +86,7 @@ const EVIDENCE_ROWS: readonly HelpTerm[] = [
   },
   {
     term: 'Approved impact',
-    text: 'Approved loss lines of this cause in approved periods, per kind and unit; the value in the view named, only for roles that see money. The lines themselves are behind the event page’s accounting link.',
+    text: 'Approved loss lines of this cause in approved periods, per kind and unit; the value in the view named, only for roles that see money. The lines themselves are behind the event page’s accounting link. Its value follows the valuation rule in force when the periods were approved; draft and in-review figures are never included.',
   },
 ];
 

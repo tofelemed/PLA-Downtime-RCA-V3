@@ -58,7 +58,7 @@ export function VerdictsCell({ row }: { row: RcaPortfolioRowView }) {
   );
 }
 
-/** Realised difference per measure, sign as sent (ruling 23.8); "Not evaluated" until an action has a measured verdict. */
+/** Realized difference per measure, sign as sent (ruling 23.8); "Not evaluated" until an action has a measured verdict. */
 export function RealizedCell({ row }: { row: RcaPortfolioRowView }) {
   if (row.realized.length === 0) return <span className="text-muted-foreground">Not evaluated</span>;
   return (

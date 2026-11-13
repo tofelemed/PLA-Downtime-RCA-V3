@@ -31,7 +31,7 @@ export const LINKS_HELP: CardHelpContent = {
     },
     {
       heading: 'Evidence package',
-      text: 'Frozen when the link was made: event revisions, cause codes, trend window, recurrence and the approved impact at link time. Its counts are facts of that moment, not live lists.',
+      text: 'Frozen when the link was made: event revisions, cause codes, trend window, recurrence and the approved impact at link time. Its counts are facts of that moment, not live lists. Its value follows the valuation rule in force when the periods were approved; draft and in-review figures are never included.',
     },
     { heading: 'Links stay', text: 'A link cannot be removed; a closed investigation takes no new link.' },
   ],

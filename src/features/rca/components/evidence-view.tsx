@@ -48,7 +48,7 @@ export function EvidenceView({ evidence }: EvidenceViewProps) {
         </>
       )}
       <dt className="text-muted-foreground">Approved impact</dt>
-      <dd>{summary.approvedImpact ? <ApprovedImpact impact={summary.approvedImpact} viewNote="at link time" /> : '—'}</dd>
+      <dd>{summary.approvedImpact ? <ApprovedImpact impact={summary.approvedImpact} viewNote="at link time" basisInHelp /> : '—'}</dd>
     </dl>
   );
 }

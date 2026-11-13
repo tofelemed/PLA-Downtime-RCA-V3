@@ -20,7 +20,7 @@ type Column = DataTableColumn<RcaPortfolioRowView>;
 
 /**
  * From 640 px (ruling 23.3): # · Cause · Investigations (the drill) · Approved loss · Actions · Effectiveness · Claimed
- * avoided · Realised difference, the chain cause → loss → action → outcome; the money headings carry the currency.
+ * avoided · Realized difference, the chain cause → loss → action → outcome; the money headings carry the currency.
  */
 function wideColumns({ number, currency, withMoney, kind }: ColumnContext): Column[] {
   const money = (column: Column) => (withMoney ? [column] : []);
@@ -33,7 +33,7 @@ function wideColumns({ number, currency, withMoney, kind }: ColumnContext): Colu
     { id: 'actions', header: 'Actions', cell: (row) => <ActionsCell row={row} /> },
     { id: 'verdicts', header: 'Effectiveness', cell: (row) => <VerdictsCell row={row} /> },
     ...money({ id: 'claimed', ...unitHeading('Claimed avoided', currency), align: 'right', cell: (row) => <ClaimedCell row={row} currency={currency} /> }),
-    { id: 'realized', header: 'Realised difference', align: 'right', cell: (row) => <RealizedCell row={row} /> },
+    { id: 'realized', header: 'Realized difference', align: 'right', cell: (row) => <RealizedCell row={row} /> },
   ];
 }
 
@@ -57,7 +57,7 @@ function stackedLines(row: RcaPortfolioRowView, index: number, { number, currenc
     { parts: actionsLine(row.actions, number), badge: <OverdueBadge overdue={row.actions.overdue} />, tone: 'muted' as const },
     { parts: orNone(verdictParts(row.effectiveness, number)), tone: 'muted' as const },
     moneyLine('claimed', 'Claimed', <ClaimedCell row={row} currency={currency} withCurrency />),
-    { parts: [<span key="realized">Realised <RealizedCell row={row} /></span>], tone: 'muted' as const },
+    { parts: [<span key="realized">Realized <RealizedCell row={row} /></span>], tone: 'muted' as const },
   ];
 }
 

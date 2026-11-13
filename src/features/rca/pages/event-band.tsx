@@ -64,8 +64,10 @@ export function EventBand({ evidence, facts }: EventBandProps) {
           <span role="textbox" aria-readonly="true" aria-label="Event" tabIndex={0} className={READ_ONLY} data-testid="event-header-time">
             {facts.kind} · {facts.span}
           </span>
-          <span className={FACTS}>
-            {facts.unitName} · {facts.assetName ?? 'No asset recorded'} · <Duration event={event} />
+          <span className={FACTS} data-testid="event-facts">
+            <span>
+              {facts.unitName} · {facts.assetName ?? 'No asset recorded'} · <Duration event={event} />
+            </span>
           </span>
         </>
       )}

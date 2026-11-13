@@ -36,6 +36,10 @@ describe('page 20: the event band (rulings 2, 8, 19)', () => {
     const band = await screen.findByRole('group', { name: 'Stop being investigated' });
     expect(within(band).getByTestId('event-header-time')).toHaveTextContent('Stop · 17 Oct 08:00–10:45');
     expect(band).toHaveTextContent('HDPE Extruder 1 · EXT1-Main · 2 h 45 min');
+    // one text run inside the flex line: a flex box drops the space before the duration ("gearbox ·1 h") otherwise
+    const facts = within(band).getByTestId('event-facts');
+    expect([...facts.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())).toHaveLength(0);
+    expect(facts.children).toHaveLength(1);
     expect(band).toHaveAttribute('data-testid', 'event-header-card');
     expect(band).not.toHaveTextContent('Reason');
     expect(band).not.toHaveTextContent('Gearbox failure');

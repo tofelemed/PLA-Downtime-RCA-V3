@@ -144,7 +144,7 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
   it('columns: the unit of money in the headings, bare amounts, no Investigations list', async () => {
     await loaded();
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
-      '#', 'Cause', 'Investigations', 'Approved loss (USD)', 'Actions', 'Effectiveness', 'Claimed avoided (USD)', 'Realised difference',
+      '#', 'Cause', 'Investigations', 'Approved loss (USD)', 'Actions', 'Effectiveness', 'Claimed avoided (USD)', 'Realized difference',
     ]);
     const first = bodyRows()[0];
     expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
@@ -252,12 +252,12 @@ describe('page 23: phones and states (rulings 23.13, 23.15)', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     renderPage();
     const rows = await screen.findAllByTestId('portfolio-stacked');
-    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realised 3.00 fewer recurrences than expected · 1 investigation']) {
+    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realized 3.00 fewer recurrences than expected · 1 investigation']) {
       expect(rows[0]).toHaveTextContent(words);
     }
     expect(rows[1]).toHaveTextContent('2 actions · 2 done');
     expect(rows[1].textContent).not.toMatch(/\b0 (open|cancelled|overdue|Effective|Not)/);
-    expect(rows[1]).toHaveTextContent('Realised 1 h 05 min more downtime than expected · 1 investigation');
+    expect(rows[1]).toHaveTextContent('Realized 1 h 05 min more downtime than expected · 1 investigation');
     expect(rows[1].textContent).not.toContain('−');
   });
 

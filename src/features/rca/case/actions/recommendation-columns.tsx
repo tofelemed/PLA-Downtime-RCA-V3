@@ -43,7 +43,7 @@ function wideColumns({ owner, day, readOnly, basePath, money }: RecommendationCo
     { id: 'priority', header: 'Priority', cell: (row) => (row.priority ? row.priority : muted(priorityText(null))), nowrap: true },
     { id: 'owner', header: 'Owner', cell: (row) => (row.ownerId ? owner(row.ownerId) : muted('No owner')) },
     { id: 'due', header: 'Due', cell: (row) => (row.dueDate ? day(row.dueDate) : muted('No due date')), nowrap: true },
-    ...(money ? [{ id: 'cost', header: 'Est. cost', cell: (row: Row) => row.estimatedCost ?? '—', align: 'right' as const, nowrap: true }] : []),
+    ...(money ? [{ id: 'cost', header: 'Est. cost', cell: (row: Row) => row.estimatedCost ?? <span className="text-muted-foreground">Not stated</span>, align: 'right' as const, nowrap: true }] : []),
     { id: 'actions', header: 'Actions', cell: (row) => <RecommendationActions recommendation={row} basePath={basePath} readOnly={readOnly} /> },
   ];
 }
