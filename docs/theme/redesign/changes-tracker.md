@@ -789,3 +789,15 @@ Built by an implementer agent (commit f357a05f).
   - the demo plant.
 - **Result:** no sideways scroll and no fix needed. The review is in `ui-review/page-16.md`.
 - **Open:** deleting the now unused `analysis-mode-select.tsx` and `FigureTile` `info` (owner's go).
+
+## Downtime section complete — frontend image rebuilt (13 Nov 2026)
+
+Pages 13–17 are built, reviewed (D15) and committed. Pages 16 and 17 were built in parallel by separate agents in their own worktrees (owner, 13 Nov 2026) and cherry-picked onto `feat/forge-redesign`.
+
+- **Image rebuilt (D7, end of the section):** `docker compose build frontend && docker compose up -d --no-deps --force-recreate frontend`. The container is healthy on :8070.
+- **Checked on :8070:** Downtime Overview and Reliability render the new look. A first shot of the Overview trend caught the bar animation before it drew; a retake after 3 s shows the bars.
+- **Open for the owner:**
+  - removal of the p16 / p17 worktrees and the two locked agent worktrees;
+  - deletion of the unused `analysis-mode-select.tsx` and `FigureTile` `info`;
+  - the declared Lost production drill (`plans/DECISIONS.md`);
+  - the e2e spec updates listed per page above (run with the owner's go).
