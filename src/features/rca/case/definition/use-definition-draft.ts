@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { RcaCaseView } from '@/api/v2/types/rca';
 import { sessionAuthorityKey } from '@/features/auth/session-authority-key';
-import { formFromCase, type RcaCaseForm } from '../../model/rca-form';
+import { definitionFormOf, type DefinitionForm } from '../../model/definition-form';
 import { retainedDefinitionDrafts, type DefinitionDraft } from './retained-definition-drafts';
 
 export function useRcaDraftOwner() {
@@ -12,7 +12,7 @@ export function useRcaDraftOwner() {
   return session && tenantId ? `${sessionAuthorityKey(session.user)}:${tenantId}` : null;
 }
 
-const snapshot = (rca: RcaCaseView, timezone: string): DefinitionDraft => ({ form: formFromCase(rca, timezone), rowVersion: rca.rowVersion, timezone });
+const snapshot = (rca: RcaCaseView, timezone: string): DefinitionDraft => ({ form: definitionFormOf(rca, timezone), rowVersion: rca.rowVersion, timezone });
 
 /** Restored edits retain their original version and date interpretation until saved or discarded. */
 export function useDefinitionDraft(rca: RcaCaseView, timezone: string, editable: boolean) {
@@ -40,7 +40,7 @@ export function useDefinitionDraft(rca: RcaCaseView, timezone: string, editable:
     ...state, dirty, pending: editable ? pending : null, atCapacity,
     editable: editable && !pending && !atCapacity,
     changed: (pending ?? state).rowVersion !== rca.rowVersion || (pending ?? state).timezone !== timezone,
-    change: (patch: Partial<RcaCaseForm>) => { setState(current => ({ ...current, form: { ...current.form, ...patch } })); setDirty(true); },
+    change: (patch: Partial<DefinitionForm>) => { setState(current => ({ ...current, form: { ...current.form, ...patch } })); setDirty(true); },
     restore: () => { if (editable && pending) { setState(pending); setDirty(true); setPending(null); } },
     reset,
     otherDrafts: retainedDefinitionDrafts.list(owner).filter(item => item.caseId !== rca.id),

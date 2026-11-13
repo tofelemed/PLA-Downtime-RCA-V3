@@ -3,15 +3,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { ConsequenceSelect, PrioritySelect } from '../../cases/status-fields';
+import { ConsequenceSelect, OptionalPrioritySelect } from '../../cases/status-fields';
 import { UnitSelect } from '../../cases/unit-select';
-import type { RcaCaseForm } from '../../model/rca-form';
+import type { DefinitionForm } from '../../model/definition-form';
+import { useCaseWorkspace } from '../case-context';
 import { CHARTER_HINT, ROOT_CAUSE_HINT } from '../definition/definition-info';
 import { DefinitionReadView } from '../definition/definition-read-view';
 
 export interface DefinitionFieldsProps {
-  form: RcaCaseForm;
-  onChange: (patch: Partial<RcaCaseForm>) => void;
+  form: DefinitionForm;
+  onChange: (patch: Partial<DefinitionForm>) => void;
   /** values as text (closed investigation, a reader, or a draft not restored yet) */
   readOnly: boolean;
   /** inputs kept but disabled (a save is running) */
@@ -38,9 +39,11 @@ function TextArea({ id, label, value, hint, onChange }: TextAreaProps) {
 /**
  * Title, consequence class, priority, target date, unit, problem, team charter and root cause of the case, in the titled
  * parts "Investigation", "Problem and charter" and "Root cause" (page 19 ruling 16); the target day is typed in the
- * plant format (X23 / X25).
+ * plant format (X23 / X25). A priority nobody set reads "Not set" and stays unset until one is picked (R-1); it can be
+ * put back to "Not set" only while the saved investigation has none, since an update cannot clear it.
  */
 export function DefinitionFields({ form, onChange, readOnly, disabled = false }: DefinitionFieldsProps) {
+  const { rca } = useCaseWorkspace();
   if (readOnly) return <DefinitionReadView form={form} />;
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-4" data-testid="case-editor" data-mode="edit">
@@ -49,7 +52,7 @@ export function DefinitionFields({ form, onChange, readOnly, disabled = false }:
           <Input id="edit-title" value={form.title} maxLength={255} onChange={(e) => onChange({ title: e.target.value })} />
         </FormField>
         <ConsequenceSelect id="edit-consequence" value={form.consequenceClass} onChange={(consequenceClass) => onChange({ consequenceClass })} />
-        <PrioritySelect id="edit-priority" value={form.priority} onChange={(priority) => onChange({ priority })} />
+        <OptionalPrioritySelect id="edit-priority" value={form.priority} unsetAllowed={!rca.priority} onChange={(priority) => onChange({ priority })} />
         <DateInput id="edit-target" label="Target close date" value={form.targetCloseDate} disabled={disabled} onChange={(targetCloseDate) => onChange({ targetCloseDate })} />
         <UnitSelect id="edit-unit" value={form.unitId} onChange={(unitId) => onChange({ unitId })} />
       </FormPart>

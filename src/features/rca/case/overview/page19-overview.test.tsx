@@ -49,6 +49,12 @@ function world(readiness: unknown = closedReadiness(false)): readonly [RegExp, A
 }
 
 const card = (title: string) => screen.getByRole('heading', { name: title }).closest('section') as HTMLElement;
+
+/** The bodies of the PATCH requests the page sent. */
+const patchBodies = () =>
+  vi.mocked(globalThis.fetch).mock.calls
+    .filter(([, init]) => init?.method === 'PATCH')
+    .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
 const workflow = () => screen.findByTestId('workflow-panel');
 
 beforeEach(() => {
@@ -135,8 +141,9 @@ describe('page 19 phase B: the Workflow card by state (rulings 13–15)', () => 
     expect(within(panel).queryByTestId('workflow-status')).toBeNull();
     const labels = within(panel).getAllByRole('term').map((term) => term.textContent);
     expect(labels.slice(0, 4)).toEqual(['Closure approved by', 'Closure requested by', 'Effectiveness', 'Residual risk']);
-    expect(within(panel).getByTestId('workflow-closure-approved')).toHaveTextContent(/^Maryam · 18 Oct 18:11/);
-    expect(panel).toHaveTextContent('Farid · 18 Oct 18:11');
+    expect(within(panel).getByTestId('workflow-closure-approved')).toHaveTextContent(/^Maryam, 18 Oct 18:11/);
+    expect(panel).toHaveTextContent('Farid, 18 Oct 18:11');
+    expect(panel).not.toHaveTextContent('·');
     expect(panel.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     const verdict = within(within(panel).getByTestId('workflow-verdict')).getByText('Not enough evidence yet');
     expect(verdict).toHaveAttribute('data-tone', 'warning');
@@ -244,6 +251,36 @@ describe('page 19 phase B: the definition sub-page (ruling 16, Ask 4)', () => {
     fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Edited' } });
     expect(screen.getByRole('button', { name: 'Discard changes' })).toBeInTheDocument();
     expect(within(card('Investigation definition')).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
+  });
+
+  it('a case with no priority opens the editor with "Not set"; saving another change sends no priority (R-1)', async () => {
+    actAs('reliability_engineer', 'u-farid');
+    stubWorkspace({ answers: world() });
+    renderWorkspace('/rca/c2/definition');
+    const editor = await screen.findByTestId('case-editor');
+    expect(within(editor).getByRole('combobox', { name: 'Priority' })).toHaveTextContent('Not set');
+    expect(editor).not.toHaveTextContent('Medium');
+    fireEvent.change(within(editor).getByLabelText('Problem statement'), { target: { value: 'Pelletiser cutter vibration on 24 and 25 Oct.' } });
+    fireEvent.click(screen.getByTestId('save-case'));
+    await waitFor(() => expect(patchBodies()).toHaveLength(1));
+    const [body] = patchBodies();
+    expect(body).toMatchObject({ description: 'Pelletiser cutter vibration on 24 and 25 Oct.', title: DRAFT_CASE.title });
+    expect(body).not.toHaveProperty('priority');
+  });
+
+  it('picking a priority sends it', async () => {
+    Element.prototype.scrollIntoView ??= () => undefined;
+    actAs('reliability_engineer', 'u-farid');
+    stubWorkspace({ answers: world() });
+    renderWorkspace('/rca/c2/definition');
+    const editor = await screen.findByTestId('case-editor');
+    fireEvent.keyDown(within(editor).getByRole('combobox', { name: 'Priority' }), { key: 'ArrowDown' });
+    expect(await screen.findByRole('option', { name: 'Not set' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'High' }));
+    expect(within(editor).getByRole('combobox', { name: 'Priority' })).toHaveTextContent('High');
+    fireEvent.click(screen.getByTestId('save-case'));
+    await waitFor(() => expect(patchBodies()).toHaveLength(1));
+    expect(patchBodies()[0]).toMatchObject({ priority: 'High' });
   });
 
   it('read view on the closed case in the same parts; a reader of the draft reads the priority as "Not set"', async () => {

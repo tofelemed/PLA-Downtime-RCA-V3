@@ -61,3 +61,33 @@ export function ConsequenceSelect(props: { id: string; value: RcaConsequenceClas
     />
   );
 }
+
+const UNSET_PRIORITY = 'unset';
+const PRIORITY_LABELS: Readonly<Record<string, string>> = { [UNSET_PRIORITY]: 'Not set' };
+
+export interface OptionalPrioritySelectProps {
+  id: string;
+  /** null = nobody chose one: shown as "Not set" (R-1, Ask 4) */
+  value: RcaPriority | null;
+  /** whether "Not set" stays a choice once a priority is picked (only while the saved record has none) */
+  unsetAllowed: boolean;
+  onChange: (value: RcaPriority | null) => void;
+}
+
+/**
+ * The definition editor's priority (page 19, R-1): an investigation without a priority reads "Not set" instead of
+ * "Medium", and stays unset until someone picks one. The new-investigation form keeps `PrioritySelect`.
+ */
+export function OptionalPrioritySelect({ id, value, unsetAllowed, onChange }: OptionalPrioritySelectProps) {
+  const options = value === null || unsetAllowed ? [UNSET_PRIORITY, ...RCA_PRIORITIES] : [...RCA_PRIORITIES];
+  return (
+    <Choice
+      id={id}
+      label="Priority"
+      value={value ?? UNSET_PRIORITY}
+      options={options}
+      labels={PRIORITY_LABELS}
+      onChange={(next) => onChange(RCA_PRIORITIES.find((priority) => priority === next) ?? null)}
+    />
+  );
+}

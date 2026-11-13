@@ -3,10 +3,9 @@ import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { cn } from '@/lib/utils';
 import { priorityText } from '../../model/absence-words';
-import type { RcaCaseForm } from '../../model/rca-form';
+import type { DefinitionForm } from '../../model/definition-form';
 import { useRcaFormat } from '../../use-rca-format';
 import { useUnitNames } from '../../use-unit-names';
-import { useCaseWorkspace } from '../case-context';
 
 interface ReadFieldProps {
   label: string;
@@ -37,11 +36,9 @@ function ReadPart({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * The definition as text for a closed investigation or a reader (no disabled inputs), in the editor's parts (page 19
- * ruling 16). The read view always shows the saved investigation, so the priority is read from it: a priority nobody set
- * reads "Not set" (Ask 4), never the form's "Medium".
+ * ruling 16). A priority nobody set reads "Not set" (Ask 4), never "Medium".
  */
-export function DefinitionReadView({ form }: { form: RcaCaseForm }) {
-  const { rca } = useCaseWorkspace();
+export function DefinitionReadView({ form }: { form: DefinitionForm }) {
   const { shortDay } = useRcaFormat();
   const { unitName } = useUnitNames();
   return (
@@ -51,7 +48,7 @@ export function DefinitionReadView({ form }: { form: RcaCaseForm }) {
           {form.title}
         </ReadField>
         <ReadField label="Consequence class">{form.consequenceClass ? labelOf(RCA_CONSEQUENCE_LABELS, form.consequenceClass) : 'Not classified'}</ReadField>
-        <ReadField label="Priority">{priorityText(rca.priority)}</ReadField>
+        <ReadField label="Priority">{priorityText(form.priority)}</ReadField>
         <ReadField label="Target close date">{form.targetCloseDate ? shortDay(form.targetCloseDate) : null}</ReadField>
         <ReadField label="Unit">{unitName(form.unitId)}</ReadField>
       </ReadPart>

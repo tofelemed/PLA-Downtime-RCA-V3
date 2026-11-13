@@ -1,7 +1,7 @@
-import type { RcaCaseForm } from '../../model/rca-form';
+import type { DefinitionForm } from '../../model/definition-form';
 
 export interface DefinitionDraft {
-  form: RcaCaseForm;
+  form: DefinitionForm;
   rowVersion: number;
   timezone: string;
 }

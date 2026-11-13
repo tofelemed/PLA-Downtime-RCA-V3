@@ -70,14 +70,15 @@ const textOrNull = (value: string) => (value.trim() === '' ? null : value.trim()
 
 /**
  * PATCH body of the definition form: only declared scalar fields (the server refuses anything else) and
- * never the status (422 STATUS_VIA_TRANSITION when it differs).
+ * never the status (422 STATUS_VIA_TRANSITION when it differs). A priority nobody set (the definition editor's null,
+ * page 19 R-1) is left out, so the stored one stays as it is; a new investigation's form always carries one.
  */
-export function buildDefinitionPatch(form: RcaCaseForm, timeZone: string): RcaCasePatch {
+export function buildDefinitionPatch(form: Omit<RcaCaseForm, 'priority'> & { priority: RcaPriority | null }, timeZone: string): RcaCasePatch {
   return {
     title: form.title.trim(),
     description: textOrNull(form.description),
     consequenceClass: form.consequenceClass,
-    priority: form.priority,
+    ...(form.priority ? { priority: form.priority } : {}),
     unitId: form.unitId,
     targetCloseDate: plantDayStart(form.targetCloseDate, timeZone),
     rootCause: textOrNull(form.rootCause),

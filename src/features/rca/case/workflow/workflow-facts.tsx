@@ -37,7 +37,7 @@ function Verdict({ rca, readiness }: FactsProps) {
 function RecordFact({ fact, rca, readiness }: FactsProps & { fact: RecordFactKey }) {
   const users = useUserNames();
   const { shortDateTime } = useRcaFormat();
-  const who = (id: string | null, at: string | null) => (id ? `${users.nameOf(id)}${at ? ` · ${shortDateTime(at)}` : ''}` : null);
+  const who = (id: string | null, at: string | null) => (id ? `${users.nameOf(id)}${at ? `, ${shortDateTime(at)}` : ''}` : null);
   const facts: Record<RecordFactKey, ReactNode> = {
     approved: rca.closureApprovedBy && (
       <Fact label="Closure approved by" testId="workflow-closure-approved">
