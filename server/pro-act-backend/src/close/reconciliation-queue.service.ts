@@ -10,7 +10,7 @@ import { restrictedUnitIds } from '../common/query/scoped-query';
 import { ReconciliationSlaPolicy } from '../domain/close/sla-policy';
 import { CursorCodec, invalidCursor } from '../v2/common/cursor-codec';
 import { PERIOD_WRITERS, REVISION_APPROVERS } from '../v2/periods/period-roles';
-import { planCoveredSql } from './plan-coverage-sql';
+import { closeCoveredSql } from './plan-coverage-sql';
 import { slaPeriodsCte, SqlParams } from './sla-sql';
 import { WorkflowPoliciesService } from './workflow-policies.service';
 
@@ -144,7 +144,7 @@ export class ReconciliationQueueService {
       ? ` AND p."unit_id" = ANY(${params.add(units)}::uuid[])`
       : '';
     return `p."tenant_id" = ${tenant} AND p."local_date" >= ${from}::date${unitFilter}
-            AND NOT (p."is_excluded" AND r."id" IS NULL) AND ${planCoveredSql('p')}`;
+            AND NOT (p."is_excluded" AND r."id" IS NULL) AND ${closeCoveredSql('p')}`;
   }
 
   private taskSql(

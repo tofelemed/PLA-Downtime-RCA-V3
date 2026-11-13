@@ -1,6 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { AdjustmentTotal, MATERIAL_KINDS } from '../domain/close/materiality';
-import { planCoveredSql } from './plan-coverage-sql';
+import { closeCoveredSql } from './plan-coverage-sql';
 
 /** How many open items a month close view lists (the counts are always complete). */
 export const PREREQUISITE_LIST_LIMIT = 50;
@@ -60,7 +60,8 @@ export interface MonthDates {
 /**
  * Periods of the month by operational date with their latest revision that is not cancelled; an excluded
  * period that was never reconciled needs no approval, nor does a period no approved plan covers (owner
- * decision 2026-10-19: `month-uncovered.ts` lists those as information). $1 tenant, $2 first date, $3 end date (exclusive).
+ * decision 2026-10-19: `month-uncovered.ts` lists those as information); a declared unit's period with a declared
+ * target is covered (owner D21, `closeCoveredSql`). $1 tenant, $2 first date, $3 end date (exclusive).
  * Uses IDX_production_periods_tenant_date and UQ_accounting_revisions_period_revision.
  */
 const MONTH_PERIODS = `WITH m AS (
@@ -73,7 +74,7 @@ const MONTH_PERIODS = `WITH m AS (
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'
                         ORDER BY ar."revision" DESC LIMIT 1) r ON true
    WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3
-     AND NOT (p."is_excluded" AND r."lifecycle" IS NULL) AND ${planCoveredSql('p')})`;
+     AND NOT (p."is_excluded" AND r."lifecycle" IS NULL) AND ${closeCoveredSql('p')})`;
 
 const paramsOf = (month: MonthDates) => [
   month.tenantId,

@@ -1,5 +1,5 @@
 import { EntityManager } from 'typeorm';
-import { planCoveredSql } from './plan-coverage-sql';
+import { closeCoveredSql, planCoveredSql } from './plan-coverage-sql';
 import { MonthDates, PREREQUISITE_LIST_LIMIT } from './month-prerequisites';
 
 /** A production day of a unit with periods or scheduled shifts that no approved plan covers. */
@@ -19,7 +19,8 @@ export interface MonthUncovered {
 
 /**
  * Periods of the month (not excluded-and-unreconciled) and scheduled shifts without a period (approved
- * profile, as `month-coverage.ts`) that no approved plan covers, per unit and date. $1 tenant, $2 first
+ * profile, as `month-coverage.ts`) that no approved plan covers, per unit and date; a period with a declared target
+ * is covered (owner D21, `closeCoveredSql`), a shift without a period has none yet. $1 tenant, $2 first
  * date, $3 end date (exclusive).
  */
 const UNCOVERED = `WITH x AS (
@@ -27,7 +28,7 @@ const UNCOVERED = `WITH x AS (
    WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3
      AND NOT (p."is_excluded" AND NOT EXISTS (SELECT 1 FROM "accounting_revisions" ar
                                                WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'))
-     AND NOT ${planCoveredSql('p')}
+     AND NOT ${closeCoveredSql('p')}
   UNION ALL
   SELECT si."unit_id", si."local_date" FROM "shift_instances" si
    WHERE si."tenant_id" = $1 AND si."local_date" >= $2 AND si."local_date" < $3 AND NOT si."is_excluded"
