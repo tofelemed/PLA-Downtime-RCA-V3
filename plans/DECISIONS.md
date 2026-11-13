@@ -1563,3 +1563,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **HDPE-TRAIN data:** the cumulative rule fired on 26 Oct 2026 15:33 (plant time) with 122,199 s, about 33.9 h, of same-mode downtime in its own 90-day window back from the stop, against a limit of 28,800 s (8 h). The page now shows 2 h 55 min, today's largest same-mode downtime in the review window after stops were corrected.
 - **Decision:** no change. The firing and today's figure are two facts, and the page 21 help already says "after a firing the figure can read below the limit".
 - **Still open (backend):** a dismissed recommendation still shows "Triggered", because the report's firings ignore its state.
+
+## 2026-11-13 — Owner: the realized difference uses run hours, like the verdict
+
+- **Owner answer:** "Run hours for both (Recommended)". The realized difference's "expected" is scaled by run-hour exposure (verification-window run seconds ÷ baseline run seconds), the same basis as the effectiveness verdict (rates per 1,000 run hours, exposure frozen with the baseline, CA3).
+- **Scope:** a backend change in `domain/rca/rca-verification.ts` (`realizedDifference`), with the fallback for baselines that have no run-hour exposure stated in the help. The screen words stay ("0.01 fewer recurrences than expected"); the helps that say "scaled … by its days" change to run hours.
+- **Not done without a further go:** recomputing stored verification results (a data repair).
+
+## 2026-11-13 — Owner: RCA worktrees removed, test task deleted, Daily operations next
+
+- The nine RCA build worktrees and their branches are removed. Every commit is on `feat/forge-redesign`; page 21's differs only in the hand-resolved `ObjectSearchSelect` conflict.
+- The UI-review test task was deleted through the app as admin; HDPE-TRAIN has no task again.
+- **Next:** Daily operations, pages 29–38, propose and stop (as RCA).
