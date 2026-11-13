@@ -43,4 +43,9 @@ describe('REALIZED_SCALING (owner and controller, 13 Nov 2026)', () => {
     expect(REALIZED_SCALING).toContain('When state data covers only part of the window, the figure is less certain; the verdict says so.');
     for (const word of ['server', 'exposure', 'basis', 'run_hours', 'calendar_days', 'its days', 'coverage']) expect(REALIZED_SCALING).not.toContain(word);
   });
+
+  it('names the approved corrected baseline, as in the verdict (owner, 13 Nov 2026)', () => {
+    expect(REALIZED_SCALING).toContain('An approved baseline correction replaces the counted baseline, as in the verdict.');
+    for (const word of ['correctedBaseline', 'baselineSource', 'approvedCorrection']) expect(REALIZED_SCALING).not.toContain(word);
+  });
 });

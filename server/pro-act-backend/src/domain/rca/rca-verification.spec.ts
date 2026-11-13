@@ -1,6 +1,7 @@
 import { ExposureWindow } from './effectiveness';
 import {
   ActionBaseline,
+  BaselineCorrection,
   BaselineMetric,
   PostActionObservation,
   realizedDifference,
@@ -156,6 +157,94 @@ describe('realizedDifference: known zero run time expects nothing (controller ru
         exposureBasis: 'standby_running_time',
       }),
     ).toMatchObject({ expected: '0', basis: 'run_hours' });
+  });
+});
+
+/** The baseline with a CA3 correction to `value` in the given state (proposed by one person, decided by another). */
+const corrected = (
+  base: ActionBaseline,
+  value: string,
+  status: BaselineCorrection['status'],
+): ActionBaseline => ({
+  ...base,
+  correction: {
+    value,
+    reason: 'one of the six stops was recorded twice',
+    status,
+    proposedBy: 'proposer',
+    proposedAt: '2027-02-01T00:00:00.000Z',
+    decidedBy: status === 'pending' ? null : 'approver',
+    decidedAt: status === 'pending' ? null : '2027-02-02T00:00:00.000Z',
+    note: null,
+  },
+});
+
+describe('realizedDifference: the approved corrected baseline, like the verdict (owner, 13 Nov 2026)', () => {
+  it('an approved correction replaces the counted value: 4 (not 6) in 600 run h, 300 run h after = 2 expected', () => {
+    expect(
+      realizedDifference(
+        corrected(baseline(600), '4', 'approved'),
+        POST,
+        ran(300),
+      ),
+    ).toEqual({
+      metric: 'recurrences',
+      expected: '2',
+      observed: '1',
+      difference: '1',
+      basis: 'run_hours',
+    });
+  });
+
+  it('downtime metric: the approved corrected seconds are scaled, on calendar days too', () => {
+    expect(
+      realizedDifference(
+        corrected(baseline(600, 'downtime_seconds'), '3600', 'approved'),
+        POST,
+        ran(150),
+      ),
+    ).toMatchObject({
+      expected: '900',
+      difference: '-900',
+      basis: 'run_hours',
+    });
+    expect(
+      realizedDifference(corrected(baseline(600), '4', 'approved'), POST, null),
+    ).toMatchObject({ expected: '2', basis: 'calendar_days' });
+  });
+
+  it('an approved correction to zero expects nothing', () => {
+    expect(
+      realizedDifference(
+        corrected(baseline(600), '0', 'approved'),
+        POST,
+        ran(300),
+      ),
+    ).toMatchObject({ expected: '0', difference: '-1' });
+  });
+
+  it('no correction keeps the counted value', () => {
+    const counted = realizedDifference(baseline(600), POST, ran(300));
+    expect(counted.expected).toBe('3');
+    expect(
+      realizedDifference(
+        { ...baseline(600), correction: null },
+        POST,
+        ran(300),
+      ),
+    ).toEqual(counted);
+  });
+
+  it('a proposed (pending) or rejected correction is ignored, as the verdict ignores it', () => {
+    for (const status of ['pending', 'rejected'] as const) {
+      expect(
+        realizedDifference(
+          corrected(baseline(600), '4', status),
+          POST,
+          ran(300),
+        ),
+      ).toMatchObject({ expected: '3', difference: '2' });
+    }
   });
 });
 

@@ -215,6 +215,10 @@ the same exposure as the verdict; difference = expected − observed; `basis` sa
 - Results stored before 13 Nov 2026 carry no `basis` and were scaled by calendar days; they are not
   recomputed without the owner's go. Screen words stay ("0.01 fewer recurrences than expected"); the
   helps (portfolio, Outcome, Actions) share `REALIZED_SCALING` (`features/rca/model/realized-difference.ts`).
+- Baseline value: the approved correction when there is one (`approvedCorrection`), else the counted
+  value, as in the verdict (owner 13 Nov 2026, "Corrected in both"); a pending or rejected proposal never
+  counts. Approving a correction clears the stored result, so the next sweep evaluates both figures again.
+  The result does not name which baseline it used (the verdict does not either).
 
 Recurrence watch (DECISIONS 2026-10-20 Tier 2 2.2, `domain/rca/recurrence-watch.ts`): closed cases with
 a verified action, 180 days; fires `reevaluate` when the same-mode rate beats the frozen baseline; never

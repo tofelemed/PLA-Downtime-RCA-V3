@@ -62,7 +62,7 @@ export type RealizedBasis = 'run_hours' | 'calendar_days';
 
 export interface RealizedResult {
   metric: BaselineMetric;
-  /** the baseline scaled to the verification window (`basis`) (decimal string) */
+  /** the baseline (the approved correction when there is one) scaled to the verification window (`basis`) (decimal string) */
   expected: string;
   /** the observed value of the metric in the verification window (decimal string) */
   observed: string;
@@ -135,8 +135,9 @@ function scaleOf(
 
 /**
  * RCA03 realized difference: the baseline scaled to the verification window (by run hours, else by calendar
- * days: `scaleOf`) minus what was observed. Kept apart from the person's claimed avoided loss and from the
- * approved historical loss of the ledger; the three are never added or netted.
+ * days: `scaleOf`) minus what was observed. The baseline is the approved correction when there is one, else
+ * the counted value, as in the verdict (CA3; owner, 13 Nov 2026). Kept apart from the person's claimed
+ * avoided loss and from the approved historical loss of the ledger; the three are never added or netted.
  */
 export function realizedDifference(
   baseline: ActionBaseline,
@@ -144,7 +145,9 @@ export function realizedDifference(
   postExposure?: RunTimeExposure | null,
 ): RealizedResult {
   const { scale, basis } = scaleOf(baseline, post, postExposure);
-  const expected = new Dec(baseline.value).mul(scale);
+  // read as `effectivenessOf` reads `correctedBaseline`: an empty value keeps the counted one
+  const value = approvedCorrection(baseline) || baseline.value;
+  const expected = new Dec(value).mul(scale);
   const observed =
     baseline.metric === 'recurrences'
       ? new Dec(post.recurrences)
