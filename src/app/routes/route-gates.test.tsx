@@ -34,6 +34,13 @@ describe('withMenuGates', () => {
     expect(own.requires).toBe('isSuperAdmin');
   });
 
+  it('page 24 Ask A3: the knowledge base and every entry open to operators (the operations gate)', () => {
+    const [list, entry] = withMenuGates([route('/rca-knowledge-base'), route('/rca-knowledge-base/:entryId')]);
+    expect([list.requires, entry.requires]).toEqual(['canViewOperations', 'canViewOperations']);
+    expect(entry.gateTitle).toBe('Knowledge base');
+    expect(capabilitiesOf(['operator']).canViewOperations).toBe(true);
+  });
+
   it('every menu item is reachable: its own route needs exactly the capability that lists it', () => {
     const gated = withMenuGates(NAVIGATION_ITEMS.map((item) => route(item.href)));
     expect(gated.map((r) => r.requires)).toEqual(NAVIGATION_ITEMS.map((item) => item.capability));

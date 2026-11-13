@@ -43,7 +43,7 @@ const entryOr = (call: { url: URL }) => (call.url.pathname.endsWith('/failure-di
 describe('model', () => {
   it('maps the filter bar to the server query and leaves "all" out', () => {
     expect(toKnowledgeQuery(EMPTY_FILTERS, '  ')).toEqual({ q: undefined, unitId: undefined, reasonCodeId: undefined, published: undefined });
-    expect(toKnowledgeQuery({ text: 'x', unitId: 'u1', reasonCodeId: 'r1', published: 'unpublished' }, ' seal ')).toEqual({
+    expect(toKnowledgeQuery({ text: 'x', unitId: 'u1', assetId: 'all', reasonCodeId: 'r1', published: 'unpublished' }, ' seal ')).toEqual({
       q: 'seal', unitId: 'u1', reasonCodeId: 'r1', published: false,
     });
   });
@@ -67,10 +67,10 @@ describe('RCA knowledge base v2 screen', () => {
   let calls: Call[];
   let reply: (call: Call) => Response;
   let client: QueryClient;
-  const wrap = (node: ReactNode) =>
+  const wrap = (node: ReactNode, entry = '/rca-knowledge-base') =>
     render(
       <QueryClientProvider client={client}>
-        <MemoryRouter>{node}</MemoryRouter>
+        <MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -93,7 +93,7 @@ describe('RCA knowledge base v2 screen', () => {
 
   it('maps the URL filters both ways (Back and links keep them)', () => {
     const state = filtersFromParams(new URLSearchParams('q=seal&published=published&unitId=all'));
-    expect(state).toEqual({ text: 'seal', unitId: 'all', reasonCodeId: 'all', published: 'published' });
+    expect(state).toEqual({ text: 'seal', unitId: 'all', assetId: 'all', reasonCodeId: 'all', published: 'published' });
     expect(paramsFromFilters(state)).toEqual({ q: 'seal', published: 'published' });
   });
 
@@ -109,29 +109,27 @@ describe('RCA knowledge base v2 screen', () => {
     await waitFor(() => expect(knowledgeCalls().some((call) => call.url.searchParams.get('q') === 'coupling')).toBe(true));
   });
 
-  it('cleanup: no header description or section paragraph; Entries card and From other plants with ⓘ; labelled h-9 filters', async () => {
+  it('page 24: no paragraph on the page; one Knowledge entries card with its help, the views row, the band of unlabelled fields', async () => {
     reply = (call) => json(200, list(call.url.pathname === '/api/v2/rca-knowledge' ? [ENTRY] : []));
     wrap(<RcaKnowledgePage />);
     expect(await screen.findByText('Extruder coupling failures')).toBeTruthy();
     expect(screen.queryByText(/Learning from closed investigations/)).toBeNull();
     expect(screen.queryByText(/Check the fit/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
-    const card = screen.getByRole('region', { name: 'Entries' });
+    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
+    expect(within(band).getByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Knowledge entries' });
     expect(card.className).toContain('bg-card');
-    expect(within(card).getByRole('button', { name: 'About Entries' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'From other plants' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About From other plants' })).toBeInTheDocument();
-    const bar = screen.getByTestId('knowledge-filters');
-    expect(bar.className).toContain('items-end');
-    expect(within(bar).getByText('Search')).toBeInTheDocument();
-    for (const label of ['Unit', 'Reason code', 'State']) expect(within(bar).getByLabelText(label).className).toContain('h-9');
+    expect(within(card).getByRole('button', { name: 'About this card: Knowledge entries' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'From other plants' })).toBeInTheDocument();
+    expect(screen.getByTestId('knowledge-filters')).toBe(band);
+    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(band).getByRole('combobox', { name }).className).toContain('h-9');
   });
 
-  it('cleanup: an empty list keeps its own message and Clear filters (not "No data for these dates")', async () => {
+  it('page 24: an empty list without filters says no entry is written yet (not "No data for these dates")', async () => {
     reply = () => json(200, list([]));
     wrap(<RcaKnowledgePage />);
-    expect(await screen.findByText('No entry matches these filters.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+    expect(await screen.findByText('No knowledge entry yet: entries are written when an investigation closes.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
@@ -184,8 +182,7 @@ describe('RCA knowledge base v2 screen', () => {
       recommendations: ['Use FFKM'], failureMode: 'Seal leak', equipmentCategory: null, lessonStatus: 'caution', sharedAt: '2026-10-10T08:00:00Z',
     };
     reply = (call) => (call.url.pathname.endsWith('/shared') ? json(200, list([lesson])) : json(200, list([])));
-    wrap(<RcaKnowledgePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'From other plants' }));
+    wrap(<RcaKnowledgePage />, '/rca-knowledge-base?view=shared');
     const item = await screen.findByTestId('shared-lesson');
     expect(item.textContent).toContain('Plant B');
     expect(item.textContent).toContain('Caution: not effective');

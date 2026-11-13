@@ -161,6 +161,23 @@ export const RCA_RECOMMENDATION_STATUS_TONES: Readonly<Record<string, StatusTone
   cancelled: 'neutral',
 };
 
+/**
+ * CA9 lesson status of a knowledge entry (labels in `RCA_LESSON_STATUS_LABELS`, page 24 ruling 8): success only for a
+ * recorded effective verdict; a fix verified not effective is a caution (warning, never an alarm, D17); not verified is
+ * neutral. An entry written before lesson statuses existed (null) reads "Not verified".
+ */
+export const RCA_LESSON_STATUS_TONES: Readonly<Record<string, StatusTone>> = {
+  verified_practice: 'success',
+  caution: 'warning',
+  unverified: 'neutral',
+};
+
+/** Publication of a knowledge entry (page 24 ruling 10): published is info, as a published case; never green. */
+export const KNOWLEDGE_PUBLISH_TONES: Readonly<Record<string, StatusTone>> = {
+  published: 'info',
+  unpublished: 'neutral',
+};
+
 /** Integration console health (`ok / busy / idle / warning / error`, model/job-states). */
 export const INTEGRATION_TONES: Readonly<Record<string, StatusTone>> = {
   ok: 'success',

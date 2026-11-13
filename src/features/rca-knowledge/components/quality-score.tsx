@@ -1,21 +1,32 @@
 import type { KnowledgeQualityPart } from '@/api/v2/types/rca-knowledge';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { QUALITY_FACTOR_LABELS } from '../model/knowledge-filters';
 
+const QUALITY_TITLE = 'How complete the investigation record is, 0–100';
+
 /**
- * The server's record quality score (0–100); the browser never computes it. QA L11: "Record quality 80 / 100", never a bare
- * "Quality 80" that reads as product quality; `scoreOnly` ("80 / 100") under a "Record quality" column header.
+ * The record quality score (0–100) as one neutral badge (page 24 ruling 9): a completeness score is a classification,
+ * never a trust signal, so no colour by threshold. QA L11: "Record quality 80 / 100", never a bare "Quality 80". Used
+ * where the score stands alone (similar past investigations).
  */
-export function QualityBadge({ score, scoreOnly = false }: { score: number; scoreOnly?: boolean }) {
-  const variant = score >= 70 ? 'default' : score >= 40 ? 'secondary' : 'outline';
+export function QualityBadge({ score }: { score: number }) {
   return (
-    <Badge variant={variant} title="How complete the investigation record is, scored by the server" data-testid="quality-score">
-      {scoreOnly ? `${score} / 100` : `Record quality ${score} / 100`}
-    </Badge>
+    <StatusBadge tone="neutral" title={QUALITY_TITLE} data-testid="quality-score" className="tabular-nums">
+      Record quality {score} / 100
+    </StatusBadge>
   );
 }
 
-/** How the server arrived at the score: points per factor out of its maximum. */
+/** The score as plain tabular text ("90 / 100") under a "Record quality" heading: no tone, no badge (ruling 9). */
+export function QualityScore({ score }: { score: number }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums" title={QUALITY_TITLE} data-testid="quality-score">
+      {score} / 100
+    </span>
+  );
+}
+
+/** The score's factors: points per factor out of its maximum, as the record carries them. */
 export function QualityBreakdown({ parts }: { parts: KnowledgeQualityPart[] }) {
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm" data-testid="quality-breakdown">

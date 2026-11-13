@@ -53,7 +53,8 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Recurring causes': NOT_OPERATOR,
   // item 2.1: loss → cause → action → outcome, gated like Recurring causes
   'Cause portfolio': NOT_OPERATOR,
-  'Knowledge base': NOT_OPERATOR,
+  // page 24 Ask A3 (owner D20, 13 Nov 2026): operators read the lessons their event page links to
+  'Knowledge base': ALL,
   // from master data (21 Oct 2026): master-data administrators and work-order writers (Manager)
   'Work-order operations': [...ADMINS, 'Manager'],
   Tasks: ALL,
