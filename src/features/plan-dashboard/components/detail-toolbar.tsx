@@ -14,6 +14,8 @@ export interface DetailToolbarProps {
 
 const VIEWS: readonly RevisionSelector[] = ['current', 'approved'];
 const LEDGERS: readonly LedgerKind[] = ['plan', 'capacity'];
+/** one width for both selects in the band line, whatever their options say; full width in the phone sheet */
+const FIELD_WIDTH = 'sm:w-44';
 
 /**
  * The band's second line on the period page (page 10 ruling 5): the revision shown and the ledger, as selects named by
@@ -25,8 +27,8 @@ export function DetailToolbar({ view, onView, ledger, onLedger, canShowApproved,
   const ledgerReason = (value: LedgerKind) => (value === 'capacity' && declared && ledger !== 'capacity' ? 'not computed (declared basis)' : null);
   return (
     <>
-      <BandSelect id="periodView" label="Revision shown" value={view} options={VIEWS} labelOf={(value) => REVISION_SELECTOR_LABELS[value]} reasonOf={viewReason} onChange={onView} />
-      <BandSelect id="periodLedger" label="Ledger" value={ledger} options={LEDGERS} labelOf={(value) => LEDGER_LABELS[value]} reasonOf={ledgerReason} onChange={onLedger} />
+      <BandSelect id="periodView" label="Revision shown" value={view} options={VIEWS} labelOf={(value) => REVISION_SELECTOR_LABELS[value]} reasonOf={viewReason} onChange={onView} widthClass={FIELD_WIDTH} />
+      <BandSelect id="periodLedger" label="Ledger" value={ledger} options={LEDGERS} labelOf={(value) => LEDGER_LABELS[value]} reasonOf={ledgerReason} onChange={onLedger} widthClass={FIELD_WIDTH} />
     </>
   );
 }

@@ -111,6 +111,8 @@ describe('page 10 — Production period: tabs', () => {
     const heading = await screen.findByRole('heading', { name: 'Actuals' });
     expect(heading).toBeVisible();
     expect(screen.getByRole('button', { name: 'About this card: Actuals' })).toBeInTheDocument();
+    // page 10 check: on a declared period the measured actuals are only the fallback of the OT actual
+    expect(screen.getByTestId('actuals-declared-note')).toHaveTextContent('Declared period: the accounting uses the actual production the OT system declared.');
     expect(document.querySelector('details > summary')?.textContent ?? '').not.toMatch(/Actuals provenance/);
     expect(document.body.textContent).not.toMatch(/Corrections of the measured output/);
     const state = await screen.findByText('Waiting for approval');
@@ -127,6 +129,17 @@ describe('page 10 — Production period: tabs', () => {
     open(`${BASE}/actuals`);
     await screen.findByText('HDPE 7000', { selector: 'td *, td' });
     expect(screen.getAllByRole('columnheader', { name: 'Product' })).toHaveLength(1);
+  });
+
+  it('17 · a computed period has no declared note; calculation findings read as words, not codes', async () => {
+    server.reconciliation = () => json(recon({ lossBasis: 'computed' }));
+    const actuals = { good: null, gross: null, uom: 't', method: 'counter_delta', coverageRatio: '0', qualityState: 'missing', substitution: null, qualityClasses: null, sourceSegments: [], exceptions: [{ code: 'no_data', severity: 'problem' }] };
+    reply('/production-periods/p29', envelope({ ...DETAIL, lossBasis: 'computed', slices: [{ id: 's1', productId: 'prod1', quantityUom: 't', actuals }] }));
+    open(`${BASE}/actuals`);
+    const problem = await screen.findByText(/^Problem:/);
+    expect(problem).toHaveTextContent('Problem: No readings in the period');
+    expect(document.body.textContent).not.toMatch(/no_data/);
+    expect(screen.queryByTestId('actuals-declared-note')).toBeNull();
   });
 
   it('18 · Review & close: titled cards and disabled reasons', async () => {

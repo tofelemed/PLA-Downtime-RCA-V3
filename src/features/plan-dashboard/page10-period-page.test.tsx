@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { actAs } from '@/test/acting-user';
-import { band, installPage10Server, json, location, navState, notFound, recon, renderPage10, serverError, type Page10Server } from './page10-test-kit';
+import { band, installPage10Server, json, location, navState, notFound, P29, PLAN, recon, renderPage10, serverError, type Page10Server } from './page10-test-kit';
 import { viewport } from './page9-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -96,6 +96,19 @@ describe('page 10 — Production period: frame', () => {
     expect(options?.searchParams.getAll('unitIds')).toEqual(['u1']);
   });
 
+  it('3 · a period outside its plan’s window is still in the list: the list window takes it in (page 10 check)', async () => {
+    const user = userEvent.setup();
+    const version = { ...(PLAN.version as object), validFrom: '2026-10-16T20:30:00.000Z', validTo: '2026-10-17T20:30:00.000Z' };
+    server.plan = () => json({ ...PLAN, version });
+    open();
+    await screen.findByRole('combobox', { name: 'Period' });
+    await user.click(screen.getByRole('button', { name: 'Open the period list' }));
+    await screen.findByRole('option', { name: '29 Oct · Day' });
+    const calls = server.calls.filter((url) => url.pathname.endsWith('/period-summaries') && url.searchParams.get('limit') === '50');
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual(['2026-10-16T20:30:00.000Z', P29.utcEnd]);
+  });
+
   it('4 · steppers: ‹ newer, › older; disabled says why', async () => {
     const user = userEvent.setup();
     open(`${BASE}/review`, { gridSearch: '?state=draft' });
@@ -130,6 +143,8 @@ describe('page 10 — Production period: frame', () => {
     expect([...view.options].map((o) => [o.textContent, o.disabled])).toEqual([['Current revision', false], ['Approved revision — none yet', true]]);
     const ledger = band().querySelector('#periodLedger') as HTMLSelectElement;
     expect(ledger).toHaveAccessibleName('Ledger');
+    // page 10 check: one width for both, so the long disabled option does not widen the closed field
+    for (const select of [view, ledger]) expect(select).toHaveClass('sm:w-44');
     expect([...ledger.options].map((o) => [o.textContent, o.disabled])).toEqual([['Plan ledger', false], ['Capacity ledger — not computed (declared basis)', true]]);
     first.unmount();
     server.reconciliation = () => json(recon({ lossBasis: 'computed' }));
@@ -200,6 +215,9 @@ describe('page 10 — Production period: frame', () => {
     expect(badge).toHaveAttribute('data-tone', 'success');
     expect(badge.querySelector('svg')).not.toBeNull();
     for (const id of ['revision-badge', 'scope-header', 'sticky-review-link', 'run-badge', 'calculation-details']) expect(screen.queryByTestId(id)).toBeNull();
+    // page 10 check: the statement keeps its help but not a second Approved / Provisional marker
+    expect(within(screen.getByTestId('loss-statement')).queryByTestId('statement-marker')).toBeNull();
+    expect(within(screen.getByTestId('loss-statement')).getByRole('button', { name: /^About this card:/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Approved: revision/);
     expect(screen.queryByText(/Approved revision \d in force/)).toBeNull();
     first.unmount();
@@ -254,6 +272,9 @@ describe('page 10 — Production period: frame', () => {
     await ready();
     const tabs = within(screen.getByRole('navigation', { name: 'Period sections' })).getAllByRole('link');
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Reconciliation', 'Actuals & quality', 'Review & close', 'Value', 'History & exports']);
+    // page 10 check: one row that scrolls sideways on a phone (no second line of tabs)
+    expect(screen.getByRole('navigation', { name: 'Period sections' })).toHaveClass('overflow-x-auto');
+    expect(screen.getByRole('navigation', { name: 'Period sections' }).querySelector('ul')).toHaveClass('flex-nowrap');
     const heading = screen.getByTestId('period-section-heading');
     expect(heading).toHaveClass('sr-only');
     expect(heading).toHaveTextContent('Reconciliation');

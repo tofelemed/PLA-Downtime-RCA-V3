@@ -4,7 +4,7 @@ import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { usePeriodOptions, type PeriodOptionsScope } from '../hooks/use-period-options';
 import { gridSearchOf } from '../model/period-exits';
 import type { PeriodSection } from '../model/period-navigation';
-import { periodSwitchHref } from '../model/period-options';
+import { periodSwitchHref, windowWithPeriod } from '../model/period-options';
 import { PeriodNeighbourNav } from './period-neighbour-nav';
 
 export interface PeriodSelectProps {
@@ -26,14 +26,17 @@ function useCurrentLabel(periodId: string, options: ReturnType<typeof usePeriodO
 
 /**
  * The band's object selector (page 10 rulings 2, 3): the unit's periods in the plan, newest first, in a single-choice
- * search field that shows the period's label only (in full on hover); the rest load when the field is used. Choosing
+ * search field that shows the period's label only (in full on hover); the rest load when the field is used. The list
+ * and the steps read the plan window widened to take in the shown period (a period outside its plan). Choosing
  * keeps the section, every query parameter and the grid's filters; then ‹ newer and › older.
  */
 export function PeriodSelect({ planId, periodId, section, scope, timezone }: PeriodSelectProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const options = usePeriodOptions(scope, timezone);
   const detail = useProductionPeriod(periodId).data?.data;
+  // read once the period is known: the plan window widened to take it in (page 10 check)
+  const listWindow = scope && detail ? windowWithPeriod(scope, detail) : null;
+  const options = usePeriodOptions(listWindow, timezone);
   const label = useCurrentLabel(periodId, options);
   const gridSearch = gridSearchOf(location.state);
   const choose = (next: string[]) => {
@@ -44,7 +47,7 @@ export function PeriodSelect({ planId, periodId, section, scope, timezone }: Per
       <div className="min-w-0 max-w-full" onFocus={() => void options.loadAll()} onPointerDown={() => void options.loadAll()}>
         <ObjectSearchSelect mode="single" label="Period" allLabel={label} selectedLabel={label} options={options.options} selected={[periodId]} onChange={choose} testId="period-select" />
       </div>
-      {scope && detail && <PeriodNeighbourNav planId={planId} period={{ periodId, unitId: detail.unitId, utcStart: detail.utcStart, utcEnd: detail.utcEnd }} plan={scope} section={section} search={location.search} />}
+      {listWindow && detail && <PeriodNeighbourNav planId={planId} period={{ periodId, unitId: detail.unitId, utcStart: detail.utcStart, utcEnd: detail.utcEnd }} plan={listWindow} section={section} search={location.search} />}
     </>
   );
 }

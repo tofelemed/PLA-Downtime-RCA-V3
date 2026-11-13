@@ -20,4 +20,12 @@ describe('band select (owner D8; page 10 ruling 5)', () => {
     expect(option.disabled).toBe(true);
     expect((screen.getByRole('option', { name: 'Plan ledger' }) as HTMLOptionElement).disabled).toBe(false);
   });
+
+  it('widthClass sets the width of the closed field; without it the select keeps its own width (page 10 check)', () => {
+    const { unmount } = render(<BandSelect id="ledger" label="Ledger" value="plan" options={['plan', 'capacity']} labelOf={(v) => LABELS[v]} widthClass="sm:w-44" onChange={() => undefined} />);
+    expect(screen.getByRole('combobox', { name: 'Ledger' })).toHaveClass('sm:w-44');
+    unmount();
+    render(<BandSelect id="ledger" label="Ledger" value="plan" options={['plan', 'capacity']} labelOf={(v) => LABELS[v]} onChange={() => undefined} />);
+    expect(screen.getByRole('combobox', { name: 'Ledger' }).className).not.toMatch(/w-44/);
+  });
 });

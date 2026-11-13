@@ -45,7 +45,8 @@ interface Props {
 function OtherSection({ props, actions, basePath }: { props: Props; actions: WorkflowActions; basePath: string }) {
   const { section, planId, periodId, timezone, data, selection } = props;
   const { view, ledger, onView, query: search } = selection;
-  if (section === 'actuals') return <div className="space-y-6"><ActualsProvenance periodId={periodId} timezone={timezone} /><AdjustmentsSection planId={planId} periodId={periodId} /><DispositionsSection planId={planId} periodId={periodId} timezone={timezone} /></div>;
+  const { isDeclared } = usePeriodRegime(data);
+  if (section === 'actuals') return <div className="space-y-6"><ActualsProvenance periodId={periodId} timezone={timezone} declared={isDeclared} /><AdjustmentsSection planId={planId} periodId={periodId} /><DispositionsSection planId={planId} periodId={periodId} timezone={timezone} /></div>;
   if (section === 'review') return <ReviewSection data={data} view={view} timezone={timezone} periodId={periodId} onView={onView} actions={actions} />;
   if (section === 'value') return <ValuationTiles key={data.revision.id} period={data} ledger={ledger} approvedOnly={view === 'approved'} historyHref={`${basePath}/history${search}`} reviewHref={`${basePath}/review${search}`} />;
   if (section === 'history') return <Suspense fallback={<Skeleton className="h-24 w-full" />}><PeriodHistory view={data} timezone={timezone} /></Suspense>;

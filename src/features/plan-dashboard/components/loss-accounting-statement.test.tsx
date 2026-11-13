@@ -12,6 +12,13 @@ const statement = (patch: Partial<LossStatementView> = {}): LossStatementView =>
   }) as LossStatementView;
 
 describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () => {
+  it('marker={false}: the host states the revision, so the card keeps its help without a marker (page 10 check)', () => {
+    render(<LossAccountingStatement statement={statement()} marker={false} testId="s" />);
+    const s = within(screen.getByTestId('s'));
+    expect(s.queryByTestId('statement-marker')).toBeNull();
+    expect(s.getByRole('button', { name: 'About this card: Accounting result' })).toBeInTheDocument();
+  });
+
   it('stand-alone: one marker and one help button; the unit only in the heading; no "?" per row; no identity line on screen', () => {
     render(<LossAccountingStatement statement={statement()} title="Day accounting" testId="s" />);
     const s = within(screen.getByTestId('s'));

@@ -15,7 +15,7 @@ export interface ReconciliationSummaryProps {
 
 /**
  * The period's loss accounting statement (Task 13; the server's figures) with the period's help texts (page 10 ruling
- * 13), then per product part the checks, flags and the stops cross-check. Older servers without a statement show the
+ * 13) and no marker of its own (the strip states the revision), then per product part the checks, flags and the stops cross-check. Older servers without a statement show the
  * plan identity per product part as an equation.
  */
 export function ReconciliationSummary({ view, ledger = 'plan', accounting = null, timezone = 'UTC' }: ReconciliationSummaryProps) {
@@ -27,7 +27,7 @@ export function ReconciliationSummary({ view, ledger = 'plan', accounting = null
           The reconciliation and the loss lines are always on the plan ledger (against the target). The capacity ledger is shown in the comparison and the waterfall below.
         </p>
       )}
-      {view.statement && <LossAccountingStatement statement={view.statement} helpOptions={help} />}
+      {view.statement && <LossAccountingStatement statement={view.statement} helpOptions={help} marker={false} />}
       {view.slices.map((slice, index) => (
         <SliceFigures key={slice.sliceId} slice={slice} view={view} equation={!view.statement} withTolerance={index === 0 && Boolean(view.tolerance)} timezone={timezone} />
       ))}

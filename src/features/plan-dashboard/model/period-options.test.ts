@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEIGHBOUR_TEXT, neighbourName, periodSwitchHref } from './period-options';
+import { NEIGHBOUR_TEXT, neighbourName, periodSwitchHref, windowWithPeriod } from './period-options';
 
 describe('period selector and steppers (page 10 rulings 2, 3)', () => {
   it('a period switch keeps the section and every query parameter', () => {
@@ -18,5 +18,12 @@ describe('period selector and steppers (page 10 rulings 2, 3)', () => {
     expect(NEIGHBOUR_TEXT.newer.none).toBe('No newer period of this unit in the plan');
     expect(NEIGHBOUR_TEXT.older.none).toBe('No older period of this unit in the plan');
     expect(JSON.stringify(NEIGHBOUR_TEXT)).not.toMatch(/7 days/);
+  });
+
+  it('the list window takes in the shown period when it lies outside the plan (page 10 check: 29 Oct under the 17 Oct plan)', () => {
+    const plan = { unitId: 'u1', from: '2026-10-17T02:30:00.000Z', to: '2026-10-18T02:30:00.000Z' };
+    expect(windowWithPeriod(plan, { utcStart: '2026-10-28T20:30:00.000Z', utcEnd: '2026-10-29T20:30:00.000Z' })).toEqual({ unitId: 'u1', from: '2026-10-17T02:30:00.000Z', to: '2026-10-29T20:30:00.000Z' });
+    expect(windowWithPeriod(plan, { utcStart: '2026-10-16T20:30:00.000Z', utcEnd: '2026-10-17T02:30:00.000Z' })).toEqual({ unitId: 'u1', from: '2026-10-16T20:30:00.000Z', to: '2026-10-18T02:30:00.000Z' });
+    expect(windowWithPeriod(plan, { utcStart: '2026-10-17T02:30:00.000Z', utcEnd: '2026-10-17T14:30:00.000Z' })).toEqual(plan);
   });
 });

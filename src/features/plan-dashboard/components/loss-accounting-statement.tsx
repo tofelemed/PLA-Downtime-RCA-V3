@@ -19,6 +19,11 @@ export interface LossAccountingStatementProps {
   embedded?: boolean;
   /** opt-in: the host's own help texts (the period page, page 10 ruling 13); the PLA statement texts when absent */
   helpOptions?: StatementHelpOptions;
+  /**
+   * opt-in false: the host already shows the revision's state (the period page's strip, page 10 check), so the card
+   * keeps its help but drops its own Approved / Provisional marker (owner rule: each fact once)
+   */
+  marker?: boolean;
   testId?: string;
 }
 
@@ -65,15 +70,16 @@ interface StatementHeaderProps {
   embedded: boolean;
   format: (value: string | null) => string;
   helpOptions?: StatementHelpOptions;
+  marker: boolean;
 }
 
 /** Title, the one marker, the host's actions and the one help button; embedded with nothing to show, no header. */
-function StatementHeader({ statement, title, heading, actions, embedded, format, helpOptions }: StatementHeaderProps) {
+function StatementHeader({ statement, title, heading, actions, embedded, format, helpOptions, marker }: StatementHeaderProps) {
   if (embedded && !title && !actions) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {title && <h3 className="text-sm font-semibold">{title}</h3>}
-      {!embedded && <StatementMarker statement={statement} />}
+      {!embedded && marker && <StatementMarker statement={statement} />}
       {actions}
       {!embedded && (
         <span className="ms-auto">
@@ -91,7 +97,7 @@ function StatementHeader({ statement, title, heading, actions, embedded, format,
  * row's meaning (owner D10, D11); `embedded` inside a card that already has both, it shows neither.
  * Pure presentation: every figure is the server's.
  */
-export function LossAccountingStatement({ statement, title, actions, embedded = false, helpOptions, testId = 'loss-statement' }: LossAccountingStatementProps) {
+export function LossAccountingStatement({ statement, title, actions, embedded = false, helpOptions, marker = true, testId = 'loss-statement' }: LossAccountingStatementProps) {
   const numbers = useNumberFormat();
   const rows = statementRows(statement);
   const unit = statement.uom ?? '';
@@ -99,7 +105,7 @@ export function LossAccountingStatement({ statement, title, actions, embedded = 
   const heading = title ?? 'Accounting result';
   return (
     <section className="space-y-2" data-testid={testId} data-revision-state={statement.revisionState}>
-      <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} format={format} helpOptions={helpOptions} />
+      <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} format={format} helpOptions={helpOptions} marker={marker} />
       <table className="w-full max-w-xl text-sm" aria-label={heading}>
         <thead>
           <tr className="border-b text-xs text-muted-foreground">

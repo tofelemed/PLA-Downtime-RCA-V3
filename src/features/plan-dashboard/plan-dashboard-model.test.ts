@@ -191,4 +191,10 @@ describe('actuals finding text (SME Q18)', () => {
     expect(findingText({ code: 'proportional_estimate', detail: { method: 'elapsed_time' } })).toBe('Output estimated proportionally (by elapsed time)');
     expect(findingText({ code: 'coverage_gap' })).toBe('Part of the period has no data');
   });
+
+  it('every finding code of the calculation has words (page 10 check: no raw "no_data" on screen)', () => {
+    const engineCodes = ['invalid_window', 'wrong_semantic_type', 'missing_timebase', 'rate_uom_timebase_mismatch', 'no_data', 'gap', 'bad_quality', 'out_of_range', 'reset_unresolved', 'rate_implausible', 'spanning_event', 'negative_output'];
+    for (const code of engineCodes) expect(findingText({ code })).not.toBe(code);
+    expect(findingText({ code: 'no_data' })).toBe('No readings in the period');
+  });
 });

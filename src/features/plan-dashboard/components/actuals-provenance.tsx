@@ -18,7 +18,13 @@ import { SourceSegmentGroups } from './source-segment-groups';
 export interface ActualsProvenanceProps {
   periodId: string;
   timezone: string;
+  /** a declared period: the accounting takes the OT system's actual, so the measured actuals are only its fallback */
+  declared?: boolean;
 }
+
+/** The declared basis in one line above the measured actuals (backend `declared-ledger.ts` `actualOf`). */
+export const DECLARED_ACTUALS_NOTE =
+  'Declared period: the accounting uses the actual production the OT system declared. The measured actuals below count only when no declared actual exists.';
 
 type DetailSlice = PeriodDetailView['slices'][number];
 
@@ -78,7 +84,7 @@ function SliceProvenance({ slice, timezone, productName, signalName }: SliceProv
  * from per product of the period — good, gross, source, coverage and quality, substitution, quality classes, source
  * segment groups (each still a disclosure) and findings — with one help button.
  */
-export function ActualsProvenance({ periodId, timezone }: ActualsProvenanceProps) {
+export function ActualsProvenance({ periodId, timezone, declared = false }: ActualsProvenanceProps) {
   const period = useProductionPeriod(periodId);
   const products = useProductNames();
   const signalName = useUnitSignalNames(period.data?.data.unitId ?? null);
@@ -86,6 +92,7 @@ export function ActualsProvenance({ periodId, timezone }: ActualsProvenanceProps
   return (
     <Section title="Actuals" headingLevel={3} help={actualsHelp()}>
       <div className="space-y-3 text-sm" data-testid="actuals-provenance">
+        {declared && <p className="text-muted-foreground" data-testid="actuals-declared-note">{DECLARED_ACTUALS_NOTE}</p>}
         {state !== 'ready' || !period.data ? (
           <DataState state={state} error={period.error} onRetry={() => void period.refetch()} />
         ) : (

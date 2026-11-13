@@ -34,14 +34,15 @@ function GroupSummary({ group, name, coverage }: { group: SegmentGroup; name: st
   return (
     <span data-testid="segment-group-summary">
       {name} · {methodText(group.method)}
-      {coverage ? ` · coverage ${coverage}` : ''} · {number(group.segments.length)} segments ({qualities})
+      {coverage ? ` · coverage ${coverage}` : ''} · {number(group.segments.length)} {group.segments.length === 1 ? 'segment' : 'segments'} ({qualities})
     </span>
   );
 }
 
 /**
  * The actuals' source segments grouped per source (signal name, method, coverage, segment count), each
- * with its segments behind an expandable detail; the quantities are the server's, per segment.
+ * with its segments behind an expandable detail; the quantities are the server's, per segment. The group's span
+ * carries its dates ("29 Oct 00:00 → 30 Oct 00:00"), since a day period starts and ends at the same clock time.
  */
 export function SourceSegmentGroups({ segments, uom, timezone, coverageText, signalName }: SourceSegmentGroupsProps) {
   const groups = groupSegments(segments);
@@ -50,8 +51,8 @@ export function SourceSegmentGroups({ segments, uom, timezone, coverageText, sig
       {groups.map((group) => (
         <details key={`${group.source}|${group.method}`} data-testid="segment-group">
           <summary className="cursor-pointer">
-            <GroupSummary group={group} name={sourceName(group, signalName)} coverage={groups.length === 1 ? coverageText : null} /> · <PlantTime iso={group.from} tz={timezone} withZone={false} /> →{' '}
-            <PlantTime iso={group.to} tz={timezone} withZone={false} />
+            <GroupSummary group={group} name={sourceName(group, signalName)} coverage={groups.length === 1 ? coverageText : null} /> · <PlantTime iso={group.from} tz={timezone} short /> →{' '}
+            <PlantTime iso={group.to} tz={timezone} short />
           </summary>
           <ul className="list-disc pl-5">
             {group.segments.map((s) => (

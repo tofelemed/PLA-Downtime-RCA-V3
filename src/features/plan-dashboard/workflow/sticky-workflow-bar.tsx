@@ -41,7 +41,7 @@ export function StickyWorkflowBar({ view, actions, unsavedLines, compact }: Stic
   const canSubmit = canWritePeriods && revision.lifecycle === 'draft' && !compact;
   const reason = submitBlockers(view, unsavedLines).map((b) => b.text).join(' ');
   return (
-    <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-md border bg-background/95 px-2 py-1.5 text-sm shadow-sm backdrop-blur" data-testid="sticky-workflow-bar" data-lifecycle={revision.lifecycle} role="region" aria-label="Period workflow">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-md border bg-background/95 px-2 py-1.5 text-sm shadow-sm backdrop-blur" data-testid="sticky-workflow-bar" data-lifecycle={revision.lifecycle} role="region" aria-label="Period workflow">
       <RevisionBadge revision={revision} testId="sticky-lifecycle" />
       {publishedRevision !== null && publishedRevision !== revision.revision && <span className="text-xs text-muted-foreground">Approved revision {publishedRevision} in force</span>}
       {canSubmit && <SubmitControl actions={actions} reason={reason} />}

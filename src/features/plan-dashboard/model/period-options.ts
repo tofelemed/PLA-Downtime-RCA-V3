@@ -22,3 +22,14 @@ export function periodSwitchHref(planId: string, periodId: string, section: Peri
   const query = new URLSearchParams(search).toString();
   return `${periodPath(planId, periodId, section)}${query ? `?${query}` : ''}`;
 }
+
+/**
+ * The window the selector and the steppers read: the plan's validity widened to take in the shown period, so the list
+ * always holds the period on screen and agrees with the older step (page 10 check). A period outside its plan's window
+ * is a data case the server does not refuse (build-tasks "Period outside its plan's window"); inside it, the plan window.
+ */
+export function windowWithPeriod<T extends { from: string; to: string }>(plan: T, period: { utcStart: string; utcEnd: string }): T {
+  const from = Date.parse(period.utcStart) < Date.parse(plan.from) ? period.utcStart : plan.from;
+  const to = Date.parse(period.utcEnd) > Date.parse(plan.to) ? period.utcEnd : plan.to;
+  return { ...plan, from, to };
+}
