@@ -83,7 +83,7 @@ export function reasonHelp({ metric, basis }: ReasonHelpInput): CardHelpContent 
     WHEN_MISSING,
     ...(basis ? [{ heading: 'Data basis', text: `${basis}.` }] : []),
   ];
-  return { eyebrow: EYEBROW, title: `About ${reasonCardTitle(metric)}`, sections };
+  return { eyebrow: EYEBROW, title: `About ${reasonCardTitle(metric).toLowerCase()}`, sections };
 }
 
 /** The stops list's former ⓘ, word for word (page 15 ruling 19). */

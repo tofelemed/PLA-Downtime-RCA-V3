@@ -87,5 +87,5 @@ export function lostProductionHelp({ declared, basis }: LostProductionHelpInput)
     whenMissing(declared),
     ...(basis ? [{ heading: 'Data basis', text: `${basis}.` }] : []),
   ];
-  return { eyebrow: 'Downtime analysis', title: 'About Lost production by stop reason', sections };
+  return { eyebrow: 'Downtime analysis', title: 'About lost production by stop reason', sections };
 }

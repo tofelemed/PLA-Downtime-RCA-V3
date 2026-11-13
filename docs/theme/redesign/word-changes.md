@@ -483,3 +483,36 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Timeline help (sample text) | "Units and window from the band." | "The units and window from the band." |
 | Stop timeline, while older stops are not loaded (controller fix) | The span before the drawn-from time looked like days without stops | Hatched "Not drawn yet", with the legend item and help words |
 | Downtime band, Stop records (controller fix) | Line 2 with one select ("All classes") | One band line ending with "All classes" |
+
+## Page 15 — Causes & Pareto (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Band | label "Rank by" with a select | a row of views "Causes & Pareto views": Lost production · Downtime reasons · Assets / bad actors (declared plants: Downtime reasons · Assets / bad actors · Lost production) |
+| Card titles | "Lost production by stop reason", "Downtime by reason", "Asset bad actors" visible | screen readers only ("Stops by reason" with Frequency) |
+| Card ⓘ | "About Lost production by stop reason", "About Asset bad actors", "About Stops · <reason>" (ⓘ) | "About this card: Lost production by stop reason" / "…: Downtime by reason" / "…: Asset bad actors" / "…: Stops · <reason>" (help buttons) |
+| Badge ⓘ | "About Provisional figures" (coverage, runs, policy) | none; in each help's "Data basis" ("Plan ledger · Include drafts · 42 calculation runs · OEE policy v2 · 98 % of periods calculated · as of …") |
+| Level path | disabled button "All reasons" | text "All reasons" (current level) |
+| Reason list | "2 d 5 h 28.6 % Σ 28.6 %" in one button | columns Reason · Downtime (Stops) · Share · Cumulative, no "Σ"; " ›" on reasons with sub-reasons; names "Show the sub-reasons of …" / "List the stops of …" |
+| Reason names | "SPEED-LOSS Reduced extrusion rate"; axis "SPEED-LOSS Reduce…" | "SPEED-LOSS · Reduced extrusion rate"; axis "SPEED-LOSS" |
+| Stops list title | "Stops · MECH-GEARBOX Gearbox failure" (server label) | "Stops · MECH-GEARBOX · Gearbox failure" (library name) |
+| Notes | "Incomplete data · …" alert | "Totals are incomplete: 98 % of periods calculated (1 period missing)" (+ the calendar clause on Downtime reasons and Assets) |
+| Lost value | "Amount (USD)" | "Amount (USD)" + "Economic impact (policy default)" |
+| Lost production | — | "2 smaller groups not listed; totals cover every group." when cut |
+| Lost production rows | no link | reason links; "Not coded" → To code; "Manual line, no event" under rows without events |
+| Declared empty | "This plant declares its losses, so stops carry no lost production. Rank by downtime reasons to see stopped time and stop count." | "This plant declares its losses, so stops carry no lost production. Downtime reasons shows stopped time and stop count." (B1 wording kept; ruling 17's "accounts declared losses" not used) |
+| Empty, nothing calculated | own text | "No calculated period in this window." |
+| Assets | "No asset", no links | asset names link (exit glyph); "Stops with no asset: no list of their own" under "No asset" |
+| Start investigation | outline button | flat link "Start investigation" (same name) |
+| Foot strip | — | "11 Oct – 10 Nov 2026 · Next: … →" through the views, then "Next: Trends & comparisons →" |
+| Top opportunities (PLA) | "{n} smaller groups not listed; …" | same through `truncationText`; "1 smaller group not listed; …" for one |
+| Pareto tooltip | "value : 14 h 59 min" / "cumulative : 94.6 %" | "Downtime 14 h 59 min" (Frequency: "Stops 37") / "Cumulative share 94.6 %" |
+| Pareto bars, below 640 px | value labels on each bar ("2 d / 5 h" wrapped) | none (the stacked table holds the figures) |
+| Lost production, declared empty | "This plant declares its losses, so stops carry no lost production. Downtime reasons shows stopped time and stop count." | "No declared availability loss in this window. On this declared plant stops carry no lost production; Downtime reasons shows stopped time and stop count." |
+| Lost production, declared, nothing calculated | the declared text | "No calculated period in this window." |
+| Lost production help › Declared accounting | "This plant declares its losses: stops create no loss lines, so this card is empty by construction. Each period page shows …" | "This plant declares its losses: the loss lines here come from the production loss events the OT system declares, by their reasons; stops add no loss line of their own. Each period page shows …" |
+| Lost production help › What it shows (declared) | "… largest first: what the stops cost in production." | "One row per reason for the units, window and revision in the band, largest first: the declared loss, by reason." |
+| Lost production help › How the figures fit together (declared) | "A row = the availability loss lines coded in that reason: stopped time × planned rate, …" | "A row = the availability loss lines of that reason: on this declared plant, the declared shortfall of each production loss event × that reason’s share (see Declared accounting)" |
+| Lost production help › When figures are missing (declared) | "No availability losses in this scope" | "No declared availability loss in this window — Periods are calculated and their declared losses hold no availability loss line." |
+| Causes help titles (controller fix) | "About Lost production by stop reason", "About Downtime by reason", "About Stops by reason" | "About lost production by stop reason", "About downtime by reason", "About stops by reason" |
+| Causes › Lost production, declared plant (recorded) | "This plant accounts declared losses, …" (ruling 17) | "This plant declares its losses, …" (batch B1 wording kept) |

@@ -17,7 +17,7 @@ const LEDGER_INFO = 'Availability losses of the plan ledger: approved lines wher
 describe('Lost production help (page 15 rulings 9, 14–17, 22)', () => {
   it('parts in order; Declared accounting only on a declared plant; the data basis last', () => {
     const computed = lostProductionHelp({ declared: false, basis: BASIS });
-    expect(computed.title).toBe('About Lost production by stop reason');
+    expect(computed.title).toBe('About lost production by stop reason');
     expect(computed.eyebrow).toBe('Downtime analysis');
     expect(headings(computed)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'When figures are missing', 'Data basis']);
     expect(headings(lostProductionHelp({ declared: true, basis: null }))).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'Declared accounting', 'When figures are missing']);

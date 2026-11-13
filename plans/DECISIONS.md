@@ -1522,3 +1522,10 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Kept as ruling 29 says:** the panel's query (every open event of the chosen units) and its title stay until page 29, which owns the panel (shared with the Event Hub list).
 - **Recommended for page 29:** list only stops (downtime events) under "Current stops", or name the panel "Open events" with each event's kind and an action worded for that kind.
 
+## 2026-11-13 — Causes › Lost production on a declared plant: where a reason row leads (page 15 UI review 15.5; open, recommended answer for the owner)
+
+- **Today:** a Lost production row opens `/events?kinds=downtime&reasons=<id>`, the stops coded in that reason (page 15 ruling 14).
+- **On a declared plant this does not match the figure.** The row's tonnes come from the production loss events the OT system declares, split by reason; stops add no loss line.
+- **Recommended:** on a declared plant the row opens the production loss events of that reason (`kinds=production_loss&reasons=<id>`), after checking that the Event Hub filters those events by reason. On computed plants it keeps opening the stops.
+- **Not built:** this changes a drill destination, so it waits for the owner's answer.
+

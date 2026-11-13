@@ -18,11 +18,11 @@ const DRILL_INFO =
 describe('Downtime reasons help (page 15 rulings 9, 23, 24)', () => {
   it('parts in order, the data basis last; the title names the measure', () => {
     const help = reasonHelp({ metric: 'duration', basis: BASIS });
-    expect(help.title).toBe('About Downtime by reason');
+    expect(help.title).toBe('About downtime by reason');
     expect(help.eyebrow).toBe('Downtime analysis');
     expect(headings(help)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'Micro-stops', 'When figures are missing', 'Data basis']);
     expect(help.sections.at(-1)?.text).toBe(`${BASIS}.`);
-    expect(reasonHelp({ metric: 'frequency', basis: null }).title).toBe('About Stops by reason');
+    expect(reasonHelp({ metric: 'frequency', basis: null }).title).toBe('About stops by reason');
     expect(headings(reasonHelp({ metric: 'frequency', basis: null }))).not.toContain('Data basis');
   });
 

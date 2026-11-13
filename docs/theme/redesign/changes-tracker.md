@@ -578,3 +578,82 @@ Built by an implementer agent (commit c6372ba0).
   - downtime-analysis 205/205 and event-hub + analysis-navigation 394/394;
   - the load-sensitive `page13-overview`, oee-section and availability-captions suites pass alone.
 - **Deferred to the Event Hub list page:** the production day as "2026-10-30" in Duration, and 3-decimal tonnes.
+
+## Page 15 — Causes & Pareto, with the views row (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–28 in `pages/15-causes-pareto/`, with the controller's page 15 rulings:
+- the X20 card look with one help button;
+- page 13's band unchanged;
+- the exit glyph;
+- X16 stacked rows;
+- `DurationText` durations;
+- one status word and tone;
+- absence is not health;
+- no model words.
+
+Built by an implementer agent (commit 56297c60).
+
+**What changed.**
+- **Views:** "Rank by" becomes a views row "Lost production · Downtime reasons · Assets / bad actors" (`?analysis=` as before). A declared plant lists Downtime reasons first (its default) and Lost production last. Without `analysis` the page shows a skeleton until the accounting mode is known, and sends no loss-tree or reason request first. The foot strip steps through the views, then "Next: Trends & comparisons →".
+- **Band:** page 13's band without a mode select. Lost production: units, window, dates, revision on one line. Downtime reasons and Assets: products, shifts, crews, class, micro-stops on line 2. "Export period summary" at the end on Assets (money roles).
+- **Cards:** titles for screen readers only. One status badge without an ⓘ. One warning note (Lost production without the calendar clause). One help button per card (Lost production, Downtime reasons, Asset bad actors, Stops · <reason>). The three ⓘ texts are kept word for word in the help. Help names the ledger and its total, the micro-stop gap to Total downtime and the threshold source, allocation, and the filters each drill carries.
+- **Downtime reasons:**
+  - The level path stands in the title's place ("All reasons" as text at level 1).
+  - The list becomes the shared table: Reason · Downtime (Stops) · Share · Cumulative · Start investigation (flat link). No "Σ"; " ›" on reasons with sub-reasons.
+  - Reasons are named "CODE · Name" from the library; the axis shows the code.
+  - The chart is unchanged (D4-C).
+- **Stops list:** the report card with its visible title, figure, "Close list" and help. Page 14's stop-list table, stacked on phones, with Code on uncoded stops for event writers.
+- **Lost production:**
+  - A reason opens its stops in the Event Hub; "Not coded" opens To code; manual lines read "Manual line, no event".
+  - Lost value names its view in the Amount heading.
+  - "n smaller groups not listed; totals cover every group." when the 20-row limit cuts.
+- **Assets:** names open their stops in the Event Hub (units, window, class), with the exit glyph. "No asset" reads "Stops with no asset: no list of their own". The table is stacked on phones.
+- **Empty:** "No calculated period in this window." when nothing is calculated (also the Overview trend, one helper).
+- **Shared, opt-in:**
+  - downtime `ReportCard` `lead`;
+  - `ReportMeta` `withInfo` (no ⓘ beside the badge on cards with help);
+  - `downtimeViewsOf` / `causesViewsFor` in `page-modes.ts`;
+  - `reasonStopsHref`, `assetStopsHref`, `lostProductionLink`;
+  - `truncationText` (also PLA Top opportunities).
+- **Shared, not opt-in:** `drillSelectionOf` labels with the library name; `noPeriodText` on the Overview trend (same words).
+
+**Services updated.** Frontend only: no API, migration, config or script. **To run on deploy:** rebuild the frontend image at the end of the Downtime section (D7).
+
+**Tests.**
+- New suites, all red first:
+  - `page15-causes` (28);
+  - `page-modes` (4);
+  - `empty-text` (2);
+  - `report-card` (3);
+  - `reason-help` (4);
+  - `lost-production-help` (4);
+  - `bad-actors-help` (2);
+  - PLA `display` (1).
+- Extended: `reason-drill` +3, `downtime-links` +3, `causes-page` +1.
+- Updated suites: `downtime-cleanup`, `downtime-band`, `lost-production-pareto`, `analysis-page-flows`.
+- Results:
+  - downtime-analysis 260/260 in chunks;
+  - analysis-navigation 40/40;
+  - event-hub 354/354;
+  - ux-kit 364/364 (one load timeout, passes alone);
+  - pla-analytics: all green except the known pla-analytics-model ×3.
+
+**Screenshot-check fixes (commit 815e8396).**
+- F1: the Pareto tooltip names its figures — "Downtime 14 h 59 min" (Frequency "Stops 37") and "Cumulative share 94.6 %" — in the app's chart tooltip look, with no data keys and no " : " (`model/pareto-tooltip.ts`).
+- F2: below 640 px the Pareto draws no value labels on its bars; the stacked reason table carries the figures.
+- F3: on a declared plant (HDPE-TRAIN), Lost production lists the availability loss lines of the production loss events the OT system declares (121 t over three reasons in the window), not an empty card. The help's "Declared accounting", its row rule, its "What it shows" and its missing-data term say so. The empty text reads "No declared availability loss in this window. On this declared plant stops carry no lost production; Downtime reasons shows stopped time and stop count.", and "No calculated period in this window." when nothing is calculated.
+- Tests:
+  - new `pareto-tooltip` (3) and `pareto-chart` (3);
+  - `lost-production-help` +2;
+  - `page15-causes` +1 (declared lines) and the declared empty case extended;
+  - `downtime-hygiene` B1 check moved to the new words.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).**
+- **Captured** on the :8071 preview:
+  - HDPE-TRAIN at 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid;
+  - the three views;
+  - the demo plant.
+- **No sideways scroll.** The review is in `ui-review/page-15.md`.
+- **Fix round `815e8396`:** tooltip words, no bar labels on phones, and the declared Lost production words. The help said "empty by construction" while HDPE-TRAIN lists 121 t; it now follows pla-sme.
+- **Controller fixes:** sentence-case help titles (tests first). The downtime-sme skill's "empty by construction" corrected in `SKILL.md` (S9), `references/domain-model.md` and `references/page-checks.md`.
+- **Open:** the declared drill question is recorded in `plans/DECISIONS.md`.
