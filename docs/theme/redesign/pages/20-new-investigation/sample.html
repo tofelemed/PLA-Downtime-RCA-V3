@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New investigation sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.mode = pick('mode', ['standalone', 'event'], 'standalone');
+  S.kind = pick('kind', ['stop', 'loss'], 'stop');
+  S.link = pick('link', ['new', 'existing'], 'new');
+  S.ongoing = q.get('ongoing') === '1';
+  S.from = pick('from', ['list', 'loss'], 'list');
+  S.role = pick('role', ['admin', 'reader'], 'admin');
+  S.state = pick('state', ['ready', 'sending', 'refused', 'linkfailed', 'loading', 'error'], 'ready');
+  S.help = pick('help', ['case', 'evidence', 'similar'], 'none');
+  S.narrow = q.get('narrow') === '1' || window.matchMedia('(max-width: 639px)').matches;
+  S.event = S.mode === 'event';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .ro { height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .facts { font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .outline { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .head { display: flex; align-items: flex-start; gap: 12px; min-height: 32px; }
+  .head h2 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; line-height: 32px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  fieldset { min-width: 0; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-size: 0.875rem; font-weight: 600; }
+  .grid { clear: both; display: grid; gap: 12px; padding-top: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .span2 { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 6px; min-width: 0; }
+  .fld label, .fld .lbl { font-size: 0.875rem; font-weight: 500; }
+  .req { color: var(--traverse-status-danger-fg); }
+  input[type="text"], textarea, select, .dfield { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font: inherit; font-size: 0.875rem; }
+  [data-theme="night"] input[type="text"], [data-theme="night"] textarea, [data-theme="night"] select, [data-theme="night"] .dfield { background: var(--traverse-surface-raised); }
+  input::placeholder, textarea::placeholder { color: var(--traverse-text-muted); }
+  textarea { height: 80px; padding: 8px 12px; resize: vertical; }
+  select:disabled { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); cursor: not-allowed; }
+  .date { display: flex; gap: 8px; } .date .dfield { display: flex; align-items: center; color: var(--traverse-text-muted); }
+  .calbtn { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .sub { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .radios { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 8px; clear: both; font-size: 0.875rem; font-weight: 500; }
+  .radio { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--traverse-border-strong); display: grid; place-items: center; }
+  .dot.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--traverse-action-primary); }
+  .checks { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.875rem; font-weight: 500; }
+  .check { display: inline-flex; align-items: center; gap: 6px; }
+  .check.off { color: var(--traverse-text-muted); cursor: not-allowed; }
+  .box { width: 16px; height: 16px; border: 1px solid var(--traverse-border-strong); border-radius: 4px; display: grid; place-items: center; font-size: 0.6875rem; }
+  .box.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .listbox { margin: 0; padding: 0; list-style: none; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; }
+  .listbox li { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; display: flex; gap: 8px; align-items: baseline; }
+  .listbox li:last-child { border-bottom: 0; }
+  .listbox li[aria-selected="true"] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .listbox li[aria-disabled="true"] { color: var(--traverse-text-muted); cursor: not-allowed; }
+  .listbox .meta { font-size: 0.75rem; color: var(--traverse-text-secondary); font-weight: 400; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .primary { height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 0; border-radius: 6px; background: var(--traverse-action-primary); color: var(--traverse-action-on); font: inherit; font-size: 0.875rem; font-weight: 600; }
+  .primary:disabled { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border: 1px solid var(--traverse-border-subtle); cursor: not-allowed; }
+  .ghost { height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font: inherit; font-size: 0.875rem; font-weight: 500; }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .err { display: grid; gap: 6px; padding: 10px 12px; border-left: 3px solid var(--traverse-status-danger-fg); border-radius: 6px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .err b { font-weight: 600; }
+  dl.pkg { margin: 0; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 6px 8px; font-size: 0.875rem; }
+  dl.pkg dt { color: var(--traverse-text-secondary); } dl.pkg dd { margin: 0; }
+  .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; background: var(--traverse-surface-raised); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+  .qual { color: var(--traverse-action-on); background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); }
+  .simlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.875rem; }
+  .simlist li { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .skel { height: 14px; border-radius: 4px; background: var(--traverse-surface-raised); }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .aside { display: grid; gap: 16px; align-content: start; }
+  @media (min-width: 1280px) { body:not(.narrow) .two.event { grid-template-columns: minmax(0, 1fr) 24rem; } }
+  .refusal { display: flex; gap: 10px; padding: 14px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  code { font-size: 0.8125rem; }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  body.narrow .layout { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--traverse-border-subtle); }
+  body.narrow .rail { display: none; }
+  body.narrow main { padding: 16px; overflow-x: clip; }
+  body.narrow .grid { grid-template-columns: minmax(0, 1fr); }
+  body.narrow .end { margin-left: 0; }
+  body.narrow .dlg dl { grid-template-columns: 1fr; } body.narrow .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1 id="h1">New investigation</h1><span class="n" style="left:-30px;top:0">1</span></header>
+  <div id="screen" style="display:grid;gap:16px"></div>
+
+  <section class="legend">
+    <h2>Changes on page 20 (New investigation) · this sample: ?mode=event · &amp;kind=loss · &amp;link=existing · &amp;ongoing=1 · &amp;from=loss · &amp;role=reader · &amp;state=sending | refused | linkfailed | loading | error · &amp;help=case | evidence | similar · &amp;narrow=1 · &amp;theme=night</h2>
+    <p>Recommended answers shown: Ask 1 adds the optional Consequence class; Ask 2 opens Similar past investigations beside the form. Figures: the standalone form is HDPE-TRAIN's as captured on 13 Nov 2026 (empty fields, Medium, Whole plant, no active template). Illustrative and marked "ill.": every event figure (the 17 Oct 08:00 stop on HDPE Extruder 1 · EXT1-Main is taken from the title of HDPE-TRAIN's investigation; its end, duration, reason code, failure mode, revisions, trend window, recurrence, approved impact and value), the production-loss event, the existing investigations' priorities, the similar entries and their scores, and every error text. The event mode was not captured; it is drawn from the code.</p>
+    <ol>
+      <li>Header: the eyebrow "Asset reliability" and "New investigation", or "Investigate an event" (<code>?mode=event</code>). No breadcrumb, back link or sentence; the three sentences move into the help.</li>
+      <li>Event mode: the band states the event once, in a read-only field "Stop · 17 Oct 08:00 – 10:45" and the facts "HDPE Extruder 1 · EXT1-Main · 2 h 45 min". The bordered "Stop being investigated" box goes. The reason is said once, by the package's Cause. Standalone has no band.</li>
+      <li>Way back: Cancel only. It returns to where the page was opened from (the list, the event, the queue, a Pareto reason …) and asks first when something was typed. The band end holds an exit only when the form is not shown (<code>&amp;role=reader</code>).</li>
+      <li>Event mode from 1280 px: two columns. The form is on the left; the Evidence package and Similar past investigations are on the right. Below 1280 px they follow the form.</li>
+      <li>One framed card "Investigation" with one help button (<code>&amp;help=case</code>).</li>
+      <li>Titled parts with aligned columns: Problem · Scope · Starting point (optional). Event mode adds New or existing, Find the investigation, and Link note (optional).</li>
+      <li>Consequence class, optional, default "Not classified", in Scope (Ask 1).</li>
+      <li>Similar past investigations: an open card (Ask 2), titled once, with its own empty text and one help button (<code>&amp;help=similar</code>).</li>
+      <li>Event words follow the event's kind: "Production loss · 29 Oct 00:00 – 30 Oct 00:00", "Back to the event", and the prefill "Production loss on …" (<code>&amp;kind=loss</code>).</li>
+      <li>Short plant dates on screen ("17 Oct 08:00"). Prefilled text, which is stored, keeps the year ("17 Oct 2026 08:00").</li>
+      <li>Existing search (<code>&amp;link=existing</code>): a closed investigation is listed but disabled with its reason. "Same reason" or "Same asset" says why when disabled. The chosen row takes the selected look. An empty priority reads "Not set".</li>
+      <li>While sending: "Creating…" or "Linking…" (<code>&amp;state=sending</code>).</li>
+      <li>No active template: Template is disabled with the reason "No active template in this plant.".</li>
+      <li>Evidence package: one framed card with its help (<code>&amp;help=evidence</code>). Rows unchanged; the trend window uses the short form.</li>
+      <li>No access (<code>&amp;role=reader</code>): today's words, plus a band whose only content is the exit.</li>
+      <li>Phone (<code>&amp;narrow=1</code>): one column, the band wraps, nothing scrolls sideways.</li>
+      <li class="kept">Kept: the route, the three paths and their parameters (<code>eventId</code>, <code>mode</code>, <code>lossLineId</code>, <code>unitId</code>, <code>title</code>, <code>description</code>). Every field, id, default, placeholder and validation; the required marker. The prefill once, unless typed. "Create investigation", "Create investigation and link the loss line", "Create investigation and link", "Link to investigation", "Cancel" and their disabled reasons. The guard. The refusal alert, and the loss-line follow-up error with "Open the investigation". Every package row and word; money only for money roles. The similar ranking, links, match words and Record quality. The writer-only gate and its refusal words. The landing on the workspace after saving.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" id="dialog" hidden></div>
+
+<script>
+  const n = (num, style) => `<span class="n" style="${style}">${num}</span>`;
+  const loss = S.kind === 'loss';
+  const KIND = loss ? 'Production loss' : 'Stop';
+  const NOUN = loss ? 'event' : 'stop';
+  const span = loss ? '29 Oct 00:00 – 30 Oct 00:00' : S.ongoing ? '12 Nov 07:27 – ongoing' : '17 Oct 08:00 – 10:45';
+  const facts = loss ? 'HDPE Extruder 1 · No asset recorded · 24 h' : S.ongoing ? 'HDPE Extruder 1 · EXT1-Main · Ongoing' : 'HDPE Extruder 1 · EXT1-Main · 2 h 45 min';
+  const prefillTitle = loss ? 'HDPE Extruder 1 · Production loss · 29 Oct 2026 00:00' : S.ongoing ? 'HDPE Extruder 1 · Gearbox failure · 12 Nov 2026 07:27' : 'HDPE Extruder 1 · Gearbox failure · 17 Oct 2026 08:00';
+  const prefillProblem = loss
+    ? 'Production loss on HDPE Extruder 1 from 29 Oct 2026 00:00 to 30 Oct 2026 00:00, 24 h. No reason recorded yet.'
+    : S.ongoing ? 'Stop on HDPE Extruder 1, EXT1-Main since 12 Nov 2026 07:27 (ongoing). Reason recorded: Gearbox failure.'
+    : 'Stop on HDPE Extruder 1, EXT1-Main from 17 Oct 2026 08:00 to 17 Oct 2026 10:45, 2 h 45 min. Reason recorded: Gearbox failure.';
+  const helpBtn = (title) => `<button class="help" type="button" aria-label="About this card: ${title}" onclick="openHelp('${title}')"><span class="ring">?</span></button>`;
+  const sel = (id, label, options, chosen, extra = '') => `<div class="fld"><label for="${id}">${label}</label><select id="${id}" ${extra}>${options.map((o) => `<option${o === chosen ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`;
+
+  function band() {
+    if (!S.event) return '';
+    if (S.state === 'loading') return `<section class="card band rel" role="group" aria-label="Event being investigated"><span class="skel" role="status" aria-label="Loading the event" style="width:16rem;height:36px"></span>${n(2, 'left:-12px;top:-10px')}</section>`;
+    if (S.state === 'error') return `<section class="card band rel" role="group" aria-label="Event being investigated"><span class="ro">Not available</span><span class="facts">The event could not be loaded; see the evidence package.</span>${n(2, 'left:-12px;top:-10px')}</section>`;
+    return `<section class="card band rel" role="group" aria-label="${KIND} being investigated" data-testid="event-header-card"><span class="ro" data-testid="event-header-time">${KIND} · ${span}</span><span class="facts">${facts} <span class="ill">(ill.)</span></span>${n(2, 'left:-12px;top:-10px')}${loss ? n(9, 'left:220px;top:-10px') : ''}</section>`;
+  }
+
+  const typed = ['sending', 'refused', 'linkfailed'].includes(S.state);
+  const factsLoaded = !['loading', 'error'].includes(S.state);
+  const titleValue = S.event ? (factsLoaded ? prefillTitle : '') : S.from === 'loss' ? 'Availability loss on HDPE Extruder 1, 29 Oct 2026' : typed ? 'Gear pump seal leak on HDPE Extruder 1' : '';
+
+  function problemPart() {
+    const t = titleValue;
+    const d = S.event ? (factsLoaded ? prefillProblem : '') : S.from === 'loss' ? 'Approved availability loss of 12.40 t on HDPE Extruder 1 on 29 Oct 2026, reason GRADE-CHANGE · Grade change.' : '';
+    return `<fieldset class="rel"><legend>Problem</legend><div class="grid">
+      <div class="fld span2"><label for="case-title">Title <span class="req" aria-hidden="true">*</span></label><input type="text" id="case-title" maxlength="255" aria-required="true" placeholder="Brief description of the issue" value="${t}"></div>
+      <div class="fld span2"><label for="case-description">Problem statement</label><textarea id="case-description" placeholder="What happened, where and when">${d}</textarea>${d ? '<span class="sub">Prefilled once from the start; edit freely. (ill.)</span>' : ''}</div>
+    </div>${S.event ? n(10, 'right:-12px;top:38px') : ''}</fieldset>`;
+  }
+
+  function scopePart() {
+    const unit = S.event ? '' : sel('case-unit', 'Unit', ['Whole plant', 'HDPE Extruder 1'], 'Whole plant');
+    const priority = sel('case-priority', 'Priority', ['Low', 'Medium', 'High', 'Critical'], 'Medium');
+    const date = '<div class="fld"><label for="case-target">Target close date</label><div class="date"><span class="dfield" id="case-target">YYYY-MM-DD</span><span class="calbtn" aria-label="Choose a date"><svg width="16" height="16"><use href="#cal"/></svg></span></div></div>';
+    const cls = `<div class="fld rel"><label for="case-consequence">Consequence class</label><select id="case-consequence" aria-describedby="case-consequence-hint"><option selected>Not classified</option><option>Minor</option><option>Significant</option><option>Major</option><option>Critical</option></select><span class="sub" id="case-consequence-hint">Actual or potential consequence; sets the methods and team the investigation needs.</span>${n(7, 'right:-12px;top:-6px')}</div>`;
+    return `<fieldset><legend>Scope</legend><div class="grid">${S.event ? priority + date + cls : unit + priority + date + cls}</div></fieldset>`;
+  }
+
+  function templatePart() {
+    return `<fieldset class="rel"><legend>Starting point (optional)</legend><div class="grid"><div class="fld"><label for="case-template">Template</label><select id="case-template" disabled aria-describedby="case-template-reason" title="No active template in this plant."><option>No template (empty logic tree)</option></select><span class="sub" id="case-template-reason">No active template in this plant.</span></div></div>${n(13, 'left:-12px;top:20px')}</fieldset>`;
+  }
+
+  function modePart() {
+    const r = (id, label, on) => `<label class="radio" for="${id}"><span class="dot${on ? ' on' : ''}"></span>${label}</label>`;
+    return `<fieldset><legend>New or existing</legend><div class="radios" role="radiogroup" aria-label="New or existing">${r('mode-new', 'Open a new investigation', S.link === 'new')}${r('mode-existing', 'Add to an existing investigation', S.link === 'existing')}</div></fieldset>`;
+  }
+
+  function findPart() {
+    const asset = loss
+      ? '<span class="check off" title="This event has no asset." aria-describedby="r-asset"><span class="box"></span>Same asset</span><span class="sr" id="r-asset" hidden>This event has no asset.</span>'
+      : '<label class="check"><span class="box on">✓</span>Same asset</label>';
+    const reason = loss
+      ? '<span class="check off" title="This event is not coded."><span class="box"></span>Same reason</span>'
+      : '<label class="check"><span class="box"></span>Same reason</label>';
+    return `<fieldset class="rel" data-testid="case-search"><legend>Find the investigation</legend><div style="clear:both;display:grid;gap:10px;padding-top:8px">
+      <div class="checks">${asset}${reason}<label class="check"><span class="box"></span>Within ±7 days</label></div>
+      ${loss ? '<span class="sub">Same asset: this event has no asset. Same reason: this event is not coded.</span>' : ''}
+      <input type="text" aria-label="Search investigation titles" placeholder="Search investigation titles">
+      <ul class="listbox" role="listbox" aria-label="Existing investigations">
+        <li role="option" aria-selected="true"><svg width="14" height="14" aria-hidden="true"><use href="#check"/></svg>Pelletiser cutter vibration 2026-10-24 (UI review test case) <span class="meta">· Draft · Not set (ill.)</span></li>
+        <li role="option" aria-selected="false" aria-disabled="true" title="Closed investigations are read-only; reopen it before linking.">Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main) <span class="meta">· Closed · High — reopen it before linking</span></li>
+      </ul></div>${n(11, 'right:-12px;top:-6px')}</fieldset>`;
+  }
+
+  function notePart() {
+    return '<fieldset><legend>Link note (optional)</legend><div class="grid"><div class="fld span2"><label for="link-reason">Why this link</label><textarea id="link-reason" maxlength="2000"></textarea></div></div></fieldset>';
+  }
+
+  function messages() {
+    if (S.state === 'refused') return '<div class="err" role="alert"><b>The investigation was not created</b><span>Your role in this plant covers HDPE Extruder 1 only. Choose that unit. (ill.)</span><span><a class="lnk" href="#">Copy support reference</a></span></div>';
+    if (S.state === 'linkfailed') return '<div class="err" role="alert" data-testid="loss-line-link-failed"><b>The loss line could not be linked</b><span>The investigation was saved, but the loss line could not be linked. <a class="lnk" href="#">Open the investigation</a> and link it from Links. (ill.)</span></div>';
+    return '';
+  }
+
+  function buttons() {
+    const sending = S.state === 'sending';
+    const label = S.event
+      ? (sending ? 'Linking…' : S.link === 'existing' ? 'Link to investigation' : 'Create investigation and link')
+      : (sending ? 'Creating…' : S.from === 'loss' ? 'Create investigation and link the loss line' : 'Create investigation');
+    const reason = !(S.event && S.link === 'existing') && titleValue === '' ? 'Enter a title to create the investigation.' : '';
+    const disabled = sending || reason !== '';
+    return `<div class="buttons rel"><button class="primary" type="submit" data-testid="${S.event ? 'link-rca-submit' : 'create-case'}" ${disabled ? 'disabled' : ''} ${reason ? 'aria-describedby="create-case-reason"' : ''}>${label}</button><button class="ghost" type="button">Cancel</button>${n(3, 'right:-30px;top:8px')}${sending ? n(12, 'left:-30px;top:8px') : ''}</div>${reason ? `<p class="reason" id="create-case-reason" style="margin:0">${reason}</p>` : ''}`;
+  }
+
+  function investigationCard() {
+    const parts = S.event
+      ? modePart() + (S.link === 'existing' ? findPart() : problemPart() + scopePart() + templatePart()) + notePart()
+      : problemPart() + scopePart() + templatePart();
+    return `<section class="card rel" aria-labelledby="h-case" data-testid="${S.event ? 'link-rca-form' : 'new-case-fields'}"><div class="head"><h2 id="h-case">Investigation</h2>${helpBtn('Investigation')}</div>
+      <form style="display:grid;gap:16px" onsubmit="return false">${parts}${messages()}${buttons()}</form>${n(5, 'left:-12px;top:-10px')}${n(6, 'left:-12px;top:52px')}</section>`;
+  }
+
+  function evidenceCard() {
+    let body;
+    if (S.state === 'loading') body = '<div style="display:grid;gap:8px" role="status" aria-label="Loading the evidence package">' + '<span class="skel"></span>'.repeat(5) + '</div>';
+    else if (S.state === 'error') body = '<div class="err"><b>The evidence package could not be loaded</b><span>Try again in a moment. (ill.)</span><span><a class="ghost" style="height:32px" href="#">Retry</a></span></div>';
+    else body = `<dl class="pkg" data-testid="evidence-package">
+      <dt>Event revisions</dt><dd>${loss ? 2 : 3} <span class="ill">(ill.)</span></dd>
+      <dt>Cause</dt><dd>${loss ? 'Not coded' : 'MECH-GEARBOX Gearbox failure · Bearing seizure'}</dd>
+      <dt>Trend window</dt><dd>${loss ? '28 Oct 23:00 – 30 Oct 01:00 (4 signals)' : '17 Oct 07:00 – 11:45 (12 signals)'}</dd>
+      <dt>Recurrence (90 d)</dt><dd data-testid="evidence-recurrence">same asset ${loss ? '—' : '2'} · same reason ${loss ? '—' : '3'}</dd>
+      <dt>Approved impact</dt><dd data-testid="approved-impact"><div>Availability: 12.40 t</div><div class="sub" data-testid="approved-impact-view">Value basis: Contribution margin (at link time)</div><div>USD: 8,060.00</div><div class="sub">3 approved lines. Valued in the contribution margin view frozen when the periods were approved. (ill.)</div></dd>
+    </dl>`;
+    return `<section class="card rel" aria-labelledby="h-ev"><div class="head"><h2 id="h-ev">Evidence package</h2>${helpBtn('Evidence package')}</div>${body}${n(14, 'left:-12px;top:-10px')}</section>`;
+  }
+
+  function similarCard() {
+    const body = loss
+      ? '<p style="margin:0;font-size:0.875rem;color:var(--traverse-text-secondary)">No similar past investigation found.</p>'
+      : `<ul class="simlist" data-testid="similar-knowledge"><li><a class="lnk" href="#">Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)</a><span class="badge">same asset</span><span class="badge">same reason</span><span class="badge qual" data-testid="quality-score">Record quality 80 / 100</span></li><li><a class="lnk" href="#">Gear pump bearing failure, Line 2</a><span class="badge">same failure mode</span><span class="badge qual">Record quality 72 / 100</span></li></ul><span class="ill">Entries and scores illustrative; the score badge keeps today's look (pages 24–25).</span>`;
+    return `<section class="card rel" aria-labelledby="h-sim"><div class="head"><h2 id="h-sim">Similar past investigations</h2>${helpBtn('Similar past investigations')}</div>${body}${n(8, 'left:-12px;top:-10px')}</section>`;
+  }
+
+  function refusal() {
+    const exit = S.event ? `Back to the ${NOUN}` : 'RCA analysis';
+    return `<section class="card band rel" role="group" aria-label="${S.event ? 'Event being investigated' : 'New investigation'}"><div class="end"><a class="outline" href="#">${exit} <svg width="14" height="14" aria-hidden="true"><use href="#exit"/></svg></a></div>${n(15, 'left:-12px;top:-10px')}</section>
+      <div class="refusal"><svg width="18" height="18" aria-hidden="true"><use href="#lock"/></svg><div><b>No access</b><div>Only reliability engineers and manager approvers open investigations.</div></div></div>`;
+  }
+
+  const HELP = {
+    Investigation: { title: 'About new investigations', eyebrow: 'New investigation', html: `
+      <h3>What it does</h3><p>The investigation starts as Draft. Link events, approved loss lines or work orders from it afterwards. Its status moves only through the workflow on the investigation.</p>
+      <h3>Fields</h3><dl><dt>Title</dt><dd>Required, up to 255 characters.</dd><dt>Problem statement</dt><dd>What happened, where and when: facts only, no names or blame.</dd><dt>Priority</dt><dd>Chosen by the team.</dd><dt>Target close date</dt><dd>A plant day.</dd><dt>Unit</dt><dd>The whole plant needs a whole-plant grant; from an event, the event's unit.</dd><dt>Consequence class</dt><dd>Actual or potential consequence; sets the methods and team the investigation needs. Can be set later on the Overview.</dd><dt>Template</dt><dd>Its logic tree is copied into the investigation.</dd></dl>
+      <h3>Starting from an event</h3><p>Add the event to an existing investigation or open a new one. The link stores the evidence package; it never codes the event or changes its loss. Linking twice is harmless: an existing link is kept. The link note is kept with the link.</p>
+      <h3>Starting from a loss line</h3><p>The new investigation is linked to the loss line, with its approved impact in the evidence package. If that link is refused, the investigation is still saved and the page says how to link the line from Links.</p>
+      <h3>Who may open</h3><p>Reliability engineers and manager approvers. Whoever opens an investigation cannot later approve its closure: the approver must be independent.</p>` },
+    'Evidence package': { title: 'About the evidence package', eyebrow: 'New investigation', html: `
+      <h3>What it is</h3><p>Stored with the link: revisions, cause codes, trend window, recurrence and approved impact. It is frozen when the link is made; values are "at link time".</p>
+      <h3>Rows</h3><dl><dt>Event revisions</dt><dd>How many revisions of the event the package holds.</dd><dt>Cause</dt><dd>The event's reason code and failure mode as coded now.</dd><dt>Trend window</dt><dd>The unit's signals around the event.</dd><dt>Recurrence (90 d)</dt><dd>Stops and failure work orders with the same asset, or the same reason, in the 90 days before the event's start, one per occurrence; "—" when the event has no asset or reason.</dd><dt>Approved impact</dt><dd>Approved loss lines of this cause in approved periods, per kind and unit; the value in the view named, for roles that see money. The lines themselves are behind the event page's accounting link.</dd></dl>` },
+    'Similar past investigations': { title: 'About similar past investigations', eyebrow: 'New investigation', html: `
+      <h3>What it shows</h3><p>Knowledge entries of closed investigations that match this event, best first. Matching is rule-based, not AI: the same failure mode counts most, then the same asset, the same reason, similar words and the same unit.</p>
+      <h3>Record quality</h3><p>How complete the investigation record is, out of 100, scored from its parts (a verified effective action counts; done alone does not).</p>` },
+  };
+  function openHelp(title) {
+    const h = HELP[title];
+    const d = document.getElementById('dialog');
+    d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><header><div><div class="eyebrow">${S.event ? 'Investigate an event' : h.eyebrow}</div><h2 id="dlg-h">${h.title}</h2></div><button class="x" type="button" aria-label="Close" onclick="document.getElementById('dialog').hidden=true">✕</button></header><div class="body">${h.html}</div><footer><button type="button" onclick="document.getElementById('dialog').hidden=true">Close</button></footer></div>`;
+    d.hidden = false;
+  }
+
+  if (S.narrow) document.body.classList.add('narrow');
+  if (S.event) document.getElementById('h1').textContent = 'Investigate an event';
+  const screen = document.getElementById('screen');
+  if (S.role === 'reader') screen.innerHTML = refusal();
+  else if (S.event) screen.innerHTML = `${band()}<div class="two event rel">${investigationCard()}<div class="aside">${evidenceCard()}${similarCard()}</div>${n(4, 'left:50%;top:-12px')}</div>${S.narrow ? n(16, 'right:4px;top:4px') : ''}`;
+  else screen.innerHTML = `<div class="two rel">${investigationCard()}</div>${S.narrow ? n(16, 'right:4px;top:4px') : ''}`;
+  const HELP_KEY = { case: 'Investigation', evidence: 'Evidence package', similar: 'Similar past investigations' };
+  if (S.help !== 'none' && (S.event || S.help === 'case')) openHelp(HELP_KEY[S.help]);
+</script>
+</body>
+</html>

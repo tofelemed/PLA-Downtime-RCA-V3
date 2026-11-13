@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work-order operations sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.role = pick('role', ['admin', 'reza', 'farid', 'tenantadmin', 'sara', 'omid'], 'admin');
+  S.scope = q.get('scope') === 'stop' ? 'stop' : 'all';
+  S.asset = q.get('asset') === '1' ? 'one' : 'every';
+  S.state = pick('state', ['live', 'empty', 'error', 'checked', 'refused', 'imported'], 'live');
+  S.help = pick('help', ['operations', 'import'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  S.frame = q.get('w') === '390' ? 'yes' : 'no';
+  S.writer = ['admin', 'reza', 'farid'].includes(S.role) ? 'yes' : 'no';
+  S.access = ['sara', 'omid'].includes(S.role) ? 'no' : 'yes';
+  if (S.frame === 'yes') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; }
+  .page { max-width: 72rem; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; min-width: 0; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.w80 { width: 20rem; max-width: 100%; overflow: hidden; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .scope { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; height: 36px; font-size: 0.875rem; }
+  .gbtn { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .mono { font-family: var(--traverse-font-mono, ui-monospace, monospace); font-size: 0.8125rem; white-space: nowrap; }
+  .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .stack { display: grid; gap: 2px; padding: 2px 0; }
+  .stack .strong { font-weight: 500; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); cursor: not-allowed; }
+  .btn.sm { height: 32px; padding: 0 12px; }
+  .lbl { font-size: 0.875rem; font-weight: 500; }
+  .fhint { margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); overflow-wrap: anywhere; }
+  .box { min-height: 132px; padding: 10px 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font: 0.8125rem/1.5 var(--traverse-font-mono, ui-monospace, monospace); color: var(--traverse-text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .box.filled { color: var(--traverse-text-primary); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .reason { margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .status { margin: 0; font-size: 0.875rem; }
+  .probs { margin: 0; padding-left: 20px; font-size: 0.875rem; color: var(--traverse-status-danger-fg); }
+  .denied { display: flex; gap: 10px; align-items: flex-start; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .denied b { display: block; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  /* phone width: the media query, or ?w=390 for a 390 px frame inside a wide window */
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .field.w80 { width: 100%; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .field.w80 { width: 100%; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Work-order operations (selected)"></i><i></i></nav>
+<main><div class="page">
+
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1>Work-order operations</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- refusal (sara, leila, neda: page gate; omid: route gate) -->
+  <div class="denied rel" role="status" data-if="access=no"><svg width="18" height="18" style="flex-shrink:0;margin-top:1px"><use href="#lock"/></svg><span><b>No access</b>Your roles in this plant do not include Work-order operations.</span><span class="n" style="right:-10px;top:-10px">16</span></div>
+
+  <!-- band: asset search first, then the stop scope -->
+  <section class="card band rel" role="group" aria-label="Operations scope" data-if="access=yes" style="display:flex">
+    <span class="field w80" role="combobox" aria-label="Asset" aria-expanded="false"><svg width="16" height="16" style="flex-shrink:0;color:var(--traverse-text-secondary)"><use href="#search"/></svg><span data-if="asset=every">Every asset</span><span data-if="asset=one" style="overflow:hidden;text-overflow:ellipsis">EXT1-Main — Main drive and gearbox</span><span class="chev">▾</span></span>
+    <span class="scope rel" role="status" data-if="scope=stop">Operations of <a class="lnk" href="#">one stop<svg class="exit"><use href="#exit"/></svg></a><button class="gbtn" type="button">Show every stop</button><span class="n" style="right:-26px;top:6px">4</span></span>
+    <span class="n" style="left:-12px;top:-12px">2</span><span class="n" style="left:300px;top:-12px">3</span>
+  </section>
+
+  <!-- Operations -->
+  <section class="card" aria-labelledby="h-ops" data-if="access=yes">
+    <div class="head rel">
+      <h2 id="h-ops">Operations</h2><span class="n" style="left:-28px;top:4px">5</span>
+      <span class="acts"><button class="help rel" type="button" aria-label="About this card: Operations"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">6</span></button></span>
+    </div>
+    <div class="rel" data-if="state=live|checked|refused|imported">
+      <div class="tbl" id="ops"></div>
+      <span class="n" id="n-wide" style="left:-12px;top:30px">7</span>
+    </div>
+    <div class="pager" data-if="state=live|checked|refused|imported"><span>‹ Newer</span><span>Older ›</span></div>
+    <div class="message rel" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg><span id="empty-title"></span><span class="t" id="empty-text"></span><span class="n" style="left:calc(50% - 150px);top:18px">13</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The operations could not be loaded</b>Try again; the filters are kept.</span><button class="btn sm" type="button">Retry</button></div>
+    <span class="ill rel" data-if="state=live|checked|refused|imported">The stop's Repair tab on the event page shows the same cells, without the Stop column.<span class="n" style="left:-30px;top:-4px">12</span></span>
+    <span class="ill" data-if="state=live|checked|refused|imported">Row 1 is HDPE-TRAIN's one operation as captured before (its text under the number is illustrative). Rows 2–5 are illustrative.</span>
+  </section>
+
+  <!-- Import (work-order writers) -->
+  <section class="card" aria-labelledby="h-imp" data-if="access=yes writer=yes" data-testid="work-orders-import">
+    <div class="head rel">
+      <h2 id="h-imp">Import the CMMS export</h2>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Import the CMMS export"><span class="ring">?</span></button></span>
+    </div>
+    <div class="errbox rel" role="alert" data-if="state=refused" style="display:block"><b><svg width="14" height="14" style="vertical-align:-2px"><use href="#err"/></svg> The import was refused; nothing was stored</b>
+      <ul class="probs" aria-label="Row problems"><li>Row 4: no active asset with the code PEL-01 in your units</li></ul><span class="n" style="right:-10px;top:-12px">15</span></div>
+    <span class="lbl">Rows to import (CSV or JSON list)</span>
+    <p class="fhint">Columns: work order number, operation number, kind (diagnosis, repair, test or other), start and end time (ISO 8601 with offset), waiting time in seconds, waiting reason, asset code or stop, description and source system. The first line of a CSV names the columns exactly as in the example.</p>
+    <div class="box" data-if="state=live|empty|error|imported">workOrderId,operationId,kind,startedAt,endedAt,waitingSeconds,waitingReason,assetCode,eventId,description,source
+4000123,0020,repair,2026-10-01T10:00:00Z,2026-10-01T12:00:00Z,1800,Seal kit from store,P-101,,Replace seal,SAP PM</div>
+    <div class="box filled" data-if="state=checked|refused">workOrderId,operationId,kind,startedAt,endedAt,waitingSeconds,waitingReason,assetCode,eventId,description,source
+WO-EXT2-20261029-03,0010,diagnosis,2026-10-29T10:35:00Z,2026-10-29T11:50:00Z,2700,Permit to work,EXT2-GP,,Inspect gear pump bearing noise,CMMS
+WO-EXT2-20261029-03,0020,repair,2026-10-29T11:50:00Z,,5400,Bearing from central store,EXT2-GP,,Replace drive-end bearing,CMMS
+WO-PEL-20261102-07,0010,other,2026-11-02T05:30:00Z,2026-11-02T07:00:00Z,0,,PEL-01,,Clean cutter hub (planned),CMMS</div>
+    <div class="row rel">
+      <span class="btn" aria-disabled="true" aria-describedby="why-empty" data-if="state=live|empty|error|imported">Check</span>
+      <span class="btn primary" aria-disabled="true" aria-describedby="why-empty" data-if="state=live|empty|error|imported">Import</span>
+      <span class="btn" data-if="state=checked|refused">Check</span>
+      <span class="btn primary" data-if="state=checked|refused">Import</span>
+      <p class="reason" id="why-empty" data-if="state=live|empty|error|imported">Paste the rows first.</p>
+      <span class="n" style="left:-12px;top:-12px">14</span>
+    </div>
+    <p class="status" role="status" data-if="state=checked">3 rows ready to import.</p>
+    <p class="status" role="status" data-if="state=imported">Imported 3 operations: 2 new, 1 updated, 3 linked to a stop.</p>
+    <span class="ill" data-if="state=checked|refused|imported">Illustrative rows and outcome.</span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 26 (Work-order operations) · this sample: ?w=390 · &amp;role=reza | farid | tenantadmin | sara | omid · &amp;scope=stop · &amp;asset=1 · &amp;state=empty | error | checked | refused | imported · &amp;help=operations | import · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (Ask 1: the operation's text under its number; Ask 2: order and filters as today).</p>
+    <p>Figures: row 1 is HDPE-TRAIN's one operation as the before capture shows it (admin, 1440, day), formatted as proposed; its text "Replace drive coupling" is illustrative (the page never shows the text today). Rows 2–5, the second and third assets, the import rows, outcome and row problems are illustrative. Roles: admin, reza and farid see the list and the import; tenantadmin (master-data administrator) sees the list only; sara (also leila, neda) and omid see the refusal.</p>
+    <ol>
+      <li>Header: the eyebrow "Asset reliability" and the title; no breadcrumb.</li>
+      <li>A band above the cards ("Operations scope"): the filters leave the list card.</li>
+      <li>The asset filter is the shared search field with a dropdown, unlabelled, named by its options ("Every asset" / "EXT1-Main — Main drive and gearbox"), fixed width.</li>
+      <li>From a stop's Repair tab: "Operations of one stop ↗" and "Show every stop" in the band (add <code>&amp;scope=stop</code>).</li>
+      <li>Both cards are the report card: the head inside the frame, the title, the help button last.</li>
+      <li>One help button per card instead of the two ⓘ (add <code>&amp;help=operations | import</code>); "upsert" said in words.</li>
+      <li>Columns as today, heading "Work order"; at 390 each operation stacks into lines (add <code>?w=390</code>), no sideways scroll.</li>
+      <li>Work order: the numbers in the identifier style and, under them, the operation's own text (Ask 1).</li>
+      <li>Actual start and end in the short plant form "17 Oct 08:10"; "Still running" stays.</li>
+      <li>Waiting in the one duration format with the reason after a dot ("45 min · Permit to work"); "—" when none.</li>
+      <li>Stop: "Open ↗" (named "Open the stop"); "Not linked" stays.</li>
+      <li>The same cells on the stop's Repair tab of the event page (shared table; page 30).</li>
+      <li>Empty text by reader and filter: writers "Import the CMMS export to record active repair time.", others "No operations imported yet.", "No operations on this asset.", "No operations linked to this stop." (add <code>&amp;state=empty</code>, with <code>&amp;role=tenantadmin</code>, <code>&amp;asset=1</code> or <code>&amp;scope=stop</code>).</li>
+      <li>Check and Import disabled with their reason "Paste the rows first."; enabled once rows are pasted (<code>&amp;state=checked</code>).</li>
+      <li>Refusal title "The import was refused; nothing was stored", row problems unchanged (<code>&amp;state=refused</code>).</li>
+      <li>Refusal page with the eyebrow (<code>&amp;role=sara</code> or <code>&amp;role=omid</code>).</li>
+      <li class="kept">Kept: the route and both gates; the import for work-order writers only; <code>?assetId=</code> and <code>?eventId=</code>; the request, oldest-first order and keyset pages of 20 (Ask 2); every column and value, the four kind labels including "Other (not counted)", "CODE — Name", "Asset not in the active list", "Still running", "Not linked", Source; the card titles; the import's label, columns hint, example placeholder, Check / Import behaviour, row problems, the rows kept after a refusal and the summary sentence; the stop's Repair tab facts and its link; sizes and density; the test ids the specs read.</li>
+    </ol>
+  </section>
+</div></main></div>
+
+<!-- help: Operations -->
+<div class="overlay" role="presentation" data-if="help=operations">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-ops">
+    <header><div class="eyebrow">Asset reliability</div><h2 id="h-help-ops">About work-order operations</h2></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Maintenance operations from the CMMS, linked to the stops they repaired. Diagnosis, repair and functional test count as active repair; other operations do not. One row per operation of the units you may see, oldest first, 20 per page.</p>
+      <h3>Columns</h3>
+      <dl>
+        <dt>Work order</dt><dd>The work-order and operation numbers as the CMMS writes them, with the operation's own text under them</dd>
+        <dt>Kind</dt><dd>Diagnosis, Repair or Functional test count as active repair. "Other (not counted)" is the only kind left out of it</dd>
+        <dt>Asset</dt><dd>The asset the operation worked on; "Asset not in the active list" when it has been retired</dd>
+        <dt>Actual start · Actual end</dt><dd>When the operation really started and ended, on the plant clock; never the work order's creation or closure. "Still running" while it has no end</dd>
+        <dt>Waiting</dt><dd>Time inside the operation spent waiting (parts, permit, crew) and why; it is taken out of active repair</dd>
+        <dt>Stop</dt><dd>The stop the operation repaired; "Open" leads to the stop's Repair tab. "Not linked" when no stop of the asset was running at the operation's start</dd>
+        <dt>Source</dt><dd>The system the row came from</dd>
+      </dl>
+      <h3>Where the operations count</h3>
+      <div class="eq">
+        <span>Mean active repair time (MTTR), on Reliability (MTBF/MTTR) and on each stop's Repair tab: the stop's diagnosis, repair and test operations, overlapping time counted once, minus waiting</span>
+        <span>Mean time to restore production comes from the stop itself, not from these operations; the two are shown side by side, never one for the other</span>
+        <span>A stop with no diagnosis, repair or test operation gives no active repair time</span>
+      </div>
+      <h3>Filters</h3>
+      <p>The asset in the band, or one stop when the page is opened from that stop's Repair tab ("Show every stop" leaves it).</p>
+      <h3>When values are missing</h3>
+      <dl>
+        <dt>Still running</dt><dd>The operation has no end yet; its stop's active repair time is known once it ends</dd>
+        <dt>—</dt><dd>No waiting recorded, or no asset named</dd>
+        <dt>Not linked</dt><dd>No stop was found for the operation</dd>
+      </dl>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: Import -->
+<div class="overlay" role="presentation" data-if="help=import">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-imp">
+    <header><div class="eyebrow">Asset reliability</div><h2 id="h-help-imp">About the CMMS import</h2></header>
+    <div class="body">
+      <h3>What it does</h3>
+      <p>A row replaces the stored operation with the same work-order and operation numbers, or adds it; a row without a stop is linked to the stop of its asset running at the operation start.</p>
+      <h3>Check and Import</h3>
+      <dl>
+        <dt>Check</dt><dd>Reads the pasted rows here and lists what to fix; nothing is sent</dd>
+        <dt>Import</dt><dd>Sends every row; all rows are stored, or none when one is refused (the refused rows stay in the box with what to fix)</dd>
+      </dl>
+      <h3>Times</h3>
+      <p>Start, end and waiting are the operation's actual times, never the work order's creation or closure.</p>
+      <h3>After the import</h3>
+      <p>The periods of the linked stops are recalculated, so their Mean active repair time follows.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  // [numbers, text, kind, asset, start, end, waiting, waitReason, stop, source]; row 1 = HDPE-TRAIN (text illustrative)
+  const ALL = [
+    ['WO-EXT1-20261017-01 / 0010', 'Replace drive coupling', 'Repair', 'EXT1-Main — Main drive and gearbox', '17 Oct 08:10', '17 Oct 08:40', null, '', true, 'CMMS', 'one'],
+    ['WO-EXT1-20261017-01 / 0020', 'Run-up test after coupling change', 'Functional test', 'EXT1-Main — Main drive and gearbox', '17 Oct 08:40', '17 Oct 08:55', null, '', true, 'CMMS', 'one'],
+    ['WO-EXT2-20261029-03 / 0010', 'Inspect gear pump bearing noise', 'Diagnosis', 'EXT2-GP — Gear pump', '29 Oct 14:05', '29 Oct 15:20', '45 min', 'Permit to work', true, 'CMMS', 'two'],
+    ['WO-EXT2-20261029-03 / 0020', 'Replace drive-end bearing', 'Repair', 'EXT2-GP — Gear pump', '29 Oct 15:20', null, '1 h 30 min', 'Bearing from central store', true, 'CMMS', 'two'],
+    ['WO-PEL-20261102-07 / 0010', 'Clean cutter hub (planned)', 'Other (not counted)', 'PEL-01 — Pelletizer', '2 Nov 09:00', '2 Nov 10:30', null, '', false, 'CMMS', 'three'],
+  ];
+  const rows = ALL.filter((r) => (S.scope === 'stop' || S.asset === 'one' ? r[10] === 'one' : true));
+  const waiting = (r) => (r[6] ? `<span title="exact seconds on hover">${r[6]}</span> · ${r[7]}` : '—');
+  const stop = (r) => (r[8] ? `<a class="lnk" href="#" aria-label="Open the stop">Open${exit}</a>` : '<span class="muted">Not linked</span>');
+  const sameDay = (a, b) => a.split(' ').slice(0, 2).join(' ') === b.split(' ').slice(0, 2).join(' ');
+  const span = (r) => (r[5] === null ? `${r[4]} – Still running` : `${r[4]} – ${sameDay(r[4], r[5]) ? r[5].split(' ')[2] : r[5]}`);
+  // numbered badges on the first row only: 8 work order, 9 dates, 10 waiting, 11 stop
+  const nb = (i, num, pos) => (i === 0 ? `<span class="n" style="${pos}">${num}</span>` : '');
+  const wrap = (html, i, num, pos) => `<span class="rel" style="display:inline-block">${html}${nb(i, num, pos)}</span>`;
+  const wide = () => `<table><caption class="sr">Work-order operations</caption><thead><tr><th>Work order</th><th>Kind</th><th>Asset</th><th>Actual start</th><th>Actual end</th><th>Waiting</th><th>Stop</th><th>Source</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td>${wrap(`<span class="mono">${r[0]}</span><span class="sub">${r[1]}</span>`, i, 8, 'right:-24px;top:-10px')}</td><td>${r[2]}</td><td>${r[3]}</td><td class="nw">${wrap(r[4], i, 9, 'right:-24px;top:-10px')}</td><td class="nw">${r[5] ?? 'Still running'}</td><td>${wrap(waiting(r), i, 10, 'right:-24px;top:-10px')}</td><td>${wrap(stop(r), i, 11, 'right:-24px;top:-10px')}</td><td>${r[9]}</td></tr>`).join('')}</tbody></table>`;
+  const stacked = () => `<table><caption class="sr">Work-order operations</caption><thead><tr><th>Work order</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td><div class="stack rel"><span><span class="mono strong">${r[0]}</span> · ${r[2]}</span><span class="muted">${r[1]}</span><span>${r[3]}</span><span class="nw">${span(r)}</span><span class="muted">${r[6] ? `Waiting ${waiting(r)} · ` : ''}${r[9]}</span><span>${r[8] ? `<a class="lnk" href="#">Open the stop${exit}</a>` : '<span class="muted">Not linked</span>'}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('ops').innerHTML = S.narrow === 'yes' ? stacked() : wide();
+  // empty text by reader and filter (ruling 14)
+  const empty = S.scope === 'stop' ? ['No operations', 'No operations linked to this stop.'] : S.asset === 'one' ? ['No operations', 'No operations on this asset.'] : S.writer === 'yes' ? ['No operations', 'Import the CMMS export to record active repair time.'] : ['No operations', 'No operations imported yet.'];
+  document.getElementById('empty-title').textContent = empty[0];
+  document.getElementById('empty-text').textContent = empty[1];
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

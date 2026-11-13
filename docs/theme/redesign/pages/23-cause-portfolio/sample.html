@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cause portfolio sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  if (q.get('w') === '390' || matchMedia('(max-width: 639px)').matches) root.classList.add('narrow');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.rows = q.get('rows') === 'more' ? 'more' : 'train';
+  S.kind = pick('kind', ['root', 'direct', 'contributing'], 'root');
+  S.state = pick('state', ['live', 'empty', 'error', 'more'], 'live');
+  S.role = pick('role', ['admin', 'reza', 'farid', 'sara', 'leila', 'neda', 'omid'], 'admin');
+  S.help = q.get('help') === '1' ? 'open' : 'closed';
+  S.open = q.get('open') === '1';
+  S.access = S.role === 'omid' ? 'no' : 'yes';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .frame { min-height: 100vh; }
+  html.narrow .frame { max-width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .w-40 { width: 10rem; } .w-48 { width: 12rem; } .w-56 { width: 14rem; }
+  .fold { display: none; height: 40px; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-primary); }
+  .head { display: flex; align-items: flex-start; gap: 12px; min-height: 32px; justify-content: flex-end; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .message { margin: 0; padding: 32px 12px; display: grid; place-items: center; gap: 8px; text-align: center; font-weight: 500; }
+  .err { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 6px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .err button, .more { height: 32px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font: inherit; font-size: 0.875rem; justify-self: start; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .unit { text-transform: none; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .muted { color: var(--traverse-text-secondary); }
+  .small { font-size: 0.8125rem; }
+  .cellstack { display: grid; gap: 3px; justify-items: start; }
+  .cellstack.end { justify-items: end; }
+  details { font-size: 0.8125rem; }
+  details summary { cursor: pointer; color: var(--traverse-text-secondary); font-weight: 500; }
+  details .case { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+  .stack { display: none; }
+  .srow { padding: 10px 0; border-bottom: 1px solid var(--traverse-border-subtle); display: grid; gap: 4px; font-size: 0.875rem; }
+  .exit { width: 12px; height: 12px; margin-left: 3px; vertical-align: -1px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .denied { padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .switch { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; font-size: 0.8125rem; }
+  code { font-size: 0.8125rem; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  html.narrow .rail { display: none; }
+  html.narrow main { padding: 16px; overflow-x: clip; }
+  html.narrow .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  html.narrow .band-lines { display: none; }
+  html.narrow .fold { display: flex; }
+  html.narrow .wide { display: none; }
+  html.narrow .stack { display: block; }
+  html.narrow .dlg dl { grid-template-columns: 1fr; }
+  html.narrow .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="frame">
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1>Cause portfolio</h1><span class="n" style="left:-30px;top:0">1</span></header>
+
+  <div class="denied" data-if="access=no"><b><svg width="14" height="14" style="vertical-align:-2px"><use href="#lock"/></svg> No access</b><br>Your roles in this plant do not include Cause portfolio.<br><span class="ill">omid (operator): the shared page of the route gate, unchanged.</span></div>
+
+  <nav class="tabs rel" aria-label="Reliability analysis pages" data-if="access=yes"><a class="tab" href="../21-bad-actors/sample.html">Bad actors</a><a class="tab" href="../22-recurring-causes/sample.html">Recurring causes</a><a class="tab on" href="#" aria-current="page">Cause portfolio</a><span class="n" style="right:-6px;top:-10px">2</span></nav>
+
+  <section class="card rel" role="group" aria-label="Reliability scope" data-if="access=yes">
+    <div class="band-lines"><div class="line">
+      <span class="field w-56" role="combobox" aria-label="Units"><svg width="16" height="16"><use href="#search"/></svg>All units<span class="chev">▾</span></span>
+      <span class="field w-40" aria-label="Investigations opened">Last 90 days<span class="chev">▾</span></span>
+      <span class="field w-48" aria-label="Group by" id="kind-field"></span>
+    </div></div>
+    <button class="fold" type="button" aria-haspopup="dialog"><span id="fold-text"></span><span class="chev">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-card" data-if="access=yes">
+    <div class="head rel">
+      <h2 class="sr" id="h-card">Loss, cause, action and outcome</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <button class="help rel" type="button" aria-label="About this card: Loss, cause, action and outcome"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">5</span></button>
+    </div>
+    <p class="err" role="alert" data-if="state=error"><span>The cause portfolio could not be loaded.</span><button type="button">Retry</button></p>
+    <p class="message" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No investigation was opened in this window.</p>
+    <div data-if="state=live|more" style="display:grid;gap:10px">
+      <div class="wide rel"><div class="tbl"><table id="table"></table></div><span class="n" style="left:-12px;top:30px">6</span></div>
+      <div class="stack rel" id="stack"><span class="n" style="left:-12px;top:6px">14</span></div>
+      <button class="more" type="button" data-if="state=more">Show more causes</button>
+      <span class="ill" id="ill"></span>
+    </div>
+  </section>
+
+  <footer class="foot rel" data-if="access=yes"><span>Investigations opened 15 Aug – 13 Nov 2026</span><span class="n" style="left:-12px;top:-10px">15</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 23 (Cause portfolio) — Recommended answers shown</h2>
+    <div class="switch" id="switch"></div>
+    <p>Figures: the ME-INSPECTION-GAP row and the no-code row are HDPE-TRAIN's from the before capture (admin, all units, root causes, last 90 days). Illustrative and marked: the window dates (90 days back from the capture day), the rows of <code>?rows=more</code>, the direct-cause view, the help's data basis. Every role that opens the page has money; omid has no access.</p>
+    <ol>
+      <li>Header: eyebrow "Asset reliability" and the title (Ruling S1).</li>
+      <li>Tab row across the three pages; this is the last tab (Ask S1 → A).</li>
+      <li>One band line: Units (search field), "Last 90 days", "Root causes"; one summary button below 640 px (<code>&amp;w=390</code>) (Rulings S3, S4, 23.1).</li>
+      <li>Card title for screen readers only; the count pill goes (Ruling 23.2).</li>
+      <li>One help button: the separate figures, what actions and verdicts count, what realised difference is, where each link leads and what it carries (<code>&amp;help=1</code>) (Ruling 23.14).</li>
+      <li>Eight columns: the "Investigations list" column goes; the count is the link to the code's investigations, with the exit glyph (Rulings 23.3, S9).</li>
+      <li>Each status count opens the code's investigations of that status (Ask 23-1 → A); the no-code row's counts stay plain and say why.</li>
+      <li>The newest investigations fold into a closed "Newest investigations" under the count; each keeps its title, "Actions" and "Loss lines" (<code>&amp;open=1</code>) (Ruling 23.4).</li>
+      <li>"No root-cause code" instead of "Uncoded (no catalogue cause of this kind)"; it follows the band's kind (<code>&amp;kind=direct</code>) (Ruling 23.5).</li>
+      <li>Actions: an overdue count shows as a warning status badge with its glyph (<code>?rows=more</code>) (Ruling 23.6).</li>
+      <li>Effectiveness in the app's verdict words: Effective, Not effective, Not enough evidence yet, Not verified yet (Ruling 23.7).</li>
+      <li>Realised difference: sign as sent, downtime through the one duration format, "1 investigation" pluralised (Ruling 23.8).</li>
+      <li>"No claim" instead of "None"; the currency moves to the money headings (Rulings 23.9, S7).</li>
+      <li>Below 640 px each row stacks, every fact kept (Ruling 23.13).</li>
+      <li>Foot strip: the window once, as dates; no "Next" on the last tab (Ruling 23.12).</li>
+      <li class="kept">Kept: route, menu, gate (<code>&amp;role=omid</code>) and the inbound links (Dashboard, Reports R10); units, kind and window choices and their URL parameters and defaults; the server's order and every figure; the no-code row; "No approved loss", "Not reported in USD", "Not valued", "partly valued", "provisional exchange rate", "+1 in another currency", "Not evaluated"; keyset paging and "Show more causes" (<code>&amp;state=more</code>); the case links; no total; the empty text (<code>&amp;state=empty</code>) and the error with Retry (<code>&amp;state=error</code>); sizes and density.</li>
+    </ol>
+  </section>
+</main></div>
+</div>
+
+<div class="overlay" role="presentation" data-if="help=open access=yes">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help">
+    <header><div><div class="eyebrow">Asset reliability</div><h2 id="h-help">About loss, cause, action and outcome</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The investigations of your units opened in the window, grouped by the cause code of their root causes (or direct or contributing causes, as chosen in the band), most investigations first: what they cost, what is being done and whether it worked. Investigations naming no code of that kind form the "No root-cause code" row.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>Approved loss (ledger, approved revisions only), claimed avoided loss (action owners) and realised difference (verification against the baseline, in recurrences or downtime seconds) are separate figures with different bases; they are never added together. A case counts in every row of its codes.</span>
+        <span>Rows are never added, so there is no total.</span>
+        <span>Actions and Effectiveness count the actions of those investigations; "Not verified yet" is an action that is not cancelled and has no verdict.</span>
+        <span>Realised difference: per measure, the baseline expected over each action's verification window minus what was observed, summed over each investigation's latest evaluated action. Positive = fewer recurrences or less downtime than expected.</span>
+        <span>Claims in another currency are counted, never converted.</span>
+        <span>Causes count as recorded in the investigations, verified or not.</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Investigations</dt><dd>Investigations opened in the window that name this code, by status; the newest five are listed under "Newest investigations"</dd>
+        <dt>Approved loss (USD)</dt><dd>The approved loss of their linked events and loss lines, the same figure as each investigation's outcome; "Not reported in USD" when it exists only in another currency; "Not valued" when no approved price applies</dd>
+        <dt>Actions</dt><dd>All, open, done, cancelled; overdue = past its due day and still open</dd>
+        <dt>Effectiveness</dt><dd>Action verdicts: Effective · Not effective · Not enough evidence yet · Not verified yet</dd>
+        <dt>Claimed avoided (USD)</dt><dd>What action owners claim they avoided; "No claim" when none; "+n in another currency"</dd>
+        <dt>Realised difference</dt><dd>Recurrences or downtime against the baseline; "Not evaluated" until an action is verified</dd>
+      </dl>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>Investigations count</dt><dd>RCA Analysis filtered by the code ("Cause: CODE — Name"). It carries neither the window, the unit nor the cause kind, so it can list more, and older, investigations.</dd>
+        <dt>A status count</dt><dd>The same list, also filtered by that status.</dd>
+        <dt>Newest investigations</dt><dd>The investigation; its Actions tab; its Links tab, with the events and loss lines behind the approved loss.</dd>
+        <dt>Action and verdict counts</dt><dd>No list of their own: actions are not listed by cause code. The newest investigations' Actions links open theirs.</dd>
+        <dt>No root-cause code</dt><dd>No list: the investigation list cannot filter for "no code". The newest are listed in the row.</dd>
+      </dl>
+      <h3>Recurring causes</h3>
+      <p>Recurring causes ranks every investigation to date, every cause kind, by investigations or approved loss; this page judges the investigations opened in the window.</p>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>No investigation was opened in this window</dt><dd>No investigation of these units opened in the window.</dd>
+        <dt>No approved loss</dt><dd>No approved loss line is linked to these investigations.</dd>
+        <dt>Not evaluated</dt><dd>No action of these investigations has a verdict with a measured difference yet.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Investigations opened 15 Aug – 13 Nov 2026 · Value basis: Contribution margin · Approved plan lines of the latest approved revision of each period (decided quantities, loss kinds only), valued in the contribution margin view; draft and in-review figures are never included. <span class="ill">(illustrative view; the sentence is today's basis text)</span></p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const links = [['wide', { w: null }], ['390', { w: '390' }], ['night', { theme: 'night' }], ['more rows', { rows: 'more' }], ['newest open', { open: '1' }], ['direct causes', { kind: 'direct' }], ['show more', { state: 'more' }], ['help', { help: '1' }], ['empty', { state: 'empty' }], ['error', { state: 'error' }], ['omid', { role: 'omid' }], ['reset', null]];
+  document.getElementById('switch').innerHTML = links.map(([t, p]) => `<a href="${p ? href(p) : '?'}">${t}</a>`).join('');
+
+  const KINDS = { root: ['Root causes', 'No root-cause code'], direct: ['Direct causes', 'No direct-cause code'], contributing: ['Contributing causes', 'No contributing-cause code'] };
+  document.getElementById('kind-field').innerHTML = `${KINDS[S.kind][0]}<span class="chev">▾</span>`;
+  document.getElementById('fold-text').textContent = `All units · Last 90 days · ${KINDS[S.kind][0]}`;
+
+  // row: { code, name, retired, total, statuses: [[n, label]], cases: [title], loss, lossHint, actions: [all, open, done, cancelled, overdue], verdicts: [eff, not, nee, nvy], claim, otherCur, realized: [[text, n]] }
+  const ROOT = { code: 'ME-INSPECTION-GAP', name: 'Inspection plan did not detect progressive contamination', total: 1, statuses: [[1, 'Closed']], cases: ['Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)'], loss: '4,200.00', actions: [2, 0, 2, 0, 0], verdicts: [0, 0, 1, 1], claim: '4,200.00', realized: [['0.01 recurrences', 1]] };
+  const NOCODE = { code: null, total: 1, statuses: [[1, 'Draft']], cases: ['Pelletiser cutter vibration 2026-10-24 (UI review test case)'], loss: 'No approved loss', actions: [0, 0, 0, 0, 0], verdicts: [0, 0, 0, 0], claim: 'No claim', realized: [] };
+  const MORE = [
+    { code: 'LUB-02', name: 'Wrong lubricant grade in the gearbox', total: 4, statuses: [[2, 'Monitoring'], [1, 'Closure review'], [1, 'Closed']], cases: ['Gearbox bearing overheating 2026-09-02', 'Extruder2 gearbox trip 2026-09-20', 'Gear pump seizure 2026-10-05'], loss: '18,350.00', lossHint: 'partly valued', actions: [7, 2, 4, 1, 1], verdicts: [2, 1, 0, 3], claim: '12,000.00', otherCur: 1, realized: [['1.50 recurrences', 2], ['−1 h 05 min downtime', 1]] },
+    { code: 'INS-03', name: 'Sensor drift not detected by calibration', retired: true, total: 2, statuses: [[2, 'Analysis']], cases: ['Melt pressure reading drift 2026-10-28', 'Pellet dryer temperature drift 2026-11-02'], loss: 'Not valued', actions: [3, 3, 0, 0, 0], verdicts: [0, 0, 0, 3], claim: 'No claim', realized: [] },
+  ];
+  let rows = S.kind === 'root' ? (S.rows === 'more' ? [MORE[0], ROOT, MORE[1], NOCODE] : [ROOT, NOCODE]) : [MORE[1], NOCODE];
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const money = (s) => /^[\d,.]+$/.test(s);
+  const cause = (r) => (r.code ? `${r.code} · ${r.name}${r.retired ? ' <span class="badge b-neutral">Retired</span>' : ''}` : `<span class="muted">${KINDS[S.kind][1]}</span>`);
+  const count = (r) => (r.code ? `<a class="lnk" href="#" aria-label="Open the investigations naming ${r.code}">${plural(r.total, 'investigation', 'investigations')}${exit}</a>` : `${plural(r.total, 'investigation', 'investigations')}<span class="hint">No list for investigations without a code: the newest are below</span>`);
+  const statuses = (r) => r.statuses.map(([n, l]) => (r.code ? `<a href="#" title="RCA Analysis: ${r.code}, ${l}">${n} ${l}</a>` : `${n} ${l}`)).join(' · ');
+  const newest = (r) => `<details${S.open ? ' open' : ''}><summary>Newest investigations</summary>${r.cases.map((t) => `<span class="case"><a href="#">${t}${exit}</a><a href="#">Actions</a><a href="#">Loss lines</a></span>`).join('')}</details>`;
+  const investigations = (r) => `<span class="cellstack">${count(r)}<span class="small">${statuses(r)}</span>${newest(r)}</span>`;
+  const loss = (r) => (money(r.loss) ? r.loss : `<span class="muted">${r.loss}</span>`) + (r.lossHint ? `<span class="hint">${r.lossHint}</span>` : '');
+  const overdue = (n) => (n > 0 ? `<span class="badge b-warn"><svg width="12" height="12"><use href="#warn"/></svg>${n} overdue</span>` : '<span class="muted small">0 overdue</span>');
+  const actions = (r) => `<span class="cellstack"><span>${plural(r.actions[0], 'action', 'actions')}</span><span class="muted small">${r.actions[1]} open · ${r.actions[2]} done · ${r.actions[3]} cancelled</span>${overdue(r.actions[4])}</span>`;
+  const verdicts = (r) => `<span class="cellstack small"><span>${r.verdicts[0]} Effective · ${r.verdicts[1]} Not effective</span><span class="muted">${r.verdicts[2]} Not enough evidence yet · ${r.verdicts[3]} Not verified yet</span></span>`;
+  const claim = (r) => `<span class="cellstack end">${money(r.claim) ? r.claim : `<span class="muted">${r.claim}</span>`}${r.otherCur ? `<span class="hint">+${r.otherCur} in another currency</span>` : ''}</span>`;
+  const realized = (r) => (r.realized.length ? `<span class="cellstack end small">${r.realized.map(([t, n]) => `<span>${t} · ${plural(n, 'investigation', 'investigations')}</span>`).join('')}</span>` : '<span class="muted">Not evaluated</span>');
+  document.getElementById('table').innerHTML = `<caption class="sr">Loss, cause, action and outcome by cause</caption><thead><tr><th class="num">#</th><th>Cause</th><th>Investigations</th><th class="num">Approved loss <span class="unit">(USD)</span></th><th>Actions</th><th>Effectiveness</th><th class="num">Claimed avoided <span class="unit">(USD)</span></th><th class="num">Realised difference</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td class="num">${i + 1}</td><td style="max-width:16rem">${cause(r)}</td><td style="max-width:18rem">${investigations(r)}</td><td class="num">${loss(r)}</td><td>${actions(r)}</td><td>${verdicts(r)}</td><td class="num">${claim(r)}</td><td class="num">${realized(r)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('stack').insertAdjacentHTML('beforeend', rows.map((r, i) =>
+    `<div class="srow"><span><b>#${i + 1}</b> · ${cause(r)}</span><span>${count(r)} · <span class="small">${statuses(r)}</span></span>${newest(r)}<span class="muted">Approved loss ${money(r.loss) ? `${r.loss} USD` : r.loss}${r.lossHint ? ` (${r.lossHint})` : ''}</span><span class="muted">${plural(r.actions[0], 'action', 'actions')} · ${r.actions[1]} open · ${r.actions[2]} done · ${r.actions[3]} cancelled ${r.actions[4] ? overdue(r.actions[4]) : ''}</span><span class="muted small">${r.verdicts[0]} Effective · ${r.verdicts[1]} Not effective · ${r.verdicts[2]} Not enough evidence yet · ${r.verdicts[3]} Not verified yet</span><span class="muted">Claimed ${money(r.claim) ? `${r.claim} USD` : r.claim.toLowerCase()}${r.otherCur ? ` (+${r.otherCur} in another currency)` : ''}</span><span class="muted">Realised ${r.realized.length ? r.realized.map(([t, n]) => `${t} · ${plural(n, 'investigation', 'investigations')}`).join('; ') : 'not evaluated'}</span></div>`).join(''));
+  document.getElementById('ill').textContent = S.kind !== 'root' ? 'Illustrative: the direct-cause view.' : S.rows === 'more' ? 'Rows 2 and 4: HDPE-TRAIN (before capture). Rows 1 and 3 are illustrative.' : 'HDPE-TRAIN, before capture.';
+
+  // numbered badges inside the table
+  const mark = (el, n, style) => { if (!el) return; el.style.position = 'relative'; el.insertAdjacentHTML('beforeend', `<span class="n" style="${style}">${n}</span>`); };
+  const body = document.querySelectorAll('#table tbody tr');
+  if (body.length) {
+    const c = body[0].children;
+    mark(c[2], 7, 'right:-4px;top:-10px');
+    mark(c[2].querySelector('details'), 8, 'right:-30px;top:-4px');
+    mark(body[body.length - 1].children[1], 9, 'right:-4px;top:-10px');
+    mark(c[4], 10, 'right:-4px;top:-10px');
+    mark(c[5], 11, 'right:-4px;top:-10px');
+    mark(c[7], 12, 'right:-4px;top:-10px');
+    mark(document.querySelectorAll('#table thead th')[6], 13, 'right:-4px;top:-12px');
+  }
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

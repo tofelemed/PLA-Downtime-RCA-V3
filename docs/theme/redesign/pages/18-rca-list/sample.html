@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCA list sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.tab = pick('tab', ['cases', 'actions', 'recommended'], 'cases');
+  S.role = pick('role', ['admin', 'writer', 'reader', 'operator', 'viewer'], 'admin');
+  S.rows = q.get('rows') === 'more';
+  S.filter = q.get('filter') === '1';
+  S.state = pick('state', ['live', 'empty', 'nofilter', 'error', 'loading'], 'live');
+  S.help = pick('help', ['cases', 'actions', 'recommended', 'mine'], 'none');
+  S.narrow = q.get('narrow') === '1' || window.matchMedia('(max-width: 639px)').matches;
+  S.writer = S.role === 'admin' || S.role === 'writer';
+  S.operator = S.role === 'operator';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .tab[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: grid; gap: 12px; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; color: var(--traverse-text-primary); }
+  .field.w44 { width: 11rem; } .field.search { width: 18rem; color: var(--traverse-text-muted); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .check { display: inline-flex; align-items: center; gap: 8px; height: 36px; font-size: 0.875rem; font-weight: 500; }
+  .box { width: 16px; height: 16px; border: 1px solid var(--traverse-border-strong); border-radius: 4px; display: grid; place-items: center; font-size: 0.6875rem; }
+  .box.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .primary { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 6px; background: var(--traverse-action-primary); color: var(--traverse-action-on); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+  .hintro { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .rchip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; background: var(--traverse-surface-raised); font-size: 0.75rem; font-weight: 600; }
+  .rchip button { width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .fold { height: 40px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-primary); }
+  .fold small { color: var(--traverse-text-secondary); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head { display: flex; align-items: flex-start; gap: 12px; min-height: 32px; }
+  .head .grow { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .t-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .t-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .t-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .t-warning { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip svg { width: 12px; height: 12px; }
+  .chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--traverse-focus); }
+  .muted { color: var(--traverse-text-muted); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: middle; }
+  tbody tr.click:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .title { font-weight: 500; }
+  .flex { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .sbtn { height: 28px; display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-primary); white-space: nowrap; }
+  .gbtn { height: 28px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-primary); white-space: nowrap; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .stack { display: grid; gap: 2px; padding: 2px 0; }
+  .stack .s1 { font-weight: 500; }
+  .stack .mu { color: var(--traverse-text-secondary); }
+  .message { margin: 0; padding: 32px 12px; display: grid; place-items: center; gap: 8px; text-align: center; font-size: 0.875rem; }
+  .message b { font-size: 0.9375rem; }
+  .err { display: grid; gap: 8px; padding: 12px; border-left: 3px solid var(--traverse-status-danger-fg); border-radius: 6px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .skel { height: 14px; border-radius: 4px; background: var(--traverse-surface-raised); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  code { font-size: 0.8125rem; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  /* the 390 px view (&narrow=1, or a real window under 640 px) */
+  body.narrow .layout { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--traverse-border-subtle); }
+  body.narrow .rail { display: none; }
+  body.narrow main { padding: 16px; overflow-x: clip; }
+  body.narrow .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  body.narrow .field.search { width: auto; flex: 1 1 100%; }
+  body.narrow .end { margin-left: 0; }
+  body.narrow .dlg dl { grid-template-columns: 1fr; } body.narrow .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1 id="h1">RCA analysis</h1><span class="n" style="left:-30px;top:0">1</span></header>
+  <div id="screen"></div>
+
+  <section class="legend">
+    <h2>Changes on page 18 (RCA Analysis list) · this sample: ?tab=actions | recommended · &amp;role=writer | reader | operator | viewer · &amp;rows=more · &amp;filter=1 · &amp;state=empty | nofilter | error | loading · &amp;help=cases | actions | recommended | mine · &amp;narrow=1 · &amp;theme=night</h2>
+    <p>Recommended answers shown: Ask 1 "RCA analysis", Ask 2 today's tab order, Ask 3 neutral priority and Closure review in warning, Ask 4 the progress cell links the investigation's actions. Figures: the two investigations and the counts are HDPE-TRAIN's, from the before captures (13 Nov 2026). Dates are in the short form, and "Not set" on the first row is illustrative (the capture shows "Medium", the code's word for an empty priority). Illustrative and marked "ill.": the rows under <code>&amp;rows=more</code>, the Actions, Recommended and operator rows, the cause code and the texts of the error state. Role switch: admin (default) and writer have New investigation and the Decide column; reader has neither; viewer has the "Read-only" hint; operator gets "My RCA actions".</p>
+    <ol>
+      <li>Header: the eyebrow "Asset reliability" and the title "RCA analysis" (Ask 1). No actions and no counts in the header.</li>
+      <li>Tabs become a tab row of links in the PLA and Downtime look, with the same <code>?tab=</code> values and test ids. Order and default unchanged (Ask 2). On a phone the row is one line that scrolls sideways.</li>
+      <li>Band, two lines on Investigations. Line 1: the search, unlabelled, with "New investigation" at the far end (writers; "Read-only" for viewers). Line 2: Status · Priority · Target date · Open or closed, named by their options, at fixed widths, then the cause chip (<code>&amp;filter=1</code>). On a phone line 2 is one "Filters" button.</li>
+      <li>The count chips move from the header into the Investigations card head: "All: 2", one per status, Overdue, Open critical. They still filter, pressed when the list shows what they count. Toned chips carry a glyph.</li>
+      <li>One card per tab, its title read by screen readers only (the tab names it), and one help button per card replacing the ⓘ (<code>&amp;help=…</code>).</li>
+      <li>Status badges: tone, glyph and word. Closure review takes the warning tone (Ask 3).</li>
+      <li>Priority: one neutral badge (Ask 3). An empty priority reads "Not set", never "Medium".</li>
+      <li>Actions cell: "3/5 done" plus a warning badge "1 overdue". The text opens the investigation's Recommendations &amp; actions (Ask 4).</li>
+      <li>Dates in the short plant form ("30 Nov", "Stop 17 Oct 08:00"). The zone is named once, in the shell.</li>
+      <li>Actions tab: a one-line band (Unit, Status, Mine, Overdue). Statuses from the shared tone map (open is neutral). The whole row opens its investigation's actions.</li>
+      <li>Recommended tab: Unit in the band and in the URL. The button column is headed "Decide" for screen readers, and readers do not get it at all (<code>&amp;role=reader</code>).</li>
+      <li>Empty with no filter: "No investigations yet." (<code>&amp;state=nofilter</code>). With filters, the old text and "Clear filters" (<code>&amp;state=empty</code>).</li>
+      <li>Foot strip: "Next: Actions →", "Next: Recommended →".</li>
+      <li>Operator (<code>&amp;role=operator</code>): eyebrow and title, a band with the status select, one card with its help button, no Owner column (every row is his own).</li>
+      <li>Below 640 px every table stacks its rows and keeps every fact (<code>&amp;narrow=1</code>).</li>
+      <li class="kept">Kept: the route, the screen per role, and the legacy redirects. Every URL parameter and request; 20 per keyset page; server filtering. The chips' counts and toggling. Every column and its words: "No lead", "No linked stop", "No actions", "Whole plant", "No owner", "No due date", "Not coded", "No asset". The Re-evaluate badge. The cause filter. "Clear filters" and "Reset filters". The recommendation sentence and detail. Create, Link to existing, and Dismiss with its reason; Open investigation on re-evaluate rows. The row click to the investigation. Role gates; no money; the test ids the specs read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" id="dialog" hidden></div>
+
+<script>
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const TONE = { Draft: 'neutral', 'In Progress': 'info', Analysis: 'info', Monitoring: 'info', 'Closure Review': 'warning', Closed: 'success' };
+  const WORD = { 'In Progress': 'In progress', 'Closure Review': 'Closure review' };
+  const GLYPH = { info: 'info', success: 'ok', warning: 'warn' };
+  const badge = (tone, word) => `<span class="badge t-${tone}">${GLYPH[tone] ? icon(GLYPH[tone]) : ''}${word}</span>`;
+  const status = (s) => badge(TONE[s], WORD[s] ?? s);
+  const priority = (p) => (p ? badge('neutral', p) : '<span class="badge t-neutral"><span class="muted">Not set</span></span>');
+  const reeval = '<span class="badge t-warning">' + icon('warn') + 'Re-evaluate</span>';
+  const n = (num, style) => `<span class="n" style="${style}">${num}</span>`;
+
+  // HDPE-TRAIN rows from the before captures; the rest illustrative
+  const CASES = [
+    { title: 'Pelletiser cutter vibration 2026-10-24 (UI review test case)', status: 'Draft', priority: null, lead: null, unit: 'HDPE Extruder 1', trigger: null, act: null, target: null, opened: '24 Oct' },
+    { title: 'Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)', status: 'Closed', priority: 'High', lead: 'Farid', unit: 'HDPE Extruder 1', trigger: '17 Oct 08:00', act: [2, 2, 0], target: '30 Nov', opened: '18 Oct' },
+  ];
+  const MORE = [
+    { title: 'Screen changer pressure spikes', status: 'In Progress', priority: 'Critical', lead: 'Farid', unit: 'HDPE Extruder 1', trigger: '6 Nov 09:30', act: [1, 3, 1], target: '20 Nov', opened: '7 Nov', ill: true },
+    { title: 'Pelletizer knife wear, repeat stops', status: 'Closure Review', priority: 'Medium', lead: 'Farid', unit: 'HDPE Extruder 1', trigger: '28 Oct 19:05', act: [4, 4, 0], target: '10 Nov', opened: '29 Oct', ill: true },
+    { title: 'Nitrogen header pressure drop', status: 'Closed', reeval: true, priority: 'High', lead: 'Farid', unit: 'Whole plant', trigger: null, act: [2, 2, 0], target: '15 Sep', opened: '2 Sep', ill: true },
+  ];
+  const rows = S.filter ? [MORE[0]] : S.rows ? [...MORE, ...CASES] : CASES;
+  const counts = S.rows
+    ? [['All', 5, 'neutral'], ['Draft', 1, 'neutral'], ['In progress', 1, 'info'], ['Closure review', 1, 'warning'], ['Closed', 2, 'success'], ['Overdue', 1, 'warning'], ['Open critical', 1, 'neutral']]
+    : [['All', 2, 'neutral'], ['Closed', 1, 'success'], ['Draft', 1, 'neutral'], ['Overdue', 0, 'neutral'], ['Open critical', 0, 'neutral']];
+
+  const ACTIONS = [
+    { title: 'Replace screen changer seals with the high-temperature grade', inv: 'Screen changer pressure spikes', owner: 'Leila', due: '10 Nov', overdue: true, st: 'in_progress' },
+    { title: 'Add a pressure trend alarm at 180 bar', inv: 'Screen changer pressure spikes', owner: 'Omid', due: '20 Nov', st: 'open' },
+    { title: 'Update screen change procedure SOP-EXT-07', inv: 'Screen changer pressure spikes', owner: 'Farid', due: null, st: 'open' },
+    { title: 'Install a cutter vibration probe', inv: 'Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)', owner: 'Farid', due: '25 Oct', st: 'done' },
+  ];
+  const ACT_TONE = { open: ['neutral', 'Open'], in_progress: ['info', 'In progress'], done: ['success', 'Done'], cancelled: ['neutral', 'Cancelled'] };
+  const RECS = [
+    { unit: 'HDPE Extruder 1', reason: 'Gearbox failure', asset: 'EXT1-Main', start: '12 Nov 07:27', why: 'Long unplanned stop · RCA policy v1 · provisional (event still open)', detail: '5 h 40 min (limit 2 h)', fired: '12 Nov 09:27' },
+    { unit: 'HDPE Extruder 1', reason: null, asset: null, start: '9 Nov 22:15', why: 'Same failure repeating · RCA policy v1', detail: '3 failures in 30 days (limit 3) · added to the open investigation about the same problem', fired: '10 Nov 03:00' },
+    { unit: 'HDPE Extruder 1', reason: 'Gearbox failure', asset: 'EXT1-Main', start: '5 Nov 14:03', why: 'Recurred after closure · RCA policy v1', detail: '2 incidents since closure: 1.85 per 1,000 run hours (baseline 0.90)', fired: '6 Nov 01:00', reeval: true },
+  ];
+
+  const helpBtn = (title) => `<button class="help" type="button" aria-label="About this card: ${title}" onclick="openHelp('${title}')"><span class="ring">?</span></button>`;
+  const bandEnd = () => (S.writer ? `<span class="primary" data-testid="new-case">${icon('plus').replace('<svg', '<svg width="16" height="16"')}New investigation</span>` : S.role === 'viewer' ? `<span class="hintro" data-testid="read-only-hint">${icon('eye').replace('<svg', '<svg width="12" height="12"')}Read-only</span>` : '');
+  const fold = (summary) => `<button class="fold" type="button" aria-haspopup="dialog">${icon('filter').replace('<svg', '<svg width="16" height="16"')}<span style="flex:1;text-align:left">Filters</span><small>${summary}</small></button>`;
+
+  function tabs() {
+    const t = [['cases', 'Investigations', '/rca', 'tab-cases'], ['actions', 'Actions', '/rca?tab=actions', 'tab-action-queue'], ['recommended', 'Recommended', '/rca?tab=recommended', 'tab-recommended']];
+    return `<div class="rel"><nav class="tabs" aria-label="RCA analysis tabs">${t.map(([k, label, , id]) => `<a class="tab" href="?tab=${k}${S.role !== 'admin' ? `&role=${S.role}` : ''}${S.narrow ? '&narrow=1' : ''}" data-testid="${id}" ${S.tab === k ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>${n(2, 'left:-30px;top:6px')}</div>`;
+  }
+
+  function caseBand() {
+    const sel = (text, label) => `<span class="field w44" role="combobox" aria-label="${label}">${text}<span class="chev">▾</span></span>`;
+    const selects = [sel(S.filter ? 'All statuses' : 'All statuses', 'Status'), sel('All priorities', 'Priority'), sel('Any target date', 'Target date'), sel(S.filter ? 'Open only' : 'Open and closed', 'Open or closed')].join('');
+    const chip = S.filter ? '<span class="rchip" data-testid="case-cause-filter">Cause: MECH-GEARBOX — Gearbox failure <button type="button" aria-label="Remove the filter Cause: MECH-GEARBOX — Gearbox failure">✕</button></span>' : '';
+    const summary = `All statuses · All priorities · Any target date · ${S.filter ? 'Open only · Cause: MECH-GEARBOX' : 'Open and closed'}`;
+    const line2 = S.narrow ? fold(summary) : `<div class="line" role="group" aria-label="Filters" data-testid="case-filters">${selects}${chip}</div>`;
+    return `<section class="card band rel" role="group" aria-label="Investigation filters">
+      <div class="line"><span class="field search" role="searchbox" aria-label="Search investigation titles">${icon('search').replace('<svg', '<svg width="16" height="16"')}Search titles</span><div class="end">${bandEnd()}</div></div>
+      ${line2}${n(3, 'left:-12px;top:-10px')}</section>`;
+  }
+
+  function chips() {
+    if (S.state === 'loading') return '<span class="skel" role="status" aria-label="Loading investigation counts" style="width:16rem;height:24px"></span>';
+    if (S.state === 'error') return '<span class="badge t-neutral">Counts not loaded</span> <a class="sbtn" href="#">Retry</a>';
+    return `<span class="flex" role="group" aria-label="Investigation counts (select to filter the list)" data-testid="case-summary">${counts.map(([w, c, tone], i) => {
+      const t = (w === 'Overdue' && c === 0) ? 'neutral' : tone;
+      return `<button class="chip t-${t}" type="button" aria-pressed="${i === 0 && !S.filter}">${GLYPH[t] ? icon(GLYPH[t]) : ''}${w}: ${c}</button>`;
+    }).join('')}</span>`;
+  }
+
+  function progress(a) {
+    if (!a) return '<span class="muted">No actions</span>';
+    const text = `<a class="lnk" href="#" title="Open the investigation's Recommendations &amp; actions">${a[0]}/${a[1]} done</a>`;
+    return `<span class="flex" data-testid="case-actions">${text}${a[2] ? badge('warning', `${a[2]} overdue`) : ''}</span>`;
+  }
+
+  function caseRowsWide() {
+    const head = '<thead><tr><th>Investigation</th><th>Status</th><th>Priority</th><th>Lead</th><th>Unit</th><th>Trigger</th><th>Actions</th><th>Target close</th><th>Opened</th></tr></thead>';
+    const body = rows.map((r, i) => `<tr class="click"><td class="title">${r.title}${r.ill ? ' <span class="ill">(ill.)</span>' : ''}</td>
+      <td class="nw"><span class="flex">${status(r.status)}${r.reeval ? reeval : ''}</span>${i === 0 ? n(6, 'margin-left:4px;position:relative;display:inline-grid') : ''}</td>
+      <td class="nw">${priority(r.priority)}${i === 0 ? n(7, 'margin-left:4px;position:relative;display:inline-grid') : ''}</td>
+      <td>${r.lead ?? '<span class="muted">No lead</span>'}</td><td>${r.unit}</td>
+      <td class="nw">${r.trigger ? `<a class="lnk" href="#" data-testid="case-trigger">Stop ${r.trigger}</a>` : '<span class="muted">No linked stop</span>'}${i === 1 ? n(9, 'margin-left:4px;position:relative;display:inline-grid') : ''}</td>
+      <td class="nw">${progress(r.act)}${i === 1 ? n(8, 'margin-left:4px;position:relative;display:inline-grid') : ''}</td>
+      <td class="nw">${r.target ?? '—'}</td><td class="nw">${r.opened}</td></tr>`).join('');
+    return `<div class="tbl"><table data-testid="case-list"><caption class="sr">Investigations</caption>${head}<tbody>${body}</tbody></table></div>`;
+  }
+
+  function caseRowsNarrow() {
+    const body = rows.map((r) => `<tr class="click"><td><div class="stack">
+      <div class="s1">${r.title}${r.ill ? ' <span class="ill">(ill.)</span>' : ''}</div>
+      <div class="flex">${status(r.status)}${r.reeval ? reeval : ''}${priority(r.priority)}</div>
+      <div class="mu">Lead ${r.lead ?? 'none'} · ${r.unit}</div>
+      <div class="flex">Actions ${progress(r.act)} · Target close ${r.target ?? '—'}</div>
+      <div class="mu">${r.trigger ? `<a class="lnk" href="#">Stop ${r.trigger}</a>` : 'No linked stop'} · Opened ${r.opened}</div></div></td></tr>`).join('');
+    return `<div class="tbl"><table data-testid="case-list"><caption class="sr">Investigations</caption><thead><tr><th>Investigation</th></tr></thead><tbody>${body}</tbody></table></div>${n(15, 'right:8px;top:62px')}`;
+  }
+
+  function stateBody(own) {
+    if (S.state === 'loading') return '<div style="display:grid;gap:10px;padding:8px 0" role="status" aria-label="Loading">' + '<span class="skel"></span>'.repeat(4) + '</div>';
+    if (S.state === 'error') return '<div class="err"><b>The list could not be loaded</b><span>The connection to the plant\'s data was interrupted. (ill.)</span><span><a class="sbtn" href="#">Retry</a> <a class="gbtn" href="#">Copy support reference</a></span></div>';
+    if (S.state === 'nofilter') return `<p class="message rel"><b>No investigations</b>No investigations yet.${n(12, 'right:-30px;top:20px')}</p>`;
+    if (S.state === 'empty') return `<p class="message"><b>No ${own}</b>${own === 'investigations' ? 'No investigation matches these filters.' : 'You own no action that matches these filters.'}<a class="sbtn" href="#">${own === 'investigations' ? 'Clear filters' : 'Reset filters'}</a></p>`;
+    return null;
+  }
+
+  function casesTab() {
+    const body = stateBody('investigations') ?? (S.narrow ? caseRowsNarrow() : caseRowsWide()) + '<div class="pager">Page 1</div>';
+    return `${caseBand()}
+      <section class="card rel" aria-labelledby="h-cases"><div class="head"><div class="grow"><h2 id="h-cases" class="sr">Investigations</h2>${chips()}</div>${helpBtn('Investigations')}</div>${body}${n(4, 'left:-12px;top:-10px')}${n(5, 'right:-10px;top:-10px')}</section>
+      <footer class="foot rel"><a href="?tab=actions">Next: Actions →</a>${n(13, 'left:-12px;top:-10px')}</footer>`;
+  }
+
+  function actionBand() {
+    const summary = 'Mine · All units · All statuses';
+    const inner = S.narrow ? fold(summary) : `<span class="field w44" role="combobox" aria-label="Unit">All units<span class="chev">▾</span></span><span class="field w44" role="combobox" aria-label="Status">All statuses<span class="chev">▾</span></span><label class="check"><span class="box on">✓</span>Mine</label><label class="check"><span class="box"></span>Overdue</label>`;
+    return `<section class="card band rel" role="group" aria-label="Action filters"><div class="line" data-testid="action-filters">${inner}<div class="end">${bandEnd()}</div></div>${n(10, 'left:-12px;top:-10px')}</section>`;
+  }
+
+  function actionRows(owner) {
+    const list = owner ? [ACTIONS[1]] : ACTIONS;
+    const st = (a) => badge(...ACT_TONE[a.st]);
+    const due = (a) => (a.due ? `<span class="flex">${a.due}${a.overdue ? badge('warning', 'Overdue') : ''}</span>` : '<span class="muted">No due date</span>');
+    if (S.narrow) {
+      return `<div class="tbl"><table><caption class="sr">Actions</caption><thead><tr><th>Action</th></tr></thead><tbody>${list.map((a) => `<tr class="click"><td><div class="stack"><div class="s1">${a.title} <span class="ill">(ill.)</span></div><div class="flex">${st(a)} · Due ${due(a)}</div><div class="mu">${owner ? '' : `Owner ${a.owner} · `}<a class="lnk" href="#" data-testid="action-case-link">${a.inv}</a></div></div></td></tr>`).join('')}</tbody></table></div>`;
+    }
+    return `<div class="tbl"><table><caption class="sr">Actions</caption><thead><tr><th>Action</th><th>Investigation</th>${owner ? '' : '<th>Owner</th>'}<th>Due</th><th>Status</th></tr></thead><tbody>${list.map((a) => `<tr class="click"><td class="title">${a.title} <span class="ill">(ill.)</span></td><td><a class="lnk" href="#" data-testid="action-case-link">${a.inv}</a></td>${owner ? '' : `<td>${a.owner}</td>`}<td class="nw">${due(a)}</td><td class="nw">${st(a)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function actionsTab() {
+    const body = stateBody('actions') ?? actionRows(false) + '<div class="pager">Page 1</div>';
+    return `${actionBand()}<section class="card rel" aria-labelledby="h-act"><div class="head"><div class="grow"><h2 id="h-act" class="sr">Actions</h2></div>${helpBtn('Actions')}</div>${body}</section>
+      <footer class="foot"><a href="?tab=recommended">Next: Recommended →</a></footer>`;
+  }
+
+  function recTab() {
+    const band = `<section class="card band rel" role="group" aria-label="Recommendation filters"><div class="line" data-testid="recommendation-filters">${S.narrow ? fold('All units') : '<span class="field w44" role="combobox" aria-label="Unit">All units<span class="chev">▾</span></span>'}<div class="end">${bandEnd()}</div></div>${n(11, 'left:-12px;top:-10px')}</section>`;
+    const decide = (r) => (r.reeval
+      ? '<span class="flex"><a class="sbtn" href="#" data-testid="recommendation-open-case">Open investigation</a><a class="gbtn" href="#" data-testid="dismiss-recommendation">Dismiss</a></span>'
+      : '<span class="flex"><a class="sbtn" href="#" data-testid="recommendation-create-case">Create investigation</a><a class="gbtn" href="#" data-testid="recommendation-link-case">Link to existing</a><a class="gbtn" href="#" data-testid="dismiss-recommendation">Dismiss</a></span>');
+    const reason = (r) => r.reason ?? '<span class="muted">Not coded</span>';
+    const asset = (r) => r.asset ?? '<span class="muted">No asset</span>';
+    const why = (r) => `<span style="display:grid">${r.why}<span class="hint">${r.detail}</span></span>`;
+    let body;
+    if (S.state === 'empty' || S.state === 'nofilter') body = '<p class="message"><b>No open recommendations</b>No RCA trigger has fired on an event without an investigation.</p>';
+    else if (S.narrow) {
+      body = `<div class="tbl"><table><caption class="sr">Open RCA recommendations</caption><thead><tr><th>Event</th></tr></thead><tbody>${RECS.map((r) => `<tr><td><div class="stack"><div class="s1"><a class="lnk" href="#">Stop on ${r.unit}</a> · ${r.start}</div><div class="mu">${reason(r)} · ${asset(r)}</div><div>${why(r)}</div><div class="mu">Recommended on ${r.fired}</div>${S.writer ? `<div>${decide(r)}</div>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`;
+    } else {
+      body = `<div class="tbl"><table><caption class="sr">Open RCA recommendations</caption><thead><tr><th>Event</th><th>Reason</th><th>Asset</th><th>Start</th><th>Why recommended</th><th>Recommended on</th>${S.writer ? '<th><span class="sr">Decide</span></th>' : ''}</tr></thead><tbody>${RECS.map((r) => `<tr><td class="nw"><a class="lnk" href="#" data-testid="recommendation-event">Stop on ${r.unit}</a></td><td>${reason(r)}</td><td>${asset(r)}</td><td class="nw">${r.start}</td><td>${why(r)}</td><td class="nw">${r.fired}</td>${S.writer ? `<td>${decide(r)}</td>` : ''}</tr>`).join('')}</tbody></table></div><div class="pager">Page 1 <span class="ill">· rows ill.</span></div>`;
+    }
+    return `${band}<section class="card rel" aria-labelledby="h-rec"><div class="head"><div class="grow"><h2 id="h-rec" class="sr">Recommended investigations</h2></div>${helpBtn('Recommended investigations')}</div>${body}</section>`;
+  }
+
+  function operatorScreen() {
+    document.getElementById('h1').textContent = 'My RCA actions';
+    const band = `<section class="card band rel" role="group" aria-label="Action filters"><div class="line">${S.narrow ? fold('To do (open or in progress)') : '<span class="field" role="combobox" aria-label="Status" data-testid="owner-action-status" style="width:14rem">To do (open or in progress)<span class="chev">▾</span></span>'}</div>${n(14, 'left:-12px;top:-10px')}</section>`;
+    const body = S.state === 'empty' || S.state === 'nofilter' ? '<p class="message"><b>No actions</b>No open RCA actions.</p>' : actionRows(true);
+    return `${band}<section class="card rel" aria-labelledby="h-mine" data-testid="rca-owner-actions"><div class="head"><div class="grow"><h2 id="h-mine" class="sr">My RCA actions</h2></div>${helpBtn('My RCA actions')}</div>${body}</section>`;
+  }
+
+  const HELP = {
+    Investigations: { title: 'About investigations', html: `
+      <h3>What it shows</h3><p>Triggers only recommend an investigation; a person opens and closes it. The investigations of the plant and units you can see, newest first, 20 per page.</p>
+      <h3>The counts</h3><dl><dt>All</dt><dd>Every investigation you can see.</dd><dt>Draft … Closed</dt><dd>Investigations in that status.</dd><dt>Overdue</dt><dd>The target close day is over and the investigation is not closed. Overdue actions are counted per row, in the Actions column.</dd><dt>Open critical</dt><dd>Priority Critical and not closed.</dd></dl>
+      <p>A count filters the list; it is drawn pressed while the list shows exactly what it counts.</p>
+      <h3>Columns</h3><dl><dt>Status</dt><dd>Draft, In progress, Analysis, Monitoring, Closure review (waiting for an independent manager approver), Closed. "Re-evaluate": the failure mode recurs above its baseline since the closure; a person decides whether to reopen.</dd><dt>Priority</dt><dd>Chosen by the team. "Not set" when nobody chose one.</dd><dt>Trigger</dt><dd>The first event linked to the investigation, by link time.</dd><dt>Actions</dt><dd>Done of all actions, cancelled ones left out; "overdue" = open or in progress past the due day. Opens the investigation's Recommendations &amp; actions.</dd><dt>Target close, Opened</dt><dd>Plant days.</dd></dl>
+      <h3>Who does what</h3><p>Reliability engineers and manager approvers open investigations, link stops and dismiss recommendations. An independent manager approver approves or rejects the closure and reopens a closed investigation.</p>` },
+    Actions: { title: 'About actions', html: `
+      <h3>What it shows</h3><p>Actions of the investigations you can see, earliest due date first; actions without a due date come last.</p>
+      <h3>Filters</h3><dl><dt>Mine</dt><dd>On by default: only the actions you own.</dd><dt>Overdue</dt><dd>The due plant day is over and the action is open or in progress.</dd><dt>Status</dt><dd>Open, In progress, Done, Cancelled.</dd></dl>
+      <h3>Where a row leads</h3><p>To its investigation's Recommendations &amp; actions.</p>
+      <h3>Who does what</h3><p>An owner updates the progress and evidence of an own open action. Someone other than the owner checks the evidence and marks it done.</p>` },
+    'Recommended investigations': { title: 'About recommended investigations', html: `
+      <h3>What it shows</h3><p>Stops where an RCA trigger fired and no investigation is linked yet. Triggers only recommend; a person decides.</p>
+      <h3>What a row says</h3><p>What fired and the RCA policy or rule version; "provisional (event still open)" until the stop ends; "added to the open investigation about the same problem" when a repeat was linked to an open investigation.</p>
+      <h3>The decisions</h3><dl><dt>Create investigation</dt><dd>Opens a new investigation with the stop and its evidence package.</dd><dt>Link to existing</dt><dd>Adds the stop to an investigation that is open.</dd><dt>Dismiss</dt><dd>With a reason, kept with the recommendation.</dd><dt>Open investigation</dt><dd>Re-evaluate rows: the closed investigation, where an independent manager approver may reopen it.</dd></dl>
+      <h3>Who decides</h3><p>Reliability engineers and manager approvers.</p>` },
+    'My RCA actions': { title: 'About my RCA actions', html: `
+      <h3>What it shows</h3><p>Corrective and preventive actions you own. Open the investigation to record progress and completion evidence; someone else checks the evidence and marks the action done.</p>
+      <h3>Status</h3><dl><dt>To do</dt><dd>Open or in progress.</dd><dt>Overdue</dt><dd>The due plant day is over and the action is still to do.</dd></dl>` },
+  };
+  function openHelp(title) {
+    const h = HELP[title];
+    const d = document.getElementById('dialog');
+    d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><header><div><div class="eyebrow">${S.operator ? 'My RCA actions' : 'RCA analysis'}</div><h2 id="dlg-h">${h.title}</h2></div><button class="x" type="button" aria-label="Close" onclick="document.getElementById('dialog').hidden=true">✕</button></header><div class="body">${h.html}</div><footer><button type="button" onclick="document.getElementById('dialog').hidden=true">Close</button></footer></div>`;
+    d.hidden = false;
+  }
+
+  if (S.narrow) document.body.classList.add('narrow');
+  const screen = document.getElementById('screen');
+  screen.style.display = 'grid';
+  screen.style.gap = '16px';
+  if (S.operator) screen.innerHTML = operatorScreen();
+  else screen.innerHTML = tabs() + (S.tab === 'actions' ? actionsTab() : S.tab === 'recommended' ? recTab() : casesTab());
+  const HELP_KEY = { cases: 'Investigations', actions: 'Actions', recommended: 'Recommended investigations', mine: 'My RCA actions' };
+  if (S.help !== 'none') openHelp(HELP_KEY[S.help]);
+</script>
+</body>
+</html>

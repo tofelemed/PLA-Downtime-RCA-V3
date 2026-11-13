@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge entry sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.role = pick('role', ['admin', 'reza', 'farid', 'leila', 'viewer', 'operator'], 'admin');
+  S.state = pick('state', ['live', 'draft', 'unlinked', 'missing'], 'live');
+  S.plant = pick('plant', ['hdpe', 'demo'], 'hdpe');
+  S.select = q.get('select') === 'open' ? 'open' : 'closed';
+  S.help = pick('help', ['lesson', 'publication', 'quality', 'votes'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : 'no';
+  S.publish = ['admin', 'reza', 'farid'].includes(S.role) ? 'yes' : 'no';
+  S.share = ['admin', 'reza'].includes(S.role) ? 'yes' : 'no';
+  S.vote = S.role === 'viewer' ? 'no' : 'yes';
+  S.hint = S.role === 'viewer' ? 'readonly' : S.publish === 'no' ? 'reader' : S.share === 'no' ? 'noshare' : 'none';
+  S.published = S.state === 'draft' ? 'no' : 'yes';
+  S.linked = S.state === 'unlinked' ? 'no' : 'yes';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .frame { container-type: inline-size; container-name: frame; min-height: 100vh; background: var(--traverse-surface-page); }
+  .frame.narrow { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--traverse-border-strong); }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .rel { position: relative; }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .zone { margin-left: auto; font-size: 0.75rem; }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; align-content: start; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .entryfield { position: relative; width: 32rem; max-width: 100%; }
+  .field { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-primary); }
+  .field .val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .field .chev { width: 32px; height: 100%; display: grid; place-items: center; color: var(--traverse-text-secondary); }
+  .list { position: absolute; z-index: 40; top: 40px; left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); box-shadow: 0 6px 18px color-mix(in srgb, var(--traverse-text-primary) 18%, transparent); font-size: 0.875rem; }
+  .list li { padding: 6px 8px; border-radius: 4px; }
+  .list li.active { background: var(--traverse-surface-hover); } .list li[aria-selected="true"] { font-weight: 600; }
+  .stepper { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 1rem; }
+  .stepper[aria-disabled="true"] { border-color: var(--traverse-border-subtle); background: var(--traverse-surface-raised); color: var(--traverse-text-muted); }
+  .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .obtn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .pbtn { height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--traverse-action-primary); border-radius: 6px; background: var(--traverse-action-primary); color: var(--traverse-action-on); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .dbtn { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); color: var(--traverse-text-muted); font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: not-allowed; }
+  .flat { font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .exit { display: inline-block; width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  .side { display: grid; gap: 20px; align-content: start; min-width: 0; }
+  .head { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; }
+  .head .grow { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .score { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .t-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .t-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .t-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .facts > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .facts dt { color: var(--traverse-text-secondary); } .facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .part h3 { margin: 4px 0 6px; font-size: 0.875rem; font-weight: 600; }
+  .part p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .part ul { margin: 0; padding-left: 20px; font-size: 0.875rem; line-height: 1.6; }
+  .absent { color: var(--traverse-text-secondary); }
+  .prow { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .prow:first-of-type { padding-top: 0; } .prow:last-of-type { border-bottom: 0; }
+  .prow .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .small { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .hint { margin: 0; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .ro { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .num { text-align: right; white-space: nowrap; }
+  .votes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vote { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .vote[aria-pressed="true"] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); border-color: var(--traverse-action-primary); font-weight: 600; }
+  .err { margin: 0; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  code { font-size: 0.8125rem; }
+  /* help dialogs */
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; overflow-y: auto; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  @container frame (min-width: 1024px) { .grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+  @container frame (min-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } }
+  @container frame (max-width: 639px) {
+    .rail { display: none; } main { padding: 16px; overflow-x: clip; } .zone { display: none; }
+    .entryfield { flex: 1 1 0; min-width: 0; width: auto; }
+    .end { margin-left: 0; width: 100%; }
+    .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 13V4h3v9zM17 13l-4 8a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2l2-7a2 2 0 0 1 2-1h10"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<div class="frame" id="frame">
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span class="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1>Knowledge entry</h1><span class="n" style="left:-30px;top:0">1</span></header>
+
+  <!-- the object band: entry field, ‹ newer / › older, exits at the far end (Ask B1, ruling 2) -->
+  <section class="card band rel" role="group" aria-label="Knowledge entry">
+    <div class="entryfield">
+      <div class="field" role="combobox" aria-label="Knowledge entry" aria-expanded="false" id="entry-field"><svg width="16" height="16" style="color:var(--traverse-text-secondary);flex-shrink:0"><use href="#search"/></svg><span class="val" id="entry-title" title="Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)">Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)</span><span class="chev">▾</span></div>
+      <ul class="list" role="listbox" aria-label="Knowledge entry" data-if="select=open" id="entry-list"></ul>
+    </div>
+    <span class="stepper" role="button" id="newer" aria-label="Newer entry">‹</span>
+    <span class="stepper" role="button" id="older" aria-label="Older entry">›</span>
+    <span class="end">
+      <a class="obtn" href="#" data-if="linked=yes state!=missing" title="Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)">Source investigation<svg class="exit"><use href="#exit"/></svg></a>
+      <a class="flat" href="#" title="Back to the list, with its filters">Knowledge base<svg class="exit"><use href="#exit"/></svg></a>
+    </span>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <span class="ill" id="stepper-ill" style="margin-top:-12px"></span>
+
+  <!-- an entry outside the plant or the caller's units: the band stays, no Retry (ruling 3) -->
+  <div class="err rel" role="alert" data-if="state=missing"><b>Not found</b><span>This knowledge entry is not in this plant, or not in your units.</span><span class="n" style="left:-12px;top:-10px">3</span></div>
+
+  <div class="grid rel" data-if="state!=missing" data-testid="knowledge-detail">
+    <span class="n" style="left:-30px;top:-10px">4</span>
+    <!-- ============ Lesson ============ -->
+    <section class="card" aria-labelledby="h-lesson">
+      <div class="head rel">
+        <div class="grow"><h2 id="h-lesson">Lesson</h2><span class="badge t-neutral" data-testid="knowledge-lesson-status">Not verified</span></div>
+        <button class="help" type="button" aria-label="About this card: Lesson"><span class="ring">?</span></button>
+        <span class="n" style="left:-30px;top:4px">5</span>
+      </div>
+      <dl class="facts">
+        <div><dt>Failure mode</dt><dd>Gearbox functional failure</dd></div>
+        <div><dt>Unit</dt><dd>HDPE Extruder 1</dd></div>
+        <div><dt>Asset</dt><dd>Main drive and gearbox</dd></div>
+        <div class="rel"><dt>Investigation</dt><dd><span data-if="linked=yes" class="badge t-success"><svg width="12" height="12"><use href="#ok"/></svg>Closed</span><span data-if="linked=no" class="absent">No longer linked to an investigation</span></dd><span class="n" data-if="linked=yes" style="right:0;top:6px">6</span><span class="n" data-if="linked=no" style="right:0;top:6px">7</span></div>
+        <div class="rel"><dt>Closed</dt><dd>18 Oct 2026 <span class="absent">by Maryam</span></dd><span class="n" style="right:0;top:6px">9</span></div>
+        <div class="rel"><dt>Actions</dt><dd><a href="#" data-if="linked=yes" style="text-decoration:underline;text-underline-offset:4px;font-weight:500">2 done of 2</a><span data-if="linked=no" class="absent">Not available without the investigation</span></dd><span class="n" data-if="linked=yes" style="right:0;top:6px">14</span></div>
+      </dl>
+      <div class="part"><h3>Problem</h3><p>Extruder stopped from 08:00 to 09:00, losing 28 t of capability during Grade A production.</p></div>
+      <div class="part"><h3>Root cause</h3><p>The inspection process failed to detect progressive lubrication contamination</p></div>
+      <div class="part"><h3>Recommendations</h3><ul><li>Restore gearbox function: replace the damaged pinion and the contaminated oil</li><li>Revise gearbox contamination detection and response</li></ul></div>
+      <span class="ill">From the before capture; "by Maryam" is illustrative (Ask B2).</span>
+    </section>
+
+    <div class="side">
+      <!-- ============ Publication ============ -->
+      <section class="card rel" aria-labelledby="h-pub">
+        <div class="head"><div class="grow"><h2 id="h-pub">Publication</h2></div><button class="help" type="button" aria-label="About this card: Publication"><span class="ring">?</span></button></div>
+        <div class="prow">
+          <div class="state">
+            <span data-if="published=yes" class="badge t-info"><svg width="12" height="12"><use href="#info"/></svg>Published</span>
+            <span data-if="published=no" class="badge t-neutral">Unpublished</span>
+            <span class="small" data-if="published=yes">18 Oct 2026 by Reza</span>
+          </div>
+          <div data-if="publish=yes">
+            <span data-if="published=yes" class="obtn" data-testid="knowledge-publish" title="Unpublishing also stops sharing with other plants.">Unpublish</span>
+            <span data-if="published=no" class="pbtn" data-testid="knowledge-publish">Publish</span>
+          </div>
+        </div>
+        <div class="prow">
+          <div class="state">
+            <span data-if="published=yes" class="badge t-neutral">Shared with other plants</span>
+            <span data-if="published=yes" class="small">18 Oct 2026</span>
+            <span data-if="published=no" class="absent" style="font-size:0.875rem">Not shared with other plants</span>
+          </div>
+          <div data-if="share=yes">
+            <span data-if="published=yes" class="obtn" data-testid="knowledge-share">Stop sharing with other plants</span>
+            <span data-if="published=no" class="dbtn" data-testid="knowledge-share" aria-disabled="true" aria-describedby="share-why">Share with other plants</span>
+            <p data-if="published=no" id="share-why" class="hint" style="margin-top:6px">Publish the entry first: only published entries can be shared.</p>
+          </div>
+        </div>
+        <p class="hint rel" data-if="hint=reader">Reliability engineers and manager approvers publish entries; manager approvers share them with other plants.<span class="n" style="right:-6px;top:-6px">12</span></p>
+        <p class="hint rel" data-if="hint=noshare">Manager approvers share entries with other plants.<span class="n" style="right:-6px;top:-6px">12</span></p>
+        <p class="hint rel" data-if="hint=readonly"><span class="ro"><svg width="12" height="12"><use href="#eye"/></svg>Read-only</span><span class="n" style="right:-6px;top:-6px">12</span></p>
+        <span class="ill" data-if="published=yes">Published and shared as captured; the dates and "by Reza" are illustrative (Ask B2).</span>
+        <span class="n" style="left:-12px;top:-12px">11</span>
+      </section>
+
+      <!-- ============ Record quality ============ -->
+      <section class="card rel" aria-labelledby="h-quality">
+        <div class="head"><div class="grow"><h2 id="h-quality">Record quality</h2><span class="score" data-testid="quality-score" id="score">90 / 100</span></div><button class="help" type="button" aria-label="About this card: Record quality"><span class="ring">?</span></button></div>
+        <table data-testid="quality-breakdown"><caption style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Record quality by factor</caption><thead><tr><th>Factor</th><th class="num">Points</th></tr></thead><tbody id="factors"></tbody></table>
+        <span class="ill">Factors derived from the server's rules and the captured facts (they add up to the captured 90).</span>
+        <span class="n" style="left:-12px;top:-12px">10</span>
+      </section>
+
+      <!-- ============ Was this helpful? ============ -->
+      <section class="card rel" aria-labelledby="h-votes" data-if="vote=yes">
+        <div class="head"><div class="grow"><h2 id="h-votes">Was this helpful?</h2></div><button class="help" type="button" aria-label="About this card: Was this helpful?"><span class="ring">?</span></button></div>
+        <div class="votes" role="group" aria-label="Vote">
+          <button class="vote" type="button" id="v-up"><svg width="16" height="16"><use href="#up"/></svg>Helpful (1)</button>
+          <button class="vote" type="button" aria-pressed="false"><svg width="16" height="16"><use href="#down"/></svg>Not helpful (0)</button>
+        </div>
+        <span class="n" style="left:-12px;top:-12px">13</span>
+      </section>
+    </div>
+  </div>
+
+  <section class="legend">
+    <h2>Changes on page 25 (Knowledge entry) · this sample: ?role=reza | farid | leila | viewer | operator · &amp;state=draft | unlinked | missing · &amp;plant=demo · &amp;select=open · &amp;help=lesson | publication | quality | votes · &amp;w=390 · &amp;theme=night</h2>
+    <p>Figures and words: HDPE-TRAIN's entry from the before captures (admin voted Helpful). The quality factors are derived from the server's rules and the captured facts. Illustrative and marked: the people and dates of Ask B2, the neighbouring entries (<code>&amp;plant=demo</code>), the draft, unlinked and missing states. The sample shows the Recommended answer of every Ask: B1 (field and steppers), B2 (who and when), B3 (the actions count opens the actions), and page 24's A3 (operators read and vote, <code>&amp;role=operator</code>). Badge numbers are the ruling numbers in <code>what-goes-what-stays.md</code>; there is no foot strip (ruling 16).</p>
+    <ol>
+      <li>Header: eyebrow "Asset reliability" and the title "Knowledge entry"; no breadcrumb or back link; the browser tab keeps the entry's title.</li>
+      <li>Ask B1: the object band. The entry field shows the title; its list holds the list's entries with their closed day (<code>&amp;select=open</code>). ‹ newer / › older step through the list's filtered order (on HDPE-TRAIN, one entry: both disabled with their reasons; <code>&amp;plant=demo</code> to move). "Source investigation ↗" (outlined) and "Knowledge base ↗" (flat, with the list's filters) at the far end.</li>
+      <li>An entry outside the plant or your units: "This knowledge entry is not in this plant, or not in your units.", with no Retry; the band stays (<code>&amp;state=missing</code>).</li>
+      <li>Two columns from 1024 px: the lesson on the left; Publication, Record quality and Was this helpful? on the right. One column below, in that order (<code>&amp;w=390</code>).</li>
+      <li>The Lesson card: the lesson badge beside its title (Not verified neutral; Verified practice success; Caution: not effective warning, never red), one help button (<code>&amp;help=lesson</code>), a facts list, then Problem · Root cause · Recommendations.</li>
+      <li>The investigation's status as a status badge ("Closed"; was "(Closed)"). The sentence "Source investigation: &lt;the same title&gt; (Closed)" goes; its link is in the band.</li>
+      <li>No longer linked: "No longer linked to an investigation"; no band link; the actions fact says why it is missing (<code>&amp;state=unlinked</code>).</li>
+      <li>(Not drawn here) An absent asset reads "No asset named"; an absent failure mode "No failure mode recorded".</li>
+      <li>Closed "18 Oct 2026" (the list's field and word; was "Written 2026-10-18"), with Ask B2's "by Maryam".</li>
+      <li>Record quality: one card with "90 / 100" in its head, the eight factors always listed (was a closed "Quality" disclosure with an ⓘ); one help button (<code>&amp;help=quality</code>). The score is neutral.</li>
+      <li>Publication: each state beside its action. Published (info) "18 Oct 2026 by Reza" with Unpublish (its tooltip: also stops sharing); Shared with other plants "18 Oct 2026" with Stop sharing. A draft: Publish (primary) and a disabled Share with "Publish the entry first: only published entries can be shared." (<code>&amp;state=draft</code>; <code>&amp;help=publication</code>).</li>
+      <li>Who may act, for those who cannot: <code>&amp;role=leila</code> (publish and share), <code>&amp;role=farid</code> (share), <code>&amp;role=viewer</code> (Read-only).</li>
+      <li>Was this helpful?: the chosen vote in the selected look, not the primary fill; hidden for read-only roles (<code>&amp;help=votes</code>).</li>
+      <li>Ask B3: "2 done of 2" opens the investigation's actions.</li>
+      <li class="kept">Kept: every fact (lesson status, record quality and its factors, published, shared, failure mode by its dictionary name, unit with "Whole plant" / "Unknown unit", asset, dates, actions done and cancelled, source investigation and status); Problem, Root cause and Recommendations with "Not written down." and "None recorded."; Publish / Unpublish for reliability engineers and manager approvers, Share / Stop sharing for manager approvers, with If-Match and their errors; one vote per person with its counts; the no-plant text; no money; sizes and density; the test ids the specs read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help: the lesson -->
+<div class="overlay" role="presentation" data-if="help=lesson">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-lesson">
+    <header><div><div class="eyebrow">Knowledge entry</div><h2 id="h-help-lesson">About the lesson</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>What an investigation of this plant learned, written when it closed. Nothing in it is generated: the title, problem, root cause and recommendations are the investigation's own, and the failure mode is the one its linked stops carry most often.</p>
+      <h3>Lesson status</h3>
+      <dl>
+        <dt>Verified practice</dt><dd>The investigation's actions were verified effective: a fix other units can consider, after checking that their equipment and conditions fit</dd>
+        <dt>Caution: not effective</dt><dd>The fix was verified not effective: kept as a warning, not as a success</dd>
+        <dt>Not verified</dt><dd>The investigation closed without an effective verdict, even if every action was done. Done actions are not proof that the fix worked</dd>
+      </dl>
+      <p style="margin-top:8px">The status is set when the investigation closes and set again if it closes again after a reopening. While it is reopened, its own status shows beside "Investigation".</p>
+      <h3>Facts</h3>
+      <dl>
+        <dt>Investigation</dt><dd>The source investigation's status; "Source investigation ↗" opens it. "No longer linked" when the investigation was removed</dd>
+        <dt>Closed</dt><dd>The plant day it closed, and who closed it; "Written" follows when the entry was first written on another day</dd>
+        <dt>Actions</dt><dd>Done actions of all actions not cancelled; it opens them on the investigation</dd>
+      </dl>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: publication -->
+<div class="overlay" role="presentation" data-if="help=publication">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-pub">
+    <header><div><div class="eyebrow">Knowledge entry</div><h2 id="h-help-pub">About publication</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Whether the entry has been reviewed and released in this plant, and whether it is shared with the other plants of your organization.</p>
+      <h3>States</h3>
+      <dl>
+        <dt>Unpublished</dt><dd>Written at closure, not reviewed yet. Every member of the plant can already read it</dd>
+        <dt>Published</dt><dd>Reviewed and released by a reliability engineer or manager approver, named with the day</dd>
+        <dt>Shared with other plants</dt><dd>A manager approver shared the published entry. Other plants read the lesson without people, assets, investigations or events, and check its fit before copying a change</dd>
+      </dl>
+      <h3>Who does what</h3>
+      <p>Reliability engineers and manager approvers publish and unpublish; manager approvers share and stop sharing. Only a published entry can be shared, and unpublishing also stops sharing. If someone changed the entry while you were reading, the change is refused; reload and decide again.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: record quality -->
+<div class="overlay" role="presentation" data-if="help=quality">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-quality">
+    <header><div><div class="eyebrow">Knowledge entry</div><h2 id="h-help-quality">About record quality</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>How complete the investigation record is, 0–100. It measures what was written down and checked, not the product's quality and not whether the fix worked; the lesson status says that.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq"><span>Record quality = the sum of the eight factors below, each rounded to a whole point</span><span id="eq-live">Here: 30 + 15 + 10 + 10 + 0 + 10 + 5 + 10 = 90</span></div>
+      <h3>Factors</h3>
+      <dl>
+        <dt>Root cause written · 30</dt><dd>The root cause is written down</dd>
+        <dt>Problem statement · 15</dt><dd>A problem statement or description is written down</dd>
+        <dt>Recommendations · 10</dt><dd>At least one recommendation</dd>
+        <dt>Actions tracked · 10</dt><dd>The investigation has at least one tracked action</dd>
+        <dt>Verified effective · 10</dt><dd>Its actions were verified effective; done actions alone earn nothing</dd>
+        <dt>Unit or asset named · 10</dt><dd>The entry names a unit or an asset</dd>
+        <dt>Linked investigation · 5</dt><dd>The entry is still linked to its investigation</dd>
+        <dt>Helpful votes · 10</dt><dd>Helpful votes ÷ all votes × 10; 0 until someone votes</dd>
+      </dl>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- help: votes -->
+<div class="overlay" role="presentation" data-if="help=votes">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-votes">
+    <header><div><div class="eyebrow">Knowledge entry</div><h2 id="h-help-votes">About helpful votes</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>How many people found the entry helpful or not. One vote per person: a second vote replaces the first, and the button you chose stays selected.</p>
+      <h3>Where the votes go</h3>
+      <p>They feed the "Helpful votes" factor of Record quality. Who voted is not shown. Read-only roles do not vote.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+</div>
+
+<script>
+  const has = (tok) => {
+    const neg = tok.includes('!=');
+    const [k, v] = tok.split(neg ? '!=' : '=');
+    const hit = v.split('|').includes(S[k]);
+    return neg ? !hit : hit;
+  };
+  if (S.narrow === 'yes') document.getElementById('frame').classList.add('narrow');
+  // admin voted helpful in the capture; the others have not voted
+  const up = document.getElementById('v-up');
+  up.setAttribute('aria-pressed', S.role === 'admin' ? 'true' : 'false');
+
+  // steppers: HDPE-TRAIN has one entry, so both are disabled with their reasons; the demo plant's neighbours are illustrative
+  const newer = document.getElementById('newer'), older = document.getElementById('older');
+  if (S.plant === 'hdpe') {
+    newer.setAttribute('aria-disabled', 'true'); newer.title = 'No newer entry in this list';
+    older.setAttribute('aria-disabled', 'true'); older.title = 'No older entry in this list';
+    document.getElementById('stepper-ill').textContent = 'HDPE-TRAIN has one entry: both steppers disabled, their reasons on hover and focus. Add &plant=demo for neighbours.';
+  } else {
+    newer.setAttribute('aria-label', 'Newer entry: Feed pump seal leak 2026-10-28'); newer.title = newer.getAttribute('aria-label');
+    older.setAttribute('aria-label', 'Older entry: Screen changer pressure trip 2026-10-21'); older.title = older.getAttribute('aria-label');
+    document.getElementById('stepper-ill').textContent = 'Illustrative neighbours in the list\'s order (newest written first).';
+  }
+  const options = S.plant === 'hdpe'
+    ? [['Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)', '18 Oct 2026', true]]
+    : [['Pelletizer knife wear 2026-11-02', '9 Nov 2026'], ['Feed pump seal leak 2026-10-28', '5 Nov 2026'], ['Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)', '18 Oct 2026', true], ['Screen changer pressure trip 2026-10-21', '24 Oct 2026']];
+  document.getElementById('entry-list').innerHTML = options.map(([t, d, cur], i) => `<li role="option" aria-selected="${cur ? 'true' : 'false'}"${i === 0 ? ' class="active"' : ''}>${t} · ${d}</li>`).join('');
+  if (S.select === 'open') document.getElementById('entry-field').setAttribute('aria-expanded', 'true');
+
+  // record quality factors (derived from the rules and the captured facts); unlinked loses actions and link
+  const F = [['Root cause written', 30, 30], ['Problem statement', 15, 15], ['Recommendations', 10, 10], ['Actions tracked', 10, 10], ['Verified effective', 0, 10], ['Unit or asset named', 10, 10], ['Linked investigation', 5, 5], ['Helpful votes', 10, 10]];
+  if (S.linked === 'no') { F[3][1] = 0; F[6][1] = 0; }
+  const total = F.reduce((s, f) => s + f[1], 0);
+  document.getElementById('factors').innerHTML = F.map(([name, p, max]) => `<tr><td>${name}</td><td class="num">${p} / ${max}</td></tr>`).join('');
+  document.getElementById('score').textContent = `${total} / 100`;
+  document.getElementById('eq-live').textContent = `Here: ${F.map((f) => f[1]).join(' + ')} = ${total}`;
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

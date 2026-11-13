@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurring causes sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  if (q.get('w') === '390' || matchMedia('(max-width: 639px)').matches) root.classList.add('narrow');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.rows = q.get('rows') === 'more' ? 'more' : 'train';
+  S.kind = pick('kind', ['all', 'root', 'direct', 'contributing'], 'all');
+  S.rank = pick('rank', ['cases', 'loss'], 'cases');
+  S.state = pick('state', ['live', 'empty', 'error'], 'live');
+  S.role = pick('role', ['admin', 'reza', 'farid', 'sara', 'leila', 'neda', 'omid'], 'admin');
+  S.help = q.get('help') === '1' ? 'open' : 'closed';
+  S.access = S.role === 'omid' ? 'no' : 'yes';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .frame { min-height: 100vh; }
+  html.narrow .frame { max-width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; } .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 20px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .w-48 { width: 12rem; } .w-56 { width: 14rem; }
+  .fold { display: none; height: 40px; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-primary); }
+  .head { display: flex; align-items: flex-start; gap: 12px; min-height: 32px; }
+  .head .grow { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .toggle { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 6px; background: var(--traverse-surface-raised); }
+  .toggle a { padding: 4px 10px; border-radius: 4px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .toggle a.on { background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-weight: 600; }
+  .message { margin: 0; padding: 32px 12px; display: grid; place-items: center; gap: 8px; text-align: center; font-weight: 500; }
+  .err { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 6px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .err button { height: 32px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font: inherit; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .unit { text-transform: none; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+  .hint { display: block; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .hint.warn { color: var(--traverse-status-warning-fg); }
+  .stack { display: none; }
+  .srow { padding: 10px 0; border-bottom: 1px solid var(--traverse-border-subtle); display: grid; gap: 3px; font-size: 0.875rem; }
+  .srow .muted { color: var(--traverse-text-secondary); }
+  .exit { width: 12px; height: 12px; margin-left: 3px; vertical-align: -1px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; margin-left: auto; }
+  .denied { padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .switch { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; font-size: 0.8125rem; }
+  code { font-size: 0.8125rem; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); align-items: center; justify-content: center; padding: 16px; }
+  .dlg { position: relative; width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  html.narrow .rail { display: none; }
+  html.narrow main { padding: 16px; overflow-x: clip; }
+  html.narrow .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  html.narrow .band-lines { display: none; }
+  html.narrow .fold { display: flex; }
+  html.narrow .wide { display: none; }
+  html.narrow .stack { display: block; }
+  html.narrow .dlg dl { grid-template-columns: 1fr; }
+  html.narrow .dlg dt { border-bottom: 0; padding-bottom: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="frame">
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout"><div class="rail"></div>
+<main>
+  <header class="rel"><div class="eyebrow">Asset reliability</div><h1>Recurring causes</h1><span class="n" style="left:-30px;top:0">1</span></header>
+
+  <div class="denied" data-if="access=no"><b><svg width="14" height="14" style="vertical-align:-2px"><use href="#lock"/></svg> No access</b><br>Your roles in this plant do not include Recurring causes.<br><span class="ill">omid (operator): the shared page of the route gate, unchanged.</span></div>
+
+  <nav class="tabs rel" aria-label="Reliability analysis pages" data-if="access=yes"><a class="tab" href="../21-bad-actors/sample.html">Bad actors</a><a class="tab on" href="#" aria-current="page">Recurring causes</a><a class="tab" href="../23-cause-portfolio/sample.html">Cause portfolio</a><span class="n" style="right:-6px;top:-10px">2</span></nav>
+
+  <!-- one band line: a second line would hold one control -->
+  <section class="card rel" role="group" aria-label="Reliability scope" data-if="access=yes">
+    <div class="band-lines"><div class="line">
+      <span class="field w-56" role="combobox" aria-label="Units"><svg width="16" height="16"><use href="#search"/></svg>All units<span class="chev">▾</span></span>
+      <span class="field w-48" aria-label="Cause kind" id="kind-field"></span>
+    </div></div>
+    <button class="fold" type="button" aria-haspopup="dialog"><span id="fold-text"></span><span class="chev">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-card" data-if="access=yes">
+    <div class="head rel">
+      <h2 class="sr" id="h-card">Top recurring causes</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <div class="grow"><span class="toggle rel" role="radiogroup" aria-label="Rank by" id="rank-toggle"><span class="n" style="left:-26px;top:-2px">5</span></span></div>
+      <button class="help rel" type="button" aria-label="About this card: Top recurring causes"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">6</span></button>
+    </div>
+    <p class="err" role="alert" data-if="state=error"><span>The recurring causes could not be loaded.</span><button type="button">Retry</button></p>
+    <p class="message" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No investigation in this selection names a cause code of the library yet.</p>
+    <div data-if="state=live" style="display:grid;gap:8px">
+      <div class="wide rel"><div class="tbl"><table id="table"></table></div><span class="n" style="left:-12px;top:30px">7</span></div>
+      <div class="stack rel" id="stack"><span class="n" style="left:-12px;top:6px">10</span></div>
+      <span class="ill" id="ill"></span>
+    </div>
+  </section>
+
+  <footer class="foot rel" data-if="access=yes"><span>All investigations to date</span><a href="../23-cause-portfolio/sample.html">Next: Cause portfolio →</a><span class="n" style="left:-12px;top:-10px">11</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 22 (Recurring causes) — Recommended answers shown</h2>
+    <div class="switch" id="switch"></div>
+    <p>Figures: the three rows are HDPE-TRAIN's from the before capture (admin, all units, all kinds, by number of investigations); they are one investigation naming three codes, so the three 4,200.00 USD are one loss. Illustrative and marked: the rows of <code>?rows=more</code>, the root-cause filter result (inferred from the portfolio capture, where ME-INSPECTION-GAP is the root code), the help's data basis. Every role that opens the page has money; omid has no access.</p>
+    <ol>
+      <li>Header: eyebrow "Asset reliability" and the title (Ruling S1).</li>
+      <li>Tab row across the three pages, addresses unchanged (Ask S1 → A).</li>
+      <li>One band line: Units as the band's search field ("All units"), then "All cause kinds" (was "All kinds", the field has no visible label); one summary button below 640 px (<code>&amp;w=390</code>) (Rulings S3, S4, 22.1).</li>
+      <li>Card title for screen readers only; the count pill "(3)" goes (Ruling 22.3).</li>
+      <li>"Rank by" becomes a toggle in the card head: "Investigations · Approved loss" (<code>&amp;rank=loss</code>) (Ruling 22.2).</li>
+      <li>One help button: what the ranking counts (every investigation to date, any status, the 20 named most often), what "Approved loss" ranking does, why there is no total, where the rows lead (<code>&amp;help=1</code>) (Rulings 22.5–22.8, 22.10, 22.12).</li>
+      <li>Five columns instead of seven: "CODE · Name" in one cell, "Retired" as a neutral badge (<code>?rows=more</code>), the currency in the heading (Rulings 22.4, S7, S8).</li>
+      <li>The Investigations count is the link to the investigations naming the code (with the exit glyph); the "Investigations list" column and its "Open investigations" go (Rulings 22.4, S9).</li>
+      <li>No total row; the help says why (a case naming several codes counts in each row) (Ruling 22.5).</li>
+      <li>Below 640 px each row stacks, every fact kept (Ruling 22.11).</li>
+      <li>Foot strip: "All investigations to date" and "Next: Cause portfolio →" (Ruling 22.9).</li>
+      <li class="kept">Kept: route, menu, gate (<code>&amp;role=omid</code>); unit, cause kind and rank choices and their URL parameters and defaults; the money rule; the server's order and every figure; "No approved loss", "Not valued", "partly valued", "provisional exchange rate"; the drill target <code>/rca?causeCodeId=</code>; the empty text (<code>&amp;state=empty</code>) and the error with Retry (<code>&amp;state=error</code>); sizes and density.</li>
+    </ol>
+  </section>
+</main></div>
+</div>
+
+<div class="overlay" role="presentation" data-if="help=open access=yes">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help">
+    <header><div><div class="eyebrow">Asset reliability</div><h2 id="h-help">About top recurring causes</h2></div><button class="x" type="button" aria-label="Close">✕</button></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Investigations of your units naming each code of the cause library; the top 20 by number of investigations. Every investigation to date counts, whatever its status, for the unit and cause kind in the band.</p>
+      <h3>How the figures fit together</h3>
+      <div class="eq">
+        <span>An investigation that names several codes counts in each of their rows, so rows are never added and there is no total. Here the three rows are one investigation.</span>
+        <span>An investigation that names a code in two causes counts once in Investigations and twice in Causes recorded.</span>
+        <span>Causes count as recorded in the investigations, verified or not.</span>
+        <span>"Approved loss" ranking orders the 20 codes named most often by their approved loss in the display currency; a code outside those 20 is not listed, however large its loss.</span>
+        <span>Investigations naming no code of the library are not ranked; Cause portfolio lists them in its "No root-cause code" row.</span>
+      </div>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Cause</dt><dd>The code and name in the cause library; "Retired" when the code can no longer be assigned (its investigations still count)</dd>
+        <dt>Investigations</dt><dd>Investigations with at least one cause of this code</dd>
+        <dt>Causes recorded</dt><dd>Causes naming this code across those investigations</dd>
+        <dt>Approved loss (USD)</dt><dd>The approved loss of the events and loss lines linked to those investigations, the same figure as each investigation's outcome; "No approved loss" when none is linked; "Not valued" when no approved price applies, never 0</dd>
+      </dl>
+      <h3>Where the rows lead</h3>
+      <dl>
+        <dt>Investigations</dt><dd>RCA Analysis filtered by the code ("Cause: CODE — Name"). It carries neither the unit nor the cause kind, so it can list more investigations than the row counts.</dd>
+        <dt>Approved loss</dt><dd>No list of its own; each investigation's Links &amp; outcome lists the events and loss lines behind it.</dd>
+      </dl>
+      <h3>Other rankings</h3>
+      <p>Cause portfolio counts the investigations opened in its window, by one cause kind, with their actions and outcomes. PLA › Loss breakdown › Repeat causes ranks stop reasons that repeat, not cause codes.</p>
+      <h3>When figures are missing</h3>
+      <dl>
+        <dt>No investigation … names a cause code</dt><dd>No investigation of these units names a library code in a cause of this kind yet.</dd>
+        <dt>Not valued</dt><dd>The linked loss has no approved price in this currency.</dd>
+      </dl>
+      <h3>Data basis</h3>
+      <p>Value basis: Contribution margin · Approved plan lines of the latest approved revision of each period (decided quantities, loss kinds only), valued in the contribution margin view; draft and in-review figures are never included. <span class="ill">(illustrative view; the sentence is today's basis text)</span></p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const links = [['wide', { w: null }], ['390', { w: '390' }], ['night', { theme: 'night' }], ['more rows', { rows: 'more' }], ['root causes', { kind: 'root' }], ['rank by loss', { rank: 'loss' }], ['help', { help: '1' }], ['empty', { state: 'empty' }], ['error', { state: 'error' }], ['omid', { role: 'omid' }], ['reset', null]];
+  document.getElementById('switch').innerHTML = links.map(([t, p]) => `<a href="${p ? href(p) : '?'}">${t}</a>`).join('');
+
+  const KINDS = { all: 'All cause kinds', root: 'Root causes', direct: 'Direct causes', contributing: 'Contributing causes' };
+  document.getElementById('kind-field').innerHTML = `${KINDS[S.kind]}<span class="chev">▾</span>`;
+  document.getElementById('fold-text').textContent = `All units · ${KINDS[S.kind]}`;
+  const RANKS = { cases: 'Investigations', loss: 'Approved loss' };
+  document.getElementById('rank-toggle').insertAdjacentHTML('afterbegin', Object.entries(RANKS).map(([k, t]) => `<a href="${href({ rank: k })}" role="radio" aria-checked="${k === S.rank}" class="${k === S.rank ? 'on' : ''}">${t}</a>`).join(''));
+
+  // rows: [code, name, investigations, causes, loss, hint, retired, kind]
+  const TRAIN = [
+    ['MAT-LUBE-CONTAM', 'Lubricant contamination degraded gearbox lubrication', 1, 1, '4,200.00', '', false, 'direct'],
+    ['ME-INSPECTION-GAP', 'Inspection plan did not detect progressive contamination', 1, 1, '4,200.00', '', false, 'root'],
+    ['ME-OIL-LIMITS', 'Lubricant condition limits and response not defined', 1, 1, '4,200.00', '', false, 'contributing'],
+  ];
+  const MORE = [
+    ['LUB-02', 'Wrong lubricant grade in the gearbox', 3, 4, '18,350.00', 'partly valued', false, 'root'],
+    ['OPS-07', 'Start-up procedure step missing', 2, 2, 'Not valued', '', false, 'root'],
+    ['INS-03', 'Sensor drift not detected by calibration', 2, 3, 'No approved loss', '', true, 'contributing'],
+  ];
+  let rows = S.rows === 'more' ? MORE.concat(TRAIN) : TRAIN;
+  if (S.kind !== 'all') rows = rows.filter((r) => r[7] === S.kind);
+  const num = (s) => (/^[\d,.]+$/.test(s) ? Number(s.replace(/,/g, '')) : -1);
+  if (S.rank === 'loss') rows = [...rows].sort((a, b) => num(b[4]) - num(a[4]));
+  const name = (r) => `${r[0]} · ${r[1]}${r[6] ? ' <span class="badge b-neutral">Retired</span>' : ''}`;
+  const cases = (r) => `<a class="lnk" href="#" aria-label="Open the investigations naming ${r[0]} · ${r[1]}">${r[2]}${exit}</a>`;
+  const loss = (r) => (/^[\d,.]+$/.test(r[4]) ? r[4] : `<span style="color:var(--traverse-text-secondary)">${r[4]}</span>`) + (r[5] ? `<span class="hint">${r[5]}</span>` : '');
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  document.getElementById('table').innerHTML = `<caption class="sr">Recurring causes</caption><thead><tr><th class="num">#</th><th>Cause</th><th class="num">Investigations</th><th class="num">Causes recorded</th><th class="num">Approved loss <span class="unit">(USD)</span></th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td class="num">${i + 1}</td><td>${name(r)}</td><td class="num">${cases(r)}</td><td class="num">${r[3]}</td><td class="num">${loss(r)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('stack').insertAdjacentHTML('beforeend', rows.map((r, i) =>
+    `<div class="srow"><span><b>#${i + 1}</b> · ${name(r)}</span><span class="muted"><a class="lnk" href="#">${plural(r[2], 'investigation', 'investigations')}${exit}</a> · ${plural(r[3], 'cause recorded', 'causes recorded')}</span><span class="muted">Approved loss ${/^[\d,.]+$/.test(r[4]) ? `${r[4]} USD` : r[4]}${r[5] ? ` (${r[5]})` : ''}</span></div>`).join(''));
+  document.getElementById('ill').textContent = S.rows === 'more' ? 'The last three rows: HDPE-TRAIN (before capture). The first three are illustrative.' : (S.kind === 'all' ? 'HDPE-TRAIN, before capture: one investigation naming three codes.' : 'Filtered by kind: inferred from the HDPE-TRAIN portfolio capture; illustrative.');
+
+  // numbered badges inside the table (the count link, the place a total would take)
+  const mark = (el, n, style) => { if (!el) return; el.style.position = 'relative'; el.insertAdjacentHTML('beforeend', `<span class="n" style="${style}">${n}</span>`); };
+  const first = document.querySelector('#table tbody tr');
+  if (first) mark(first.children[2], 8, 'left:-4px;top:-10px');
+  mark(document.querySelector('#table tbody tr:last-child td:last-child'), 9, 'right:-4px;bottom:-12px');
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>
