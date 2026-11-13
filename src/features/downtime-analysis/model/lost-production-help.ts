@@ -58,7 +58,7 @@ function leads(declared: boolean): HelpSection {
     terms: [
       ...leadTerms(declared),
       { term: 'Manual line, no event', text: 'Manual loss lines with no event: nothing to open.' },
-      { term: 'Start investigation', text: 'On Downtime reasons and Assets / bad actors, for investigation writers.' },
+      { term: 'Start investigation', text: 'On Downtime reasons and Assets, for investigation writers.' },
     ],
   };
 }

@@ -94,6 +94,17 @@ export const DAY_STATE_TONES: Readonly<Record<string, StatusTone>> = {
 };
 
 /**
+ * The CA8 bad-actor trigger of an asset (labels in `TRIGGER_LABELS`, page 21 ruling 21.6): a firing and a figure over
+ * the limit recommend an investigation (warning, never an alarm red); below the limit and no rule are neutral.
+ */
+export const BAD_ACTOR_TRIGGER_TONES: Readonly<Record<string, StatusTone>> = {
+  fired: 'warning',
+  over_threshold: 'warning',
+  below: 'neutral',
+  off: 'neutral',
+};
+
+/**
  * Slice flags a reviewer must look at before approving (page 10 ruling 14): declared identity mismatch, OT loss or
  * actual missing, two loss events, causes claiming more than measured, a candidate changed since its decision. The
  * other flags are information and stay text; residual-state flags are said by the residual badge.

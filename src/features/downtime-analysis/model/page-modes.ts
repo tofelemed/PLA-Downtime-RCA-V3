@@ -36,10 +36,11 @@ export const TRENDS_VIEWS: DowntimeViewSpec = {
 
 const LOST_PRODUCTION: ViewMode = { value: 'lost-production', label: 'Lost production' };
 const REASONS: ViewMode = { value: 'reasons', label: 'Downtime reasons' };
-const ASSETS: ViewMode = { value: 'assets', label: 'Assets / bad actors' };
+const ASSETS: ViewMode = { value: 'assets', label: 'Assets' };
 
 /**
- * Causes & Pareto (page 15 rulings 1, 2): the old "Rank by" options as views, `?analysis=` as before. The first view is
+ * Causes & Pareto (page 15 rulings 1, 2): the old "Rank by" options as views, `?analysis=` as before. "Assets", not "bad
+ * actors": that name is Asset reliability › Bad actors' alone (page 21 Ask S2). The first view is
  * the plant's default: lost production on a computed plant (SME D14); downtime reasons on a declared one, whose stops
  * carry no lost production, so Lost production — there only the declared losses by reason — comes last.
  */

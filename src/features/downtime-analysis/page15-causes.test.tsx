@@ -83,7 +83,7 @@ describe('page 15: the views row (rulings 1–3, 25)', () => {
   it('views row on a computed plant', async () => {
     open();
     const nav = await viewsRow();
-    expect(linkTexts(nav)).toEqual(['Lost production', 'Downtime reasons', 'Assets / bad actors']);
+    expect(linkTexts(nav)).toEqual(['Lost production', 'Downtime reasons', 'Assets']);
     expect(within(nav).getByRole('link', { name: 'Lost production' })).toHaveAttribute('aria-current', 'page');
     expect(paramsOf(within(nav).getByRole('link', { name: 'Downtime reasons' })).get('analysis')).toBe('reasons');
     expect(screen.queryByLabelText('Rank by')).toBeNull();
@@ -94,7 +94,7 @@ describe('page 15: the views row (rulings 1–3, 25)', () => {
     accounting.declared = true;
     open();
     const nav = await viewsRow();
-    expect(linkTexts(nav)).toEqual(['Downtime reasons', 'Assets / bad actors', 'Lost production']);
+    expect(linkTexts(nav)).toEqual(['Downtime reasons', 'Assets', 'Lost production']);
     expect(within(nav).getByRole('link', { name: 'Downtime reasons' })).toHaveAttribute('aria-current', 'page');
     expect(new URLSearchParams(search).has('analysis')).toBe(false);
     expect(paramsOf(within(nav).getByRole('link', { name: 'Lost production' })).get('analysis')).toBe('lost-production');
@@ -125,7 +125,7 @@ describe('page 15: the views row (rulings 1–3, 25)', () => {
     view.unmount();
     accounting.declared = true;
     view = open();
-    expect(await next()).toHaveTextContent('Next: Assets / bad actors →');
+    expect(await next()).toHaveTextContent('Next: Assets →');
     view.unmount();
     open('&analysis=lost-production');
     expect(await next()).toHaveTextContent('Next: Trends & comparisons →');
@@ -164,7 +164,7 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     ['', 'Lost production by stop reason'],
     ['&analysis=reasons', 'Downtime by reason'],
     ['&analysis=reasons&metric=frequency', 'Stops by reason'],
-    ['&analysis=assets', 'Asset bad actors'],
+    ['&analysis=assets', 'Downtime by asset'],
   ])('titles read by screen readers only (%s)', async (more, title) => {
     open(more);
     expect(await screen.findByRole('heading', { level: 2, name: title }, LONG)).toHaveClass('sr-only');
@@ -178,7 +178,7 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
   it.each([
     ['', 'lost-production', ['Lost production by stop reason']],
     ['&analysis=reasons', 'reason-pareto', ['Downtime by reason']],
-    ['&analysis=assets', 'bad-actors', ['Asset bad actors']],
+    ['&analysis=assets', 'bad-actors', ['Downtime by asset']],
     ['&analysis=reasons&drill=uncoded', 'drill-events', ['Downtime by reason', 'Stops · Not coded']],
   ])('one help button per card (%s)', async (more, testId, titles) => {
     open(more);

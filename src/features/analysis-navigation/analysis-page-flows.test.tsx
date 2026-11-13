@@ -125,7 +125,7 @@ describe('focused analysis pages and their server reads', () => {
     open(`/downtime/causes?${WINDOW}&products=p1`);
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/loss-tree'))).toBe(true));
     expect(reads().some((url) => url.pathname.endsWith('/downtime-bundle'))).toBe(false);
-    fireEvent.click(screen.getByRole('link', { name: 'Assets / bad actors' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Assets' }));
     await waitFor(() => expect(reads().some((url) => url.pathname.endsWith('/downtime-bundle'))).toBe(true));
     expect(screen.getByTestId('location').textContent).toContain('products=p1');
     expect(screen.getByTestId('location').textContent).toContain('analysis=assets');

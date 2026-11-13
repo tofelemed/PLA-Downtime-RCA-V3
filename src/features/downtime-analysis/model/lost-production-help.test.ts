@@ -30,7 +30,7 @@ describe('Lost production help (page 15 rulings 9, 14–17, 22)', () => {
 
   it('basis words: not the statement total, the whole of Share, the rows without a link, where to investigate', () => {
     const text = textOf(lostProductionHelp({ declared: false, basis: BASIS }));
-    for (const phrase of ['not the Accounting statement’s gross attributed loss', 'Share and Cumulative are of the total of all groups', 'Manual loss lines with no event: nothing to open', 'Manual line, no event', 'On Downtime reasons and Assets / bad actors']) {
+    for (const phrase of ['not the Accounting statement’s gross attributed loss', 'Share and Cumulative are of the total of all groups', 'Manual loss lines with no event: nothing to open', 'Manual line, no event', 'On Downtime reasons and Assets,']) {
       expect(text).toContain(phrase);
     }
     expect(text).not.toMatch(SCREEN_WORDS);

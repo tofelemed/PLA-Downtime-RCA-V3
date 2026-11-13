@@ -8,7 +8,7 @@ import { useDrillSelection } from '../hooks/use-drill-selection';
 import type { DowntimePageProps } from './page-types';
 
 /**
- * Causes & Pareto (page 15): the view the views row chose — Lost production, Downtime reasons or Assets / bad actors —
+ * Causes & Pareto (page 15): the view the views row chose — Lost production, Downtime reasons or Assets —
  * and, on Downtime reasons, the stops of the chosen row with Code for event writers (ruling 20).
  */
 export function DowntimeCausesPage({ filters, bundle, onChange, onCode, status }: DowntimePageProps) {

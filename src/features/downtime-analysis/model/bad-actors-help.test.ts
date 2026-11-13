@@ -14,10 +14,10 @@ const BASIS = 'Include drafts · 42 calculation runs · OEE policy v2 · 98 % of
 /** The card's former ⓘ (`bad-actors.tsx` before page 15), word for word. */
 const ALLOCATION_INFO = 'Allocated: overlapping stops of several assets share each moment, so asset totals add up to the unit downtime. Stops without an asset are listed as “No asset”.';
 
-describe('Asset bad actors help (page 15 rulings 9, 21)', () => {
+describe('Downtime by asset help (page 15 rulings 9, 21; page 21 Ask S2)', () => {
   it('parts in order, the data basis last', () => {
     const help = badActorsHelp({ basis: BASIS, withExport: true });
-    expect(help.title).toBe('About Asset bad actors');
+    expect(help.title).toBe('About downtime by asset');
     expect(headings(help)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the rows lead', 'When figures are missing', 'Data basis']);
     expect(help.sections.at(-1)?.text).toContain('Export period summary');
     expect(badActorsHelp({ basis: BASIS, withExport: false }).sections.at(-1)?.text).not.toContain('Export');
@@ -29,6 +29,7 @@ describe('Asset bad actors help (page 15 rulings 9, 21)', () => {
     const text = textOf(badActorsHelp({ basis: BASIS, withExport: true }));
     expect(text).toContain('not its own outage time');
     expect(text).toContain('Stops with no asset: no list of their own');
+    expect(text).toContain('Asset reliability › Bad actors is a different list');
     expect(text).not.toMatch(SCREEN_WORDS);
   });
 });

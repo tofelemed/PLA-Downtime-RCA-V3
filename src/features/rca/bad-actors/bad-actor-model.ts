@@ -1,6 +1,6 @@
 import type { BadActorQuery } from '@/api/v2/queries/bad-actors';
 import type { BadActorGroupBy, BadActorItemView, BadActorRankBy, BadActorReportView, BadActorTriggerState, BadActorTriggerView } from '@/api/v2/types/bad-actors';
-import { formatDate, type DateDisplayOptions } from '@/lib/dates';
+import { formatDate, formatShortDateRange, formatShortDateTime, monthNames, parsePlantMonth, toDigits, utcToPlantLocal, type CalendarPreference, type DateDisplayOptions } from '@/lib/dates';
 import type { StartRcaContext } from '../model/start-rca';
 import { displayCount, plural } from '@/features/ux-kit/format/plural';
 
@@ -13,22 +13,28 @@ export interface BadActorFilters {
   limit: number;
 }
 
+/** The band's grouping, named by its options (page 21 ruling 21.1). */
 export const GROUP_LABELS: Readonly<Record<BadActorGroupBy, string>> = {
-  asset: 'Asset',
-  failure_mode: 'Asset and failure mode',
+  asset: 'By asset',
+  failure_mode: 'By asset and failure mode',
 };
 
+/** The rank toggle; the server's `stops` counts unplanned stops and failure work orders: "Incidents" (Ask 21-1). */
 export const RANK_LABELS: Readonly<Record<BadActorRankBy, string>> = {
   quantity: 'Approved lost quantity',
   value: 'Approved value',
-  stops: 'Stops',
+  stops: 'Incidents',
 };
 
 export const LIMITS = [5, 10, 20] as const;
 
+/** "Top 5": the band's limit named by its option (ruling 21.1). */
+export const limitLabel = (limit: number) => `Top ${limit}`;
+
+/** Under the heading "Bad-actor trigger" the badge needs no "bad actor" (ruling 21.6); tones in `BAD_ACTOR_TRIGGER_TONES`. */
 export const TRIGGER_LABELS: Readonly<Record<BadActorTriggerState, string>> = {
-  fired: 'Bad actor (triggered)',
-  over_threshold: 'Over the bad-actor limit',
+  fired: 'Triggered',
+  over_threshold: 'Over the limit',
   below: 'Below the limit',
   off: 'Trigger off',
 };
@@ -77,8 +83,9 @@ export function rcaStateOfTrigger(trigger: Pick<BadActorTriggerView, 'rcaId' | '
   return trigger.outcome === 'recommended' ? 'required' : 'none';
 }
 
+/** "EXT1-Main · Main drive and gearbox": code · name in one cell (ruling S8). */
 export function assetText(item: Pick<BadActorItemView, 'assetCode' | 'assetName'>): string {
-  return [item.assetCode, item.assetName].filter(Boolean).join(' ') || 'Unknown asset';
+  return [item.assetCode, item.assetName].filter(Boolean).join(' · ') || 'Unknown asset';
 }
 
 /** "Start RCA" from a bad actor: a case on the asset's unit, prefilled with the asset and its failure mode. */
@@ -88,7 +95,7 @@ export function badActorStartRca(item: BadActorItemView): StartRcaContext {
   return {
     unitId: item.unitId,
     title: `Bad actor: ${asset}${mode}`,
-    description: `${asset}${mode} ranks #${item.rank} in the bad-actor review with ${plural(item.stops, 'stop', 'stops')}. Link the stops behind it from Links.`,
+    description: `${asset}${mode} ranks #${item.rank} in the bad-actor review with ${plural(item.stops, 'incident', 'incidents')}. Link the stops behind it from Links.`,
   };
 }
 
@@ -101,6 +108,34 @@ export function reviewWindowDates(report: Pick<BadActorReportView, 'from' | 'to'
   return `${formatDate(report.from, opts)} – ${formatDate(lastDay, opts)}`;
 }
 
+/** The plant day (`YYYY-MM-DD`) of an instant. */
+const plantDayOf = (iso: string, timeZone: string) => utcToPlantLocal(iso, timeZone).slice(0, 10);
+
+/**
+ * The review window in the plant's short form, "2 Sep – 30 Nov 2026" (ruling 21.9): the server's bounds are local
+ * midnights, so the last day is the plant day of `to` less a millisecond.
+ */
+export function reviewWindowText(report: Pick<BadActorReportView, 'from' | 'to'>, opts: DateDisplayOptions): string {
+  const lastDay = new Date(Date.parse(report.to) - 1).toISOString();
+  return formatShortDateRange(plantDayOf(report.from, opts.timeZone), plantDayOf(lastDay, opts.timeZone), opts);
+}
+
+/** When the bad-actor rule fired, "Fired 9 Nov 14:20" on the plant clock (ruling 21.6); null without a firing. */
+export function firedText(trigger: Pick<BadActorTriggerView, 'firedAt'>, opts: DateDisplayOptions): string | null {
+  return trigger.firedAt ? `Fired ${formatShortDateTime(trigger.firedAt, opts)}` : null;
+}
+
+/** A plant month as its option reads ("November 2026", "Aban ۱۴۰۵"), for the band's phone summary. */
+export function monthText(month: string, pref: CalendarPreference): string {
+  const parsed = parsePlantMonth(month);
+  return parsed ? `${monthNames(pref.calendar)[parsed.month - 1]} ${toDigits(String(parsed.year), pref.digits)}` : month;
+}
+
+/** The band's phone summary in its options' words: "November 2026 · By asset · Top 5" (ruling 21.1). */
+export function bandSummary(filters: BadActorFilters, month: string): string {
+  return `${month} · ${GROUP_LABELS[filters.groupBy]} · ${limitLabel(filters.limit)}`;
+}
+
 /**
  * Which periods the approved figures leave out (QA re-test N7): those still waiting for approval, and apart
  * from them those no approved plan covers (they cannot be approved until planned). Empty when all approved.
@@ -111,7 +146,7 @@ export function excludedPeriodsNote(report: Pick<BadActorReportView, 'valuationS
   const waiting = Math.max(0, report.periods - report.approvedPeriods - uncovered);
   const parts: string[] = [];
   if (waiting > 0) parts.push(`${displayCount(waiting)} of ${plural(report.periods, 'period', 'periods')} not approved yet, so their loss is not included`);
-  if (uncovered > 0) parts.push(`${plural(uncovered, 'period', 'periods')} not included: No approved plan covers ${uncovered === 1 ? 'this period' : 'these periods'}`);
+  if (uncovered > 0) parts.push(`${plural(uncovered, 'period', 'periods')} not included because no approved plan covers ${uncovered === 1 ? 'it' : 'them'}`);
   return parts.join('; ');
 }
 

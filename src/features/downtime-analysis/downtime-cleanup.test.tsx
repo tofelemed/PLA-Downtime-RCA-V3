@@ -212,9 +212,9 @@ describe('Downtime analysis cleanup: Causes & Pareto', () => {
     expect(screen.queryByTestId('card-empty')).toBeNull();
   });
 
-  it('asset bad actors: the allocation note is in the card help (page 15 ruling 9)', async () => {
+  it('downtime by asset: the allocation note is in the card help (page 15 ruling 9)', async () => {
     openDowntime(`/downtime/causes?${WINDOW}&analysis=assets`);
-    await screen.findByRole('button', { name: 'About this card: Asset bad actors' }, { timeout: 4000 });
+    await screen.findByRole('button', { name: 'About this card: Downtime by asset' }, { timeout: 4000 });
     expect(document.body.textContent).not.toMatch(/Allocated: overlapping stops/);
   });
 

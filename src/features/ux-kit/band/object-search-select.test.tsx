@@ -111,6 +111,16 @@ describe('ObjectSearchSelect width', () => {
     render(<ObjectSearchSelect mode="single" label="Plan" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
     expect(screen.getByRole('combobox', { name: 'Plan' }).parentElement).toHaveClass('w-80', 'max-w-full');
   });
+
+  it('page 21 S4: a single field is 20 rem by default; `widthClass` replaces that too (opt-in)', () => {
+    const { unmount } = render(<ObjectSearchSelect mode="single" label="Plan" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Plan' }).parentElement).toHaveClass('w-80');
+    unmount();
+    render(<ObjectSearchSelect mode="single" label="Units" options={OPTIONS} selected={[]} onChange={vi.fn()} widthClass="sm:w-56" />);
+    const field = screen.getByRole('combobox', { name: 'Units' }).parentElement;
+    expect(field).toHaveClass('sm:w-56', 'max-w-full');
+    expect(field).not.toHaveClass('w-80');
+  });
 });
 
 describe('ObjectSearchSelect, single choice', () => {

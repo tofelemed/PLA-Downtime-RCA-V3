@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { EVENT_RCA_STATE_LABELS } from '@/features/ux-kit/labels';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import type { StatusTone } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
@@ -9,6 +10,11 @@ export interface EventRcaChipProps {
   rcaState: string | null | undefined;
   /** the investigation the event is linked to, when there is one */
   caseId?: string | null;
+  /**
+   * opt-in: where an open recommendation is settled (e.g. `/rca?tab=recommended`): the "Investigation recommended" chip
+   * becomes a link there, with the exit glyph (page 21 Ask 21-2). Without it the chip is plain, as before.
+   */
+  recommendedHref?: string;
 }
 
 const CASE_CHIPS: Readonly<Record<string, { text: string; tone: StatusTone }>> = {
@@ -22,7 +28,7 @@ const CASE_CHIPS: Readonly<Record<string, { text: string; tone: StatusTone }>> =
  * id); an event the server marked `required` shows "Investigation recommended" (glossary words from ux-kit); otherwise nothing. The state is
  * the server's; nothing is decided here.
  */
-export function EventRcaChip({ rcaState, caseId }: EventRcaChipProps) {
+export function EventRcaChip({ rcaState, caseId, recommendedHref }: EventRcaChipProps) {
   if (caseId) {
     const chip = CASE_CHIPS[rcaState ?? ''] ?? CASE_CHIPS.linked;
     return (
@@ -43,9 +49,22 @@ export function EventRcaChip({ rcaState, caseId }: EventRcaChipProps) {
     );
   }
   if (rcaState !== 'required') return null;
+  if (recommendedHref) return <RecommendedLink to={recommendedHref} />;
   return (
     <StatusBadge tone="info" icon={StatusIcon.info} className="w-fit whitespace-nowrap" data-testid="event-rca-chip">
       {EVENT_RCA_STATE_LABELS.required}
     </StatusBadge>
+  );
+}
+
+/** "Investigation recommended" as a link to where the recommendation is created, linked or dismissed (opt-in). */
+function RecommendedLink({ to }: { to: string }) {
+  return (
+    <Link to={to} aria-label={`${EVENT_RCA_STATE_LABELS.required}: open the recommendations`} className="w-fit rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="event-rca-chip">
+      <StatusBadge tone="info" icon={StatusIcon.info} className="whitespace-nowrap">
+        {EVENT_RCA_STATE_LABELS.required}
+        <ExitGlyph className="ms-0.5 h-3 w-3" />
+      </StatusBadge>
+    </Link>
   );
 }

@@ -35,7 +35,7 @@ describe('bad-actor table (QA PLA M5 / M6, unit spacing)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('names failure modes from the dictionary, else in words; money and quantities keep a space before the unit; the scroll box is a focusable region', async () => {
+  it('names failure modes from the dictionary, else in words; bare figures under headings that carry the unit (page 21 S7); the scroll box is a focusable region', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
@@ -47,8 +47,9 @@ describe('bad-actor table (QA PLA M5 / M6, unit spacing)', () => {
     await waitFor(() => expect(screen.getByText('Gearbox failure (dictionary)')).toBeInTheDocument());
     expect(screen.getByText('Seal leak')).toBeInTheDocument();
     expect(screen.queryByText(/gearbox_failure/)).toBeNull();
-    expect(screen.getAllByTestId('bad-actor-value')[0].textContent).toBe('4,200.00 USD');
-    expect(screen.getAllByText('28.00', { exact: false })[0].textContent).toBe('28.00 t');
+    expect(screen.getAllByTestId('bad-actor-value')[0].textContent).toBe('4,200.00');
+    expect(screen.getAllByText('28.00')[0].textContent).toBe('28.00');
+    expect(screen.getByRole('columnheader', { name: 'Approved lost quantity (t)' })).toBeInTheDocument();
     const region = screen.getByRole('region', { name: /Bad actors/ });
     expect(region.getAttribute('tabindex')).toBe('0');
   });

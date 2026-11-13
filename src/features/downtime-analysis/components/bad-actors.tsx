@@ -98,7 +98,7 @@ export interface BadActorsProps {
 }
 
 /**
- * Asset bad actors (AN01; page 15 rulings 5, 7–9, 18, 21): downtime per asset, largest first, with the stop count beside
+ * Downtime by asset (AN01; page 15 rulings 5, 7–9, 18, 21; page 21 Ask S2): downtime per asset, largest first, with the stop count beside
  * it — both from the page snapshot. The breakdown is allocated: where stops of several assets overlap, each moment is
  * shared, so the asset rows add up to the unit downtime (decision 2.7). The title is for screen readers; one help button.
  */
@@ -115,7 +115,7 @@ export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
   const context = { digits, filters, windowText };
   return (
     <ReportCard
-      title="Asset bad actors"
+      title="Downtime by asset"
       titleHidden
       testId="bad-actors"
       query={bundle}

@@ -11,8 +11,8 @@ describe('Causes & Pareto views', () => {
 
   it('keeps the labels of the old select', () => {
     const labels = Object.fromEntries(causesViewsFor(false).map((view) => [view.value, view.label]));
-    expect(labels).toEqual({ 'lost-production': 'Lost production', reasons: 'Downtime reasons', assets: 'Assets / bad actors' });
-    expect(causesViewsFor(true).map((view) => view.label)).toEqual(['Downtime reasons', 'Assets / bad actors', 'Lost production']);
+    expect(labels).toEqual({ 'lost-production': 'Lost production', reasons: 'Downtime reasons', assets: 'Assets' });
+    expect(causesViewsFor(true).map((view) => view.label)).toEqual(['Downtime reasons', 'Assets', 'Lost production']);
   });
 
   it('resolves the view: the asked one when offered, else the first', () => {

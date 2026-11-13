@@ -72,7 +72,8 @@ describe('Start RCA from where the loss is seen (item 4)', () => {
       stops: 4, downtimeSeconds: '3600', quantities: [], quantity: null, value: null,
       trigger: { state: 'fired', seconds: 3600, thresholdSeconds: 1800, windowDays: 30, criticalAsset: false, firedAt: null, rcaId: null, outcome: null },
     });
-    expect(context).toMatchObject({ unitId: 'u-1', title: 'Bad actor: P-101 Feed pump (seal leak)' });
+    expect(context).toMatchObject({ unitId: 'u-1', title: 'Bad actor: P-101 · Feed pump (seal leak)' });
+    expect(context.description).toContain('ranks #2 in the bad-actor review with 4 incidents');
   });
 
   it('is offered only to RCA writers', () => {

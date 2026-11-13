@@ -14,6 +14,7 @@ const FIT: HelpSection = {
     ALLOCATION_INFO,
     'An asset’s time is its allocated share, not its own outage time',
     'Share is of all asset rows; micro-stops are left out unless “Include micro-stops” is ticked',
+    'Asset reliability › Bad actors is a different list: approved loss and unplanned incidents over the RCA policy’s window, with the bad-actor trigger.',
   ],
 };
 
@@ -52,7 +53,7 @@ export interface BadActorsHelpInput {
 }
 
 /**
- * The Asset bad actors card's one help (page 15 rulings 9, 21): the allocation note word for word, the figures, where
+ * The Downtime by asset card's one help (page 15 rulings 9, 21): the allocation note word for word, the figures, where
  * an asset leads and why "No asset" does not, the missing-data rules and the page snapshot's data basis.
  */
 export function badActorsHelp({ basis, withExport }: BadActorsHelpInput): CardHelpContent {
@@ -65,5 +66,5 @@ export function badActorsHelp({ basis, withExport }: BadActorsHelpInput): CardHe
     WHEN_MISSING,
     ...(basis ? [{ heading: 'Data basis', text: `${basis}.${exportText}` }] : []),
   ];
-  return { eyebrow: 'Downtime analysis', title: 'About Asset bad actors', sections };
+  return { eyebrow: 'Downtime analysis', title: 'About downtime by asset', sections };
 }

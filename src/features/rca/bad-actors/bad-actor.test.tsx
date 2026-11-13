@@ -96,31 +96,31 @@ describe('CA8 bad-actor review', () => {
     expect(screen.getAllByTestId('bad-actor-trigger').map((cell) => cell.dataset.state)).toEqual(['over_threshold', 'fired']);
     expect(screen.getByTestId('event-rca-chip').getAttribute('href')).toBe('/rca/c9');
     expect(screen.getByTestId('event-rca-chip').textContent).toContain('Investigation linked');
-    fireEvent.change(screen.getByLabelText('Rank by'), { target: { value: 'stops' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Rank by' })).getByRole('radio', { name: 'Incidents' }));
     await waitFor(() => expect(urls.some((url) => url.searchParams.get('rankBy') === 'stops')).toBe(true));
   });
 
-  it('cleanup: title only, filters in one labelled row, the window and value basis behind the card ⓘ', async () => {
+  it('cleanup (page 21): the band names its fields by their options; the window and value basis are in the card help', async () => {
     renderPage();
     await screen.findByTestId('bad-actor-report');
     expect(screen.queryByText(/Monthly review of the assets/)).toBeNull();
     expect(screen.queryByText(/plant dates/)).toBeNull();
     expect(screen.queryByText(/Value basis/)).toBeNull();
     expect(screen.queryByText(/approved plan lines/)).toBeNull();
+    expect(screen.queryByTestId('bad-actor-count')).toBeNull();
+    expect(screen.queryByTestId('bad-actor-controls')).toBeNull();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    for (const name of ['Review month', 'Group by', 'Top']) expect(within(band).getByRole('combobox', { name })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Approved value (USD)' })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Top bad actors' });
-    fireEvent.focus(within(card).getByRole('button', { name: 'About Top bad actors' }));
-    expect((await screen.findAllByTestId('bad-actor-window'))[0].textContent).toMatch(/Rolling 90 days: .+ \(both included\)\. Value basis: /);
-    expect(within(card).getByTestId('bad-actor-count')).toHaveTextContent('(2)');
-    const labels = Array.from(screen.getByTestId('bad-actor-controls').querySelectorAll('label')).map((label) => label.textContent);
-    expect(labels).toEqual(['Group by', 'Rank by', 'Top', 'Review month']);
-    expect(screen.queryByText('Approved value (USD)')).toBeNull();
-    expect(screen.getByRole('columnheader', { name: 'Approved value' })).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Top bad actors' }));
+    expect((await screen.findByTestId('bad-actor-window')).textContent).toMatch(/Rolling 90 days: .+ \(both included\)\. Value basis: /);
   });
 
   it('says which periods the approved figures leave out, on the card', async () => {
     report = { ...REPORT, valuationStatus: 'provisional', periods: 30, approvedPeriods: 10, uncoveredPeriods: 20 };
     renderPage();
-    expect(await screen.findByTestId('bad-actor-excluded')).toHaveTextContent('20 periods not included: No approved plan covers these periods');
+    expect(await screen.findByTestId('bad-actor-excluded')).toHaveTextContent('Totals are incomplete: 20 periods not included because no approved plan covers them');
   });
 
   it('when every period is excluded, the excluded-periods line shows with the empty message', async () => {
