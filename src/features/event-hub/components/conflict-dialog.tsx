@@ -77,7 +77,7 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
   const show = (field: keyof EventFormValues, value: FormValue) => {
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     if (Array.isArray(value)) return value.map((row) => `${env.reasonName(row.reasonCodeId || null)} ${row.value}`).join(', ') || '—';
-    return field === 'reasonCodeId' ? env.reasonName(value || null) : value || '—';
+    return field === 'reasonCodeId' ? env.reasonName(value || null) : value || 'Not stated';
   };
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
@@ -85,7 +85,7 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
         <DialogHeader>
           <DialogTitle>Someone changed this {eventNoun(draft.initial.physicalType)}</DialogTitle>
           <DialogDescription>
-            You started from revision {draft.baseRevision}; the server now holds revision {latest.data?.rowVersion ?? '…'}. Review before saving.
+            You started from revision {draft.baseRevision}; it is now at revision {latest.data?.rowVersion ?? '…'}. Review before saving.
           </DialogDescription>
         </DialogHeader>
         <DataState state={dataStateOf(latest)} error={latest.error}>
@@ -93,8 +93,8 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
             <TableHeader>
               <TableRow>
                 <TableHead>Field</TableHead>
-                <TableHead>Server now</TableHead>
-                <TableHead>Mine</TableHead>
+                <TableHead>Stored now</TableHead>
+                <TableHead>Yours</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -141,11 +141,11 @@ export async function chooseUnit(page: Page, unitName: string, filterTestId = 'f
 export const eventRow = (page: Page, id: string): Locator => eventRowOf(page, id);
 export const currentStop = (page: Page, id: string): Locator => page.locator(`[data-testid="current-stop"][data-event-id="${id}"]`);
 
-/** The timezone the Event Hub form types in, read from its own hint ("Plant time (Europe/…)"). */
+/** The timezone the Event Hub form types in, read from its own hint ("Plant clock (Europe/…)", page 31). */
 export async function plantTimezoneOf(form: Locator): Promise<string> {
-  const hint = await form.getByText(/Plant time \(/).first().textContent();
-  const match = /Plant time \(([^)]+)\)/.exec(hint ?? '');
-  if (!match) throw new Error(`no plant-time hint in the form: ${hint}`);
+  const hint = await form.getByText(/Plant clock \(/).first().textContent();
+  const match = /Plant clock \(([^)]+)\)/.exec(hint ?? '');
+  if (!match) throw new Error(`no plant-clock hint in the form: ${hint}`);
   return match[1];
 }
 

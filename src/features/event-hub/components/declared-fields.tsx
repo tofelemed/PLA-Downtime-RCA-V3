@@ -1,9 +1,8 @@
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/features/ux-kit/form-field';
+import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { DECLARED_STATUSES, declaredIdentityHint, type DeclaredField } from '../model/declared-form';
 import type { EventFormValues, FieldErrors } from '../model/event-form';
-
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 
 interface DeclaredForm {
   values: EventFormValues;
@@ -12,13 +11,10 @@ interface DeclaredForm {
 }
 
 function TonnesField({ form, field, label, required = false }: { form: DeclaredForm; field: DeclaredField; label: string; required?: boolean }) {
-  const error = form.errors[field];
   return (
-    <div className="space-y-1">
-      <Label htmlFor={field}>{label}{required ? ' *' : ''}</Label>
+    <FormField id={field} label={label} required={required} error={form.errors[field]} errorTestId={`error-${field}`}>
       <DecimalInput id={field} value={form.values[field] || null} onChange={(value) => form.setField(field, value ?? '')} allowNegative />
-      {error && <p className="text-xs text-destructive" data-testid={`error-${field}`}>{error}</p>}
-    </div>
+    </FormField>
   );
 }
 
@@ -30,19 +26,17 @@ function TonnesField({ form, field, label, required = false }: { form: DeclaredF
 export function DeclaredFields({ form }: { form: DeclaredForm }) {
   const hint = declaredIdentityHint(form.values);
   return (
-    <fieldset className="grid gap-3 rounded-md border p-3 sm:col-span-2 sm:grid-cols-4" data-testid="declared-fields">
-      <legend className="px-1 text-sm font-medium">Production loss (tonnes)</legend>
+    <FormPart title="Production loss (tonnes)" testId="declared-fields">
       <TonnesField form={form} field="declaredPlanned" label="Planned (t)" />
       <TonnesField form={form} field="declaredActual" label="Actual (t)" />
       <TonnesField form={form} field="declaredShortfall" label="Shortfall (t)" required />
-      <div className="space-y-1">
-        <Label htmlFor="declaredStatus">OT status</Label>
-        <select id="declaredStatus" className={SELECT_CLASS} value={form.values.declaredStatus} onChange={(e) => form.setField('declaredStatus', e.target.value)}>
+      <FormField id="declaredStatus" label="OT status">
+        <select id="declaredStatus" className={FORM_SELECT_CLASS} value={form.values.declaredStatus} onChange={(e) => form.setField('declaredStatus', e.target.value)}>
           <option value="">— not stated —</option>
           {DECLARED_STATUSES.map((status) => <option key={status} value={status}>{status === 'DETECTED' ? 'Detected' : 'Confirmed'}</option>)}
         </select>
-      </div>
-      {hint && <p className="text-xs text-warning sm:col-span-4" data-testid="declared-identity-hint">{hint}</p>}
-    </fieldset>
+      </FormField>
+      {hint && <p className="text-xs text-warning sm:col-span-2" data-testid="declared-identity-hint">{hint}</p>}
+    </FormPart>
   );
 }

@@ -12,7 +12,17 @@ export interface SourceOwnedFieldProps {
   className?: string;
   /** where the value comes from, when more precise than "From <source>" (e.g. the approved impact rule) */
   origin?: string | null;
+  /** opt-in: the wrapper holds a group of inputs, so its hint keeps the owned field's name ("From PI (Failure mode)") */
+  group?: boolean;
   children: ReactNode;
+}
+
+/** The hint's words (page 31 ruling 6): "Already overridden · source PI", "From PI", or for a group "From PI (Failure mode)". */
+function hintWords(owned: readonly string[], overrides: SourceOverrides, { origin, group }: Pick<SourceOwnedFieldProps, 'origin' | 'group'>): string {
+  if (owned.some((field) => overrides.overridden.has(field))) return `Already overridden · source ${overrides.source}`;
+  const from = origin ?? `From ${overrides.source}`;
+  if (!group && owned.length === 1) return from;
+  return `${from} (${owned.map((field) => OVERRIDABLE_FORM_FIELDS[field] ?? field).join(', ')})`;
 }
 
 /**
@@ -20,11 +30,10 @@ export interface SourceOwnedFieldProps {
  * "Override…" — then the change is stated to be recorded as an override of the source value (the server
  * records it so). Fields the source does not own render unchanged.
  */
-export function SourceOwnedField({ fields, overrides, className, origin, children }: SourceOwnedFieldProps) {
+export function SourceOwnedField({ fields, overrides, className, origin, group = false, children }: SourceOwnedFieldProps) {
   const owned = ownedFieldsOf(overrides, fields);
   if (owned.length === 0) return <>{children}</>;
   const unlocked = overrides.isUnlocked(owned);
-  const names = owned.map((field) => OVERRIDABLE_FORM_FIELDS[field] ?? field).join(', ');
   return (
     <div className={cn('space-y-1', className)} data-testid={`source-owned-${owned[0]}`} data-unlocked={unlocked}>
       <fieldset disabled={!unlocked} className="contents">
@@ -32,11 +41,11 @@ export function SourceOwnedField({ fields, overrides, className, origin, childre
       </fieldset>
       <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:col-span-2" data-testid="source-owned-hint">
         <span>
-          {origin ?? `From ${overrides.source}`} ({names})
+          {hintWords(owned, overrides, { origin, group })}
           {unlocked ? ' · your change is recorded as an override of the source value.' : ''}
         </span>
         {!unlocked && (
-          <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => overrides.unlock(owned)} data-testid="source-override">
+          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => overrides.unlock(owned)} data-testid="source-override">
             Override…
           </Button>
         )}

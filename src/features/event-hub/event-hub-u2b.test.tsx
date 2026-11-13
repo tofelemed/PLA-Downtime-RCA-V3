@@ -35,7 +35,7 @@ const { EventFormFields } = await import('./components/event-form-fields');
 const { WindowSelect } = await import('./components/window-select');
 const { offeredPresets } = await import('./model/event-filters');
 const { EventListDialogs } = await import('./components/event-list-dialogs');
-const { SourceOverrideBanner } = await import('./components/source-override-banner');
+const { SourceBadge, SourceLine } = await import('./components/source-override-banner');
 const { VerificationChip } = await import('./components/verification-chip');
 const { UnitLabel } = await import('./components/unit-label');
 const { SplitDialog } = await import('./components/split-dialog');
@@ -123,7 +123,7 @@ describe('event form (A-1, E-3, E-4)', () => {
   it('E-4: end time or duration is an explicit choice; the typed end is kept, the server duration is shown', () => {
     const initial = { ...EMPTY_FORM, unitId: 'u1', startLocal: '2026-10-15T06:00', endLocal: '2026-10-15T08:00' };
     wrap(<Form mode="edit" initial={initial} event={STOP} />);
-    expect(screen.getByTestId('server-duration')).toHaveTextContent('Current duration (server): 2 h');
+    expect(screen.getByTestId('server-duration')).toHaveTextContent('Stored duration: 2 h');
     expect(document.getElementById('durationMinutes')).toBeNull();
     fireEvent.click(screen.getByTestId('interval-mode-duration'));
     expect(screen.queryByTestId('field-endLocal')).toBeNull();
@@ -246,13 +246,16 @@ describe('event list (C-9, C-10, E-1, E-6)', () => {
 });
 
 describe('event detail and form context (E-5, E-8, E-9, E-10, C-10)', () => {
-  it('E-5: a source-owned stop says changes become overrides and lists what is already overridden', () => {
-    const { unmount } = wrap(<SourceOverrideBanner event={STOP} />);
-    expect(screen.getByTestId('source-override-banner')).toHaveTextContent('This stop comes from PI; changes to source fields are recorded as overrides');
-    expect(screen.getByTestId('overridden-fields')).toHaveTextContent('Already overridden:');
-    unmount();
-    wrap(<SourceOverrideBanner event={{ ...STOP, sourceKind: 'manual' }} />);
+  it('E-5 / page 31 ruling 6: a source event names its source in the card head, with the override rule once', () => {
+    const { unmount } = wrap(<><SourceBadge event={STOP} /><SourceLine event={STOP} /></>);
+    expect(screen.getByTestId('form-source-badge')).toHaveTextContent(/^PI$/);
+    expect(screen.getByTestId('form-source-badge')).toHaveAttribute('data-tone', 'neutral');
+    expect(screen.getByTestId('form-source-line')).toHaveTextContent('Changes to source fields are recorded as overrides of the source value.');
     expect(screen.queryByTestId('source-override-banner')).toBeNull();
+    unmount();
+    wrap(<><SourceBadge event={{ ...STOP, sourceKind: 'manual' }} /><SourceLine event={{ ...STOP, sourceKind: 'manual' }} /></>);
+    expect(screen.queryByTestId('form-source-badge')).toBeNull();
+    expect(screen.queryByTestId('form-source-line')).toBeNull();
   });
 
   it('E-10: verification is a chip next to the states', () => {

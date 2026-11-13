@@ -348,7 +348,8 @@ describe('E-5 fields the source owns', () => {
     expect(screen.getByTestId('server-duration')).toBeInTheDocument();
     const asset = screen.getByTestId('source-owned-assetId');
     expect(within(asset).getByLabelText('Asset')).toBeDisabled();
-    expect(asset).toHaveTextContent('From PI (Asset)');
+    // page 31 ruling 6: a single owned field's hint drops its own name
+    expect(asset).toHaveTextContent(/From PI(?! \()/);
     fireEvent.click(within(asset).getByTestId('source-override'));
     expect(within(asset).getByLabelText('Asset')).toBeEnabled();
     expect(asset).toHaveTextContent('your change is recorded as an override of the source value');

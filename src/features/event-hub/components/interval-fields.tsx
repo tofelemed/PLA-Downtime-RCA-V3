@@ -20,11 +20,11 @@ export interface IntervalFieldsProps {
   sourceName?: string | null;
 }
 
-/** E-4: what the server holds now, read only, next to start and end. */
+/** E-4: the duration stored now, read only, next to start and end (page 31 ruling 9). */
 function ServerDuration({ event }: { event: ProductionEventView }) {
   return (
     <p className="text-sm sm:col-span-2" data-testid="server-duration">
-      <span className="text-muted-foreground">Current duration (server): </span>
+      <span className="text-muted-foreground">Stored duration: </span>
       {event.isOpen ? (
         <>
           Ongoing <DurationText seconds={event.elapsedSeconds} />
@@ -37,22 +37,21 @@ function ServerDuration({ event }: { event: ProductionEventView }) {
 }
 
 /**
- * E-5: the interval of a source event — the server refuses changes to start, end and duration (409
- * SOURCE_OWNED), so they are shown, not offered as inputs, with the reason.
+ * E-5: the interval of a source event — changes to start, end and duration are refused (409 SOURCE_OWNED), so they are
+ * read-only rows of the Time part in the short plant form, with the reason in one line (page 31 ruling 10).
  */
 function SourceInterval({ event, sourceName }: { event: ProductionEventView; sourceName: string }) {
-  const { dateTime } = usePlantFormat();
+  const { shortDateTime } = usePlantFormat();
   return (
-    <div className="space-y-1 rounded-md border p-3 text-sm sm:col-span-2" data-testid="source-interval">
+    <div className="space-y-1 text-sm sm:col-span-2" data-testid="source-interval">
       <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-1">
         <dt className="text-muted-foreground">Start</dt>
-        <dd data-testid="source-interval-start">{dateTime(event.startTime)}</dd>
+        <dd data-testid="source-interval-start">{shortDateTime(event.startTime)}</dd>
         <dt className="text-muted-foreground">End</dt>
-        <dd>{event.endTime ? dateTime(event.endTime) : 'Ongoing'}</dd>
+        <dd>{event.endTime ? shortDateTime(event.endTime) : 'Ongoing'}</dd>
       </dl>
-      <p className="text-xs text-muted-foreground">
-        From {sourceName}: start, end and duration belong to the source and cannot be changed here. Correct them in the source system.
-      </p>
+      <ServerDuration event={event} />
+      <p className="text-xs text-muted-foreground">From {sourceName}: start, end and duration belong to the source; correct them in the source system.</p>
     </div>
   );
 }
@@ -89,14 +88,7 @@ function withEndOrder(form: IntervalFieldsProps['form'], timezone: string): Inte
 export function IntervalFields({ form, mode, event, sourceName = null }: IntervalFieldsProps) {
   const { values, errors, setField } = form;
   const { timezone } = useEventHubEnv();
-  if (mode === 'edit' && event && sourceName) {
-    return (
-      <>
-        <SourceInterval event={event} sourceName={sourceName} />
-        <ServerDuration event={event} />
-      </>
-    );
-  }
+  if (mode === 'edit' && event && sourceName) return <SourceInterval event={event} sourceName={sourceName} />;
   return (
     <>
       <PlantTimeField field="startLocal" label="Start" form={form} withNow={mode === 'create'} required />

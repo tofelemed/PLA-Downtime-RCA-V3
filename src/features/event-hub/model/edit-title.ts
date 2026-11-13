@@ -2,8 +2,8 @@ import type { ProductionEventView } from '@/api/v2/types/events';
 import { labelOf, PHYSICAL_TYPE_LABELS } from '@/features/ux-kit/labels';
 
 /**
- * E-3: the edit page names what is edited — "Unit 100 · Stop from 2026-10-15 22:39" (plant time; glossary:
- * a downtime event is a Stop, other kinds keep their label).
+ * E-3: the edit page names what is edited — "HDPE Extruder 1 · Stop from 17 Oct 08:00" (the short plant form, the year
+ * outside the current plant year, page 31 ruling 2; glossary: a downtime event is a Stop, other kinds keep their label).
  */
 export function editTitleOf(
   event: Pick<ProductionEventView, 'unitId' | 'startTime' | 'classification'>,

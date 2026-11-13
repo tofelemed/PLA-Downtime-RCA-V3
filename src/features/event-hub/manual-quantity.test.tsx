@@ -7,7 +7,7 @@ describe('manual output and slowdown evidence', () => {
   it('shows output quantity and unit without a quality disposition', () => {
     render(<QualityFields form={{ values: { ...base, physicalType: 'production_output' }, errors: {}, setField: vi.fn() }} />);
     expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
-    expect(screen.getByLabelText('Unit')).toBeInTheDocument();
+    expect(screen.getByLabelText('Quantity unit')).toBeInTheDocument();
     expect(screen.queryByLabelText('Disposition')).toBeNull();
   });
   it('sends production quantities and distinct measured/fractional slowdown evidence', () => {

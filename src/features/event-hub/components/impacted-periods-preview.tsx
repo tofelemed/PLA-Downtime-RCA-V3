@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { usePeriodSummaries } from '@/api/v2/queries/period-overview';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { Button } from '@/components/ui/button';
 import { DataState } from '@/features/ux-kit/data-state';
+import { FormPart } from '@/features/ux-kit/form-part';
+import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { GRID_WORKFLOW_LABELS, GRID_WORKFLOW_TONES, labelOf } from '@/features/ux-kit/labels';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
@@ -20,9 +22,14 @@ const withoutPlan = (period: PeriodSummaryView) => period.planId === null && per
 
 export interface ImpactedPeriodsPreviewProps {
   unitId: string;
-  /** UTC interval the change touches; an open end uses the server's as-of instant */
+  /** UTC interval the change touches; an open end uses the as-of instant of the event */
   from: string;
   to: string | null;
+}
+
+interface ImpactedPeriodsListProps extends ImpactedPeriodsPreviewProps {
+  /** opt-in: a line under the list that depends on the listed periods (the form's Ask 2 note) */
+  note?: (periods: readonly PeriodSummaryView[]) => ReactNode;
 }
 
 function PeriodRow({ period }: { period: PeriodSummaryView }) {
@@ -56,7 +63,7 @@ function PeriodRow({ period }: { period: PeriodSummaryView }) {
  * server's `workflowState` in the shared wording, never the display-only readiness): "17 Oct · Shift A · 06:00–14:00",
  * 20 at a time, "Show more periods" for the rest. A period with a plan links to its workspace; Back there returns here.
  */
-export function ImpactedPeriodsList({ unitId, from, to }: ImpactedPeriodsPreviewProps) {
+export function ImpactedPeriodsList({ unitId, from, to, note }: ImpactedPeriodsListProps) {
   const env = useEventHubEnv();
   // an open event runs to now; fixed once per interval so the query key stays stable
   const until = useMemo(() => to ?? new Date().toISOString(), [to]);
@@ -77,7 +84,44 @@ export function ImpactedPeriodsList({ unitId, from, to }: ImpactedPeriodsPreview
           Show more periods
         </Button>
       )}
+      {note?.(periods)}
     </div>
+  );
+}
+
+/** Accounting a save can change (page 31 Ask 2): approved, in review or waiting to be recalculated. */
+const SETTLED_STATES: readonly string[] = ['approved', 'in_review', 'stale'];
+
+function SettledNote({ periods }: { periods: readonly PeriodSummaryView[] }) {
+  if (!periods.some((period) => SETTLED_STATES.includes(period.workflowState))) return null;
+  return (
+    <WarningNote lead="Saving can change approved or in-review accounting:" testId="impacted-periods-note">
+      an approved period keeps its figures and gets a change proposal if they change; a period in review goes back to review.
+    </WarningNote>
+  );
+}
+
+export interface ImpactedPeriodsPartProps {
+  unitId: string;
+  /** the typed interval; null until a start is typed */
+  interval: { from: string; to: string | null } | null;
+}
+
+/**
+ * The form's last part (page 31 rulings 23, 24): which shift accounting a save will recalculate, seen before saving, with
+ * the Ask 2 note when approved or in-review accounting is listed; before a unit and a start, what to type.
+ */
+export function ImpactedPeriodsPart({ unitId, interval }: ImpactedPeriodsPartProps) {
+  return (
+    <FormPart title="Impacted periods" testId="impacted-periods">
+      <div className="sm:col-span-2">
+        {unitId && interval ? (
+          <ImpactedPeriodsList unitId={unitId} from={interval.from} to={interval.to} note={(periods) => <SettledNote periods={periods} />} />
+        ) : (
+          <p className="text-sm text-muted-foreground">Choose the unit and the start to see the periods this event touches.</p>
+        )}
+      </div>
+    </FormPart>
   );
 }
 

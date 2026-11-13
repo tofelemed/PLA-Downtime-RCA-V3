@@ -15,10 +15,11 @@ const PlaAnalyticsV2 = lazyNamedWithPreload(() => import('@/features/pla-analyti
 /** Production area: events, downtime, loss analysis, plans and planning (tracks T1, T2, T6). */
 export const PRODUCTION_ROUTES: readonly AppRoute[] = [
   { path: '/events', element: <EventHub />, preload: EventHub.preload },
-  { path: '/events/new', element: <EventForm />, preload: EventForm.preload, requires: 'canWriteEvents', gateTitle: 'New event' },
+  // page 31 ruling 22: the form's gate names the section and leads back to the list
+  { path: '/events/new', element: <EventForm />, preload: EventForm.preload, requires: 'canWriteEvents', gateTitle: 'New event', gateEyebrow: 'Daily operations', gateBack: { to: '/events', label: 'Event Hub' } },
   { path: '/events/rca-triggers', element: <RcaTriggerSettings />, preload: RcaTriggerSettings.preload },
   { path: '/events/:eventId', element: <EventDetail />, preload: EventDetail.preload },
-  { path: '/events/:eventId/edit', element: <EventForm />, preload: EventForm.preload, requires: 'canWriteEvents', gateTitle: 'Edit event' },
+  { path: '/events/:eventId/edit', element: <EventForm />, preload: EventForm.preload, requires: 'canWriteEvents', gateTitle: 'Edit event', gateEyebrow: 'Daily operations', gateBack: { to: '/events', label: 'Event Hub' } },
   ...DOWNTIME_PAGES.map((page) => ({ path: page.path, element: <DowntimeAnalysis />, preload: DowntimeAnalysis.preload })),
   // the money-gated Loss valuation leads back to the PLA overview (owner D16, UI review 7.9)
   ...PLA_PAGES.map((page) => ({ path: page.path, element: <PlaAnalyticsV2 />, preload: PlaAnalyticsV2.preload, ...(page.key === 'valuation' ? { gateBack: { to: '/pla-analytics', label: 'PLA overview' } } : {}) })),

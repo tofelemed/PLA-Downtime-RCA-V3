@@ -22,6 +22,8 @@ export interface SourceOwnership {
   intervalOwned: boolean;
   /** owned fields whose edit is recorded as a source override */
   overridable: ReadonlySet<string>;
+  /** fields that already carry a user override (page 31 F8: "Already overridden" on the field) */
+  overridden: ReadonlySet<string>;
 }
 
 /**
@@ -43,12 +45,13 @@ export function sourceNameOf(event: Pick<ProductionEventView, 'source'>): string
  * the interval (refused on edit) and the overridable fields (an edit is recorded as an override).
  * No event (create) or an older server without the list: nothing is owned.
  */
-export function sourceOwnershipOf(event: Pick<ProductionEventView, 'source' | 'sourceOwnedFields'> | null): SourceOwnership {
+export function sourceOwnershipOf(event: Pick<ProductionEventView, 'source' | 'sourceOwnedFields' | 'overriddenFields'> | null): SourceOwnership {
   const owned = event?.sourceOwnedFields ?? [];
   return {
     source: event ? sourceNameOf(event) : '',
     intervalOwned: owned.some((field) => SOURCE_INTERVAL_FIELDS.includes(field)),
     overridable: new Set(owned.filter((field) => !SOURCE_INTERVAL_FIELDS.includes(field))),
+    overridden: new Set(event?.overriddenFields ?? []),
   };
 }
 

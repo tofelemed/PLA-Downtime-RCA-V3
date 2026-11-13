@@ -106,7 +106,7 @@ describe('production loss form', () => {
     const setField = vi.fn();
     const { rerender } = render(<DeclaredFields form={{ values: base, errors: {}, setField }} />);
     expect(screen.getByLabelText('Planned (t)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Shortfall (t) *')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Shortfall \(t\)/)).toBeInTheDocument();
     expect(screen.queryByTestId('declared-identity-hint')).toBeNull();
     rerender(<DeclaredFields form={{ values: { ...base, declaredShortfall: '9' }, errors: {}, setField }} />);
     expect(screen.getByTestId('declared-identity-hint').textContent).toContain('The server will flag this for review');

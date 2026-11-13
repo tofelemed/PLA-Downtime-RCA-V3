@@ -1,8 +1,8 @@
 import { FormField } from '@/features/ux-kit/form-field';
 import { useAssetOptions } from '../hooks/use-asset-options';
 import type { EventFormState } from '../hooks/use-event-form';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 const NO_UNITS: readonly string[] = [];
 
 /**
@@ -16,7 +16,7 @@ export function AssetField({ form }: { form: Pick<EventFormState, 'values' | 'er
   const noUnit = !values.unitId;
   return (
     <FormField id="assetId" label="Asset" error={errors.assetId} errorTestId="error-assetId" hint={noUnit ? 'Choose the unit first' : 'Equipment of this unit that stopped'}>
-      <select id="assetId" className={SELECT_CLASS} value={values.assetId} disabled={noUnit} onChange={(e) => setField('assetId', e.target.value)}>
+      <select id="assetId" className={FORM_SELECT_CLASS} value={values.assetId} disabled={noUnit} onChange={(e) => setField('assetId', e.target.value)}>
         <option value="">— not recorded —</option>
         {assets.map((asset) => (
           <option key={asset.value} value={asset.value}>

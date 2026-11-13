@@ -3,8 +3,17 @@
  * (`UnsavedChangesDialogHost`, mounted once by the app). Without a mounted host (isolated tests,
  * pages rendered outside the app shell) callers fall back to the browser's `confirm()`.
  */
+/** Opt-in words of one question (page 31 Ask 1): the leave button and whether it reads as destructive. */
+export interface LeaveWords {
+  /** default "Leave and discard" */
+  confirmLabel?: string;
+  /** default true */
+  destructive?: boolean;
+}
+
 interface PendingLeave {
   message: string;
+  words: LeaveWords | null;
   resolve: (leave: boolean) => void;
 }
 
@@ -39,11 +48,16 @@ export function pendingLeaveMessage(): string | null {
   return pending?.message ?? null;
 }
 
+/** The words of the question on screen (null: the defaults). */
+export function pendingLeaveWords(): LeaveWords | null {
+  return pending?.words ?? null;
+}
+
 /** Asks the host; resolves true to leave. A newer question answers an older one "stay". */
-export function requestLeave(message: string): Promise<boolean> {
+export function requestLeave(message: string, words: LeaveWords | null = null): Promise<boolean> {
   pending?.resolve(false);
   return new Promise<boolean>((resolve) => {
-    pending = { message, resolve };
+    pending = { message, words, resolve };
     emit();
   });
 }

@@ -32,6 +32,20 @@ function FormWithStateLink() {
   );
 }
 
+const DRAFT_WORDS = { confirmLabel: 'Leave, keep the draft', destructive: false };
+
+function DraftForm() {
+  const [name, setName] = useState('');
+  useUnsavedChangesGuard(valuesDiffer({ name }, { name: '' }), 'This event is not saved yet.', DRAFT_WORDS);
+  return (
+    <div>
+      <label htmlFor="name">Name</label>
+      <input id="name" value={name} onChange={(event) => setName(event.target.value)} />
+      <Link to="/elsewhere">Leave</Link>
+    </div>
+  );
+}
+
 function StateProbe() {
   const location = useLocation();
   return <p data-testid="probe">{`${location.pathname} ${JSON.stringify(location.state)}`}</p>;
@@ -143,6 +157,25 @@ describe('useUnsavedChangesGuard', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Stay on this page' }));
       expect(screen.getByTestId('where')).toHaveTextContent('/form');
       expect(screen.getByLabelText('Name')).toHaveValue('Pump 7');
+    });
+
+    it('page 31 opt-in: a form names its own leave button, not destructive; without words the defaults stay', async () => {
+      render(
+        <MemoryRouter initialEntries={['/form']}>
+          <UnsavedChangesDialogHost />
+          <Routes>
+            <Route path="/form" element={<DraftForm />} />
+            <Route path="/elsewhere" element={<p>Elsewhere</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await userEvent.type(screen.getByLabelText('Name'), 'x');
+      await userEvent.click(screen.getByRole('link', { name: 'Leave' }));
+      const keep = await screen.findByRole('button', { name: 'Leave, keep the draft' });
+      expect(keep.className).not.toContain('destructive');
+      expect(screen.queryByRole('button', { name: 'Leave and discard' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Stay on this page' }));
+      expect(screen.getByLabelText('Name')).toHaveValue('x');
     });
 
     it('Leave and discard follows the link', async () => {

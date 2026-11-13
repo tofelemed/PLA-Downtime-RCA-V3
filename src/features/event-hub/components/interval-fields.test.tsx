@@ -21,14 +21,16 @@ function renderFields(startLocal: string, endLocal: string, endError?: string) {
 describe('IntervalFields: end after start (QA audit F3)', () => {
   it('says at the End field, while typing, that an end before the start is not accepted', () => {
     renderFields('2026-10-19T12:21', '2026-10-01T08:00');
-    expect(screen.getByTestId('error-endLocal')).toHaveTextContent(END_BEFORE_START_MESSAGE);
+    // page 31 ruling 8: the message is the shared date entry's, describing the End date control
+    expect(screen.getByRole('alert')).toHaveTextContent(END_BEFORE_START_MESSAGE);
+    expect(screen.getByLabelText('End (empty = still ongoing) date')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('shows nothing for an end after the start, and the server message when there is one', () => {
     const { unmount } = renderFields('2026-10-19T08:00', '2026-10-19T09:00');
-    expect(screen.queryByTestId('error-endLocal')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
     unmount();
     renderFields('2026-10-19T08:00', '2026-10-19T07:00', 'endTime must be after startTime');
-    expect(screen.getByTestId('error-endLocal')).toHaveTextContent('endTime must be after startTime');
+    expect(screen.getByRole('alert')).toHaveTextContent('endTime must be after startTime');
   });
 });

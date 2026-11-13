@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { hasLeaveHost, requestLeave } from './leave-confirmation';
+import { hasLeaveHost, requestLeave, type LeaveWords } from './leave-confirmation';
 
 export const DEFAULT_UNSAVED_MESSAGE = 'You have unsaved changes. Leave this page and discard them?';
 
@@ -79,8 +79,15 @@ function followAgain(anchor: HTMLAnchorElement | null, target: string, navigate:
  * In-app link clicks: with the app's dialog mounted the click is held, the dialog asks, and leaving
  * follows the link again; without it the browser's `confirm()` answers synchronously.
  */
-function useLinkClickGuard(active: boolean, message: string): void {
+/** The question a guard asks: its message and, opt-in, the leave button's words. */
+interface LeaveQuestion {
+  message: string;
+  words: LeaveWords | null;
+}
+
+function useLinkClickGuard(active: boolean, question: LeaveQuestion): void {
   const navigate = useNavigate();
+  const { message, words } = question;
   useEffect(() => {
     if (!active) return undefined;
     const onClick = (event: MouseEvent) => {
@@ -92,11 +99,11 @@ function useLinkClickGuard(active: boolean, message: string): void {
       if (!withDialog && window.confirm(message)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (withDialog) void requestLeave(message).then((leave) => leave && followAgain(anchor, target, navigate));
+      if (withDialog) void requestLeave(message, words).then((leave) => leave && followAgain(anchor, target, navigate));
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [active, message, navigate]);
+  }, [active, message, words, navigate]);
 }
 
 interface HistoryFlags {
@@ -107,8 +114,8 @@ interface HistoryFlags {
 }
 
 /** The browser's synchronous `confirm()` (no dialog host, or history indices unknown). */
-function askNatively(event: PopStateEvent, message: string, flags: HistoryFlags, step: number | null): void {
-  if (window.confirm(message)) return;
+function askNatively(event: PopStateEvent, question: LeaveQuestion, flags: HistoryFlags, step: number | null): void {
+  if (window.confirm(question.message)) return;
   event.stopImmediatePropagation();
   if (step === null || step === 0) return;
   flags.restoring = true;
@@ -116,11 +123,11 @@ function askNatively(event: PopStateEvent, message: string, flags: HistoryFlags,
 }
 
 /** The app dialog: history is stepped back at once (the page stays), and stepped on again when the user leaves. */
-function askWithDialog(event: PopStateEvent, message: string, flags: HistoryFlags, step: number): void {
+function askWithDialog(event: PopStateEvent, question: LeaveQuestion, flags: HistoryFlags, step: number): void {
   event.stopImmediatePropagation();
   flags.restoring = true;
   window.history.go(-step);
-  void requestLeave(message).then((leave) => {
+  void requestLeave(question.message, question.words).then((leave) => {
     if (!leave) return;
     flags.passing = true;
     window.history.go(step);
@@ -143,10 +150,11 @@ function consumeOwnMove(event: PopStateEvent, flags: HistoryFlags): boolean {
  * Back / forward: a capture listener on `window` runs before the router's own `popstate` listener, so a
  * declined prompt stops the event (the router never sees it) and steps history back to where it was.
  */
-function usePopStateGuard(active: boolean, message: string): void {
+function usePopStateGuard(active: boolean, question: LeaveQuestion): void {
   const flags = useRef<HistoryFlags>({ restoring: false, passing: false });
   const lastIndex = useRef<number | null>(null);
   const { key } = useLocation();
+  const { message, words } = question;
   useEffect(() => {
     lastIndex.current = historyIndex();
   }, [key]);
@@ -156,12 +164,12 @@ function usePopStateGuard(active: boolean, message: string): void {
       if (consumeOwnMove(event, flags.current)) return;
       const next = historyIndex();
       const step = next === null || lastIndex.current === null ? null : next - lastIndex.current;
-      if (hasLeaveHost() && step) askWithDialog(event, message, flags.current, step);
-      else askNatively(event, message, flags.current, step);
+      if (hasLeaveHost() && step) askWithDialog(event, { message, words }, flags.current, step);
+      else askNatively(event, { message, words }, flags.current, step);
     };
     window.addEventListener('popstate', onPopState, true);
     return () => window.removeEventListener('popstate', onPopState, true);
-  }, [active, message]);
+  }, [active, message, words]);
 }
 
 function useBeforeUnloadGuard(active: boolean): void {
@@ -184,18 +192,21 @@ function useBeforeUnloadGuard(active: boolean): void {
  * `confirmLeave()` first. Needs a router; works under `<BrowserRouter>` and `<MemoryRouter>`
  * (react-router's `useBlocker` needs a data router, which this app does not use).
  *
+ * Opt-in `words` (page 31 Ask 1) change the dialog's leave button for this form's questions; keep the object stable.
+ *
  * @example useUnsavedChangesGuard(form.formState.isDirty);
  */
 export function useUnsavedChangesGuard(
   isDirty: boolean,
   message: string = DEFAULT_UNSAVED_MESSAGE,
+  words: LeaveWords | null = null,
 ): { confirmLeave: () => Promise<boolean> } {
-  useLinkClickGuard(isDirty, message);
-  usePopStateGuard(isDirty, message);
+  useLinkClickGuard(isDirty, { message, words });
+  usePopStateGuard(isDirty, { message, words });
   useBeforeUnloadGuard(isDirty);
   const confirmLeave = useCallback(async () => {
     if (!isDirty) return true;
-    return hasLeaveHost() ? requestLeave(message) : window.confirm(message);
-  }, [isDirty, message]);
+    return hasLeaveHost() ? requestLeave(message, words) : window.confirm(message);
+  }, [isDirty, message, words]);
   return { confirmLeave };
 }

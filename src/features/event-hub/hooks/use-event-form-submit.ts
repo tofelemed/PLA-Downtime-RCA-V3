@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StaleRevisionError } from '@/api/v2/errors';
+import { StaleRevisionError, V2ApiError } from '@/api/v2/errors';
+import { EVENT_MESSAGES } from '@/features/ux-kit/errors/messages-events';
 import { useCreateProductionEvent } from '@/api/v2/queries/event-commands';
 import { usePatchProductionEvent } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
@@ -25,6 +26,10 @@ export function useEventFormSubmit({ form, event, timezone, onSaved }: UseEventF
   const create = useCreateProductionEvent();
   const patch = usePatchProductionEvent();
   const [formError, setFormError] = useState<string | null>(null);
+  /** page 31 ruling 19: the refusal itself, for the shared alert above the foot (field messages stay on their inputs) */
+  const [refusal, setRefusal] = useState<unknown>(null);
+  /** page 31 ruling 20: Save with nothing changed says so instead of doing nothing silently */
+  const [nothingToSave, setNothingToSave] = useState(false);
   const [conflict, setConflict] = useState(false);
 
   const fail = (error: unknown): SubmitOutcome => {
@@ -35,6 +40,9 @@ export function useEventFormSubmit({ form, event, timezone, onSaved }: UseEventF
     const mapped = serverFormErrors(error);
     form.setErrors(mapped.fields);
     setFormError(mapped.form);
+    // the shared alert says what was refused in the events' words (IN_FUTURE, END_BEFORE_START …); field messages stay
+    const coded = error instanceof V2ApiError && error.code in EVENT_MESSAGES;
+    setRefusal(mapped.form || coded ? error : null);
     return 'failed';
   };
 
@@ -42,7 +50,10 @@ export function useEventFormSubmit({ form, event, timezone, onSaved }: UseEventF
     const { values, initial } = form.draft;
     if (!event) return finish(await create.submit(toCreateBody(values, timezone)));
     const changes = withoutSourceInterval(toPatchBody(initial, values, timezone, event), sourceOwnershipOf(event));
-    if (Object.keys(changes).length === 0) return 'unchanged';
+    if (Object.keys(changes).length === 0) {
+      setNothingToSave(true);
+      return 'unchanged';
+    }
     const revision = baseRevision ?? event.rowVersion;
     return finish(await patch.submit({ event: { ...event, rowVersion: revision }, changes }));
   };
@@ -55,6 +66,8 @@ export function useEventFormSubmit({ form, event, timezone, onSaved }: UseEventF
 
   const run = async (baseRevision: number | null): Promise<SubmitOutcome> => {
     setFormError(null);
+    setRefusal(null);
+    setNothingToSave(false);
     const errors = validateEventForm(form.values, event ? 'edit' : 'create', timezone);
     if (Object.keys(errors).length > 0) {
       form.setErrors(errors);
@@ -78,6 +91,8 @@ export function useEventFormSubmit({ form, event, timezone, onSaved }: UseEventF
     dismissConflict: () => setConflict(false),
     conflict,
     formError,
+    refusal,
+    nothingToSave,
     pending: create.isPending || patch.isPending,
   };
 }

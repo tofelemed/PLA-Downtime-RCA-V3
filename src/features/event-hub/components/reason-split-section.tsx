@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,9 +36,12 @@ function SplitRowFields({ row, split }: { row: SplitRow; split: ReasonSplitState
           <Label htmlFor={`split-recovery-${row.key}`} className="text-xs font-normal">Recovery</Label>
         </div>
       )}
-      <Button type="button" variant="ghost" size="sm" disabled={split.rows.length <= 2} onClick={() => split.remove(row.key)}>
-        Remove
-      </Button>
+      <span className="flex items-center gap-2">
+        <Button type="button" variant="ghost" size="sm" disabled={split.rows.length <= 2} aria-describedby={split.rows.length <= 2 ? `split-remove-${row.key}` : undefined} onClick={() => split.remove(row.key)}>
+          Remove
+        </Button>
+        <DisabledReason id={`split-remove-${row.key}`} reason={split.rows.length <= 2 ? 'A split needs at least two reasons.' : null} />
+      </span>
     </li>
   );
 }
@@ -66,7 +70,7 @@ function SplitModeChoice({ split }: { split: ReasonSplitState }) {
 
 function hintOf(split: ReasonSplitState, numbers: NumberFormat): string {
   if (split.mode === 'percent') return 'The percents must add up to 100.';
-  if (split.mode === 'tonnes') return `The tonnes must add up to the day's shortfall (${numbers.number(split.shortfall, 3)} t).`;
+  if (split.mode === 'tonnes') return `The tonnes must add up to the day's shortfall (${numbers.number(split.shortfall, 2)} t).`;
   return 'The minutes must add up to the length of the stop.';
 }
 

@@ -10,8 +10,8 @@ export interface ReasonCodeSelectProps {
   allowEmpty?: boolean;
 }
 
-/** Event Hub reason picker: the shared searchable, leaf-only picker over the plant's reason codes (FE-04). */
+/** Event Hub reason picker: the shared searchable, leaf-only picker over the plant's reason codes (FE-04); empty reads "— not coded —" (page 31 ruling 12). */
 export function ReasonCodeSelect({ id, value, onChange, error, allowEmpty = true }: ReasonCodeSelectProps) {
   const { allReasonCodes } = useEventHubEnv();
-  return <ReasonCodePicker id={id} codes={allReasonCodes} value={value} onChange={onChange} error={error} emptyLabel={allowEmpty ? '— none —' : null} />;
+  return <ReasonCodePicker id={id} codes={allReasonCodes} value={value} onChange={onChange} error={error} emptyLabel={allowEmpty ? '— not coded —' : null} />;
 }

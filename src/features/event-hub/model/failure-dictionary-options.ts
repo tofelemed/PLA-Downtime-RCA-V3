@@ -46,7 +46,7 @@ export function dictionaryOptions(
     (e) => !CLASS_BOUND.has(kind) || context.assetClass === null || e.equipmentClass === '' || e.equipmentClass === context.assetClass,
   );
   const sorted = [...allowed].sort((a, b) => Number(b.isPending) - Number(a.isPending) || a.code.localeCompare(b.code));
-  const options = sorted.map((e) => ({ value: e.code, label: `${e.code} — ${e.name}${e.isPending ? ' (pending)' : ''}` }));
+  const options = sorted.map((e) => ({ value: e.code, label: `${e.code} · ${e.name}${e.isPending && !/pending/i.test(e.name) ? ' (pending)' : ''}` }));
   if (context.current && !options.some((o) => o.value === context.current)) {
     options.push({ value: context.current, label: `${context.current} (not in the dictionary)` });
   }

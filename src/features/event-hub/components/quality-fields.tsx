@@ -1,10 +1,10 @@
+import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FormField } from '@/features/ux-kit/form-field';
+import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { DISPOSITION_CLASS_LABELS, EVENT_DISPOSITION_CLASSES } from '@/features/ux-kit/disposition-labels';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import type { EventFormField, EventFormValues, FieldErrors } from '../model/event-form';
-
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 
 interface QualityForm {
   values: EventFormValues;
@@ -12,42 +12,40 @@ interface QualityForm {
   setField: (field: EventFormField, value: string) => void;
 }
 
-function Message({ text }: { text?: string }) {
-  return text ? <p className="text-xs text-destructive">{text}</p> : null;
-}
+const TITLES: Readonly<Record<string, string>> = { quality_loss: 'Off-spec product', production_output: 'Production output', slowdown: 'Slowdown loss' };
 
 /**
  * SME E3: how much product a quality loss affected and what happened to it — sold as a downgrade at a
  * discount, scrapped, or sent to rework. A later recovery of reworked material is recorded on the lot
  * disposition, never by raising good output here. Output and measured slowdown share the quantity controls.
  */
-export function QualityFields({ form }: { form: QualityForm }) {
+export function QualityFields({ form, wrap = (children) => children }: { form: QualityForm; wrap?: (children: ReactNode) => ReactNode }) {
   const { values, errors, setField } = form;
-  if (!['quality_loss', 'production_output', 'slowdown'].includes(values.physicalType)) return null;
+  const title = TITLES[values.physicalType];
+  if (!title) return null;
+  const hint = values.physicalType === 'slowdown' ? 'Enter either measured lost quantity with its unit or Output lost (%). It is attributed within the computed performance loss.' : undefined;
   return (
-    <fieldset className="grid gap-3 rounded-md border p-3 sm:col-span-2 sm:grid-cols-3" data-testid="quality-fields">
-      <legend className="px-1 text-sm font-medium">{values.physicalType === 'quality_loss' ? 'Off-spec product' : values.physicalType === 'production_output' ? 'Production output' : 'Slowdown loss'}</legend>
-      {values.physicalType === 'slowdown' && <p className="text-xs text-muted-foreground sm:col-span-3">Enter either measured lost quantity with its unit or Output lost (%). The server attributes it within the computed performance loss.</p>}
-      <div className="space-y-1">
-        <Label htmlFor="quantity">{values.physicalType === 'slowdown' ? 'Lost quantity (optional when output loss % is given)' : 'Quantity'}</Label>
-        <DecimalInput id="quantity" value={values.quantity} onChange={(v) => setField('quantity', v ?? '')} />
-        <Message text={errors.quantity} />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="quantityUom">Unit</Label>
-        <Input id="quantityUom" value={values.quantityUom} maxLength={32} placeholder="t" onChange={(e) => setField('quantityUom', e.target.value)} />
-        <Message text={errors.quantityUom} />
-      </div>
-      {values.physicalType === 'quality_loss' && <div className="space-y-1">
-        <Label htmlFor="dispositionClass">Disposition</Label>
-        <select id="dispositionClass" className={SELECT_CLASS} value={values.dispositionClass} onChange={(e) => setField('dispositionClass', e.target.value)}>
-          <option value="">— not decided yet —</option>
-          {EVENT_DISPOSITION_CLASSES.map((value) => (
-            <option key={value} value={value}>{DISPOSITION_CLASS_LABELS[value]}</option>
-          ))}
-        </select>
-        <Message text={errors.dispositionClass} />
-      </div>}
-    </fieldset>
+    <FormPart title={title} hint={hint} testId="quality-fields">
+      {wrap(
+        <>
+          <FormField id="quantity" label={values.physicalType === 'slowdown' ? 'Lost quantity (optional when output loss % is given)' : 'Quantity'} error={errors.quantity}>
+            <DecimalInput id="quantity" value={values.quantity} onChange={(v) => setField('quantity', v ?? '')} />
+          </FormField>
+          <FormField id="quantityUom" label="Quantity unit" error={errors.quantityUom}>
+            <Input id="quantityUom" value={values.quantityUom} maxLength={32} placeholder="t" onChange={(e) => setField('quantityUom', e.target.value)} />
+          </FormField>
+        </>,
+      )}
+      {values.physicalType === 'quality_loss' && (
+        <FormField id="dispositionClass" label="Disposition" error={errors.dispositionClass}>
+          <select id="dispositionClass" className={FORM_SELECT_CLASS} value={values.dispositionClass} onChange={(e) => setField('dispositionClass', e.target.value)}>
+            <option value="">— not decided yet —</option>
+            {EVENT_DISPOSITION_CLASSES.map((value) => (
+              <option key={value} value={value}>{DISPOSITION_CLASS_LABELS[value]}</option>
+            ))}
+          </select>
+        </FormField>
+      )}
+    </FormPart>
   );
 }
