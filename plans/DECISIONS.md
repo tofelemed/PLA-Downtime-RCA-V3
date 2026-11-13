@@ -1587,3 +1587,10 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Open, small:** the case PDF's outcome table does not show the basis.
 - **Standby assets:** a spare's run time from the standby log counts as known (as the verdict takes it), so a spare with no logged run expects nothing. If the standby log can be incomplete, that needs the owner.
 - **Commits:** `dda001b2`, `77e919d3`. Backend RCA Jest passes 185/185; the frontend RCA suites pass.
+
+## 2026-11-13 — Correction: the demo plant's two open events ARE stops (page 29 proposal; corrects the entry "Current stops lists open events that are not stops")
+
+- **Read-only check:** both open events on Demo Org › HDPE have kind (`physical_type`) `downtime`; "ProductionLoss" is their event family (`event_type`), not their kind. So "Current stops" listing them, with "Close stop", is right today.
+- **Still worth doing** (page 29 Ask 1): give the panel's query a downtime-only filter, so a future open production-loss event can never show as a stop. On screen nothing changes today.
+- Page 13 review item 13.5 carries the same correction.
+

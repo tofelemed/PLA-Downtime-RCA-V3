@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Month close sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.tab = pick('tab', ['overview', 'periods', 'days', 'proposals', 'exceptions', 'history'], 'overview');
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'hdpe';
+  S.state = pick('state', ['open', 'closing', 'locked'], 'open');
+  S.role = pick('role', ['admin', 'reza', 'kamran', 'sara', 'leila', 'viewer'], 'admin');
+  S.dialog = pick('dialog', ['close', 'lock'], 'none');
+  S.help = pick('help', ['prerequisites', 'status', 'signoffs', 'periods', 'days', 'exceptions'], 'none');
+  S.missing = q.get('missing') === '1' ? 'yes' : 'no';
+  S.materiality = q.get('materiality') === '1' ? 'yes' : 'no';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .line2 { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.w44 { width: 11rem; } .field.w48 { width: 12rem; } .field.w56 { width: 14rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .step { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 1.125rem; line-height: 1; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .tabs { position: relative; overflow-x: auto; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tabs ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: nowrap; gap: 4px; }
+  .tabs a { display: inline-block; white-space: nowrap; border-radius: 6px; padding: 8px 12px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { color: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); background: transparent; }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .why { margin: 4px 0 0; font-size: 0.75rem; color: var(--traverse-text-secondary); max-width: 26rem; }
+  .steps { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; }
+  .steps.destructive { padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .tile { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .t { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .v { margin-top: 8px; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .c { margin-top: 4px; font-size: 0.75rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tile .d { margin-top: auto; padding-top: 8px; font-size: 0.875rem; }
+  .warn { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .warn svg { flex-shrink: 0; margin-top: 2px; }
+  .warn a { color: inherit; text-decoration: underline; font-weight: 500; }
+  .warn ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.8125rem; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .col { display: grid; gap: 16px; min-width: 0; }
+  dl.rows { margin: 0; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 8px 16px; font-size: 0.875rem; }
+  dl.rows dt { color: var(--traverse-text-secondary); }
+  dl.rows dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--traverse-text-secondary); }
+  .line { font-size: 0.875rem; margin: 0; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th.r, td.r { text-align: right; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { margin-left: auto; font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .dlg footer button.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .dlg footer button.danger { background: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); color: var(--traverse-action-on); }
+  .input { width: 100%; height: 40px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); }
+  .ta { width: 100%; height: 72px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); }
+  label.f { display: block; margin: 12px 0 4px; font-size: 0.875rem; font-weight: 500; }
+  @media (max-width: 1023px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .tiles, .narrow .two { grid-template-columns: minmax(0, 1fr); } .narrow .dlg dl, .narrow dl.rows { grid-template-columns: 1fr; } .narrow dl.rows dt { margin-top: 4px; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .tiles, .two { grid-template-columns: minmax(0, 1fr); } .dlg dl, dl.rows { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="crumb">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span id="zone" style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Month close (selected)"></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>Month close</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- band: wide -->
+  <section class="card band rel" role="group" aria-label="Month close scope" data-if="narrow=no" style="display:flex">
+    <span class="field w44" role="combobox" aria-label="Month"><span id="b-month"></span><span class="chev">▾</span></span>
+    <button class="step" type="button" id="b-newer">‹</button>
+    <button class="step" type="button" id="b-older">›</button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+    <div class="line2 rel" data-if="tab=exceptions" role="group" aria-label="Exception filters">
+      <span class="field w48" role="combobox" aria-label="Unit">All units<span class="chev">▾</span></span>
+      <span class="field w56" role="combobox" aria-label="Problem">All problems<span class="chev">▾</span></span>
+      <span class="n" style="left:-12px;top:2px">16</span>
+    </div>
+  </section>
+  <!-- band: phone -->
+  <section class="card rel" role="group" aria-label="Month close scope" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="b-summary"></span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+
+  <nav class="tabs rel" aria-label="Month close sections"><ul id="tabs"></ul><span class="n" style="right:-6px;top:-10px">3</span></nav>
+
+  <div id="content" class="col"></div>
+
+  <footer class="foot rel"><span id="f-dates"></span><a id="f-next" href="#"></a><span class="n" style="left:-12px;top:-12px">4</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 37 (Month close) · this sample: ?tab=overview | periods | days | proposals | exceptions | history · &amp;plant=demo · &amp;state=closing | locked · &amp;role=reza | kamran | sara | leila | viewer · &amp;dialog=close | lock · &amp;help=prerequisites | status | signoffs | periods | days | exceptions · &amp;missing=1 · &amp;materiality=1 · &amp;w=390 · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (Ask 1: the page and the confirmations say what the close leaves out — the coverage change for declared units is a backend task, not drawn; Ask 2: a month field in the band; Ask 3: the month's adjustment totals in the Materiality card).</p>
+    <p>Figures: HDPE-TRAIN (default) and the demo plant (<code>&amp;plant=demo</code>) as captured on 13 Nov 2026 (state, counts, deadlines, month end, days without a plan). The closing and locked months, the table rows, materiality figures, missing periods and the signers' names are illustrative, from the code and the test fixtures. Every role but the steps sees the same page; omid (operator) gets "No access" and is not drawn.</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and the title; the month navigation leaves the header.</li>
+      <li>The band: the month field (Ask 2), then ‹ newer and › older; at 390 one summary button.</li>
+      <li>The shared tab row of links (same labels, order and <code>?section=</code>).</li>
+      <li>Foot strip: the month's dates once and "Next: &lt;tab&gt; →" (none on History).</li>
+      <li>"Prerequisites": headline, three shared tiles drilling to their tabs, one help button.</li>
+      <li>Missing expected periods for every reader, not only the closers (add <code>&amp;missing=1</code>).</li>
+      <li>Days without an approved plan: a warning note "Not in this close: …" with Days ↗ and Plans ↗ (Ask 1); the table lives on Days.</li>
+      <li>"Close status": the state badge in the head, the month end for every reader, deadlines as rows.</li>
+      <li>"Sign-offs": rows "Not yet" / name and time; one primary step; Lock and Reopen apart (try <code>&amp;state=closing</code>).</li>
+      <li>Each disabled reason once, beside its button; "The month ends 22 Nov 06:00." instead of "Month not ended yet." twice.</li>
+      <li>Materiality: formatted findings and "Adjusted this month" (Ask 3; add <code>&amp;materiality=1</code>).</li>
+      <li>Short plant dates everywhere ("24 Nov", "22 Nov 06:00"); History keeps the year.</li>
+      <li>Periods: no count pill; the capped line only when capped; status badge; Shift dropped when constant ("Day" otherwise); My work ↗ in the head (<code>&amp;plant=demo&amp;tab=periods</code>).</li>
+      <li>Days: "Days not certified", then the one list of "Days without an approved plan".</li>
+      <li>Proposals: "Open change proposals"; "System proposal" instead of "—"; the shared no-plan link (<code>&amp;state=locked&amp;tab=proposals</code>).</li>
+      <li>Exceptions: titleless card, filters on band line 2, the shared workflow badge, glyph on the problem badge (<code>&amp;plant=demo&amp;tab=exceptions</code>).</li>
+      <li>History as a table without a count (<code>&amp;state=locked&amp;tab=history</code>).</li>
+      <li>At 390 the five-column tables stack, every fact kept.</li>
+      <li>One help button per card, eyebrow "Month close" (add <code>&amp;help=…</code>).</li>
+      <li>The Close quantities and Lock confirmations name the days the close leaves out (Ask 1; add <code>&amp;dialog=close</code>, or <code>&amp;dialog=lock</code> for the lock confirmation as finance sees it once finance has signed off).</li>
+      <li class="kept">Kept: the route, gate and width; the URL keys <code>month</code>, <code>section</code>, <code>unit</code>, <code>problem</code>; one month request per month; every count, caption and headline word; capped samples of 50 against full counts; every step, its role gate, dialog, comment or reason, typed month and disabled reason; the separation-of-duties line and the SuperAdmin exception; the step anchors <code>close-step-…</code> the approvals inbox links to; every column and link target; the exceptions filters on the server; sizes and density; the test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- dialogs -->
+<div class="overlay" role="presentation" data-if="dialog=close">
+  <div class="dlg rel" role="alertdialog" aria-modal="true" aria-labelledby="h-d-close">
+    <header><h2 id="h-d-close" class="d-title-close"></h2></header>
+    <div class="body">
+      <p>You confirm every period of the month is approved. Finance signs off next; nobody can revise the month's periods until it is reopened.</p>
+      <p class="d-uncovered" style="font-weight:600"></p>
+      <label class="f" for="d-c-text">Comment (optional)</label><div id="d-c-text" class="ta"></div>
+    </div>
+    <footer><button type="button">Cancel</button><button type="button" class="primary">Close quantities</button></footer>
+    <span class="n" style="left:-10px;top:60px">20</span>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="dialog=lock">
+  <div class="dlg rel" role="alertdialog" aria-modal="true" aria-labelledby="h-d-lock">
+    <header><h2 id="h-d-lock" class="d-title-lock"></h2></header>
+    <div class="body">
+      <p>This cannot be undone: a locked month is never reopened. After the lock, approved periods change only through change proposals, marked after close.</p>
+      <p class="d-uncovered" style="font-weight:600"></p>
+      <label class="f" for="d-l-typed">Type <b class="d-month"></b> to confirm</label><div id="d-l-typed" class="input"></div>
+      <label class="f" for="d-l-text">Comment (optional)</label><div id="d-l-text" class="ta"></div>
+    </div>
+    <footer><button type="button">Cancel</button><button type="button" class="danger">Lock month</button></footer>
+    <span class="n" style="left:-10px;top:60px">20</span>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=prerequisites|status|signoffs|periods|days|exceptions">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">Month close</div><h2 id="h-help"></h2></header><div class="body" id="help-body"></div><footer><button type="button">Close</button></footer></div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const n = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const help = (title) => `<button class="help" type="button" aria-label="About this card: ${title}"><span class="ring">?</span></button>`;
+  const card = (title, body, opts = {}) => `<section class="card"${opts.id ? ` id="${opts.id}"` : ''}><div class="head rel">${opts.hidden ? `<h2 class="sr">${title}</h2>` : `<h2>${title}</h2>`}${opts.badge ?? ''}${opts.badgeNum ? n(opts.badgeNum, 'left:-28px;top:4px') : ''}<span class="acts">${opts.acts ?? ''}${help(title)}</span>${opts.helpNum ? n(opts.helpNum, 'right:-10px;top:-12px') : ''}</div>${body}</section>`;
+  const badge = (cls, ic, word) => `<span class="badge ${cls}">${ic ? icon(ic) : ''}${word}</span>`;
+
+  // ---- data (HDPE-TRAIN and demo as captured; closing / locked and rows illustrative)
+  const P = S.plant === 'demo'
+    ? { crumb: 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>', zone: '<span style="color:var(--traverse-status-warning-fg)">⚠ Plant timezone unknown — times in UTC</span>', month: 'November 2026', newer: 'December 2026', older: 'October 2026', dates: '1 – 30 Nov 2026', ends: '1 Dec 02:30', q: '3 Dec', f: '7 Dec', headline: 'Prerequisites need attention.', periods: [114, '0 of 114 approved'], days: [38, '0 of 38 certified'], proposals: [0, ''], uncovered: 22, reason: 'Resolve the blocking prerequisites shown above before closing the quantities.' }
+    : { crumb: 'Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b>', zone: 'Asia/Tehran · UTC+03:30', month: 'Aban 1405', newer: 'Azar 1405', older: 'Mehr 1405', dates: '23 Oct – 21 Nov 2026', ends: '22 Nov 06:00', q: '24 Nov', f: '28 Nov', headline: 'Prerequisites met — waiting for the month to end.', periods: [0, 'No period has an approved plan'], days: [0, ''], proposals: [0, ''], uncovered: 30, reason: 'The month ends 22 Nov 06:00.' };
+  if (S.state === 'locked') Object.assign(P, S.plant === 'demo'
+    ? { month: 'October 2026', newer: 'November 2026', older: 'September 2026', dates: '1 – 31 Oct 2026', ends: '1 Nov 02:30', q: '5 Nov', f: '9 Nov', headline: 'Month locked.', periods: [0, '228 of 228 approved'], days: [0, '62 of 62 certified'], proposals: [2, ''], uncovered: 0 }
+    : { month: 'Mehr 1405', newer: 'Aban 1405', older: 'Shahrivar 1405', dates: '23 Sep – 22 Oct 2026', ends: '23 Oct 06:00', q: '27 Oct', f: '29 Oct', headline: 'Month locked.', periods: [0, '30 of 30 approved'], days: [0, '30 of 30 certified'], proposals: [2, ''], uncovered: 0 });
+  if (S.state === 'closing') Object.assign(P, { headline: 'Prerequisites met.', periods: [0, S.plant === 'demo' ? '114 of 114 approved' : 'No period has an approved plan'], days: [0, S.plant === 'demo' ? '38 of 38 certified' : ''], reason: null });
+  if (S.missing === 'yes' && S.state === 'open') P.headline = 'Prerequisites need attention.';
+  const ended = S.state !== 'open';
+  document.getElementById('crumb').innerHTML = P.crumb;
+  document.getElementById('zone').innerHTML = P.zone;
+
+  // ---- band, tabs, foot
+  document.getElementById('b-month').textContent = P.month;
+  const newer = document.getElementById('b-newer'); newer.setAttribute('aria-label', `Newer month: ${P.newer}`); newer.title = `Newer month: ${P.newer}`;
+  const older = document.getElementById('b-older'); older.setAttribute('aria-label', `Older month: ${P.older}`); older.title = `Older month: ${P.older}`;
+  document.getElementById('b-summary').textContent = S.tab === 'exceptions' ? `${P.month} · All units · All problems` : P.month;
+  const TABS = [['overview', 'Overview'], ['periods', 'Periods'], ['days', 'Days'], ['proposals', 'Proposals'], ['exceptions', 'Exceptions'], ['history', 'History']];
+  document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<li><a href="${href({ tab: k === 'overview' ? null : k })}"${k === S.tab ? ' aria-current="page"' : ''}>${l}</a></li>`).join('');
+  document.getElementById('f-dates').textContent = P.dates;
+  const nextIdx = TABS.findIndex(([k]) => k === S.tab) + 1;
+  const fn = document.getElementById('f-next');
+  if (TABS[nextIdx]) { fn.textContent = `Next: ${TABS[nextIdx][1]} →`; fn.href = href({ tab: TABS[nextIdx][0] }); } else fn.hidden = true;
+
+  // ---- overview
+  const uncoveredNote = () => (P.uncovered ? `<p class="warn rel">${icon('warn').replace('<svg', '<svg width="16" height="16"')}<span><strong>Not in this close:</strong> ${P.uncovered} production days have no approved plan, so their periods are not counted above. <a href="${href({ tab: 'days' })}">Days${exit}</a> · <a href="#">Plans${exit}</a></span>${n(7, 'right:-10px;top:-10px')}</p>` : '');
+  const missingNote = () => (S.missing === 'yes' ? `<div class="warn rel">${icon('warn').replace('<svg', '<svg width="16" height="16"')}<div><strong>Expected periods missing:</strong> 3 expected periods do not exist yet:<ul><li>HDPE Extruder 1 · 20 Nov · Day</li><li>HDPE Extruder 1 · 21 Nov · Day</li><li>HDPE Extruder 1 · 22 Nov · Day</li></ul><span class="ill">Illustrative.</span></div>${n(6, 'right:-10px;top:-10px')}</div>` : '');
+  const tile = (title, [value, caption], tab, num) => `<div class="tile">${num ? n(num, 'right:-10px;top:-10px') : ''}<span class="t">${title}</span><span class="v">${value}</span>${caption ? `<span class="c">${caption}</span>` : ''}<span class="d"><a href="${href({ tab })}">${tab[0].toUpperCase() + tab.slice(1)}${exit}</a></span></div>`;
+  const prerequisites = () => card('Prerequisites', `<p class="line muted">${P.headline}</p><div class="tiles">${tile('Periods not approved', P.periods, 'periods', 5)}${tile('Days not certified', P.days, 'days')}${tile('Open proposals', P.proposals, 'proposals')}</div>${missingNote()}${uncoveredNote()}`, { helpNum: 19 });
+  const STATE = { open: ['b-neutral', '', 'Open'], closing: ['b-info', 'info', 'Quantities closed'], locked: ['b-success', 'ok', 'Locked'] }[S.state];
+  const status = () => card('Close status', `<dl class="rows rel"><dt>Month ends</dt><dd class="nw">${ended ? `Ended ${P.ends}` : `${P.ends} · not ended yet`}</dd><dt>Quantities closed by</dt><dd><span class="nw">${P.q} · working day 3</span></dd><dt>Finance sign-off by</dt><dd><span class="nw">${P.f} · working day 5</span></dd>${n(12, 'right:-6px;top:-6px')}</dl>`, { badge: badge(...STATE), badgeNum: 8 });
+  const who = { closing: ['Reza · 24 Nov 10:12', 'Not yet', 'Not yet'], locked: ['Reza · 26 Oct 10:12', 'Kamran · 28 Oct 09:40', 'Kamran · 28 Oct 10:02'], open: ['Not yet', 'Not yet', 'Not yet'] }[S.state];
+  const val = (t) => (t === 'Not yet' ? `<span class="muted">Not yet</span>` : t);
+  const canClose = ['admin', 'reza'].includes(S.role), canFinance = ['admin', 'kamran'].includes(S.role), canReopen = ['admin', 'reza', 'kamran'].includes(S.role);
+  const stepBtn = (label, kind, why, num) => `<div class="rel"><span class="btn ${kind}"${why ? ' aria-disabled="true"' : ''}>${label}</span>${why ? `<p class="why">${why}</p>` : ''}${num ? n(num, 'right:-12px;top:-12px') : ''}</div>`;
+  const steps = () => {
+    if (S.state === 'locked') return '';
+    const main = [], danger = [];
+    if (S.state === 'open') {
+      if (canClose) main.push(stepBtn('Close quantities…', P.reason ? '' : 'primary', P.reason, 10));
+      if (canFinance) main.push(stepBtn('Finance sign-off…', '', 'Plant management closes the quantities first (every period approved, the month ended).'));
+      if (canFinance) danger.push(stepBtn('Lock month…', 'danger', 'Finance signs off the month first; the lock comes after the sign-off.'));
+    } else {
+      if (canFinance) main.push(stepBtn('Finance sign-off…', 'primary', null, 9));
+      if (canFinance) danger.push(stepBtn('Lock month…', 'danger', 'Finance signs off the month first; the lock comes after the sign-off.'));
+      if (canReopen) danger.push(stepBtn('Reopen…', 'danger', null));
+    }
+    return `${main.length ? `<div class="steps rel">${main.join('')}</div>` : ''}${danger.length ? `<div class="steps destructive rel">${danger.join('')}${n(9, 'left:-12px;top:2px')}</div>` : ''}`;
+  };
+  const note = S.state === 'locked' ? '<p class="line muted">Locked: approved periods change only through a correction proposal, marked after close.</p>' : S.state === 'closing' ? '<p class="line muted">A correction can be proposed now; it is decided after the month is locked or reopened.</p>' : '';
+  const signoffs = () => card('Sign-offs', `<dl class="rows"><dt>Quantities closed (plant management)</dt><dd>${val(who[0])}</dd><dt>Finance sign-off</dt><dd>${val(who[1])}</dd><dt>Locked</dt><dd>${val(who[2])}</dd></dl>${note}${steps()}`);
+  const materiality = () => (S.materiality === 'yes' ? card('Materiality', `<p class="line muted">An extra review is needed before finance signs off.</p><p class="line rel">Adjusted this month: <b>14.70 t</b>${n(11, 'right:-28px;top:-4px')}</p><p class="line">Above the materiality threshold: 12.50 t adjusted, threshold 10.00 t.</p><span class="ill">Illustrative (the materiality option is off on both plants).</span>`) : '');
+  const overview = () => `${prerequisites()}<div class="two"><div class="col">${status()}${materiality()}</div><div class="col">${signoffs()}</div></div>`;
+
+  // ---- tabs with lists
+  const wide = S.narrow === 'no';
+  const table = (heads, rows, rights = []) => `<div class="tbl"><table><thead><tr>${heads.map((h, i) => `<th${rights.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${rights.includes(i) ? ' class="r"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const stacked = (head, rows) => `<div class="tbl"><table><thead><tr><th>${head}</th></tr></thead><tbody>${rows.map((lines) => `<tr><td><div class="stack">${lines.map((l) => `<span class="l">${l}</span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
+  const WF = { draft: badge('b-neutral', '', 'Draft'), in_review: badge('b-info', 'info', 'In review'), none: badge('b-neutral', '', 'Not calculated'), stale: badge('b-warn', 'warn', 'In review (inputs changed)') };
+  const noPlan = '<span class="muted">No approved plan covers this period · <a class="lnk" href="#">Plans' + exit + '</a></span>';
+  const openPeriod = `<a class="lnk" href="#">Open period${exit}</a>`;
+  const periodsTab = () => {
+    if (S.plant === 'demo' && S.state === 'open') {
+      const rows = [['1 Nov', 'unit100', 'A', 'draft'], ['1 Nov', 'unit100', 'B', 'in_review'], ['1 Nov', 'unit200', 'A', 'none'], ['2 Nov', 'unit200', 'C', 'stale'], ['2 Nov', 'unit100', 'A', 'draft']];
+      const body = wide
+        ? table(['Date', 'Unit', 'Shift', 'Status', 'Period'], rows.map(([d, u, s, w], i) => [d, u, s, `<span class="rel" style="display:inline-block">${WF[w]}${i === 0 ? n(13, 'right:-26px;top:-10px') : ''}</span>`, i === 2 ? noPlan : openPeriod]))
+        : stacked('Period', rows.map(([d, u, s, w], i) => [`<b>${d} · ${u} · Shift ${s}</b>`, WF[w], i === 2 ? noPlan : openPeriod]));
+      return card('Periods not approved', `<p class="line muted">The first 50 of 114 are listed.</p>${body}<span class="ill">Illustrative rows (the demo plant has 114).</span>`, { acts: `<a class="lnk" href="#">My work${exit}</a>`, helpNum: 13 });
+    }
+    const line = P.uncovered ? `No period of this month has an approved plan, so none is counted here. <a class="lnk" href="${href({ tab: 'days' })}">Days${exit}</a>` : 'Every period of the month is approved.';
+    return card('Periods not approved', `<p class="line rel">${line}${P.uncovered ? n(7, 'right:-28px;top:-4px') : ''}</p>`, { acts: `<a class="lnk" href="#">My work${exit}</a>`, helpNum: 13 });
+  };
+  const daysTab = () => {
+    const certified = S.plant === 'demo' && S.state === 'open'
+      ? table(['Date', 'Unit'], [['1 Nov', 'unit100'], ['1 Nov', 'unit200'], ['2 Nov', 'unit100'], ['2 Nov', 'unit200']]) + '<span class="ill">Illustrative rows (the demo plant has 38; under 50, so no capped line).</span>'
+      : `<p class="line">${P.uncovered ? 'No production day of this month has an approved plan, so none is counted here.' : 'Every production day is certified.'}</p>`;
+    const uRows = S.plant === 'demo' ? [['20 Nov', 'unit200', 3], ['20 Nov', 'unit100', 3], ['21 Nov', 'unit200', 3], ['21 Nov', 'unit100', 3], ['22 Nov', 'unit200', 3]] : [['23 Oct', 'HDPE Extruder 1', 3], ['24 Oct', 'HDPE Extruder 1', 3], ['25 Oct', 'HDPE Extruder 1', 3], ['26 Oct', 'HDPE Extruder 1', 3], ['27 Oct', 'HDPE Extruder 1', 3], ['28 Oct', 'HDPE Extruder 1', 1], ['29 Oct', 'HDPE Extruder 1', 1]];
+    const uncovered = P.uncovered ? card('Days without an approved plan', `${table(['Date', 'Unit', 'Shifts'], uRows, [2])}<span class="ill">First rows as captured; the list holds all ${P.uncovered}.</span>`, { id: 'uncovered-days', acts: `<a class="lnk" href="#">Plans${exit}</a>`, helpNum: 14 }) : '';
+    return card('Days not certified', certified) + uncovered;
+  };
+  const proposalsTab = () => {
+    if (S.state !== 'locked') return card('Open change proposals', '<p class="line">No change proposal is open.</p>', { helpNum: 15 });
+    const rows = [['17 Oct', 'Correction proposed', 'Late lab result for lot L-1017', '25 Oct 11:30', openPeriod], ['20 Oct', 'Event changed', '<span class="muted">System proposal</span>', '21 Oct 08:05', noPlan]];
+    const body = wide ? table(['Date', 'Change', 'Reason', 'Created', 'Period'], rows) : stacked('Proposal', rows.map((r) => [`<b>${r[0]} · ${r[1]}</b>`, r[2], `<span class="muted">Created ${r[3]}</span>`, r[4]]));
+    return card('Open change proposals', `${body}<span class="ill">Illustrative rows (a locked month corrects through proposals).</span>`, { helpNum: 15 });
+  };
+  const exceptionsTab = () => {
+    if (S.plant !== 'demo') return card('Accounting exceptions', '<p class="line" style="text-align:center;padding:20px 0"><b>No open accounting problems</b><br><span class="muted">No period of this month that is not approved has a stored problem matching these filters.</span></p>', { hidden: true, helpNum: 16 });
+    const prob = (w) => badge('b-warn', 'warn', w);
+    const rows = [[prob('Residual beyond tolerance'), 'unit100 · 2 Nov · A', 'Unaccounted 3.20 t exceeds the tolerance of 1.00 t', WF.draft, `<a class="lnk" href="#">Open reconciliation${exit}</a>`], [prob('Uncoded stops'), 'unit200 · 3 Nov · B', '2 stops (1 h 05 min) have no reason', WF.in_review, `<a class="lnk" href="#">Code stops${exit}</a>`], [prob('Stale submission'), 'unit100 · 4 Nov · C', 'Inputs changed after submission (loss event changed)', WF.stale, `<a class="lnk" href="#">Open review${exit}</a>`]];
+    const body = wide ? table(['Problem', 'Period', 'What is wrong', 'Workflow', '<span class="sr">Actions</span>'], rows) : stacked('Exception', rows.map((r) => [r[0], `<b>${r[1]}</b>`, r[2], r[3], r[4]]));
+    return card('Accounting exceptions', `${body}<span class="ill">Illustrative rows and messages.</span>`, { hidden: true, helpNum: 16 });
+  };
+  const historyTab = () => {
+    if (S.state === 'open') return card('Close history', '<p class="line">No close step recorded for this month.</p>', { hidden: true, helpNum: 17 });
+    const rows = S.state === 'locked'
+      ? [['28 Oct 2026 10:02', 'Month locked', 'Kamran', '<span class="muted">No comment</span>'], ['28 Oct 2026 09:40', 'Finance signed off', 'Kamran', 'Checked against the monthly statement'], ['26 Oct 2026 10:12', 'Quantities closed', 'Reza', '<span class="muted">No comment</span>']]
+      : [['24 Nov 2026 10:12', 'Quantities closed', 'Reza', '<span class="muted">No comment</span>']];
+    const body = wide ? table(['When', 'Step', 'By', 'Comment or reason'], rows) : stacked('Step', rows.map((r) => [`<b>${r[1]}</b>`, `${r[2]} · ${r[0]}`, r[3]]));
+    return card('Close history', `${body}<span class="ill">Illustrative steps and names.</span>`, { hidden: true, helpNum: 17 });
+  };
+  const VIEWS = { overview, periods: periodsTab, days: daysTab, proposals: proposalsTab, exceptions: exceptionsTab, history: historyTab };
+  document.getElementById('content').innerHTML = VIEWS[S.tab]() + (S.narrow === 'yes' && S.tab !== 'overview' ? n(18, 'right:-6px;top:-10px') : '');
+  document.getElementById('content').classList.add('rel');
+
+  // ---- dialogs
+  document.querySelectorAll('.d-title-close').forEach((el) => (el.textContent = `Close the quantities of ${P.month}?`));
+  document.querySelectorAll('.d-title-lock').forEach((el) => (el.textContent = `Lock ${P.month}?`));
+  document.querySelectorAll('.d-month').forEach((el) => (el.textContent = P.month));
+  document.querySelectorAll('.d-uncovered').forEach((el) => { el.textContent = P.uncovered ? `${P.uncovered} production days have no approved plan and are not part of this close.` : ''; el.hidden = !P.uncovered; });
+
+  // ---- help contents
+  const HELP = {
+    prerequisites: ['About prerequisites', `<h3>What it shows</h3><p>What still keeps ${P.month} from closing: periods not approved, production days not certified and open change proposals, counted by the plant, for every unit.</p><h3>The headline</h3><dl><dt>Prerequisites met</dt><dd>Nothing blocks the close of the quantities</dd><dt>… waiting for the month to end</dt><dd>Everything is settled; the month has not ended on the plant clock yet</dd><dt>Prerequisites need attention</dt><dd>At least one count, a missing expected period or an open proposal blocks the close</dd><dt>This month has not started yet</dt><dd>Its first day has not begun</dd></dl><h3>Counts</h3><dl><dt>Periods not approved</dt><dd>Periods of the month whose latest revision is not approved. A period never reconciled and excluded is skipped</dd><dt>Days not certified</dt><dd>Production days of a unit that plant management has not certified. Under some close policies certification does not block the close: the tile says so</dd><dt>Open proposals</dt><dd>Change proposals still open on approved periods of the month</dd><dt>Expected periods missing</dt><dd>Scheduled shifts with no production period yet; each one blocks the close</dd></dl><h3>What the close covers</h3><p>Only periods an approved plan covers are counted. Production days with no approved plan are listed on Days and are not part of this close (owner decision, 19 Oct 2026).</p><h3>Where the counts lead</h3><p>Each tile opens its tab with the month kept. Lists show at most 50 rows; the counts always cover everything.</p>`],
+    status: ['About close status', `<h3>States</h3><dl><dt>Open</dt><dd>Nobody has signed yet</dd><dt>Quantities closed</dt><dd>Plant management closed the quantities; finance signs off next</dd><dt>Finance signed off</dt><dd>Finance signed off; the lock comes next</dd><dt>Locked</dt><dd>Final. A locked month is never reopened</dd></dl><h3>Deadlines</h3><p>Quantities are closed by working day 3 and finance signs off by working day 5 after the month ends. Working days skip Thursday and Friday and the plant's holidays (policy version 2). A deadline ends at midnight plant time after its day; a passed deadline reads Overdue.</p><h3>Month end</h3><p>The month is over at the later of midnight after its last day and the end of its last shift or period, on the plant clock. The quantities cannot be closed before.</p><h3>Data basis</h3><p>${S.plant === 'demo' ? 'Gregorian' : 'Solar Hijri'} months of the plant's close calendar · as of 13 Nov 10:42 <span class="ill">(illustrative)</span>.</p>`],
+    signoffs: ['About sign-offs', `<h3>Who signs</h3><dl><dt>Quantities closed</dt><dd>Plant management (manager approver)</dd><dt>Materiality review</dt><dd>When the policy turns it on and the month's adjustments reach a threshold: production accounting, independent of both signers</dd><dt>Finance sign-off, Lock</dt><dd>Finance (finance approver), never the person who closed the quantities</dd><dt>Reopen</dt><dd>Plant management or finance, while the month is closing; every sign-off is cleared</dd></dl><h3>After the close</h3><p>While the month is closing, approved periods do not change; a correction can be proposed and is decided after the lock or a reopen. After the lock, approved periods change only through a correction proposal from the period page, proposed by production accounting or plant management and decided by another approver; the correction is marked after close.</p><h3>Separation of duties</h3><p>A step refused for separation of duties says so; a super administrator may sign both steps in testing.</p>`],
+    periods: ['About periods not approved', `<h3>What it shows</h3><p>The month's periods whose latest revision is not approved, newest first, at most 50 rows; "The first 50 of 114 are listed." when there are more.</p><h3>Columns</h3><dl><dt>Status</dt><dd>The period's accounting workflow, as on the period grid</dd><dt>Shift</dt><dd>Shown when the rows differ; "Day" for a period that covers its whole production day</dd><dt>Period</dt><dd>Opens the period page; "No approved plan covers this period" when none does</dd></dl><h3>My work</h3><p>Lists the periods you can prepare or review over a recent window, not only this month.</p>`],
+    days: ['About days not certified', `<h3>What it shows</h3><p>Production days of a unit that plant management has not certified yet, at most 50 rows.</p><h3>Why a day has no link</h3><p>A day is certified on its period's Review &amp; close tab; this list does not carry the period, so open it from Periods or the period grid.</p><h3>Days without an approved plan</h3><p>Their periods are not counted here and need no approval until a plan covers them. Create or approve a plan version to include them.</p>`],
+    exceptions: ['About accounting exceptions', `<h3>What it shows</h3><p>Open problems of this month's periods that are not approved yet, from the latest calculation and the recorded stops. Fix each one on the screen its link opens.</p><h3>Problems</h3><dl><dt>Residual beyond tolerance</dt><dd>Unaccounted loss larger than the unit's tolerance</dd><dt>Claims exceed measurement</dt><dd>Loss lines claim more than was measured</dd><dt>Bridge decision needed</dt><dd>A bridge line waits for production accounting</dd><dt>Plan allocation needed</dt><dd>The plan has to be split across the period</dd><dt>Stale submission</dt><dd>Inputs changed after the period was submitted</dd><dt>Substitute actuals source</dt><dd>Actuals come from a fallback source</dd><dt>Uncoded stops</dt><dd>Stops without a reason</dd><dt>Duplicate stops to review</dt><dd>Possible duplicates wait for a decision</dd></dl><h3>Filters</h3><p>Unit and problem on the band's second line; they stay in the address.</p>`],
+  };
+  if (S.help !== 'none') { const [t, body] = HELP[S.help]; document.getElementById('h-help').textContent = t; document.getElementById('help-body').innerHTML = body; }
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

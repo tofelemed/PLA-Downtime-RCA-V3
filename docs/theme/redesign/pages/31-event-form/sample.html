@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event form sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.mode = q.get('mode') === 'edit' ? 'edit' : 'new';
+  S.state = pick('state', ['form', 'errors', 'refused', 'unchanged', 'restored', 'offer', 'changed', 'leave', 'conflict'], 'form');
+  S.role = pick('role', ['writer', 'operator', 'reader'], 'writer');
+  S.help = q.get('help') === 'open' ? 'open' : 'closed';
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = S.role === 'reader' ? 'gate' : 'form';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; }
+  .page { max-width: 72rem; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .meta { margin: -6px 0 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .notice { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--traverse-status-info-fg); border-radius: 6px; background: var(--traverse-status-info-bg); color: var(--traverse-text-primary); font-size: 0.875rem; }
+  .notice.warn { border-color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .notice svg { flex-shrink: 0; }
+  .part { position: relative; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  .part.first { border-top: 0; padding-top: 0; }
+  .part > legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-size: 0.875rem; font-weight: 600; }
+  .phint { clear: both; margin: 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .cols { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 6px; }
+  .full { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .lbl { font-size: 0.875rem; font-weight: 500; }
+  .req { margin-left: 2px; color: var(--traverse-status-danger-fg); }
+  .ctl { height: 40px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="night"] .ctl { background: var(--traverse-surface-raised); }
+  .ctl .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .ctl .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ctl.ph { color: var(--traverse-text-muted); }
+  .ctl.area { height: 72px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .ctl[aria-invalid="true"] { border-color: var(--traverse-status-danger-fg); }
+  .ctl[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); }
+  .hint { margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .err { margin: 0; font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  .dt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dt .date { flex: 1 1 9rem; } .dt .time { flex: 0 0 6rem; }
+  .calbtn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .radios { display: flex; gap: 16px; align-items: center; min-height: 40px; font-size: 0.875rem; }
+  .radio { display: inline-flex; align-items: center; gap: 6px; }
+  .radio i { width: 16px; height: 16px; border: 1.5px solid var(--traverse-border-strong); border-radius: 50%; display: inline-block; }
+  .radio i.on { border: 5px solid var(--traverse-action-primary); }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; min-height: 24px; }
+  .check i { width: 16px; height: 16px; border: 1.5px solid var(--traverse-border-strong); border-radius: 4px; display: inline-block; }
+  .rows { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 0.875rem; }
+  .rows dt { color: var(--traverse-text-secondary); } .rows dd { margin: 0; }
+  .obtn { height: 22px; display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.75rem; color: var(--traverse-text-primary); }
+  .muted { color: var(--traverse-text-secondary); }
+  .periods { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.875rem; }
+  .periods li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .alert { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .alert b { display: block; margin-bottom: 2px; }
+  .note { margin: 0; padding: 8px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .foot .far { margin-left: auto; }
+  .btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.sm { height: 32px; padding: 0 12px; }
+  .denied { display: flex; gap: 10px; align-items: flex-start; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .denied b { display: block; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.small { width: min(460px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .dlg th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg td { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .dlg footer button.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .cols { grid-template-columns: minmax(0, 1fr); } .narrow .foot .far { margin-left: 0; flex-basis: 100%; } .narrow .rows { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .cols { grid-template-columns: minmax(0, 1fr); } .foot .far { margin-left: 0; flex-basis: 100%; } .rows { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Event Hub (selected)"></i><i></i><i></i></nav>
+<main><div class="page">
+
+  <header class="rel"><div class="eyebrow">Daily operations</div>
+    <h1 data-if="mode=new">New event</h1>
+    <h1 data-if="mode=edit">HDPE Extruder 1 · Stop from 17 Oct 08:00</h1>
+    <span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- the gate: sara, neda -->
+  <div class="denied rel" role="status" data-if="page=gate"><svg width="18" height="18" style="flex-shrink:0;margin-top:1px"><use href="#lock"/></svg><span><b>No access</b><span data-if="mode=new">Your roles in this plant do not include New event.</span><span data-if="mode=edit">Your roles in this plant do not include Edit event.</span> <a href="#" style="text-decoration:underline;text-underline-offset:4px;font-weight:500">Event Hub</a></span><span class="n" style="right:-10px;top:-10px">21</span></div>
+
+  <form class="card" aria-labelledby="h-details" onsubmit="return false" data-if="page=form">
+    <div class="head rel">
+      <h2 id="h-details">Details</h2><span class="n" style="left:-28px;top:4px">2</span>
+      <span class="badge b-neutral rel" data-if="mode=edit">State engine<span class="n" style="right:-26px;top:-12px">4</span></span>
+      <span class="acts"><button class="help rel" type="button" aria-label="About this card: Details"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">3</span></button></span>
+    </div>
+    <p class="meta" data-if="mode=edit">Changes to source fields are recorded as overrides of the source value.</p>
+
+    <p class="notice rel" data-if="state=restored"><svg width="16" height="16"><use href="#info"/></svg>Unsaved changes restored from your last visit.<span class="n" style="right:-10px;top:-10px">5</span></p>
+    <p class="notice rel" data-if="mode=new state=offer"><svg width="16" height="16"><use href="#info"/></svg><span>You have an unsaved new event for HDPE Extruder 2. Resume that draft or start a new event?</span><span class="btn sm">Resume draft</span><span class="btn sm" style="border-color:transparent">Start new</span><span class="n" style="right:-10px;top:-10px">5</span></p>
+    <p class="notice warn rel" data-if="mode=edit state=changed|conflict"><svg width="16" height="16" style="color:var(--traverse-status-warning-fg)"><use href="#warn"/></svg>This event changed since you started; saving asks you to review the differences.<span class="n" style="right:-10px;top:-10px">5</span></p>
+
+    <!-- part: Coding (first for a stop) -->
+    <fieldset class="part first rel">
+      <legend>Coding</legend><span class="n" style="left:-38px;top:-2px">6</span>
+      <div class="cols">
+        <div class="fld full">
+          <span class="lbl">Reason code</span>
+          <span class="ctl ph rel" data-if="mode=new"><span class="t">— not coded —</span><span class="chev">▾</span><span class="n" style="right:30px;top:8px">11</span></span>
+          <span class="ctl" data-if="mode=edit"><span class="t">MECH-GEARBOX · Gearbox failure — Mechanical › Drive train</span><span class="chev">▾</span></span>
+          <span class="check" data-if="mode=edit role=writer"><i></i>Split across several reasons</span>
+        </div>
+        <div class="fld full">
+          <span class="lbl">Coding note (optional, in your own words)</span>
+          <span class="ctl area">&nbsp;</span>
+          <p class="hint">What happened, for the reader and the investigation; the reason code stays the attribution</p>
+        </div>
+        <div class="fld full"><span class="check"><i></i>Investigation pending (no specific reason known yet)</span></div>
+        <p class="hint full rel" data-if="mode=edit">Coding verified by Reza, 17 Oct 10:05 · changing the coding, class, impact, origin or times clears the verification<span class="n" style="right:-10px;top:-12px">14</span></p>
+      </div>
+    </fieldset>
+
+    <!-- part: Event -->
+    <fieldset class="part rel">
+      <legend>Event</legend>
+      <div class="cols">
+        <div class="fld" data-if="mode=new">
+          <span class="lbl">Unit<span class="req" aria-hidden="true">*</span></span>
+          <span class="ctl ph" data-if="state=form|refused|unchanged|restored|offer|leave|changed|conflict"><span class="t">— choose —</span><span class="chev">▾</span></span>
+          <span class="ctl ph" aria-invalid="true" aria-describedby="e-unit" data-if="state=errors"><span class="t">— choose —</span><span class="chev">▾</span></span>
+          <p class="err" id="e-unit" data-if="state=errors">Choose a unit</p>
+        </div>
+        <div class="fld">
+          <span class="lbl">Type</span>
+          <span class="ctl rel" data-if="mode=new"><span class="t">Downtime</span><span class="chev">▾</span><span class="n" style="right:30px;top:8px">10</span></span>
+          <span class="ctl" aria-disabled="true" data-if="mode=edit"><span class="t">Downtime</span><span class="chev">▾</span></span>
+          <p class="hint" data-if="mode=edit">From State engine <span class="obtn">Override…</span></p>
+        </div>
+        <div class="fld rel">
+          <span class="lbl">Asset</span><span class="n" style="left:-30px;top:-2px">7</span>
+          <span class="ctl ph" aria-disabled="true" data-if="mode=new"><span class="t">— not recorded —</span><span class="chev">▾</span></span>
+          <p class="hint" data-if="mode=new">Choose the unit first</p>
+          <span class="ctl" aria-disabled="true" data-if="mode=edit"><span class="t">Main drive and gearbox</span><span class="chev">▾</span></span>
+          <p class="hint rel" data-if="mode=edit">Already overridden · source State engine <span class="obtn">Override…</span><span class="n" style="right:-26px;top:-4px">12</span></p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- part: Time -->
+    <fieldset class="part rel">
+      <legend>Time</legend><span class="n" style="left:-38px;top:-2px">8</span>
+      <p class="phint">Plant clock (Asia/Tehran)</p>
+      <div class="cols" data-if="mode=new">
+        <div class="fld">
+          <span class="lbl">Start<span class="req" aria-hidden="true">*</span></span>
+          <div class="dt">
+            <span class="ctl ph date" data-if="state=form|refused|unchanged|restored|offer|leave|changed|conflict">YYYY-MM-DD</span>
+            <span class="ctl ph date" aria-invalid="true" aria-describedby="e-start" data-if="state=errors">YYYY-MM-DD</span>
+            <span class="calbtn" aria-label="Open the calendar"><svg width="16" height="16"><use href="#cal"/></svg></span>
+            <span class="ctl ph time" aria-disabled="true" data-if="state=form|refused|unchanged|restored|offer|leave|changed|conflict">HH:MM</span>
+            <span class="ctl ph time" aria-invalid="true" data-if="state=errors">HH:MM</span>
+            <span class="btn">Now</span>
+          </div>
+          <p class="err" id="e-start" data-if="state=errors">Enter the start time</p>
+        </div>
+        <div class="fld">
+          <span class="lbl">End given as</span>
+          <span class="radios"><span class="radio"><i class="on"></i>End time</span><span class="radio"><i></i>Duration</span></span>
+        </div>
+        <div class="fld">
+          <span class="lbl">End (empty = still ongoing)</span>
+          <div class="dt"><span class="ctl ph date">YYYY-MM-DD</span><span class="calbtn" aria-label="Open the calendar"><svg width="16" height="16"><use href="#cal"/></svg></span><span class="ctl ph time" aria-disabled="true">HH:MM</span></div>
+        </div>
+      </div>
+      <div class="rel" data-if="mode=edit" style="padding-top:6px">
+        <dl class="rows"><dt>Start</dt><dd>17 Oct 08:00</dd><dt>End</dt><dd>17 Oct 09:00</dd><dt>Stored duration</dt><dd>1 h</dd></dl>
+        <p class="hint" style="margin-top:6px">From State engine: start, end and duration belong to the source; correct them in the source system.</p>
+        <span class="n" style="right:-10px;top:4px">9</span>
+      </div>
+    </fieldset>
+
+    <!-- part: Classification and impact -->
+    <fieldset class="part rel">
+      <legend>Classification and impact</legend>
+      <div class="cols">
+        <div class="fld">
+          <span class="lbl">Schedule class</span>
+          <span class="ctl ph" data-if="mode=new"><span class="t">— from the reason code —</span><span class="chev">▾</span></span>
+          <span class="ctl" aria-disabled="true" data-if="mode=edit"><span class="t">Unplanned</span><span class="chev">▾</span></span>
+          <p class="hint" data-if="mode=edit">From State engine <span class="obtn">Override…</span></p>
+        </div>
+        <div class="fld">
+          <span class="lbl">OEE component</span>
+          <span class="ctl ph" data-if="mode=new"><span class="t">— from the reason code —</span><span class="chev">▾</span></span>
+          <span class="ctl" data-if="mode=edit"><span class="t">Availability</span><span class="chev">▾</span></span>
+        </div>
+        <div class="fld">
+          <span class="lbl">Impact on production</span>
+          <span class="ctl ph" data-if="mode=new"><span class="t">— not stated (counts as stopping the unit) —</span><span class="chev">▾</span></span>
+          <span class="ctl" aria-disabled="true" data-if="mode=edit"><span class="t">Stops the unit</span><span class="chev">▾</span></span>
+          <p class="hint" data-if="mode=edit">From the approved impact rule for Main drive and gearbox (EXT1-Main) <span class="obtn">Override…</span></p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- part: Origin -->
+    <fieldset class="part">
+      <legend>Origin</legend>
+      <div class="cols">
+        <div class="fld"><span class="lbl">Caused by unit</span><span class="ctl"><span class="t">This unit</span><span class="chev">▾</span></span></div>
+        <div class="fld"><span class="lbl">Caused by asset</span><span class="ctl" data-if="mode=new"><span class="t">— not known —</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">Main drive and gearbox</span><span class="chev">▾</span></span></div>
+      </div>
+    </fieldset>
+
+    <!-- part: Failure detail -->
+    <fieldset class="part rel">
+      <legend>Failure detail (maintenance)</legend>
+      <p class="phint" data-if="mode=edit">Equipment class EXTRUDER</p>
+      <div class="cols">
+        <div class="fld full"><span class="lbl">Severity</span><span class="ctl" data-if="mode=new"><span class="t">Pending investigation</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">Critical — function lost (counts in MTBF)</span><span class="chev">▾</span></span></div>
+        <div class="fld"><span class="lbl">Maintainable item</span><span class="ctl" data-if="mode=new"><span class="t">— not known yet —</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">GEARBOX · Gearbox</span><span class="chev">▾</span></span></div>
+        <div class="fld rel"><span class="lbl">Failure mode</span><span class="ctl" data-if="mode=new"><span class="t">— not known yet —</span><span class="chev">▾</span></span><span class="ctl" aria-disabled="true" data-if="mode=edit"><span class="t">GEARBOX_FAILURE · Gearbox functional failure</span><span class="chev">▾</span></span><span class="n" style="right:-10px;top:-6px" data-if="mode=edit">13</span></div>
+        <div class="fld"><span class="lbl">Mechanism</span><span class="ctl" data-if="mode=new"><span class="t">— not known yet —</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">MECHANISM_PENDING · Investigation pending</span><span class="chev">▾</span></span></div>
+        <div class="fld"><span class="lbl">Cause</span><span class="ctl" data-if="mode=new"><span class="t">— not known yet —</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">CAUSE_PENDING · Investigation pending</span><span class="chev">▾</span></span></div>
+        <div class="fld"><span class="lbl">Detection method</span><span class="ctl" data-if="mode=new"><span class="t">— not known yet —</span><span class="chev">▾</span></span><span class="ctl" data-if="mode=edit"><span class="t">TRIP_ALARM · Trip alarm</span><span class="chev">▾</span></span></div>
+        <p class="hint full" data-if="mode=edit">Already overridden (Failure mode) · source State engine <span class="obtn">Override…</span></p>
+        <p class="hint full" data-if="mode=edit">Failure detail validated by Farid, 17 Oct 11:20 · changing it clears the validation</p>
+      </div>
+    </fieldset>
+
+    <!-- part: Description -->
+    <fieldset class="part">
+      <legend>Description</legend>
+      <div class="cols">
+        <div class="fld full"><span class="lbl">Description</span><span class="ctl area" data-if="mode=new">&nbsp;</span><span class="ctl area" aria-disabled="true" data-if="mode=edit">Gearbox-related full stop of the main drive (EXT1-Main), 08:00–09:00: gearbox function lost, trip alarm evidence. Root cause undetermined until RCA.</span>
+          <p class="hint" data-if="mode=edit">Already overridden · source State engine <span class="obtn">Override…</span></p></div>
+        <div class="fld full" data-if="mode=edit"><span class="lbl">Reason for the change (optional)</span><span class="ctl area" style="height:56px">&nbsp;</span><p class="hint">Kept in the event history with this revision</p></div>
+      </div>
+    </fieldset>
+
+    <!-- part: Impacted periods -->
+    <fieldset class="part rel">
+      <legend>Impacted periods</legend><span class="n" style="left:-38px;top:-2px">15</span>
+      <p class="phint" data-if="mode=new" style="padding-top:4px">Choose the unit and the start to see the periods this event touches.</p>
+      <div data-if="mode=edit" style="clear:both;display:grid;gap:8px;padding-top:6px">
+        <ul class="periods"><li><a href="#">17 Oct · Shift A</a><span>06:00–14:00</span><span class="badge b-success"><svg><use href="#ok"/></svg>Approved</span></li></ul>
+        <p class="notice warn" style="font-size:0.8125rem"><svg width="16" height="16" style="color:var(--traverse-status-warning-fg)"><use href="#warn"/></svg>Saving can change approved or in-review accounting: an approved period keeps its figures and gets a change proposal if they change; a period in review goes back to review.</p>
+      </div>
+    </fieldset>
+
+    <p class="alert rel" role="alert" data-if="state=refused"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#err"/></svg><span><b>The time is in the future</b>Enter a start and an end up to now; record a stop once it has started.<span style="display:block;margin-top:4px">End: must not be in the future</span></span><span class="n" style="right:-10px;top:-10px">16</span></p>
+    <p class="note rel" role="status" data-if="mode=edit state=unchanged">Nothing has changed, so there is nothing to save. A reason for the change is saved only with a change.<span class="n" style="right:-10px;top:-10px">17</span></p>
+    <p class="note rel" role="status" data-if="mode=new state=unchanged">"Nothing to save" applies to an edit: try <code>?mode=edit&amp;state=unchanged</code>.</p>
+
+    <div class="foot rel">
+      <span class="btn primary">Save</span>
+      <span class="btn">Keep draft and close</span>
+      <span class="far"><span class="btn">Discard</span></span>
+      <span class="n" style="right:-10px;top:-12px">18</span>
+    </div>
+    <span class="ill" data-if="mode=edit">Illustrative: the verifier and validator, their times, the "changed since" notice and the refusal wording. The stop, its fields, overrides and impacted period are HDPE-TRAIN's as captured on 13 Nov.</span>
+  </form>
+
+  <section class="legend">
+    <h2>Changes on page 31 (Event form) · this sample: ?mode=edit · &amp;w=390 · &amp;state=errors | refused | unchanged | restored | offer | changed | leave | conflict · &amp;role=operator | reader · &amp;help=open · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Views: <a id="t-new" href="#">new event</a> · <a id="t-edit" href="#">edit the gearbox stop</a> · <a id="t-gate" href="#">sara / neda</a>. It shows the Recommended answer of each Ask: Ask 1, the draft-aware leave prompt (<code>&amp;state=leave</code>); Ask 2, the warning note under the impacted periods (edit); Ask 3, the verification lines (edit).</p>
+    <p>Figures: the new form and the edit view are HDPE-TRAIN's as captured. The verifier and validator, their times and the refusal are illustrative. The kind-specific parts (quantity, production loss) follow the same look and are not drawn.</p>
+    <ol>
+      <li>Header: eyebrow "Daily operations" and the title; no breadcrumb or description. The edit title uses the short plant date "17 Oct 08:00".</li>
+      <li>One report card "Details"; the failure, quantity and declared fieldsets and the source box lose their frames.</li>
+      <li>One help button, "About recording an event" (add <code>&amp;help=open</code>).</li>
+      <li>A source event: a neutral badge "State engine" and one head line; the banner goes.</li>
+      <li>Notices one line each at the top of the card, without "server" (<code>&amp;state=restored | offer | changed</code>).</li>
+      <li>Titled parts: Coding · Event · Time · Classification and impact · Origin · Failure detail · Description · Impacted periods; Coding first for a stop.</li>
+      <li>Asset moves beside Unit in the Event part.</li>
+      <li>Time: the zone once in the part's hint, "Now" at the end of Start's line, danger border on invalid date and time (<code>&amp;state=errors</code>).</li>
+      <li>"Stored duration" instead of "Current duration (server)"; a source interval as read-only rows.</li>
+      <li>Every select at 40 px.</li>
+      <li>Empty choices: "— not coded —", "— from the reason code —" (its duplicate hint goes), "— not stated (counts as stopping the unit) —".</li>
+      <li>"Already overridden · source State engine" on an overridden field; single fields no longer repeat their label in the hint.</li>
+      <li>Failure options "CODE · Name"; "(pending)" not repeated.</li>
+      <li>Ask 3: who verified the coding and who validated the failure detail, and what saving a change clears.</li>
+      <li>Impacted periods as the last part, short plant dates, a line before anything is typed, and Ask 2's warning note.</li>
+      <li>A refusal in the shared alert, a title then the text and the field (<code>&amp;state=refused</code>).</li>
+      <li>"Save" with nothing changed says so (<code>?mode=edit&amp;state=unchanged</code>).</li>
+      <li>Foot: Save (primary), Keep draft and close (outline), Discard at the far end.</li>
+      <li>Ask 1: leaving with typed changes asks first, worded for a draft (<code>&amp;state=leave</code>).</li>
+      <li>The conflict review without "server": "Stored now" / "Yours" (<code>?mode=edit&amp;state=conflict</code>).</li>
+      <li>The gate for sara and neda: eyebrow and the link "Event Hub" (<code>&amp;role=reader</code>).</li>
+      <li>Not drawn: the quantity unit reads "Quantity unit"; the shared split section says why "Remove" is disabled ("A split needs at least two reasons.") and gives tonnes to 2 decimals; operators get no "Split across several reasons" (<code>&amp;role=operator</code>).</li>
+      <li class="kept">Kept: both routes, <code>?unitId=</code>, the gate; every field, id, option, default, required marker, message and hint not listed; the reason first for a stop; the asset list of the unit; Investigation pending; the split for the splitting roles on edit; the coding note; "Now" never a silent default; source ownership with Override…; the draft store, restore, offer, Discard with its confirm, "Keep draft and close"; create with its key, then the event page; PATCH with only the changes and If-Match; the conflict review's buttons; 422 messages on the fields; the impacted-periods query, links, plan-less text and "Show more periods"; the 40 px inputs and date fields.</li>
+    </ol>
+  </section>
+</div></main></div>
+
+<!-- Ask 1: the draft-aware leave prompt -->
+<div class="overlay" role="presentation" data-if="state=leave">
+  <div class="dlg small" role="alertdialog" aria-modal="true" aria-labelledby="h-leave">
+    <header><h2 id="h-leave">Leave this page?</h2></header>
+    <div class="body"><p style="padding-top:12px">This event is not saved yet. Your changes stay as a draft in this browser until you save or discard them.</p></div>
+    <footer><button type="button">Stay on this page</button><button type="button" class="primary">Leave, keep the draft</button></footer>
+  </div>
+</div>
+
+<!-- conflict review (412) -->
+<div class="overlay" role="presentation" data-if="state=conflict mode=edit">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-conflict">
+    <header><h2 id="h-conflict">Someone changed this stop</h2><p style="margin:4px 0 0;font-size:0.875rem;color:var(--traverse-text-secondary)">You started from revision 3; it is now at revision 5. Review before saving.</p></header>
+    <div class="body" style="padding-top:12px">
+      <table><thead><tr><th>Field</th><th>Stored now</th><th>Yours</th></tr></thead>
+        <tbody><tr><td>Reason code</td><td>ELEC-TRIP · Electrical trip</td><td><b>MECH-GEARBOX · Gearbox failure</b></td></tr><tr><td>Coding note</td><td>Not stated</td><td><b>Coupling sheared at start-up</b></td></tr></tbody></table>
+      <p class="ill" style="margin-top:8px">Illustrative revision numbers and values.</p>
+    </div>
+    <footer><button type="button">Discard my changes</button><button type="button" class="primary">Apply my changes to the latest</button></footer>
+  </div>
+</div>
+
+<!-- help -->
+<div class="overlay" role="presentation" data-if="help=open">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help">
+    <header><div class="eyebrow">Event</div><h2 id="h-help">About recording an event</h2></header>
+    <div class="body">
+      <h3>What this form records</h3>
+      <p>One stop or other production event of one unit: when it happened, why, what it did to production and, for a stop, the failure detail. Operators, production engineers, reliability engineers and manager approvers record and change events.</p>
+      <h3>Times</h3>
+      <p>On the plant clock (Asia/Tehran). Give the end as a time or as a duration from the start; an empty end means the stop is still going on. Times cannot lie in the future. An event from a source keeps the source's start, end and duration.</p>
+      <h3>Coding</h3>
+      <p>The reason code is the attribution: the figures and the Pareto roll up by it. "Investigation pending" says no specific reason is known yet. The coding note tells the reader what happened and never replaces the code. On a stop that is already recorded, production engineers, reliability engineers and manager approvers can split it across several reasons. A verified stop loses its verification when its coding, class, impact, origin or times change, and its validation when its failure detail changes.</p>
+      <h3>Classification and impact</h3>
+      <p>Left at "from the reason code", the schedule class and OEE component follow the reason. "Reduces output" is a rate loss, shown as equivalent downtime and never as stopped time. "No production impact" is an equipment event without lost production, for example when a standby took over.</p>
+      <h3>Origin</h3>
+      <p>The unit or asset that caused the stop, for example a reactor trip that starved the extruder. The stop stays in this unit's availability; code it External.</p>
+      <h3>Failure detail</h3>
+      <p>Severity decides whether the stop is a failure in MTBF: Critical and Degraded count, Incipient does not. The other fields follow the plant's failure dictionary when it has one.</p>
+      <h3>Source fields</h3>
+      <p>Fields a source delivers are locked. "Override…" unlocks one; your value is then recorded as an override of the source value.</p>
+      <h3>Drafts and leaving</h3>
+      <p>What you type is kept as a draft in this browser until you save or discard it; a new event's draft is kept for 12 hours. Leaving with typed changes asks first. "Keep draft and close" leaves without asking.</p>
+      <h3>Impacted periods</h3>
+      <p>The production periods of the unit that overlap the times you typed (an open end runs to now). Saving asks their accounting to be recalculated: a draft period is recalculated, a period in review goes back to review, and an approved period keeps its figures and gets a change proposal if they change.</p>
+      <h3>Saving</h3>
+      <p>A new event opens its event page. A change sends only the fields you changed; if someone else changed the event meanwhile, you review the differences first.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-new').href = href({ mode: null, state: null, role: null });
+  document.getElementById('t-edit').href = href({ mode: 'edit', state: null, role: null });
+  document.getElementById('t-gate').href = href({ role: 'reader', state: null });
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

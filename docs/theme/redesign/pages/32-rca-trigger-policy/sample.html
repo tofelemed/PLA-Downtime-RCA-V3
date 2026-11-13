@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCA trigger policy sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.role = pick('role', ['manager', 'reader', 'operator'], 'manager');
+  S.writer = S.role === 'manager' ? 'yes' : 'no';
+  S.money = S.role === 'operator' ? 'no' : 'yes';
+  const asked = pick('view', ['inforce', 'new', 'history'], 'inforce');
+  S.view = asked === 'new' && S.writer === 'no' ? 'inforce' : asked;
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'hdpe';
+  S.unit = q.get('unit') === '1' ? 'one' : 'plant';
+  S.version = q.get('version') === '1' ? 'v1' : 'none';
+  S.state = pick('state', ['form', 'errors', 'saved', 'leave'], 'form');
+  S.help = pick('help', ['triggers', 'rules', 'new', 'history'], 'closed');
+  S.w = q.get('w') === '390' ? 'narrow' : 'wide';
+  if (S.w === 'narrow') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; }
+  .page { max-width: 72rem; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .band { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); }
+  .field { height: 36px; width: 14rem; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  .field .chev, .ctl .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .obtn { height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; text-align: left; }
+  .summary span { flex: 1; }
+  .seg { display: inline-flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; gap: 2px; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-raised); justify-self: start; }
+  .seg a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .seg a[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .meta { margin: -6px 0 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .ro { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .rows { display: grid; grid-template-columns: 15rem minmax(0, 1fr); margin: 0; font-size: 0.875rem; }
+  .rows dt, .rows dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--traverse-border-subtle); }
+  .rows dt { font-weight: 500; padding-right: 16px; }
+  .rows dd .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); margin-top: 2px; }
+  .rows dd .line { display: block; }
+  .off { color: var(--traverse-text-secondary); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  .mini { margin-top: 8px; }
+  tr.sel { background: var(--traverse-surface-selected); }
+  tbody.click tr { cursor: pointer; }
+  .tl { display: block; } .muted { color: var(--traverse-text-secondary); }
+  .stack { display: none; }
+  .part { position: relative; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  .part.first { border-top: 0; padding-top: 0; }
+  .part > legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-size: 0.875rem; font-weight: 600; }
+  .phint { clear: both; margin: 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .cols { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 6px; }
+  .full { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .lbl { font-size: 0.875rem; font-weight: 500; }
+  .ctl { height: 40px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="night"] .ctl, [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .ctl.ph { color: var(--traverse-text-muted); }
+  .ctl.area { height: 64px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .ctl[aria-invalid="true"] { border-color: var(--traverse-status-danger-fg); }
+  .hint { margin: 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .err { margin: 0; font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .check i { width: 16px; height: 16px; border: 1.5px solid var(--traverse-border-strong); border-radius: 4px; display: inline-block; }
+  .check i.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); }
+  .tier { display: grid; gap: 6px; padding: 10px 0; border-top: 1px dashed var(--traverse-border-subtle); }
+  .tier:first-of-type { border-top: 0; }
+  .tier .tname { font-size: 0.875rem; font-weight: 600; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .grp .gl { font-size: 0.75rem; color: var(--traverse-text-secondary); width: 4.5rem; }
+  .tog { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .tog.on { background: var(--traverse-surface-selected); border-color: var(--traverse-action-primary); color: var(--traverse-action-primary); font-weight: 600; }
+  .glink { font-size: 0.8125rem; color: var(--traverse-text-secondary); text-decoration: underline; text-underline-offset: 4px; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .status { margin: 0; padding: 8px 12px; border: 1px solid var(--traverse-status-success-fg); border-radius: 6px; background: var(--traverse-status-success-bg); font-size: 0.875rem; }
+  .strip { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .strip a { margin-left: auto; font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.small { width: min(460px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .rows { grid-template-columns: 1fr; } .narrow .rows dd { border-top: 0; padding-top: 0; } .narrow .cols { grid-template-columns: minmax(0, 1fr); }
+  .narrow .wide-table { display: none; } .narrow .stack { display: grid; gap: 0; }
+  .narrow .grp .gl { width: 100%; }
+  .stack .item { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .stack .item b { font-weight: 600; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .rows { grid-template-columns: 1fr; } .rows dd { border-top: 0; padding-top: 0; } .cols { grid-template-columns: minmax(0, 1fr); } .wide-table { display: none; } .stack { display: grid; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span>
+  <span data-if="plant=hdpe">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span>
+  <span data-if="plant=demo">Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b></span>
+  <span style="margin-left:auto;font-size:0.75rem" data-if="plant=hdpe">Asia/Tehran · UTC+03:30</span>
+  <span style="margin-left:auto;font-size:0.75rem;color:var(--traverse-status-warning-fg)" data-if="plant=demo">Plant time zone unknown: times in UTC</span>
+</div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Event Hub (selected)"></i><i></i><i></i></nav>
+<main><div class="page">
+
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>RCA trigger settings</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- band (object page): scope first, the exit at the far end; one summary button below 640 px -->
+  <section class="band" role="group" aria-label="RCA trigger scope" data-if="w=wide">
+    <span class="field" aria-label="Applies to"><span data-if="unit=plant">Whole plant</span><span data-if="unit=one">HDPE Extruder 1</span><span class="chev">▾</span></span>
+    <span class="end"><a class="obtn" href="#">Event Hub<svg class="exit" aria-hidden="true"><use href="#exit"/></svg></a></span>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <div class="rel" data-if="w=narrow"><button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16" style="color:var(--traverse-text-secondary)"><use href="#filter"/></svg><span data-if="unit=plant">Whole plant</span><span data-if="unit=one">HDPE Extruder 1</span>▾</button><span class="n" style="left:-10px;top:-10px">2</span></div>
+
+  <div class="rel" style="display:grid"><nav class="seg" aria-label="RCA trigger views" id="views"></nav><span class="n" style="left:-12px;top:-10px">3</span></div>
+
+  <!-- ===================== In force ===================== -->
+  <p class="status rel" role="status" data-if="view=inforce state=saved">Version 3 saved; it applies from now.<span class="n" style="right:-10px;top:-10px">15</span></p>
+
+  <section class="card" aria-labelledby="h-trig" data-if="view=inforce">
+    <div class="head rel">
+      <h2 id="h-trig">Triggers</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="badge b-neutral rel" data-if="unit=one">Plant-wide<span class="n" style="right:-26px;top:-12px">8</span></span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Triggers"><span class="ring">?</span></button></span>
+    </div>
+    <p class="meta rel">
+      <span data-if="unit=plant state=form|errors|leave">Version 2 · in force since <span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></span>
+      <span data-if="unit=plant state=saved">Version 3 · in force since 13 Nov 11:05</span>
+      <span data-if="unit=one">Version 2 of the whole plant · this unit has no own version</span>
+      <span data-if="writer=no" data-testid="rca-policy-read-only"> · Manager approvers change these settings.<span class="n" style="right:-28px;top:-4px">9</span></span>
+    </p>
+    <dl class="rows rel">
+      <dt>Long unplanned stop</dt><dd>An unplanned stop of 2 h or longer</dd>
+      <dt>Large lost quantity</dt><dd>Approved lost quantity of one stop from 1.0 % of the unit's daily plan</dd>
+      <dt>Same failure repeating</dt><dd>3 incidents of the same asset and failure mode within 30 days</dd>
+      <dt>Bad-actor trigger</dt><dd>8 h of same-mode unplanned downtime on one asset within 90 days<span class="sub">Recommendations name it "Downtime adding up on one asset"</span></dd>
+      <dt data-if="money=yes" class="rel">High valued loss<span class="n" style="left:-30px;top:6px">6</span></dt><dd data-if="money=yes"><span class="off" data-if="plant=hdpe">Off</span><span data-if="plant=demo">Approved value from 3,000.00 USD</span></dd>
+      <dt>Safety or critical consequence</dt><dd>Always, on an event marked Safety or Critical</dd>
+      <dt>Critical assets</dt><dd><span data-if="plant=hdpe">Criticality critical</span><span data-if="plant=demo">Criticality critical, high</span>: the stop, quantity and bad-actor limits × 0.50</dd>
+      <dt>When a trigger fires</dt><dd>Recommend an investigation</dd>
+      <span class="n" style="right:-10px;top:4px">5</span>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="h-rules" data-if="view=inforce">
+    <div class="head rel"><h2 id="h-rules">Investigation rules</h2><span class="n" style="left:-28px;top:4px">7</span><span class="acts"><button class="help" type="button" aria-label="About this card: Investigation rules"><span class="ring">?</span></button></span></div>
+    <dl class="rows">
+      <dt>Effectiveness</dt><dd>
+        <span class="line">Baseline <span data-if="plant=hdpe">90</span><span data-if="plant=demo">14</span> days before the action · at least <span data-if="plant=hdpe">600</span><span data-if="plant=demo">120</span> run hours after · 50 % fewer same-mode incidents per run hour · a verdict needs 95 % state-data coverage · review after 90 days</span>
+        <span class="line rel" style="margin-top:4px">Any repeat is not effective for: Major<span class="n" style="right:-10px;top:-4px">11</span></span></dd>
+      <dt>FMEA</dt><dd>
+        <span class="line">RPN · an action from RPN 100 or severity 9+</span>
+        <table class="mini"><thead><tr><th>Priority</th><th class="num">Severity from</th><th class="num">Occurrence from</th><th class="num">Detection from</th></tr></thead>
+          <tbody><tr><td>High</td><td class="num">9</td><td class="num">4</td><td class="num">1</td></tr><tr><td>High</td><td class="num">7</td><td class="num">7</td><td class="num">1</td></tr><tr><td>Medium</td><td class="num">5</td><td class="num">4</td><td class="num">4</td></tr><tr><td colspan="4" class="muted">… 6 more rules, all listed</td></tr></tbody></table>
+        <span class="ill">Illustrative rows: the plant has 9 priority rules.</span></dd>
+      <dt>5-Why</dt><dd>5 levels as guidance, at least 1 · evidence on every level · not accepted alone: operator error, human error, operator mistake</dd>
+      <dt>Methods by consequence</dt><dd>
+        <table class="mini wide-table"><thead><tr><th>Class</th><th>Methods needed</th><th class="num">Minimum team</th></tr></thead>
+          <tbody>
+            <tr><td>Minor</td><td>5-Why or Fishbone or Logic tree or Fault tree or Change analysis</td><td class="num">0</td></tr>
+            <tr><td>Significant</td><td>Timeline + (Fishbone or Logic tree) + (5-Why or Fault tree)</td><td class="num">2</td></tr>
+            <tr><td>Major</td><td>Timeline + (Barrier analysis or Fault tree or FMEA) + (5-Why or Fishbone or Logic tree)</td><td class="num">3</td></tr>
+            <tr><td>Critical</td><td>Timeline + (Barrier analysis or Fault tree or FMEA) + (5-Why or Fishbone or Logic tree)</td><td class="num">3</td></tr>
+          </tbody></table>
+        <div class="stack">
+          <div class="item"><b>Minor · team 0</b><span>5-Why or Fishbone or Logic tree or Fault tree or Change analysis</span></div>
+          <div class="item"><b>Significant · team 2</b><span>Timeline + (Fishbone or Logic tree) + (5-Why or Fault tree)</span></div>
+          <div class="item"><b>Major · team 3</b><span>Timeline + (Barrier analysis or Fault tree or FMEA) + (5-Why or Fishbone or Logic tree)</span></div>
+          <div class="item"><b>Critical · team 3</b><span>Timeline + (Barrier analysis or Fault tree or FMEA) + (5-Why or Fishbone or Logic tree)</span></div>
+        </div></dd>
+    </dl>
+  </section>
+
+  <!-- ===================== New version (manager approvers) ===================== -->
+  <form class="card" aria-labelledby="h-new" onsubmit="return false" data-if="view=new">
+    <div class="head rel"><h2 class="sr" id="h-new">New version</h2><span class="acts"><button class="help" type="button" aria-label="About this card: New version"><span class="ring">?</span></button></span></div>
+    <p class="meta rel" style="margin-top:-36px;padding-right:44px"><span data-if="unit=plant">A version for the whole plant.</span><span data-if="unit=one">A version for HDPE Extruder 1 only; the plant-wide version stays for the other units.</span> It applies from the moment you save, to new and running events; earlier recommendations stay as they were.<span class="n" style="left:-28px;top:0">10</span></p>
+
+    <fieldset class="part first">
+      <legend>Triggers</legend>
+      <div class="cols">
+        <div class="fld"><span class="lbl">Long unplanned stop (minutes)</span><span class="ctl">120</span><p class="hint">An unplanned stop at least this long triggers; 0 switches it off.</p></div>
+        <div class="fld"><span class="lbl">Lost quantity (% of the unit's daily plan)</span><span class="ctl">1</span><p class="hint">Approved lost quantity of one stop at or above this share triggers; empty = off.</p></div>
+        <div class="fld"><span class="lbl">Repeated incidents</span><span class="ctl">3</span><p class="hint">This many incidents…</p></div>
+        <div class="fld"><span class="lbl">…within (days)</span><span class="ctl" data-if="state=form|saved|leave">30</span><span class="ctl" aria-invalid="true" aria-describedby="e-days" data-if="state=errors">0</span><p class="err" id="e-days" data-if="state=errors">Enter a whole number of 1 or more</p><p class="hint" data-if="state=form|saved|leave">…inside this many days trigger.</p></div>
+        <div class="fld"><span class="lbl">Counted as the same problem when they share</span><span class="ctl">the same asset and failure mode<span class="chev">▾</span></span></div>
+        <div class="fld rel"><span class="lbl">Bad-actor trigger: same-mode unplanned downtime (hours)</span><span class="ctl">8</span><p class="hint">Unplanned downtime of one asset and failure mode, summed back over the window from each stop; empty = off.</p><span class="n" style="right:-10px;top:-6px">12</span></div>
+        <div class="fld"><span class="lbl">…within (days)</span><span class="ctl">90</span><p class="hint">The bad-actor trigger's window, counted back from each stop.</p></div>
+        <div class="fld"><span class="lbl">When a trigger fires</span><span class="ctl">Recommend an investigation on the event<span class="chev">▾</span></span></div>
+      </div>
+    </fieldset>
+    <fieldset class="part">
+      <legend>Critical assets and money limit</legend>
+      <div class="cols">
+        <div class="fld"><span class="lbl">Critical asset criticalities</span><span class="ctl"><span data-if="plant=hdpe">critical</span><span data-if="plant=demo">critical, high</span></span><p class="hint">Comma-separated asset criticality values, e.g. Critical.</p></div>
+        <div class="fld"><span class="lbl">Thresholds of critical assets ×</span><span class="ctl">0.5</span><p class="hint">0.5 halves the duration, quantity and bad-actor thresholds.</p></div>
+        <div class="fld"><span class="lbl">Money limit (approved value, optional)</span><span class="ctl ph" data-if="plant=hdpe">&nbsp;</span><span class="ctl" data-if="plant=demo">3000</span><p class="hint">Empty = no cost trigger; finance sets the amount.</p></div>
+        <div class="fld"><span class="lbl">Money limit currency</span><span class="ctl" data-if="plant=hdpe">Choose…<span class="chev">▾</span></span><span class="ctl" data-if="plant=demo">USD<span class="chev">▾</span></span></div>
+      </div>
+    </fieldset>
+    <fieldset class="part">
+      <legend>Effectiveness</legend>
+      <div class="cols">
+        <div class="fld"><span class="lbl">Minimum run hours after the action</span><span class="ctl">600</span></div>
+        <div class="fld"><span class="lbl">Baseline lookback (days)</span><span class="ctl">90</span></div>
+        <div class="fld"><span class="lbl">Required reduction (%)</span><span class="ctl">50</span></div>
+        <div class="fld"><span class="lbl">Minimum state-data coverage for a verdict (%)</span><span class="ctl">95</span></div>
+        <div class="fld"><span class="lbl">Review checkpoint (days)</span><span class="ctl">90</span></div>
+        <div class="fld"><span class="lbl">Any repeat is not effective for</span><span class="check"><i></i>Minor consequence</span><span class="check"><i></i>Significant consequence</span><span class="check"><i class="on"></i>Major consequence</span><span class="check"><i></i>Critical consequence</span></div>
+      </div>
+    </fieldset>
+    <fieldset class="part">
+      <legend>FMEA and 5-Why</legend>
+      <div class="cols">
+        <div class="fld"><span class="lbl">FMEA method</span><span class="ctl">RPN<span class="chev">▾</span></span></div>
+        <div class="fld"><span class="lbl">RPN needing action</span><span class="ctl">100</span></div>
+        <div class="fld"><span class="lbl">Severity needing review (1–10)</span><span class="ctl">9</span></div>
+        <div class="fld"><span class="lbl">5-Why guideline levels</span><span class="ctl">5</span></div>
+        <div class="fld"><span class="lbl">5-Why minimum levels</span><span class="ctl">1</span></div>
+        <div class="fld" style="align-content:center"><span class="check"><i class="on"></i>Evidence on every 5-Why level</span></div>
+        <div class="fld full"><span class="lbl">Root causes refused on their own</span><span class="ctl area">operator error<br>human error<br>operator mistake</span><p class="hint">One phrase per line, e.g. operator error.</p></div>
+      </div>
+    </fieldset>
+    <fieldset class="part rel">
+      <legend>Methods per consequence class</legend><span class="n" style="left:-38px;top:-2px">14</span>
+      <p class="phint">Each group needs at least one of its methods. Accepting an investigation needs at least the team size; leave Critical's fields empty to use the default.</p>
+      <div style="clear:both;padding-top:6px">
+        <div class="tier"><span class="tname">Minor · minimum team <span class="ctl" style="display:inline-flex;width:4rem;height:32px;vertical-align:middle">0</span></span>
+          <div class="grp"><span class="gl">Group 1</span><span class="tog">Timeline</span><span class="tog on">5-Why</span><span class="tog on">Fishbone</span><span class="tog on">Logic tree</span><span class="tog on">Fault tree</span><span class="tog">FMEA</span><span class="tog">Barrier analysis</span><span class="tog on">Change analysis</span></div>
+          <a class="glink" href="#">Add a group</a></div>
+        <div class="tier"><span class="tname">Significant · minimum team <span class="ctl" style="display:inline-flex;width:4rem;height:32px;vertical-align:middle">2</span></span>
+          <div class="grp"><span class="gl">Group 1</span><span class="tog on">Timeline</span><span class="tog">5-Why</span><span class="tog">Fishbone</span><span class="tog">Logic tree</span><span class="tog">Fault tree</span><span class="tog">FMEA</span><span class="tog">Barrier analysis</span><span class="tog">Change analysis</span><a class="glink" href="#">Remove group</a></div>
+          <div class="grp"><span class="gl">Group 2</span><span class="tog">Timeline</span><span class="tog">5-Why</span><span class="tog on">Fishbone</span><span class="tog on">Logic tree</span><span class="tog">Fault tree</span><span class="tog">FMEA</span><span class="tog">Barrier analysis</span><span class="tog">Change analysis</span><a class="glink" href="#">Remove group</a></div>
+          <div class="grp"><span class="gl">Group 3</span><span class="tog">Timeline</span><span class="tog on">5-Why</span><span class="tog">Fishbone</span><span class="tog">Logic tree</span><span class="tog on">Fault tree</span><span class="tog">FMEA</span><span class="tog">Barrier analysis</span><span class="tog">Change analysis</span><a class="glink" href="#">Remove group</a></div>
+          <a class="glink" href="#">Add a group</a></div>
+        <p class="ill">Major and Critical follow the same rows (three groups each, as captured).</p>
+      </div>
+    </fieldset>
+    <fieldset class="part">
+      <legend>Why this change</legend>
+      <div class="cols"><div class="fld full"><span class="lbl">Why this change (optional)</span><span class="ctl area">&nbsp;</span></div></div>
+    </fieldset>
+    <div class="foot rel">
+      <span class="btn primary" data-if="state=form|saved|leave">Save as new version</span>
+      <span class="btn" aria-disabled="true" aria-describedby="why-save" data-if="state=errors">Save as new version</span>
+      <span class="reason" id="why-save" data-if="state=errors">Correct the marked fields first.</span>
+      <span class="n" style="right:-10px;top:-2px" data-if="state=errors">13</span>
+    </div>
+  </form>
+
+  <!-- ===================== Version history ===================== -->
+  <section class="card" aria-labelledby="h-hist" data-if="view=history">
+    <div class="head rel"><h2 class="sr" id="h-hist">Version history</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Version history"><span class="ring">?</span></button></span><span class="n" style="left:-28px;top:4px">16</span></div>
+    <table class="wide-table">
+      <caption class="sr">RCA trigger policy versions</caption>
+      <thead><tr><th class="num">Version</th><th>Triggers</th><th>When it fires</th><th>From</th><th>Until</th><th>Set by</th><th>Why</th></tr></thead>
+      <tbody class="click">
+        <tr><td class="num">2</td><td><span class="tl">Long unplanned stop: 2 h</span><span class="tl">Large lost quantity: 1.0 % of the daily plan</span><span class="tl">Same failure repeating: 3 in 30 days</span><span class="tl">Bad-actor trigger: 8 h in 90 days</span><span class="tl" data-if="money=yes"><span data-if="plant=hdpe">High valued loss: Off</span><span data-if="plant=demo">High valued loss: from 3,000.00 USD</span></span></td><td>Recommend an investigation</td><td style="white-space:nowrap"><span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></td><td>In force</td><td>Reza</td><td>Not stated</td></tr>
+        <tr class="rel" data-if="version=none"><td class="num">1</td><td><span class="tl">Long unplanned stop: 2 h</span><span class="tl">Large lost quantity: 1.0 % of the daily plan</span><span class="tl">Same failure repeating: 3 in 30 days</span><span class="tl">Bad-actor trigger: 8 h in 90 days</span><span class="tl" data-if="money=yes">High valued loss: Off</span></td><td>Recommend an investigation</td><td>Built-in default</td><td style="white-space:nowrap"><span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></td><td>Default</td><td>Built-in default</td></tr>
+        <tr class="sel" data-if="version=v1"><td class="num">1</td><td><span class="tl">Long unplanned stop: 2 h</span><span class="tl">Large lost quantity: 1.0 % of the daily plan</span><span class="tl">Same failure repeating: 3 in 30 days</span><span class="tl">Bad-actor trigger: 8 h in 90 days</span><span class="tl" data-if="money=yes">High valued loss: Off</span></td><td>Recommend an investigation</td><td>Built-in default</td><td style="white-space:nowrap"><span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></td><td>Default</td><td>Built-in default</td></tr>
+      </tbody>
+    </table>
+    <div class="stack">
+      <div class="item"><b>Version 2 · in force since <span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></b><span class="muted">Set by Reza · Why: Not stated · Recommend an investigation</span><span>Long unplanned stop: 2 h</span><span>Large lost quantity: 1.0 % of the daily plan</span><span>Same failure repeating: 3 in 30 days</span><span>Bad-actor trigger: 8 h in 90 days</span><span data-if="money=yes">High valued loss: <span data-if="plant=hdpe">Off</span><span data-if="plant=demo">from 3,000.00 USD</span></span></div>
+      <div class="item"><b>Version 1 · built-in default, until <span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></b><span class="muted">Default · Recommend an investigation</span><span>Long unplanned stop: 2 h · Large lost quantity: 1.0 % · Same failure repeating: 3 in 30 days · Bad-actor trigger: 8 h in 90 days</span></div>
+    </div>
+    <span class="ill">Illustrative: "Set by Reza", "Not stated" and version 1's values (the D17 pilot defaults). Click a row to open the version in full (Ask 3; try <code>&amp;version=1</code>).</span>
+  </section>
+
+  <section class="card rel" aria-labelledby="h-v1" data-if="view=history version=v1">
+    <div class="head"><h2 id="h-v1">Version 1 · built-in default – <span data-if="plant=hdpe">18 Oct 19:48</span><span data-if="plant=demo">12 Nov 07:54</span></h2></div>
+    <dl class="rows">
+      <dt>Long unplanned stop</dt><dd>An unplanned stop of 2 h or longer</dd>
+      <dt>Large lost quantity</dt><dd>Approved lost quantity of one stop from 1.0 % of the unit's daily plan</dd>
+      <dt>Same failure repeating</dt><dd>3 incidents of the same asset and failure mode within 30 days</dd>
+      <dt>Bad-actor trigger</dt><dd>8 h of same-mode unplanned downtime on one asset within 90 days</dd>
+      <dt data-if="money=yes">High valued loss</dt><dd data-if="money=yes" class="off">Off</dd>
+      <dt>Effectiveness</dt><dd>Baseline 90 days before the action · at least 720 run hours after · 50 % fewer same-mode incidents per run hour · a verdict needs 95 % state-data coverage · review after 90 days · any repeat is not effective for: Major</dd>
+      <dt>When a trigger fires</dt><dd>Recommend an investigation</dd>
+    </dl>
+    <span class="ill">Illustrative values of the built-in default; the card shows the same two cards' rows as In force (shortened here).</span>
+    <span class="n" style="left:-12px;top:-12px">17</span>
+  </section>
+
+  <footer class="strip" data-if="view=inforce|new"><a href="#" data-if="view=inforce writer=yes">Next: New version →</a><a href="#" data-if="view=inforce writer=no">Next: Version history →</a><a href="#" data-if="view=new">Next: Version history →</a><span class="n" style="right:-10px;top:-10px">3</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 32 (RCA trigger policy) · this sample: ?view=new | history · &amp;w=390 · &amp;role=reader | operator · &amp;plant=demo · &amp;unit=1 · &amp;version=1 · &amp;state=errors | saved | leave · &amp;help=triggers | rules | new | history · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Plant: <a id="t-hdpe" href="#">HDPE-TRAIN</a> · <a id="t-demo" href="#">demo plant</a>. Role: <a id="t-mgr" href="#">reza (manager)</a> · <a id="t-reader" href="#">farid / leila / sara / neda</a> · <a id="t-op" href="#">omid</a>. It shows the Recommended answer of each Ask: Ask 2 (the three values in Investigation rules), Ask 3 (a version in full), Ask 4 (the method picker). Ask 1's link lives on page 29's band and is not drawn here.</p>
+    <p>Figures: HDPE-TRAIN's version 2 and the demo plant's as captured. "Set by Reza", the FMEA priority rows and version 1's values are illustrative.</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and "RCA trigger settings"; no breadcrumb or description.</li>
+      <li>A band: the scope select (unlabelled, named by its options) and "Event Hub ↗" at the far end; one summary button below 640 px.</li>
+      <li>A views row: In force · New version (manager approvers) · Version history, in the URL, with the foot strip "Next: …".</li>
+      <li>Two report cards, Triggers and Investigation rules, each with its help (add <code>&amp;help=triggers</code>); "Version 2 · in force since 18 Oct 19:48" in the head.</li>
+      <li>One rule per row, named as a recommendation names it; "Off" for a rule that is switched off; the bad-actor rule in page 21's words, with its recommendation name.</li>
+      <li>The money limit only for roles that see money (try <code>&amp;role=operator</code>; on the demo plant omid no longer reads "no money limit").</li>
+      <li>Investigation rules one per row; the methods as a table Class · Methods needed · Minimum team (stacked on phones).</li>
+      <li>A unit with no version of its own: the neutral badge "Plant-wide" and one head line (<code>&amp;unit=1</code>).</li>
+      <li>For readers, the head line ends "Manager approvers change these settings." (<code>&amp;role=reader</code>).</li>
+      <li>New version: one card with its scope line and titled parts; 40 px selects; criticalities as a text field.</li>
+      <li>Ask 2: "Any repeat is not effective for", the 5-Why minimum and the FMEA priority rules shown.</li>
+      <li>The bad-actor field's label and hint in page 21's words ("Summed small stops" was wrong).</li>
+      <li>Every out-of-range field says why, with the danger border; Save says why it is disabled (<code>?view=new&amp;state=errors</code>).</li>
+      <li>Ask 4: method groups picked by name; no keys on screen.</li>
+      <li>After saving: In force shows the new version with "Version 3 saved; it applies from now." (<code>&amp;state=saved</code>).</li>
+      <li>Version history in its own view: one line per trigger, short dates, "Not stated"; stacked on phones.</li>
+      <li>Ask 3: a version opens in full under the table (<code>?view=history&amp;version=1</code>).</li>
+      <li>Leaving the form, switching views or changing the scope with typed values asks first, with the shared prompt (<code>?view=new&amp;state=leave</code>).</li>
+      <li class="kept">Kept: the route and its menu gate, <code>?unit=</code> and its options, the page name; every value of the read-out; every form field, id, default, check and message; "Why this change (optional)", "Save as new version", the money limit needing its currency, the optional Critical tier, the carried consequence markers and FMEA priority rules; the role rule (manager approvers write); the history columns and 20-row pages; the requests.</li>
+    </ol>
+  </section>
+</div></main></div>
+
+<!-- shared unsaved-changes prompt (ruling 14) -->
+<div class="overlay" role="presentation" data-if="state=leave view=new">
+  <div class="dlg small" role="alertdialog" aria-modal="true" aria-labelledby="h-leave">
+    <header><h2 id="h-leave">Leave this page?</h2></header>
+    <div class="body"><p style="padding-top:12px">You have unsaved changes. Leave this page and discard them?</p></div>
+    <footer><button type="button">Stay on this page</button><button type="button" style="background:var(--traverse-status-danger-fg);border-color:var(--traverse-status-danger-fg);color:var(--traverse-action-on)">Leave and discard</button></footer>
+  </div>
+</div>
+
+<!-- helps -->
+<div class="overlay" role="presentation" data-if="help=triggers">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-ht">
+    <header><div class="eyebrow">Daily operations</div><h2 id="h-ht">About RCA triggers</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>When a stop or failure calls for a root cause analysis in this plant or unit: the rules in force now. They are this plant's settings, not a standard.</p>
+      <h3>How triggers fire</h3><p>Any one rule is enough. A trigger recommends an investigation on the event; it never changes the event's own state. With "Open an investigation automatically" it opens a Draft investigation instead. Advisory events only ever recommend. A repeat of a problem that already has an open investigation is added to that investigation. Rules on an open stop fire as provisional and are confirmed when it ends.</p>
+      <h3>The triggers</h3><p>Long unplanned stop: one unplanned stop reaches the length. Large lost quantity: the approved lost quantity of one stop reaches the share of the unit's daily plan. Same failure repeating: incidents (unplanned stops and failure work orders, a repeat counted once) of the same asset and failure mode within the days. Bad-actor trigger: the cumulative same-mode downtime rule; the unplanned downtime of one asset and failure mode, counted back over its window from the stop it fires on, reaches the limit. Bad actors shows it per asset; recommendations name it "Downtime adding up on one asset". High valued loss: the approved value reaches the money limit. Safety or critical consequence: an event marked so, whatever the loss.</p>
+      <h3>Critical assets</h3><p>For assets with a listed criticality, the stop, quantity and bad-actor limits are multiplied by the factor (0.50 halves them). Repeats and the money limit are not scaled.</p>
+      <h3>Trigger rules</h3><p>Extra rule-based triggers are "RCA trigger hint" rules in Codes &amp; rules; they fire beside these.</p>
+      <h3>Plant and unit versions</h3><p>A unit without a version of its own follows the plant-wide version. Every change is a new version, in force from the moment it is saved.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<div class="overlay" role="presentation" data-if="help=rules">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-hr">
+    <header><div class="eyebrow">Daily operations</div><h2 id="h-hr">About investigation rules</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>The rules every investigation of this plant or unit meets, in the version in force.</p>
+      <h3>Effectiveness</h3><p>How an action's effect is judged once it is done: the same-mode incident rate per run hour after the action against the baseline before it. The verdict is Effective, Not effective or Not enough evidence yet; it needs the minimum run hours and the state-data coverage. In the classes named under "Any repeat is not effective for", one repeat makes it Not effective. The criteria are frozen into each action when its check is planned.</p>
+      <h3>FMEA</h3><p>When an FMEA is used: the rating that needs an action, the severity always reviewed, and the priority rules that rank its lines. The priority rules are this plant's values, not a published table.</p>
+      <h3>5-Why</h3><p>The levels given as guidance, the minimum that blocks acceptance, evidence on every level, and the phrases never accepted alone as a root cause.</p>
+      <h3>Methods by consequence</h3><p>Accepting an investigation needs at least one method of each group for its consequence class, and at least the team size. A class without its own row uses the default.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=new">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-hn">
+    <header><div class="eyebrow">Daily operations</div><h2 id="h-hn">About a new version</h2></header>
+    <div class="body">
+      <h3>What saving does</h3><p>The new version is in force from the moment you save, for new events and for events still running. Recommendations already made stay as they were. The previous version moves to the history.</p>
+      <h3>Scope</h3><p>A version for the whole plant applies to every unit without a version of its own; a unit version applies to that unit only. A version for the whole plant needs a manager approver for the whole plant.</p>
+      <h3>What carries over</h3><p>The consequence markers (Safety, Critical) and the FMEA priority rules are not on this form; they carry over unchanged from the version in force.</p>
+      <h3>Fields</h3><p>Each field says what it sets; empty switches an optional trigger off. A value out of range is marked, and saving waits until it is corrected.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=history">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-hh">
+    <header><div class="eyebrow">Daily operations</div><h2 id="h-hh">About version history</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>Every version of this scope, newest first, with its triggers, when it was in force, who set it and why. Version 1 is the built-in default.</p>
+      <h3>Opening a version</h3><p>Click a row to read the whole version under the table: the rules a recommendation or an action's baseline that names this version was made under.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const views = [['inforce', 'In force'], ['new', 'New version'], ['history', 'Version history']].filter(([v]) => v !== 'new' || S.writer === 'yes');
+  document.getElementById('views').innerHTML = views.map(([v, label]) => `<a href="${href({ view: v === 'inforce' ? null : v, version: null, state: null })}"${S.view === v ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-hdpe').href = href({ plant: null });
+  document.getElementById('t-demo').href = href({ plant: 'demo' });
+  document.getElementById('t-mgr').href = href({ role: null });
+  document.getElementById('t-reader').href = href({ role: 'reader' });
+  document.getElementById('t-op').href = href({ role: 'operator' });
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

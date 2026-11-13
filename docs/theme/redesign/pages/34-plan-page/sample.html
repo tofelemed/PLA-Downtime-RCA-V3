@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan page sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'train';
+  S.state = S.plant === 'demo' ? 'approved' : pick('state', ['draft', 'submitted', 'returned'], 'approved');
+  S.role = pick('role', ['leila', 'reza', 'sara', 'author'], 'admin');
+  S.help = pick('help', ['version', 'periods', 'approval', 'history'], 'none');
+  S.dialog = q.get('dialog') === 'approve' ? 'approve' : 'none';
+  S.shown = S.plant === 'demo' && q.get('version') === '1' ? 'old' : 'current';
+  S.open = ['draft', 'submitted', 'returned'].includes(S.state) && S.shown === 'current' ? 'yes' : 'no';
+  S.writer = ['admin', 'leila', 'reza', 'author'].includes(S.role) ? 'yes' : 'no';
+  S.approver = ['admin', 'reza', 'author'].includes(S.role) ? 'yes' : 'no';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; max-width: 1200px; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.w80 { width: 20rem; } .field.w64 { width: 16rem; } .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .step { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; color: var(--traverse-text-muted); }
+  .bandend { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .mainexit { height: 34px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; font-weight: 500; }
+  .flatexit { font-size: 0.875rem; font-weight: 500; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-primary); overflow: hidden; white-space: nowrap; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .headline { margin: -6px 0 0; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.off { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .why { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  dl.facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; font-size: 0.875rem; }
+  dl.facts div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 8px; }
+  dl.facts dt { color: var(--traverse-text-secondary); } dl.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  h3.sub { margin: 4px 0 0; font-size: 0.875rem; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th.r, td.r { text-align: right; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tr.hl td { background: var(--traverse-surface-selected); }
+  .muted { color: var(--traverse-text-secondary); } .nw { white-space: nowrap; } .small { font-size: 0.8125rem; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; border: 1px solid; font-size: 0.875rem; }
+  .note svg { flex-shrink: 0; margin-top: 2px; }
+  .note.info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .note.warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .note ul { margin: 4px 0 0; padding-left: 18px; }
+  .stack { display: grid; gap: 3px; padding: 2px 0; } .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; } .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; } .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); } .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); } .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); } .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .input { height: 40px; width: 100%; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-muted); }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow dl.facts { grid-template-columns: 1fr; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } dl.facts, .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="plant-name"></span><span style="margin-left:auto;font-size:0.75rem" id="zone"></span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i class="on" title="Plans (selected)"></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>Plan</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card band rel" role="group" aria-label="Plan" data-if="narrow=no" style="display:flex" id="band"></section>
+  <section class="card rel" role="group" aria-label="Plan" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary"></span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <div class="note info rel" data-if="plant=train"><svg width="16" height="16"><use href="#info"/></svg><span>Declared unit: period accounting takes the planned figure the OT system declares, not this plan's target.</span><span class="n" style="right:-10px;top:-10px">15</span></div>
+
+  <section class="card" id="version-card"></section>
+  <section class="card" id="periods-card" data-if="open=yes"></section>
+  <section class="card" id="approval-card" data-if="open=yes"></section>
+  <section class="card" id="history-card"></section>
+
+  <section class="legend">
+    <h2>Changes on page 34 (Plan page) · this sample: ?w=390 · &amp;plant=demo (&amp;version=1) · &amp;state=draft | submitted | returned · &amp;role=leila | reza | sara | author · &amp;dialog=approve · &amp;help=version | periods | approval | history · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (34.1: the approval reason kept apart, interim hint in the dialog; 34.2: the head line; 34.3: the version select and "Open"; 34.4: Sustained capacity kept, explained).</p>
+    <p>Figures: HDPE-TRAIN's approved version 1 and the demo plan as captured. Open versions, the preview, the author "Leila" and the generation time are illustrative. The declared note shows for HDPE-TRAIN on the assumption that its policy takes the target from OT (DECISIONS 2026-10-27 D1); the build reads the policy.</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and the title "Plan"; no breadcrumb, description or action.</li>
+      <li>Object band: the plan selector with ‹ newer / › older, the unit, the version select and its badge; "Period accounting ↗" (main exit) and "All plans ↗" at the end; at 390 one summary button.</li>
+      <li>The version select lists every version; <code>?version=</code> in the URL (Ask 34.3; try <code>&amp;plant=demo&amp;version=1</code>).</li>
+      <li>The version as a report card: badge beside the title, actions and one help button in its head.</li>
+      <li>Head line "Drafted by … · … · scenario", and under an open version "Version 1 stays in force until this version is approved." (Ask 34.2).</li>
+      <li>The figures as a facts list; "Plan target" replaces "Header target".</li>
+      <li>"Products" replaces "Product slices": Campaign, Product target; "Products run" only when rows differ; header band; stacked at 390.</li>
+      <li>"Periods" card for an open version: generated line or warning note, distribution, Preview (primary), Generate (outline), progress (<code>&amp;state=draft</code>).</li>
+      <li>Preview: Σ as a status badge with glyph ("= plan target"); warnings as one note; Sustained capacity kept and explained (Ask 34.4).</li>
+      <li>"Approval" card: review state first; Submit, Approve, Return; disabled buttons say why beside them (<code>&amp;role=author</code>; a draft without periods).</li>
+      <li>"Edit draft" on a submitted version is disabled with its reason (<code>&amp;state=submitted</code>).</li>
+      <li>The approval dialog names the superseded version and the plan change proposals; the approval reason moves into it, with the interim hint (Ask 34.1; <code>&amp;state=submitted&amp;role=reza&amp;dialog=approve</code>).</li>
+      <li>Short plant dates, the zone once in the shell.</li>
+      <li>History card: absence words, short dates, "Open" / "Shown" per row, the inbox's landing row highlighted; stacked at 390.</li>
+      <li>Declared unit: one info note under the band naming the target source.</li>
+      <li class="kept">Kept: the route and gate; every action, gate and dialog (Edit draft, Create new version, Preview with the distribution override, Generate, Submit, Approve with separation of duties and the SuperAdmin badge, Return with its required reason); every refusal with its conflicts and reload; every figure of the version, products, preview and history; the review note words; the anchors <code>plan-version-&lt;n&gt;</code>; sizes and density; the test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" data-if="dialog=approve">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="h-approve">
+    <header class="rel"><h2 id="h-approve">Approve plan version 2?</h2><span class="n" style="right:12px;top:12px">12</span></header>
+    <div class="body">
+      <p style="margin-top:12px">Version 2 becomes the plan of record for its periods. Version 1 is superseded. Reconciled periods in its window get a plan change proposal to review on their period page.</p>
+      <h3>Approval reason (optional)</h3>
+      <span class="input">Why you approve this version</span>
+      <p class="why">Replaces the change reason in the history.</p>
+    </div>
+    <footer><span class="btn">Cancel</span><span class="btn primary">Approve version</span></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=version">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Plan</div><h2>About plan versions</h2></header>
+    <div class="body">
+      <h3>What a version is</h3><p>One content of the plan: its window, basis, target and products. Draft → Submitted for approval → Approved. Approved and superseded versions never change: a change is a new version, and approving it supersedes the earlier approved version.</p>
+      <h3>Figures</h3>
+      <dl><dt>Basis</dt><dd>Quantity-based: the plan target is shared out over the shifts. Time-based: schedule × planning rate. Manual targets: a target per shift</dd>
+      <dt>Distribution</dt><dd>How a quantity is shared out: by scheduled planning capacity, by the products' weights, or equally per eligible shift</dd>
+      <dt>Plan target</dt><dd>What the whole window should make, in the products' profile unit; a product target replaces it for that product</dd>
+      <dt>Window · Campaign</dt><dd>When the version and each product apply, on the plant clock, the end not included; an empty campaign is the whole window</dd>
+      <dt>Scenario</dt><dd>Only an accounting-baseline plan is the target of period accounting</dd></dl>
+      <h3>Declared units</h3><p>When the loss accounting policy takes the planned figure from the OT system, period accounting uses that figure; the plan still sets the periods' planned schedule.</p>
+    </div><footer><span class="btn">Close</span></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=periods">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Plan</div><h2>About the periods of a version</h2></header>
+    <div class="body">
+      <h3>Preview and generate</h3><p>Preview lists every period the version would make, with its target and capacities, and stores nothing. Generate stores them; approval needs generated periods. Saving the draft again clears them. Targets come from approved rates and the published calendar: there is no default rate.</p>
+      <h3>How the figures fit together</h3><p>The period targets add up to the plan target: "= plan target" when they do, "≠ plan target" when they do not, and generation then refuses.</p>
+      <h3>Columns</h3><dl><dt>Planning capacity</dt><dd>Planning rate × scheduled time: what the targets are shared out by</dd><dt>Sustained capacity</dt><dd>Sustained rate × scheduled time, stored with each period for the capacity ledger. A declared unit's accounting does not use it</dd><dt>Status</dt><dd>Eligible, or excluded by the calendar with the reason</dd></dl>
+    </div><footer><span class="btn">Close</span></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=approval">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Plan</div><h2>About approving a version</h2></header>
+    <div class="body">
+      <h3>Who does what</h3><p>Production engineers and manager approvers submit a version. Manager approvers approve it or return it with a reason, never a version they drafted; a SuperAdmin may, and the history marks it "Self-approved (SuperAdmin)".</p>
+      <h3>What approval does</h3><p>The version becomes the plan of record for its periods and supersedes the plan's earlier approved version. Periods already reconciled in its window keep their approved figures and get a plan change proposal on their period page. An approved plan that overlaps another approved plan of the same unit and product in the same scenario is refused, with the conflicting versions.</p>
+      <h3>Approval reason</h3><p>Optional. Until it is kept apart, it replaces the version's change reason in the history.</p>
+    </div><footer><span class="btn">Close</span></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=history">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Plan</div><h2>About the version history</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>Every version of the plan, newest first. "Open" shows a version on this page; earlier versions are read-only.</p>
+      <dl><dt>Content</dt><dd>Basis, distribution and plan target, in the version's profile unit (open the version to see it)</dd><dt>Approved</dt><dd>When and by whom; "Not approved" for an open version</dd><dt>Replaces</dt><dd>The version it superseded; "None" for the first</dd><dt>Change reason</dt><dd>Why the version was made; "Not stated" when no reason was given</dd></dl>
+    </div><footer><span class="btn">Close</span></footer></div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const help = (name, label) => `<button class="help" type="button" aria-label="About this card: ${label}"><span class="ring">?</span></button>`;
+  const n = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const STATE = { approved: ['b-success', 'ok', 'Approved'], superseded: ['b-neutral', '', 'Superseded'], draft: ['b-neutral', '', 'Draft'], submitted: ['b-info', 'info', 'Submitted for approval'], returned: ['b-neutral', '', 'Draft'] };
+  const badge = (s) => { const [cls, ic, word] = STATE[s]; return `<span class="badge ${cls}">${ic ? icon(ic) : ''}${word}</span>`; };
+
+  const train = S.plant === 'train';
+  document.getElementById('plant-name').innerHTML = train ? 'Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b>' : 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+  document.getElementById('zone').textContent = train ? 'Asia/Tehran · UTC+03:30' : 'Plant time zone unknown: times in UTC';
+  const PLAN = train ? 'Extruder1 HD5502 — 17 Oct 2026' : 'unit200 – November 2026';
+  const UNIT = train ? 'HDPE Extruder 1' : 'unit200';
+  // versions newest first: [number, state, content, approved, replaces, reason, target, products]
+  const V1T = [1, 'approved', 'Quantity-based · Proportional to scheduled planning capacity · plan target 672.00', '18 Oct 16:00 · Reza', 'None', 'Reviewed: three 8-hour shifts of 224 t at the approved 28 t/h planning rate, 672 t for the day', '672.00 t', [['HDPE grade A', '17 Oct 06:00 – 18 Oct 06:00']]];
+  const V2T = [2, S.state, 'Quantity-based · Proportional to scheduled planning capacity · plan target 672.00', 'Not approved', 'None', 'Planning rate revised to 28 t/h after the 16 Oct trial', '672.00 t', [['HDPE grade A', '17 Oct 06:00 – 18 Oct 06:00']]];
+  const D2 = [2, 'approved', 'Quantity-based · Proportional to scheduled planning capacity · plan target 11,299.00', '12 Nov 08:06 · Erik Johansson', 'Version 1', 'Revision reviewed', '11,299.00 t', [['HDPE injection grade IM55', '1 Nov 02:30 – 11 Nov 02:30'], ['HDPE blow moulding grade BL3', '11 Nov 02:30 – 20 Nov 02:30']]];
+  const D1 = [1, 'superseded', 'Quantity-based · Proportional to scheduled planning capacity · plan target 11,132.00', '12 Nov 08:06 · Fatima Haddad', 'None', 'Monthly plan agreed in the S&amp;OP meeting', '11,132.00 t', [['HDPE injection grade IM55', '1 Nov 02:30 – 10 Nov 02:30'], ['HDPE blow moulding grade BL3', '10 Nov 02:30 – 20 Nov 02:30']]];
+  const versions = train ? (S.state === 'approved' ? [V1T] : [V2T, V1T]) : [D2, D1];
+  const shown = S.shown === 'old' ? D1 : versions[0];
+  const win = train ? '17 Oct 06:00 – 18 Oct 06:00' : '1 Nov 02:30 – 20 Nov 02:30';
+
+  // band
+  const vopts = versions.map((v) => `Version ${v[0]} · ${STATE[v[1]][2]}${v === versions[0] ? ' (current)' : ''}`);
+  document.getElementById('band').innerHTML = `<span class="field w80" role="combobox" aria-label="Plan" title="${PLAN}">${PLAN}<span class="chev">▾</span></span><span class="step" aria-label="Newer plan">‹</span><span class="step" aria-label="Older plan">›</span><span class="small">${UNIT}</span><span class="field w64 rel" role="combobox" aria-label="Version">${vopts[versions.indexOf(shown)]}<span class="chev">▾</span>${n(3, 'right:-10px;top:-12px')}</span>${badge(shown[1])}<span class="bandend"><a class="mainexit" href="#">Period accounting${exit}</a><a class="flatexit" href="#">All plans${exit}</a></span>${n(2, 'left:-12px;top:-12px')}`;
+  document.getElementById('band-summary').textContent = `${PLAN} · Version ${shown[0]}`;
+
+  // version card
+  const isOpen = S.open === 'yes';
+  const frozen = !isOpen && S.shown === 'current';
+  let acts = '';
+  if (isOpen && S.writer === 'yes') acts = S.state === 'submitted' ? '<span class="btn off" aria-disabled="true">Edit draft</span><span class="why rel">Submitted for approval: an approver returns it to draft before it changes.<span class="n" style="right:-24px;top:-10px">11</span></span>' : '<a class="btn" href="#">Edit draft</a>';
+  if (frozen && S.writer === 'yes') acts = '<a class="btn primary" href="#">Create new version</a>';
+  const headline = S.shown === 'old' ? '<p class="headline">Drafted by Fatima Haddad · 12 Nov 07:40 · Baseline (accounting baseline) <span class="ill">(illustrative time)</span></p><div class="note info">' + icon('info') + '<span>Version 1 is superseded: version 2 is the current version.</span></div>'
+    : `<p class="headline rel">Drafted by ${train ? 'Leila' : 'Erik Johansson'} · ${train ? (isOpen ? '19 Oct 09:12' : '17 Oct 09:30') : '12 Nov 07:55'} · Baseline (accounting baseline) <span class="ill">(illustrative author and time)</span>${isOpen ? '<br>Version 1 stays in force until this version is approved.' : ''}${n(5, 'left:-30px;top:0')}</p>`;
+  const generated = isOpen ? (S.state === 'draft' || S.state === 'returned' ? 'Not generated yet' : 'Generated 19 Oct 10:05') : (train ? 'Generated 18 Oct 15:40' : 'Generated 12 Nov 08:01');
+  const prodRows = shown[7];
+  const prodWide = `<table><caption class="sr">Products</caption><thead><tr><th>#</th><th>Product</th><th>Campaign</th><th class="r">Weight</th><th class="r">Product target</th></tr></thead><tbody>${prodRows.map((p, i) => `<tr><td>${i + 1}</td><td>${p[0]}</td><td class="nw">${p[1]}</td><td class="r muted small">Not used</td><td class="r muted small">Plan target</td></tr>`).join('')}</tbody></table>`;
+  const prodStack = `<table><caption class="sr">Products</caption><thead><tr><th>Product</th></tr></thead><tbody>${prodRows.map((p, i) => `<tr><td><div class="stack"><b>${i + 1} · ${p[0]}</b><span class="line">${p[1]}</span><span class="line muted small">Weight: Not used · Product target: Plan target</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('version-card').innerHTML = `<div class="head rel"><h2>Version ${shown[0]}</h2>${badge(shown[1])}${n(4, 'left:-28px;top:4px')}<span class="acts">${acts}${help('version', `Version ${shown[0]}`)}</span></div>${headline}
+    <dl class="facts rel"><div><dt>Basis</dt><dd>Quantity-based</dd></div><div><dt>Distribution</dt><dd>Proportional to scheduled planning capacity</dd></div><div><dt>Plan target</dt><dd>${shown[6]}</dd></div><div><dt>Window</dt><dd>${win}</dd></div><div><dt>Periods</dt><dd>${generated}</dd></div>${n(6, 'left:-28px;top:0')}${n(13, 'right:-10px;top:0')}</dl>
+    <h3 class="sub rel">Products${n(7, 'left:80px;top:-4px')}</h3><div class="tbl">${S.narrow === 'yes' ? prodStack : prodWide}</div>`;
+
+  // periods card
+  const writer = S.writer === 'yes';
+  const previewRows = [['17 Oct', 'A', '06:00–14:00', '8 h', '224.00 t', '224.00 t', '240.00 t'], ['17 Oct', 'B', '14:00–22:00', '8 h', '224.00 t', '224.00 t', '240.00 t'], ['17 Oct', 'C', '22:00–06:00', '8 h', '224.00 t', '224.00 t', '240.00 t']];
+  const pvWide = `<table><caption class="sr">Previewed periods</caption><thead><tr><th>Date</th><th>Shift</th><th>Interval</th><th class="r">Scheduled</th><th>Product</th><th class="r">Target</th><th class="r">Planning capacity</th><th class="r">Sustained capacity</th><th>Status</th></tr></thead><tbody>${previewRows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="nw">${r[2]}</td><td class="r">${r[3]}</td><td>HDPE grade A</td><td class="r">${r[4]}</td><td class="r">${r[5]}</td><td class="r">${r[6]}</td><td>Eligible</td></tr>`).join('')}</tbody></table>`;
+  const pvStack = `<table><caption class="sr">Previewed periods</caption><thead><tr><th>Period</th></tr></thead><tbody>${previewRows.map((r) => `<tr><td><div class="stack"><b>${r[0]} · Shift ${r[1]} · ${r[2]}</b><span class="line">Target ${r[4]} · Scheduled ${r[3]}</span><span class="line muted small">Planning capacity ${r[5]} · Sustained capacity ${r[6]}</span><span class="line small">HDPE grade A · Eligible</span></div></td></tr>`).join('')}</tbody></table>`;
+  const notGen = S.state === 'draft' || S.state === 'returned';
+  document.getElementById('periods-card').innerHTML = `<div class="head rel"><h2>Periods</h2>${n(8, 'left:-28px;top:4px')}<span class="acts">${help('periods', 'Periods')}</span></div>
+    ${notGen ? `<div class="note warn">${icon('warn')}<span>Not generated yet: approval needs generated periods.</span></div>` : '<p class="small" style="margin:0">Generated 19 Oct 10:05</p>'}
+    ${writer ? `<div class="ctl"><span class="field w80" role="combobox" aria-label="Distribution for the preview">As saved: Proportional to scheduled planning capacity<span class="chev">▾</span></span><span class="btn primary">Preview periods</span><span class="btn">Generate periods</span></div>` : '<p class="why" style="margin:0">Production engineers and manager approvers preview and generate periods.</p>'}
+    ${S.state === 'draft' && writer ? `<div class="rel" style="display:grid;gap:10px"><div class="ctl small"><b>Preview of version 2</b><span>Proportional to scheduled planning capacity · 3 periods, nothing stored</span><span class="badge b-success">${icon('ok')}Σ 672.00 t = plan target</span></div>${n(9, 'left:-28px;top:0')}
+      <div class="note warn">${icon('warn')}<span>Preview warnings:<ul><li>A rate changes inside this shift at 17 Oct 18:00</li></ul></span></div>
+      <div class="tbl">${S.narrow === 'yes' ? pvStack : pvWide}</div><span class="ill">Illustrative preview (three 8-hour shifts of 224 t, the captured plan's reason); sustained capacity illustrative.</span></div>` : ''}`;
+
+  // approval card
+  const approver = S.approver === 'yes';
+  const own = S.role === 'author';
+  const review = S.state === 'submitted' ? '<p class="small" style="margin:0">Submitted for approval by Leila · 19 Oct 11:20</p>'
+    : S.state === 'returned' ? `<div class="note warn">${icon('warn')}<span><b>Returned by Reza</b><br>19 Oct 12:05: Shift C target must follow the reduced-rate profile from 18 Oct.</span></div>`
+    : '<p class="small" style="margin:0">Draft: not submitted yet.</p>';
+  let apprBtn = '';
+  if (approver) {
+    if (own) apprBtn = '<span class="btn off" aria-disabled="true">Approve version 2…</span><span class="why">You authored this: another approver must approve it (separation of duties).</span>';
+    else if (notGen) apprBtn = '<span class="btn off" aria-disabled="true">Approve version 2…</span><span class="why">Generate the periods first: approval needs them.</span>';
+    else apprBtn = '<span class="btn primary">Approve version 2…</span>';
+  }
+  const submitBtn = writer && S.state !== 'submitted' ? '<span class="btn">Submit for approval</span>' : '';
+  const returnBtn = approver && S.state === 'submitted' ? (own ? '<span class="btn off" aria-disabled="true">Return to author…</span>' : '<span class="btn">Return to author…</span>') : '';
+  document.getElementById('approval-card').innerHTML = `<div class="head rel"><h2>Approval</h2>${n(10, 'left:-28px;top:4px')}<span class="acts">${help('approval', 'Approval')}</span></div>${review}<div class="ctl rel">${submitBtn}${apprBtn}${returnBtn}</div>`;
+
+  // history
+  const histWide = `<table><caption class="sr">Plan versions</caption><thead><tr><th>Version</th><th>State</th><th>Content</th><th>Approved</th><th>Replaces</th><th>Change reason</th><th><span class="sr">Open</span></th></tr></thead><tbody>${versions.map((v) => `<tr class="${S.plant === 'demo' && v[0] === 2 && S.shown === 'current' ? '' : ''}"><td class="nw">Version ${v[0]}</td><td>${badge(v[1])}</td><td class="small">${v[2]}</td><td class="nw small">${v[3]}</td><td class="small">${v[4]}</td><td class="small">${v[5]}</td><td>${v === shown ? '<span class="muted small">Shown</span>' : `<a class="lnk" href="#">Open</a>`}</td></tr>`).join('')}</tbody></table>`;
+  const histStack = `<table><caption class="sr">Plan versions</caption><thead><tr><th>Version</th></tr></thead><tbody>${versions.map((v) => `<tr><td><div class="stack"><span class="line"><b>Version ${v[0]}</b> ${badge(v[1])}</span><span class="line small">${v[2]}</span><span class="line small muted">Approved: ${v[3]} · Replaces: ${v[4]}</span><span class="line small">${v[5]}</span><span class="line">${v === shown ? '<span class="muted small">Shown</span>' : '<a class="lnk" href="#">Open</a>'}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('history-card').innerHTML = `<div class="head rel"><h2>Version history</h2>${n(14, 'left:-28px;top:4px')}<span class="acts">${help('history', 'Version history')}</span></div><div class="tbl">${S.narrow === 'yes' ? histStack : histWide}</div>`;
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

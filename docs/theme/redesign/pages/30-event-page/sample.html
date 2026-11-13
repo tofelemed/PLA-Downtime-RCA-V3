@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event page sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'hdpe';
+  S.role = pick('role', ['omid', 'sara', 'farid', 'reza'], 'admin');
+  S.view = pick('view', ['values', 'conflicts', 'evidence', 'history', 'repair', 'related'], 'values');
+  S.help = pick('help', ['event', 'verification', 'investigation', 'losses', 'day', 'periods', 'view'], 'none');
+  S.conflict = q.get('conflict') === 'open' ? 'open' : 'none';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  const R = S.role;
+  S.writer = R === 'sara' ? 'no' : 'yes';
+  S.verifier = R === 'admin' || R === 'reza' ? 'yes' : 'no';
+  S.validator = R === 'admin' || R === 'farid' ? 'yes' : 'no';
+  S.rca = R === 'admin' || R === 'reza' || R === 'farid' ? 'yes' : 'no';
+  S.money = R === 'omid' ? 'no' : 'yes';
+  S.wo = R === 'admin' || R === 'reza' || R === 'farid' ? 'yes' : 'no';
+  S.manual = S.plant === 'demo' ? 'yes' : 'no';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .line .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .ro { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-weight: 500; }
+  .facts-inline { font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; text-align: left; }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); position: sticky; top: 0; z-index: 20; }
+  .narrow .strip { position: static; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .part { margin: 4px 0 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { color: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .exitbtn { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .flat { font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .grid1 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  dl.facts { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 9.5rem minmax(0, 1fr); gap: 6px 16px; font-size: 0.875rem; }
+  dl.facts dt { color: var(--traverse-text-secondary); } dl.facts dd { margin: 0; }
+  dl.facts .wide { grid-column: span 3; }
+  .muted { color: var(--traverse-text-secondary); }
+  .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .b-unknown { color: var(--traverse-status-unknown-fg); background: var(--traverse-status-unknown-bg); }
+  .rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.875rem; }
+  .rows li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .nc { text-transform: none; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  tr.b td { font-weight: 600; }
+  .views { display: inline-flex; max-width: 100%; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-raised); }
+  .views a { padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .views a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .narrow .views { flex-wrap: nowrap; overflow-x: auto; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { font-weight: 600; margin-left: auto; }
+  .stack { display: grid; gap: 3px; }
+  details summary { cursor: pointer; color: var(--traverse-text-secondary); font-size: 0.8125rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  @media (max-width: 1279px) { .grid1 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1023px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .grid1, .narrow .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .narrow dl.facts { grid-template-columns: 8rem minmax(0, 1fr); } .narrow dl.facts .wide { grid-column: span 1; }
+  .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; } dl.facts { grid-template-columns: 8rem minmax(0, 1fr); } dl.facts .wide { grid-column: span 1; } .dlg dl { grid-template-columns: 1fr; } .strip { position: static; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="unk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="crumb">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem" id="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i class="on" title="Event Hub (selected)"></i><i></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>Event</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card rel" role="group" aria-label="Event" data-if="narrow=no">
+    <div class="line">
+      <span class="ro" role="textbox" aria-readonly="true" aria-label="Event" id="identity">Stop · 17 Oct 08:00–09:00</span>
+      <span class="facts-inline" id="identity-facts">HDPE Extruder 1 · Main drive and gearbox · 1 h</span>
+      <span class="end">
+        <a class="flat rel" href="#">View accounting<svg class="exit" aria-hidden="true"><use href="#exit"/></svg><span class="n" style="right:-14px;top:-14px">4</span></a>
+        <a class="exitbtn rel" href="#">Event Hub<svg class="exit" aria-hidden="true"><use href="#exit"/></svg><span class="n" style="right:-12px;top:-14px">3</span></a>
+      </span>
+    </div>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Event" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary">Stop · 17 Oct 08:00–09:00</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+
+  <div class="strip rel" role="region" aria-label="Event state" id="strip"><span class="n" style="left:-12px;top:-12px">5</span></div>
+
+  <div class="grid1">
+    <section class="card" aria-labelledby="h-event">
+      <div class="head rel">
+        <h2 id="h-event">Event</h2><span class="n" style="left:-28px;top:4px">10</span>
+        <span class="acts">
+          <span class="btn primary sm" data-if="writer=yes"><svg width="16" height="16"><use href="#edit"/></svg>Edit / code</span>
+          <span class="btn sm" data-if="writer=yes">Split</span>
+          <span class="badge b-neutral rel" data-if="writer=no" title="Stops are recorded and coded by operators, production engineers, reliability engineers and manager approvers."><svg aria-hidden="true"><use href="#eye"/></svg>Read only<span class="n" style="right:-14px;top:-12px">15</span></span>
+          <button class="help" type="button" aria-label="About this card: Event"><span class="ring">?</span></button>
+        </span>
+      </div>
+      <dl class="facts rel" id="facts"></dl>
+      <div data-if="manual=yes writer=yes" class="rel" style="padding-top:8px;border-top:1px solid var(--traverse-border-subtle)"><span class="btn sm danger">Retract this stop</span><span class="n" style="left:150px;top:4px">14</span></div>
+    </section>
+    <div class="col">
+      <section class="card" aria-labelledby="h-ver">
+        <div class="head rel">
+          <h2 id="h-ver">Coding verification</h2><span class="n" style="left:-28px;top:4px">16</span>
+          <span class="acts">
+            <span class="btn sm" data-if="plant=demo verifier=yes">Verify coding</span>
+            <button class="help" type="button" aria-label="About this card: Coding verification"><span class="ring">?</span></button>
+          </span>
+        </div>
+        <ul class="rows rel" id="ver" style="gap:4px"></ul>
+      </section>
+      <section class="card" aria-labelledby="h-inv">
+        <div class="head rel">
+          <h2 id="h-inv">Investigation</h2><span class="n" style="left:-28px;top:4px">18</span>
+          <span class="acts">
+            <span class="btn sm" data-if="plant=demo rca=yes">Create or link investigation</span>
+            <button class="help" type="button" aria-label="About this card: Investigation"><span class="ring">?</span></button>
+          </span>
+        </div>
+        <div class="rel" style="font-size:0.875rem"><span class="muted">Linked: </span><a href="#" id="case-link">Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)<svg class="exit" aria-hidden="true"><use href="#exit"/></svg></a><span class="n" style="right:-6px;top:-12px">19</span></div>
+        <h3 class="part">Similar past investigations</h3>
+        <p class="muted rel" style="margin:0;font-size:0.875rem">No similar past investigation found.<span class="n" style="left:250px;top:-4px">18</span></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="col">
+      <section class="card" aria-labelledby="h-loss">
+        <div class="head rel">
+          <h2 id="h-loss">Attributed losses</h2><span class="n" style="left:-28px;top:4px">20</span>
+          <span class="acts"><button class="help" type="button" aria-label="About this card: Attributed losses"><span class="ring">?</span></button></span>
+        </div>
+        <ul class="rows" id="loss"></ul>
+      </section>
+      <section class="card" aria-labelledby="h-periods" id="periods">
+        <div class="head rel">
+          <h2 id="h-periods">Periods this event touches</h2><span class="n" style="left:-28px;top:4px">23</span>
+          <span class="acts"><button class="help" type="button" aria-label="About this card: Periods this event touches"><span class="ring">?</span></button></span>
+        </div>
+        <ul class="rows" id="periods-list"></ul>
+      </section>
+    </div>
+    <section class="card" aria-labelledby="h-day">
+      <div class="head rel">
+        <h2 id="h-day">Day accounting</h2><span id="day-badge"></span><span class="n" style="left:-28px;top:4px">22</span>
+        <span class="acts"><button class="help" type="button" aria-label="About this card: Day accounting"><span class="ring">?</span></button></span>
+      </div>
+      <table><thead><tr><th>Accounting result</th><th class="r"><span class="nc">t</span></th></tr></thead><tbody id="day"></tbody></table>
+    </section>
+  </div>
+
+  <h2 class="sr">Details</h2>
+  <nav class="views rel" aria-label="Event details" id="views"><span class="n" style="right:-12px;top:-12px">24</span></nav>
+  <section class="card" aria-label="" id="view-card">
+    <div class="head rel"><h2 class="sr" id="view-title">Values</h2><span class="acts"><button class="help" type="button" aria-label="About this view"><span class="ring">?</span></button></span></div>
+    <div id="view-body" class="rel"></div>
+  </section>
+
+  <footer class="foot rel"><span>Revision <span id="rev">6</span></span><a href="#" id="next">Next: Source conflicts →</a><span class="n" style="left:-12px;top:-12px">7</span></footer>
+
+  <section class="legend">
+    <h2>Changes on page 30 (Event page) · this sample: ?view=values | conflicts | evidence | history | repair | related · &amp;plant=demo · &amp;role=omid | sara | farid | reza · &amp;conflict=open · &amp;help=event | verification | investigation | losses | day | periods | view · &amp;w=390 · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a> · Plant: <a id="t-hdpe" href="#">HDPE-TRAIN gearbox stop</a> · <a id="t-demo" href="#">demo plant manual stop</a>. Shows the Recommended answer of each Ask (Ask 1: band without a selector; Ask 2: Periods beside Attributed losses; Ask 3: "Coded by"; Ask 4: values on a source conflict, add <code>&amp;view=conflicts&amp;conflict=open</code>; Ask 5 is a file deletion, not drawn; page 29's Ask 2: "Not coded").</p>
+    <p>Facts and figures are illustrative, from the before captures (HDPE-TRAIN's closed, derived gearbox stop; the demo plant's manual stop). History, Evidence, Source conflicts, Duplicates &amp; repeats and the coder's name are illustrative, from the code. omid sees no value, basis or currency toggle (<code>&amp;role=omid</code>); sara reads only (<code>&amp;role=sara</code>).</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and the title "Event"; breadcrumb, back link, description and commands leave it.</li>
+      <li>Band: the event once (kind and span, then unit · asset · duration); no selector (Ask 1); at 390 one summary button.</li>
+      <li>"Event Hub ↗" (outlined, named by where the event was opened from) replaces the breadcrumb and back link.</li>
+      <li>"View accounting ↗": the one link to the Accounting statement; the two in-card copies go.</li>
+      <li>Pinned strip: coding, verification, investigation, accounting, each a badge with its glyph ("Not verified" unknown); a source-conflict count when one is open (<code>&amp;conflict=open</code>).</li>
+      <li>Not drawn: a replaced event's warning note "… replaced by a split or merge. Open the newer stop ↗".</li>
+      <li>Foot strip: "Revision 6" (was the header description) and "Next: …" through the views.</li>
+      <li>Not drawn: every card framed with one help button, every help under the eyebrow "Event" (add <code>&amp;help=…</code>).</li>
+      <li>Not drawn: dates in the short plant form everywhere ("17 Oct 08:00").</li>
+      <li>"Event" card: Edit / code (primary), Split, Close stop (open stops) and the help in its head.</li>
+      <li>The card lists only what the band does not; the "From State engine" marks become one phrase in Source.</li>
+      <li>Absence words: "Not set", "Not recorded", "No description".</li>
+      <li>A production loss shows "Declared loss 25.00 t · planned … · actual …" (not drawn here).</li>
+      <li>"Retract this stop" apart at the card's foot (manual events; <code>&amp;plant=demo</code>).</li>
+      <li>"Read only" chip with its reason for sara and neda (<code>&amp;role=sara</code>).</li>
+      <li>Coding verification: a report card, its actions in the head, the who and when in lines.</li>
+      <li>"Coded by Omid, 17 Oct 08:20" first (Ask 3); the server still refuses one's own coding.</li>
+      <li>Investigation: a report card; Create or link in its head; "No similar past investigation found." (page 20's words); neutral badges.</li>
+      <li>The linked investigation by name, the page's one link to it.</li>
+      <li>Attributed losses: a report card, "17 Oct · Shift A", "Approved · revision 3" with glyph; value and basis for money roles.</li>
+      <li>Not drawn: on a declared plant a stop's empty text says stops create no loss lines there.</li>
+      <li>Day accounting: one title, its marker and help in the head, the compact list alone.</li>
+      <li>"Periods this event touches" beside Attributed losses (Ask 2).</li>
+      <li>Details: the shared view row, plain labels in work order (Values · Source conflicts · Evidence · History · Repair · Duplicates &amp; repeats); each view one titleless card with its help; Values drops empty rows into one "Not recorded:" line, badges "Differs from the source"; Source conflicts shows both values (Ask 4); Evidence "Show the message as received"; Repair with the header band, "None recorded", "Work-order operations ↗".</li>
+      <li class="kept">Kept: the route and <code>?tab=</code> keys; every request; every command with its gate and dialog (Edit / code, Split, Close stop, Retract, Verify coding, Validate failure detail, Create or link, Dismiss, Keep / Accept / Dismiss, Merge / Not a duplicate / Undo merge, the new-failure mark); every fact and the four separate states; every attributed period, value, basis and warning; the day statement (compact list, marker, help); every period and workflow; every Values field, revision, coding entry, delivery, lineage, repair fact and operation, duplicate and incident; role gates and money rules; sizes and density.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" id="help-dlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <header><div class="eyebrow">Event</div><h2 id="help-title"></h2></header>
+    <div class="body" id="help-body"></div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const $ = (id) => document.getElementById(id);
+  $('t-wide').href = href({ w: null }); $('t-narrow').href = href({ w: '390' });
+  $('t-hdpe').href = href({ plant: null }); $('t-demo').href = href({ plant: 'demo' });
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const badge = (cls, ic, word) => `<span class="badge ${cls}">${ic ? icon(ic) : ''}${word}</span>`;
+  const demo = S.plant === 'demo';
+  if (demo) {
+    $('crumb').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+    $('zone').innerHTML = '<span style="color:var(--traverse-status-warning-fg)">⚠ Plant timezone unknown — times in UTC</span>';
+    $('identity').textContent = 'Stop · 28 Oct 12:30–13:15';
+    $('band-summary').textContent = 'Stop · 28 Oct 12:30–13:15';
+    $('identity-facts').textContent = 'unit200 · Extruder2 underwater pelletizer · 45 min';
+    $('case-link').innerHTML = `Cutter knife breakage on the Underwater Pelletizer${exit}`;
+    $('rev').textContent = '2';
+  }
+
+  // strip
+  const strip = [badge('b-success', 'ok', 'Coded'), demo ? badge('b-unknown', 'unk', 'Not verified') : badge('b-success', 'ok', 'Verified'),
+    demo ? badge('b-info', 'info', 'Investigation linked') : badge('b-success', 'ok', 'Investigation completed'),
+    demo ? badge('b-neutral', '', 'Accounting: draft') : badge('b-success', 'ok', 'Accounting: approved')];
+  if (S.conflict === 'open') strip.push(`<a href="${href({ view: 'conflicts' })}">${badge('b-warn', 'warn', '1 source conflict to decide')}</a>`);
+  $('strip').insertAdjacentHTML('beforeend', strip.join(''));
+
+  // facts
+  const FACTS = demo
+    ? [['Reason', 'MECH-KNF · Cutter knife wear / breakage'], ['Schedule class', 'Unplanned'], ['OEE component', 'Availability'], ['Event family', 'Production loss'], ['Event severity', '<span class="muted">Not set</span>'], ['Failure severity', '<span class="muted">Not recorded</span>'], ['Source', 'Entered manually', true], ['Description', 'Demo: Cutter knife breakage (Cutter knife breakage on the Underwater Pelletizer (fix not effective))', true]]
+    : [['Reason', 'MECH-GEARBOX · Gearbox failure'], ['Schedule class', 'Unplanned'], ['OEE component', 'Availability'], ['Event family', 'Production loss'], ['Event severity', '<span class="muted">Not set</span>'], ['Failure severity', 'Critical'], ['Source', 'State engine · Derived <span class="muted">· start, end and asset come from it</span>', true], ['Description', 'Gearbox-related full stop of the main drive (EXT1-Main), 08:00–09:00: gearbox function lost, trip alarm evidence. Root cause undetermined until RCA.', true]];
+  $('facts').innerHTML = FACTS.map(([t, d, w], i) => `<dt>${t}</dt><dd class="${w ? 'wide' : ''}">${d}${i === 4 ? '<span class="n" style="position:relative;display:inline-grid;margin-left:6px;vertical-align:middle">12</span>' : ''}${t === 'Source' ? '<span class="n" style="position:relative;display:inline-grid;margin-left:6px;vertical-align:middle">11</span>' : ''}</dd>`).join('');
+
+  // verification (Ask 3)
+  const VER = demo
+    ? ['Coded by Jonas Weber, 28 Oct 13:20 <span class="ill">(illustrative)</span>', 'Coding not verified yet', 'Failure detail not validated by maintenance yet']
+    : ['Coded by Omid, 17 Oct 08:20 <span class="ill">(illustrative)</span>', 'Coding verified by Shirin, 18 Oct 16:42', 'Failure detail validated by Farid, 18 Oct 16:43'];
+  $('ver').innerHTML = VER.map((t, i) => `<li>${t}${i === 0 ? '<span class="n" style="position:relative;display:inline-grid;vertical-align:middle">17</span>' : ''}</li>`).join('');
+
+  // attributed losses
+  const money = S.money === 'yes';
+  const LOSS = demo
+    ? ['28 Oct · Shift Afternoon', badge('b-warn', 'warn', 'Provisional · revision 1'), 'Availability 18.04 t', '0.00 USD', 'Value basis: Economic impact (lost sales + incremental costs)']
+    : ['17 Oct · Shift A', badge('b-success', 'ok', 'Approved · revision 3'), 'Availability 28.00 t', '4,200.00 USD', 'Value basis: Contribution margin'];
+  $('loss').innerHTML = `<li><a href="#" style="font-weight:500">${LOSS[0]}</a>${LOSS[1]}</li><li>${LOSS[2]}</li>${money ? `<li>${LOSS[3]}</li><li class="muted" style="font-size:0.75rem">${LOSS[4]}</li>` : ''}`;
+  $('periods-list').innerHTML = demo
+    ? `<li><a href="#" style="font-weight:500">28 Oct · Shift Afternoon</a><span class="muted">12:00–20:00</span>${badge('b-neutral', '', 'Draft')}</li>`
+    : `<li><a href="#" style="font-weight:500">17 Oct · Shift A</a><span class="muted">06:00–14:00</span>${badge('b-success', 'ok', 'Approved')}</li>`;
+  $('day-badge').innerHTML = demo ? badge('b-warn', 'warn', 'Provisional') : badge('b-success', 'ok', 'Approved');
+  const DAY = demo
+    ? [['Planned production', '577.32'], ['Actual good production', '480.61'], ['Production shortfall', '96.71'], ['Equipment downtime loss', '72.97'], ['Reduced throughput loss', '6.09'], ['Quality loss', '11.27'], ['Gross attributed loss', '90.32', 1], ['Verified recovery', '−1.19'], ['Net accounted loss', '89.14', 1], ['Unaccounted loss', '7.57']]
+    : [['Planned production', '672.00'], ['Actual good production', '621.00'], ['Production shortfall', '51.00'], ['Equipment downtime loss', '42.00'], ['Reduced throughput loss', '4.00'], ['Quality loss', '5.00'], ['Gross attributed loss', '51.00', 1], ['Verified recovery', '0.00'], ['Net accounted loss', '51.00', 1], ['Unaccounted loss', '0.00']];
+  $('day').innerHTML = DAY.map(([l, v, b]) => `<tr class="${b ? 'b' : ''}"><td>${l}</td><td class="r">${v}</td></tr>`).join('');
+
+  // views
+  const VIEWS = [['values', 'Values'], ['conflicts', 'Source conflicts'], ['evidence', 'Evidence'], ['history', 'History'], ['repair', 'Repair'], ['related', 'Duplicates & repeats']];
+  $('views').insertAdjacentHTML('afterbegin', VIEWS.map(([k, l]) => `<a href="${href({ view: k === 'values' ? null : k })}" class="${k === S.view ? 'on' : ''}">${l}</a>`).join(''));
+  const idx = VIEWS.findIndex(([k]) => k === S.view);
+  const next = VIEWS[idx + 1];
+  if (next) { $('next').textContent = `Next: ${next[1]} →`; $('next').href = href({ view: next[0] }); } else $('next').hidden = true;
+  $('view-title').textContent = VIEWS[idx][1];
+  const changed = (who) => badge('b-neutral', '', `Changed by ${who}`);
+  const differs = badge('b-warn', 'warn', 'Differs from the source');
+  const VALUES = demo
+    ? [['Asset', 'Extruder2 underwater pelletizer'], ['Coding state', 'Coded'], ['Description', 'Demo: Cutter knife breakage (…)'], ['End', '28 Oct 13:15'], ['Event family', 'Production loss'], ['Failure mechanism', 'Breakage'], ['Failure mode', 'Structural deficiency (wear)'], ['Kind', 'Downtime']]
+    : [['Asset', 'Main drive and gearbox', 'Not recorded', 'Omid', 1], ['Coding state', 'Coded', 'Not recorded'], ['Description', 'Gearbox-related full stop of the main drive (EXT1-Main), 08:00–09:00 …', 'State engine: internal stop', 'Omid', 1], ['Detection method', 'Trip alarm', 'Not recorded'], ['End', '17 Oct 09:00', '17 Oct 09:00'], ['Event family', 'Production loss', 'Production loss'], ['Failure cause', 'Investigation pending', 'Not recorded'], ['Failure mode', 'Gearbox functional failure', 'Not recorded', 'Omid', 1], ['Failure severity', 'Critical', 'Not recorded'], ['Impact', 'Full stop', 'Not recorded'], ['Kind', 'Downtime', 'Downtime']];
+  const valuesView = () => `<table><caption class="sr">Values in use and values from the source</caption><thead><tr><th>Field</th><th>In use</th>${demo ? '' : '<th>From the source</th>'}</tr></thead><tbody>${VALUES.map((r) =>
+    `<tr><td><span class="stack"><span>${r[0]}</span>${r[3] || r[4] ? `<span style="display:flex;gap:4px;flex-wrap:wrap">${r[3] ? changed(r[3]) : ''}${r[4] ? differs : ''}</span>` : ''}</span></td><td>${r[1]}</td>${demo ? '' : `<td class="${r[2] === 'Not recorded' ? 'muted' : ''}">${r[2]}</td>`}</tr>`).join('')}</tbody></table>
+    <p class="muted" style="margin:10px 0 0;font-size:0.8125rem">Not recorded: APM alert type, Breach duration, Catalyst family, ${demo ? 'Coding note, ' : ''}Cost, Crew, ${demo ? 'Declared figures, ' : ''}Defective quantity, Disposition class, Event severity, From product ID, …</p>
+    ${demo ? '<p class="ill">Entered manually: no source values, so no source column (the help says so).</p>' : '<p class="ill">Illustrative rows from the 13 Nov capture; the source column says "Not recorded" where the source sent nothing.</p>'}`;
+  const conflictsView = () => (S.conflict === 'open'
+    ? `<ul class="rows"><li style="display:grid;gap:4px;padding:10px;border:1px solid var(--traverse-border-subtle);border-radius:6px"><span class="line" style="gap:8px"><span>Source now reports a different reason <span class="muted">(Reason)</span></span>${badge('b-warn', 'warn', 'Open')}<span class="muted" style="font-size:0.75rem">Raised 18 Oct 16:40</span></span><span>In use: MECH-GEARBOX · Gearbox failure · From the source: ELEC-TRIP · Electrical trip</span>${S.writer === 'yes' ? '<span><span class="btn sm">Dismiss</span></span>' : ''}</li></ul><p class="ill">Illustrative item (the capture had none); Ask 4 adds the second line.</p>`
+    : '<p class="muted" style="margin:0">No source conflicts.</p>');
+  const evidenceView = () => (demo ? '<h3 class="part">Source deliveries</h3><p class="muted" style="margin:0">Entered manually — no source delivery.</p><h3 class="part">Lineage</h3><p class="muted" style="margin:0">Not split or merged.</p>'
+    : `<h3 class="part">Source deliveries</h3><div style="padding:10px;border:1px solid var(--traverse-border-subtle);border-radius:6px;display:grid;gap:6px;font-size:0.8125rem"><b style="font-weight:600">Revision 1 · received 17 Oct 08:01</b><dl class="facts" style="grid-template-columns:10rem minmax(0,1fr)"><dt>Start</dt><dd>2026-10-17 08:00</dd><dt>End</dt><dd>2026-10-17 09:00</dd><dt>Event family</dt><dd>Production loss</dd><dt>Description</dt><dd>State engine: internal stop</dd></dl><span class="muted">2 empty fields not shown (in the message below).</span><details><summary>Show the message as received (for support)</summary><pre style="margin:4px 0 0">{ … }</pre></details></div><h3 class="part">Lineage</h3><p class="muted" style="margin:0">Not split or merged.</p><p class="ill">Illustrative delivery; recorded values keep their full date.</p>`);
+  const historyView = () => `<h3 class="part">Revisions</h3><ol class="rows" style="padding-left:12px;border-left:1px solid var(--traverse-border-subtle)">${(demo ? ['Revision 2 · User change by Jonas Weber · 28 Oct 13:20', 'Revision 1 · Created by Jonas Weber · 28 Oct 13:16'] : ['Revision 6 · User change by Farid · 18 Oct 16:43 <span class="muted">— Failure detail validated</span>', 'Revision 5 · User change by Shirin · 18 Oct 16:42 <span class="muted">— Coding verified</span>', 'Revision 4 · User change by Omid · 17 Oct 09:20', 'Revision 3 · System change by the system · 17 Oct 09:05 <span class="muted">— Investigation linked</span>', 'Revision 1 · Source delivery by State engine · 17 Oct 08:01']).map((t) => `<li>${t}</li>`).join('')}</ol><h3 class="part">Coding history</h3><ol class="rows" style="padding-left:12px;border-left:1px solid var(--traverse-border-subtle)"><li>${demo ? 'Coding 1 · MECH-KNF · Cutter knife wear / breakage · Unplanned / Availability · by Jonas Weber · 28 Oct 13:20' : 'Coding 1 · MECH-GEARBOX · Gearbox failure · Unplanned / Availability · by Omid · 17 Oct 08:20'}</li></ol><p class="ill">Illustrative entries (no capture of this tab).</p>`;
+  const repairView = () => (demo ? '<p class="muted" style="margin:0">No diagnosis, repair or test operation from the CMMS is linked to this stop, so it gives no active repair time; its restore time is the stop itself.</p><table><thead><tr><th>Work order</th><th>Kind</th><th>Asset</th><th>Actual start</th><th>Actual end</th><th>Waiting</th><th>Source</th></tr></thead><tbody><tr><td colspan="7" class="muted">No operations linked to this stop.</td></tr></tbody></table>'
+    : `<dl class="facts" style="grid-template-columns:13rem minmax(0,1fr)"><dt>Active repair</dt><dd>30 min</dd><dt>Waiting (parts, permit, crew)</dt><dd class="muted">None recorded</dd><dt>Repair work</dt><dd>17 Oct 08:10–08:40</dd><dt>Operations</dt><dd>1 of 1 counted as active repair</dd></dl>
+      ${S.narrow === 'yes' ? '<table><thead><tr><th>Operation</th></tr></thead><tbody><tr><td><span class="stack"><b style="font-weight:500;font-family:ui-monospace,monospace">WO-EXT1-20261017-01 / 0010</b><span class="sub">Active repair of the main drive gearbox after the trip (08:10-08:40 plant time)</span><span>Repair · EXT1-Main — Main drive and gearbox</span><span>17 Oct 08:10–08:40 · CMMS</span></span></td></tr></tbody></table>'
+        : '<table class="rel"><thead><tr><th>Work order</th><th>Kind</th><th>Asset</th><th>Actual start</th><th>Actual end</th><th>Waiting</th><th>Source</th></tr></thead><tbody><tr><td><span style="font-family:ui-monospace,monospace">WO-EXT1-20261017-01 / 0010</span><span class="sub">Active repair of the main drive gearbox after the trip (08:10-08:40 plant time)</span></td><td>Repair</td><td>EXT1-Main — Main drive and gearbox</td><td>17 Oct 08:10</td><td>17 Oct 08:40</td><td class="muted">None</td><td>CMMS</td></tr></tbody></table>'}
+      ${S.wo === 'yes' ? `<a class="flat" href="#">Work-order operations${exit}</a>` : ''}`);
+  const relatedView = () => '<h3 class="part">Same stop recorded elsewhere</h3><p class="muted" style="margin:0">No other record of this stop was found.</p><h3 class="part">Repeat-stop incident</h3><p class="muted" style="margin:0">This stop is not part of a repeat-stop incident.</p><p class="ill">Illustrative (no capture of this tab). A pair reads its state as a badge ("Possible duplicate" warning, the others neutral), "Ongoing" for an open stop, short times.</p>';
+  $('view-body').innerHTML = { values: valuesView, conflicts: conflictsView, evidence: evidenceView, history: historyView, repair: repairView, related: relatedView }[S.view]();
+
+  // help dialogs
+  const HELP = {
+    event: ['About the event', [['What it shows', 'What the event is and how it is classified: its reason, schedule class, OEE component, family, severities, source, description and coding note. The band above states its kind, time, unit, asset and duration.'], ['Kind and family', 'The kind (stop, slowdown, quality loss, production loss…) decides how the event counts; the family is its older grouping (production loss, IOW, safe operating limit, APM, failure work order).'], ['Classification', 'A reason code proposes the schedule class, OEE component and impact; a value set on the event wins.'], ['Source', 'A source owns the values it delivers (start, end, asset): change them on the edit page with "Override…"; the change is recorded as an override.'], ['Who can change it', 'Operators, production engineers, reliability engineers and manager approvers edit, code, split and close; only engineers and manager approvers split it across several reasons. A replaced or retracted event takes no change.']]],
+    verification: ['About coding verification', [['What it shows', 'Who coded the stop, who verified the coding and who validated the failure detail, and when.'], ['Who may', 'A manager approver or production engineer of the unit verifies the coding, never the person who entered it; a reliability engineer validates the failure detail once the coding is verified.'], ['When it clears', 'Any later change of the coding clears the verification.'], ['What it does not do', 'Verification never blocks recording or coding. The period page shows how many stops are verified; it does not gate submission.']]],
+    investigation: ['About the investigation', [['Recommendations', 'The plant\'s RCA trigger policy recommends an investigation (a long unplanned stop, a share of the daily plan, the same failure repeating…); a person creates, links or dismisses it. A recommendation never changes the event\'s state.'], ['Linked investigation', 'The investigation this event belongs to; it opens in RCA analysis.'], ['Similar past investigations', 'Knowledge entries ranked by what they share with this event: failure mode first, then asset, reason, words of the description, unit. This event\'s own investigation is left out.'], ['Who can', 'Reliability engineers and manager approvers create, link and dismiss.']]],
+    losses: ['About attributed losses', [['What it shows', 'Loss lines of the periods this event touched, as accounted: the quantity per loss kind and unit, and its value in the display currency.'], ['Approved and provisional', 'Approved: the lines of the period\'s published revision. Provisional: an open revision\'s proposals.'], ['Value', 'In USD by default (IRR on the switch); "Not valued" says why a line has no value; the value basis is the plant\'s valuation view. Lines are never added up here.'], ['On a declared plant', 'Stops create no loss lines: the day\'s loss is declared by the OT system and split by reason.']]],
+    day: ['About day accounting', [['What it shows', 'The accounting statement of the production day this event belongs to, as the day\'s periods add up. The day\'s figures include every event of the day; this event\'s lines are part of them.'], ['How the figures fit together', 'Production shortfall = Net accounted loss + tolerance + Unaccounted loss; Net accounted loss = Gross attributed loss − Verified recovery.']]],
+    periods: ['About periods this event touches', [['What it shows', 'Every production period the event overlaps, with its accounting workflow.'], ['Before you edit', 'Saving a change on the edit page recalculates these periods.'], ['No plan', '"No approved plan covers this period" opens the plans.']]],
+    view: [`About ${VIEWS[idx][1].toLowerCase()}`, [['What it shows', { values: '"In use" is the event as it is now; "From the source" is what the source last delivered. The History view lists the values recorded at each revision.', conflicts: 'Decisions owed between a value someone changed and what the source now sends.', evidence: 'Every delivery from the source as received, and whether the event was split or merged.', history: 'Every revision (who changed what, and why) and every coding, newest first.', repair: 'Diagnosis, repair and test operations count as active repair. "Other (not counted)" is the only operation kind left out of it. Active repair feeds "Mean active repair time (MTTR)" on Reliability.', related: 'Other records of the same stop (merged or suggested), and the repeat-stop incident it belongs to (counted once in MTBF).' }[S.view]]]],
+  };
+  if (S.help !== 'none') {
+    const [title, parts] = HELP[S.help];
+    $('help-title').textContent = title;
+    $('help-body').innerHTML = parts.map(([h, t]) => `<h3>${h}</h3><p>${t}</p>`).join('');
+    $('help-dlg').hidden = false;
+  }
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

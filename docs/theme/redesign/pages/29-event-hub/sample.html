@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Hub sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'hdpe';
+  S.declared = S.plant === 'hdpe' ? 'yes' : 'no';
+  S.role = pick('role', ['sara', 'omid', 'reza'], 'admin');
+  S.writer = S.role === 'sara' ? 'no' : 'yes';
+  S.manager = S.role === 'admin' || S.role === 'reza' ? 'yes' : 'no';
+  S.filter = q.get('filter') === 'tocode' ? 'tocode' : 'none';
+  S.state = pick('state', ['empty', 'error'], 'rows');
+  S.help = pick('help', ['figures', 'stops', 'list'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.open = S.plant === 'demo' ? 'yes' : 'no';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .line .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .w40 { width: 10rem; } .w44 { width: 11rem; } .w48 { width: 12rem; } .w56 { width: 14rem; color: var(--traverse-text-muted); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; text-align: left; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn.xs { height: 28px; padding: 0 8px; font-size: 0.8125rem; }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .flat { font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tile { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .t { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .v { margin: 8px 0 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .d { margin: auto 0 0; padding-top: 8px; font-size: 0.875rem; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .note svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .quiet { margin: 0; padding: 8px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .stops { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); margin: 0; padding: 0; list-style: none; }
+  .stop { padding: 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; display: grid; gap: 4px; font-size: 0.875rem; }
+  .stop .top { display: flex; justify-content: space-between; gap: 8px; }
+  .ongoing { display: inline-flex; align-items: center; gap: 4px; color: var(--traverse-status-info-fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ongoing svg { width: 14px; height: 14px; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th .nc { text-transform: none; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .muted { color: var(--traverse-text-secondary); }
+  .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); font-weight: 500; white-space: nowrap; }
+  .cb { width: 16px; height: 16px; border: 1.5px solid var(--traverse-border-strong); border-radius: 4px; display: inline-block; vertical-align: -3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; max-width: 18rem; }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .ln { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: space-between; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); align-items: center; }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .why { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="crumb">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem" id="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i class="on" title="Event Hub (selected)"></i><i></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>Event Hub</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- band: wide, two lines -->
+  <section class="card rel" role="group" aria-label="Event Hub scope" data-if="narrow=no">
+    <div class="line">
+      <span class="field w48" role="combobox" aria-label="Units">All units<span class="chev">▾</span></span>
+      <span class="field w44 rel" role="combobox" aria-label="Window" title="This plant accounts losses by production day, so windows shorter than a day are not offered. Choose one unit to pick a shift.">Last 30 days<span class="chev">▾</span><span class="n" style="right:-12px;top:-12px">4</span></span>
+      <span class="btn">Custom range…</span>
+      <span class="end">
+        <span class="btn"><svg width="16" height="16"><use href="#dl"/></svg>Export CSV</span>
+        <a class="flat" href="#" data-if="manager=yes">RCA trigger settings<svg class="exit" aria-hidden="true"><use href="#exit"/></svg></a>
+      </span>
+    </div>
+    <div class="line rel" role="group" aria-label="Filters">
+      <span class="field w40" role="combobox" aria-label="Kind" id="f-kind">All kinds<span class="chev">▾</span></span>
+      <span class="field w48" role="combobox" aria-label="Reason">All reasons<span class="chev">▾</span></span>
+      <span class="field w44" role="combobox" aria-label="Ongoing or ended">Ongoing and ended<span class="chev">▾</span></span>
+      <span class="field w56" role="searchbox" aria-label="Search description or source id"><svg width="16" height="16"><use href="#search"/></svg>Search events</span>
+      <span class="btn" id="f-more">More filters</span>
+      <span class="btn">To code</span>
+      <span class="btn ghost">Reset filters</span>
+      <span class="n" style="left:-12px;top:-12px">3</span>
+    </div>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+  <!-- band: phone -->
+  <section class="card rel" role="group" aria-label="Event Hub scope" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary">All units · Last 30 days</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+
+  <!-- window figures -->
+  <section class="card" aria-labelledby="h-figures">
+    <div class="head rel">
+      <h2 id="h-figures">Window figures</h2>
+      <span class="badge b-warn"><svg aria-hidden="true"><use href="#warn"/></svg>Provisional</span>
+      <span class="n" style="left:-28px;top:4px">5</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Window figures"><span class="ring">?</span></button></span>
+    </div>
+    <dl class="tiles rel" aria-label="Window figures" id="tiles" style="margin:0"></dl>
+    <div class="note" data-if="plant=hdpe"><svg aria-hidden="true"><use href="#warn"/></svg><span>Total downtime is incomplete: only calculated periods are counted.</span></div>
+    <span class="ill">Illustrative figures, as captured on 13 Nov (HDPE-TRAIN: 7 d 16 h, 6 days to code; demo plant: 5 d 19 h).</span>
+  </section>
+
+  <!-- current stops -->
+  <p class="quiet rel" data-if="open=no" data-testid="current-stops">Current stops: none open.<span class="n" style="right:-10px;top:-10px">8</span></p>
+  <section class="card" aria-labelledby="h-stops" data-if="open=yes">
+    <div class="head rel">
+      <h2 id="h-stops">Current stops</h2><span class="n" style="left:-28px;top:4px">8</span>
+      <span class="acts"><button class="help rel" type="button" aria-label="About this card: Current stops"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">9</span></button></span>
+    </div>
+    <ul class="stops" id="stops"></ul>
+  </section>
+
+  <!-- event list -->
+  <section class="card" aria-labelledby="h-list">
+    <div class="head rel">
+      <h2 id="h-list">Events</h2>
+      <span class="acts">
+        <span class="line" style="gap:8px" data-if="writer=yes">
+          <span class="btn sm" aria-disabled="true">Merge</span><span class="btn sm" aria-disabled="true">Bulk code</span>
+          <span class="btn sm ghost">Code all matching…</span>
+          <span class="why rel">Tick events to merge or code them.<span class="n" style="right:-24px;top:-6px">11</span></span>
+        </span>
+        <a class="btn primary rel" href="#" data-if="writer=yes"><svg width="16" height="16"><use href="#plus"/></svg>New event<span class="n" style="right:-12px;top:-12px">10</span></a>
+        <span class="badge b-neutral rel" data-if="writer=no" title="Stops are recorded and coded by operators, production engineers, reliability engineers and manager approvers."><svg aria-hidden="true"><use href="#eye"/></svg>Read only<span class="n" style="right:-14px;top:-12px">10</span></span>
+        <button class="help" type="button" aria-label="About this card: Events"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <div class="rel" data-if="state=rows"><div class="tbl" id="rows"></div><span class="n" style="left:-12px;top:30px">12</span></div>
+    <div class="pager" data-if="state=rows"><span style="border:0;padding:0">Rows per page <b style="margin-left:6px;font-weight:500">20 ▾</b></span><span style="gap:8px;border:0;padding:0"><span>‹</span><span>1–20</span><span>›</span></span></div>
+    <div class="message rel" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No events<span class="t">No events in this window.</span><span class="n" style="left:calc(50% - 90px);top:18px">15</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b style="display:block">The events could not be loaded</b>Try again; the filters are kept.</span><span class="btn sm">Retry</span></div>
+    <span class="ill" data-if="state=rows">Illustrative rows from the 13 Nov captures. A row opens the event (page 30) with this list's address, so its way back restores the filters.</span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 29 (Event Hub list) · this sample: ?w=390 · &amp;plant=demo · &amp;role=sara | omid | reza · &amp;filter=tocode · &amp;state=empty | error · &amp;help=figures | stops | list · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a> · Plant: <a id="t-hdpe" href="#">HDPE-TRAIN (declared)</a> · <a id="t-demo" href="#">demo plant (computed)</a>. Shows the Recommended answer of each Ask (Ask 1: current stops lists stops only; Ask 2: "Not coded"; Ask 3: "Stops to code" on computed plants).</p>
+    <p>Figures and rows are illustrative, taken from the before captures. Roles: admin and reza see "RCA trigger settings ↗"; omid, leila and farid the same page without it; sara and neda read only (<code>&amp;role=sara</code>).</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and the title; Export CSV, "RCA trigger settings" and New event leave the header.</li>
+      <li>Band line 1: All units · window · Custom range…; Export CSV and "RCA trigger settings ↗" at the far end; at 390 one summary button opens everything in a sheet.</li>
+      <li>Band line 2: "All kinds", "All reasons", "Ongoing and ended", search, More filters (its row opens under them), To code, Reset filters; unlabelled, named by their options, fixed widths.</li>
+      <li>The window's ⓘ becomes the select's description (hover, focus, screen reader) and a line of the list help.</li>
+      <li>"Window figures": one report card, the shared tile, "Total downtime" (page 13's word), the Provisional badge in the head, one warning note; on a declared plant "Production loss days to code".</li>
+      <li>Each tile drills in-page: "Stops ↓" (the window's stops), "List ↓" (the To code preset).</li>
+      <li>"Stops to code" on a computed plant (Ask 3; add <code>&amp;plant=demo</code>).</li>
+      <li>Current stops: one quiet line when none is open; otherwise a report card with its help, no "(n)".</li>
+      <li>Current stops asks for stops only (Ask 1); each card shows "Ongoing …" with the live glyph and "Not coded" as the warning badge.</li>
+      <li>Events card head: the selection toolbar, New event (writers) or a "Read only" chip with its reason (<code>&amp;role=sara</code>), the help last.</li>
+      <li>"n selected" only when something is ticked; disabled Merge and Bulk code say why beside them.</li>
+      <li>"Kind" (was "Type"); States without "Ended" and "Coded"; Reason shows "Not coded" with Code (Ask 2); "No reason" for a reviewed event with no code.</li>
+      <li>One column "Declared loss (t)": shortfall, then planned and actual, two decimals; a production-loss day's Duration reads "Production day".</li>
+      <li>At 390 each event stacks into lines, every fact kept; writers keep the tick box.</li>
+      <li>Empty: "No events in this window." without filters (<code>&amp;state=empty</code>); a failed list shows its error and Retry only (<code>&amp;state=error</code>).</li>
+      <li>Not drawn: the window's shift options read "12 Nov · Shift A · 06:00".</li>
+      <li class="kept">Kept: the route, frame and width; every URL key and default; every filter and option (More filters' nine, minimum duration, the two switches); To code per plant basis; the server's figure and partial texts; current stops' facts, actions and 30 s refresh; every column's fact (start link, duration, unit and asset, kind and class, reason, accounting chip, investigation chip, Repeat incident, View accounting ↗, source); selection, Merge, Bulk code, Code all matching and every dialog; row opening with the way back; Export CSV; role gates; sizes and density.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help: figures -->
+<div class="overlay" role="presentation" data-if="help=figures">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-figures">
+    <header><div class="eyebrow">Event Hub</div><h2 id="h-help-figures">About window figures</h2></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>How much stopped time the chosen units had in the band's window, and how many events still wait for a reason.</p>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Total downtime</dt><dd>The union of stop time of the calculated periods that start in the window: every class (planned, unplanned, external, not classified), micro-stops included. The same figure as Total downtime on the Downtime overview</dd>
+        <dt>Production loss days to code</dt><dd>Declared plants: production loss days of these units in the window without a reason. "100+" when more than 100</dd>
+        <dt>Stops to code</dt><dd>Other plants: stops of these units in the window without a reason. "100+" when more than 100</dd>
+      </dl>
+      <h3>Why the list can differ</h3>
+      <p>The figure counts calculated periods starting in the window; the list shows every event overlapping it. A stop that runs across the window's edge, or sits in a period not calculated yet, is listed but counted differently. Slowdowns and quality losses are never added to the stop time.</p>
+      <h3>Where the figures lead</h3>
+      <p>"Stops ↓" lists the stops of these units and this window below (other filters cleared). "List ↓" applies To code.</p>
+      <h3>Data basis</h3>
+      <p>Provisional: draft revisions are included · based on 31 calculation runs <span class="ill">(illustrative)</span>. Incomplete when some periods of the window are not calculated yet.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+<!-- help: stops -->
+<div class="overlay" role="presentation" data-if="help=stops">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-stops">
+    <header><div class="eyebrow">Event Hub</div><h2 id="h-help-stops">About current stops</h2></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>The stops of the chosen units that are running now, whatever the window. Refreshed every 30 seconds.</p>
+      <h3>On each card</h3>
+      <dl>
+        <dt>Ongoing</dt><dd>Time since the stop began, as of the last refresh</dd>
+        <dt>Since</dt><dd>When it began, on the plant clock</dd>
+        <dt>Reason</dt><dd>Its reason, or "Not coded"</dd>
+      </dl>
+      <h3>What you can do</h3>
+      <p>"Open" shows the stop. Operators, production engineers, reliability engineers and manager approvers can close a stop and code it here. Other open events (a slowdown, a quality loss) are in the list below with "Ongoing" in Duration; "Ongoing only" finds them.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+<!-- help: list -->
+<div class="overlay" role="presentation" data-if="help=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-list">
+    <header><div class="eyebrow">Event Hub</div><h2 id="h-help-list">About the event list</h2></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Every event of the chosen units that overlaps the window, newest first, 20 a page. Replaced (superseded) and retracted events show only when State asks for them. A row opens the event.</p>
+      <h3>Columns</h3>
+      <dl>
+        <dt>Duration</dt><dd>How long it lasted, or "Ongoing" and the time so far; a production loss covers its production day</dd>
+        <dt>Kind</dt><dd>Downtime (a stop), slowdown, quality loss, production output, production loss…, with its schedule class</dd>
+        <dt>Reason</dt><dd>The reason code, or "Not coded" with Code</dd>
+        <dt>Declared loss (t)</dt><dd>Declared plants: the shortfall the OT system declared for the day, with its planned and actual output</dd>
+        <dt>States</dt><dd>The shift accounting is shown only when it has moved past draft (in review or approved); draft is the default and is not repeated on every row, and no accounting badge appears before any period has been calculated. The investigation, a repeat incident, and View accounting</dd>
+        <dt>Source</dt><dd>Where the event came from: MQTT, PI, Manual, Derived (state engine) or Imported</dd>
+      </dl>
+      <h3>Selection</h3>
+      <p>Merge joins two or more events of one unit (never a production loss day). Bulk code gives the ticked events one reason after a preview; a reason for the change is kept. Code all matching takes every event the filters match at that moment.</p>
+      <h3>Window</h3>
+      <p>Shifts are listed for one unit at a time. This plant accounts losses by production day, so windows shorter than a day are not offered.</p>
+      <h3>Who can change events</h3>
+      <p>Operators, production engineers, reliability engineers and manager approvers record, code, close, merge and split events; only engineers and manager approvers split one across several reasons.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-hdpe').href = href({ plant: null });
+  document.getElementById('t-demo').href = href({ plant: 'demo' });
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  if (S.plant === 'demo') {
+    document.getElementById('crumb').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+    document.getElementById('zone').innerHTML = '<span style="color:var(--traverse-status-warning-fg)">⚠ Plant timezone unknown — times in UTC</span>';
+  }
+  if (S.filter === 'tocode') {
+    document.getElementById('f-kind').firstChild.textContent = S.declared === 'yes' ? 'Production loss' : 'Downtime';
+    document.getElementById('f-more').textContent = 'More filters (1)';
+    document.getElementById('band-summary').textContent = `All units · Last 30 days · ${S.declared === 'yes' ? 'Production loss' : 'Downtime'} · Not coded`;
+  }
+
+  // tiles
+  const tiles = S.plant === 'hdpe'
+    ? [['Total downtime', '7 d 16 h', 'Stops', 'List the stops of this window', 5], ['Production loss days to code', '6', 'List', 'List the production loss days to code', 6]]
+    : [['Total downtime', '5 d 19 h', 'Stops', 'List the stops of this window', 6], ['Stops to code', '1', 'List', 'List the stops to code', 7]];
+  document.getElementById('tiles').innerHTML = tiles.map(([t, v, d, name, num], i) =>
+    `<div class="tile"><dt class="t">${t}</dt><dd class="v">${v}</dd><dd class="d"><a href="#h-list" aria-label="${name}">${d}<svg class="exit" aria-hidden="true"><use href="#down"/></svg></a></dd><span class="n" style="right:-10px;top:-10px">${num}</span></div>`).join('');
+
+  // current stops (demo)
+  const ongoing = (t) => `<span class="ongoing">${icon('live')}Ongoing ${t}</span>`;
+  const notCoded = `<span class="badge b-warn">${icon('warn')}Not coded</span>`;
+  const STOPS = [['unit100', '34 h 58 min', '12 Nov 07:27', 'MECH-DIE · Die plate blockage'], ['unit200', '35 h 35 min', '12 Nov 06:50', null]];
+  document.getElementById('stops').innerHTML = STOPS.map(([u, t, since, r]) =>
+    `<li class="stop"><span class="top"><b>${u}</b>${ongoing(t)}</span><span class="muted" style="font-size:0.75rem">Since ${since}</span><span>${r ?? notCoded}</span><span class="line" style="gap:6px;margin-top:2px"><span class="btn xs">Open</span>${S.writer === 'yes' ? '<span class="btn xs">Close stop</span><span class="btn xs">Code</span>' : ''}</span></li>`).join('');
+
+  // rows (illustrative): [start, duration|null(production day)|'og:<elapsed>', unit, asset, kind, class, reason|null, declared|null, chips[], source]
+  const HDPE = [
+    ['30 Oct 00:00', null, 'HDPE Extruder 1', null, 'Production loss', 'External', 'FEED-STARVED · No upstream feed', ['25.00', '240.00', '215.00'], ['va'], 'MQTT'],
+    ['29 Oct 09:30', '12 min', 'HDPE Extruder 1', 'Main drive and gearbox', 'Downtime', 'Unplanned', 'ELEC-TRIP · Electrical trip', null, ['acc', 'va'], 'MQTT'],
+    ['29 Oct 08:00', '30 min', 'HDPE Extruder 1', 'Main drive and gearbox', 'Downtime', 'External', 'FEED-STARVED · No upstream feed', null, ['acc', 'va'], 'MQTT'],
+    ['29 Oct 06:12', '35 min', 'HDPE Extruder 1', 'Main drive and gearbox', 'Downtime', 'Unplanned', 'MECH-GEARBOX · Gearbox failure', null, ['acc', 'va'], 'MQTT'],
+    ['29 Oct 06:00', '20 min', 'HDPE Extruder 1', 'Main drive and gearbox', 'Downtime', 'Planned', 'GRADE-CHANGE · Grade change', null, ['acc', 'va'], 'MQTT'],
+    ['29 Oct 00:00', null, 'HDPE Extruder 1', null, 'Production loss', 'Unplanned', 'MECH-GEARBOX · Gearbox failure', ['32.00', '240.00', '208.00'], ['acc', 'va'], 'MQTT'],
+    ['28 Oct 19:32', '4 min', 'HDPE Extruder 1', null, 'Downtime', 'Unplanned', 'MECH-GEARBOX · Gearbox failure', null, ['acc', 'va'], 'PI'],
+    ['28 Oct 19:18', '4 min', 'HDPE Extruder 1', null, 'Downtime', 'Not classified', null, null, ['acc', 'va'], 'PI'],
+  ];
+  const DEMO = [
+    ['12 Nov 07:27', 'og:34 h 58 min', 'unit100', 'Extruder1 die plate', 'Downtime', 'Unplanned', 'MECH-DIE · Die plate blockage', null, ['rca', 'va'], 'Manual'],
+    ['12 Nov 06:50', 'og:35 h 35 min', 'unit200', 'Extruder2 main drive motor', 'Downtime', 'Unplanned', null, null, ['va'], 'Manual'],
+    ['12 Nov 05:07', '2 min', 'unit200', 'Extruder2 underwater pelletizer', 'Downtime', 'Unplanned', 'PROC-STRD · Strand breaks / pellet agglomerates', null, ['va'], 'Manual'],
+    ['12 Nov 03:10', '30 min', 'unit100', null, 'Quality loss', 'Unplanned', 'MATL-CONT · Contamination (black specks / gels)', null, ['va'], 'Manual'],
+    ['11 Nov 19:18', '1 h 44 min', 'unit100', null, 'Slowdown', 'Unplanned', 'PROC-SPEED · Reduced throughput (rate cut)', null, ['va'], 'Manual'],
+    ['11 Nov 18:30', '8 h', 'unit200', null, 'Production output', 'Not classified', 'none', null, ['va'], 'Manual'],
+    ['11 Nov 14:24', '46 min', 'unit200', null, 'Downtime', 'External', 'EXT-UTIL · Cooling water / steam outage', null, ['va'], 'Manual'],
+  ];
+  let rows = S.plant === 'hdpe' ? HDPE : DEMO;
+  if (S.filter === 'tocode') rows = S.declared === 'yes' ? [['24 Oct 00:00', null, 'HDPE Extruder 1', null, 'Production loss', 'Not classified', null, ['18.50', '240.00', '221.50'], ['va'], 'MQTT']] : DEMO.filter((r) => r[6] === null);
+  const declaredCol = S.declared === 'yes' || rows.some((r) => r[7]);
+  const dur = (r) => (r[1] === null ? '<span class="muted">Production day</span>' : r[1].startsWith('og:') ? ongoing(r[1].slice(3)) : r[1]);
+  const code = S.writer === 'yes' ? ' <span class="btn xs">Code</span>' : '';
+  const reason = (r) => (r[6] === null ? `<span class="line" style="gap:6px">${notCoded}${code}</span>` : r[6] === 'none' ? `<span class="line" style="gap:6px"><span class="muted">No reason</span><span class="badge b-success">${icon('ok')}Reviewed</span></span>` : r[6]);
+  const chip = { acc: `<span class="badge b-success">${icon('ok')}Accounting: approved</span>`, rca: `<a href="#"><span class="badge b-info">${icon('info')}Investigation linked</span></a>`, va: `<a class="lnk" href="#" style="font-size:0.75rem">View accounting${exit}</a>` };
+  const chips = (r) => `<span class="chips">${r[8].map((c) => chip[c]).join('')}</span>`;
+  const decl = (r) => (r[7] ? `<span class="nw"><b style="font-weight:500">${r[7][0]}</b><span class="sub">Planned ${r[7][1]} · Actual ${r[7][2]}</span></span>` : '');
+  const unit = (r) => `${r[2]}${r[3] ? `<span class="sub">${r[3]}</span>` : ''}`;
+  const kind = (r) => `<span class="nw">${r[4]}<span class="sub">${r[5]}</span></span>`;
+  const sel = S.writer === 'yes';
+  const nb = (i, num, pos) => (i === 0 ? `<span class="n" style="${pos}">${num}</span>` : '');
+  const wide = () => `<table><caption class="sr">Production events</caption><thead><tr>${sel ? '<th><span class="cb"></span></th>' : ''}<th>Start ↓</th><th class="r">Duration ↕</th><th>Unit · asset</th><th class="rel">Kind<span class="n" style="right:-8px;top:-10px">12</span></th><th>Reason</th>${declaredCol ? '<th class="r rel">Declared loss <span class="nc">(t)</span><span class="n" style="right:-8px;top:-10px">13</span></th>' : ''}<th>States</th><th>Source</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr>${sel ? '<td><span class="cb"></span></td>' : ''}<td class="nw"><a class="lnk" href="#">${r[0]}</a></td><td class="r nw">${dur(r)}</td><td class="nw">${unit(r)}</td><td>${kind(r)}</td><td>${reason(r)}</td>${declaredCol ? `<td class="r">${decl(r)}</td>` : ''}<td>${chips(r)}</td><td>${r[9]}</td></tr>`).join('')}</tbody></table>`;
+  const stacked = () => `<table><caption class="sr">Production events</caption><thead><tr>${sel ? '<th><span class="cb"></span></th>' : ''}<th class="rel">Event<span class="n" style="right:-8px;top:-10px">14</span></th></tr></thead><tbody>${rows.map((r) =>
+    `<tr>${sel ? '<td><span class="cb"></span></td>' : ''}<td><div class="stack"><span class="ln" style="font-weight:600"><a class="lnk" href="#">${r[0]}</a> · ${dur(r)} · ${r[2]}</span><span class="ln muted" style="font-size:0.8125rem">${[r[4], r[5], r[3], r[9]].filter(Boolean).join(' · ')}</span><span class="ln">${reason(r)}</span>${r[7] ? `<span class="ln">Declared loss ${r[7][0]} t · planned ${r[7][1]} · actual ${r[7][2]}</span>` : ''}${chips(r)}</div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('rows').innerHTML = S.narrow === 'yes' ? stacked() : wide();
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

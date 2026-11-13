@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans list sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'train';
+  S.draft = q.get('draft') === '1' ? 'yes' : 'no';
+  S.state = pick('state', ['empty', 'nomatch', 'error'], 'rows');
+  S.role = pick('role', ['reader', 'viewer'], 'writer');
+  S.help = q.get('help') === 'list' ? 'list' : 'none';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.w56 { width: 14rem; } .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-primary); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .hint { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .title { font-weight: 600; }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .small { font-size: 0.8125rem; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .dlg footer button { height: 36px; padding: 0 16px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .dlg dl { grid-template-columns: 1fr; } .dlg dt { border-bottom: 0; padding-bottom: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="plant-name">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem" id="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i class="on" title="Plans (selected)"></i><i></i><i></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Daily operations</div><h1>Plans</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card band rel" role="group" aria-label="Plans scope" data-if="narrow=no" style="display:flex">
+    <span class="field w56" role="combobox" aria-label="Unit">All units<span class="chev">▾</span></span>
+    <span class="field w56" role="combobox" aria-label="Current version">All version states<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">2</span><span class="n" style="left:470px;top:-12px">3</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Plans scope" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg>All units · All version states<span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">2</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-list">
+    <div class="head rel">
+      <h2 id="h-list">Plan list</h2>
+      <span class="acts">
+        <a class="btn primary rel" href="#" data-if="role=writer"><svg width="16" height="16"><use href="#plus"/></svg>New plan<span class="n" style="right:-12px;top:-12px">4</span></a>
+        <span class="hint" data-if="role=viewer"><svg width="14" height="14"><use href="#lock"/></svg>Read-only</span>
+        <button class="help rel" type="button" aria-label="About this card: Plan list"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">8</span></button>
+      </span>
+    </div>
+    <div class="rel" data-if="state=rows"><div class="tbl" id="rows"></div><span class="n" style="left:-12px;top:30px">9</span></div>
+    <div class="pager" data-if="state=rows"><span>‹ Previous</span><span>Next ›</span></div>
+    <div class="message rel" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No plans<span class="t">No plans in this plant yet.</span><span class="n" style="left:calc(50% - 110px);top:18px">10</span></div>
+    <div class="message rel" data-if="state=nomatch"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No plans<span class="t">No plan matches these filters.</span><span class="n" style="left:calc(50% - 110px);top:18px">10</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The plans could not be loaded</b>Try again; the filters are kept.</span><span class="btn sm">Retry</span></div>
+    <span class="ill rel" data-if="state=rows">A row opens the plan with this list's address in <code>?back=</code>; the plan page's "All plans ↗" returns here as left.<span class="n" style="left:-30px;top:-4px">11</span></span>
+    <span class="ill" data-if="state=rows plant=train draft=no">Rows as captured on HDPE-TRAIN (one plan). Add <code>&amp;draft=1</code> for an illustrative open version 2 (Ask 33.2), <code>&amp;plant=demo</code> for the demo plant.</span>
+    <span class="ill" data-if="state=rows draft=yes">Illustrative: version 2 of the HDPE-TRAIN plan is a draft; version 1 stays in force until version 2 is approved.</span>
+    <span class="ill" data-if="state=rows plant=demo">Demo plant as captured: four approved plans; times in UTC (the plant has no time zone, D16).</span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 33 (Plans list) · this sample: ?w=390 · &amp;plant=demo · &amp;draft=1 · &amp;state=empty | nomatch | error · &amp;role=reader | viewer · &amp;help=list · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (Ask 33.1: the Setup pages stay as they are, not drawn; Ask 33.2: the in-force line; Ask 33.3: newest first, a server order, not visible with one plan).</p>
+    <p>Roles: admin, reza and leila see "New plan"; sara, farid and neda see the list without it (<code>&amp;role=reader</code>); a read-only role sees the Read-only hint (<code>&amp;role=viewer</code>); omid gets the route gate under the eyebrow "Daily operations".</p>
+    <ol>
+      <li>Header: the eyebrow "Daily operations" and the title; "New plan" leaves the header.</li>
+      <li>The filters move into the band; at 390 one summary button opens them in a sheet (add <code>?w=390</code>).</li>
+      <li>Unlabelled selects named by their options ("All units", "All version states"); the filters live in the URL; "Superseded", which never matches, is dropped.</li>
+      <li>"New plan" (or the Read-only hint) in the head of the "Plan list" card.</li>
+      <li>"Version" and "State" merge into "Current version": "Version 1" and its badge.</li>
+      <li>The window in the short plant form, "17 Oct 06:00 – 18 Oct 06:00"; full instants on hover; the zone once, in the shell.</li>
+      <li>"Periods" with the shared exit glyph; it opens the period accounting (page 9).</li>
+      <li>One help button on the card (add <code>&amp;help=list</code>).</li>
+      <li>Columns Plan · Unit · Window · Basis · Current version · Period accounting; at 390 each plan stacks into lines; with an open latest version a second line "Version 1 in force" (Ask 33.2; add <code>&amp;draft=1</code>).</li>
+      <li>Empty: "No plans in this plant yet." without filters (<code>&amp;state=empty</code>), "No plan matches these filters." with them (<code>&amp;state=nomatch</code>); an error never shows the empty text.</li>
+      <li>A row opens the plan with the list's address in <code>?back=</code>.</li>
+      <li class="kept">Kept: the route, gate and width; the old addresses (<code>/production-plans</code>, <code>?tab=profiles | transitions | streams | calendars</code>); the request and its keys; keyset pages of 20; every column's fact and the period-accounting link; row opening by click and keyboard; the hover prefetch; New plan for plan writers; the Read-only hint; sizes and density; the names the tests read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" data-if="help=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-list">
+    <header><div class="eyebrow">Plans</div><h2 id="h-help-list">About the plan list</h2></header>
+    <div class="body">
+      <h3>What it shows</h3>
+      <p>Every plan of the plant with its latest version, newest first, 20 per page. A row opens the plan; "Periods" opens its period accounting.</p>
+      <h3>Columns</h3>
+      <dl>
+        <dt>Plan · Unit</dt><dd>The plan's name and the unit it plans</dd>
+        <dt>Window</dt><dd>When the latest version applies, on the plant clock; the end time is not included</dd>
+        <dt>Basis</dt><dd>Quantity-based (a plan target shared out over the shifts), Time-based (schedule × planning rate) or Manual targets (a target per shift)</dd>
+        <dt>Current version</dt><dd>The latest version and its state. When it is still open, "Version 1 in force" names the approved version that governs the periods until the new one is approved</dd>
+        <dt>Period accounting</dt><dd>The plan's production periods: their target, actual, gap and reconciliation</dd>
+      </dl>
+      <h3>Versions and states</h3>
+      <div class="eq"><span>Draft → Submitted for approval → Approved</span><span>Approving a version supersedes the plan's earlier approved version. Approved and superseded versions never change: a change is a new version.</span></div>
+      <h3>What a plan is used for</h3>
+      <p>The approved version of an accounting-baseline plan is the target of period accounting. On a declared unit whose loss accounting policy takes the planned figure from the OT system, period accounting uses that figure instead.</p>
+      <h3>Who can change plans</h3>
+      <p>Production engineers and manager approvers create plans and versions. Manager approvers approve them, never a version they drafted.</p>
+    </div>
+    <footer><button type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  if (S.plant === 'demo') {
+    document.getElementById('plant-name').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+    document.getElementById('zone').textContent = 'Plant time zone unknown: times in UTC';
+  }
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  // rows: [name, unit, window, basis, version, state, inForce]
+  const TRAIN = [['Extruder1 HD5502 — 17 Oct 2026', 'HDPE Extruder 1', '17 Oct 06:00 – 18 Oct 06:00', 'Quantity-based', S.draft === 'yes' ? 2 : 1, S.draft === 'yes' ? 'draft' : 'approved', S.draft === 'yes' ? 1 : null]];
+  const DEMO = [
+    ['unit200 – November 2026', 'unit200', '1 Nov 02:30 – 20 Nov 02:30', 'Quantity-based', 2, 'approved', null],
+    ['unit100 – November 2026', 'unit100', '1 Nov 02:30 – 20 Nov 02:30', 'Quantity-based', 1, 'approved', null],
+    ['unit200 – October 2026', 'unit200', '13 Oct 02:30 – 1 Nov 02:30', 'Quantity-based', 1, 'approved', null],
+    ['unit100 – October 2026', 'unit100', '13 Oct 02:30 – 1 Nov 02:30', 'Quantity-based', 1, 'approved', null],
+  ];
+  const rows = S.plant === 'demo' ? DEMO : TRAIN;
+  const STATE = { approved: ['b-success', 'ok', 'Approved'], draft: ['b-neutral', '', 'Draft'], submitted: ['b-info', 'info', 'Submitted for approval'] };
+  const badge = (s) => { const [cls, ic, word] = STATE[s]; return `<span class="badge ${cls}">${ic ? icon(ic) : ''}${word}</span>`; };
+  const current = (r) => `<span class="nw">Version ${r[4]}</span> ${badge(r[5])}${r[6] ? `<span class="muted small" style="display:block">Version ${r[6]} in force</span>` : ''}`;
+  const periods = (r) => `<a class="lnk" href="#" aria-label="Period accounting of ${r[0]}">Periods${exit}</a>`;
+  const nb = (i, num, pos) => (i === 0 ? `<span class="n" style="${pos}">${num}</span>` : '');
+  const cell = (html, i, num, pos) => `<span class="rel" style="display:inline-block">${html}${nb(i, num, pos)}</span>`;
+  const wide = () => `<table><caption class="sr">Plans</caption><thead><tr><th>Plan</th><th>Unit</th><th>Window</th><th>Basis</th><th>Current version</th><th>Period accounting</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td class="title">${r[0]}</td><td>${r[1]}</td><td class="nw" title="2026-10-17T02:30:00Z – 2026-10-18T02:30:00Z">${cell(r[2], i, 6, 'right:-26px;top:-10px')}</td><td>${r[3]}</td><td>${cell(current(r), i, 5, 'right:-26px;top:-10px')}</td><td>${cell(periods(r), i, 7, 'right:-26px;top:-10px')}</td></tr>`).join('')}</tbody></table>`;
+  const stacked = () => `<table><caption class="sr">Plans</caption><thead><tr><th>Plan</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr><td><div class="stack"><span class="title">${r[0]}</span><span class="line"><span>${r[1]} · ${r[2]}</span></span><span class="line muted">${r[3]}</span><span class="line"><span>${current(r)}</span></span><span class="line">${periods(r)}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('rows').innerHTML = S.narrow === 'yes' ? stacked() : wide();
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

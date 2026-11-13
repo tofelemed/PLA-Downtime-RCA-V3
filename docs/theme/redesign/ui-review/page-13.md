@@ -25,3 +25,5 @@
 - One note "Totals are incomplete:" with its clauses; Provisional badge on the summary; "Not available: different OEE policies: not combined." once under a row (demo).
 - omid: no export, no Plans link; sara and the managers: the export disabled with its reason.
 - Night: tokens only; the trend keeps its class colours.
+
+**Correction, 13 Nov 2026 (page 29 proposal, database check):** the two open events in 13.5 are stops: kind `downtime`, event family "ProductionLoss". "Current stops" and "Close stop" are right for them; page 29 Ask 1 adds a downtime-only filter so another kind can never show there.
