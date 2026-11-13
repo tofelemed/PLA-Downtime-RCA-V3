@@ -34,15 +34,20 @@ function RestatementNote({ approved, historyHref }: Pick<Props, 'approved' | 'hi
 /**
  * Owner, 18 Oct 2026: the valuation view an approved revision shows is the one frozen at approval. When
  * the current policy opens on another view, the pending restatement is noted and the current view is a
- * secondary toggle marked "not approved" — never a silent substitute.
+ * secondary toggle marked "not approved" — never a silent substitute. While the views do not differ the card's title
+ * already names the view, so the note keeps only its new fact (UI review 10.8); no frame of its own inside the card.
  */
 export function ValuationBasisNote({ approved, shown, onShow, historyHref }: Props) {
   const frozen = labelOf(DEFAULT_BASIS_LABELS, approved.view);
   return (
-    <div role="status" className="space-y-2 rounded-md border p-3 text-sm" data-testid="valuation-basis-note" data-shown={shown}>
-      <p>
-        Approved valuation view: <span className="font-medium">{frozen}</span>, frozen at approval under {policyVersionText(approved.policyVersion)}.
-      </p>
+    <div role="status" className="space-y-2 text-sm" data-testid="valuation-basis-note" data-shown={shown}>
+      {approved.differs ? (
+        <p>
+          Approved valuation view: <span className="font-medium">{frozen}</span>, frozen at approval under {policyVersionText(approved.policyVersion)}.
+        </p>
+      ) : (
+        <p>Frozen at approval under {policyVersionText(approved.policyVersion)}.</p>
+      )}
       {approved.differs && (
         <>
           <RestatementNote approved={approved} historyHref={historyHref} />

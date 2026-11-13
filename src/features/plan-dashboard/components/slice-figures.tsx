@@ -3,6 +3,7 @@ import type { ReconciliationView, SliceReconciliationView } from '@/api/v2/types
 import { Quantity } from '@/features/ux-kit/quantity';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
+import { cn } from '@/lib/utils';
 import { periodStopsHref } from '../coding/period-stops-href';
 import { stopsCrossCheckOf } from '../model/candidate-derivation';
 import { BLOCKING_RESIDUALS } from '../model/display';
@@ -29,11 +30,24 @@ const CHECKS: Array<{ key: FigureKey; label: string }> = [
   { key: 'tolerance', label: 'Tolerance threshold' },
 ];
 
-function Figure({ slice, figure, label, emphasis }: { slice: SliceReconciliationView; figure: FigureKey; label: string; emphasis?: boolean }) {
+/** A check below 640 px reads like a statement row (label left, value right, tabular); from 640 px label over value (10.11). */
+const CHECK_ROW = 'flex items-baseline justify-between gap-3 sm:block';
+const CHECK_VALUE = 'font-medium tabular-nums text-right sm:text-left';
+
+interface FigureProps {
+  slice: SliceReconciliationView;
+  figure: FigureKey;
+  label: string;
+  emphasis?: boolean;
+  /** a check of the checks line (a row on phones) rather than a term of the equation */
+  check?: boolean;
+}
+
+function Figure({ slice, figure, label, emphasis, check = false }: FigureProps) {
   return (
-    <dl data-testid={`figure-${figure}`} data-value={String(slice[figure] ?? '')}>
+    <dl data-testid={`figure-${figure}`} data-value={String(slice[figure] ?? '')} className={check ? CHECK_ROW : undefined}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={emphasis ? 'font-semibold text-warning' : 'font-medium'}>
+      <dd className={cn(emphasis ? 'font-semibold text-warning' : 'font-medium', check && CHECK_VALUE)}>
         <Quantity value={slice[figure]} uom={slice.uom} />
       </dd>
     </dl>
@@ -44,15 +58,16 @@ function Figure({ slice, figure, label, emphasis }: { slice: SliceReconciliation
 function RecoveryCheck({ slice }: { slice: SliceReconciliationView }) {
   if (!slice.declaredGain || Number(slice.declaredGain) === 0) return null;
   return (
-    <dl data-testid="figure-declaredGain" data-value={slice.declaredGain}>
+    <dl data-testid="figure-declaredGain" data-value={slice.declaredGain} className={CHECK_ROW}>
       <dt className="text-xs text-muted-foreground">Recovery</dt>
-      <dd className="font-medium">
+      <dd className={CHECK_VALUE}>
         −<Quantity value={slice.declaredGain} uom={slice.uom} />
       </dd>
     </dl>
   );
 }
 
+/** The equation layout of an older server without a statement: the state comes from the product part's own flags. */
 function SliceEquation({ slice }: { slice: SliceReconciliationView }) {
   const state = residualStateOf(slice.flags);
   const blocking = state !== null && BLOCKING_RESIDUALS.has(state);
@@ -69,7 +84,7 @@ function SliceEquation({ slice }: { slice: SliceReconciliationView }) {
         </div>
       ))}
       <div className="pb-0.5">
-        <ResidualStateBadge flags={slice.flags} />
+        <ResidualStateBadge state={state} />
       </div>
     </div>
   );
@@ -111,6 +126,36 @@ function StopsCrossCheck({ slice, view }: { slice: SliceReconciliationView; view
   );
 }
 
+interface ChecksProps {
+  slice: SliceReconciliationView;
+  view: ReconciliationView;
+  withTolerance: boolean;
+  timezone: string;
+  /** a line sits above the checks (the equation): only then a rule between them (10.11) */
+  ruled: boolean;
+}
+
+/**
+ * The checks: "Checks" and the tolerance on one line, then the recovery (declared), over-accounted, overproduction and
+ * the tolerance threshold — from 640 px all on that line, below it one row each, like the statement rows (10.11).
+ */
+function SliceChecks({ slice, view, withTolerance, timezone, ruled }: ChecksProps) {
+  return (
+    <div role="group" className={cn('grid gap-y-1 text-xs sm:flex sm:flex-wrap sm:items-end sm:gap-x-6', ruled && 'border-t pt-2')} aria-labelledby={`checks-${slice.sliceId}`} data-testid="slice-checks">
+      <div className="flex flex-wrap items-center gap-2 sm:contents">
+        <span id={`checks-${slice.sliceId}`} className="font-medium text-muted-foreground">
+          Checks
+        </span>
+        {withTolerance && <ToleranceBadge tolerance={view.tolerance} timezone={timezone} />}
+      </div>
+      <RecoveryCheck slice={slice} />
+      {CHECKS.map(({ key, label }) => (
+        <Figure key={key} slice={slice} figure={key} label={label} check />
+      ))}
+    </div>
+  );
+}
+
 export interface SliceFiguresProps {
   slice: SliceReconciliationView;
   view: ReconciliationView;
@@ -119,27 +164,21 @@ export interface SliceFiguresProps {
   /** the revision's tolerance on this slice's checks line (the first slice: said once) */
   withTolerance: boolean;
   timezone: string;
+  /** a box of its own; false inside the framed "Accounting result" card, whose body has no inner frames (X20) */
+  boxed?: boolean;
 }
 
 /**
- * A product part's checks under the statement (page 10 rulings 14, 15): the residual state, then the checks line —
- * the tolerance first, the recovery (declared), over-accounted, overproduction and the tolerance threshold — the flags
- * and the stops cross-check; the equation only when the server sent no statement.
+ * A product part's checks under the statement (page 10 rulings 14, 15): the checks line — the tolerance first, the
+ * recovery (declared), over-accounted, overproduction and the tolerance threshold — the flags and the stops
+ * cross-check; the equation with its state only when the server sent no statement (the residual state is otherwise the
+ * period summary's, in the card head: UI review 10.1).
  */
-export function SliceFigures({ slice, view, equation, withTolerance, timezone }: SliceFiguresProps) {
+export function SliceFigures({ slice, view, equation, withTolerance, timezone, boxed = true }: SliceFiguresProps) {
   return (
-    <div className="space-y-2 rounded-md border p-2" data-testid="slice-figures" data-slice-id={slice.sliceId}>
-      {equation ? <SliceEquation slice={slice} /> : <ResidualStateBadge flags={slice.flags} />}
-      <div role="group" className="flex flex-wrap items-end gap-x-6 gap-y-1 border-t pt-2 text-xs" aria-labelledby={`checks-${slice.sliceId}`} data-testid="slice-checks">
-        <span id={`checks-${slice.sliceId}`} className="font-medium text-muted-foreground">
-          Checks
-        </span>
-        {withTolerance && <ToleranceBadge tolerance={view.tolerance} timezone={timezone} />}
-        <RecoveryCheck slice={slice} />
-        {CHECKS.map(({ key, label }) => (
-          <Figure key={key} slice={slice} figure={key} label={label} />
-        ))}
-      </div>
+    <div className={cn('space-y-2', boxed && 'rounded-md border p-2')} data-testid="slice-figures" data-slice-id={slice.sliceId}>
+      {equation && <SliceEquation slice={slice} />}
+      <SliceChecks slice={slice} view={view} withTolerance={withTolerance} timezone={timezone} ruled={equation} />
       <SliceFlags flags={slice.flags} />
       <StopsCrossCheck slice={slice} view={view} />
     </div>

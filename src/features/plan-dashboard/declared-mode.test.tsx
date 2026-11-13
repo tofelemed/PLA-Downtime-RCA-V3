@@ -21,7 +21,7 @@ const { CodingGatePanel } = await import('./coding/coding-gate-panel');
 const { DayCodingGate } = await import('./day/day-coding-gate');
 const { FLAG_LABELS } = await import('./model/display');
 const { declaredShortfallOf, isDataFlag, stopsCrossCheckOf } = await import('./model/candidate-derivation');
-const { gateVerdictText, gateWording } = await import('./model/coding-gate-text');
+const { gateVerdictWord, gateWording } = await import('./model/coding-gate-text');
 const { issueText } = await import('./model/problem-text');
 
 type Pref = Parameters<typeof periodGridColumns>[1];
@@ -172,7 +172,8 @@ describe('coding gate in declared mode', () => {
   it('words the verdict, the missing reason, the unit and the verify button for production losses', () => {
     wrap(<CodingGatePanel view={view(GATE)} declared />);
     const panel = screen.getByTestId('coding-gate');
-    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('Production loss coding incomplete — submission is blocked');
+    // UI review 10.5: the verdict alone beside the title that names the coding
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Incomplete — submission is blocked$/);
     expect(screen.getByRole('heading', { name: 'Production loss coding' })).toBeInTheDocument();
     expect(panel).toHaveTextContent('1 loss event: 0 with a reason');
     expect(panel).toHaveTextContent('coded share of the shortfall 0 %');
@@ -182,15 +183,18 @@ describe('coding gate in declared mode', () => {
     expect(screen.getByRole('button', { name: 'Verify this day’s loss coding' })).toBeInTheDocument();
   });
 
-  it('the text model switches between stop and production loss wording', () => {
-    expect(gateVerdictText({ passes: true, mode: 'warn' }, true)).toBe('Production loss coding complete');
-    expect(gateVerdictText({ passes: true, mode: 'warn' }, false)).toBe('Stop coding complete');
+  it('the text model: the verdict word for the period and the day; the unit switches between stops and production losses', () => {
+    expect(gateVerdictWord({ passes: true, mode: 'warn' })).toBe('Complete');
+    expect(gateVerdictWord({ passes: false, mode: 'block' })).toBe('Incomplete — submission is blocked');
+    expect(gateVerdictWord({ passes: false, mode: 'block' }, 'certification')).toBe('Incomplete — certification is blocked');
+    expect(gateVerdictWord({ passes: false, mode: 'warn' })).toBe('Incomplete — shown as a warning');
     expect(gateWording(true).unit.many).toBe('loss events');
+    expect(gateWording(false).unit.many).toBe('stops');
   });
 
   it('the day gate reads production loss coding in declared mode', () => {
     wrap(<DayCodingGate gate={{ ...GATE, mode: 'warn' }} declared />);
-    expect(screen.getByTestId('day-coding-gate')).toHaveTextContent('Production loss coding incomplete — shown as a warning');
+    expect(screen.getByTestId('day-coding-gate')).toHaveTextContent('Day coding · Incomplete — shown as a warning · 1 loss event, 1 uncoded · coded share of the shortfall 0 %');
   });
 });
 

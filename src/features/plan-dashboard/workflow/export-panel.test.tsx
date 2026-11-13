@@ -67,6 +67,23 @@ describe('export panel: the offered download is the job of the requested format 
     expect((await screen.findByTestId('export-download')).textContent).toContain('Download PDF');
   });
 
+  it('UI review 10.16: the title says the rule once; the buttons read "CSV" and "PDF" with their names unchanged', () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+        <ExportPanel view={VIEW} timezone="Asia/Tehran" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'Export approved loss lines' })).toBeInTheDocument();
+    const csv = screen.getByTestId('export-start');
+    const pdf = screen.getByTestId('export-start-pdf');
+    expect(csv).toHaveTextContent(/^CSV$/);
+    expect(pdf).toHaveTextContent(/^PDF$/);
+    expect(csv).toHaveAccessibleName('Export approved loss lines (CSV)');
+    expect(pdf).toHaveAccessibleName('Export approved loss lines (PDF)');
+    expect(csv.querySelector('svg')).not.toBeNull();
+    expect(screen.queryByText(/approved figures only/)).toBeNull();
+  });
+
   it('page 10 ruling 23: with a reason both buttons are disabled and say why; nothing is requested', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>

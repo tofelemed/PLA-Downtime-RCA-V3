@@ -48,6 +48,22 @@ describe('applied rate of a scaled plan candidate (UX D-2)', () => {
   });
 });
 
+describe('candidate row order on phones (UI review 10.18)', () => {
+  it('reads kind, quantity and source; then the reason; then the state badge with Start investigation — every row alike', () => {
+    row({ ...CANDIDATE, causeEventRca: { state: 'required', caseId: null } });
+    const lines = screen.getByTestId('candidate-lines');
+    const groups = [...lines.children] as HTMLElement[];
+    expect(groups).toHaveLength(3);
+    expect(lines).toHaveClass('flex-col', 'sm:flex-row', 'sm:flex-wrap');
+    for (const group of groups) expect(group).toHaveClass('sm:contents');
+    expect(groups[0]).toHaveTextContent('9.38 t');
+    expect(groups[0]).toContainElement(screen.getByRole('link', { name: 'from a recorded event' }));
+    expect(groups[1]).toContainElement(screen.getByTestId('line-codes'));
+    expect(groups[2]).toContainElement(screen.getByTestId('candidate-state'));
+    expect(groups[2]).toContainElement(screen.getByTestId('start-rca'));
+  });
+});
+
 describe('RCA chip on loss lines (UX G-4)', () => {
   it('a candidate whose cause event has a linked investigation links to the case', () => {
     row({ ...CANDIDATE, causeEventRca: { state: 'linked', caseId: 'case-9' } });

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
-import { CardHelp } from '@/features/ux-kit/card-help';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { Section } from '@/features/ux-kit/page-layout';
 import { useDraftEditor, type DraftEditor } from '../hooks/use-draft-editor';
 import { lossLinesHelp } from '../model/period-card-help';
 import { issuesByRow } from '../model/workflow-errors';
@@ -53,44 +53,47 @@ function SaveControls({ view, editor }: { view: ReconciliationView; editor: Draf
   );
 }
 
-/** The period workspace owns the draft so secondary sections never reset it; one help button holds the card's rules (D10). */
+/**
+ * The period workspace owns the draft so secondary sections never reset it; one help button holds the card's rules (D10).
+ * A framed card (UI review X20): its title, the save controls and the help in the head.
+ */
 export function LossLineEditorContent({ view, timezone, readOnly = false, editor }: LossLineEditorProps & { editor: DraftEditor }) {
   const { number } = useNumberFormat();
   const rowIssues = issuesByRow(editor.problem?.issues ?? [], editor.refs);
   const conflict = editor.problem?.kind === 'run_changed' || editor.problem?.kind === 'stale_revision' ? editor.problem : null;
   return (
-    <section className="space-y-3" data-testid="loss-line-editor" data-dirty={editor.draft.dirty} aria-label="Loss lines">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{TITLE}</h3>
-        <div className="flex flex-wrap items-center gap-2">
-          {!readOnly && <SaveControls view={view} editor={editor} />}
-          <CardHelp cardTitle={TITLE} content={lossLinesHelp()} />
-        </div>
+    <Section framed title={TITLE} headingLevel={3} actions={readOnly ? undefined : <SaveControls view={view} editor={editor} />} help={lossLinesHelp()} attributes={{ 'data-testid': 'loss-line-editor', 'data-dirty': String(editor.draft.dirty) }}>
+      <div className="space-y-3">
+        {!readOnly && <DisabledReason id={SAVE_REASON_ID} reason={saveBlocker(view, editor)} />}
+        {editor.draft.dirty && !readOnly && <p className="text-xs text-warning">Unsaved changes — the figures above are the last saved state; they are recalculated on save.</p>}
+        {editor.dropped && editor.dropped.length > 0 && (
+          <p className="text-xs text-warning" data-testid="rebase-dropped">
+            Rebased on the new run: {plural(editor.dropped.length, 'decision', 'decisions', number)} dropped because their candidate no longer exists.
+          </p>
+        )}
+        <CandidateTable view={view} draft={editor.draft} setDraft={editor.setDraft} issues={rowIssues} readOnly={readOnly} timezone={timezone} />
+        <ManualLines view={view} draft={editor.draft} setDraft={editor.setDraft} issues={rowIssues} readOnly={readOnly} timezone={timezone} />
+        <ToleranceLines view={view} />
+        {editor.problem && !conflict && <EditorProblem problem={editor.problem} />}
+        <ConflictDialogs problem={conflict} onRebase={() => void editor.rebase()} onClose={editor.dismissProblem} />
       </div>
-      {!readOnly && <DisabledReason id={SAVE_REASON_ID} reason={saveBlocker(view, editor)} />}
-      {editor.draft.dirty && !readOnly && <p className="text-xs text-warning">Unsaved changes — the figures above are the last saved state; the server recomputes them on save.</p>}
-      {editor.dropped && editor.dropped.length > 0 && (
-        <p className="text-xs text-warning" data-testid="rebase-dropped">
-          Rebased on the new run: {plural(editor.dropped.length, 'decision', 'decisions', number)} dropped because their candidate no longer exists.
-        </p>
-      )}
-      <CandidateTable view={view} draft={editor.draft} setDraft={editor.setDraft} issues={rowIssues} readOnly={readOnly} timezone={timezone} />
-      <ManualLines view={view} draft={editor.draft} setDraft={editor.setDraft} issues={rowIssues} readOnly={readOnly} timezone={timezone} />
-      {view.lines.some((l) => l.action === 'tolerance') && (
-        <p className="text-xs" data-testid="tolerance-line">
-          Tolerance adjustment line(s) written on submission:{' '}
-          {view.lines
-            .filter((l) => l.action === 'tolerance')
-            .map((l, index) => (
-              <span key={l.id}>
-                {index > 0 && ', '}
-                <Quantity value={l.quantity} uom={l.uom} />
-              </span>
-            ))}
-        </p>
-      )}
-      {editor.problem && !conflict && <EditorProblem problem={editor.problem} />}
-      <ConflictDialogs problem={conflict} onRebase={() => void editor.rebase()} onClose={editor.dismissProblem} />
-    </section>
+    </Section>
+  );
+}
+
+/** The tolerance adjustment lines the submission writes (server figures). */
+function ToleranceLines({ view }: { view: ReconciliationView }) {
+  const lines = view.lines.filter((l) => l.action === 'tolerance');
+  if (lines.length === 0) return null;
+  return (
+    <p className="text-xs" data-testid="tolerance-line">
+      Tolerance adjustment line(s) written on submission:{' '}
+      {lines.map((l, index) => (
+        <span key={l.id}>
+          {index > 0 && ', '}
+          <Quantity value={l.quantity} uom={l.uom} />
+        </span>
+      ))}
+    </p>
   );
 }

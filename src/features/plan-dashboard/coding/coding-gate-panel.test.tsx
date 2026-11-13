@@ -71,10 +71,12 @@ describe('coding gate panel (SME D12 / D13)', () => {
     const panel = screen.getByTestId('coding-gate');
     expect(panel.dataset.mode).toBe('warn');
     // page 10 ruling 21: the verdict is a badge on the card's title — a warning-mode gap is a warning
-    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('shown as a warning');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Incomplete — shown as a warning$/);
     expect(screen.getByTestId('coding-gate-verdict')).toHaveAttribute('data-tone', 'warning');
     expect(screen.getByRole('heading', { name: 'Stop coding' })).toBeInTheDocument();
     expect(panel.textContent).toContain('80 %');
+    // UI review 10.6: the shift's target names its rule, beside the day's "to certify the day"
+    expect(panel.textContent).toContain('(target 95 %, to submit)');
     expect(screen.getByTestId('coding-gate-issues').querySelectorAll('li')).toHaveLength(2);
     expect(screen.getByTestId('coding-verification').textContent).toContain('waiting: 3');
     expect(screen.queryByTestId('verify-shift')).toBeNull();
@@ -82,11 +84,23 @@ describe('coding gate panel (SME D12 / D13)', () => {
 
   it('a block gate says the submission is blocked; nothing to show without stops', () => {
     const { unmount } = wrap(<CodingGatePanel view={view({ ...GATE, mode: 'block' })} />);
-    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('submission is blocked');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Incomplete — submission is blocked$/);
     expect(screen.getByTestId('coding-gate-verdict')).toHaveAttribute('data-tone', 'danger');
     unmount();
     wrap(<CodingGatePanel view={view({ ...GATE, stops: 0 })} />);
     expect(screen.queryByTestId('coding-gate')).toBeNull();
+  });
+
+  it('UI review 10.5: the badge says the verdict only; the card title is said once (declared and computed)', () => {
+    const { unmount } = wrap(<CodingGatePanel view={view({ ...GATE, passes: true, issues: [] })} />);
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Complete$/);
+    expect(screen.getAllByText(/Stop coding/)).toHaveLength(1);
+    unmount();
+    wrap(<CodingGatePanel view={view({ ...GATE, passes: true, issues: [] })} declared />);
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Complete$/);
+    expect(screen.getAllByText(/Production loss coding/)).toHaveLength(1);
+    expect(screen.getByTestId('coding-gate').closest('section')).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(screen.getByTestId('coding-gate')).not.toHaveClass('border');
   });
 
   it('E-7: the uncoded count opens the Event Hub on the period\'s uncoded stops of the unit', () => {

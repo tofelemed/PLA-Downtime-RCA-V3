@@ -1,27 +1,18 @@
 import { useApprovalActions } from '@/api/v2/queries/period-overview';
-import type { ApprovalActionView, ReconciliationView } from '@/api/v2/types/reconciliation';
+import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { labelOf, REVISION_LIFECYCLE_LABELS, useUserNames, WORKFLOW_ACTION_LABELS } from '@/features/ux-kit/labels';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { PlantTime } from '@/features/ux-kit/plant-time';
-import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
-import { actorLabel } from '../model/display';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ChangeProposalsPanel } from './change-proposals-panel';
 import { ExportPanel } from './export-panel';
+import { historyColumns, historyStackedColumns } from './history-columns';
 
 export interface PeriodHistoryProps {
   view: ReconciliationView;
   timezone: string;
 }
-
-const ACTION_LABELS: Readonly<Record<string, string>> = {
-  ...WORKFLOW_ACTION_LABELS,
-  revise: 'Reopened for revision',
-  create: 'Draft created',
-  accept_proposal: 'Change proposal accepted',
-  dismiss_proposal: 'Change proposal dismissed',
-};
 
 /**
  * Why the shown revision cannot be exported (page 10 ruling 23): exports carry approved figures only; the card shows
@@ -32,34 +23,23 @@ function exportBlockedReason(view: ReconciliationView): string | null {
   return view.publishedRevision === null ? 'Exports carry approved figures only: no revision is approved yet.' : 'Exports carry approved figures only: choose “Approved revision” in the band.';
 }
 
-/** Revision history (approval actions, newest first), open change proposals and the export of approved figures. */
+/**
+ * Revision history (approval actions, newest first), open change proposals and the export of approved figures, each a
+ * framed card (UI review X20). Below 640 px each action is a stacked row (10.9, X16).
+ */
 export function PeriodHistory({ view, timezone }: PeriodHistoryProps) {
   const actions = useApprovalActions(view.periodId);
   const users = useUserNames();
   const userId = useCurrentUserId();
-  const columns: DataTableColumn<ApprovalActionView>[] = [
-    { id: 'at', header: 'When', nowrap: true, cell: (a) => <PlantTime iso={a.at} tz={timezone} short /> },
-    {
-      id: 'action',
-      header: 'Action',
-      cell: (a) => (
-        <span className="flex flex-wrap items-center gap-1">
-          <span data-testid="history-action" data-action={a.action}>{labelOf(ACTION_LABELS, a.action)}</span>
-          <SelfDecisionBadge selfDecided={a.selfDecided} kind={a.action === 'approve' ? 'approved' : 'decided'} />
-        </span>
-      ),
-    },
-    { id: 'change', header: 'State', cell: (a) => `${labelOf(REVISION_LIFECYCLE_LABELS, a.fromLifecycle)} → ${labelOf(REVISION_LIFECYCLE_LABELS, a.toLifecycle)}` },
-    { id: 'by', header: 'By', cell: (a) => actorLabel(a.actorId, userId, users.nameOf, a.service) },
-    { id: 'reason', header: 'Reason', cell: (a) => a.reason ?? '—' },
-  ];
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const context = { timezone, userId, nameOf: users.nameOf };
   return (
     <div className="space-y-6">
-      <Section title="Revision history" headingLevel={3}>
+      <Section framed title="Revision history" headingLevel={3}>
         <div data-testid="revision-history">
           <DataTable
             caption="Revision history"
-            columns={columns}
+            columns={(wide ? historyColumns : historyStackedColumns)(context)}
             rows={actions.data?.items ?? []}
             getRowKey={(a) => a.id}
             status={{ isLoading: actions.isLoading, isError: actions.isError, error: actions.error }}

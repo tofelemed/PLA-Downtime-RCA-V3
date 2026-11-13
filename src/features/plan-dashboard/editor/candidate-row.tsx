@@ -32,6 +32,27 @@ export interface CandidateRowProps {
 const ACTIONS: DecisionAction[] = ['accept', 'adjust', 'replace', 'reject'];
 const REPLACE_KINDS: ManualKind[] = ['availability', 'performance', 'quality', 'bridge'];
 
+/** The decision on the candidate ("Proposed (no decision)" until one is chosen). */
+function DecisionSelect({ decision, onChange }: { decision: CandidateDecision | null; onChange: (next: CandidateDecision | null) => void }) {
+  return (
+    <select aria-label="Decision" data-testid="candidate-decision" className="ml-auto h-8 rounded-md border border-input bg-background px-2" value={decision?.action ?? ''} onChange={(e) => onChange(e.target.value ? { action: e.target.value as DecisionAction } : null)}>
+      <option value="">Proposed (no decision)</option>
+      {ACTIONS.map((a) => (
+        <option key={a} value={a}>
+          {DRAFT_ACTION_LABELS[a]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * The row's head in a fixed order (UI review 10.18): below 640 px line 1 the kind, quantity and source, line 2 the reason,
+ * line 3 the state badge and "Start investigation" (and the decision); from 640 px the groups dissolve into one row.
+ */
+const LINES = 'flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2';
+const LINE = 'flex flex-wrap items-center gap-2 sm:contents';
+
 /** One candidate (ACC07/ACC08): provenance, server state (a neutral badge; a changed candidate a danger badge, page 10 ruling 18), the pending decision and its fields. */
 export function CandidateRow({ candidate, uom, saved, decision, setDraft, issues, readOnly, timezone }: CandidateRowProps) {
   const update = (next: CandidateDecision | null) => setDraft((s) => setDecision(s, candidate.autoKey, next));
@@ -40,37 +61,34 @@ export function CandidateRow({ candidate, uom, saved, decision, setDraft, issues
   const overrideRemoved = saved !== null && decision === null;
   return (
     <div className="rounded-md border p-2 text-sm" data-testid="candidate-row" data-auto-key={candidate.autoKey} data-state={candidate.state}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{KIND_LABELS[candidate.kind] ?? candidate.kind}</Badge>
-        <Quantity value={candidate.quantity} uom={uom} />
-        {effectiveDiffers(candidate) && (
-          <span className="text-xs" data-testid="candidate-effective">
-            counts as <Quantity value={candidate.effectiveQuantity} uom={uom} />
+      <div className={LINES} data-testid="candidate-lines">
+        <div className={LINE}>
+          <Badge variant="outline">{KIND_LABELS[candidate.kind] ?? candidate.kind}</Badge>
+          <Quantity value={candidate.quantity} uom={uom} />
+          {effectiveDiffers(candidate) && (
+            <span className="text-xs" data-testid="candidate-effective">
+              counts as <Quantity value={candidate.effectiveQuantity} uom={uom} />
+            </span>
+          )}
+          <span className="text-xs text-muted-foreground">
+            {candidate.basis === 'declared' ? 'Declared' : `Automatic (${lossBasisLabel(candidate.basis).toLowerCase()})`} ·{' '}
+            {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId}>{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
           </span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {candidate.basis === 'declared' ? 'Declared' : `Automatic (${lossBasisLabel(candidate.basis).toLowerCase()})`} ·{' '}
-          {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId}>{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
-        </span>
-        {candidate.causeEventRca && <EventRcaChip rcaState={candidate.causeEventRca.state} caseId={candidate.causeEventRca.caseId} />}
-        <LineCodes reasonCodeId={saved?.reasonCodeId ?? candidate.reasonCodeId} impactCodeId={saved?.impactCodeId ?? candidate.impactCodeId} showImpact flagUncoded={candidate.causeEventId !== null} />
-        <StatusBadge tone="neutral" data-testid="candidate-state">{CANDIDATE_STATE_LABELS[candidate.state]}</StatusBadge>
-        <StartRcaLink context={{ eventId: candidate.causeEventId, lossLineId: candidate.lossLineId }} label="Start investigation for this loss line" />
-        {saved?.flags.includes('baseline_changed') && (
-          <StatusBadge tone="danger" icon={toneIcon('danger')} data-testid="candidate-changed">
-            Candidate changed since the decision — save again
-          </StatusBadge>
-        )}
-        {!readOnly && (
-          <select aria-label="Decision" data-testid="candidate-decision" className="ml-auto h-8 rounded-md border border-input bg-background px-2" value={decision?.action ?? ''} onChange={(e) => update(e.target.value ? { action: e.target.value as DecisionAction } : null)}>
-            <option value="">Proposed (no decision)</option>
-            {ACTIONS.map((a) => (
-              <option key={a} value={a}>
-                {DRAFT_ACTION_LABELS[a]}
-              </option>
-            ))}
-          </select>
-        )}
+          {candidate.causeEventRca && <EventRcaChip rcaState={candidate.causeEventRca.state} caseId={candidate.causeEventRca.caseId} />}
+        </div>
+        <div className={LINE}>
+          <LineCodes reasonCodeId={saved?.reasonCodeId ?? candidate.reasonCodeId} impactCodeId={saved?.impactCodeId ?? candidate.impactCodeId} showImpact flagUncoded={candidate.causeEventId !== null} />
+        </div>
+        <div className={LINE}>
+          <StatusBadge tone="neutral" data-testid="candidate-state">{CANDIDATE_STATE_LABELS[candidate.state]}</StatusBadge>
+          <StartRcaLink context={{ eventId: candidate.causeEventId, lossLineId: candidate.lossLineId }} label="Start investigation for this loss line" />
+          {saved?.flags.includes('baseline_changed') && (
+            <StatusBadge tone="danger" icon={toneIcon('danger')} data-testid="candidate-changed">
+              Candidate changed since the decision — save again
+            </StatusBadge>
+          )}
+          {!readOnly && <DecisionSelect decision={decision} onChange={update} />}
+        </div>
       </div>
       {candidate.derivation && <CandidateDerivation derivation={candidate.derivation} uom={uom} timezone={timezone} />}
       {overrideRemoved && !readOnly && (

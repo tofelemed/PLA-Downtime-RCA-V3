@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import type { LossStatementView } from '@/api/v2/types/loss-statement';
-import { CardHelp } from '@/features/ux-kit/card-help';
+import { CardHelp, type CardHelpContent } from '@/features/ux-kit/card-help';
+import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+import { useStatementHelp } from '../hooks/use-statement-help';
 import { statementMarker, statementRows, type StatementRow } from '../model/loss-accounting-statement';
-import { statementHelp, type StatementHelpOptions } from '../model/statement-help';
+import type { StatementHelpOptions } from '../model/statement-help';
 
 export interface LossAccountingStatementProps {
   statement: LossStatementView;
@@ -24,6 +26,12 @@ export interface LossAccountingStatementProps {
    * keeps its help but drops its own Approved / Provisional marker (owner rule: each fact once)
    */
   marker?: boolean;
+  /**
+   * opt-in (UI review X20): the host's card head carries the caption, the marker and the help (the period page's
+   * "Accounting result" card, the folded day statement), so the statement is its table alone — no header row, no
+   * caption in the table head; the unit stays in the column head, in the report table-header look
+   */
+  captionInHead?: boolean;
   testId?: string;
 }
 
@@ -68,25 +76,50 @@ interface StatementHeaderProps {
   heading: string;
   actions?: ReactNode;
   embedded: boolean;
-  format: (value: string | null) => string;
-  helpOptions?: StatementHelpOptions;
+  help: CardHelpContent | undefined;
   marker: boolean;
 }
 
 /** Title, the one marker, the host's actions and the one help button; embedded with nothing to show, no header. */
-function StatementHeader({ statement, title, heading, actions, embedded, format, helpOptions, marker }: StatementHeaderProps) {
+function StatementHeader({ statement, title, heading, actions, embedded, help, marker }: StatementHeaderProps) {
   if (embedded && !title && !actions) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {title && <h3 className="text-sm font-semibold">{title}</h3>}
       {!embedded && marker && <StatementMarker statement={statement} />}
       {actions}
-      {!embedded && (
+      {!embedded && help && (
         <span className="ms-auto">
-          <CardHelp cardTitle={heading} content={statementHelp(statement, format, helpOptions)} />
+          <CardHelp cardTitle={heading} content={help} />
         </span>
       )}
     </div>
+  );
+}
+
+/** The column heads: the caption and the unit, or — with the caption in the card head — the unit alone, report look. */
+function StatementHead({ uom, captionInHead }: { uom: string | null; captionInHead: boolean }) {
+  if (captionInHead) {
+    return (
+      <tr className="border-b">
+        <th scope="col" className={cn(HEAD_CELL, 'py-1 text-left')}>
+          <span className="sr-only">Figure</span>
+        </th>
+        <th scope="col" className={cn(HEAD_CELL, 'py-1 text-right')}>
+          <span className="normal-case">{uom ?? 'Quantity'}</span>
+        </th>
+      </tr>
+    );
+  }
+  return (
+    <tr className="border-b text-xs text-muted-foreground">
+      <th scope="col" className="py-1 text-left font-medium">
+        Accounting result
+      </th>
+      <th scope="col" className="py-1 text-right font-medium">
+        {uom ?? 'Quantity'}
+      </th>
+    </tr>
   );
 }
 
@@ -97,25 +130,16 @@ function StatementHeader({ statement, title, heading, actions, embedded, format,
  * row's meaning (owner D10, D11); `embedded` inside a card that already has both, it shows neither.
  * Pure presentation: every figure is the server's.
  */
-export function LossAccountingStatement({ statement, title, actions, embedded = false, helpOptions, marker = true, testId = 'loss-statement' }: LossAccountingStatementProps) {
-  const numbers = useNumberFormat();
+export function LossAccountingStatement({ statement, title, actions, embedded = false, helpOptions, marker = true, captionInHead = false, testId = 'loss-statement' }: LossAccountingStatementProps) {
   const rows = statementRows(statement);
-  const unit = statement.uom ?? '';
-  const format = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, QUANTITY_DIGITS)} ${unit}`.trim());
+  const help = useStatementHelp(statement, helpOptions);
   const heading = title ?? 'Accounting result';
   return (
     <section className="space-y-2" data-testid={testId} data-revision-state={statement.revisionState}>
-      <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} format={format} helpOptions={helpOptions} marker={marker} />
+      {!captionInHead && <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} help={help} marker={marker} />}
       <table className="w-full max-w-xl text-sm" aria-label={heading}>
         <thead>
-          <tr className="border-b text-xs text-muted-foreground">
-            <th scope="col" className="py-1 text-left font-medium">
-              Accounting result
-            </th>
-            <th scope="col" className="py-1 text-right font-medium">
-              {statement.uom ?? 'Quantity'}
-            </th>
-          </tr>
+          <StatementHead uom={statement.uom} captionInHead={captionInHead} />
         </thead>
         <tbody>
           {rows.map((row) => (

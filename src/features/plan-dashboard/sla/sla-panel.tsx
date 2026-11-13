@@ -55,8 +55,8 @@ export function SlaPanel({ view, timezone }: { view: ReconciliationView; timezon
   const rejection = lastRejection && view.revision.lifecycle === 'draft' ? lastRejection : null;
   if (sla.stage === 'done' && !openHold && !rejection) return null;
   return (
-    <Section title="Deadlines" headingLevel={3} help={deadlinesHelp(sla.policyVersion ?? null)}>
-      <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="sla-panel" data-stage={sla.stage}>
+    <Section framed title="Deadlines" headingLevel={3} help={deadlinesHelp(sla.policyVersion ?? null)}>
+      <div className="space-y-2 text-sm" data-testid="sla-panel" data-stage={sla.stage}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{SLA_STAGE_LABELS[sla.stage]}</span>
           <SlaBadges sla={sla} />

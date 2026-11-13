@@ -4,7 +4,7 @@ import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { usePeriodOptions, type PeriodOptionsScope } from '../hooks/use-period-options';
 import { gridSearchOf } from '../model/period-exits';
 import type { PeriodSection } from '../model/period-navigation';
-import { periodSwitchHref, windowWithPeriod } from '../model/period-options';
+import { periodListWindow, periodSwitchHref } from '../model/period-options';
 import { PeriodNeighbourNav } from './period-neighbour-nav';
 
 export interface PeriodSelectProps {
@@ -27,15 +27,16 @@ function useCurrentLabel(periodId: string, options: ReturnType<typeof usePeriodO
 /**
  * The band's object selector (page 10 rulings 2, 3): the unit's periods in the plan, newest first, in a single-choice
  * search field that shows the period's label only (in full on hover); the rest load when the field is used. The list
- * and the steps read the plan window widened to take in the shown period (a period outside its plan). Choosing
- * keeps the section, every query parameter and the grid's filters; then ‹ newer and › older.
+ * and the steps read the plan window, or — while the shown period lies outside it — the unit's periods by date with no
+ * plan bound (owner 10.10). Choosing keeps the section, every query parameter and the grid's filters; then ‹ newer and
+ * › older.
  */
 export function PeriodSelect({ planId, periodId, section, scope, timezone }: PeriodSelectProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const detail = useProductionPeriod(periodId).data?.data;
-  // read once the period is known: the plan window widened to take it in (page 10 check)
-  const listWindow = scope && detail ? windowWithPeriod(scope, detail) : null;
+  // read once the period is known: the plan window, or no bound for a period outside it (owner 10.10)
+  const listWindow = scope && detail ? { unitId: scope.unitId, ...periodListWindow(scope, detail) } : null;
   const options = usePeriodOptions(listWindow, timezone);
   const label = useCurrentLabel(periodId, options);
   const gridSearch = gridSearchOf(location.state);

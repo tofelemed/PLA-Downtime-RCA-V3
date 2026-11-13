@@ -10,6 +10,22 @@ export const PERIOD_SECTIONS = [
 
 export type PeriodSection = (typeof PERIOD_SECTIONS)[number]['path'];
 
+/** A select of the band's second line. */
+export type BandChoice = 'view' | 'ledger';
+
+/**
+ * The band's second line per section (UI review 10.7): only the selects that change what the tab shows. Reconciliation
+ * and Value read the revision and the ledger; Review & close and History & exports the revision; Actuals & quality reads
+ * the period itself, so its band is one line. The choices stay in the address for the next tab.
+ */
+export const BAND_CHOICES: Readonly<Record<PeriodSection, readonly BandChoice[]>> = {
+  '': ['view', 'ledger'],
+  actuals: [],
+  review: ['view'],
+  value: ['view', 'ledger'],
+  history: ['view'],
+};
+
 /** The only section of a disposition writer without the analysis screens (an operator records dispositions there). */
 export const QUALITY_ONLY_SECTION: PeriodSection = 'actuals';
 

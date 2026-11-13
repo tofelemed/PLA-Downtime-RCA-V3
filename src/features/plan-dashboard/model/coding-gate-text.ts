@@ -1,24 +1,19 @@
 import type { CodingGateView } from '@/api/v2/types/stop-coding';
+import type { StatusTone } from '@/features/ux-kit/status-tone';
 
 export interface GateWording {
-  complete: string;
-  incomplete: (blocking: boolean) => string;
   unit: { one: string; many: string };
   noReason: string;
   verifyButton: string;
 }
 
 const STOPS: GateWording = {
-  complete: 'Stop coding complete',
-  incomplete: (blocking) => (blocking ? 'Stop coding incomplete — submission is blocked' : 'Stop coding incomplete — shown as a warning'),
   unit: { one: 'stop', many: 'stops' },
   noReason: 'neither a reason nor “investigation pending”',
   verifyButton: 'Verify this shift’s stops',
 };
 
 const DECLARED: GateWording = {
-  complete: 'Production loss coding complete',
-  incomplete: (blocking) => (blocking ? 'Production loss coding incomplete — submission is blocked' : 'Production loss coding incomplete — shown as a warning'),
   unit: { one: 'loss event', many: 'loss events' },
   noReason: 'The day’s loss event has no reason',
   verifyButton: 'Verify this day’s loss coding',
@@ -29,7 +24,20 @@ export function gateWording(declared: boolean): GateWording {
   return declared ? DECLARED : STOPS;
 }
 
-export function gateVerdictText(gate: Pick<CodingGateView, 'passes' | 'mode'>, declared: boolean): string {
-  const words = gateWording(declared);
-  return gate.passes ? words.complete : words.incomplete(gate.mode === 'block');
+/** What a blocking gate holds back: the period's submission or the day's certification. */
+export type GateBlocks = 'submission' | 'certification';
+
+/**
+ * The verdict alone, beside a title that already names the coding (UI review 10.5): "Complete", "Incomplete — submission
+ * is blocked" (or "certification is blocked" for the day), "Incomplete — shown as a warning".
+ */
+export function gateVerdictWord(gate: Pick<CodingGateView, 'passes' | 'mode'>, blocks: GateBlocks = 'submission'): string {
+  if (gate.passes) return 'Complete';
+  return gate.mode === 'block' ? `Incomplete — ${blocks} is blocked` : 'Incomplete — shown as a warning';
+}
+
+/** The verdict's tone: complete success, a warning-mode gap warning, a blocking gap danger (ruling 21). */
+export function gateVerdictTone(gate: Pick<CodingGateView, 'passes' | 'mode'>): StatusTone {
+  if (gate.passes) return 'success';
+  return gate.mode === 'block' ? 'danger' : 'warning';
 }

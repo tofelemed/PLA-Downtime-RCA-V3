@@ -10,9 +10,9 @@ import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon, type StatusTone } from '@/features/ux-kit/status-tone';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { gateVerdictText, gateWording } from '../model/coding-gate-text';
+import { gateVerdictTone, gateVerdictWord, gateWording } from '../model/coding-gate-text';
 import { formatRatioPercent } from '../model/display';
 import { codingHelp } from '../model/review-card-help';
 import { periodStopsHref } from './period-stops-href';
@@ -70,7 +70,7 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
           </Button>
         }
         title={declared ? 'Verify this day’s loss coding?' : `Verify ${plural(unverified, unit.one, unit.many, number)} of this shift?`}
-        description="You confirm their reason or “investigation pending” as this shift’s supervisor. The server skips stops that are uncoded, already verified or coded by you."
+        description="You confirm their reason or “investigation pending” as this shift’s supervisor. Stops that are uncoded, already verified or coded by you are skipped."
         confirmLabel={`Verify ${plural(unverified, unit.one, unit.many, number)}`}
         onConfirm={() => verify.submit({ periodId: view.periodId }).catch(() => undefined)}
       >
@@ -89,12 +89,14 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
   );
 }
 
-/** The verdict as tone, glyph and word: complete success, a warning-mode gap warning, a blocking gap danger (ruling 21). */
-function GateVerdict({ gate, declared }: { gate: CodingGateView; declared: boolean }) {
-  const tone: StatusTone = gate.passes ? 'success' : gate.mode === 'block' ? 'danger' : 'warning';
+/**
+ * The verdict as tone, glyph and word (ruling 21): the word alone, since the card's title names the coding (UI review 10.5).
+ */
+function GateVerdict({ gate }: { gate: CodingGateView }) {
+  const tone = gateVerdictTone(gate);
   return (
     <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="coding-gate-verdict">
-      {gateVerdictText(gate, declared)}
+      {gateVerdictWord(gate)}
     </StatusBadge>
   );
 }
@@ -103,7 +105,8 @@ function GateVerdict({ gate, declared }: { gate: CodingGateView; declared: boole
  * Stop coding of the period (SME D12 / D13), the "Stop coding" card ("Production loss coding" on a declared period;
  * page 10 ruling 21): the server's submission-gate verdict as a badge — every stop with a reason or "investigation
  * pending", coded stop time against the policy target — and how many stops still wait for the supervisor's
- * verification and maintenance's validation. Verification never blocks recording. The rules are in its help.
+ * verification and maintenance's validation. Verification never blocks recording. The rules are in its help. A framed
+ * card (UI review X20); its target is the one "to submit", beside the day's "to certify the day" (10.6).
  */
 export function CodingGatePanel({ view, declared = false }: { view: ReconciliationView; declared?: boolean }) {
   const { canVerifyStops } = useCapabilities();
@@ -112,11 +115,11 @@ export function CodingGatePanel({ view, declared = false }: { view: Reconciliati
   if (!gate || gate.stops === 0) return null;
   const v = gate.verification;
   return (
-    <Section title={declared ? 'Production loss coding' : 'Stop coding'} headingLevel={3} titleAside={<GateVerdict gate={gate} declared={declared} />} help={codingHelp(declared)}>
-      <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
+    <Section framed title={declared ? 'Production loss coding' : 'Stop coding'} headingLevel={3} titleAside={<GateVerdict gate={gate} />} help={codingHelp(declared)}>
+      <div className="space-y-2 text-sm" data-testid="coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
         <p>
           {declared ? plural(gate.stops, gateWording(true).unit.one, gateWording(true).unit.many, number) : plural(gate.stops, 'stop', 'stops', number)}: {number(gate.coded)} with a reason, {number(gate.investigationPending)} investigation pending, {number(gate.uncoded)} uncoded ·{' '}
-          {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (target {formatRatioPercent(gate.target, digits)})
+          {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (target {formatRatioPercent(gate.target, digits)}, to submit)
         </p>
         {!gate.passes && <GateIssues gate={gate} view={view} declared={declared} />}
         <p data-testid="coding-verification">

@@ -1,29 +1,31 @@
 import type { CodingGateView } from '@/api/v2/types/stop-coding';
 import { plural } from '@/features/ux-kit/format/plural';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { gateVerdictTone, gateVerdictWord } from '../model/coding-gate-text';
 import { formatRatioPercent } from '../model/display';
 
-function verdict(gate: CodingGateView, declared: boolean): string {
-  if (declared) return gate.passes ? 'Production loss coding complete' : gate.mode === 'block' ? 'Production loss coding incomplete — certification is blocked' : 'Production loss coding incomplete — shown as a warning';
-  if (gate.passes) return 'Day stop coding complete';
-  return gate.mode === 'block' ? 'Day stop coding incomplete — certification is blocked' : 'Day stop coding incomplete — shown as a warning';
-}
-
 /**
- * SME D12 daily target on the production day: the server's verdict over the day's stops (a reason or
- * "investigation pending" each, coded stop time against the daily target, pilot 99 %). Nothing is computed
- * here; a day without stops shows nothing. Styled like the shift's coding card (QA: the day warning was plain grey text).
+ * SME D12 daily target on the production day: the server's verdict over the day's stops (a reason or "investigation
+ * pending" each, coded stop time against the daily target, pilot 99 %). One line named by its purpose, the verdict a
+ * badge (UI review 10.6): "Day coding · Complete · 1 loss event, 0 uncoded · coded share of the shortfall 100 % (daily
+ * target 99 %, to certify the day)" — the shift's coding card says "to submit", so the two targets read as two rules
+ * (downtime-sme D12). Nothing is computed here; a day without stops shows nothing.
  */
 export function DayCodingGate({ gate, declared = false }: { gate: CodingGateView | null; declared?: boolean }) {
   const { number, digits } = useNumberFormat();
   if (!gate || gate.stops === 0) return null;
+  const tone = gateVerdictTone(gate);
+  const counted = declared ? plural(gate.stops, 'loss event', 'loss events', number) : plural(gate.stops, 'stop', 'stops', number);
   return (
-    <div className={`space-y-1 rounded-md border p-3 text-sm ${gate.passes ? '' : 'border-warning/40'}`} data-testid="day-coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
-      <p className="font-medium">{verdict(gate, declared)}</p>
-      <p>
-        {declared ? plural(gate.stops, 'loss event', 'loss events', number) : plural(gate.stops, 'stop', 'stops', number)}, {number(gate.uncoded)} uncoded · {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (daily target{' '}
-        {formatRatioPercent(gate.target, digits)})
-      </p>
-    </div>
+    <p className="text-sm" data-testid="day-coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
+      Day coding ·{' '}
+      <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="day-coding-verdict">
+        {gateVerdictWord(gate, 'certification')}
+      </StatusBadge>{' '}
+      · {counted}, {number(gate.uncoded)} uncoded · {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (daily target{' '}
+      {formatRatioPercent(gate.target, digits)}, to certify the day)
+    </p>
   );
 }

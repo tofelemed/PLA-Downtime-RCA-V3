@@ -1,9 +1,9 @@
 import type { QueryParams } from '@/api/v2/request-url';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
-import { latestBefore, nextPeriodQuery, previousPeriodQuery, type NeighbourQuery, type PeriodSpan, type PlanWindow } from '../model/period-neighbours';
+import { latestBefore, nextPeriodQuery, previousPeriodQuery, type ListWindow, type NeighbourQuery, type PeriodSpan } from '../model/period-neighbours';
 
-const EMPTY: NeighbourQuery = { unitIds: [], from: '', to: '', limit: 1 };
+const EMPTY: NeighbourQuery = { unitIds: [], limit: 1 };
 
 function useNeighbourList(query: NeighbourQuery | null, direction: 'previous' | 'next') {
   const q = query ?? EMPTY;
@@ -32,9 +32,9 @@ export interface PeriodNeighbours {
 
 /**
  * The periods before and after the shown one, from the server's period list of the same unit inside the
- * plan window (first page only, never computed in the browser).
+ * plan window, or by date without a plan bound (owner 10.10; first page only, never computed in the browser).
  */
-export function usePeriodNeighbours(period: PeriodSpan & { periodId: string }, plan: PlanWindow): PeriodNeighbours {
+export function usePeriodNeighbours(period: PeriodSpan & { periodId: string }, plan: ListWindow): PeriodNeighbours {
   const previousQuery = previousPeriodQuery(period, plan);
   const nextQuery = nextPeriodQuery(period, plan);
   const previous = useNeighbourList(previousQuery, 'previous');

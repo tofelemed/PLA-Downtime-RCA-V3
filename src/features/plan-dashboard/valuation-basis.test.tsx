@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -89,6 +89,14 @@ describe('Value section of an approved revision', () => {
     expect(screen.getByTestId('valuation-status').querySelector('svg')).not.toBeNull();
     expect(screen.getAllByTestId('value-tile')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^About this card: Loss value/ })).toBeInTheDocument();
+    // UI review 10.8: the card's one marker in its head, read first; the tile's valuation status in the status look (X13)
+    const card = screen.getByTestId('valuation-tiles');
+    expect(within(card).getByTestId('section-head')).toContainElement(screen.getByTestId('valuation-status'));
+    const tileStatus = within(screen.getByTestId('value-tile')).getByTestId('value-tile-status');
+    expect(tileStatus).toHaveTextContent('Valued');
+    expect(tileStatus).toHaveAttribute('data-tone', 'success');
+    expect(tileStatus.querySelector('svg')).not.toBeNull();
+    expect([...card.querySelectorAll('.bg-primary')].filter((el) => el.tagName !== 'BUTTON')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Current policy view (not approved)' }));
     await waitFor(() => expect(screen.getByText(/Loss value · Economic impact/)).toBeInTheDocument());
     expect(screen.getByTestId('valuation-current-warning')).toBeInTheDocument();
@@ -104,10 +112,12 @@ describe('Value section of an approved revision', () => {
     expect(screen.queryByTestId('valuation-restatement-link')).toBeNull();
   });
 
-  it('a matching current policy shows only the frozen view, no toggle', async () => {
+  it('a matching current policy shows only the frozen view, no toggle; the note keeps only its new fact (UI review 10.8)', async () => {
     wrap(periodOf('approved', { ...FROZEN, current: { ...FROZEN.current, view: 'contribution_margin' }, differs: false }));
     await waitFor(() => expect(screen.getByTestId('valuation-basis-note')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /Current policy view/ })).toBeNull();
+    expect(screen.getByTestId('valuation-basis-note')).toHaveTextContent(/^Frozen at approval under valuation policy v1\.$/);
+    expect(screen.getByTestId('valuation-basis-note')).not.toHaveTextContent('Contribution margin');
   });
 
   it('a draft shows the current policy view without a note', async () => {

@@ -44,10 +44,26 @@ function DayState({ day }: { day: DayView }) {
   );
 }
 
+/** The day's shifts with their workflow; none on a day-grain period, whose one period is this one (each fact once, 10.6). */
+function DayPeriods({ day, isDay }: { day: DayView; isDay: boolean }) {
+  if (isDay) return null;
+  return (
+    <ul className="flex flex-wrap gap-3 text-xs">
+      {day.periods.map((p) => (
+        <li key={p.periodId}>
+          {p.shiftName ?? 'Day'}: {WORKFLOW_LABELS[p.workflow as GridWorkflowState] ?? p.workflow}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The production day of the period (owner decision 14 Oct 2026, SME R2), the "Production day 29 Oct" card (page 10
  * ruling 21): its shifts' workflow, the roll-up of the approved shifts and the one approval that certifies the day —
- * plant management, never a submitter of its shifts (the server decides; a disabled Certify says why).
+ * plant management, never a submitter of its shifts (the server decides; a disabled Certify says why). A framed card
+ * (UI review X20). On a day-grain period the day is this period (10.6): no period list, the day statement folded under
+ * the roll-up, the day's coding verdict one line; shift-grain days keep their shift list and an open statement.
  */
 export function DayCertificationPanel({ unitId, localDate }: { unitId: string; localDate: string }) {
   const pref = useCalendarPreference();
@@ -62,20 +78,14 @@ export function DayCertificationPanel({ unitId, localDate }: { unitId: string; l
   const submitted = !isSuperAdmin && day.periods.some((p) => p.submittedBy === userId);
   const offered = canCertifyDay && day.state === 'ready';
   return (
-    <Section title={`Production day ${formatShortDate(day.localDate, pref, false)}`} headingLevel={3} titleAside={<DayState day={day} />} help={dayHelp(isDay)}>
-      <div className="space-y-2 rounded-md border p-3" data-testid="day-certification" data-state={day.state}>
+    <Section framed title={`Production day ${formatShortDate(day.localDate, pref, false)}`} headingLevel={3} titleAside={<DayState day={day} />} help={dayHelp(isDay)}>
+      <div className="space-y-2" data-testid="day-certification" data-state={day.state}>
         {offered && (
           <CertifyDayButton day={day} disabled={certify.isPending || submitted} describedBy={submitted ? submitterId : undefined} onCertify={() => certify.submit({ unitId, localDate })} isDay={isDay} declared={isDeclared} />
         )}
-        <ul className="flex flex-wrap gap-3 text-xs">
-          {day.periods.map((p) => (
-            <li key={p.periodId}>
-              {p.shiftName ?? 'Day'}: {WORKFLOW_LABELS[p.workflow as GridWorkflowState] ?? p.workflow}
-            </li>
-          ))}
-        </ul>
+        <DayPeriods day={day} isDay={isDay} />
         <Rollup day={day} isDay={isDay} />
-        <DayStatement accounting={day.accounting} />
+        <DayStatement accounting={day.accounting} collapsed={isDay} />
         <DayCodingGate gate={day.codingGate} declared={isDeclared} />
         {offered && submitted && <p id={submitterId} className="text-xs text-muted-foreground">You submitted a shift of this day; another manager certifies it.</p>}
         {day.certification?.state === 'reopened' && <p className="text-xs" data-testid="day-reopened">Reopened by a correction: {day.certification.reopenReason}</p>}

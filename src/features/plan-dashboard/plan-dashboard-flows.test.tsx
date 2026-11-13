@@ -132,7 +132,8 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
 
   it('approve asks first: revision, attributed and Unaccounted with its state from the view, and sends the optional comment (A-6)', async () => {
     const inReview: ReconciliationView = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'in_review', submittedBy: 'someone-else', submittedHash: 'b'.repeat(64) } };
-    reply = (call) => (call.method === 'POST' ? json(200, { ...inReview, revision: { ...inReview.revision, lifecycle: 'approved' } }) : json(200, { items: [] }));
+    const summary = { periodId: 'p1', plan: { residualState: 'unaccounted' } };
+    reply = (call) => (call.method === 'POST' ? json(200, { ...inReview, revision: { ...inReview.revision, lifecycle: 'approved' } }) : json(200, { items: call.url.pathname.endsWith('/period-summaries') ? [summary] : [] }));
     wrap(<WorkflowBar view={inReview} shown="current" onShowCurrent={() => undefined} />);
     fireEvent.click(screen.getByTestId('wf-approve'));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
@@ -140,8 +141,8 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
     expect(dialog).toHaveTextContent('Approve revision 1?');
     expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Attributed 90.00 t');
     expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Unaccounted 60.00 t');
-    // page 10 ruling 14: the period grid's word, tone and glyph for the same flag
-    expect(within(dialog).getByTestId('residual-state')).toHaveTextContent('Unaccounted');
+    // UI review 10.1 (X22): the period summary's state, the grid's word, tone and glyph
+    expect(await within(dialog).findByTestId('residual-state')).toHaveTextContent('Unaccounted');
     expect(within(dialog).getByTestId('residual-state')).toHaveAttribute('data-tone', 'danger');
     fireEvent.change(screen.getByTestId('wf-approve-comment'), { target: { value: '  checked the logs ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve revision' }));

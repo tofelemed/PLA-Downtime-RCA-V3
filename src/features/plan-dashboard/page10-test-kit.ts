@@ -74,6 +74,13 @@ export const DAY: Json = {
   certification: null, rollup: [{ uom: 't', periods: 1, target: '240', actual: '208', gap: '32', attributed: '32', residual: '0' }],
 };
 
+/** The period summary row of a period (`GET /period-summaries`): the grid's plan figures with their residual state. */
+export const summaryOf = (period: Json, residualState: string, patch: Json = {}): Json => ({
+  ...period, isExcluded: false, exclusionKind: null, stateReadiness: 'ready', workflowState: 'approved', revision: null, publishedRevision: 2, run: null,
+  plan: { uom: 't', target: '240', actual: '208', gap: '32', attributed: '32', toleranceAdjustment: '0', residual: '0', overAccounted: '0', overproduction: '0', tolerance: '0', residualState, flags: [] },
+  coverageRatio: '1', qualityStates: [], productIds: [], sla: null, ...patch,
+});
+
 export const RUN = { id: 'run29', status: 'completed', trigger: 'manual', engineVersion: '4.2.1', policyVersions: [{ kind: 'loss_policy', version: 2 }], inputHash: 'x', actualsRunId: null, startedAt: '2026-10-29T07:00:00.000Z', completedAt: '2026-10-29T07:03:00.000Z' };
 
 /** What the stubbed server answers; a test changes it before rendering. */
@@ -83,6 +90,8 @@ export interface Page10Server {
   reconciliation: (view: string) => Response;
   run: Json | null;
   rows: { list: Json[]; older: Json[]; newer: Json[] };
+  /** the shown period's own summary rows (`from` / `to` = its window, no `sort`), by the revision choice */
+  summary: (view: string) => Json[];
   users: Json[];
   replies: Record<string, () => Response>;
 }
@@ -115,9 +124,12 @@ const routeOf = (server: Page10Server, url: URL): Response => {
   return periodRoute(server, url) ?? list([]);
 };
 
+/** The steps (`limit=1`), the selector's list (`sort=-utcStart`) or the shown period's own summary (neither). */
 function periodRows(server: Page10Server, url: URL): Response {
-  if (url.searchParams.get('limit') !== '1') return list(server.rows.list);
-  return list(url.searchParams.get('sort') === '-utcStart' ? server.rows.older : server.rows.newer);
+  const params = url.searchParams;
+  if (params.get('limit') === '1') return list(params.get('sort') === '-utcStart' ? server.rows.older : server.rows.newer);
+  if (params.get('sort') === '-utcStart') return list(server.rows.list);
+  return list(server.summary(params.get('view') ?? 'current'));
 }
 
 /** Stubs `fetch` with the page 10 server and signs in as SuperAdmin; call in `beforeEach`. */
@@ -128,6 +140,7 @@ export function installPage10Server(): Page10Server {
     reconciliation: () => json(recon()),
     run: RUN,
     rows: { list: [P29, P28, P27], older: [P28], newer: [] },
+    summary: () => [summaryOf(P29, 'balanced')],
     users: [{ id: 'sara', name: 'Sara Accountant', isActive: true }, { id: 'leila', name: 'Leila Engineer', isActive: true }],
     replies: {},
   };

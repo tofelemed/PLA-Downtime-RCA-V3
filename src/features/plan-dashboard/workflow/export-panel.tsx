@@ -24,6 +24,9 @@ const EXPORT_STATE_LABELS: Readonly<Record<string, string>> = { queued: 'Waiting
 
 type ExportFormat = 'csv' | 'pdf';
 
+/** The card's title and the buttons' accessible names: the rule (approved figures only) said once (UI review 10.16). */
+const TITLE = 'Export approved loss lines';
+
 type ExportJobView = NonNullable<ReturnType<typeof useExportJob>['data']>;
 
 interface ExportJobProps {
@@ -71,7 +74,7 @@ function ExportJob({ job, format, timezone, onDownload }: ExportJobProps) {
  * Immutable export of the approved revision (background job), as CSV or as a PDF rendered on the server
  * (plant calendar, money in the user's display currency): progress, the download and the file checksum
  * behind "Details". With `disabledReason` (a revision that is not approved, page 10 ruling 23) both buttons are disabled
- * and say why.
+ * and say why. A framed card whose title says the rule once; the buttons read the format (UI review 10.16, X20).
  */
 export function ExportPanel({ view, timezone, disabledReason = null }: { view: ReconciliationView; timezone: string; disabledReason?: string | null }) {
   const create = useExportApprovedRevision();
@@ -102,16 +105,16 @@ export function ExportPanel({ view, timezone, disabledReason = null }: { view: R
   const reasonId = useId();
   const blocked = { disabled: create.isPending || disabledReason !== null, 'aria-describedby': disabledReason ? reasonId : undefined };
   return (
-    <Section title="Export (approved figures only)" headingLevel={3}>
+    <Section framed title={TITLE} headingLevel={3}>
       <div className="space-y-2 text-sm" data-testid="export-panel">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" data-testid="export-start" {...blocked} onClick={() => void start('csv')}>
+          <Button size="sm" variant="outline" data-testid="export-start" aria-label={`${TITLE} (CSV)`} {...blocked} onClick={() => void start('csv')}>
             <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
-            Export approved loss lines (CSV)
+            CSV
           </Button>
-          <Button size="sm" variant="outline" data-testid="export-start-pdf" {...blocked} onClick={() => void start('pdf')}>
+          <Button size="sm" variant="outline" data-testid="export-start-pdf" aria-label={`${TITLE} (PDF)`} {...blocked} onClick={() => void start('pdf')}>
             <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
-            Export approved loss lines (PDF)
+            PDF
           </Button>
         </div>
         <DisabledReason id={reasonId} reason={disabledReason} />

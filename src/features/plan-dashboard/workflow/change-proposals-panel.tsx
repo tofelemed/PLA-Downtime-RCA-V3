@@ -99,7 +99,7 @@ export function ChangeProposalsPanel({ view, timezone }: ChangeProposalsPanelPro
   const items = proposals.data?.items ?? [];
   useSeekAnchor(anchor, pageListState(proposals));
   return (
-    <Section title="Change proposals" headingLevel={3}>
+    <Section framed title="Change proposals" headingLevel={3}>
       <div className="space-y-2 text-sm" data-testid="change-proposals">
         <FocusedListNotice anchor={anchor} what="proposals" />
         {items.length === 0 && <p className="text-muted-foreground">No proposals: the approved figures match the current inputs.</p>}

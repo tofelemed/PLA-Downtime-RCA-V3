@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import type { CodingGateView } from '@/api/v2/types/stop-coding';
-import { stickyPlacement, submitBlockers } from './workflow-blockers';
+import { approvalCommandsOf, stickyPlacement, submitBlockers } from './workflow-blockers';
 
 const view = (patch: Partial<ReconciliationView>, lifecycle: ReconciliationView['revision']['lifecycle'] = 'draft') =>
   ({ baseRunId: 'run-1', revision: { lifecycle }, ...patch }) as unknown as ReconciliationView;
@@ -32,5 +32,34 @@ describe('sticky workflow strip placement', () => {
     expect(stickyPlacement('actuals', 'current')).toEqual({ compact: false });
     expect(stickyPlacement('review', 'current')).toEqual({ compact: true });
     expect(stickyPlacement('', 'approved')).toEqual({ compact: true });
+  });
+});
+
+describe('the Approval card’s commands per lifecycle and role (UI review 10.2)', () => {
+  const writer = { canWritePeriods: true, canApproveRevisions: false };
+  const approver = { canWritePeriods: false, canApproveRevisions: true };
+  const both = { canWritePeriods: true, canApproveRevisions: true };
+  const neither = { canWritePeriods: false, canApproveRevisions: false };
+  const open = { correctionPath: 'direct' } as const;
+  const locked = { correctionPath: 'proposal' } as const;
+
+  it('a draft: recompute (current revision shown), submit and cancel for writers; nothing for others', () => {
+    expect(approvalCommandsOf('draft', writer, open)).toEqual(['recompute', 'submit', 'cancel']);
+    expect(approvalCommandsOf('draft', writer, open, 'approved')).toEqual(['submit', 'cancel']);
+    expect(approvalCommandsOf('draft', approver, open)).toEqual([]);
+  });
+
+  it('in review: recompute for writers, approve and reject for approvers', () => {
+    expect(approvalCommandsOf('in_review', writer, open)).toEqual(['recompute']);
+    expect(approvalCommandsOf('in_review', approver, open)).toEqual(['approve', 'reject']);
+    expect(approvalCommandsOf('in_review', both, open)).toEqual(['recompute', 'approve', 'reject']);
+  });
+
+  it('approved: reopen for approvers while the month allows a direct correction; nothing for writers or others', () => {
+    expect(approvalCommandsOf('approved', approver, open)).toEqual(['revise']);
+    expect(approvalCommandsOf('approved', approver, undefined)).toEqual(['revise']);
+    expect(approvalCommandsOf('approved', approver, locked)).toEqual([]);
+    expect(approvalCommandsOf('approved', writer, open)).toEqual([]);
+    expect(approvalCommandsOf('approved', neither, open)).toEqual([]);
   });
 });

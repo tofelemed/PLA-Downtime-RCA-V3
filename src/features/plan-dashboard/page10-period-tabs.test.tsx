@@ -3,7 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { actAs } from '@/test/acting-user';
 import { periodStopsHref } from './coding/period-stops-href';
-import { DAY, DETAIL, envelope, installPage10Server, json, P29, recon, renderPage10, SLA, slice, WATERFALL, type Json, type Page10Server } from './page10-test-kit';
+import { DAY, DETAIL, envelope, installPage10Server, json, P29, recon, renderPage10, SLA, slice, summaryOf, WATERFALL, type Json, type Page10Server } from './page10-test-kit';
+import { viewport } from './page9-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -42,22 +43,25 @@ describe('page 10 — Production period: tabs', () => {
   });
 
   it('14 · checks line: tolerance, residual word of the grid, flags', async () => {
-    server.reconciliation = () => json(recon({ slices: [slice(['balanced', 'capacity_not_applicable'])] }));
+    // UI review 10.1: the residual state is the period summary's (the grid's field), not a slice flag
+    server.reconciliation = () => json(recon({ slices: [slice(['capacity_not_applicable'])] }));
+    server.summary = () => [summaryOf(P29, 'balanced')];
     const first = open();
     await ready();
     const checks = screen.getByTestId('slice-checks');
     expect(within(checks).getByText('Tolerance: none')).toBeInTheDocument();
     expect(within(checks).getByText('Checks').compareDocumentPosition(within(checks).getByText('Tolerance: none')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const state = screen.getByTestId('residual-state');
+    const state = await screen.findByTestId('residual-state');
     expect(state).toHaveTextContent('Balanced');
     expect(state).toHaveAttribute('data-tone', 'success');
     expect(state.querySelector('svg')).not.toBeNull();
     expect(screen.getByTestId('slice-flags')).not.toHaveTextContent(/Balanced/);
     first.unmount();
     server.reconciliation = () => json(recon({ slices: [slice(['unaccounted', 'declared_identity_mismatch'])] }));
+    server.summary = () => [summaryOf(P29, 'unaccounted')];
     open();
     await ready();
-    expect(screen.getByTestId('residual-state')).toHaveTextContent('Unaccounted');
+    expect(await screen.findByTestId('residual-state')).toHaveTextContent('Unaccounted');
     expect(screen.getByTestId('residual-state')).toHaveAttribute('data-tone', 'danger');
     expect(screen.queryByTestId('slice-flags')).toBeNull();
     const review = within(screen.getByTestId('slice-review-flags')).getByText('Planned − actual ≠ shortfall (review)').closest('[data-tone]') as HTMLElement;
@@ -91,6 +95,11 @@ describe('page 10 — Production period: tabs', () => {
     expect(waterfall).not.toHaveTextContent('Unit:');
     expect(change.querySelector('span.normal-case')).toHaveTextContent('(t)');
     expect(within(waterfall).getByRole('columnheader', { name: 'Running total (t)' })).toBeInTheDocument();
+    // UI review 10.17 (X8): one minus sign in the bar table; a gap between the two numeric heads
+    expect(within(waterfall).getAllByRole('cell').some((cell) => cell.textContent === '−32.00')).toBe(true);
+    expect(within(waterfall).getAllByRole('cell').some((cell) => cell.textContent?.includes('-'))).toBe(false);
+    expect(change).toHaveClass('ps-4');
+    expect(within(waterfall).getByRole('columnheader', { name: 'Running total (t)' })).toHaveClass('ps-4');
     const closing = within(waterfall).getByText('Does not close — check the product parts left out').closest('[data-tone]') as HTMLElement;
     expect(closing).toHaveAttribute('data-tone', 'danger');
     expect(closing.querySelector('svg')).not.toBeNull();
@@ -151,7 +160,7 @@ describe('page 10 — Production period: tabs', () => {
     expect(submit).toBeDisabled();
     expect(document.getElementById(submit.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Not calculated yet: recompute first.');
     const verdict = screen.getByTestId('coding-gate-verdict');
-    expect(verdict).toHaveTextContent('Production loss coding complete');
+    expect(verdict).toHaveTextContent(/^Complete$/);
     expect(verdict).toHaveAttribute('data-tone', 'success');
     expect(verdict.querySelector('svg')).not.toBeNull();
     expect(document.body.textContent).not.toMatch(/Submitting checks codes/);
@@ -188,5 +197,62 @@ describe('page 10 — Production period: tabs', () => {
     expect(screen.getByTestId('export-start-pdf')).toBeDisabled();
     const proposal = await screen.findByTestId('change-proposal');
     expect(within(proposal).getByText('Open').closest('[data-tone]')).toHaveAttribute('data-tone', 'info');
+  });
+});
+
+describe('page 10 UI review — the band and tabs follow the section (10.7, 10.14)', () => {
+  beforeEach(() => {
+    server = installPage10Server();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const band = () => screen.getByRole('group', { name: 'Period' });
+
+  it('10.7 · line 2 holds only the selects that change the tab', async () => {
+    for (const [path, view, ledger] of [['', true, true], ['/actuals', false, false], ['/review', true, false], ['/value', true, true], ['/history', true, false]] as const) {
+      const page = open(`${BASE}${path}`);
+      await screen.findByTestId('period-foot-strip');
+      expect(Boolean(band().querySelector('#periodView')), `${path} revision`).toBe(view);
+      expect(Boolean(band().querySelector('#periodLedger')), `${path} ledger`).toBe(ledger);
+      if (!view) expect(within(band()).queryByRole('group', { name: /Revision/ })).toBeNull();
+      page.unmount();
+    }
+  });
+
+  it('10.7 · on a phone the folded button names only the selects shown; Actuals & quality has none', async () => {
+    viewport(390);
+    const first = open(`${BASE}/review?ledger=plan`);
+    await screen.findByTestId('period-foot-strip');
+    expect(within(band()).getByRole('button', { name: 'Revision: Current revision' })).toBeInTheDocument();
+    first.unmount();
+    open(`${BASE}/actuals`);
+    await screen.findByTestId('period-foot-strip');
+    expect(within(band()).queryByRole('button', { name: /^Revision/ })).toBeNull();
+  });
+
+  it('10.7 · the choice stays in the address across Actuals & quality: tabs and Next keep it', async () => {
+    open(`${BASE}/actuals?view=approved&ledger=plan`);
+    const strip = await screen.findByTestId('period-foot-strip');
+    expect(within(strip).getByRole('link', { name: 'Next: Review & close →' })).toHaveAttribute('href', `${BASE}/review?view=approved&ledger=plan`);
+    const tabs = within(screen.getByRole('navigation', { name: 'Period sections' })).getAllByRole('link');
+    for (const tab of tabs) expect(tab.getAttribute('href')).toMatch(/\?view=approved&ledger=plan$/);
+  });
+
+  it('10.14 · the operator’s one section is a heading, not a tab row; others keep the tabs', async () => {
+    actAs('operator', 'omid');
+    const first = open(`${BASE}/actuals`);
+    await screen.findByTestId('period-foot-strip');
+    expect(document.querySelector('nav[aria-label="Period sections"]')).toBeNull();
+    const heading = screen.getByTestId('period-section-heading');
+    expect(heading.tagName).toBe('H2');
+    expect(heading).toHaveTextContent('Actuals & quality');
+    expect(heading).not.toHaveClass('sr-only');
+    expect(band().querySelector('select')).toBeNull();
+    first.unmount();
+    actAs('production_accountant', 'sara');
+    open(`${BASE}/actuals`);
+    await screen.findByTestId('period-foot-strip');
+    expect(screen.getByRole('navigation', { name: 'Period sections' })).toBeInTheDocument();
+    expect(screen.getByTestId('period-section-heading')).toHaveClass('sr-only');
   });
 });

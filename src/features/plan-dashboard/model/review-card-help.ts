@@ -60,6 +60,20 @@ export function dayHelp(isDay: boolean): CardHelpContent {
   };
 }
 
+/** "Restatement of approved revision n": what a restatement is, the two dates, the treatments, decided once (UI review 10.4, D10). */
+export function restatementHelp(): CardHelpContent {
+  return {
+    eyebrow: EYEBROW,
+    title: 'About the restatement',
+    sections: [
+      { heading: 'What it shows', text: 'How this revision changes the approved revision it replaces: the figures before and after, line by line, and the loss value before and after, each in its own valuation view.' },
+      { heading: 'Operational date and posting date', text: 'The operational date is the production day the figures describe; it never moves. The posting date is when finance books the change, which can fall in a later month.' },
+      { heading: 'Treatment', text: 'How finance books the change: a correction of an error in the approved figures, a change in estimate from new information, another adjustment, or no posting.' },
+      { heading: 'Decided once', text: 'A finance approver decides the posting date and the treatment once, and the decision is final. To change it, propose a correction of this period: its new revision gets its own posting.' },
+    ],
+  };
+}
+
 /** "Loss value": the view, the frozen view at approval and the provisional sentence that left the card (ruling 22). */
 export function valueHelp(): CardHelpContent {
   return {

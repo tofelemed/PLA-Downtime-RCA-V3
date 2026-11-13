@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -60,13 +60,22 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(table.textContent).toContain('-5');
     expect(screen.getByTestId('restatement-panel').textContent).toContain('correction after month close');
     expect(screen.queryByTestId('posting-form')).toBeNull();
+    // UI review 10.4: a framed card with its one help button (D10)
+    expect(screen.getByTestId('restatement-panel')).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(screen.getByRole('button', { name: 'About this card: Restatement of approved revision 1 — correction after month close' })).toBeInTheDocument();
   });
 
   it('finance sets the posting date and treatment', async () => {
     actAs('finance_approver', 'f1');
     wrap();
-    const date = await screen.findByLabelText(/Posting date/);
+    const date = await screen.findByRole('textbox', { name: /Posting date/ });
+    // UI review 10.15 (X1): the plant-date field of the band date fields — plant format, the plant-calendar button
+    expect(date).toHaveAttribute('type', 'text');
     expect(date).toHaveAttribute('placeholder', 'YYYY-MM-DD');
+    expect(screen.getByRole('button', { name: 'Open calendar for Posting date' })).toBeInTheDocument();
+    const treatment = screen.getByText('Treatment', { selector: 'label' });
+    expect(treatment).toHaveClass('block');
+    expect(treatment.compareDocumentPosition(screen.getByTestId('posting-treatment')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(date, { target: { value: '2026-11-03' } });
     fireEvent.blur(date);
     // QA re-test: the treatment choices are sentence case
@@ -116,10 +125,12 @@ describe('restatement delta and posting (SME R5)', () => {
     wrap();
     const rows = await screen.findAllByTestId('restatement-value');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain('Loss value (Economic impact (lost sales + incremental costs) → Contribution margin)');
-    expect(rows[0].textContent).toContain('5,040.00 USD');
-    expect(rows[0].textContent).toContain('5,250.00 USD');
-    expect(rows[0].textContent).toContain('210.00 USD');
+    // UI review 10.15: the currency in the row label, bare figures in the cells
+    const header = within(rows[0]).getByRole('rowheader');
+    expect(header).toHaveTextContent('Loss value, economic impact (lost sales + incremental costs) → contribution margin (USD)');
+    expect(header.textContent).toMatch(/\(USD\)$/);
+    expect(within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5,040.00', '5,250.00', '210.00']);
+    expect(within(rows[0]).getAllByRole('cell').some((cell) => cell.textContent?.includes('USD'))).toBe(false);
   });
 
   it('QA Value note: the Value section names a restated loss value and links to the restatement', async () => {

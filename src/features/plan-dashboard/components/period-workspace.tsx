@@ -13,7 +13,7 @@ import { useRetainedDraft } from '../hooks/use-retained-draft';
 import { usePeriodRegime } from '../hooks/use-period-regime';
 import type { usePeriodSelection } from '../hooks/use-period-selection';
 import { useWorkflowActions, type WorkflowActions } from '../hooks/use-workflow-actions';
-import { periodPath, PERIOD_SECTIONS, type PeriodSection } from '../model/period-navigation';
+import { periodPath, PERIOD_SECTIONS, sectionsFor, type PeriodSection } from '../model/period-navigation';
 import { stickyPlacement } from '../model/workflow-blockers';
 import { StickyWorkflowBar } from '../workflow/sticky-workflow-bar';
 import { ActualsProvenance } from './actuals-provenance';
@@ -54,8 +54,23 @@ function OtherSection({ props, actions, basePath }: { props: Props; actions: Wor
 }
 
 /**
+ * The section's heading: for screen readers under the tabs; shown when the user reaches one section only and no tab row
+ * is drawn (an operator, UI review 10.14).
+ */
+function SectionHeading({ section }: { section: PeriodSection }) {
+  const { canViewAnalysis } = useCapabilities();
+  const single = sectionsFor(canViewAnalysis).length < 2;
+  return (
+    <h2 className={single ? 'text-lg font-semibold tracking-tight' : 'sr-only'} data-testid="period-section-heading">
+      {PERIOD_SECTIONS.find((item) => item.path === section)?.label}
+    </h2>
+  );
+}
+
+/**
  * One period's sections under the band (page 10 rulings 8–12): the workflow strip and its notes, the tabs, the section
- * (its heading for screen readers) and the foot strip. A single draft owner survives section changes.
+ * (its heading for screen readers, visible for a single section) and the foot strip. A single draft owner survives
+ * section changes.
  */
 export function PeriodWorkspace(props: Props) {
   const { planId, periodId, section, plan, timezone, data, accounting, selection, nav } = props;
@@ -74,11 +89,12 @@ export function PeriodWorkspace(props: Props) {
       <PeriodDraftNotices retained={retained} editable={editable} />
       {editor.draft.dirty && editable && section !== '' && <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">Unsaved loss-line changes. <Link className="font-medium underline" to={`${basePath}${selection.query}`} state={state}>Return to Reconciliation to save or discard.</Link></p>}
       {nav}
-      <h2 className="sr-only" data-testid="period-section-heading">{PERIOD_SECTIONS.find((item) => item.path === section)?.label}</h2>
+      <SectionHeading section={section} />
       {/* Keep the editor subtree alive too: unfinished manual-line fields and conflict dialogs are local state. */}
       <div hidden={section !== ''} className="space-y-6" data-testid="period-reconciliation-panel">
-        <ReconciliationSummary view={data} ledger={selection.ledger} accounting={accounting} timezone={timezone} />
-        <LedgerComparison accounting={accounting} ledger={selection.ledger} declared={isDeclared} />
+        <ReconciliationSummary view={data} ledger={selection.ledger} accounting={accounting} timezone={timezone} shown={selection.view} framed>
+          <LedgerComparison accounting={accounting} ledger={selection.ledger} declared={isDeclared} />
+        </ReconciliationSummary>
         <LossLineEditorContent view={data} timezone={timezone} readOnly={!editable || retained.pending !== null || retained.atCapacity} editor={editor} />
         {section === '' && <Suspense fallback={<Skeleton className="h-48 w-full" />}><WaterfallPanel periodId={periodId} ledger={selection.ledger} view={selection.view} /></Suspense>}
       </div>

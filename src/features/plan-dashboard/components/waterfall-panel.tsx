@@ -1,10 +1,10 @@
 import { useWaterfall } from '@/api/v2/queries/period-overview';
 import type { LedgerKind, RevisionSelector, WaterfallView } from '@/api/v2/types/period-overview';
-import { CardHelp } from '@/features/ux-kit/card-help';
 import { HEAD_CELL, unitHeading } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { humanize } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
@@ -38,8 +38,8 @@ function BarTable({ data }: { data: WaterfallView }) {
         <thead>
           <tr className="text-left">
             <th className={head}>Bar</th>
-            <th className={`${head} text-right`}>{unitHeading('Change', data.uom).header}</th>
-            <th className={`${head} text-right`}>{unitHeading('Running total', data.uom).header}</th>
+            <th className={`${head} ps-4 text-right`}>{unitHeading('Change', data.uom).header}</th>
+            <th className={`${head} ps-4 text-right`}>{unitHeading('Running total', data.uom).header}</th>
           </tr>
         </thead>
         <tbody>
@@ -70,17 +70,10 @@ export function WaterfallPanel({ periodId, ledger, view }: WaterfallPanelProps) 
   const state = dataStateOf(waterfall, { isEmpty: data !== undefined && data.bars.length === 0 });
   const title = `Waterfall · ${ledger === 'plan' ? 'plan ledger' : 'capacity ledger'}`;
   return (
-    <section className="space-y-2" data-testid="waterfall" data-ledger={ledger} data-closes={data?.closes ? 'true' : 'false'}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {data && <ClosingBadge closes={data.closes} />}
-        <span className="ms-auto">
-          <CardHelp cardTitle={title} content={waterfallHelp(ledger)} />
-        </span>
-      </div>
-      <DataState state={state} error={waterfall.error} detail={state === 'empty' ? 'No computable slice for this ledger (see the status above).' : undefined}>
+    <Section framed title={title} headingLevel={3} titleAside={data && <ClosingBadge closes={data.closes} />} help={waterfallHelp(ledger)} attributes={{ 'data-testid': 'waterfall', 'data-ledger': ledger, 'data-closes': data?.closes ? 'true' : 'false' }}>
+      <DataState state={state} error={waterfall.error} detail={state === 'empty' ? 'No computable product part of the period for this ledger (see the checks above).' : undefined}>
         {data && (
-          <>
+          <div className="space-y-2">
             {data.excluded.length > 0 && (
               <WarningNote lead="Totals are incomplete:" testId="waterfall-excluded">
                 product parts of the period left out: {data.excluded.map((e) => humanize(e.reason).toLowerCase()).join(', ')}.
@@ -93,9 +86,9 @@ export function WaterfallPanel({ periodId, ledger, view }: WaterfallPanelProps) 
                 Planned grade transition (within standard, already in the plan target): <Quantity value={data.plannedTransition} uom={data.uom} /> — not a loss
               </p>
             )}
-          </>
+          </div>
         )}
       </DataState>
-    </section>
+    </Section>
   );
 }

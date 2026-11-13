@@ -185,7 +185,8 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     actAs('manager_approver', 'maryam');
     renderPanel({ ...VIEW, openProposalId: 'cp-2' });
     expect((await screen.findByTestId('proposal-triggers')).textContent).toBe('Event changed, then Valuation policy changed');
-    expect(screen.getByTestId('proposal-values').textContent).toContain('Contribution margin');
+    // UI review 10.16: the view's name in lower case mid-phrase
+    expect(screen.getByTestId('proposal-values').textContent).toContain('Loss value before (approved, contribution margin)');
     expect(screen.getByTestId('proposal-values').textContent).toContain('2,250.00');
     await waitFor(() => expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('Reason changed: SPEED-LOSS'));
     expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('→ none · availability loss line 14.00');
@@ -214,7 +215,7 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     expect(text).toContain('224.00 t');
     expect(text).not.toMatch(/residual|uom|exclusion|over accounted|unadjusted/i);
     expect(screen.getByTestId('proposal-value-after').textContent).toContain('5,250.00 USD');
-    expect(screen.getByTestId('proposal-values').textContent).toContain('revision 3, approved, Contribution margin');
+    expect(screen.getByTestId('proposal-values').textContent).toContain('revision 3, approved, contribution margin');
     expect(screen.getByTestId('proposal-values').textContent).toContain('5,040.00 USD');
   });
 });

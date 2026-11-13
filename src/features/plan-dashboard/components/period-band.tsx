@@ -6,7 +6,7 @@ import { LEDGER_LABELS, REVISION_SELECTOR_LABELS } from '@/features/ux-kit/label
 import type { PeriodOptionsScope } from '../hooks/use-period-options';
 import { usePeriodSelection } from '../hooks/use-period-selection';
 import { periodExits } from '../model/period-exits';
-import type { PeriodSection } from '../model/period-navigation';
+import { BAND_CHOICES, type PeriodSection } from '../model/period-navigation';
 import { DetailToolbar } from './detail-toolbar';
 import { PeriodSelect } from './period-select';
 
@@ -45,18 +45,32 @@ function PeriodExits({ planId }: { planId: string }) {
   );
 }
 
+type Selection = ReturnType<typeof usePeriodSelection>;
+
+/**
+ * The band's second line for the section (UI review 10.7): only the selects that change the tab, named in the phone
+ * button ("Revision and ledger" / "Revision"); none on Actuals & quality, whose band is one line.
+ */
+function secondLineOf(section: PeriodSection, selection: Selection, choices: NonNullable<PeriodBandProps['choices']>) {
+  const shown = BAND_CHOICES[section];
+  if (shown.length === 0) return undefined;
+  const withLedger = shown.includes('ledger');
+  return {
+    label: withLedger ? 'Revision and ledger' : 'Revision',
+    summary: withLedger ? `${REVISION_SELECTOR_LABELS[selection.view]} · ${LEDGER_LABELS[selection.ledger]}` : REVISION_SELECTOR_LABELS[selection.view],
+    content: <DetailToolbar view={selection.view} onView={selection.onView} ledger={selection.ledger} onLedger={selection.onLedger} withLedger={withLedger} {...choices} />,
+  };
+}
+
 /**
  * The period page's band (page 10 rulings 2–7; object-page band, UI review X18): line 1 the period — selector with its
- * ‹ › steps and the unit — with the exits at the far end; line 2 the revision and ledger, which fold into one button and
- * a sheet below 640 px. It renders while the plan or the period loads or fails, so another period can be chosen.
+ * ‹ › steps and the unit — with the exits at the far end; line 2 the selects that change the tab (10.7), which fold into
+ * one button and a sheet below 640 px. It renders while the plan or the period loads or fails, so another period can be
+ * chosen.
  */
 export function PeriodBand({ planId, periodId, section, plan, timezone, choices = { canShowApproved: true, declared: false } }: PeriodBandProps) {
   const selection = usePeriodSelection();
-  const second = {
-    label: 'Revision and ledger',
-    summary: `${REVISION_SELECTOR_LABELS[selection.view]} · ${LEDGER_LABELS[selection.ledger]}`,
-    content: <DetailToolbar view={selection.view} onView={selection.onView} ledger={selection.ledger} onLedger={selection.onLedger} {...choices} />,
-  };
+  const second = secondLineOf(section, selection, choices);
   return (
     <PageBand label="Period" testId="period-band" end={<PeriodExits planId={planId} />} second={second}>
       <PeriodSelect planId={planId} periodId={periodId} section={section} scope={plan} timezone={timezone} />

@@ -27,6 +27,12 @@ function Amounts({ values }: { values: Values }) {
   );
 }
 
+/** A view's name in lower case mid-phrase: "(approved, contribution margin)" (UI review 10.16). */
+function viewWords(view: string): string {
+  const label = labelOf(DEFAULT_BASIS_LABELS, view);
+  return label.charAt(0).toLowerCase() + label.slice(1);
+}
+
 /** The value after: the accepted revision's once it exists, else why it is not known (yet). */
 function AfterValue({ p }: { p: ChangeProposalView }) {
   const preview = proposalValuesOf(p.after);
@@ -41,7 +47,7 @@ function AfterValue({ p }: { p: ChangeProposalView }) {
 function afterLabel(p: ChangeProposalView): string {
   const after = p.valueAfter;
   if (!after) return 'Loss value after';
-  const view = after.values ? `, ${labelOf(DEFAULT_BASIS_LABELS, after.values.view)}` : '';
+  const view = after.values ? `, ${viewWords(after.values.view)}` : '';
   return `Loss value after (revision ${after.revision}, ${labelOf(REVISION_LIFECYCLE_LABELS, after.lifecycle).toLowerCase()}${view})`;
 }
 
@@ -57,7 +63,7 @@ export function ProposalValues({ p }: { p: ChangeProposalView }) {
     <dl className="grid gap-1 text-xs sm:grid-cols-2" data-testid="proposal-values">
       {before && (
         <div>
-          <dt className="text-muted-foreground">Loss value before (approved, {labelOf(DEFAULT_BASIS_LABELS, before.view)})</dt>
+          <dt className="text-muted-foreground">Loss value before (approved, {viewWords(before.view)})</dt>
           <dd>
             <Amounts values={before} />
           </dd>

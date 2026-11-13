@@ -90,7 +90,7 @@ export function ActualsProvenance({ periodId, timezone, declared = false }: Actu
   const signalName = useUnitSignalNames(period.data?.data.unitId ?? null);
   const state = dataStateOf(period);
   return (
-    <Section title="Actuals" headingLevel={3} help={actualsHelp()}>
+    <Section framed title="Actuals" headingLevel={3} help={actualsHelp()}>
       <div className="space-y-3 text-sm" data-testid="actuals-provenance">
         {declared && <p className="text-muted-foreground" data-testid="actuals-declared-note">{DECLARED_ACTUALS_NOTE}</p>}
         {state !== 'ready' || !period.data ? (

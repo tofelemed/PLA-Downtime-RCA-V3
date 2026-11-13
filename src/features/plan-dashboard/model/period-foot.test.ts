@@ -14,6 +14,11 @@ describe('period foot strip (page 10 ruling 12)', () => {
     expect(periodFootSummary(facts, 'Asia/Tehran', {})).toBe('29 Oct 2026 00:00 – 30 Oct 2026 00:00 · plan Extruder1 HD5502 — 17 Oct 2026, version 1 · calculated 29 Oct 10:33');
   });
 
+  it('owner 10.10: a period outside its plan’s window says so once, after the plan', () => {
+    expect(periodFootSummary({ ...facts, outsidePlan: '17 – 18 Oct 2026' }, 'Asia/Tehran', {})).toBe('29 Oct 2026 00:00 – 30 Oct 2026 00:00 · plan Extruder1 HD5502 — 17 Oct 2026, version 1 · outside the plan’s window (17 – 18 Oct 2026) · calculated 29 Oct 10:33');
+    expect(periodFootSummary({ ...facts, outsidePlan: null }, 'Asia/Tehran', {})).not.toContain('outside');
+  });
+
   it('across a new year both ends carry their year', () => {
     const text = periodFootSummary({ ...facts, utcStart: '2025-12-31T20:30:00.000Z', utcEnd: '2026-01-01T20:30:00.000Z', run: null }, 'Asia/Tehran', {});
     expect(text).toMatch(/^1 Jan 2026 00:00 – 2 Jan 2026 00:00 · /);

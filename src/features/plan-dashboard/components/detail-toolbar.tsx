@@ -10,6 +10,8 @@ export interface DetailToolbarProps {
   canShowApproved: boolean;
   /** a declared period: no capacity ledger is computed (invariant 14) */
   declared?: boolean;
+  /** the ledger select too; false on a tab the ledger does not change (UI review 10.7); default true */
+  withLedger?: boolean;
 }
 
 const VIEWS: readonly RevisionSelector[] = ['current', 'approved'];
@@ -22,13 +24,13 @@ const FIELD_WIDTH = 'sm:w-44';
  * their options. An option that cannot be chosen says why ("Approved revision — none yet", "Capacity ledger — not
  * computed (declared basis)"); the one in the address stays shown. A fragment, so the selects sit in the line's row.
  */
-export function DetailToolbar({ view, onView, ledger, onLedger, canShowApproved, declared = false }: DetailToolbarProps) {
+export function DetailToolbar({ view, onView, ledger, onLedger, canShowApproved, declared = false, withLedger = true }: DetailToolbarProps) {
   const viewReason = (value: RevisionSelector) => (value === 'approved' && !canShowApproved && view !== 'approved' ? 'none yet' : null);
   const ledgerReason = (value: LedgerKind) => (value === 'capacity' && declared && ledger !== 'capacity' ? 'not computed (declared basis)' : null);
   return (
     <>
       <BandSelect id="periodView" label="Revision shown" value={view} options={VIEWS} labelOf={(value) => REVISION_SELECTOR_LABELS[value]} reasonOf={viewReason} onChange={onView} widthClass={FIELD_WIDTH} />
-      <BandSelect id="periodLedger" label="Ledger" value={ledger} options={LEDGERS} labelOf={(value) => LEDGER_LABELS[value]} reasonOf={ledgerReason} onChange={onLedger} widthClass={FIELD_WIDTH} />
+      {withLedger && <BandSelect id="periodLedger" label="Ledger" value={ledger} options={LEDGERS} labelOf={(value) => LEDGER_LABELS[value]} reasonOf={ledgerReason} onChange={onLedger} widthClass={FIELD_WIDTH} />}
     </>
   );
 }

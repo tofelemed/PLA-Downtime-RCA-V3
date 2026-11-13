@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ResidualStateBadge } from '../components/residual-state-badge';
+import { usePeriodSummary } from '../hooks/use-period-summary';
 
 export interface ApproveRevisionDialogProps {
   view: ReconciliationView;
@@ -19,22 +20,28 @@ export interface ApproveRevisionDialogProps {
   children?: ReactNode;
 }
 
-/** What the approver signs: per slice the server's attributed total and Unaccounted with its state. */
+/**
+ * What the approver signs: per product part the server's attributed total and Unaccounted, then the period's residual
+ * state — the period summary's, as on the page and in the grid (UI review 10.1, X22); a revision in review is the current one.
+ */
 function ApprovalSummary({ view }: { view: ReconciliationView }) {
+  const { residualState } = usePeriodSummary(view, 'current');
   return (
-    <ul className="space-y-1 text-sm" data-testid="approve-summary">
-      {view.slices.map((slice) => (
-        <li key={slice.sliceId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            Attributed <Quantity value={slice.attributed} uom={slice.uom} />
-          </span>
-          <span>
-            Unaccounted <Quantity value={slice.residual} uom={slice.uom} />
-          </span>
-          <ResidualStateBadge flags={slice.flags} />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <ul className="space-y-1 text-sm" data-testid="approve-summary">
+        {view.slices.map((slice) => (
+          <li key={slice.sliceId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              Attributed <Quantity value={slice.attributed} uom={slice.uom} />
+            </span>
+            <span>
+              Unaccounted <Quantity value={slice.residual} uom={slice.uom} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ResidualStateBadge state={residualState} />
+    </div>
   );
 }
 

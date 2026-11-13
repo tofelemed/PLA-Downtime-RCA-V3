@@ -1,5 +1,5 @@
 import type { RevisionSelector } from '@/api/v2/types/period-overview';
-import type { ReconciliationView } from '@/api/v2/types/reconciliation';
+import type { MonthCloseStateView, ReconciliationView } from '@/api/v2/types/reconciliation';
 
 /** One reason the shown draft cannot be submitted yet, read from the server's view (never recomputed here). */
 export interface SubmitBlocker {
@@ -30,4 +30,42 @@ export function submitBlockers(view: ReconciliationView, unsavedLines: boolean):
  */
 export function stickyPlacement(section: string, shown: RevisionSelector): { compact: boolean } {
   return { compact: section === 'review' || shown !== 'current' };
+}
+
+/** A command of the Approval card. */
+export type ApprovalCommand = 'recompute' | 'submit' | 'cancel' | 'approve' | 'reject' | 'revise';
+
+/** The capabilities the Approval card's commands follow (`useCapabilities`). */
+export interface ApprovalCapabilities {
+  canWritePeriods: boolean;
+  canApproveRevisions: boolean;
+}
+
+type Lifecycle = ReconciliationView['revision']['lifecycle'];
+
+/** A period writer's commands: recompute (on the current revision) until approved; submit and cancel on a draft. */
+function writerCommands(lifecycle: Lifecycle, shown: RevisionSelector): ApprovalCommand[] {
+  if (lifecycle === 'approved') return [];
+  const recompute: ApprovalCommand[] = shown === 'current' ? ['recompute'] : [];
+  return lifecycle === 'draft' ? [...recompute, 'submit', 'cancel'] : recompute;
+}
+
+/** A revision approver's commands: approve and reject in review; reopen an approved one while the month allows it. */
+function approverCommands(lifecycle: Lifecycle, monthClose: Pick<MonthCloseStateView, 'correctionPath'> | undefined): ApprovalCommand[] {
+  if (lifecycle === 'in_review') return ['approve', 'reject'];
+  // `allowsDirectRevision`: an older server without the month's state keeps the direct correction
+  const direct = (monthClose?.correctionPath ?? 'direct') === 'direct';
+  return lifecycle === 'approved' && direct ? ['revise'] : [];
+}
+
+/**
+ * The commands the Approval card offers for a lifecycle and the user's capabilities (UI review 10.2): a draft —
+ * recompute (on the current revision), submit and cancel for period writers; in review — recompute for writers, approve
+ * and reject for approvers; approved — reopen for approvers while the month allows a direct correction. The server
+ * still decides; an empty list means the card says that nothing applies to this role.
+ */
+export function approvalCommandsOf(lifecycle: Lifecycle, capabilities: ApprovalCapabilities, monthClose: Pick<MonthCloseStateView, 'correctionPath'> | undefined, shown: RevisionSelector = 'current'): ApprovalCommand[] {
+  const written = capabilities.canWritePeriods ? writerCommands(lifecycle, shown) : [];
+  const decided = capabilities.canApproveRevisions ? approverCommands(lifecycle, monthClose) : [];
+  return [...written, ...decided];
 }

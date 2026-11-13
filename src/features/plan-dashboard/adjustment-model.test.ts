@@ -60,7 +60,8 @@ describe('internal values stay off screen', () => {
 
   it('actors are "you", a name or a service, never a user id', () => {
     const names = (id: string) => (id === 'u-2' ? 'Laura Rossi' : 'Former user');
-    expect(actorLabel('u-1', 'u-1', names)).toBe('you');
+    // UI review 10.16: the By cell starts with a capital
+    expect(actorLabel('u-1', 'u-1', names)).toBe('You');
     expect(actorLabel('u-2', 'u-1', names)).toBe('Laura Rossi');
     expect(actorLabel('d9800d1c-0000-4000-8000-000000000000', 'u-1', names)).toBe('Former user');
     // owner finding 1: automatic actors read "System (source)"

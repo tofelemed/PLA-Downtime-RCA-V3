@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
-import { approvalHelp, codingHelp, dayHelp, deadlinesHelp, valueHelp } from './review-card-help';
+import { approvalHelp, codingHelp, dayHelp, deadlinesHelp, restatementHelp, valueHelp } from './review-card-help';
 
 const headings = (content: CardHelpContent) => content.sections.map((s) => s.heading);
 const MODEL_WORDS = /\b(server|slices?|buckets?|numerators?|denominators?|engines?)\b/i;
@@ -40,7 +40,14 @@ describe('card help of Review & close and Value (page 10 rulings 21, 22)', () =>
     expect(headings(help)).toEqual(['What it shows', 'Valuation view', 'Status', 'When figures are missing']);
   });
 
+  it('restatement (UI review 10.4, D10): what it is, the two dates, the treatments, decided once; sentence-case title', () => {
+    const help = restatementHelp();
+    expect(help.title).toBe('About the restatement');
+    expect(headings(help)).toEqual(['What it shows', 'Operational date and posting date', 'Treatment', 'Decided once']);
+    expect(JSON.stringify(help)).toMatch(/correction of an error.*change in estimate.*another adjustment.*no posting/);
+  });
+
   it('no model words', () => {
-    for (const help of [approvalHelp(), codingHelp(true), codingHelp(false), deadlinesHelp(2), dayHelp(true), valueHelp()]) expect(JSON.stringify(help)).not.toMatch(MODEL_WORDS);
+    for (const help of [approvalHelp(), codingHelp(true), codingHelp(false), deadlinesHelp(2), dayHelp(true), valueHelp(), restatementHelp()]) expect(JSON.stringify(help)).not.toMatch(MODEL_WORDS);
   });
 });

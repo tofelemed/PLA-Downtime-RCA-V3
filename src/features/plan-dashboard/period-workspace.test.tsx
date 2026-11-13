@@ -83,12 +83,13 @@ describe('period workspace navigation and retained editing', () => {
   it('loads a child bookmark with both selectors and preserves query context across Back / Forward', async () => {
     open(`${BASE}/history?view=approved&ledger=capacity&keep=scope`);
     await screen.findByText('Revision history, proposals and exports');
-    // page 10 ruling 5: the band's selects show the address's revision and ledger
+    // page 10 ruling 5: the band's selects show the address's revision and ledger; UI review 10.7: only those the tab reads
     expect(screen.getByTestId('periodView')).toHaveValue('approved');
-    expect(screen.getByTestId('periodLedger')).toHaveValue('capacity');
+    expect(screen.queryByTestId('periodLedger')).toBeNull();
     nav('Value');
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/value?view=approved&ledger=capacity&keep=scope`);
     expect(screen.getByText('Valuation figures')).toBeVisible();
+    expect(screen.getByTestId('periodLedger')).toHaveValue('capacity');
     fireEvent.click(screen.getByText('Browser Back'));
     await screen.findByText('Revision history, proposals and exports');
     fireEvent.click(screen.getByText('Browser Forward'));
@@ -101,8 +102,9 @@ describe('period workspace navigation and retained editing', () => {
     open(`${BASE}/value?keep=scope`);
     expect(await screen.findByText('Product dispositions')).toBeVisible();
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/actuals?keep=scope`);
-    const links = within(screen.getByRole('navigation', { name: 'Period sections' })).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Actuals & quality']);
+    // UI review 10.14: one reachable section is a heading, not a tab row
+    expect(screen.queryByRole('navigation', { name: 'Period sections' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Actuals & quality' })).toBeVisible();
     expect(screen.queryByText('Valuation figures')).not.toBeInTheDocument();
   });
 

@@ -4,7 +4,6 @@ import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import type { PeriodAdjustmentView, PeriodDetailView } from '@/api/v2/types/periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, sharedValueOf, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { DataState } from '@/features/ux-kit/data-state';
 import { ADJUSTMENT_STATE_TONES, labelOf, useProductNames, useUserNames, type NameResolver } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
@@ -60,6 +59,9 @@ function columnsOf(names: Names, { canDecide, withProduct, uom }: ColumnOptions)
   return [...columns, { id: 'actions', header: 'Decision', cell: (a) => (a.state === 'proposed' ? <AdjustmentActions adjustment={a} /> : '—') }];
 }
 
+/** One plain line when the period has none (UI review 10.12), as "No manual lines." */
+const EMPTY = 'No adjustments for this period.';
+
 const productOfSlice = (detail: PeriodDetailView | undefined) => (sliceId: string) => detail?.slices.find((s) => s.id === sliceId)?.productId ?? null;
 
 /** "Propose adjustment" for period writers; it keeps the address and the navigation state the period was opened with. */
@@ -99,16 +101,16 @@ export function AdjustmentsSection({ planId, periodId }: AdjustmentsSectionProps
   const { period, rows, products, productOf, product, uom } = useAdjustmentRows(periodId);
   const title = product.title ? `Actuals adjustments · ${product.title}` : 'Actuals adjustments';
   return (
-    <Section title={title} headingLevel={3} actions={<ProposeLink planId={planId} periodId={periodId} />} help={adjustmentsHelp()}>
+    <Section framed title={title} headingLevel={3} actions={<ProposeLink planId={planId} periodId={periodId} />} help={adjustmentsHelp()}>
       <div data-testid="adjustments">
-        {period.isSuccess && rows.length === 0 ? <DataState state="empty" detail="No adjustments for this period." /> : <DataTable
+        {period.isSuccess && rows.length === 0 ? <p className="text-sm text-muted-foreground">{EMPTY}</p> : <DataTable
           caption="Actuals adjustments"
           columns={columnsOf({ products, users, productOf }, { canDecide: canApproveAdjustments, withProduct: product.column, uom })}
           rows={rows}
           getRowKey={(a) => a.id}
           getRowAnchor={(a) => `adjustment-${a.id}`}
           status={{ isLoading: period.isLoading, isError: period.isError, error: period.error }}
-          empty={{ text: 'No adjustments for this period.' }}
+          empty={{ text: EMPTY }}
           density="compact"
           stickyFirstColumn
         />}

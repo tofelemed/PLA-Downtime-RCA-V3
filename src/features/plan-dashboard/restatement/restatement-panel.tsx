@@ -2,11 +2,14 @@ import { useRestatement } from '@/api/v2/queries/restatement';
 import type { DeltaFigureView, RestatementView, TotalsDeltaView } from '@/api/v2/types/restatement';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
+import { Section } from '@/features/ux-kit/page-layout';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { RESTATEMENT_FIGURE_LABELS } from '../model/restatement-labels';
 import { useReasonCodeName } from '../hooks/use-reason-code-name';
 import { reasonChangesOf } from '../model/reason-changes';
+import { restatementHelp } from '../model/review-card-help';
 import { PostingDecisionText } from './posting-decision-text';
 import { PostingForm } from './posting-form';
 import { RestatementValueRows } from './restatement-value-rows';
@@ -25,7 +28,7 @@ function Row({ label, figure, uom }: { label: string; figure: DeltaFigureView; u
   const changed = figure.delta !== null && figure.delta !== '0';
   return (
     <tr className={changed ? 'font-medium' : 'text-muted-foreground'}>
-      <th className="px-2 text-left font-normal">
+      <th scope="row" className="px-2 text-left font-normal">
         {label}
         {uom ? ` (${uom})` : ''}
       </th>
@@ -52,11 +55,11 @@ function DeltaTable({ data }: { data: RestatementView }) {
   return (
     <table className="w-full text-sm" data-testid="restatement-delta">
       <thead>
-        <tr className="text-xs text-muted-foreground">
-          <th className="px-2 text-left font-normal">Figure</th>
-          <th className="px-2 text-right font-normal">Approved revision {data.supersededRevision}</th>
-          <th className="px-2 text-right font-normal">Revision {data.revision}</th>
-          <th className="px-2 text-right font-normal">Change</th>
+        <tr className="border-b">
+          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-left`}>Figure</th>
+          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Approved revision {data.supersededRevision}</th>
+          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Revision {data.revision}</th>
+          <th scope="col" className={`${HEAD_CELL} px-2 py-1 text-right`}>Change</th>
         </tr>
       </thead>
       <tbody>
@@ -81,7 +84,8 @@ function DeltaTable({ data }: { data: RestatementView }) {
 /**
  * A restatement of an approved period (SME R5): old vs new figures from the server, the operational date
  * the figures describe, the loss value before / after, and finance's posting date and treatment (finance
- * approvers decide them once; a decided posting is read-only).
+ * approvers decide them once; a decided posting is read-only). A framed card with its one help button (UI review 10.4,
+ * X20, D10): what a restatement is, the two dates, the treatments, decided once.
  */
 export function RestatementPanel({ view }: { view: ReconciliationView }) {
   const pref = useCalendarPreference();
@@ -89,18 +93,17 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
   const query = useRestatement(view.revision.supersedesId ? view.periodId : null, view.revision.revision);
   const data = query.data;
   if (!data) return null;
+  const title = `Restatement of approved revision ${data.supersededRevision}${data.afterClose ? ' — correction after month close' : ''}`;
   return (
-    <section id="restatement" className="scroll-mt-24 space-y-2 rounded-md border p-3" data-highlight-label="the restatement posting" data-testid="restatement-panel">
-      <h3 className="font-medium">
-        Restatement of approved revision {data.supersededRevision}
-        {data.afterClose ? ' — correction after month close' : ''}
-      </h3>
-      <p className="text-sm text-muted-foreground">
-        Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
-      </p>
-      <DeltaTable data={data} />
-      {canDecidePosting && !data.posting && <PostingForm data={data} />}
-      {canDecidePosting && data.posting && <p className="text-xs text-muted-foreground" data-testid="posting-final">The posting decision is final. To change it, propose a correction of this period: its new revision gets its own posting.</p>}
-    </section>
+    <Section framed id="restatement" className="scroll-mt-24" title={title} headingLevel={3} help={restatementHelp()} attributes={{ 'data-testid': 'restatement-panel', 'data-highlight-label': 'the restatement posting' }}>
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
+        </p>
+        <DeltaTable data={data} />
+        {canDecidePosting && !data.posting && <PostingForm data={data} calendarPicker />}
+        {canDecidePosting && data.posting && <p className="text-xs text-muted-foreground" data-testid="posting-final">The posting decision is final. To change it, propose a correction of this period: its new revision gets its own posting.</p>}
+      </div>
+    </Section>
   );
 }

@@ -35,8 +35,8 @@ export function BridgeReviewPanel({ view }: { view: ReconciliationView }) {
       .then((next) => queryClient.setQueryData(reconciliationKey(tenantId, view.periodId), next))
       .catch(() => undefined);
   return (
-    <Section title="Bridge above the unit limit" headingLevel={3}>
-      <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="bridge-review" data-reviewed={Boolean(bridge.review)}>
+    <Section framed title="Bridge above the unit limit" headingLevel={3}>
+      <div className="space-y-2 text-sm" data-testid="bridge-review" data-reviewed={Boolean(bridge.review)}>
         <ul className="list-disc pl-5">
           {bridge.findings.map((f) => (
             <li key={f.ref}>

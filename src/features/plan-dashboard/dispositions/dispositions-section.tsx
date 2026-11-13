@@ -5,7 +5,6 @@ import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import type { LotDispositionView } from '@/api/v2/types/periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, sharedValueOf, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { DataState } from '@/features/ux-kit/data-state';
 import { DISPOSITION_CLASS_LABELS, DISPOSITION_STATE_LABELS } from '@/features/ux-kit/disposition-labels';
 import { DISPOSITION_STATE_TONES, labelOf, useProductNames, useUserNames, type NameResolver } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -27,6 +26,9 @@ function correctionPath(path: string, search: string, id: string): string {
   params.set(SUPERSEDES_PARAM, id);
   return `${path}?${params.toString()}`;
 }
+
+/** One plain line when the period has none (UI review 10.12), as "No manual lines." */
+const EMPTY = 'No dispositions recorded for this period.';
 
 export interface DispositionsSectionProps {
   planId: string;
@@ -125,17 +127,17 @@ export function DispositionsSection({ planId, periodId, timezone }: Dispositions
   const correctLink = canWriteDispositions ? (id: string) => correctionPath(newPath, search, id) : null;
   const title = product.title ? `Product dispositions · ${product.title}` : 'Product dispositions';
   return (
-    <Section title={title} headingLevel={3} actions={<RecordLink to={`${newPath}${search}`} />} help={dispositionsHelp()}>
+    <Section framed title={title} headingLevel={3} actions={<RecordLink to={`${newPath}${search}`} />} help={dispositionsHelp()}>
       <div data-testid="dispositions">
         <FocusedListNotice anchor={anchor} what="dispositions" />
-        {list.isSuccess && rows.length === 0 ? <DataState state="empty" detail="No dispositions recorded for this period." /> : <DataTable
+        {list.isSuccess && rows.length === 0 ? <p className="text-sm text-muted-foreground">{EMPTY}</p> : <DataTable
           caption="Product dispositions"
           columns={columnsOf(names, { timezone, pref, canDecide: canApproveDispositions, withProduct: product.column, uom: sharedValueOf(rows, (d) => d.uom) ?? null, correctLink, rows })}
           rows={rows}
           getRowKey={(d) => d.id}
           getRowAnchor={(d) => `disposition-${d.id}`}
           status={{ isLoading: list.isLoading, isError: list.isError, error: list.error }}
-          empty={{ text: 'No dispositions recorded for this period.' }}
+          empty={{ text: EMPTY }}
           density="compact"
           stickyFirstColumn
         />}

@@ -155,10 +155,10 @@ function bridgeGate(view: ReconciliationView, userId: string, isSuperAdmin: bool
   return null;
 }
 
-/** Who did it: "you", the user's name (`nameOf` from the user directory) or the service, never an id. */
+/** Who did it: "You" (UI review 10.16), the user’s name (`nameOf` from the user directory) or the service, never an id. */
 export function actorLabel(actorId: string | null, userId: string | null, nameOf: (id: string) => string, service?: string | null): string {
   if (!actorId) return systemActorText(service);
-  if (actorId === userId) return 'you';
+  if (actorId === userId) return 'You';
   return nameOf(actorId);
 }
 

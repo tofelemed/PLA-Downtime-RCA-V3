@@ -18,6 +18,12 @@ describe('previous / next period queries (UX audit D-5)', () => {
     expect(previousPeriodQuery({ ...PERIOD, utcStart: PLAN.from }, PLAN)).toBeNull();
   });
 
+  it('owner 10.10: with no plan bound each step leaves out its far bound', () => {
+    const open = { from: null, to: null };
+    expect(nextPeriodQuery(PERIOD, open)).toEqual({ unitIds: ['u1'], from: PERIOD.utcEnd, limit: 1 });
+    expect(previousPeriodQuery(PERIOD, open)).toEqual({ unitIds: ['u1'], to: PERIOD.utcStart, limit: 1, sort: '-utcStart' });
+  });
+
   it('the previous period is the first (newest) listed row starting before this one', () => {
     const rows = [
       { periodId: 'p2', utcStart: PERIOD.utcStart },

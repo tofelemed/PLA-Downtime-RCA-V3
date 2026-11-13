@@ -111,11 +111,51 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     wrap();
     const gate = await screen.findByTestId('day-coding-gate');
     expect(gate.getAttribute('data-mode')).toBe('warn');
-    expect(gate.textContent).toContain('shown as a warning');
-    expect(gate.textContent).toContain('daily target 99');
-    // QA open item: an incomplete day reads like the shift's coding card (bordered warning), not grey small print
-    expect(gate.className).toContain('border-warning');
-    expect(gate.querySelector('p.font-medium')?.textContent).toBe('Day stop coding incomplete — shown as a warning');
+    // UI review 10.6: one line named by its purpose, the verdict a badge (tone, glyph, word), no frame or bold title
+    expect(gate.textContent).toBe('Day coding · Incomplete — shown as a warning · 4 stops, 1 uncoded · coded stop time 90 % (daily target 99 %, to certify the day)');
+    const verdict = within(gate).getByTestId('day-coding-verdict');
+    expect(verdict).toHaveAttribute('data-tone', 'warning');
+    expect(verdict.querySelector('svg')).not.toBeNull();
+    expect(gate.classList.contains('border')).toBe(false);
+    expect(gate.querySelector('.font-medium')).toBeNull();
+  });
+
+  it('UI review 10.6: a day-grain day with one period — no period list, the day statement folded with its badge, the day verdict one line', async () => {
+    const statement = { uom: 't', planned: '240', actual: '208', shortfall: '32', availability: '32', performance: '0', quality: '0', transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '32', recovery: '0', recoveryVerified: true, netAccounted: '32', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
+    const gate = { ...READY.codingGate, stops: 1, coded: 1, uncoded: 0, codedRatio: '1', passes: true, issues: [] };
+    const day = { ...READY, isDayGrain: true, lossBasis: 'declared', periods: [shift('Day')], rollup: [{ ...READY.rollup[0], periods: 1 }], codingGate: gate, accounting: { statement, incomplete: 0 } };
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, day)));
+    actAs('manager_approver', 'manager-1');
+    wrap();
+    const card = await screen.findByTestId('day-certification');
+    expect(card.querySelector('ul')).toBeNull();
+    expect(card).not.toHaveTextContent('Day: Approved');
+    const folded = screen.getByTestId('day-statement').closest('details') as HTMLDetailsElement;
+    expect(folded).not.toBeNull();
+    expect(folded.open).toBe(false);
+    const summary = folded.querySelector('summary') as HTMLElement;
+    expect(summary).toHaveTextContent('Day accounting');
+    expect(within(summary).getByTestId('statement-marker')).toHaveTextContent('Approved');
+    expect(within(folded).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
+    const verdict = within(screen.getByTestId('day-coding-gate')).getByTestId('day-coding-verdict');
+    expect(verdict).toHaveTextContent(/^Complete$/);
+    expect(verdict).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByTestId('day-coding-gate')).toHaveTextContent('Day coding · Complete · 1 loss event, 0 uncoded · coded share of the shortfall 100 % (daily target 99 %, to certify the day)');
+    // no frame inside the card: only badges and buttons keep their own outline
+    const frames = [...card.querySelectorAll('div, section, p, details')].filter((el) => el.classList.contains('border') && !el.hasAttribute('data-tone'));
+    expect(frames).toHaveLength(0);
+    expect(screen.getByTestId('day-certify')).toBeInTheDocument();
+  });
+
+  it('UI review 10.6: a shift-grain day keeps its shift list and an open day statement', async () => {
+    const statement = { uom: 't', planned: '3000', actual: '300', shortfall: '2700', availability: '2700', performance: '0', quality: '0', transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '2700', recovery: '0', recoveryVerified: true, netAccounted: '2700', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ...READY, accounting: { statement, incomplete: 0 } })));
+    actAs('manager_approver', 'manager-1');
+    wrap();
+    const card = await screen.findByTestId('day-certification');
+    expect(within(card).getByText('A: Approved')).toBeInTheDocument();
+    expect(screen.getByTestId('day-statement').closest('details')).toBeNull();
+    expect(within(card).getByRole('heading', { name: 'Day accounting' })).toBeInTheDocument();
   });
 
   it('SuperAdmin certifies a day whose shifts they submitted', async () => {

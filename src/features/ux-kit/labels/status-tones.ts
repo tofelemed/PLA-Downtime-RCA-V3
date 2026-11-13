@@ -76,6 +76,16 @@ export const CHANGE_PROPOSAL_TONES: Readonly<Record<string, StatusTone>> = {
   superseded: 'neutral',
 };
 
+/**
+ * Whether a loss value could be priced (`ValuationStatus`, labels in `VALUATION_STATUS_LABELS`): valued is a verdict on
+ * received prices (success); partly valued and not valued are warning facts, never a failure (UI review 10.8, X13).
+ */
+export const VALUATION_STATUS_TONES: Readonly<Record<string, StatusTone>> = {
+  valued: 'success',
+  mixed: 'warning',
+  unvalued: 'warning',
+};
+
 /** Production day certification (labels in `DAY_STATE_LABELS`, page 10 ruling 21). */
 export const DAY_STATE_TONES: Readonly<Record<string, StatusTone>> = {
   open: 'neutral',

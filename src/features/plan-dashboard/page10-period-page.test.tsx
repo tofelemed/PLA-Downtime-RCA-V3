@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { actAs } from '@/test/acting-user';
-import { band, installPage10Server, json, location, navState, notFound, P29, PLAN, recon, renderPage10, serverError, type Page10Server } from './page10-test-kit';
+import { band, installPage10Server, json, location, navState, notFound, PLAN, recon, renderPage10, serverError, type Page10Server } from './page10-test-kit';
 import { viewport } from './page9-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -96,7 +96,7 @@ describe('page 10 — Production period: frame', () => {
     expect(options?.searchParams.getAll('unitIds')).toEqual(['u1']);
   });
 
-  it('3 · a period outside its plan’s window is still in the list: the list window takes it in (page 10 check)', async () => {
+  it('3 · a period outside its plan’s window: the list reads the unit’s periods by date, with no plan bound (owner 10.10)', async () => {
     const user = userEvent.setup();
     const version = { ...(PLAN.version as object), validFrom: '2026-10-16T20:30:00.000Z', validTo: '2026-10-17T20:30:00.000Z' };
     server.plan = () => json({ ...PLAN, version });
@@ -106,7 +106,10 @@ describe('page 10 — Production period: frame', () => {
     await screen.findByRole('option', { name: '29 Oct · Day' });
     const calls = server.calls.filter((url) => url.pathname.endsWith('/period-summaries') && url.searchParams.get('limit') === '50');
     expect(calls.length).toBeGreaterThan(0);
-    for (const call of calls) expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual(['2026-10-16T20:30:00.000Z', P29.utcEnd]);
+    for (const call of calls) {
+      expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual([null, null]);
+      expect([call.searchParams.get('sort'), call.searchParams.getAll('unitIds')]).toEqual(['-utcStart', ['u1']]);
+    }
   });
 
   it('4 · steppers: ‹ newer, › older; disabled says why', async () => {
@@ -215,10 +218,17 @@ describe('page 10 — Production period: frame', () => {
     expect(badge).toHaveAttribute('data-tone', 'success');
     expect(badge.querySelector('svg')).not.toBeNull();
     for (const id of ['revision-badge', 'scope-header', 'sticky-review-link', 'run-badge', 'calculation-details']) expect(screen.queryByTestId(id)).toBeNull();
-    // page 10 check: the statement keeps its help but not a second Approved / Provisional marker
+    // page 10 check, owner 10.19: the statement has no second Approved / Provisional marker; its help is in its card's head (X20)
     expect(within(screen.getByTestId('loss-statement')).queryByTestId('statement-marker')).toBeNull();
-    expect(within(screen.getByTestId('loss-statement')).getByRole('button', { name: /^About this card:/ })).toBeInTheDocument();
+    expect(within(screen.getByTestId('reconciliation-summary')).getByTestId('section-head')).toContainElement(screen.getByRole('button', { name: 'About this card: Accounting result' }));
     expect(document.body.textContent).not.toMatch(/Approved: revision/);
+    // the pinned strip is the page's one revision marker, on every tab
+    for (const tab of ['Actuals & quality', 'Review & close', 'Value', 'History & exports']) {
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Period sections' })).getByRole('link', { name: tab }));
+      await waitFor(() => expect(screen.getByTestId('period-section-heading')).toHaveTextContent(tab));
+      expect(screen.getAllByText('Revision 2 · Approved')).toHaveLength(1);
+      expect(screen.queryByTestId('statement-marker')).toBeNull();
+    }
     expect(screen.queryByText(/Approved revision \d in force/)).toBeNull();
     first.unmount();
     server.reconciliation = () => json(recon({ statement: { ...recon().statement as object, revisionState: 'provisional' } }, { revision: 3, lifecycle: 'draft', id: 'rev3' }));
@@ -229,11 +239,12 @@ describe('page 10 — Production period: frame', () => {
   });
 
   it('9 · notes under the strip: stale, returned, month lock', async () => {
-    server.reconciliation = () => json(recon({}, { lifecycle: 'in_review', isStale: true, staleReason: 'actuals_revised' }));
+    // UI review 10.3: the server's own sentence, its trigger code said once in words
+    server.reconciliation = () => json(recon({}, { lifecycle: 'in_review', isStale: true, staleReason: 'inputs changed after submission (loss_event_changed)' }));
     const first = open();
     await ready();
     const stale = screen.getByText(/^Inputs changed after submission/).closest('[role="status"]') as HTMLElement;
-    expect(stale).toHaveTextContent('Inputs changed after submission (actuals revised): recompute and resubmit.');
+    expect(stale).toHaveTextContent('Inputs changed after submission (loss event changed): recompute and resubmit.');
     expect(stale.querySelector('svg')).not.toBeNull();
     expect(screen.getByTestId('sticky-lifecycle')).toHaveAttribute('data-tone', 'warning');
     first.unmount();
