@@ -108,7 +108,7 @@ describe('DateTimeInput', () => {
   it('its legend is built like a FormField label (inline text on the parent line), so both sit level in any form', () => {
     render(<DateTimeInput label="Lab released" value={null} timeZone="UTC" onChange={vi.fn()} />);
     const legend = screen.getByRole('group', { name: 'Lab released' }).querySelector('legend') as HTMLElement;
-    expect(legend.className).not.toMatch(/(text-|leading-)/);
+    expect(legend.className).toBe('');
     const text = legend.querySelector('span') as HTMLElement;
     expect(text).toHaveTextContent('Lab released');
     expect(text).toHaveClass('text-sm', 'font-medium', 'leading-none');
