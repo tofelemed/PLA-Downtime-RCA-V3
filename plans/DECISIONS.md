@@ -1556,7 +1556,7 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
   One shared rule (`src/features/rca/model/realized-difference.ts`, `RealizedFigure`) serves the cause portfolio and page 19's outcome card and action row. The maths is unchanged.
 - **Open for the owner:** the realised difference scales the baseline by **calendar days**, while the effectiveness verdict for the same action compares rates per **1,000 run hours** (the exposure frozen with the baseline, CA3). On a unit that ran for only part of the window, the two can disagree.
   - Recommended: scale "expected" by run-hour exposure, so both figures share one basis. This is a backend change.
-  - Until it is decided, the help says the figure is scaled by days.
+  - Decided the same day: run hours (see "Owner: the realized difference uses run hours, like the verdict").
 
 ## 2026-11-13 — Bad-actor badge "Triggered" while its figure reads below the limit (page 21, read-only data check)
 
@@ -1575,3 +1575,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - The nine RCA build worktrees and their branches are removed. Every commit is on `feat/forge-redesign`; page 21's differs only in the hand-resolved `ObjectSearchSelect` conflict.
 - The UI-review test task was deleted through the app as admin; HDPE-TRAIN has no task again.
 - **Next:** Daily operations, pages 29–38, propose and stop (as RCA).
+
+## 2026-11-13 — Realized difference on run hours: how it was built, and what stays open
+
+- **Built:** `realizedDifference` scales "expected" by run-hour exposure: post run seconds ÷ baseline run seconds, the exposure the verdict uses.
+  - The result carries `basis: 'run_hours' | 'calendar_days'`, which also reaches the outcome response.
+  - The helps on the cause portfolio, the Outcome card and the Actions card say run hours and name the fallback, in one shared sentence.
+- **Controller ruling (operating time is the exposure basis):** a post window whose run time is known to be 0 expects 0, on the run-hours basis. Calendar days are only the fallback when an exposure is unknown (missing, no state data) or the baseline's run time is 0. Under partial state coverage the run-hour figure stands, and the verdict beside it says "Not enough evidence yet".
+- **Stored results are not recomputed** (owner): two evaluated actions on dev data. HDPE-TRAIN's still reads "0.01 fewer recurrences than expected". The demo's has zero exposures, so calendar days apply and nothing changes.
+- **Open, for the owner:** the verdict uses an approved baseline correction, while the realized difference uses the counted baseline value. This gap predates the change. Recommended: use the corrected baseline in both, so the two figures share one baseline as they now share one exposure.
+- **Open, small:** the case PDF's outcome table does not show the basis.
+- **Standby assets:** a spare's run time from the standby log counts as known (as the verdict takes it), so a spare with no logged run expects nothing. If the standby log can be incomplete, that needs the owner.
+- **Commits:** `dda001b2`, `77e919d3`. Backend RCA Jest passes 185/185; the frontend RCA suites pass.
