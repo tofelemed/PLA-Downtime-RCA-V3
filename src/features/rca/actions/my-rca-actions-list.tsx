@@ -21,6 +21,8 @@ export interface MyRcaActionsListProps {
    * embeddings such as My work. Ignored with `overdue`. Default false (the caller filters).
    */
   statusFilter?: boolean;
+  /** opt-in: false leaves the Owner column out (the operator's own list, page 18 ruling 21); default true (My work) */
+  showOwner?: boolean;
 }
 
 /** Mine and/or overdue; without "overdue", the status filter (default: actions still to do). */
@@ -41,7 +43,7 @@ const EMPTY_TEXT: Readonly<Record<OwnerStatus, string>> = {
   all: 'No RCA actions.',
 };
 
-const LIST_DEFAULTS: Required<MyRcaActionsListProps> = { mine: true, overdue: false, status: 'open', limit: 5, showAllLink: true, statusFilter: false };
+const LIST_DEFAULTS: Required<MyRcaActionsListProps> = { mine: true, overdue: false, status: 'open', limit: 5, showAllLink: true, statusFilter: false, showOwner: true };
 
 /** The status the list shows: the user's choice in the embedded filter (QA L16), else the caller's. */
 function useShownStatus(status: OwnerStatus, withFilter: boolean) {
@@ -57,7 +59,7 @@ const emptyTextOf = (overdue: boolean, status: OwnerStatus) => (overdue ? 'No ov
  * user owns, whatever its status (Marun G2), or the overdue ones. `statusFilter` adds the Status filter.
  */
 export function MyRcaActionsList(props: MyRcaActionsListProps) {
-  const { mine, overdue, status, limit, showAllLink, statusFilter } = { ...LIST_DEFAULTS, ...props };
+  const { mine, overdue, status, limit, showAllLink, statusFilter, showOwner } = { ...LIST_DEFAULTS, ...props };
   const filterId = useId();
   const withFilter = statusFilter && !overdue;
   const { chosen, setChosen, shown } = useShownStatus(status, withFilter);
@@ -68,6 +70,7 @@ export function MyRcaActionsList(props: MyRcaActionsListProps) {
         caption={mine ? 'My RCA actions' : 'RCA actions'}
         filters={queryOf(mine, overdue, shown)}
         pageSize={limit}
+        showOwner={showOwner}
         empty={{ title: 'No actions', text: emptyTextOf(overdue, shown) }}
       />
       {showAllLink && (

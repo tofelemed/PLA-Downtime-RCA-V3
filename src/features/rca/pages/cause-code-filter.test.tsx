@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -51,6 +51,8 @@ describe('item 1.1: the case list honours ?causeCodeId', () => {
       </QueryClientProvider>,
     );
     const chip = await screen.findByTestId('case-cause-filter');
+    // page 18 ruling 3: the chip follows the four selects on the band's second line
+    expect(within(screen.getByRole('group', { name: 'Filters' })).getByTestId('case-cause-filter')).toBe(chip);
     await waitFor(() => expect(chip).toHaveTextContent('Cause: MIS-01 — Coupling misalignment (retired)'));
     const caseRequests = () => urls.filter((url) => url.pathname.endsWith('/v2/rcas'));
     await waitFor(() => expect(caseRequests().some((url) => url.searchParams.get('causeCodeId') === CODE)).toBe(true));

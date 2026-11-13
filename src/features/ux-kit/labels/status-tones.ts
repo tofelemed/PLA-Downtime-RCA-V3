@@ -108,12 +108,13 @@ export const SLICE_FLAG_TONES: Readonly<Record<string, StatusTone>> = {
 };
 
 /**
- * Task and RCA case priority. Only Critical is red and High amber; Medium and Low stay neutral so the
- * urgent rows stand out (a blue Medium on most rows would be noise).
+ * Task and RCA case priority: classification, not state (design system §13 rule 6, R-1 owner D20), so one neutral badge
+ * from Low to Critical; the word carries the meaning and red stays for real danger (D17). Severity badges follow the
+ * same rule. Pages read this map, never a copy.
  */
 export const PRIORITY_TONES: Readonly<Record<string, StatusTone>> = {
-  Critical: 'danger',
-  High: 'warning',
+  Critical: 'neutral',
+  High: 'neutral',
   Medium: 'neutral',
   Low: 'neutral',
 };
@@ -125,14 +126,17 @@ export const TASK_STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Cancelled: 'neutral',
 };
 
-/** RCA case workflow: Closed is done, the working stages are in progress, Draft is not started. */
+/**
+ * RCA case workflow: Closed is done, the working stages are in progress, Draft is not started, and Closure review waits
+ * for an independent approver's decision ("Needs review" = warning, design system §4; R-1 owner D20).
+ */
 export const RCA_CASE_STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   Draft: 'neutral',
   'In Progress': 'info',
   Analysis: 'info',
   Published: 'info',
   Monitoring: 'info',
-  'Closure Review': 'info',
+  'Closure Review': 'warning',
   Closed: 'success',
 };
 

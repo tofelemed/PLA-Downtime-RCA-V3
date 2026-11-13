@@ -1,9 +1,30 @@
-import { useCallback, useMemo } from 'react';
-import { formatDate, formatDateTime, formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { useCallback, useMemo, useState } from 'react';
+import { formatDate, formatDateTime, formatOperationalDate, formatShortDate, formatShortDateTime, useCalendarPreference } from '@/lib/dates';
+import { withYearOutside } from '@/features/event-hub/model/list-date';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { plantDayOf } from './model/plant-day';
 
-/** Plant-zone, tenant-calendar text for RCA screens (dates, date-times and calendar days). */
+/** The short plant form of the RCA lists (page 18 ruling 13): "30 Nov", "17 Oct 08:00", the year only outside this plant year. */
+function useShortForms(timezone: string) {
+  const preference = useCalendarPreference();
+  const [now] = useState(() => new Date().toISOString());
+  const outside = useMemo(() => withYearOutside({ timeZone: timezone, ...preference }, now), [timezone, preference, now]);
+  /** a stored calendar day as is, or an instant as its plant day */
+  const shortDay = useCallback(
+    (value: string | null | undefined) => {
+      const day = plantDayOf(value, timezone);
+      return formatShortDate(day || null, preference, outside(day));
+    },
+    [timezone, preference, outside],
+  );
+  const shortDateTime = useCallback(
+    (iso: string | null | undefined) => formatShortDateTime(iso, { timeZone: timezone, ...preference }, outside(iso)),
+    [timezone, preference, outside],
+  );
+  return { shortDay, shortDateTime };
+}
+
+/** Plant-zone, tenant-calendar text for RCA screens (dates, date-times and calendar days, and their short forms). */
 export function useRcaFormat() {
   const { timezone } = usePlantTimezone();
   const preference = useCalendarPreference();
@@ -14,5 +35,6 @@ export function useRcaFormat() {
     (value: string | null | undefined) => formatOperationalDate(plantDayOf(value, timezone) || null, preference),
     [timezone, preference],
   );
-  return useMemo(() => ({ timezone, dateTime, date, day }), [timezone, dateTime, date, day]);
+  const { shortDay, shortDateTime } = useShortForms(timezone);
+  return useMemo(() => ({ timezone, dateTime, date, day, shortDay, shortDateTime }), [timezone, dateTime, date, day, shortDay, shortDateTime]);
 }

@@ -56,11 +56,12 @@ describe('StatusBadge (C-2)', () => {
 
 describe('domain tones (§5.8 warning vs alarm)', () => {
   it('maps priority, case status and console health; unmapped values stay neutral, never red', () => {
-    expect(toneOf(PRIORITY_TONES, 'Critical')).toBe('danger');
-    expect(toneOf(PRIORITY_TONES, 'High')).toBe('warning');
+    // R-1 (owner D20): priority is classification, one neutral badge; Closure review waits for a decision (warning)
+    expect(toneOf(PRIORITY_TONES, 'Critical')).toBe('neutral');
+    expect(toneOf(PRIORITY_TONES, 'High')).toBe('neutral');
     expect(toneOf(PRIORITY_TONES, 'Medium')).toBe('neutral');
     expect(toneOf(RCA_CASE_STATUS_TONES, 'Closed')).toBe('success');
-    expect(toneOf(RCA_CASE_STATUS_TONES, 'Closure Review')).toBe('info');
+    expect(toneOf(RCA_CASE_STATUS_TONES, 'Closure Review')).toBe('warning');
     expect(toneOf(RCA_CASE_STATUS_TONES, 'Draft')).toBe('neutral');
     expect(toneOf(INTEGRATION_TONES, 'error')).toBe('danger');
     expect(toneOf(INTEGRATION_TONES, 'busy')).toBe('info');

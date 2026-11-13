@@ -58,7 +58,7 @@ describe('AppSidebar', () => {
     expect(within(nav).getByRole('link', { name: 'PLA overview', hidden: true })).toHaveAttribute('href', '/pla-analytics?window=24h&units=u1');
     expect(within(nav).getByRole('link', { name: 'Reports', hidden: true })).toHaveAttribute('href', '/reports?window=24h&units=u1');
     expect(within(nav).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
-    expect(within(nav).getByRole('link', { name: 'RCA Analysis', hidden: true })).toHaveAttribute('href', '/rca');
+    expect(within(nav).getByRole('link', { name: 'RCA analysis', hidden: true })).toHaveAttribute('href', '/rca');
   });
 
   it('expanded (UX audit B-1): the two overviews are named apart, long labels wrap with the full name as title', async () => {
@@ -94,7 +94,7 @@ describe('AppSidebar', () => {
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     expect(within(nav).getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Knowledge base' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('link', { name: 'RCA Analysis' })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'RCA analysis' })).not.toHaveAttribute('aria-current');
     expect(within(nav).queryByRole('link', { name: 'Connectivity' })).toBeNull();
   });
 

@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
-import { statusLabel } from '../model/rca-labels';
+import { priorityLabel, statusLabel } from '../model/rca-labels';
 
 export interface SearchContext {
   assetId: string | null;
@@ -58,7 +58,7 @@ export function CaseSearch({ context, selectedId, onSelect }: CaseSearchProps) {
                 className={`w-full px-2 py-1 text-left text-sm hover:bg-muted ${item.id === selectedId ? 'bg-muted font-medium' : ''}`}
                 onClick={() => onSelect(item.id)}
               >
-                {item.title} <span className="text-xs text-muted-foreground">· {statusLabel(item.status)} · {item.priority ?? 'Medium'}</span>
+                {item.title} <span className="text-xs text-muted-foreground">· {statusLabel(item.status)} · {priorityLabel(item.priority)}</span>
               </button>
             </li>
           ))}

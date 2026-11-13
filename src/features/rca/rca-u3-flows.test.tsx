@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -105,7 +105,7 @@ describe('RCA U3 flows', () => {
     await waitFor(() => expect(requestTo('/rca-actions')).toBeDefined());
     expect(requestTo('/rca-actions')?.searchParams.get('mine')).toBe('true');
     expect(requestTo('/rca-actions')?.searchParams.has('status')).toBe(false);
-    expect(screen.getByTestId('owner-action-status')).toHaveTextContent('All');
+    expect(screen.getByTestId('owner-action-status')).toHaveValue('all');
     expect(screen.queryByTestId('all-rca-actions-link')).toBeNull();
     urls = [];
     wrap(<OwnerActionsScreen />, '/rca?status=done');
@@ -117,8 +117,10 @@ describe('RCA U3 flows', () => {
     routes['/rcas'] = list([{ ...CASE, trigger: { eventId: 'e1', startTime: '2026-10-09T06:00:00Z', unitId: 'u-1' }, actions: { total: 5, done: 3, overdue: 1 } }]);
     wrap(<CaseTable filters={{ ...EMPTY_CASE_FILTERS, priority: 'Critical', open: 'true' }} empty={{ text: 'none' }} />);
     expect(await screen.findByTestId('case-trigger')).toHaveAttribute('href', '/events/e1');
-    expect(screen.getByTestId('case-actions')).toHaveTextContent('3/5 done · 1 overdue');
-    expect(screen.getByTestId('case-actions')).toHaveClass('text-warning');
+    // page 18 ruling 12, Ask 4: the progress opens the actions; the overdue count is a warning badge with its glyph
+    expect(within(screen.getByTestId('case-actions')).getByRole('link', { name: '3/5 done' })).toHaveAttribute('href', '/rca/c1/actions');
+    expect(within(screen.getByTestId('case-actions')).getByText('1 overdue')).toHaveAttribute('data-tone', 'warning');
+    expect(screen.getByTestId('case-actions')).not.toHaveClass('text-warning');
     const params = requestTo('/rcas')?.searchParams;
     expect(params?.get('open')).toBe('true');
     expect(params?.get('priority')).toBe('Critical');

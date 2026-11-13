@@ -33,6 +33,9 @@ export const FILTER_STATUSES = RCA_STATUSES.filter((status) => status !== 'Publi
 
 export const statusLabel = (status: string | null): string => (status ? STATUS_LABELS[status] ?? status : 'Draft');
 
+/** An investigation's priority, or "Not set" when nobody chose one: absence is never shown as "Medium" (page 18 ruling 11, R-1). */
+export const priorityLabel = (priority: string | null): string => priority || 'Not set';
+
 const VERIFICATION_LABELS: Readonly<Record<RcaActionView['verificationStatus'], string>> = {
   not_planned: 'No verification planned',
   pending: 'Verification window open',
@@ -72,12 +75,17 @@ export function ruleNameOf(rec: RcaRecommendationView): string | null {
   return typeof name === 'string' ? name : null;
 }
 
-/** "3/5 done · 1 overdue" of a case's actions (cancelled ones are not counted by the server). */
+/** "3/5 done" of a case's actions (cancelled ones are not counted by the server); the list shows the overdue count as a badge. */
+export function actionDoneText(counts: { total: number; done: number }, number: (value: number) => string = String): string {
+  return `${number(counts.done)}/${number(counts.total)} done`;
+}
+
+/** "3/5 done · 1 overdue" of a case's actions, in one line of text. */
 export function actionProgressText(
   counts: { total: number; done: number; overdue: number },
   number: (value: number) => string = String,
 ): string {
-  const done = `${number(counts.done)}/${number(counts.total)} done`;
+  const done = actionDoneText(counts, number);
   return counts.overdue > 0 ? `${done} · ${number(counts.overdue)} overdue` : done;
 }
 

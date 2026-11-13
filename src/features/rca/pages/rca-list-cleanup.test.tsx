@@ -23,7 +23,14 @@ const renderAt = (entry: string) =>
     </QueryClientProvider>,
   );
 
-describe('/rca cleanup (owner direction 24 Oct 2026)', () => {
+/** The band select look of pages 1–17: a native select, its name read by screen readers only (page 18 rulings 3–5). */
+const expectBandSelect = (select: HTMLElement) => {
+  expect(select.tagName).toBe('SELECT');
+  expect(select.className).toContain('h-9');
+  expect(document.querySelector(`label[for="${select.id}"]`)).toHaveClass('sr-only');
+};
+
+describe('/rca cleanup (owner direction 24 Oct 2026, redesigned on page 18)', () => {
   beforeEach(() => {
     actAs('SuperAdmin', 'u-1');
     vi.stubGlobal('fetch', vi.fn(async (url: string) => json(new URL(url).pathname.endsWith('/rcas/summary') ? SUMMARY : list)));
@@ -31,52 +38,57 @@ describe('/rca cleanup (owner direction 24 Oct 2026)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('Investigations: no header description; counts, New investigation, labelled h-9 filters and the card with its ⓘ stay', async () => {
+  it('Investigations: no header description; counts in the card, New investigation in the band, the filters named by their options', async () => {
     renderAt('/rca');
-    expect(await screen.findByText('All investigations: 3')).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Investigations' });
+    expect(await within(card).findByText('All: 3')).toBeInTheDocument();
     expect(screen.queryByText(/Investigations of this plant/)).toBeNull();
     expect(screen.queryByText(/Triggers only recommend/)).toBeNull();
-    expect(screen.getByTestId('new-case')).toHaveTextContent('New investigation');
-    const bar = screen.getByTestId('case-filters');
-    expect(bar.className).toContain('items-end');
-    for (const label of ['Status', 'Priority', 'Target date', 'Open / closed']) expect(within(bar).getByLabelText(label).className).toContain('h-9');
-    expect(within(bar).getByText('Search')).toBeInTheDocument();
-    expect(bar.querySelector('input')?.closest('div.relative')?.className).toContain('[&_input]:h-9');
-    const card = screen.getByRole('region', { name: 'Investigations' });
+    const band = screen.getByRole('group', { name: 'Investigation filters' });
+    expect(within(band).getByTestId('new-case')).toHaveTextContent('New investigation');
+    const filters = within(band).getByTestId('case-filters');
+    for (const name of ['Status', 'Priority', 'Target date', 'Open or closed']) expectBandSelect(within(filters).getByRole('combobox', { name }));
+    expect(within(band).getByRole('searchbox', { name: 'Search investigation titles' })).toHaveAttribute('placeholder', 'Search titles');
+    expect(screen.queryByText('Search')).toBeNull();
     expect(card.className).toContain('bg-card');
-    expect(within(card).getByRole('button', { name: 'About Investigations' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Investigations' })).toBeInTheDocument();
   });
 
-  it('Investigations: an empty list keeps its own message and the Clear filters action (not "No data for these dates")', async () => {
+  it('Investigations: an empty list without filters says there is none yet (not "No data for these dates")', async () => {
     renderAt('/rca');
-    expect(await screen.findByText('No investigation matches these filters.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+    expect(await screen.findByText('No investigations yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
     expect(screen.queryByText('No data for these dates')).toBeNull();
     expect(screen.queryByText(/Open one from an event in the Event Hub/)).toBeNull();
   });
 
-  it('Actions: no description; unit first, labelled h-9 controls; own empty message with Reset filters', async () => {
+  it('Investigations: an empty filtered list keeps its own message and the Clear filters action', async () => {
+    renderAt('/rca?priority=High');
+    expect(await screen.findByText('No investigation matches these filters.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+  });
+
+  it('Actions: no description; unit first, band selects and the two checkboxes; own empty message with Reset filters', async () => {
     renderAt('/rca?tab=actions&mine=true');
     expect(await screen.findByText('You own no action that matches these filters.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
     expect(screen.queryByText(/earliest due date first/)).toBeNull();
     const card = screen.getByRole('region', { name: 'Actions' });
-    expect(within(card).getByRole('button', { name: 'About Actions' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Actions' })).toBeInTheDocument();
     const bar = screen.getByTestId('action-filters');
-    expect(bar.className).toContain('items-end');
-    expect(within(bar).getByLabelText('Unit').className).toContain('h-9');
-    expect(within(bar).getByLabelText('Status').className).toContain('h-9');
-    expect(within(bar).getAllByRole('combobox')[0]).toBe(within(bar).getByLabelText('Unit'));
+    expectBandSelect(within(bar).getByRole('combobox', { name: 'Unit' }));
+    expectBandSelect(within(bar).getByRole('combobox', { name: 'Status' }));
+    expect(within(bar).getAllByRole('combobox')[0]).toBe(within(bar).getByRole('combobox', { name: 'Unit' }));
     expect(within(bar).getByLabelText('Mine')).toBeInTheDocument();
     expect(within(bar).getByLabelText('Overdue')).toBeInTheDocument();
   });
 
-  it('Recommended: no description; labelled h-9 unit filter; own empty message', async () => {
+  it('Recommended: no description; the unit as a band select; own empty message', async () => {
     renderAt('/rca?tab=recommended');
     expect(await screen.findByText('No RCA trigger has fired on an event without an investigation.')).toBeInTheDocument();
     expect(screen.queryByText(/Stops where an RCA trigger fired/)).toBeNull();
     const card = screen.getByRole('region', { name: 'Recommended investigations' });
-    expect(within(card).getByRole('button', { name: 'About Recommended investigations' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Unit').className).toContain('h-9');
+    expect(within(card).getByRole('button', { name: 'About this card: Recommended investigations' })).toBeInTheDocument();
+    expectBandSelect(within(screen.getByTestId('recommendation-filters')).getByRole('combobox', { name: 'Unit' }));
   });
 });

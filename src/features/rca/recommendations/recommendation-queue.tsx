@@ -5,26 +5,30 @@ import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { RcaRecommendationView } from '@/api/v2/types/rca';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { capitalizedNoun, eventNoun } from '@/features/ux-kit/labels/event-labels';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
 import { DismissRecommendation } from '../components/dismiss-recommendation';
 import { recommendationDetail, recommendationText } from '../model/rca-labels';
 import { useRcaFormat } from '../use-rca-format';
 import { useUnitNames } from '../use-unit-names';
 
+type Rec = RcaRecommendationView;
+
 interface Context {
   unitName: (id: string | null) => string;
-  dateTime: (value: string | null) => string;
+  shortDateTime: (value: string | null) => string;
   digits: DigitSystem | undefined;
   canWrite: boolean;
 }
 
-const caseHref = (rec: RcaRecommendationView, mode?: 'existing') =>
-  `/rca/new?eventId=${encodeURIComponent(rec.eventId)}${mode ? `&mode=${mode}` : ''}`;
+const MUTED = 'text-muted-foreground';
 
-function RowActions({ rec, canWrite }: { rec: RcaRecommendationView; canWrite: boolean }) {
-  if (!canWrite) return <span className="text-muted-foreground">—</span>;
+const caseHref = (rec: Rec, mode?: 'existing') => `/rca/new?eventId=${encodeURIComponent(rec.eventId)}${mode ? `&mode=${mode}` : ''}`;
+
+/** Create, link or dismiss; a re-evaluate recommendation opens its closed investigation instead (writers only, ruling 17). */
+function Decide({ rec }: { rec: Rec }) {
   if (rec.trigger === REEVALUATE_TRIGGER && rec.rcaId) {
     // D-T3: the investigation exists and is closed; an independent manager approver reopens it there
     return (
@@ -49,48 +53,74 @@ function RowActions({ rec, canWrite }: { rec: RcaRecommendationView; canWrite: b
   );
 }
 
-function columnsOf(context: Context): DataTableColumn<RcaRecommendationView>[] {
+function EventLink({ rec, context }: { rec: Rec; context: Context }) {
+  return (
+    <Link className="underline" to={`/events/${encodeURIComponent(rec.eventId)}`} data-testid="recommendation-event">
+      {capitalizedNoun(eventNoun(rec.event?.physicalType))} on {context.unitName(rec.unitId)}
+    </Link>
+  );
+}
+
+function Why({ rec, context }: { rec: Rec; context: Context }) {
+  return (
+    <span className="flex flex-col">
+      <span>{recommendationText(rec)}</span>
+      <span className={`text-xs ${MUTED}`}>{recommendationDetail(rec, context.digits)}</span>
+    </span>
+  );
+}
+
+const reasonOf = (rec: Rec) => rec.event?.reasonName ?? <span className={MUTED}>Not coded</span>;
+const assetOf = (rec: Rec) => rec.event?.assetName ?? <span className={MUTED}>No asset</span>;
+const startOf = (rec: Rec, context: Context) => (rec.event ? context.shortDateTime(rec.event.startTime) : '—');
+
+const DECIDE: DataTableColumn<Rec> = { id: 'decide', header: <span className="sr-only">Decide</span>, headerLabel: 'Decide', cell: (rec) => <Decide rec={rec} /> };
+
+function wideColumns(context: Context): DataTableColumn<Rec>[] {
   return [
-    {
-      id: 'event',
-      header: 'Event',
-      cell: (rec) => (
-        <Link className="underline" to={`/events/${encodeURIComponent(rec.eventId)}`} data-testid="recommendation-event">
-          {capitalizedNoun(eventNoun(rec.event?.physicalType))} on {context.unitName(rec.unitId)}
-        </Link>
-      ),
-    },
-    { id: 'reason', header: 'Reason', cell: (rec) => rec.event?.reasonName ?? <span className="text-muted-foreground">Not coded</span> },
-    { id: 'asset', header: 'Asset', cell: (rec) => rec.event?.assetName ?? <span className="text-muted-foreground">No asset</span> },
-    { id: 'start', header: 'Start', cell: (rec) => (rec.event ? context.dateTime(rec.event.startTime) : '—'), nowrap: true },
-    {
-      id: 'why',
-      header: 'Why recommended',
-      cell: (rec) => (
-        <span className="flex flex-col">
-          <span>{recommendationText(rec)}</span>
-          <span className="text-xs text-muted-foreground">{recommendationDetail(rec, context.digits)}</span>
-        </span>
-      ),
-    },
-    { id: 'fired', header: 'Recommended on', cell: (rec) => context.dateTime(rec.firedAt), nowrap: true },
-    { id: 'actions', header: 'Actions', cell: (rec) => <RowActions rec={rec} canWrite={context.canWrite} /> },
+    { id: 'event', header: 'Event', cell: (rec) => <EventLink rec={rec} context={context} /> },
+    { id: 'reason', header: 'Reason', cell: reasonOf },
+    { id: 'asset', header: 'Asset', cell: assetOf },
+    { id: 'start', header: 'Start', cell: (rec) => startOf(rec, context), nowrap: true },
+    { id: 'why', header: 'Why recommended', cell: (rec) => <Why rec={rec} context={context} /> },
+    { id: 'fired', header: 'Recommended on', cell: (rec) => context.shortDateTime(rec.firedAt), nowrap: true },
+    ...(context.canWrite ? [DECIDE] : []),
   ];
 }
 
+/** Below 640 px: the event and its start, reason and asset, why, when recommended, then the buttons (ruling 14). */
+function stackedColumns(context: Context): DataTableColumn<Rec>[] {
+  const cell = (rec: Rec) => (
+    <StackedCell
+      lines={[
+        { parts: [<EventLink key="event" rec={rec} context={context} />, ...(rec.event ? [context.shortDateTime(rec.event.startTime)] : [])], tone: 'strong' },
+        { parts: [<span key="reason">{reasonOf(rec)}</span>, <span key="asset">{assetOf(rec)}</span>], tone: 'muted' },
+        { parts: [<Why key="why" rec={rec} context={context} />] },
+        { parts: [`Recommended on ${context.shortDateTime(rec.firedAt)}`], tone: 'muted' },
+      ]}
+      action={context.canWrite ? <Decide rec={rec} /> : undefined}
+    />
+  );
+  return [{ id: 'event', header: 'Event', cell }];
+}
+
 /**
- * F-1: the open RCA recommendations of the scope (`GET /v2/rca-recommendations?state=open`, keyset pages
- * of 20, newest first as the server orders them). A person creates or links an investigation, or dismisses
- * the recommendation with a reason. Reason, asset and start come from the event (`event`, null when unreadable).
+ * F-1: the open RCA recommendations of the scope (`GET /v2/rca-recommendations?state=open`, keyset pages of 20, newest
+ * first as the server orders them). A person creates or links an investigation, or dismisses the recommendation with a
+ * reason. Reason, asset and start come from the event (`event`, null when unreadable).
  */
 export function RecommendationQueue({ unitId }: { unitId?: string }) {
   const { canWriteRca } = useCapabilities();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const { unitName } = useUnitNames();
-  const { dateTime } = useRcaFormat();
+  const { shortDateTime } = useRcaFormat();
   const { digits } = useCalendarPreference();
   const query = useMemo(() => ({ state: 'open', ...(unitId ? { unitId } : {}) }), [unitId]);
-  const paged = usePagedQuery<RcaRecommendationView>({ resource: 'rca-recommendations', path: '/rca-recommendations', query, key: { filters: query } });
-  const columns = useMemo(() => columnsOf({ unitName, dateTime, digits, canWrite: canWriteRca }), [unitName, dateTime, digits, canWriteRca]);
+  const paged = usePagedQuery<Rec>({ resource: 'rca-recommendations', path: '/rca-recommendations', query, key: { filters: query } });
+  const columns = useMemo(() => {
+    const context = { unitName, shortDateTime, digits, canWrite: canWriteRca };
+    return wide ? wideColumns(context) : stackedColumns(context);
+  }, [wide, unitName, shortDateTime, digits, canWriteRca]);
   return (
     <div data-testid="recommendation-queue">
       <DataTable

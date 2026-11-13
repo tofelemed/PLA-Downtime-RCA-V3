@@ -74,6 +74,12 @@ export function filtersOfChip(chip: SummaryChip): CaseListFilters {
   return EMPTY_CASE_FILTERS;
 }
 
+/** True when any filter narrows the list, so an empty list offers "Clear filters" (page 18 ruling 18). */
+export function hasCaseFilters(filters: CaseListFilters): boolean {
+  const set = (value: string) => value !== ALL;
+  return filters.q.trim() !== '' || set(filters.status) || set(filters.priority) || set(filters.due) || set(filters.open) || Boolean(filters.causeCodeId);
+}
+
 /** True when the list shows exactly what the chip filters (the chip is drawn pressed). */
 export function isChipActive(chip: SummaryChip, filters: CaseListFilters): boolean {
   const wanted = filtersOfChip(chip);

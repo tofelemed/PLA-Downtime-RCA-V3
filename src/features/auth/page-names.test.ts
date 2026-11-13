@@ -6,9 +6,10 @@ import { NAVIGATION_ITEMS, NAV_SECTIONS, pageNameOf } from './navigation-items';
 /**
  * QA M9: one name per page. The menu name (also the breadcrumb and the No-access title, see
  * `withMenuGates`) is the page's h1 / tab title, in sentence case (docs/GLOSSARY.md). Product names keep
- * their capitals: "Event Hub" and "RCA Analysis" (glossary), acronyms (PLA, OEE, MTBF/MTTR) and Pareto.
+ * their capitals: "Event Hub" (glossary), acronyms (PLA, OEE, MTBF/MTTR, RCA) and Pareto. "RCA analysis" is in
+ * sentence case since page 18 (Ask 1, owner D20).
  */
-const PROPER_NAMES: ReadonlySet<string> = new Set(['Event Hub', 'RCA Analysis']);
+const PROPER_NAMES: ReadonlySet<string> = new Set(['Event Hub']);
 const CAPITALISED_WORDS: ReadonlySet<string> = new Set(['Pareto']);
 
 function isSentenceCase(name: string): boolean {

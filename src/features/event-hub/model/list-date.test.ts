@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listDateTime } from './list-date';
+import { listDateTime, withYearOutside } from './list-date';
 
 const TEHRAN = { timeZone: 'Asia/Tehran' };
 const NOW = '2026-11-10T09:23:00.000Z';
@@ -30,5 +30,21 @@ describe('list start dates (ruling 7): the short plant form, the year only when 
     const format = listDateTime({ from: '2026-10-11T09:23:00.000Z', to: '2026-11-10T09:23:00.000Z' }, { ...TEHRAN, digits: 'persian' }, NOW);
     expect(format('2026-10-29T06:00:00.000Z')).toBe('۲۹ Oct ۰۹:۳۰');
     expect(format(null)).toBe('—');
+  });
+});
+
+describe('withYearOutside (page 18 ruling 13, the same year rule for RCA lists)', () => {
+  it('an instant or a stored day outside the current plant year carries the year', () => {
+    const outside = withYearOutside(TEHRAN, NOW);
+    expect(outside('2026-10-29T06:00:00.000Z')).toBe(false);
+    expect(outside('2025-10-29T06:00:00.000Z')).toBe(true);
+    expect(outside('2026-11-30')).toBe(false);
+    expect(outside('2025-11-30')).toBe(true);
+  });
+
+  it('the year is the plant calendar year', () => {
+    const outside = withYearOutside({ ...TEHRAN, calendar: 'persian' }, NOW);
+    expect(outside('2026-03-10')).toBe(true);
+    expect(outside('2026-04-10')).toBe(false);
   });
 });

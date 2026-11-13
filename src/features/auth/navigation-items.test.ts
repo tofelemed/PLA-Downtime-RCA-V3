@@ -23,7 +23,7 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   // owner 21 Oct 2026: plans stay here; profiles and calendars moved to Setup
   Plans: NOT_OPERATOR,
   // EXPERT_REVIEW Area 3: my reconciliation queue (period writers, R-C) and month close (analysis roles, R-B)
-  // Marun E2E: operators own RCA actions and tasks, so they reach My work and RCA Analysis
+  // Marun E2E: operators own RCA actions and tasks, so they reach My work and RCA analysis
   'My work': ALL,
   'Month close': NOT_OPERATOR,
   // SME E4 uncertainty budgets: read by every analysis role
@@ -47,7 +47,7 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Trends & comparisons': ALL,
   'Reliability (MTBF/MTTR)': ALL,
   // Reliability
-  'RCA Analysis': ALL,
+  'RCA analysis': ALL,
   'Bad actors': NOT_OPERATOR,
   // item 1.1: recurring-cause ranking, gated like Bad actors
   'Recurring causes': NOT_OPERATOR,

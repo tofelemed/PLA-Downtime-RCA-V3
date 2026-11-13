@@ -11,7 +11,7 @@ describe('setup guide link texts use page names (QA re-test N5)', () => {
     expect(setupStep('stop-policy').title).toBe(sectionNameOf('/master-data/stop-policy'));
     expect(setupStep('impact').title).toBe(sectionNameOf('/master-data/unit-impact-rules'));
     const related = setupStep('analysis').related?.map((link) => link.label);
-    expect(related).toEqual([pageNameOf('/pla-analytics'), 'Month close', 'RCA Analysis']);
+    expect(related).toEqual([pageNameOf('/pla-analytics'), 'Month close', 'RCA analysis']);
   });
 
   it('the plant step opens Setup › Organizations & plants (22 Oct 2026), Plant settings stays in the Admin panel', () => {

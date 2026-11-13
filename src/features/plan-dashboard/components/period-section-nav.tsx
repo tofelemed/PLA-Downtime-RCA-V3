@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
-import { cn } from '@/lib/utils';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { sectionsFor } from '../model/period-navigation';
 
@@ -16,14 +16,11 @@ export function PeriodSectionNav({ basePath, search }: { basePath: string; searc
   const ref = useSelectedInView<HTMLElement>(pathname);
   if (sectionsFor(canViewAnalysis).length < 2) return null;
   return (
-    <nav ref={ref} aria-label="Period sections" className="relative overflow-x-auto border-b">
-      <ul className="-mb-px flex flex-nowrap gap-x-1">
+    <nav ref={ref} aria-label="Period sections" className={TAB_ROW_CLASSES.nav}>
+      <ul className={TAB_ROW_CLASSES.list}>
         {sectionsFor(canViewAnalysis).map(({ path, label }) => (
-          <li key={path} className="shrink-0">
-            <NavLink to={`${basePath}${path ? `/${path}` : ''}${search}`} state={state} end className={({ isActive }) => cn(
-              'inline-block whitespace-nowrap border-b-2 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              isActive ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}>{label}</NavLink>
+          <li key={path} className={TAB_ROW_CLASSES.item}>
+            <NavLink to={`${basePath}${path ? `/${path}` : ''}${search}`} state={state} end className={({ isActive }) => tabLinkClass(isActive)}>{label}</NavLink>
           </li>
         ))}
       </ul>

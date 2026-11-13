@@ -50,7 +50,7 @@ describe('RCA U2b components', () => {
     expect(overdue).toHaveAttribute('aria-pressed', 'true');
     expect(overdue.className).toMatch(/text-warning/);
     expect(overdue.className).not.toMatch(/text-danger/);
-    expect(screen.getByRole('button', { name: 'All investigations: 7' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'All: 7' })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Analysis: 3' }));
     expect(onPick).toHaveBeenCalledWith({ kind: 'status', status: 'Analysis' });
     expect(screen.getByText('No status: 1').tagName).toBe('SPAN');

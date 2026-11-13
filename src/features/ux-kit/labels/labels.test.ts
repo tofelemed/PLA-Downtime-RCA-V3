@@ -153,6 +153,13 @@ describe('residual state tones and the glyph of a tone (page 6 ruling 8)', () =>
     expect(new Set(Object.values(tones.SLICE_FLAG_TONES))).toEqual(new Set(['warning']));
   });
 
+  it('R-1 (page 18 Ask 3): priority is one neutral badge from Low to Critical; Closure review is warning', async () => {
+    const { PRIORITY_TONES, RCA_CASE_STATUS_TONES } = await import('./status-tones');
+    expect(PRIORITY_TONES).toEqual({ Critical: 'neutral', High: 'neutral', Medium: 'neutral', Low: 'neutral' });
+    expect(RCA_CASE_STATUS_TONES['Closure Review']).toBe('warning');
+    expect(RCA_CASE_STATUS_TONES).toMatchObject({ Draft: 'neutral', 'In Progress': 'info', Analysis: 'info', Monitoring: 'info', Closed: 'success' });
+  });
+
   it('one glyph per tone, none for neutral', async () => {
     const { toneIcon } = await import('../status-tone');
     const { StatusIcon } = await import('@/lib/icons');

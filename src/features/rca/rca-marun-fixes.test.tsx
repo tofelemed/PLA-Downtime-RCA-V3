@@ -153,5 +153,7 @@ describe('Marun E2E RCA fixes: screens', () => {
     expect(await screen.findByTestId('rca-owner-actions')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Gearbox trip' })).toHaveAttribute('href', '/rca/c1/actions');
     expect(screen.queryByTestId('new-case')).toBeNull();
+    // page 18 ruling 21: the description moved into the card's help
+    expect(screen.queryByText(/Corrective and preventive actions you own/)).toBeNull();
   });
 });

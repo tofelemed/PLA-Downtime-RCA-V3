@@ -1,17 +1,9 @@
 import type { RcaActionQueueFilters } from '@/api/v2/queries/rca-pickers';
-import type { StatusTone } from '@/features/ux-kit/status-tone';
 
 export const ACTION_STATUSES = ['open', 'in_progress', 'done', 'cancelled'] as const;
 export type ActionStatus = (typeof ACTION_STATUSES)[number];
 
 export const ANY = 'all';
-
-export const ACTION_STATUS_TONES: Readonly<Record<ActionStatus, StatusTone>> = {
-  open: 'info',
-  in_progress: 'info',
-  done: 'success',
-  cancelled: 'neutral',
-};
 
 export const asActionStatus = (value: string): ActionStatus | null => ACTION_STATUSES.find((status) => status === value) ?? null;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RcaLinkView } from '@/api/v2/types/rca';
 import { diagramText } from './case/analysis/tools/event-diagram/diagram-model';
 import { actionFiltersFromParams, paramsFromActionFilters, toActionQuery, DEFAULT_ACTION_FILTERS } from './model/action-queue-filters';
-import { EMPTY_CASE_FILTERS, filtersFromParams, filtersOfChip, isChipActive, paramsFromFilters, toCaseQuery } from './model/case-filters';
+import { EMPTY_CASE_FILTERS, filtersFromParams, filtersOfChip, hasCaseFilters, isChipActive, paramsFromFilters, toCaseQuery, type CaseListFilters } from './model/case-filters';
 import { EMPTY_EVIDENCE_FORM, evidenceFormOf, evidenceItemOf, verifiedText } from './model/evidence-form';
 import { defaultPickerWindow, hasWindow, pickerWindow, triggerOfLinks } from './model/link-picker';
 import { addCalendarDays } from '@/lib/dates';
@@ -46,6 +46,20 @@ describe('case list (U3)', () => {
   it('writes action progress as done/total with the overdue count', () => {
     expect(actionProgressText({ total: 5, done: 3, overdue: 1 })).toBe('3/5 done · 1 overdue');
     expect(actionProgressText({ total: 2, done: 2, overdue: 0 })).toBe('2/2 done');
+  });
+
+  it('page 18 ruling 18: hasCaseFilters is true for any one filter set, false for none', () => {
+    expect(hasCaseFilters(EMPTY_CASE_FILTERS)).toBe(false);
+    const singles: Partial<CaseListFilters>[] = [
+      { q: 'gearbox' },
+      { status: 'Closed' },
+      { priority: 'High' },
+      { due: 'overdue' },
+      { open: 'true' },
+      { causeCodeId: '22222222-2222-4222-8222-222222222222' },
+    ];
+    for (const single of singles) expect(hasCaseFilters({ ...EMPTY_CASE_FILTERS, ...single }), JSON.stringify(single)).toBe(true);
+    expect(hasCaseFilters({ ...EMPTY_CASE_FILTERS, q: '   ' })).toBe(false);
   });
 });
 
