@@ -62,6 +62,15 @@ describe('evidence and recommendation forms', () => {
     // FE-10 family: the stored instant reads back as the plant's day, never its UTC day
     expect(recommendationFormOf(tehran, 'Asia/Tehran').dueDate).toBe('2026-11-01');
   });
+
+  it('R-1: a recommendation without a priority keeps none; saving it never writes "Medium"', () => {
+    const unset = recommendationItemOf({ ...EMPTY_RECOMMENDATION_FORM, title: 'Fix', priority: '' }, 'rec-1', 'UTC');
+    expect(unset.priority).toBeNull();
+    expect(recommendationFormOf(unset, 'UTC').priority).toBe('');
+    expect(recommendationItemOf(recommendationFormOf(unset, 'UTC'), 'rec-1', 'UTC').priority).toBeNull();
+    expect(recommendationItemOf({ ...EMPTY_RECOMMENDATION_FORM, title: 'Fix', priority: 'High' }, 'rec-1', 'UTC').priority).toBe('High');
+    expect(EMPTY_RECOMMENDATION_FORM.priority).toBe('Medium');
+  });
 });
 
 describe('logic tree', () => {

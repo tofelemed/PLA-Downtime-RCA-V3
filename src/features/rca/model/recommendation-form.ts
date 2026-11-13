@@ -9,6 +9,9 @@ export const RECOMMENDATION_STATUSES = ['Open', 'Planned', 'In Progress', 'Compl
 export const RECOMMENDATION_STATUS_OPTIONS = RECOMMENDATION_STATUSES.map((value) => ({ value, label: labelOf(RCA_RECOMMENDATION_STATUS_LABELS, value) }));
 export const RECOMMENDATION_PRIORITIES = ['Low', 'Medium', 'High'] as const;
 
+/** An unset priority stays unset (R-1: "Not set", never "Medium"); a new recommendation still starts at Medium. */
+export const PRIORITY_NOT_SET = 'Not set';
+
 /** The recommendation page form; text fields hold '' for "not stated". */
 export interface RecommendationForm {
   title: string;
@@ -37,7 +40,7 @@ export function recommendationFormOf(item: RcaRecommendationItem, timeZone: stri
   return {
     title: item.title,
     description: item.description ?? '',
-    priority: item.priority ?? 'Medium',
+    priority: item.priority ?? '',
     ownerId: item.ownerId ?? '',
     dueDate: plantDayOf(item.dueDate, timeZone),
     status: item.status ?? 'Open',
@@ -65,7 +68,7 @@ export function recommendationItemOf(form: RecommendationForm, id: string, timeZ
     id,
     title: form.title.trim(),
     description: orNull(form.description),
-    priority: form.priority,
+    priority: orNull(form.priority),
     ownerId: orNull(form.ownerId),
     dueDate: plantDayStart(form.dueDate, timeZone),
     status: form.status,

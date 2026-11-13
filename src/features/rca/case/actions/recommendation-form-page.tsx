@@ -22,6 +22,7 @@ import {
   recommendationFormOf,
   recommendationItemOf,
   storedRecommendations,
+  PRIORITY_NOT_SET,
   RECOMMENDATION_PRIORITIES,
   RECOMMENDATION_STATUS_OPTIONS,
   type RecommendationForm,
@@ -32,7 +33,7 @@ import { CaseCard } from '../components/case-card';
 import { FormFooter } from '../components/form-controls';
 import { useCasePatch } from '../use-case-patch';
 
-const PRIORITY_OPTIONS = RECOMMENDATION_PRIORITIES.map((value): [string, string] => [value, value]);
+const PRIORITY_OPTIONS: Array<[string, string]> = [['', PRIORITY_NOT_SET], ...RECOMMENDATION_PRIORITIES.map((value): [string, string] => [value, value])];
 const STATUS_OPTIONS = RECOMMENDATION_STATUS_OPTIONS.map(({ value, label }): [string, string] => [value, label]);
 const COST_HINT = 'No currency is recorded with it.';
 
