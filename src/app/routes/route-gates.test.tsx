@@ -187,6 +187,16 @@ describe('RouteCapabilityGate', () => {
     expect(capabilities.canReachPeriodQuality).toBe(true);
   });
 
+  it('pages 11 and 12: each form has the period page gate with its own page header, so an operator reaches the form’s own refusal or the form', () => {
+    const routes = withMenuGates(PLANNING_ROUTES);
+    const adjustment = routes.find((candidate) => candidate.path === '/plans/:planId/periods/:periodId/adjustments/new');
+    const disposition = routes.find((candidate) => candidate.path === '/plans/:planId/periods/:periodId/dispositions/new');
+    expect(adjustment).toMatchObject({ requires: 'canReachPeriodQuality', gateTitle: 'Propose an actuals adjustment', gateEyebrow: 'Production loss analysis' });
+    expect(disposition).toMatchObject({ requires: 'canReachPeriodQuality', gateTitle: 'Record a product disposition', gateEyebrow: 'Production loss analysis' });
+    // an operator passes both gates: page 11 then says who proposes adjustments; page 12 opens the form (operators record)
+    expect(capabilitiesOf(['operator']).canReachPeriodQuality).toBe(true);
+  });
+
   it('a gate without an eyebrow keeps its default header and width', () => {
     capabilities = capabilitiesOf(['operator']);
     at('/finance');
