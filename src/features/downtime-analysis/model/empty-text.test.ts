@@ -14,4 +14,10 @@ describe('noPeriodText', () => {
     expect(noPeriodText(response(1), 'No availability losses in this scope.')).toBe('No availability losses in this scope.');
     expect(noPeriodText(undefined, 'Own text.')).toBe('Own text.');
   });
+
+  it('a card without its own text keeps the shared empty state (page 17 ruling 15)', () => {
+    expect(noPeriodText(response(0), undefined)).toBe('No calculated period in this window.');
+    expect(noPeriodText(response(0.5), undefined)).toBeUndefined();
+    expect(noPeriodText(undefined, undefined)).toBeUndefined();
+  });
 });

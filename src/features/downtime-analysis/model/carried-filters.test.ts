@@ -41,3 +41,26 @@ describe('carried filters a stop view does not apply (ruling 6)', () => {
     expect(notAppliedText([], 'timeline')).toBeNull();
   });
 });
+
+const RELIABILITY_END = ' carried from another page. They cover every failure and all run time of the units and window.';
+
+/** Page 17 ruling 3: Reliability takes units, window and revision only; every other carried choice is named. */
+describe('carried filters the reliability figures do not apply (page 17 ruling 3)', () => {
+  it('reliability view', () => {
+    expect(notAppliedKinds(filtersOf('class=planned'), 'reliability')).toEqual(['class']);
+    expect(notAppliedKinds(filtersOf('micro=1'), 'reliability')).toEqual(['micro']);
+    const all = notAppliedKinds(filtersOf('products=p1&shifts=Day&crews=c1&micro=1&class=unplanned'), 'reliability');
+    expect(all).toEqual(['products', 'shifts', 'crews', 'micro', 'class']);
+    expect(notAppliedText(all, 'reliability')).toBe(
+      `Not applied to these figures: the product, shift and crew choices, “Include micro-stops” and the schedule class${RELIABILITY_END}`,
+    );
+    expect(notAppliedText(notAppliedKinds(filtersOf('products=p1&shifts=Day'), 'reliability'), 'reliability')).toBe(
+      `Not applied to these figures: the product and shift choices${RELIABILITY_END}`,
+    );
+  });
+
+  it('nothing carried: no kind, no text', () => {
+    expect(notAppliedKinds(filtersOf(''), 'reliability')).toEqual([]);
+    expect(notAppliedText([], 'reliability')).toBeNull();
+  });
+});

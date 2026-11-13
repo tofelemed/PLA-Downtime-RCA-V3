@@ -13,7 +13,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { useDowntimeBundle } = await import('./hooks/use-downtime-bundle');
 const { KpiSummary } = await import('./components/kpi-summary');
-const { DataCoverageNote } = await import('./components/data-coverage-note');
+const { SummaryNote } = await import('./components/summary-note');
 const { pageBundleQuery } = await import('./model/bundle-views');
 const { parseFilters } = await import('./model/downtime-filters');
 const { reasonText } = await import('./model/kpi-display');
@@ -82,9 +82,10 @@ describe('Downtime round-3 QA fixes', () => {
 
   it('N5: no note when the state data covers the window and every period has a plan; one period reads singular', () => {
     const full: DataCoverageView = { ...COVERAGE, unknownSeconds: '0', ratio: '1', periodsWithoutPlan: 0 };
-    const { container, rerender } = render(<DataCoverageNote coverage={full} />, { wrapper });
+    // page 17 ruling 7: the reliability card's coverage lines are clauses of the one note (`SummaryNote`)
+    const { container, rerender } = render(<SummaryNote response={bundleBody} coverage={full} approvedOnly={false} />, { wrapper });
     expect(container).toBeEmptyDOMElement();
-    rerender(<DataCoverageNote coverage={{ ...full, periodsWithStateData: 0, unknownSeconds: null, periodsWithoutPlan: 1 }} />);
+    rerender(<SummaryNote response={bundleBody} coverage={{ ...full, periodsWithStateData: 0, unknownSeconds: null, periodsWithoutPlan: 1 }} approvedOnly={false} />);
     expect(screen.queryByTestId('data-coverage')).toBeNull();
     expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent(/^1 period in this window/);
   });

@@ -1,71 +1,54 @@
-import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { useReliabilityReport } from '@/api/v2/queries/reports';
-import type { ReliabilityRowView } from '@/api/v2/types/reports';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { DurationText } from '@/features/ux-kit/duration-text';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { isIncomplete } from '@/features/pla-analytics/model/snapshot-basis';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useCalendarPreference } from '@/lib/dates';
+import { useSnapshotBasis } from '../hooks/use-snapshot-basis';
 import { reportBase, type DowntimeFilters } from '../model/downtime-filters';
-import { formatCount, reasonText, REPAIR_COLUMNS } from '../model/kpi-display';
-import { DataCoverageNote } from './data-coverage-note';
+import { noPeriodText } from '../model/empty-text';
+import { INCOMPLETE_EXTRA } from '../model/kpi-display';
+import { mtbfExample, reliabilityHelp } from '../model/reliability-help';
+import { reliabilityColumns } from './reliability-columns';
 import { ReportCard } from './report-card';
-
-/** A column title with what it measures behind its ⓘ (no caption under the header). */
-function InfoHeader({ title, info, testId }: { title: string; info: string; testId?: string }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span data-testid={testId}>{title}</span>
-      <KpiInfo label={title} text={info} />
-    </span>
-  );
-}
-
-function MtbfCell({ row }: { row: ReliabilityRowView }) {
-  return (
-    <span data-testid="mtbf">
-      {row.mtbf.value !== null ? (
-        <DurationText seconds={row.mtbf.value} />
-      ) : (
-        <>
-          {reasonText(row.mtbf.reason)} · exposure <DurationText seconds={row.exposureSeconds} />
-        </>
-      )}
-    </span>
-  );
-}
-
-function columnsFor(unitName: (id: string) => string, digits: DigitSystem): DataTableColumn<ReliabilityRowView>[] {
-  return [
-    { id: 'unit', header: 'Unit', cell: (row) => <span data-testid="reliability-row" data-unit-id={row.unitId}>{unitName(row.unitId)}</span> },
-    { id: 'mtbf', header: <InfoHeader title="MTBF" info="Mean time between failures: operating time ÷ number of failures (SMRP 3.5.1)" />, headerLabel: 'MTBF', cell: (row) => <MtbfCell row={row} /> },
-    { id: 'failures', header: 'Failures', align: 'right', nowrap: true, cell: (row) => formatCount(row.failures, digits) },
-    ...REPAIR_COLUMNS.map((column) => ({
-      id: column.testId,
-      header: <InfoHeader title={column.title} info={column.note} testId={column.testId} />,
-      headerLabel: column.title,
-      nowrap: true,
-      cell: (row: ReliabilityRowView) => {
-        const view = column.view(row);
-        return view.value !== null ? <DurationText seconds={view.value} /> : reasonText(view.reason);
-      },
-    })),
-  ];
-}
+import { SummaryNote } from './summary-note';
 
 /**
- * Reliability per unit (KPI07 / KPI08, D13): MTBF = exposure ÷ failures from the server, null with the
- * exposure when there were no failures; mean active repair time (from work-order evidence) and mean time
- * to restore production (the full outage) side by side (SME D10). The failure definition is the title ⓘ.
+ * Reliability per unit (KPI07 / KPI08, D13; page 17 rulings 4–10, 14–16, 20): MTBF = exposure ÷ failures from the
+ * server, with its exposure on every row; mean active repair time (work-order evidence) and mean time to restore
+ * production (the full outage) side by side. The title is for screen readers; one status badge (none while nothing is
+ * calculated), one warning note and one help button holding the failure definition and every column's meaning.
  */
 export function ReliabilityCard({ filters }: { filters: DowntimeFilters }) {
   const env = useEventHubEnv();
   const { digits } = useCalendarPreference();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const query = useReliabilityReport(reportBase(filters), env.timezone);
-  const rows = query.data?.data.units ?? [];
+  const response = query.data;
+  const rows = response?.data.units ?? [];
+  const basis = useSnapshotBasis(response, filters.approvedOnly);
+  const help = reliabilityHelp({
+    definition: response?.data.failureDefinition,
+    example: mtbfExample(rows, env.unitName, digits),
+    basis,
+    mttrNote: response?.dataQuality.notes?.[0] ?? null,
+  });
   return (
-    <ReportCard title="Reliability" testId="reliability" query={query} response={query.data} approvedOnly={filters.approvedOnly} isEmpty={rows.length === 0} info={query.data?.data.failureDefinition}>
-      <DataCoverageNote coverage={query.data?.data.dataCoverage} />
-      <DataTable caption="Reliability by unit" columns={columnsFor(env.unitName, digits)} rows={rows} getRowKey={(row) => row.unitId} pager="none" />
+    <ReportCard
+      title="Reliability by unit"
+      titleHidden
+      testId="reliability"
+      query={query}
+      response={response}
+      showMeta={response?.coverage.ratio !== 0}
+      approvedOnly={filters.approvedOnly}
+      sharedStatus
+      isEmpty={rows.length === 0}
+      emptyText={noPeriodText(response, undefined)}
+      help={help}
+    >
+      <SummaryNote response={response} coverage={response?.data.dataCoverage} approvedOnly={filters.approvedOnly} calendarClause={isIncomplete(response) ? INCOMPLETE_EXTRA : null} />
+      <DataTable caption="Reliability by unit" columns={reliabilityColumns(env.unitName, digits, wide)} rows={rows} getRowKey={(row) => row.unitId} pager="none" scrollable={wide} />
     </ReportCard>
   );
 }

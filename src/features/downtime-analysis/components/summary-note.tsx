@@ -10,10 +10,16 @@ import { formatRatio, hasUnknownStateTime, hasUnknownTime } from '../model/kpi-d
 
 export interface SummaryNoteProps {
   response: AnalyticsResponse<{ calculationRunIds: string[] }> | undefined;
-  summary: readonly KpiAggregateView[] | undefined;
+  /** the summary figures: their unclassified stop time adds a clause (the Overview) */
+  summary?: readonly KpiAggregateView[];
   coverage: DataCoverageView | undefined;
-  calendar: CalendarBasisView | undefined;
+  calendar?: CalendarBasisView;
   approvedOnly: boolean;
+  /**
+   * opt-in (page 17 ruling 7): the caller's own calendar clause, or null for none; left out, the clause follows `calendar`
+   * ("… on calendar basis below", the Overview)
+   */
+  calendarClause?: string | null;
 }
 
 interface Clause {
@@ -30,7 +36,8 @@ function coverageClause({ response, approvedOnly }: SummaryNoteProps, format: Fo
   return facts ? { key: 'coverage', content: facts } : null;
 }
 
-function calendarClause({ calendar }: SummaryNoteProps): Clause | null {
+function calendarClause({ calendar, calendarClause: own }: SummaryNoteProps): Clause | null {
+  if (own !== undefined) return own ? { key: 'calendar', content: own } : null;
   if (!calendar || calendar.omitted || calendar.units.length === 0) return null;
   return { key: 'calendar', content: 'units and days without a plan or calendar are on calendar basis below' };
 }
@@ -61,7 +68,8 @@ function useClauses(props: SummaryNoteProps): Clause[] {
 /**
  * The Downtime summary's one warning note (page 13 ruling 11, owner text rule: one note instead of several panels):
  * "Totals are incomplete:" and its clauses joined by "; " — the coverage, the calendar basis below, the periods no
- * approved plan covers, the state data coverage and the unclassified stop time. Nothing when no clause applies.
+ * approved plan covers, the state data coverage and the unclassified stop time. Nothing when no clause applies. The
+ * Reliability card states its coverage facts in the same note, with its own calendar clause (page 17 ruling 7).
  */
 export function SummaryNote(props: SummaryNoteProps) {
   const clauses = useClauses(props);

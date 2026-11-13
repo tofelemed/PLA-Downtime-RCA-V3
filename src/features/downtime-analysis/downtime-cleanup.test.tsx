@@ -252,13 +252,13 @@ describe('Downtime analysis cleanup: Trends & comparisons', () => {
 });
 
 describe('Downtime analysis cleanup: Reliability', () => {
-  it('failure definition and column notes are ⓘ; compact report table; one Provisional label', async () => {
+  it('failure definition and column notes are in the one card help (page 17 ruling 6); one Provisional label', async () => {
     openDowntime(`/downtime/reliability?${WINDOW}`);
-    await screen.findByRole('button', { name: 'About Reliability' });
+    await screen.findByRole('button', { name: 'About this card: Reliability by unit' });
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/Active repair from work orders|Full outage, failure to production resumed/);
-    expect(screen.getByRole('button', { name: 'About Mean active repair time (MTTR)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Mean time to restore production' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About Mean active repair time (MTTR)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'About Mean time to restore production' })).toBeNull();
     await waitFor(() => expect(screen.getAllByText('Provisional', { ignore: 'option, script, style' })).toHaveLength(1));
   });
 });
