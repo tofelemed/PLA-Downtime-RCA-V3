@@ -40,7 +40,10 @@ describe('page 23: the help of the cause portfolio (ruling 23.14)', () => {
     const fit = portfolioHelp(INPUT).sections[1];
     expect(wordsOf(fit.lines?.[0])).toBe(NOTE);
     const fitWords = wordsOf(fit);
-    expect(fitWords).toContain('the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed');
+    expect(fitWords).toContain('what the baseline expected against what was observed, summed over each investigation’s latest evaluated action');
+    expect(fitWords).toContain('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
+    expect(fitWords).toContain('or by calendar days when the baseline or the verification window has no run time recorded');
+    expect(fitWords).not.toContain('by its days');
     expect(fitWords).toContain('“fewer” or “less” means better than the baseline, “more” means worse');
     expect(fitWords).toContain('It is a difference, not a rate per investigation');
     expect(fitWords).toContain('a short verification window gives small fractions (“0.01 fewer recurrences than expected”)');

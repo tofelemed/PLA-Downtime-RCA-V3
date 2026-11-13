@@ -280,11 +280,13 @@ describe('RCA cases, links and actions (plan 3.9)', () => {
         verdict: string;
         postAction: { realized: object; effectiveness: { reasons: string[] } };
       };
+      // the unit has no state mapping here, so no known run time: scaled by calendar days
       expect(view.postAction.realized).toEqual({
         metric: 'recurrences',
         expected: '0',
         observed: '0',
         difference: '0',
+        basis: 'calendar_days',
       });
       expect(view.verdict).toBe('insufficient_evidence');
       const outcome = (await env.get(`rcas/${caseId}/outcome`).expect(200))

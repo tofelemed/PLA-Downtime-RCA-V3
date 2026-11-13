@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { realizedDirection, realizedWords } from './realized-difference';
+import { REALIZED_SCALING, realizedDirection, realizedWords } from './realized-difference';
 
 /**
  * One rule for the realised difference everywhere (controller ruling F3b): the server's figure is expected − observed,
@@ -32,5 +32,13 @@ describe('realizedWords', () => {
   it('an unknown metric still names the direction without a code name', () => {
     expect(realizedWords('mystery_metric', 'better')).toBe('better than expected');
     expect(realizedWords('mystery_metric', 'worse')).toBe('worse than expected');
+  });
+});
+
+describe('REALIZED_SCALING (owner, 13 Nov 2026)', () => {
+  it('names run hours, the same as the verdict, and the calendar-day fallback, in plain words', () => {
+    expect(REALIZED_SCALING).toContain('by run hours, the same run hours as the effectiveness verdict');
+    expect(REALIZED_SCALING).toContain('by calendar days when the baseline or the verification window has no run time recorded');
+    for (const word of ['server', 'exposure', 'basis', 'run_hours', 'calendar_days', 'its days']) expect(REALIZED_SCALING).not.toContain(word);
   });
 });

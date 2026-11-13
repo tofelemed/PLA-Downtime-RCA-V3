@@ -183,7 +183,7 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
     expect(panel.textContent).not.toContain('Approved plan lines of approved periods');
   });
 
-  it('the help: the server note, the data basis with its sentence, money, the realized words', async () => {
+  it('the help: the server note, the data basis with its sentence, money, the realized words and their scaling', async () => {
     stubWorkspace({ answers: WORLD });
     renderWorkspace('/rca/c1/links');
     await outcome();
@@ -197,6 +197,8 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
     expect(help).toHaveTextContent(CLOSED_OUTCOME.note);
     expect(help).toHaveTextContent('1 approved line. Approved plan lines of approved periods.');
     expect(help).toHaveTextContent(/the same figure as “Approved loss” in the strip/);
+    expect(help).toHaveTextContent('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
+    expect(help).toHaveTextContent('or by calendar days when the baseline or the verification window has no run time recorded');
   });
 
   it('the realized difference reads in words, with expected and observed and the verdict badge', async () => {

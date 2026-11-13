@@ -299,11 +299,16 @@ export interface RcaRecommendationView {
   resolvedAt: string | null;
 }
 
+/** How the baseline was scaled to the verification window: by run hours, else by calendar days. */
+export type RealizedBasis = 'run_hours' | 'calendar_days';
+
 export interface RealizedView {
   metric: string;
   expected: string;
   observed: string;
   difference: string;
+  /** absent on results stored before 13 Nov 2026, which were scaled by calendar days */
+  basis?: RealizedBasis;
 }
 
 /** What the verification job observed after the action (exposure and effectiveness since CA2). */

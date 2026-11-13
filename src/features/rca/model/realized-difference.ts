@@ -1,12 +1,17 @@
 /**
  * The realised difference of an action's verification, in words (controller ruling F3b, which replaces ruling 23.8).
  * The server sends expected − observed as text: the baseline's expected count (or downtime) scaled to the verification
- * window by its days, against what was observed. The word carries the direction, so no minus is shown; the number is
- * the magnitude as sent. Shared by the cause portfolio (page 23), the investigation's outcome card and the action row.
+ * window by its run hours (by its days when either window has no run time recorded; owner, 13 Nov 2026), against what
+ * was observed. The word carries the direction, so no minus is shown; the number is the magnitude as sent. Shared by
+ * the cause portfolio (page 23), the investigation's outcome card and the action row.
  */
 export type RealizedDirection = 'better' | 'worse' | 'same';
 
 export const AS_EXPECTED = 'As expected';
+
+/** How "expected" is scaled, in the helps of the cause portfolio, the outcome card and the actions card (owner, 13 Nov 2026). */
+export const REALIZED_SCALING =
+  'The baseline’s expected count (or downtime) is scaled to the verification window by run hours, the same run hours as the effectiveness verdict, or by calendar days when the baseline or the verification window has no run time recorded.';
 
 /** Direction and magnitude of the server's figure: text only, no arithmetic. */
 export function realizedDirection(difference: string): { direction: RealizedDirection; magnitude: string } {

@@ -252,7 +252,7 @@ describe('T42 advisory without impact evidence', () => {
 describe('RCA03 realized difference', () => {
   const { inputs, expected } = fixture('RCA03');
 
-  it('scales the baseline to the verification window and subtracts what was observed', () => {
+  it('scales the baseline to the verification window and subtracts what was observed (a declared baseline: by days)', () => {
     const result = realizedDifference(
       inputs.baseline as Parameters<typeof realizedDifference>[0],
       inputs.post as Parameters<typeof realizedDifference>[1],
@@ -275,6 +275,7 @@ describe('RCA03 realized difference', () => {
       expected: '3600',
       observed: '1800',
       difference: '1800',
+      basis: 'calendar_days',
     });
   });
 });

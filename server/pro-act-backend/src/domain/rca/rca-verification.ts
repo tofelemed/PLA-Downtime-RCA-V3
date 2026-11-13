@@ -1,4 +1,4 @@
-import { Dec, formatDec } from '../actuals/decimal';
+import { Dec, formatDec, toDec } from '../actuals/decimal';
 import { EffectivenessCriteria, ExposureWindow } from './effectiveness';
 import { RepeatMatch } from './rca-policy';
 
@@ -57,14 +57,19 @@ export interface PostActionObservation {
   observedLossSeconds: string;
 }
 
+/** How "expected" was scaled to the verification window: by run-hour exposure, else by calendar days. */
+export type RealizedBasis = 'run_hours' | 'calendar_days';
+
 export interface RealizedResult {
   metric: BaselineMetric;
-  /** the baseline scaled to the verification window length (decimal string) */
+  /** the baseline scaled to the verification window (`basis`) (decimal string) */
   expected: string;
   /** the observed value of the metric in the verification window (decimal string) */
   observed: string;
   /** expected − observed: positive = fewer recurrences / less loss than the baseline (decimal string) */
   difference: string;
+  /** always set by `realizedDifference`; absent on results stored before 13 Nov 2026 (scaled by calendar days) */
+  basis?: RealizedBasis;
 }
 
 /** Whole days of a half-open window, at least a fraction of a day (never zero). */
@@ -74,16 +79,42 @@ export function windowDays(from: Date, to: Date): number {
   return days;
 }
 
+/** Seconds of an exposure when positive; null when absent, empty, non-numeric or zero. */
+function positiveSeconds(seconds: string | undefined): Dec | null {
+  const value = toDec(seconds);
+  return value && value.gt(0) ? value : null;
+}
+
 /**
- * RCA03 realized difference: the baseline rate over the verification window minus what was observed.
- * Kept apart from the person's claimed avoided loss and from the approved historical loss of the ledger;
- * the three are never added or netted.
+ * Owner, 13 Nov 2026: the run-hour exposure the verdict uses (run seconds of the verification window ÷ the
+ * run seconds frozen with the baseline, CA3); calendar days when either is absent or zero (a baseline typed
+ * before CA3, a verification without exposure, a window without known run time).
+ */
+function scaleOf(
+  baseline: ActionBaseline,
+  post: PostActionObservation,
+  postExposure: Pick<ExposureWindow, 'exposureSeconds'> | null | undefined,
+): { scale: Dec; basis: RealizedBasis } {
+  const before = positiveSeconds(baseline.window?.exposureSeconds);
+  const after = positiveSeconds(postExposure?.exposureSeconds);
+  if (before && after) return { scale: after.div(before), basis: 'run_hours' };
+  return {
+    scale: new Dec(post.windowDays).div(new Dec(baseline.windowDays)),
+    basis: 'calendar_days',
+  };
+}
+
+/**
+ * RCA03 realized difference: the baseline scaled to the verification window (by run hours, else by calendar
+ * days: `scaleOf`) minus what was observed. Kept apart from the person's claimed avoided loss and from the
+ * approved historical loss of the ledger; the three are never added or netted.
  */
 export function realizedDifference(
   baseline: ActionBaseline,
   post: PostActionObservation,
+  postExposure?: Pick<ExposureWindow, 'exposureSeconds'> | null,
 ): RealizedResult {
-  const scale = new Dec(post.windowDays).div(new Dec(baseline.windowDays));
+  const { scale, basis } = scaleOf(baseline, post, postExposure);
   const expected = new Dec(baseline.value).mul(scale);
   const observed =
     baseline.metric === 'recurrences'
@@ -94,5 +125,6 @@ export function realizedDifference(
     expected: formatDec(expected),
     observed: formatDec(observed),
     difference: formatDec(expected.minus(observed)),
+    basis,
   };
 }

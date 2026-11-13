@@ -2,12 +2,13 @@ import { createElement, Fragment } from 'react';
 import type { RcaPortfolioCauseKind, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
 import type { CardHelpContent, HelpSection, HelpTerm } from '@/features/ux-kit/card-help';
 import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
+import { REALIZED_SCALING } from '../model/realized-difference';
 import { noCodeLabel } from './portfolio-model';
 
 const FIT_LINES = [
   'Rows are never added, so there is no total.',
   'Actions and Effectiveness count the actions of those investigations; “Not verified yet” is an action that is not cancelled and has no verdict.',
-  'Realized difference: per measure, the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed, summed over each investigation’s latest evaluated action. “fewer” or “less” means better than the baseline, “more” means worse; “As expected” when they are equal. It is a difference, not a rate per investigation: a short verification window gives small fractions (“0.01 fewer recurrences than expected”).',
+  `Realized difference: per measure, what the baseline expected against what was observed, summed over each investigation’s latest evaluated action. ${REALIZED_SCALING} “fewer” or “less” means better than the baseline, “more” means worse; “As expected” when they are equal. It is a difference, not a rate per investigation: a short verification window gives small fractions (“0.01 fewer recurrences than expected”).`,
   'Claims in another currency are counted, never converted.',
   'Causes count as recorded in the investigations.',
 ];

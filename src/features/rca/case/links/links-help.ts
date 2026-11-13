@@ -2,6 +2,7 @@ import type { RcaOutcomeView } from '@/api/v2/types/rca';
 import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { plural } from '@/features/ux-kit/format/plural';
 import { basisSentence } from '@/features/ux-kit/labels/value-basis';
+import { REALIZED_SCALING } from '../../model/realized-difference';
 
 /**
  * The one help of the Links and the Outcome cards (page 19 rulings 39 and 41; owner D10): the former ⓘ sentence word for
@@ -39,7 +40,7 @@ export const LINKS_HELP: CardHelpContent = {
 
 const REALIZED: HelpSection = {
   heading: 'Realized difference',
-  text: 'For each verified action: what its baseline expected over the verification window, against what was observed. The words say whether there were fewer or more recurrences (or less or more downtime) than expected, and “As expected” when they match. The badge is the action’s effectiveness verdict.',
+  text: `For each verified action: what its baseline expected over the verification window, against what was observed. ${REALIZED_SCALING} The words say whether there were fewer or more recurrences (or less or more downtime) than expected, and “As expected” when they match. The badge is the action’s effectiveness verdict.`,
 };
 
 const MONEY: HelpSection = { heading: 'Money', text: 'Claimed avoided loss and values only for roles that see money.' };

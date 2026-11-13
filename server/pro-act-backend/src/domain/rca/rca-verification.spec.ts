@@ -1,0 +1,156 @@
+import { ExposureWindow } from './effectiveness';
+import {
+  ActionBaseline,
+  BaselineMetric,
+  PostActionObservation,
+  realizedDifference,
+} from './rca-verification';
+
+const HOURS = (n: number) => String(n * 3600);
+
+/** A 30-day history window counted by the server (CA3) with its run-time exposure in seconds. */
+const history = (exposureSeconds: string): ExposureWindow => ({
+  from: '2027-01-01T00:00:00.000Z',
+  to: '2027-01-31T00:00:00.000Z',
+  incidents: 6,
+  downtimeSeconds: '7200',
+  exposureSeconds,
+});
+
+/** 6 recurrences (or 7,200 s) over 30 days; `null` run hours = typed before CA3, without a history window. */
+const baseline = (
+  runHours: number | null,
+  metric: BaselineMetric = 'recurrences',
+): ActionBaseline => ({
+  metric,
+  windowDays: 30,
+  value: metric === 'recurrences' ? '6' : '7200',
+  declared: runHours === null,
+  ...(runHours === null ? {} : { window: history(HOURS(runHours)) }),
+});
+
+/** A 15-day verification window: 1 recurrence, 1,800 s of downtime. */
+const POST: PostActionObservation = {
+  windowDays: 15,
+  recurrences: 1,
+  observedLossSeconds: '1800',
+};
+const ran = (runHours: number) => ({ exposureSeconds: HOURS(runHours) });
+
+describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
+  it('scales the baseline by run hours: 6 in 600 run h before, 300 run h after = 3 expected', () => {
+    expect(realizedDifference(baseline(600), POST, ran(300))).toEqual({
+      metric: 'recurrences',
+      expected: '3',
+      observed: '1',
+      difference: '2',
+      basis: 'run_hours',
+    });
+  });
+
+  it('same windows, half the run time after the action: half the expected count', () => {
+    const full = realizedDifference(baseline(600), POST, ran(300));
+    const half = realizedDifference(baseline(600), POST, ran(150));
+    expect(half.expected).toBe('1.5');
+    expect(Number(half.expected)).toBe(Number(full.expected) / 2);
+    expect(half.difference).toBe('0.5');
+    expect(half.basis).toBe('run_hours');
+  });
+
+  it('differs from calendar days when the unit ran only part of the window', () => {
+    // 15 of 30 days would give 3; the unit ran 180 of the 360 h it could have, against a fully run history
+    expect(realizedDifference(baseline(720), POST, ran(180))).toMatchObject({
+      expected: '1.5',
+      basis: 'run_hours',
+    });
+  });
+
+  it('downtime metric: expected seconds scale by run hours, observed is the loss seconds', () => {
+    expect(
+      realizedDifference(baseline(600, 'downtime_seconds'), POST, ran(150)),
+    ).toEqual({
+      metric: 'downtime_seconds',
+      expected: '1800',
+      observed: '1800',
+      difference: '0',
+      basis: 'run_hours',
+    });
+  });
+
+  it('keeps 8 decimals like the stored figures (1 in 7,772,400 run s, 63,605.916 run s after)', () => {
+    const result = realizedDifference(
+      {
+        metric: 'recurrences',
+        windowDays: 90,
+        value: '1',
+        declared: false,
+        window: history('7772400.000000'),
+      },
+      {
+        windowDays: 0.7570129166666667,
+        recurrences: 0,
+        observedLossSeconds: '0',
+      },
+      { exposureSeconds: '63605.916000' },
+    );
+    expect(result).toEqual({
+      metric: 'recurrences',
+      expected: '0.00818356',
+      observed: '0',
+      difference: '0.00818356',
+      basis: 'run_hours',
+    });
+  });
+});
+
+describe('realizedDifference: calendar days as the fallback', () => {
+  const CALENDAR = {
+    metric: 'recurrences',
+    expected: '3',
+    observed: '1',
+    difference: '2',
+    basis: 'calendar_days',
+  };
+
+  it('a baseline typed before CA3 has no run-time exposure: scaled by days', () => {
+    expect(realizedDifference(baseline(null), POST, ran(150))).toEqual(
+      CALENDAR,
+    );
+  });
+
+  it('no exposure of the verification window: scaled by days', () => {
+    expect(realizedDifference(baseline(600), POST)).toEqual(CALENDAR);
+    expect(realizedDifference(baseline(600), POST, null)).toEqual(CALENDAR);
+  });
+
+  it('an empty or non-numeric exposure counts as missing: scaled by days', () => {
+    const blank = { ...baseline(600), window: history('') };
+    expect(realizedDifference(blank, POST, ran(150))).toEqual(CALENDAR);
+    expect(
+      realizedDifference(baseline(600), POST, { exposureSeconds: 'n/a' }),
+    ).toEqual(CALENDAR);
+  });
+
+  it('zero run time before the action: scaled by days', () => {
+    expect(realizedDifference(baseline(0), POST, ran(150))).toEqual(CALENDAR);
+  });
+
+  it('zero run time in the verification window: scaled by days', () => {
+    expect(realizedDifference(baseline(600), POST, ran(0))).toEqual(CALENDAR);
+  });
+
+  it('both exposures zero (a unit without a state mapping): scaled by days', () => {
+    const result = realizedDifference(
+      { ...baseline(0), windowDays: 14, value: '3' },
+      { windowDays: 18, recurrences: 3, observedLossSeconds: '8100' },
+      { exposureSeconds: '0' },
+    );
+    expect(result).toEqual({
+      metric: 'recurrences',
+      expected: '3.85714286',
+      observed: '3',
+      difference: '0.85714286',
+      basis: 'calendar_days',
+    });
+  });
+});

@@ -183,14 +183,16 @@ describe('page 19 phase E: actions (rulings 10, 34–36; Ask 4)', () => {
     expect(link.querySelector('[data-tone="success"] svg')).not.toBeNull();
   });
 
-  it('the Actions help covers separation of duties, owners, verification, thresholds, verdicts and the baseline correction', async () => {
+  it('the Actions help covers separation of duties, owners, verification, thresholds, verdicts, the realized scaling and the baseline correction', async () => {
     renderWorkspace('/rca/c1/actions');
     fireEvent.click(within(await actionsCard()).getByRole('button', { name: 'About this card: Actions' }));
     const help = await screen.findByRole('dialog', { name: 'About actions' });
-    for (const heading of ['What it shows', 'Done', 'Owners', 'Verification', 'Thresholds', 'Verdict', 'Baseline correction']) {
+    for (const heading of ['What it shows', 'Done', 'Owners', 'Verification', 'Thresholds', 'Verdict', 'Realized', 'Baseline correction']) {
       expect(within(help).getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(help).toHaveTextContent('Owned actions with due dates, verified against a baseline after their window.');
+    expect(help).toHaveTextContent('scaled to the verification window by run hours, the same run hours as the effectiveness verdict');
+    expect(help).toHaveTextContent('or by calendar days when the baseline or the verification window has no run time recorded');
     await waitFor(() => expect(help.textContent).not.toMatch(/server/i));
   });
 });
