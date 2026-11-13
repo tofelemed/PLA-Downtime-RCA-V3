@@ -186,7 +186,7 @@ Every downtime page proposal contains this table, with **every check ID below** 
 - S6 Null figures "—" with the server reason; no zero fill (invariant 13).
 - S7 Partial data: "Data covers X % …", "No approved plan covers this period", calendar-basis section.
 - S8 MQTT feed gaps: unknown time, stale or missing source, quarantined or unmapped stops, `source_reason_changed` items visible where relevant.
-- S9 Declared plant: lost production empty by construction is explained; cross-check named.
+- S9 Declared plant: lost production is the declared loss by reason (from the OT-declared production loss events; stops add no loss line), said so; the stops cross-check named.
 - S10 Provisional / Approved once (invariant 14).
 
 **R — Role differences** (check on screen as admin, reza, omid, sara, leila, farid; shirin for verification)
