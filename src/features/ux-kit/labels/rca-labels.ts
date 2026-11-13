@@ -145,7 +145,7 @@ export const RCA_HISTORY_ENTITY_LABELS: Readonly<Record<string, string>> = {
   rca_cause: 'Cause',
 };
 
-/** Item 2 history: names of changed fields (others are humanized). */
+/** Item 2 history: names of changed fields and of the records a repair changed (others are humanized). */
 export const RCA_HISTORY_FIELD_LABELS: Readonly<Record<string, string>> = {
   status: 'Status',
   ownerId: 'Owner',
@@ -170,4 +170,19 @@ export const RCA_HISTORY_FIELD_LABELS: Readonly<Record<string, string>> = {
   completionEvidenceRef: 'Completion evidence',
   actionType: 'Type of action',
   taskCompletedAt: 'Task completed',
+  postAction: 'Effectiveness result',
+  // records a data repair lists by their table (page 19 ruling 42: the parts in words, never table names)
+  rca_actions: 'Actions',
+  rca_recommendations: 'Recommendations',
+  rca_evidence: 'Evidence',
+  rca_causes: 'Causes',
+  rca_case_links: 'Links',
+  rca_five_why_analyses: '5-Why',
+  rca_fishbone_diagrams: 'Fishbone',
+  rca_fmea_analyses: 'FMEA',
+  rca_fault_tree_analyses: 'Fault tree',
+  rca_barrier_analyses: 'Barrier analysis',
+  rca_change_analyses: 'Change analysis',
+  rca_knowledge_base: 'Knowledge entry',
+  rca_trigger_evaluations: 'Trigger recommendations',
 };
