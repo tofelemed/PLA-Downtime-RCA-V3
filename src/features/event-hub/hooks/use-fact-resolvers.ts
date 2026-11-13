@@ -10,14 +10,20 @@ import type { FailureField } from '../model/failure-form';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { usePlantFormat } from './use-plant-format';
 
-/** Names, labels and plant time for the revision facts of the event detail (no id or dictionary key reaches the screen). */
-export function useFactResolvers(): FactResolvers {
+/**
+ * Names, labels and plant time for the revision facts of the event detail (no id or dictionary key reaches the screen).
+ * Opt-in `short` (page 30 rulings 9, 26): the Values view reads times in the short plant form; Evidence keeps the
+ * recorded values' full dates (audit trail).
+ */
+export function useFactResolvers({ short = false }: { short?: boolean } = {}): FactResolvers {
   const env = useEventHubEnv();
   const assets = useAssetNames();
   const users = useUserNames();
   const impact = useCodeLibrary('impact-codes');
   const dictionary = useFailureDictionary();
-  const { dateTime, duration } = usePlantFormat();
+  const format = usePlantFormat();
+  const { duration } = format;
+  const dateTime = short ? format.shortDateTime : format.dateTime;
   const { decimal } = useNumberFormat();
   return useMemo(() => {
     const impactNames = new Map(flattenPages(impact.data?.pages).map((code) => [code.id, `${code.code} · ${code.name}`]));

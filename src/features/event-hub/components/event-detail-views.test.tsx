@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { EventDetailTabs } from './event-detail-tabs';
+import { EventDetailViews } from './event-detail-views';
 
 vi.mock('@/api/v2/queries/production-events', () => ({
   useProductionEventHistory: () => ({ data: { revisions: [], reviewItems: [], coding: [], relations: [] }, refetch: vi.fn() }),
@@ -32,37 +32,42 @@ function Location() {
 function open(type: string, tab: string) {
   return render(
     <MemoryRouter initialEntries={[`/events/event-1?tab=${tab}&keep=scope`]}>
-      <EventDetailTabs event={event(type)} />
+      <EventDetailViews event={event(type)} />
       <Location />
     </MemoryRouter>,
   );
 }
 
-describe('event detail tab deep links', () => {
-  it.each(['repair', 'related', 'unknown'])('shows values for an unavailable %s tab on a non-stop event', (tab) => {
+const nav = () => screen.getByRole('navigation', { name: 'Event details' });
+const current = () => within(nav()).getAllByRole('link').find((link) => link.getAttribute('aria-current') === 'page')?.textContent;
+const view = () => screen.getByTestId('event-view');
+
+describe('event detail view deep links (page 30 rulings 24, 25)', () => {
+  it.each(['repair', 'related', 'unknown', 'periods'])('shows Values for an unavailable %s view on a non-stop event', (tab) => {
     open('quality_loss', tab);
-    expect(screen.getByRole('tab', { name: 'Values' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tabpanel').textContent).toContain('Effective values');
-    expect(screen.queryByRole('tab', { name: 'Repair' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Duplicates & repeats' })).toBeNull();
+    expect(current()).toBe('Values');
+    expect(view().textContent).toContain('Effective values');
+    expect(within(nav()).queryByRole('link', { name: 'Repair' })).toBeNull();
+    expect(within(nav()).queryByRole('link', { name: 'Duplicates & repeats' })).toBeNull();
+    expect(within(nav()).queryByRole('link', { name: 'Periods' })).toBeNull();
   });
 
   it.each([['repair', 'Repair evidence'], ['related', 'Stop relationships']])('retains %s deep links for downtime', (tab, content) => {
     open('downtime', tab);
-    expect(screen.getByRole('tabpanel').textContent).toContain(content);
+    expect(view().textContent).toContain(content);
   });
 
-  it.each(['conflicts', 'review'])('E-10: the source-conflict tab is named for what it holds (?tab=%s)', (tab) => {
+  it.each(['conflicts', 'review'])('E-10: the source-conflict view is named for what it holds, without a count (?tab=%s)', (tab) => {
     open('downtime', tab);
-    expect(screen.getByRole('tab', { name: 'Source conflicts (0)' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByRole('tab', { name: /^Review/ })).toBeNull();
-    expect(screen.getByRole('tabpanel').textContent).toContain('Source conflict items');
+    expect(current()).toBe('Source conflicts');
+    expect(within(nav()).queryByRole('link', { name: /\(\d+\)/ })).toBeNull();
+    expect(view().textContent).toContain('Source conflict items');
   });
 
-  it('keeps unrelated query state when leaving a fallback tab', () => {
+  it('keeps unrelated query state when leaving a fallback view', () => {
     open('production_output', 'repair');
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'History' }), { button: 0, ctrlKey: false });
+    fireEvent.click(within(nav()).getByRole('link', { name: 'History' }));
     expect(screen.getByTestId('location').textContent).toBe('?tab=history&keep=scope');
-    expect(screen.getByRole('tabpanel').textContent).toContain('Revision timeline');
+    expect(view().textContent).toContain('Revision timeline');
   });
 });

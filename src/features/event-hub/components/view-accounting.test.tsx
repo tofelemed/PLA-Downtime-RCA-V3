@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
 
-vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canWriteEvents: false }) }));
-
-const { EventDetailActions } = await import('./event-detail-actions');
 const { ViewAccountingLink } = await import('./view-accounting-button');
 const { accountingHrefOf } = await import('../model/accounting-link');
 
@@ -22,21 +19,22 @@ describe('Task 13: View accounting from the event', () => {
     expect(accountingHrefOf(eventOf(null))).toBeNull();
   });
 
-  it('shows the button to a read-only reader of any event with a period', () => {
-    wrap(<EventDetailActions event={eventOf(PERIOD)} />);
-    expect(screen.getByTestId('view-accounting')).toHaveAttribute('href', accountingHrefOf(eventOf(PERIOD)));
-    expect(screen.queryByRole('button', { name: /Edit/ })).toBeNull();
+  it('the band link: a flat exit to the statement for any reader of an event with a period (page 30 ruling 4)', () => {
+    wrap(<ViewAccountingLink event={eventOf(PERIOD)} band />);
+    const link = screen.getByTestId('view-accounting');
+    expect(link).toHaveAttribute('href', accountingHrefOf(eventOf(PERIOD)));
+    expect(link).toHaveAccessibleName('View accounting');
+    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(link.className).toContain('text-sm');
   });
 
-  it('without a period the button is disabled and says why; the list row has no entry', () => {
+  it('without a period no link shows, in the band or on a list row (Day accounting says why)', () => {
     wrap(
       <>
-        <EventDetailActions event={eventOf(null)} />
+        <ViewAccountingLink event={eventOf(null)} band />
         <ViewAccountingLink event={eventOf(null)} />
       </>,
     );
-    expect(screen.getByTestId('view-accounting-unavailable')).toHaveAttribute('title', 'No accounting period covers this event yet');
-    expect(screen.getByRole('button', { name: 'View accounting' })).toBeDisabled();
-    expect(screen.queryByTestId('row-view-accounting')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

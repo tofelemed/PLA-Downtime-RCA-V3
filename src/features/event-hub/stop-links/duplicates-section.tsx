@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useDuplicateDecision } from '@/api/v2/queries/stop-events';
 import type { StopEventSummaryView, StopReconciliationView } from '@/api/v2/types/stop-events';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { ReasonAction } from './reason-action';
 import { fieldList, PAIR_STATE_LABELS, SOURCE_KIND_LABELS, SUGGESTION_LABELS } from './stop-links-text';
@@ -17,9 +18,8 @@ function OtherStop({ other, role }: { other: StopEventSummaryView | null; role: 
   if (!other) return <span className="text-muted-foreground">The other stop is not visible to you.</span>;
   return (
     <span>
-      {role}: <Link className="underline" to={`/events/${other.id}`}>{format.dateTime(other.startTime)}</Link>
-      {' – '}
-      {other.endTime ? format.dateTime(other.endTime) : 'still open'} · {SOURCE_KIND_LABELS[other.sourceKind] ?? other.sourceKind}
+      {role}: <Link className="underline" to={`/events/${other.id}`}>{other.endTime ? format.shortSpan(other.startTime, other.endTime) : format.shortDateTime(other.startTime)}</Link>
+      {other.endTime ? '' : ' · Ongoing'} · {SOURCE_KIND_LABELS[other.sourceKind] ?? other.sourceKind}
     </span>
   );
 }
@@ -87,7 +87,10 @@ function PairRow({ pair, eventId, canDecide }: PairProps) {
     <li id={`stop-merge-${pair.id}`} className="scroll-mt-24 space-y-1 rounded border p-2" data-testid="duplicate-pair" data-state={pair.state}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{PAIR_STATE_LABELS[pair.state]}</Badge>
+          {/* a pending decision is a warning (design system §13 rule 5); decided states are neutral (page 30 ruling 31) */}
+          <StatusBadge tone={pair.state === 'suggested' ? 'warning' : 'neutral'} icon={pair.state === 'suggested' ? toneIcon('warning') : undefined}>
+            {PAIR_STATE_LABELS[pair.state]}
+          </StatusBadge>
           <OtherStop other={isKept ? pair.evidence : pair.kept} role={isKept ? 'Duplicate' : 'Kept stop'} />
         </span>
         {canDecide && <PairActions pair={pair} />}

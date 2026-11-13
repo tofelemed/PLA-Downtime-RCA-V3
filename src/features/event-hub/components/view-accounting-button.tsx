@@ -31,12 +31,15 @@ export function ViewAccountingButton({ event }: { event: ProductionEventView }) 
   );
 }
 
-/** The same link as a small text entry of an event list row; it leaves the list, so it ends with the exit glyph (page 14 ruling 14). */
-export function ViewAccountingLink({ event }: { event: ProductionEventView }) {
+/**
+ * The same link as a small text entry of an event list row; it leaves the list, so it ends with the exit glyph (page 14
+ * ruling 14). Opt-in `band`: the event page's one link to the statement, a flat exit at the band's far end (page 30 ruling 4).
+ */
+export function ViewAccountingLink({ event, band = false }: { event: ProductionEventView; band?: boolean }) {
   const href = accountingHrefOf(event);
   if (!href) return null;
   return (
-    <Link to={href} className="whitespace-nowrap text-xs font-medium text-primary hover:underline" data-testid="row-view-accounting">
+    <Link to={href} className={band ? 'whitespace-nowrap text-sm font-medium text-primary hover:underline' : 'whitespace-nowrap text-xs font-medium text-primary hover:underline'} data-testid={band ? 'view-accounting' : 'row-view-accounting'}>
       View accounting
       <ExitGlyph />
     </Link>

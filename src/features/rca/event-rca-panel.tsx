@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
-import { useRcaRecommendations } from '@/api/v2/queries/rca-cases';
+import { useRcaCase, useRcaRecommendations } from '@/api/v2/queries/rca-cases';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { SimilarKnowledgePanel } from '@/features/rca-knowledge/similar-knowledge-panel';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Section } from '@/features/ux-kit/page-layout';
 import { RecommendationBadges } from './components/recommendation-badges';
+import { investigationHelp } from './model/event-investigation-help';
 
 export interface EventRcaPanelProps {
   event: ProductionEventView;
@@ -12,33 +15,61 @@ export interface EventRcaPanelProps {
   timezone?: string;
 }
 
+const LINK = 'text-sm font-medium text-primary hover:underline';
+
+/** The linked investigation by its name (page 30 ruling 19), "Open the linked investigation" while it loads or cannot be read. */
+function LinkedInvestigation({ rcaId }: { rcaId: string }) {
+  const investigation = useRcaCase(rcaId);
+  const title = investigation.data?.title?.trim();
+  return (
+    <Link className={LINK} to={`/rca/${rcaId}`} data-testid="event-rca-case">
+      {title || 'Open the linked investigation'}
+      <ExitGlyph />
+    </Link>
+  );
+}
+
+/** The open recommendations, the linked investigation, or why there is none (rulings 18, 19). */
+function InvestigationState({ event }: { event: ProductionEventView }) {
+  const { canWriteRca } = useCapabilities();
+  const recommendations = useRcaRecommendations([event.id]);
+  const items = recommendations.data ?? [];
+  const recommended = event.states?.rca === 'required';
+  return (
+    <div className="space-y-2">
+      <RecommendationBadges items={items} canDismiss={canWriteRca} />
+      {event.rcaId && <LinkedInvestigation rcaId={event.rcaId} />}
+      {!event.rcaId && items.length === 0 && <p className="text-sm text-muted-foreground">No investigation linked.</p>}
+      {!canWriteRca && recommended && !event.rcaId && <p className="text-sm text-muted-foreground">Reliability engineers and manager approvers start investigations.</p>}
+    </div>
+  );
+}
+
 /**
- * RCA part of the event detail: the event's open recommendations, "Create or link investigation" (RCA
- * writers, until the event's investigation is completed — QA L14; opens `/rca/new?eventId=`), the
- * investigation the event is linked to, and similar past investigations. RCA has one
- * version (v2), so the panel no longer depends on the `v2.rca` flag (the flag still selects the server's
- * trigger behaviour).
+ * The report card "Investigation" of the event page (page 30 rulings 18, 19): "Create or link investigation" in the head
+ * (RCA writers, until the event's investigation is completed — QA L14; opens `/rca/new?eventId=`), the open
+ * recommendations, the linked investigation by name, and the part "Similar past investigations" (page 20's form).
  */
 export function EventRcaPanel({ event }: EventRcaPanelProps) {
   const { canWriteRca } = useCapabilities();
-  const recommendations = useRcaRecommendations([event.id]);
   const completed = event.states?.rca === 'completed';
+  const action =
+    canWriteRca && !completed ? (
+      <Button asChild size="sm" variant="outline" data-testid="open-link-rca">
+        <Link to={`/rca/new?eventId=${encodeURIComponent(event.id)}`}>Create or link investigation</Link>
+      </Button>
+    ) : undefined;
   return (
-    <section className="space-y-2 rounded border p-2" aria-label="Root cause analysis" data-testid="event-rca-panel">
-      <RecommendationBadges items={recommendations.data ?? []} canDismiss={canWriteRca} />
-      <div className="flex flex-wrap items-center gap-2">
-        {canWriteRca && !completed && (
-          <Button asChild size="sm" variant="outline" data-testid="open-link-rca">
-            <Link to={`/rca/new?eventId=${encodeURIComponent(event.id)}`}>Create or link investigation</Link>
-          </Button>
-        )}
-        {event.rcaId && (
-          <Link className="text-sm underline" to={`/rca/${event.rcaId}`} data-testid="event-rca-case">
-            Open the linked investigation
-          </Link>
-        )}
+    <Section framed title="Investigation" actions={action} help={investigationHelp()} attributes={{ 'data-testid': 'event-rca-panel' }}>
+      <div className="space-y-4">
+        <InvestigationState event={event} />
+        <section aria-labelledby="similar-past-title" className="space-y-1">
+          <h3 id="similar-past-title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Similar past investigations
+          </h3>
+          <SimilarKnowledgePanel eventId={event.id} headingHidden showLesson emptyText="No similar past investigation found." />
+        </section>
       </div>
-      <SimilarKnowledgePanel eventId={event.id} />
-    </section>
+    </Section>
   );
 }

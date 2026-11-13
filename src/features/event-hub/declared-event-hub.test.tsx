@@ -11,6 +11,7 @@ import { EMPTY_FORM, toCreateBody, toPatchBody, validateEventForm, type EventFor
 import { periodLabel } from './model/period-label';
 import { factText, type FactResolvers } from './model/fact-display';
 import { DEFAULT_CALENDAR_PREFERENCE } from '@/lib/dates/calendar-types';
+import { formatShortDate } from '@/lib/dates';
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canWriteEvents: true }) }));
 vi.mock('./components/retract-event-dialog', () => ({ RetractEventDialog: () => <button type="button">Retract</button> }));
@@ -22,7 +23,7 @@ vi.mock('@/features/ux-kit/use-number-format', () => ({
   useNumberFormat: () => ({ decimal: (value: string) => value, number: (value: number) => String(value), text: (value: string) => value }),
 }));
 
-const { EventDetailActions } = await import('./components/event-detail-actions');
+const { EventCommands, EventRetract } = await import('./components/event-detail-actions');
 
 const lossDay = {
   id: 'p1', unitId: 'u1', startTime: '2026-10-09T02:30:00.000Z', endTime: '2026-10-10T02:30:00.000Z', isOpen: false, durationSeconds: 86400,
@@ -72,9 +73,9 @@ describe('To code filter in declared mode', () => {
   });
 });
 
-describe('detail actions', () => {
-  it('hide Split and Close stop for a production loss, keep Edit and Retract', () => {
-    show(<EventDetailActions event={lossDay} />);
+describe('detail actions (page 30 rulings 10, 14)', () => {
+  it('hide Split and Close stop for a production loss, keep Edit (card head) and Retract (card foot)', () => {
+    show(<><EventCommands event={lossDay} /><EventRetract event={lossDay} /></>);
     expect(screen.getByText('Edit / code')).toBeInTheDocument();
     expect(screen.getByText('Retract')).toBeInTheDocument();
     expect(screen.queryByText('Split')).toBeNull();
@@ -82,16 +83,17 @@ describe('detail actions', () => {
   });
 
   it('keep Split and Close stop for an open stop', () => {
-    show(<EventDetailActions event={stop} />);
+    show(<EventCommands event={stop} />);
     expect(screen.getByText('Split')).toBeInTheDocument();
     expect(screen.getByText('Close stop')).toBeInTheDocument();
   });
 });
 
 describe('summary', () => {
-  it('lists the declared figures, status and OT plan', () => {
+  it('lists the declared loss in one row, then status and OT plan (page 30 ruling 13)', () => {
     show(<dl><DeclaredSummary figures={lossDay.declaredFigures!} /></dl>);
     expect(screen.getByTestId('declared-shortfall').textContent).toBe('7.5 t');
+    expect(screen.getByTestId('declared-loss').textContent).toBe('7.5 t · planned 120 t · actual 112.5 t');
     expect(screen.getByTestId('declared-status').textContent).toBe('CONFIRMED');
     expect(screen.getByTestId('declared-plan').textContent).toBe('ERP · P-9 · revision 3 · approved');
   });
@@ -135,10 +137,11 @@ describe('production loss form', () => {
 });
 
 describe('period label', () => {
-  it('a day-grain period reads "· Day", a shift keeps "· Shift A"', () => {
-    expect(periodLabel('2026-10-29', 'Day', DEFAULT_CALENDAR_PREFERENCE)).toBe('2026-10-29 · Day');
-    expect(periodLabel('2026-10-29', 'A', DEFAULT_CALENDAR_PREFERENCE)).toBe('2026-10-29 · Shift A');
-    expect(periodLabel('2026-10-29', null, DEFAULT_CALENDAR_PREFERENCE)).toBe('2026-10-29');
+  it('a day-grain period reads "· Day", a shift keeps "· Shift A" (short day, page 30 ruling 20)', () => {
+    const shortDay = (day: string) => formatShortDate(day, DEFAULT_CALENDAR_PREFERENCE, false);
+    expect(periodLabel('2026-10-29', 'Day', shortDay)).toBe('29 Oct · Day');
+    expect(periodLabel('2026-10-29', 'A', shortDay)).toBe('29 Oct · Shift A');
+    expect(periodLabel('2026-10-29', null, shortDay)).toBe('29 Oct');
   });
 });
 

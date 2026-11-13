@@ -38,6 +38,7 @@ describe('event Values tab reads the current event (O1)', () => {
     expect(within(rowOf('Coding state')).getByText('Not coded')).toBeInTheDocument();
     expect(within(rowOf('Status')).getByText('Open')).toBeInTheDocument();
     expect(screen.queryByText('Coded')).toBeNull();
-    expect(screen.getByTestId('source-effective-note').textContent).toContain('latest: revision 4');
+    // page 30 ruling 26: the note moved into the view's help
+    expect(screen.queryByTestId('source-effective-note')).toBeNull();
   });
 });

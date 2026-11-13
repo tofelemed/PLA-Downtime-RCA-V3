@@ -45,7 +45,7 @@ const { BulkExtraFields } = await import('./components/bulk-extra-fields');
 const { BulkReferenceError } = await import('./components/bulk-reference-error');
 const { BulkPreviewTable } = await import('./components/bulk-preview-table');
 const { EventFormFields } = await import('./components/event-form-fields');
-const { EventSummary } = await import('./components/event-summary');
+const { EventCard } = await import('./components/event-card');
 
 const ENV: EventHubEnv = {
   tenantId: 'tenant-a', timezone: 'UTC', timezoneIsFallback: false, units: [{ id: 'u1', code: 'unit100', name: 'Extruder Line 1', siteId: null }],
@@ -153,14 +153,14 @@ const LOSSES: EventAttributedLossesView = {
 describe('G-2(b) attributed losses of an event', () => {
   it('lists each period with its status tone, quantities and the value in the display currency (USD)', () => {
     losses.query = stub(LOSSES);
-    wrap(<AttributedLossesCard eventId="e1" />);
+    wrap(<AttributedLossesCard event={STOP} />);
     const rows = screen.getAllByTestId('attributed-period');
     expect(rows).toHaveLength(2);
     const approved = within(rows[0]);
     expect(approved.getByTestId('attributed-status')).toHaveTextContent('Approved');
     expect(approved.getByTestId('attributed-status')).toHaveAttribute('data-tone', 'success');
     expect(approved.getByTestId('attributed-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p1?view=approved');
-    expect(approved.getByTestId('attributed-quantity')).toHaveTextContent('Availability: 12.50 t');
+    expect(approved.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.50 t');
     expect(approved.getAllByTestId('attributed-value')).toHaveLength(1);
     expect(approved.getByTestId('attributed-value')).toHaveTextContent('1,500.00 USD');
     const provisional = within(rows[1]);
@@ -176,8 +176,8 @@ describe('G-2(b) attributed losses of an event', () => {
     const { values: _values, ...withoutMoney } = LOSSES.items[0];
     const { valuationView: _view, ...rest } = LOSSES;
     losses.query = stub({ ...rest, items: [withoutMoney] });
-    wrap(<AttributedLossesCard eventId="e1" />);
-    expect(screen.getByTestId('attributed-quantity')).toHaveTextContent('Availability: 12.50 t');
+    wrap(<AttributedLossesCard event={STOP} />);
+    expect(screen.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.50 t');
     expect(screen.queryByTestId('attributed-value')).toBeNull();
     expect(screen.queryByTestId('attributed-no-value')).toBeNull();
     expect(screen.queryByTestId('attributed-valuation-view')).toBeNull();
@@ -186,13 +186,13 @@ describe('G-2(b) attributed losses of an event', () => {
 
   it('names the view the periods were approved in with the shared value-basis label', () => {
     losses.query = stub({ ...LOSSES, valuationView: 'economic_impact', valuationViewSource: 'approved_snapshot' });
-    wrap(<AttributedLossesCard eventId="e1" />);
+    wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByTestId('attributed-valuation-view').textContent).toMatch(/^Value basis: Economic impact/);
   });
 
   it('shows IRR when the user switched the display currency, naming a provisional exchange rate', () => {
     losses.query = stub(LOSSES);
-    wrap(<AttributedLossesCard eventId="e1" />, 'IRR');
+    wrap(<AttributedLossesCard event={STOP} />, 'IRR');
     const first = within(screen.getAllByTestId('attributed-period')[0]);
     expect(first.getByTestId('attributed-value')).toHaveTextContent('63,000,000 IRR');
     expect(first.getByTestId('attributed-fx-provisional')).toHaveTextContent('provisional exchange rate on 2 lines');
@@ -201,22 +201,22 @@ describe('G-2(b) attributed losses of an event', () => {
   it('says when nothing is valued and when the list was cut by the server', () => {
     const unvalued = { ...LOSSES.items[1], values: [{ currency: 'USD', amount: null, valuedLines: 0, unvaluedLines: 1, provisionalLines: 0, status: 'unvalued' as const, fxProvisional: false }] };
     losses.query = stub({ ...LOSSES, truncated: true, items: [unvalued] });
-    wrap(<AttributedLossesCard eventId="e1" />);
+    wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByTestId('attributed-value')).toHaveTextContent('Not valued in USD (no line has a value yet)');
-    expect(screen.getByTestId('attributed-truncated')).toHaveTextContent('Only the earliest periods are listed');
+    expect(screen.getByTestId('attributed-truncated')).toHaveTextContent(/only the earliest periods are listed/);
   });
 
   it('shows the empty, loading and error states', () => {
     losses.query = stub({ ...LOSSES, items: [] });
-    const { unmount } = wrap(<AttributedLossesCard eventId="e1" />);
+    const { unmount } = wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByText('No loss attributed to this event yet.')).toBeInTheDocument();
     unmount();
     losses.query = stub(undefined, { isLoading: true });
-    const loading = wrap(<AttributedLossesCard eventId="e1" />);
+    const loading = wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     loading.unmount();
     losses.query = stub(undefined, { isError: true, error: new V2ApiError(500, { code: 'INTERNAL', message: 'x', correlationId: 'c1', retryable: true }) });
-    wrap(<AttributedLossesCard eventId="e1" />);
+    wrap(<AttributedLossesCard event={STOP} />);
     expect(document.querySelector('[data-state="error"]')).not.toBeNull();
   });
 });
@@ -372,23 +372,24 @@ describe('E-5 fields the source owns', () => {
     expect(screen.getByLabelText('Asset')).toBeEnabled();
   });
 
-  it('the summary says which values come from the source', () => {
-    wrap(<EventSummary event={STOP} />);
-    expect(screen.getByTestId('from-source-startTime')).toHaveTextContent('From PI');
-    expect(screen.getByTestId('from-source-assetId')).toHaveTextContent('From PI');
+  it('the Event card says which values come from the source, in one phrase of the Source row (page 30 ruling 11)', () => {
+    wrap(<EventCard event={STOP} />);
+    expect(screen.getByTestId('from-source-startTime')).toHaveTextContent(/^start$/);
+    expect(screen.getByTestId('from-source-assetId')).toHaveTextContent(/^asset$/);
+    expect(screen.getByTestId('event-source')).toHaveTextContent('PI · From a connected source · start, end and asset come from it');
   });
 
   it('a production loss event has no OEE impact of its own; the summary points to the loss lines', () => {
-    wrap(<EventSummary event={{ ...STOP, classification: { ...STOP.classification, physicalType: 'production_loss', oeeComponent: 'none' } } as ProductionEventView} />);
+    wrap(<EventCard event={{ ...STOP, classification: { ...STOP.classification, physicalType: 'production_loss', oeeComponent: 'none' } } as ProductionEventView} />);
     expect(screen.getByTestId('detail-oee-component')).toHaveTextContent('Per reason (on the loss lines)');
     expect(screen.queryByText('No OEE impact')).toBeNull();
   });
 
   it('Marun E2E 1.5: names the data source "Source" and shows the failure severity beside the event severity', () => {
     const failure = { mode: null, severity: 'critical', maintainableItem: null, mechanism: null, cause: null, detectionMethod: null };
-    wrap(<EventSummary event={{ ...STOP, severity: null, failure }} />);
-    expect(screen.getByTestId('event-source')).toHaveTextContent('PI · From a connected source');
-    expect(screen.getByTestId('event-severity')).toHaveTextContent('—');
+    wrap(<EventCard event={{ ...STOP, severity: null, failure }} />);
+    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI · From a connected source/);
+    expect(screen.getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(screen.getByTestId('failure-severity')).toHaveTextContent('Critical');
     expect(screen.getByText('Event severity')).toBeInTheDocument();
     expect(screen.queryByText('Origin')).toBeNull();

@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import type { EventRevisionView } from '@/api/v2/types/events';
-import { Badge } from '@/components/ui/badge';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { factLabel, factText } from '../model/fact-display';
-import { lastUserChangeOf, latestFacts, latestRevisionNumber } from '../model/source-facts';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import { factLabel, factText, isEmptyFact, type FactResolvers } from '../model/fact-display';
+import { lastUserChangeOf, latestFacts } from '../model/source-facts';
 import { useFactResolvers } from '../hooks/use-fact-resolvers';
 
 export interface SourceEffectiveTableProps {
@@ -12,15 +14,15 @@ export interface SourceEffectiveTableProps {
   overriddenFields: readonly string[];
   /**
    * O1: the event's current state and coding from the event row (`currentStateFacts`). "In use" shows these,
-   * so it always matches the status chips; the revision facts stay history in the History tab.
+   * so it always matches the state strip; the revision facts stay history in the History view.
    */
   current?: Readonly<Record<string, unknown>>;
 }
 
 interface FactRow {
   field: string;
-  effective: string;
-  source: string;
+  effective: string | null;
+  source: string | null;
   differs: boolean;
   overridden: boolean;
   /** user id of the last manual change of an overridden field (null: not in the revision log) */
@@ -30,63 +32,76 @@ interface FactRow {
 /** Facts that are bookkeeping, not event values: kept out of the comparison. */
 const HIDDEN_FIELDS: ReadonlySet<string> = new Set(['id', 'tenantId', 'tenantUuid', 'rowVersion', 'canonicalId', 'occurrenceId', 'eventId']);
 
-/** ING06 source vs effective comparison: labelled fields, readable values, overrides and differences marked. */
-export function SourceEffectiveTable({ revisions, overriddenFields, current = {} }: SourceEffectiveTableProps) {
-  const resolvers = useFactResolvers();
-  const users = useUserNames(revisions.map((revision) => revision.actorId));
+const NotRecorded = () => <span className="text-muted-foreground">Not recorded</span>;
+const shown = (text: string | null): ReactNode => (text === null ? <NotRecorded /> : text);
+
+type Facts = Readonly<Record<string, unknown>>;
+
+function rowOf(field: string, facts: { effective: Facts; source: Facts | null }, revisions: readonly EventRevisionView[], context: { overridden: readonly string[]; resolvers: FactResolvers }): FactRow {
+  const text = (value: unknown) => (isEmptyFact(value) ? null : factText(field, value, context.resolvers));
+  const effective = text(facts.effective[field]);
+  const source = facts.source ? text(facts.source[field]) : null;
+  const overridden = context.overridden.includes(field);
+  return {
+    field,
+    effective,
+    source,
+    differs: facts.source !== null && field in facts.source && source !== effective,
+    overridden,
+    changedBy: overridden ? lastUserChangeOf(revisions, field)?.actorId ?? null : null,
+  };
+}
+
+/** The Values rows, A–Z, and the fields empty on both sides (named in one line under the table, ruling 26). */
+function useValueRows({ revisions, overriddenFields, current = {} }: SourceEffectiveTableProps) {
+  const resolvers = useFactResolvers({ short: true });
   const latest = latestFacts(revisions);
   const effective = { ...latest.effective, ...current };
-  const source = latest.source;
-  const latestRevision = latestRevisionNumber(revisions);
-  const fields = [...new Set([...Object.keys(effective), ...Object.keys(source ?? {})])].filter((field) => !HIDDEN_FIELDS.has(field));
-  const rows: FactRow[] = fields
-    .map((field) => {
-      const effectiveText = factText(field, effective[field], resolvers);
-      const sourceText = source ? factText(field, source[field], resolvers) : 'Entered manually';
-      return {
-        field,
-        effective: effectiveText,
-        source: sourceText,
-        differs: source !== null && field in source && sourceText !== effectiveText,
-        overridden: overriddenFields.includes(field),
-        changedBy: overriddenFields.includes(field) ? lastUserChangeOf(revisions, field)?.actorId ?? null : null,
-      };
-    })
-    .sort((a, b) => factLabel(a.field).localeCompare(factLabel(b.field)));
+  const facts = { effective, source: latest.source };
+  const fields = [...new Set([...Object.keys(effective), ...Object.keys(latest.source ?? {})])].filter((field) => !HIDDEN_FIELDS.has(field));
+  const rows = fields.map((field) => rowOf(field, facts, revisions, { overridden: overriddenFields, resolvers })).sort((a, b) => factLabel(a.field).localeCompare(factLabel(b.field)));
+  return { kept: rows.filter((row) => row.effective !== null || row.source !== null), empty: rows.filter((row) => row.effective === null && row.source === null), manual: latest.source === null };
+}
+
+function FieldCell({ row, changedByName }: { row: FactRow; changedByName: string | null }) {
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {factLabel(row.field)}
+      {row.overridden && (
+        <StatusBadge tone="neutral" data-testid="override-badge">
+          {changedByName ? `Changed by ${changedByName}` : 'Changed in Traverse Forge'}
+        </StatusBadge>
+      )}
+      {row.differs && (
+        <StatusBadge tone="warning" icon={toneIcon('warning')} data-testid="differs-badge">
+          Differs from the source
+        </StatusBadge>
+      )}
+    </span>
+  );
+}
+
+/**
+ * ING06 Values (page 30 ruling 26): Field · In use · From the source, A–Z; an override is a neutral badge, a difference a
+ * warning badge; fields empty on both sides leave the table and are named in one muted line; a manual event has no
+ * source column.
+ */
+export function SourceEffectiveTable(props: SourceEffectiveTableProps) {
+  const users = useUserNames(props.revisions.map((revision) => revision.actorId));
+  const { kept, empty, manual } = useValueRows(props);
   const columns: DataTableColumn<FactRow>[] = [
-    {
-      id: 'field',
-      header: 'Field',
-      cell: (row) => (
-        <span className={row.differs ? 'font-medium text-warning' : undefined}>
-          {factLabel(row.field)}
-          {row.overridden && (
-            <Badge variant="outline" className="ml-2" data-testid="override-badge">
-              {row.changedBy ? `Changed by ${users.nameOf(row.changedBy)}` : 'Changed in Traverse Forge'}
-            </Badge>
-          )}
-          {row.differs && <span className="sr-only"> (differs from the source)</span>}
-        </span>
-      ),
-    },
-    { id: 'effective', header: 'In use', cell: (row) => row.effective },
-    { id: 'source', header: 'From the source', cell: (row) => row.source },
+    { id: 'field', header: 'Field', cell: (row) => <FieldCell row={row} changedByName={row.changedBy ? users.nameOf(row.changedBy) : null} /> },
+    { id: 'effective', header: 'In use', cell: (row) => shown(row.effective) },
+    ...(manual ? [] : [{ id: 'source', header: 'From the source', cell: (row: FactRow) => shown(row.source) }]),
   ];
   return (
     <div data-testid="source-effective" className="space-y-2">
-      {latestRevision !== null && (
-        <p className="text-xs text-muted-foreground" data-testid="source-effective-note">
-          "In use" is the event as it is now. The History tab lists the values recorded at each revision (latest: revision {latestRevision}).
+      <DataTable caption="Values in use and values from the source" columns={columns} rows={kept} getRowKey={(row) => row.field} density="compact" empty={{ title: 'No revisions recorded' }} />
+      {empty.length > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="values-not-recorded">
+          Not recorded: {empty.map((row) => factLabel(row.field)).join(', ')}.
         </p>
       )}
-      <DataTable
-        caption="Values in use and values from the source"
-        columns={columns}
-        rows={rows}
-        getRowKey={(row) => row.field}
-        density="compact"
-        empty={{ title: 'No revisions recorded' }}
-      />
     </div>
   );
 }

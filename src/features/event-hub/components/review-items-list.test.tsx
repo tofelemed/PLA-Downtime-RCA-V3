@@ -5,7 +5,7 @@ import type { EventReviewItemView, ReviewItemKind } from '@/api/v2/types/events'
 const submit = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canWriteEvents: true }) }));
 vi.mock('@/api/v2/queries/event-commands', () => ({ useResolveReviewItem: () => ({ submit, isPending: false, error: null }) }));
-vi.mock('../hooks/use-plant-format', () => ({ usePlantFormat: () => ({ dateTime: () => '28 Oct 10:00' }) }));
+vi.mock('../hooks/use-plant-format', () => ({ usePlantFormat: () => ({ dateTime: () => '28 Oct 10:00', shortDateTime: () => '28 Oct 10:00' }) }));
 
 const { ReviewItemsList } = await import('./review-items-list');
 
@@ -19,16 +19,16 @@ describe('review item decisions (F2)', () => {
     const recoded = item('source_reason_changed', 'reason');
     render(<ReviewItemsList event={EVENT} items={[recoded]} />);
     expect(screen.getByText('Source now reports a different reason')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Accept source' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Keep my value' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept the source value' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Keep the manual value' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(submit).toHaveBeenCalledWith({ item: recoded, event: EVENT, decision: 'dismiss' });
   });
 
   it('a source/override conflict keeps the keep / accept decision', () => {
     render(<ReviewItemsList event={EVENT} items={[item('source_vs_override_conflict', 'description')]} />);
-    expect(screen.getByRole('button', { name: 'Keep my value' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Accept source' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep the manual value' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept the source value' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
   });
 });

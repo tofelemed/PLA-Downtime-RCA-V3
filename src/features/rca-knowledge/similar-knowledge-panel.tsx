@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSimilarKnowledge } from '@/api/v2/queries/rca-knowledge';
-import { Badge } from '@/components/ui/badge';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { MATCH_LABELS } from './model/knowledge-filters';
 import { LessonStatusBadge } from './components/lesson-status-badge';
 import { QualityBadge } from './components/quality-score';
@@ -50,7 +50,8 @@ export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyTex
                 {item.title}
               </Link>
               {item.matchedOn.map((match) => (
-                <Badge key={match} variant="secondary">{MATCH_LABELS[match] ?? match}</Badge>
+                // what matched is a classification (R-1): the neutral badge (page 30 ruling 18; page 20 too)
+                <StatusBadge key={match} tone="neutral">{MATCH_LABELS[match] ?? match}</StatusBadge>
               ))}
               {showLesson && <LessonStatusBadge status={item.lessonStatus} />}
               <QualityBadge score={item.qualityScore} />

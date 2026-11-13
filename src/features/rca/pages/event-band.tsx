@@ -1,16 +1,9 @@
 import type { EventEvidencePackageView } from '@/api/v2/types/rca';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageBand } from '@/features/ux-kit/band';
+import { BandFacts, BandReadOnlyField } from '@/features/ux-kit/band/band-read-only-field';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import type { EventCaseFacts } from '../model/event-case-prefill';
-
-/**
- * The design system's read-only field at the band's 36 px height (skill §8, D2-2), as the period forms' band; below
- * 640 px a long span ("Production loss · 29 Oct 00:00 – 30 Oct 00:00") wraps inside it instead of widening the page.
- */
-const READ_ONLY =
-  'inline-flex min-h-9 min-w-[9rem] max-w-full items-center rounded-md border border-border-subtle bg-surface-raised px-3 py-1 text-sm font-medium sm:whitespace-nowrap';
-const FACTS = 'inline-flex min-h-9 items-center text-sm text-muted-foreground';
 
 export interface EventBandProps {
   /** the evidence package query of the event */
@@ -37,10 +30,8 @@ function Loading() {
 function Failed() {
   return (
     <>
-      <span role="textbox" aria-readonly="true" aria-label="Event" tabIndex={0} className={READ_ONLY}>
-        Not available
-      </span>
-      <span className={FACTS}>The event could not be loaded; see the evidence package.</span>
+      <BandReadOnlyField label="Event">Not available</BandReadOnlyField>
+      <BandFacts>The event could not be loaded; see the evidence package.</BandFacts>
     </>
   );
 }
@@ -61,14 +52,14 @@ export function EventBand({ evidence, facts }: EventBandProps) {
         <Loading />
       ) : (
         <>
-          <span role="textbox" aria-readonly="true" aria-label="Event" tabIndex={0} className={READ_ONLY} data-testid="event-header-time">
+          <BandReadOnlyField label="Event" testId="event-header-time">
             {facts.kind} · {facts.span}
-          </span>
-          <span className={FACTS} data-testid="event-facts">
+          </BandReadOnlyField>
+          <BandFacts testId="event-facts">
             <span>
               {facts.unitName} · {facts.assetName ?? 'No asset recorded'} · <Duration event={event} />
             </span>
-          </span>
+          </BandFacts>
         </>
       )}
     </PageBand>

@@ -21,14 +21,18 @@ const PERIOD = { periodId: 'p-29', utcStart: '2026-10-29T02:30:00.000Z', utcEnd:
 const event = (period: typeof PERIOD | null) => ({ id: 'e-1', unitId: 'u-1', accountingPeriod: period }) as unknown as ProductionEventView;
 
 describe('event page: Day accounting card (Task 13)', () => {
-  it("shows the day's statement with the unverified recovery label and links to the period row", () => {
+  it("one report card: the title once, the marker and the help in its head, the statement rows below, no period link (page 30 ruling 22)", () => {
     render(<MemoryRouter><DayAccountingCard event={event(PERIOD)} /></MemoryRouter>);
     expect(asked.at(-1)).toEqual(['u-1', '2026-10-29']);
+    expect(screen.getAllByRole('heading', { name: 'Day accounting' })).toHaveLength(1);
+    const head = screen.getByTestId('section-head');
+    expect(within(head).getByTestId('statement-marker')).toHaveTextContent('Provisional');
+    expect(within(head).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
     const card = within(screen.getByTestId('day-accounting-statement'));
     expect(card.getByText('Recovery (unverified)')).toBeInTheDocument();
-    expect(card.getByTestId('statement-marker')).toHaveTextContent('Provisional');
     expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent('−8.00');
-    expect(screen.getByTestId('day-accounting-link').getAttribute('href')).toContain('focus=p-29');
+    expect(screen.queryByTestId('day-accounting-link')).toBeNull();
+    expect(screen.queryByText(/Open the period in the Accounting statement/)).toBeNull();
   });
 
   it('says so when no period covers the event', () => {

@@ -63,9 +63,9 @@ export function IncidentSection({ incident, eventId, occurrenceId, canDecide }: 
       <ol className="space-y-1 text-sm">
         {incident.stops.map((stop) => (
           <li key={stop.id} data-testid="incident-stop">
-            {stop.id === eventId ? <strong>{format.dateTime(stop.startTime)}</strong> : <Link className="underline" to={`/events/${stop.id}`}>{format.dateTime(stop.startTime)}</Link>}
+            {stop.id === eventId ? <strong>{format.shortDateTime(stop.startTime)}</strong> : <Link className="underline" to={`/events/${stop.id}`}>{format.shortDateTime(stop.startTime)}</Link>}
             {' · '}
-            {stop.durationSeconds === null ? 'still open' : format.duration(stop.durationSeconds)} · {SOURCE_KIND_LABELS[stop.sourceKind] ?? stop.sourceKind}
+            {stop.durationSeconds === null ? 'Ongoing' : format.duration(stop.durationSeconds)} · {SOURCE_KIND_LABELS[stop.sourceKind] ?? stop.sourceKind}
           </li>
         ))}
       </ol>

@@ -6,7 +6,7 @@ vi.mock('@/features/ux-kit/labels/use-user-names', () => ({
   useUserNames: () => ({ nameOf: (id: string | null) => (id === 'u1' ? 'Leila Moradi' : id ? 'Former user' : '—'), isLoading: false }),
 }));
 vi.mock('../use-event-hub-env', () => ({ useEventHubEnv: () => ({ reasonName: () => 'MECH-GEARBOX' }) }));
-vi.mock('../hooks/use-plant-format', () => ({ usePlantFormat: () => ({ dateTime: () => '18 Oct 10:00' }) }));
+vi.mock('../hooks/use-plant-format', () => ({ usePlantFormat: () => ({ dateTime: () => '18 Oct 10:00', shortDateTime: () => '18 Oct 10:00' }) }));
 
 const { RevisionTimeline } = await import('./revision-timeline');
 

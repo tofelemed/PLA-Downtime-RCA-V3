@@ -138,7 +138,8 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await expect(page.getByText('MECH-GEARBOX · Gearbox failure').first()).toBeVisible();
     await expect(page.getByText('35 min').first()).toBeVisible();
     // OT revision 3 re-coded the stop ELEC-TRIP: the coding stayed, one review item is open (F2 fix, 28 Oct).
-    await expect(page.getByRole('tab', { name: 'Source conflicts (1)' })).toBeVisible();
+    // page 30: the open conflict count is the state strip's link; the view link is plain
+    await expect(page.getByRole('link', { name: '1 source conflict to decide' })).toBeVisible();
   });
 
   test('operator: OT revision 3 with another reason opened one dismiss-only review item and changed no coding', async ({ page }) => {
@@ -149,10 +150,10 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
 
     await signInReadOnly(page, 'omid');
     await page.goto(`/events/${OPEN_STOP}`);
-    await page.getByRole('tab', { name: 'Source conflicts (1)' }).click();
+    await page.getByRole('navigation', { name: 'Event details' }).getByRole('link', { name: 'Source conflicts' }).click();
     await expect(page.getByText('Source now reports a different reason').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Dismiss' }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Accept source' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Accept the source value' })).toHaveCount(0);
     await expect(page.getByText('MECH-GEARBOX · Gearbox failure').first()).toBeVisible();
   });
 

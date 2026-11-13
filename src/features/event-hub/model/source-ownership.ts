@@ -65,3 +65,33 @@ export function withoutSourceInterval<T extends object>(changes: T, ownership: P
   if (!ownership.intervalOwned) return changes;
   return Object.fromEntries(Object.entries(changes).filter(([field]) => !SOURCE_INTERVAL_FIELDS.includes(field))) as T;
 }
+
+/** The source-owned values the event card names, in reading order. */
+const OWNED_WORDS: ReadonlyArray<readonly [string, string]> = [
+  ['startTime', 'start'],
+  ['endTime', 'end'],
+  ['assetId', 'asset'],
+];
+
+/** The source-owned start, end and asset of an event, in reading order, with their words. */
+export function ownedFieldWords(event: Pick<ProductionEventView, 'sourceOwnedFields'>): Array<{ field: string; word: string }> {
+  const owned = event.sourceOwnedFields ?? [];
+  return OWNED_WORDS.filter(([field]) => owned.includes(field)).map(([field, word]) => ({ field, word }));
+}
+
+/** How the words join: ", " between, " and " before the last. */
+export function joinWord(index: number, count: number): string {
+  if (index === 0) return '';
+  return index === count - 1 ? ' and ' : ', ';
+}
+
+/**
+ * Page 30 ruling 11: the source's values in one phrase of the Source row ("start, end and asset come from it"), from the
+ * server's `sourceOwnedFields`; null when the source owns none of them (or the event is manual).
+ */
+export function ownedFieldsPhrase(event: Pick<ProductionEventView, 'sourceOwnedFields'>): string | null {
+  const words = ownedFieldWords(event);
+  if (words.length === 0) return null;
+  const list = words.map((entry, i) => `${joinWord(i, words.length)}${entry.word}`).join('');
+  return `${list} ${words.length === 1 ? 'comes' : 'come'} from it`;
+}

@@ -14,6 +14,8 @@ vi.mock('@/api/v2/queries/stop-events', () => ({
 vi.mock('../hooks/use-plant-format', () => ({
   usePlantFormat: () => ({
     dateTime: (iso: string | null) => iso ?? '',
+    shortDateTime: (iso: string | null) => iso ?? '',
+    shortSpan: (start: string, end: string) => `${start} – ${end}`,
     duration: (seconds: number) => `${seconds} s`,
     number: (n: number) => String(n),
   }),

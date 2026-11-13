@@ -25,7 +25,7 @@ export function RetractEventDialog({ event, onDone }: { event: ProductionEventVi
       trigger={
         <Button size="sm" variant="outline" className="text-destructive" data-testid="retract-event">
           <ActionIcon.delete aria-hidden className="mr-1 h-4 w-4" />
-          Retract
+          Retract this {noun}
         </Button>
       }
       title={`Retract this ${noun}?`}

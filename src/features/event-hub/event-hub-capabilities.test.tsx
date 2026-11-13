@@ -52,18 +52,18 @@ describe('Event Hub v2: event commands for the event writers (canWriteEvents)', 
   it('an operator resolves review items; a viewer sees the items without decisions', () => {
     actAs('Operator');
     const operator = wrap(<ReviewItemsList event={EVENT} items={[ITEM]} />);
-    expect(screen.getByText('Keep my value')).toBeTruthy();
+    expect(screen.getByText('Keep the manual value')).toBeTruthy();
     operator.unmount();
     actAs('viewer');
     wrap(<ReviewItemsList event={EVENT} items={[ITEM]} />);
     expect(screen.getByTestId('review-items')).toBeTruthy();
-    expect(screen.queryByText('Keep my value')).toBeNull();
+    expect(screen.queryByText('Keep the manual value')).toBeNull();
   });
 
   it('owner decision 2026-10-19: the production accountant reads stops and review items but cannot code or decide', async () => {
     actAs('production_accountant');
     const items = wrap(<ReviewItemsList event={EVENT} items={[ITEM]} />);
-    expect(screen.queryByText('Keep my value')).toBeNull();
+    expect(screen.queryByText('Keep the manual value')).toBeNull();
     items.unmount();
     const stops = wrap(<CurrentStopsPanel unitIds={[]} onClose={() => undefined} onCode={() => undefined} />);
     await waitFor(() => expect(screen.getByTestId('current-stop')).toBeTruthy());

@@ -63,6 +63,9 @@ const FAILURE_CODE_FIELDS = ['failureMode', 'failureMechanism', 'failureCause', 
  * docs/GLOSSARY.md: an RCA is an "investigation").
  */
 const LOCAL_FIELD_LABELS: Readonly<Record<string, string>> = {
+  /** page 30 ruling 26: one word per meaning with the event card and the list */
+  physicalType: 'Kind',
+  eventType: 'Event family',
   apmType: 'APM alert type',
   solType: 'Safe operating limit type',
   rcaState: 'Investigation state',
@@ -132,4 +135,12 @@ export function factText(field: string, value: unknown, r: FactResolvers): strin
   if (typeof value === 'object') return objectText(value, r);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return scalarText(field, value, r);
   return '—';
+}
+
+/** A fact left empty (null, blank text, empty list or object): QA L12 — named as "Not recorded", never listed as "—". */
+export function isEmptyFact(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  return typeof value === 'object' && Object.keys(value).length === 0;
 }

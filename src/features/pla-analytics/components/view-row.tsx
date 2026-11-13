@@ -11,6 +11,10 @@ export interface ViewRowProps {
   label: string;
   /** parameters every view link drops (an open drill of the current view, page 6 ruling 2); none by default */
   reset?: readonly string[];
+  /** opt-in: the selected view when the page resolves it itself (an alias such as `?tab=review`, page 30) */
+  current?: string;
+  /** opt-in: the links keep the navigation state the page was opened with (an object page's way back, page 30) */
+  keepState?: boolean;
 }
 
 /**
@@ -19,10 +23,10 @@ export interface ViewRowProps {
  * of links that keep the scope, the current one in `surface.selected` with `aria-current`.
  * One view is no choice, so no row (a declared plant's Trends).
  */
-export function ViewRow({ param, options, label, reset }: ViewRowProps) {
+export function ViewRow({ param, options, label, reset, current: given, keepState = false }: ViewRowProps) {
   const location = useLocation();
   const asked = new URLSearchParams(location.search).get(param);
-  const current = options.find((option) => option.value === asked)?.value ?? options[0]?.value ?? '';
+  const current = given ?? options.find((option) => option.value === asked)?.value ?? options[0]?.value ?? '';
   const ref = useSelectedInView<HTMLElement>(current);
   if (options.length < 2) return null;
   return (
@@ -34,6 +38,7 @@ export function ViewRow({ param, options, label, reset }: ViewRowProps) {
           <Link
             key={option.value}
             to={viewHref(location, { param, options, reset }, option.value)}
+            state={keepState ? location.state : undefined}
             aria-current={selected ? 'page' : undefined}
             className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
           >

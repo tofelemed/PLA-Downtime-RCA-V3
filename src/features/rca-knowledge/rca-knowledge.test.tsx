@@ -215,7 +215,8 @@ describe('RCA knowledge base v2 screen', () => {
     wrap(<SimilarKnowledgePanel eventId="e1" />);
     const link = await screen.findByRole('link', { name: 'Extruder coupling failures' });
     expect(link.getAttribute('href')).toBe('/rca-knowledge-base/k1');
-    expect(screen.getByText('same asset')).toBeTruthy();
+    // page 30 ruling 18: what matched is a classification, the neutral status badge
+    expect(screen.getByText('same asset').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
     expect(calls[0].url.pathname).toBe('/api/v2/rca-knowledge/similar');
     expect(calls[0].url.searchParams.get('eventId')).toBe('e1');
     // the default (the event page) keeps its own heading and region, and shows no lesson badge

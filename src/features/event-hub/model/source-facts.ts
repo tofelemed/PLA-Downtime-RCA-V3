@@ -1,4 +1,4 @@
-import type { EventRevisionView, ProductionEventView } from '@/api/v2/types/events';
+import type { EventCodingView, EventReviewItemView, EventRevisionView, ProductionEventView } from '@/api/v2/types/events';
 
 /** Latest effective facts and the latest facts a source delivered (ING06), side by side. */
 export function latestFacts(revisions: readonly EventRevisionView[]) {
@@ -46,4 +46,27 @@ export function currentStateFacts(event: ProductionEventView): Record<string, un
     impactMode: event.classification.impactMode,
     ...(event.investigationPending === undefined ? {} : { investigationPending: event.investigationPending }),
   };
+}
+
+/** Who coded the event last and when (page 30 Ask 3): the newest coding entry of the history; null when never coded. */
+export interface LatestCoding {
+  authorId: string | null;
+  authorSource: string | null;
+  createdAt: string;
+}
+
+export function latestCoding(coding: readonly EventCodingView[]): LatestCoding | null {
+  const newest = [...coding].sort((a, b) => b.revision - a.revision)[0];
+  if (!newest) return null;
+  return { authorId: newest.authorId, authorSource: newest.authorSource ?? null, createdAt: newest.createdAt };
+}
+
+/**
+ * A source conflict's two sides (page 30 Ask 4): the field's value in use and the value the source last delivered, from
+ * the revision history already loaded; null when the item names no field.
+ */
+export function conflictValues(item: Pick<EventReviewItemView, 'field'>, revisions: readonly EventRevisionView[]): { inUse: unknown; source: unknown } | null {
+  if (!item.field) return null;
+  const latest = latestFacts(revisions);
+  return { inUse: latest.effective[item.field] ?? null, source: latest.source?.[item.field] ?? null };
 }

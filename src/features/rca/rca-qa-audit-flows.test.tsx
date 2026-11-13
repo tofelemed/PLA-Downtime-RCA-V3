@@ -129,7 +129,9 @@ describe('QA audit RCA fixes: screens', () => {
     const event = { id: 'e1', rcaId: 'c1', states: { physical: 'closed', coding: 'coded', rca: 'completed' } } as unknown as ProductionEventView;
     const { unmount } = wrap(<EventRcaPanel event={event} />);
     expect(screen.queryByTestId('open-link-rca')).toBeNull();
-    expect(screen.getByTestId('event-rca-case')).toHaveTextContent('Open the linked investigation');
+    // page 30 ruling 19: the investigation's title once read; the fallback words while it loads or cannot be read
+    expect(screen.getByTestId('event-rca-case')).toHaveTextContent(/Open the linked investigation|\S/);
+    expect(screen.getByTestId('event-rca-case')).toHaveAttribute('href', '/rca/c1');
     unmount();
     wrap(<EventRcaPanel event={{ ...event, states: { ...event.states, rca: 'required' } }} />);
     expect(screen.getByTestId('open-link-rca')).toHaveTextContent('Create or link investigation');

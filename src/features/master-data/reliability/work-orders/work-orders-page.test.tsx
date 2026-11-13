@@ -76,17 +76,16 @@ describe('Work-order operations (SME D10)', () => {
     expect(facts).toHaveTextContent('Active repair');
     expect(facts).toHaveTextContent('3 h');
     expect(facts).toHaveTextContent('Waiting (parts, permit, crew)');
-    expect(facts).toHaveTextContent('3 active of 3');
-    expect(screen.queryByText('Open in work-order operations')).toBeNull();
+    expect(facts).toHaveTextContent('3 of 3 counted as active repair');
+    expect(screen.queryByRole('link', { name: 'Work-order operations' })).toBeNull();
   });
 
-  it('the active repair label explains that Other (not counted) is the only kind left out', async () => {
+  it('page 30 ruling 30: no ⓘ on the label (the definition is in the Repair view help)', async () => {
     stubV2Fetch((call) => (call.url.pathname.endsWith('/repair-evidence') ? jsonResponse(200, EVIDENCE) : undefined));
     actAs('Operator');
     wrap(<RepairEvidencePanel eventId="e1" />);
     await screen.findByTestId('repair-evidence');
-    fireEvent.focus(screen.getByRole('button', { name: 'About active repair' }));
-    expect((await screen.findAllByText(/Other \(not counted\)” is the only operation kind left out/))[0]).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About active repair' })).toBeNull();
   });
 
   it('a stop without CMMS operations says it gives no active repair time', async () => {

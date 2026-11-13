@@ -13,6 +13,9 @@ import { usePlantFormat } from '../hooks/use-plant-format';
 import { revisionNoteText } from '../model/revision-notes';
 import { useEventHubEnv } from '../use-event-hub-env';
 
+/** A titled part inside a view card (page 30 ruling 25). */
+const PART = 'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
+
 /** A system revision of a named service (data repair, split / merge, …): QA L18. */
 function systemWork(revision: EventRevisionView): string | null {
   if (revision.kind !== 'system' || revision.actorKind === 'user' || !revision.actorSource) return null;
@@ -27,7 +30,7 @@ const kindText = (revision: EventRevisionView) => systemWork(revision) ?? labelO
 export function RevisionTimeline({ history, sourceName }: { history: ProductionEventHistoryView; sourceName?: string | null }) {
   const env = useEventHubEnv();
   const users = useUserNames([...history.revisions.map((r) => r.actorId), ...history.coding.map((c) => c.authorId)]);
-  const { dateTime } = usePlantFormat();
+  const { shortDateTime } = usePlantFormat();
   const actorOf = (revision: EventRevisionView) =>
     systemWork(revision)
       ? 'the system'
@@ -37,19 +40,19 @@ export function RevisionTimeline({ history, sourceName }: { history: ProductionE
   return (
     <div className="space-y-4">
       <section aria-labelledby="history-revisions" className="space-y-1">
-        <h3 id="history-revisions" className="text-sm font-medium">Revisions</h3>
+        <h3 id="history-revisions" className={PART}>Revisions</h3>
         <ol className="space-y-1 border-l pl-3" data-testid="revision-timeline">
           {revisions.map((revision) => (
             <li key={revision.id} className="text-xs">
               <span className="font-medium">Revision {revision.revision}</span> · {kindText(revision)} by <span data-testid="revision-actor">{actorOf(revision)}</span> ·{' '}
-              {dateTime(revision.createdAt)}
+              {shortDateTime(revision.createdAt)}
               {revision.changeReason && <span className="block text-muted-foreground" data-testid="revision-note">{revisionNoteText(revision.changeReason)}</span>}
             </li>
           ))}
         </ol>
       </section>
       <section aria-labelledby="history-coding" className="space-y-1">
-        <h3 id="history-coding" className="text-sm font-medium">Coding history</h3>
+        <h3 id="history-coding" className={PART}>Coding history</h3>
         {coding.length === 0 && <p className="text-xs text-muted-foreground">Never coded.</p>}
         <ol className="space-y-1 border-l pl-3">
           {coding.map((entry) => (
@@ -58,7 +61,7 @@ export function RevisionTimeline({ history, sourceName }: { history: ProductionE
               {labelOf(SCHEDULE_CLASS_LABELS, entry.scheduleClass)} / {labelOf(OEE_COMPONENT_LABELS, entry.oeeComponent)}
               {entry.isOverride && ' · classification set manually'}
               {' · by '}
-              <span data-testid="coding-actor">{actorText({ id: entry.authorId, source: entry.authorSource }, users.nameOf)}</span> · {dateTime(entry.createdAt)}
+              <span data-testid="coding-actor">{actorText({ id: entry.authorId, source: entry.authorSource }, users.nameOf)}</span> · {shortDateTime(entry.createdAt)}
             </li>
           ))}
         </ol>
