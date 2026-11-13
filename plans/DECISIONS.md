@@ -1506,3 +1506,19 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 
 - The Accounting result card on the period page carries no Approved / Provisional marker of its own: the pinned strip under the band ("Revision 2 · Approved", with tone and glyph) is the page's one revision marker, about 100 px above the card, on every tab and every period, even when it holds a single badge.
 - Everywhere else the statement keeps its marker as D11 says (PLA statement, Event Hub day card, the day statement inside the period page's Production day card).
+
+## 2026-11-13 — One duration format: `DurationText` stays ("3 h 25 min", "2 d 11 h") (page 13 build; recommended answer taken under standing approval D12, owner may override)
+
+- **Conflict found:** the Traverse design system §13 rule 13 (an Instrumental Lead decision of 2026-11-04) asks for decimal durations ("17.8 h", "61.7 d"). Traverse Forge's own rule (downtime-sme invariant 5, the page 13 build-tasks and sample) is one format through `DurationText` / `formatDuration`: "42 min", "3 h 25 min", "2 d 11 h", exact seconds in the tooltip, no decimal hours.
+- **Taken:** keep `DurationText` everywhere in Traverse Forge. Every duration on every page already uses it, and stop times read better in hours and minutes than in decimal hours.
+- **Owner may override:** adopting §13 rule 13 would be one shared change to `formatDuration`, touching every page that shows a duration.
+
+## 2026-11-13 — "Current stops" lists open events that are not stops (page 13 ruling 29 check; decision stays with page 29)
+
+- **Checked in the database (read-only):**
+  - HDPE-TRAIN has no open event at all.
+  - The demo plant (tenant "HDPE") has two open ProductionLoss events: one on unit100 since 12 Nov 07:27 ("Investigating") and one on unit200 since 12 Nov 06:50.
+  - Both show on the Downtime overview as "Current stops (2)", "Ongoing …", with "Close stop" and "Code".
+- **Kept as ruling 29 says:** the panel's query (every open event of the chosen units) and its title stay until page 29, which owns the panel (shared with the Event Hub list).
+- **Recommended for page 29:** list only stops (downtime events) under "Current stops", or name the panel "Open events" with each event's kind and an action worded for that kind.
+

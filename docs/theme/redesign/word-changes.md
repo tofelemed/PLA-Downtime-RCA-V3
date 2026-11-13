@@ -412,3 +412,36 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Every typed date and time field | Read on blur or Enter only (first commit) | A complete value is taken as it is typed; Enter submits the form when the value is already taken |
 | Approvals · inline restatement posting date (controller follow-up) | Plant-format text field without a calendar button | The same field with "Open calendar for Posting date", as on the period page |
 | Every decimal field inside a form field (shared `DecimalInput`, controller follow-up) | A field error ("Enter the correction, e.g. -5 (not zero)") left the border neutral and the message unlinked | Danger border and the message read with the field, as every other field |
+
+## Page 13 — Downtime overview, with the downtime band (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header (all five pages) | "Downtime analysis · Overview" | eyebrow "Downtime analysis", title "Overview" |
+| Band group | "Downtime filters" | "Downtime scope" (line 2 group "Filters") |
+| Band | "Units: All", "Products: All", "Shifts: All", "Crews: All" | "All units", "All products", "All shifts", "All crews" |
+| Band | labels Schedule class, Window, From, To, Revision (Trend by on Trends) | screen readers only |
+| Band (Trends) | Trend by "Shift" … "Month" | "By shift" … "By month" |
+| Band | "Micro-stops" (hover "Include micro-stops in the figures") | "Include micro-stops" |
+| Band (phones) | — | button "Filters: <line 2's choices>" (e.g. "All products · All shifts · All crews · All classes") |
+| Export reason | "Exports contain approved figures only: set Revision to “Approved only” and wait for approved periods" | "Exports contain approved figures only: choose “Approved only” and wait for approved periods." |
+| Status | header badge "Provisional" with ⓘ "Summary, trend and breakdowns use the same 42 calculation runs · as of …" | status badge "Provisional" (warning, pending glyph) or "Approved" (success) on the first snapshot card; runs in the help's Data basis |
+| Summary | "More downtime figures" | rows "Stop time split", "Other figures" |
+| Tile | "Stops not classed planned/unplanned" | "Not classified" |
+| Tile "—" | reason in ⓘ | "Not available" + the reason under the tile, or "Not available: <reason>." once under the row |
+| Tile | "Above 100 %" in ⓘ | badge "Above 100 %" (danger) |
+| Tile drills | — | "Stop records", "To code" (exit glyph) |
+| Summary note | "Incomplete data · Only calculated periods are counted here. Units/days without a plan or calendar are shown separately on calendar basis in the downtime summary." + "Data covers 5 % of the window" + "40 periods in this window: …" + "Some stop time is not classed planned or unplanned yet: the planned / unplanned split is incomplete." | "Totals are incomplete: 98 % of periods calculated (1 period missing); units and days without a plan or calendar are on calendar basis below; 40 periods in this window: No approved plan covers this period · Plans; data covers 5 % of the window; some stop time is not classed planned or unplanned yet." |
+| Other downtime cards' note | "Incomplete data · Only calculated periods are counted here. …" | "Totals are incomplete: <coverage>; units and days without a plan or calendar are on calendar basis in the Downtime summary." |
+| Summary empty | 15 "—" tiles | "No calculated period in this window." |
+| Calendar basis | "2026-10-13, 2026-10-14, …" | "13 Oct – 11 Nov 2026"; "13 – 16 Oct 2026, 6 – 11 Nov 2026" |
+| Current stops (and Event Hub strip) | "Since 2026-10-23 19:41", "—" | "Since 23 Oct 19:41", "Not coded" |
+| Trend | "Trend by day", "Table", "Bucket", "2026-10-17" | "Downtime by day" / "Stops by day", "View values", "Day", "17 Oct 2026" |
+| Trend | — | "Show what is behind a bar: Planned · Unplanned · External · Not classified" |
+| Trend empty | "No downtime in this window." (always) | "No calculated period in this window." when nothing is calculated |
+| Help titles | — | "About the downtime summary", "About downtime by day" (sample: "About Downtime summary") |
+| Summary help (sample text) | "the server's period figures" · "The server sums every figure over the periods; the page adds nothing" · "The server has no value" | "the stored period figures" · "Each figure is added up over the window’s periods before it reaches this page; the page adds nothing" · "No value is stored for the window" |
+| Trend help (sample text) | "Days are the plant's production days (from 06:00)" · "The drawing is reviewed on Trends & comparisons." · "The server sends each class's value per day" | "… (from the plant’s day start)" · "This drawing is due for review." · "Each class’s value per production day is stored" |
+| Foot strip | — | "13 Oct – 11 Nov 2026 · Next: Stops & timeline →" |
+| Downtime band, phones (all five pages) | line 1 open and a "Filters: …" button for line 2 | one button "Downtime scope: All units · Last 30 days · Include drafts" (plus any narrowing filter, e.g. "· Planned", "· Film grade", "· Include micro-stops"); every control in its sheet |
+| Overview, nothing open | "Current stops (0)" in a side column | "Current stops: none open." above the full-width summary |

@@ -429,3 +429,70 @@ No sideways scroll; no write blocked. Review in `ui-review/page-12.md`: nothing 
 - Every alert is an expected refusal: omid on Loss valuation and Period accounting; farid and neda on page 11; farid on page 12.
 - One defect: omid on page 11 met the menu's "Period accounting" gate (old breadcrumb header), not the form's own refusal. The adjustment route had no gate of its own. Both form routes now carry the period page gate under their page names and the "Production loss analysis" eyebrow (commit e4352081, `route-gates.test.tsx` +1).
 - Demo Period accounting stays on the page with "Several plans are valid today: choose one in the plan field." (D17, as designed).
+
+## Page 13 — Downtime overview, with the downtime band (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–32 in `pages/13-downtime-overview/`, with the controller's page 13 rulings: the X20 card look with one help button, the PLA band pattern (X18) with the phone sheet, exit glyph, X16 stacked rows, short dates, one status word and tone, absence is not health, no model words. Built by an implementer agent (commit b0ed4eeb).
+
+**What changed.**
+- **Header (all five Downtime pages):** eyebrow "Downtime analysis" and the tab's label as title; the browser tab keeps "Downtime analysis · <page>".
+- **Band (all five pages):** one card, "Downtime scope".
+  - Line 1, the scope: units as the band's search field; the window with its plant-date From–To; the revision. "Export period summary" sits at its far end on the snapshot pages (money roles, `sm`, reason on hover and focus: "choose “Approved only”").
+  - Line 2, "Filters": the page's mode (still labelled), products, shifts and crews as search fields, schedule class, "By day"-style trend step, "Include micro-stops".
+  - Below 640 px, line 2 folds into one "Filters: …" button.
+  - Dropdowns are named by their options. URL parameters and scope rules are unchanged.
+- **Foot strip (all five pages):** the window once in production days and "Next: <next tab> →" with the same filters; none after Reliability.
+- **Cards:**
+  - Every downtime card is the PLA report card (`Section framed`).
+  - The snapshot's one status badge (Provisional warning / Approved success, none under Approved only) sits on the page's first snapshot card: Overview summary, Trends trend or crew card, Causes › Assets.
+  - "Incomplete data" banners become one "Totals are incomplete: …" note.
+- **Downtime summary:**
+  - One note with its clauses (coverage, calendar basis, no-plan periods with Plans, state coverage, unclassified time).
+  - Every figure on the card in three rows (headline; "Stop time split"; "Other figures"), with no disclosure. "Not classified" replaces the long tile name.
+  - "—" with "Not available" and the reason on screen; "Above 100 %" as a danger badge.
+  - Drills: "Stop records" (class-narrowed for the class tiles) and "To code"; none for micro-stops, equivalent downtime, maintenance overrun and the calendar MTBF (the help says why).
+  - "No calculated period in this window." instead of 15 "—" tiles.
+  - Calendar-basis days as ranges, its tiles opening the section's units.
+  - One help dialog: definitions word for word, the identity with the shown figures, drills, micro-stop source, missing-data rules, calendar basis, data basis.
+- **Trend:**
+  - "Downtime by day" or "Stops by day", with one help dialog.
+  - "Show what is behind a bar:" per class.
+  - "View values" with the grain heading and short dates, stacked on phones.
+  - "No calculated period in this window." when nothing is calculated. The chart is drawn as before.
+- **Current stops (also the Event Hub strip):** "Since 19:41" / "Since 23 Oct 19:41"; "Not coded".
+- **Shared, opt-in:** `KpiTile` `caption`; `PlaFootStrip` `testId` (and `scope` widened to `{ from, to }`); `NoPlanLink` `inheritTone`; `FigureTile` `info` (previous-period comparison until page 16).
+- **Shared, not opt-in:**
+  - `FigureStatus` look and `approvedOnly`, also on Lost production, Downtime by reason, Reliability and the previous-period comparison;
+  - the downtime `ReportCard` look and note;
+  - `stopSinceText` and "Not coded" on the Event Hub strip.
+
+**Services updated.** Frontend only (no API, migration, config or script). Backend follow-up flagged: `exposureSeconds` on the calendar-basis total (MTBF "No failures · exposure"). **To run on deploy.** Rebuild the frontend image at the end of the Downtime section (D7).
+
+**Tests.**
+- New suites: `page13-overview` (15), `downtime-band` (14), `downtime-links` (5), `summary-help` (6), `trend-help` (3), `day-ranges` (3), `figure-status` (4), `stop-since` (5) and `figure-row` (3). All were red first except `figure-row`.
+- Updated suites: cleanup, round3, flows, qa-fixes, calendar-basis, period-selection, analysis-page-flows and event-hub-cleanup.
+- Results:
+  - downtime-analysis 146/146;
+  - event-hub + analysis-navigation + month-close 460/460;
+  - ux-kit 361/361;
+  - pla-analytics green apart from the known three (availability-captions and oee-section pass alone).
+- Typecheck 0; lint 0 errors and 0 warnings on the changed files; token gate clean; build passes.
+- e2e not run. `downtime-analysis-an01.spec.ts:141` reads "Downtime by shift". The an01 and manager-6 specs still expect the pre-split single page and need the per-page routes at the section end.
+
+**Screenshot-check fixes (controller, 13 Nov 2026, commit 55c19df0).** Checked on the :8071 preview at 1440 / 1000 / 390, day and night, all roles, both plants. Fixed test-first:
+- **F1:** the page scrolled sideways on phones (397 px on 390): band line 1 stayed open and From–To with their calendar buttons overflowed. Below 640 px the downtime band is now one summary button, as on the PLA pages ("All units · Last 30 days · Include drafts", plus any narrowing filter). Its sheet holds both lines and the export. `PageBand` with both `summary` and `second` folds the whole band (opt-in; the plan and period bands are unchanged).
+- **F2:** on Trends at 1440 line 2 wrapped. Its fields now have fixed widths: search fields `sm:w-40` (new opt-in `ObjectSearchSelect` `widthClass`), class `sm:w-36`, trend `sm:w-32`.
+- **F3:** tiles in one row had different heights, and the drill sat beside the value in four-column rows. Every tile now fills its row, with the drill on its own line at the foot (opt-in `KpiTile` `stacked`).
+- **F4:** "Current stops (0)" kept an empty column at 1440. With nothing open the overview shows "Current stops: none open." above the full-width summary; the column returns while a stop is open. The panel's query moved unchanged into `useCurrentStops`; `emptyLine` is opt-in; the Event Hub strip is unchanged.
+- Rulings: durations stay `DurationText` (downtime-sme invariant 5); "OEE policy" stays in the data basis; the calendar-basis frame and `ChartDrills` stay. Ruling 29 checked in the database: HDPE-TRAIN has no open event; the demo plant's two open ProductionLoss events read as "Current stops (2)" with "Close stop", left for page 29.
+- Tests: `downtime-band` +8, `page13-overview` +3, `page-band` +2, `object-search-select` +1, `kpi-tile` +2. downtime-analysis 157/157; event-hub + analysis-navigation 384/384; ux-kit 364/364; pla-analytics and plan-dashboard green apart from the known three and the load-sensitive suites that pass alone. Typecheck 0; lint 0 errors, no new warnings; token gate clean.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).**
+- Captured on the :8071 preview, before and after the fix round:
+  - HDPE-TRAIN: 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid;
+  - the four sibling views and the Event Hub strip;
+  - the demo plant.
+- The review is in `ui-review/page-13.md`. The four findings (phone band, line-2 widths, tile rows, empty stops column) were fixed in `55c19df0`; no sideways scroll on any Downtime view at 390.
+- Recorded in `plans/DECISIONS.md`:
+  - `DurationText` stays over design system §13 rule 13 (owner may override);
+  - the ruling 29 check: HDPE-TRAIN has no open event; the demo plant's two open ProductionLoss events show as "Current stops" with "Close stop". This is left for page 29.
