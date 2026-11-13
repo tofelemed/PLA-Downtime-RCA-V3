@@ -33,6 +33,7 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
     <ReportCard
       title="Lost production by stop reason"
       testId="lost-production"
+      approvedOnly={filters.approvedOnly}
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}

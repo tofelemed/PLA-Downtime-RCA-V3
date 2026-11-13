@@ -1,123 +1,124 @@
 import type { ReactNode } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
-import { FIELD_CLASS, SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
-import { REVISION_OPTIONS } from '@/features/pla-analytics/reports/revision-options';
-import { MultiCheckSelect } from '@/features/event-hub/components/multi-check-select';
+import { ObjectSearchSelect, PageBand, type BandSecondLine } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import {
-  SCHEDULE_FILTERS,
-  TREND_GROUPS,
-  type DowntimeFilters,
-  type ScheduleFilter,
-  type TrendGroup,
-} from '../model/downtime-filters';
+import { usePeriodSelectionOptions } from '../hooks/use-period-selection-options';
+import { choiceSummary, classLabel, filtersSummary, trendLabel } from '../model/band-summary';
+import type { DowntimeFilters } from '../model/downtime-filters';
+import type { DowntimeFilterScope } from '../model/page-settings';
+import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
 import { PeriodSelectionFilters } from './period-selection-filters';
 import { ProductionDateRange } from './production-date-range';
 import { WindowPresetSelect } from './window-preset-select';
 
 export interface DowntimeFiltersBarProps {
-  scope?: 'period' | 'output' | 'operational' | 'reliability';
+  scope?: DowntimeFilterScope;
   showTrend?: boolean;
   showSchedule?: boolean;
-  /** the page's focused analysis select (Show / Rank by / Compare), right after the units */
+  /** the page's focused analysis select (Show / Rank by / Compare), first on the filters line; it keeps its label until its phase */
   mode?: ReactNode;
+  /** the mode's chosen option in words, for the phone summary */
+  modeText?: string;
   filters: DowntimeFilters;
   onChange: (patch: Partial<DowntimeFilters>) => void;
+  /** the page's export at the band's far end (snapshot pages, money roles) */
+  end?: ReactNode;
 }
 
-type Patch = (patch: Partial<DowntimeFilters>) => void;
+type Patch = DowntimeFiltersBarProps['onChange'];
 
-const classLabel = (value: string) => (value === 'all' ? 'All classes' : labelOf(SCHEDULE_CLASS_LABELS, value));
-const trendLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
-/**
- * Server-side filters of every widget (plan 3.3) in one bottom-aligned row, labels above: units, then what
- * (the page's analysis, products / shifts / crews, schedule class), then the window and its dates, then the
- * trend step, micro-stops and approval. Filters that do not apply to the page's figures are not offered.
- */
-export function DowntimeFiltersBar({ filters, onChange, scope = 'period', showTrend = true, showSchedule = true, mode }: DowntimeFiltersBarProps) {
-  const env = useEventHubEnv();
+/** The window: the preset and the plant-date From / To, kept together as one unit (UI review X1). */
+function WindowGroup({ filters, onChange, timeZone }: { filters: DowntimeFilters; onChange: Patch; timeZone: string }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-2 gap-y-3" role="group" aria-label="Downtime filters" data-testid="downtime-filters">
-      <MultiCheckSelect
-        label="Units"
-        testId="filter-units"
-        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
-        selected={filters.unitIds}
-        onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
-        commitOnClose
-      />
-      {mode}
-      {scope === 'period' && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
-      {showSchedule && (scope === 'period' || scope === 'operational') && <ScheduleSelect value={filters.scheduleClass} onChange={onChange} />}
+    <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap" data-testid="downtime-window-group">
       <WindowPresetSelect filters={filters} onChange={onChange} />
-      <ProductionDateRange from={filters.from} to={filters.to} timeZone={env.timezone} onChange={(range) => onChange({ ...range, windowLabel: 'Chosen dates', relativeWindow: null })} />
-      {showTrend && <TrendSelect value={filters.trendBy} onChange={onChange} />}
-      <ScopeToggles scope={scope} filters={filters} onChange={onChange} />
+      <ProductionDateRange from={filters.from} to={filters.to} timeZone={timeZone} onChange={(range) => onChange({ ...range, windowLabel: 'Chosen dates', relativeWindow: null })} />
     </div>
   );
 }
 
-/** As on Reports: approved figures only, or the approved revision else the open draft (provisional). Same `approved` URL param. */
-function RevisionSelect({ approvedOnly, onChange }: { approvedOnly: boolean; onChange: Patch }) {
-  return (
-    <div className={FIELD_CLASS}>
-      <Label htmlFor="downtime-revision">Revision</Label>
-      <select id="downtime-revision" data-testid="downtime-revision" className={SELECT_CLASS} value={approvedOnly ? 'approved' : 'shown'} onChange={(event) => onChange({ approvedOnly: event.target.value === 'approved' })}>
-        <option value="approved">{REVISION_OPTIONS.approved}</option>
-        <option value="shown">{REVISION_OPTIONS.shown}</option>
-      </select>
-    </div>
-  );
+/** Which filters the page's figures take (the scope rules of `page-settings.ts`, unchanged). */
+function shownFilters({ scope = 'period', showTrend = true, showSchedule = true }: DowntimeFiltersBarProps) {
+  return {
+    period: scope === 'period',
+    schedule: showSchedule && (scope === 'period' || scope === 'operational'),
+    trend: showTrend,
+    micro: scope === 'period',
+  };
 }
 
-/** Micro-stops for period figures (include them or not); approval wherever figures come from period revisions (not operational stops). */
-function ScopeToggles({ scope, filters, onChange }: { scope: NonNullable<DowntimeFiltersBarProps['scope']>; filters: DowntimeFilters; onChange: Patch }) {
+/** The product, shift and crew fields in their own words ("All products · 2 shifts · All crews"), for the phone summary. */
+function usePeriodWords(filters: DowntimeFilters): string[] {
+  const options = usePeriodSelectionOptions();
+  return [
+    choiceSummary(filters.productIds, options.products, { all: 'All products', many: (count) => `${count} products` }),
+    choiceSummary(filters.shiftNames, options.shifts, { all: 'All shifts', many: (count) => `${count} shifts` }),
+    choiceSummary(filters.crewIds, options.crews, { all: 'All crews', many: (count) => `${count} crews` }),
+  ];
+}
+
+type Shown = ReturnType<typeof shownFilters>;
+
+/** Line 2 in its controls' words, the parts shown only ("Time trend · All products · … · By day"), for the phone button. */
+function lineSummary({ filters, modeText }: DowntimeFiltersBarProps, shown: Shown, periodWords: readonly string[]): string {
+  const schedule = shown.schedule ? classLabel(filters.scheduleClass) : null;
+  const trend = shown.trend ? trendLabel(filters.trendBy) : null;
+  const micro = shown.micro && filters.includeMicroStops ? 'Include micro-stops' : null;
+  return filtersSummary([modeText, ...periodWords, schedule, trend, micro]);
+}
+
+/** Line 2's controls: the page's mode first, then the filters its figures take. */
+function LineControls({ filters, onChange, mode, shown }: Pick<DowntimeFiltersBarProps, 'filters' | 'onChange' | 'mode'> & { shown: Shown }) {
   return (
     <>
-      {scope === 'period' && <Toggle id="downtime-micro" text="Micro-stops" title="Include micro-stops in the figures" checked={filters.includeMicroStops} onChange={(includeMicroStops) => onChange({ includeMicroStops })} />}
-      {scope !== 'operational' && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
+      {mode}
+      {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
+      {shown.schedule && <ScheduleSelect value={filters.scheduleClass} onChange={onChange} />}
+      {shown.trend && <TrendSelect value={filters.trendBy} onChange={onChange} />}
+      {shown.micro && <MicroStopsToggle checked={filters.includeMicroStops} onChange={onChange} />}
     </>
   );
 }
 
-function ScheduleSelect({ value, onChange }: { value: ScheduleFilter; onChange: Patch }) {
+/** Line 2, "Filters" (the controller's band ruling, X18): the selects that change the view, folded into a sheet on phones. */
+function filtersLine(props: DowntimeFiltersBarProps, periodWords: readonly string[]): BandSecondLine {
+  const shown = shownFilters(props);
+  const any = Boolean(props.mode) || shown.period || shown.schedule || shown.trend;
+  const content = any ? <LineControls filters={props.filters} onChange={props.onChange} mode={props.mode} shown={shown} /> : null;
+  return { label: 'Filters', summary: lineSummary(props, shown, periodWords), content };
+}
+
+/** The band itself: line 1 the scope with the export at its far end, line 2 the filters. */
+function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { periodWords: readonly string[] }) {
+  const { filters, onChange, scope = 'period', end } = props;
+  const env = useEventHubEnv();
   return (
-    <div className={FIELD_CLASS}>
-      <Label htmlFor="downtime-class">Schedule class</Label>
-      <select id="downtime-class" className={SELECT_CLASS} value={value} onChange={(event) => onChange({ scheduleClass: event.target.value as ScheduleFilter })}>
-        {SCHEDULE_FILTERS.map((entry) => (
-          <option key={entry} value={entry}>
-            {classLabel(entry)}
-          </option>
-        ))}
-      </select>
-    </div>
+    <PageBand label="Downtime scope" testId="downtime-filters" end={end} second={filtersLine(props, periodWords)}>
+      <ObjectSearchSelect
+        label="Units"
+        allLabel="All units"
+        manyLabel={(count) => `${count} units`}
+        testId="filter-units"
+        options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
+        selected={filters.unitIds}
+        onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
+      />
+      <WindowGroup filters={filters} onChange={onChange} timeZone={env.timezone} />
+      {scope !== 'operational' && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
+    </PageBand>
   );
 }
 
-function TrendSelect({ value, onChange }: { value: TrendGroup; onChange: Patch }) {
-  return (
-    <div className={FIELD_CLASS}>
-      <Label htmlFor="downtime-trend">Trend by</Label>
-      <select id="downtime-trend" className={SELECT_CLASS} value={value} onChange={(event) => onChange({ trendBy: event.target.value as TrendGroup })}>
-        {TREND_GROUPS.map((entry) => (
-          <option key={entry} value={entry}>
-            {trendLabel(entry)}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+/** A period page's band: its product, shift and crew choices are read only where those fields are offered. */
+function PeriodScopeBand(props: DowntimeFiltersBarProps) {
+  return <ScopeBand {...props} periodWords={usePeriodWords(props.filters)} />;
 }
 
-function Toggle({ id, text, title, checked, onChange }: { id: string; text: string; title: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <div className="flex h-9 items-center gap-2" title={title}>
-      <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
-      <Label htmlFor={id}>{text}</Label>
-    </div>
-  );
+/**
+ * The downtime band (page 13 rulings 3–7, the PLA band pattern X18): line 1 holds the scope — the units as the band's
+ * search field, the window and its plant dates, the revision — with the export at its far end; line 2 holds the
+ * page's mode, products / shifts / crews, schedule class, trend step and micro-stops, folded into one "Filters" button
+ * below 640 px. Dropdowns are named by their options. Filters that do not apply to the page's figures are not offered.
+ */
+export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
+  return shownFilters(props).period ? <PeriodScopeBand {...props} /> : <ScopeBand {...props} periodWords={[]} />;
 }

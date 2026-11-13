@@ -1,6 +1,7 @@
-import type { KpiAggregateView, ReliabilityRowView } from '@/api/v2/types/reports';
+import type { DataCoverageView, KpiAggregateView, ReliabilityRowView } from '@/api/v2/types/reports';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
 import { formatDecimal, roundDecimal } from '@/features/ux-kit/format/decimal';
+import { formatDuration } from '@/features/ux-kit/format/duration';
 
 /** How a summary tile shows its server value (the browser formats, it never computes). */
 export type TileKind = 'duration' | 'count' | 'ratio';
@@ -22,7 +23,7 @@ export const SUMMARY_TILES: readonly TileSpec[] = [
   { metric: 'downtime_external', title: 'External', kind: 'duration', note: 'Stops classed external (outside the plant’s control, e.g. grid power)' },
   { metric: 'downtime_equivalent', title: 'Equivalent downtime', kind: 'duration', note: 'Partial-impact events: lost rate as time at the reference rate (not stopped time)' },
   { metric: 'microstop_time', title: 'Micro-stops', kind: 'duration', note: 'Below the OEE-policy threshold; stay in run time' },
-  { metric: 'unknown_time', title: 'Stops not classed planned/unplanned', kind: 'duration', note: 'Stop time whose schedule class is not set yet (not unrecorded time)' },
+  { metric: 'unknown_time', title: 'Not classified', kind: 'duration', note: 'Stop time whose schedule class is not set yet (not unrecorded time)' },
   {
     metric: 'downtime_maintenance_overrun',
     title: 'Maintenance overrun',
@@ -53,9 +54,26 @@ export const CONTROLLABLE_TILE: TileSpec = {
   note: 'Supplemental view: run time ÷ scheduled time with stops classed external not counted as stops',
 };
 
-/** Plan 2.3: what an incomplete downtime card counts, and where the rest of the window is reported. */
-export const INCOMPLETE_TEXT =
-  'Only calculated periods are counted here. Units/days without a plan or calendar are shown separately on calendar basis in the downtime summary.';
+/**
+ * Plan 2.3, page 13 ruling 11: the clause an incomplete downtime card adds to its "Totals are incomplete:" note, saying
+ * where the rest of the window is reported.
+ */
+export const INCOMPLETE_EXTRA = 'units and days without a plan or calendar are on calendar basis in the Downtime summary';
+
+/** Page 13 rulings 17 and 25: a window with nothing calculated says so once (summary and trend), never as zero or "—" tiles. */
+export const NO_CALCULATED_PERIOD = 'No calculated period in this window.';
+
+/** Page 13 ruling 12: the summary's rows in display order — the headline, the stop time split that makes up Total downtime, the rest. */
+export const HEADLINE_METRICS: readonly string[] = ['downtime_total', 'stop_count', 'scheduled_availability', 'coded_downtime_ratio'];
+export const SPLIT_METRICS: readonly string[] = ['downtime_planned', 'downtime_unplanned', 'downtime_external', 'unknown_time', 'microstop_time'];
+export const OTHER_METRICS: readonly string[] = [
+  'downtime_in_schedule', 'downtime_maintenance_overrun', 'downtime_equivalent', 'carry_in_count', 'mean_stop_duration', 'onstream_factor',
+];
+
+/** The summary tiles of `metrics`, in that order. */
+export function tilesOf(metrics: readonly string[]): TileSpec[] {
+  return metrics.map((metric) => SUMMARY_TILES.find((tile) => tile.metric === metric)).filter((tile): tile is TileSpec => tile !== undefined);
+}
 
 /** Plan 2.3: the basis badge of figures computed over calendar time (the server sends the same `label`). */
 export const CALENDAR_BASIS_BADGE = 'Calendar basis — no plan or calendar for these units/days';
@@ -131,6 +149,13 @@ export function formatCount(value: string | null | undefined, digits?: DigitSyst
   return formatDecimal(value ?? null, 0, digits);
 }
 
+/** A figure as its tile shows it ("7 d 16 h", "93.6 %", "2,223"), for help text; null for "—". Formatting only. */
+export function figureText(spec: TileSpec, value: string | null | undefined, digits?: DigitSystem): string | null {
+  if (value === null || value === undefined) return null;
+  if (spec.kind === 'duration') return formatDuration(value, 'long', digits);
+  return spec.kind === 'ratio' ? formatRatio(value, 1, digits) : formatCount(value, digits);
+}
+
 export function findMetric(views: readonly KpiAggregateView[] | undefined, metric: string): KpiAggregateView | undefined {
   return views?.find((view) => view.metric === metric);
 }
@@ -139,6 +164,12 @@ export function findMetric(views: readonly KpiAggregateView[] | undefined, metri
 export function hasUnknownTime(views: readonly KpiAggregateView[] | undefined): boolean {
   const value = findMetric(views, 'unknown_time')?.value;
   return value !== null && value !== undefined && /[1-9]/.test(value);
+}
+
+/** True when the window has time without state data (some scheduled time is unknown, owner decision 2026-10-19 N5). */
+export function hasUnknownStateTime(coverage: DataCoverageView | undefined): boolean {
+  if (!coverage || coverage.periodsWithStateData === 0) return false;
+  return coverage.unknownSeconds !== null && /[1-9]/.test(coverage.unknownSeconds);
 }
 
 export interface RepairColumn {

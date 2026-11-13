@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
@@ -7,8 +8,16 @@ import { viewOf, type PageViews } from '../model/bundle-views';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { ReportCard } from './report-card';
 
+export interface CrewComparisonProps {
+  bundle: DowntimeBundleResult;
+  views: PageViews;
+  /** the page snapshot's status badge (the crew card is the page's first snapshot card, page 13 ruling 8) */
+  status?: ReactNode;
+  approvedOnly?: boolean;
+}
+
 /** Downtime per crew of the shift instances (calendar crews, D03), with the server's share. */
-export function CrewComparison({ bundle, views }: { bundle: DowntimeBundleResult; views: PageViews }) {
+export function CrewComparison({ bundle, views, status, approvedOnly }: CrewComparisonProps) {
   const { digits, number } = useNumberFormat();
   const view = viewOf(bundle.data?.data, views.crew);
   const groups = view?.groups ?? [];
@@ -32,6 +41,8 @@ export function CrewComparison({ bundle, views }: { bundle: DowntimeBundleResult
       query={bundle}
       response={bundle.data}
       showMeta={false}
+      status={status}
+      approvedOnly={approvedOnly}
       emptyText="No downtime in this window."
       isEmpty={groups.length === 0}
       info="Crew of the shift each period belongs to; periods without a crew rotation are “No crew”."

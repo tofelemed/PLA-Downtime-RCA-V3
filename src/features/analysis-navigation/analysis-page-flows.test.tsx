@@ -89,7 +89,7 @@ describe('focused analysis pages and their server reads', () => {
     expect(await screen.findByTestId('kpi-summary')).toBeInTheDocument();
     await waitFor(() => expect(reads()).toHaveLength(1));
     expect(reads()[0].pathname).toMatch(/downtime-bundle$/);
-    expect(screen.getByText('More downtime figures')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Stop time split' })).toBeInTheDocument();
     expect(screen.queryByTestId('reliability')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lost-production-pareto')).not.toBeInTheDocument();
   });

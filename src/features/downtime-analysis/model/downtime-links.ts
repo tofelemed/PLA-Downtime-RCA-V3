@@ -1,0 +1,70 @@
+import { withAnalysisContext, type AnalysisContext } from '@/features/analysis-navigation/analysis-context';
+import type { KpiDrill } from '@/features/pla-analytics/dashboard/kpi-tile';
+import { toSearchParams, type DowntimeFilters, type ScheduleClass } from './downtime-filters';
+
+/** What a Stop records link narrows besides the page's filters. */
+export interface StopRecordsPatch {
+  scheduleClass?: ScheduleClass;
+  unitIds?: string[];
+}
+
+/**
+ * Stops & timeline › Stop records with the page's filters (the same module keeps them: units, window, schedule class),
+ * optionally one class or the calendar section's units; the reason drill path is not carried (page 13 ruling 16).
+ */
+export function stopRecordsHref(filters: DowntimeFilters, patch: StopRecordsPatch = {}): string {
+  const unitIds = patch.unitIds ? [...patch.unitIds].sort() : filters.unitIds;
+  const scheduleClass = patch.scheduleClass ?? filters.scheduleClass;
+  return `/downtime/stops?${toSearchParams({ ...filters, unitIds, scheduleClass, reasonPath: [] })}`;
+}
+
+/** The units and window of the filters, as the shared analysis context carries them (no revision or other narrowing). */
+function unitsAndWindow(filters: DowntimeFilters): AnalysisContext {
+  const window = filters.relativeWindow ? { relativeWindow: filters.relativeWindow } : { from: filters.from, to: filters.to, windowLabel: filters.windowLabel };
+  return filters.unitIds.length > 0 ? { ...window, unitIds: filters.unitIds } : window;
+}
+
+/** Event Hub "To code": the uncoded stops of the same units and window, with Code for event writers (ruling 16). */
+export function stopsToCodeHref(filters: DowntimeFilters): string {
+  return withAnalysisContext('/events?kinds=downtime&coding=uncoded', unitsAndWindow(filters));
+}
+
+/** Where a tile sits: the period summary, or the calendar-basis section with its units. */
+export type DrillScope = { basis: 'summary' } | { basis: 'calendar'; unitIds: readonly string[] };
+
+const STOP_RECORDS = 'Stop records';
+
+/** Summary figures whose stops are the page's Stop records list as it is. */
+const SUMMARY_RECORDS = new Set([
+  'downtime_total', 'stop_count', 'scheduled_availability', 'controllable_availability', 'downtime_in_schedule', 'carry_in_count', 'mean_stop_duration', 'onstream_factor',
+]);
+
+/** Class figures open the list with their class. */
+const CLASS_OF: Readonly<Record<string, ScheduleClass>> = {
+  downtime_planned: 'planned',
+  downtime_unplanned: 'unplanned',
+  downtime_external: 'external',
+  unknown_time: 'unknown',
+};
+
+const CALENDAR_RECORDS = new Set(['calendar_availability', 'downtime_total', 'stop_count']);
+
+function calendarDrill(metric: string, filters: DowntimeFilters, unitIds: readonly string[]): KpiDrill | null {
+  if (CALENDAR_RECORDS.has(metric)) return { to: stopRecordsHref(filters, { unitIds: [...unitIds] }), label: STOP_RECORDS };
+  if (metric === 'downtime_unplanned') return { to: stopRecordsHref(filters, { unitIds: [...unitIds], scheduleClass: 'unplanned' }), label: STOP_RECORDS };
+  return null;
+}
+
+/**
+ * The drill of a tile (page 13 ruling 16, owner rule: every KPI drills down), or null where no list holds only its
+ * stops: micro-stops, equivalent downtime, maintenance overrun and the calendar MTBF (never unplanned stops as
+ * failures, downtime-sme D5). The help says why.
+ */
+export function tileDrill(metric: string, filters: DowntimeFilters, scope: DrillScope): KpiDrill | null {
+  if (scope.basis === 'calendar') return calendarDrill(metric, filters, scope.unitIds);
+  if (SUMMARY_RECORDS.has(metric)) return { to: stopRecordsHref(filters), label: STOP_RECORDS };
+  const scheduleClass = CLASS_OF[metric];
+  if (scheduleClass) return { to: stopRecordsHref(filters, { scheduleClass }), label: STOP_RECORDS };
+  if (metric === 'coded_downtime_ratio') return { to: stopsToCodeHref(filters), label: 'To code' };
+  return null;
+}

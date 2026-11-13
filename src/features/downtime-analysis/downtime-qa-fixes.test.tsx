@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
+import { EventHubEnvContext, type EventHubEnv } from '@/features/event-hub/use-event-hub-env';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -16,6 +17,11 @@ const { pageBundleQuery } = await import('./model/bundle-views');
 const { parseFilters } = await import('./model/downtime-filters');
 const { reasonText } = await import('./model/kpi-display');
 
+const ENV: EventHubEnv = {
+  tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, reasonCodes: [], allReasonCodes: [],
+  unitName: () => 'HDPE Extruder 1', reasonName: () => '—',
+};
+
 const SEARCH = 'from=2026-10-17T02:30:00.000Z&to=2026-10-18T02:30:00.000Z&window=Chosen%20dates&units=u1&class=planned';
 const FILTERS = parseFilters(new URLSearchParams(SEARCH), 0);
 
@@ -26,7 +32,7 @@ const tile = (metric: string, value: string | null, reason: string | null = null
 const bundleBody = {
   data: {
     includeMicroStops: false, scheduleClass: 'planned', views: [], calculationRunIds: ['run-1'],
-    summary: [tile('downtime_total', '0'), tile('stop_count', '0'), tile('scheduled_availability', null, 'not_by_schedule_class')],
+    summary: [tile('downtime_total', '0'), tile('stop_count', '0'), tile('scheduled_availability', null, 'not_by_schedule_class'), tile('coded_downtime_ratio', null, 'not_by_schedule_class')],
   },
   calculationRunId: 'run-1', policyVersion: null, dataQuality: { missingCount: 0, provisionalCount: 0 },
   coverage: { from: FILTERS.from, to: FILTERS.to, ratio: 1 }, isProvisional: false, asOf: '2026-10-19T09:00:00.000Z', scope: { tenantId: 'tenant-a' },
@@ -37,7 +43,9 @@ describe('Downtime QA audit fixes (F1, F2, L15)', () => {
   let client: QueryClient;
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter initialEntries={[`/downtime/causes?${SEARCH}&analysis=reasons&drill=r1`]}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
+      </QueryClientProvider>
     </MemoryRouter>
   );
 
@@ -62,13 +70,17 @@ describe('Downtime QA audit fixes (F1, F2, L15)', () => {
     expect(url.searchParams.has('tenantId')).toBe(false);
   });
 
-  it('F2: a figure not split by class shows "—"; the class is the filter, the reason the tile ⓘ (no note line)', async () => {
+  it('F2: a figure not split by class shows "—" and "Not available"; the reason once under its row (page 13 ruling 14)', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    render(<KpiSummary bundle={result.current} compact />, { wrapper });
+    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
     expect(screen.queryByTestId('kpi-class-note')).toBeNull();
-    expect(screen.getByTestId('kpi-scheduled_availability')).toHaveTextContent(/—$/);
-    expect(screen.getByRole('button', { name: 'About Scheduled availability' })).toBeInTheDocument();
+    const tile = screen.getByTestId('kpi-scheduled_availability');
+    expect(tile).toHaveTextContent('—');
+    expect(tile).toHaveTextContent('Not available');
+    expect(tile).not.toHaveTextContent(/not split by schedule class/i);
+    expect(screen.queryByRole('button', { name: 'About Scheduled availability' })).toBeNull();
+    expect(within(screen.getByTestId('figures-headline')).getAllByText('Not available: not split by schedule class.')).toHaveLength(1);
     expect(reasonText('not_by_schedule_class')).toBe('Not split by schedule class');
   });
 

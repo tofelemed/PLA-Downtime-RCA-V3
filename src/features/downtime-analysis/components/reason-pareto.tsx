@@ -44,6 +44,7 @@ export function ReasonPareto({ filters, onChange, onEvents }: ReasonParetoProps)
     <ReportCard
       title="Downtime by reason"
       testId="reason-pareto"
+      approvedOnly={filters.approvedOnly}
       query={query}
       response={query.data}
       isEmpty={groups.length === 0}

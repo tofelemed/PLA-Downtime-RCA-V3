@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
@@ -46,7 +47,15 @@ const columnsFor = (digits: DigitSystem, filters: DowntimeFilters, windowText: s
  * from the page snapshot. The breakdown is allocated: where stops of several assets overlap, each
  * moment is shared, so the asset rows add up to the unit downtime (decision 2.7).
  */
-export function BadActors({ bundle, views, filters }: { bundle: DowntimeBundleResult; views: PageViews; filters: DowntimeFilters }) {
+export interface BadActorsProps {
+  bundle: DowntimeBundleResult;
+  views: PageViews;
+  filters: DowntimeFilters;
+  /** the page snapshot's status badge (bad actors is Causes › Assets' snapshot card, page 13 ruling 8) */
+  status?: ReactNode;
+}
+
+export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
   const { digits } = useCalendarPreference();
   const windowText = useRcaWindowText(filters);
   const duration = viewOf(bundle.data?.data, views.assetDuration);
@@ -60,6 +69,8 @@ export function BadActors({ bundle, views, filters }: { bundle: DowntimeBundleRe
       query={bundle}
       response={bundle.data}
       showMeta={false}
+      status={status}
+      approvedOnly={filters.approvedOnly}
       emptyText="No asset downtime in this window."
       isEmpty={rows.length === 0}
       info="Allocated: overlapping stops of several assets share each moment, so asset totals add up to the unit downtime. Stops without an asset are listed as “No asset”."

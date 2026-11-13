@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
+import { EventHubEnvContext, type EventHubEnv } from '@/features/event-hub/use-event-hub-env';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -67,7 +68,7 @@ describe('Controllable availability view (SME D15)', () => {
     { metric: 'controllable_availability', value: '1', numerator: '28800', denominator: '28800', quality: 'ok', reason: null },
   ];
   const response = {
-    data: { summary },
+    data: { summary, calculationRunIds: [] },
     calculationRunId: null,
     policyVersion: null,
     dataQuality: { missingCount: 0, provisionalCount: 0 },
@@ -78,8 +79,11 @@ describe('Controllable availability view (SME D15)', () => {
   };
   const bundle = { data: response, isLoading: false, isError: false, isSuccess: true, refetch: () => undefined } as unknown as Parameters<typeof KpiSummary>[0]['bundle'];
 
+  const env = { tenantId: 'tenant-a', timezone: 'UTC', timezoneIsFallback: false, units: [], unitsLoading: false, reasonCodes: [], allReasonCodes: [], unitName: () => 'u1', reasonName: () => '—' } as EventHubEnv;
+
   it('is hidden until switched on; the headline availability stays', () => {
-    render(<MemoryRouter><KpiSummary bundle={bundle} /></MemoryRouter>);
+    const filters = parseFilters(new URLSearchParams(BASE), 0);
+    render(<MemoryRouter><EventHubEnvContext.Provider value={env}><KpiSummary bundle={bundle} filters={filters} /></EventHubEnvContext.Provider></MemoryRouter>);
     expect(screen.getByTestId('kpi-scheduled_availability')).toHaveAttribute('data-value', '0.75');
     expect(screen.queryByTestId('kpi-controllable_availability')).toBeNull();
     fireEvent.click(screen.getByTestId('controllable-switch'));

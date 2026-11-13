@@ -14,9 +14,9 @@ export interface ProductionDateRangeProps {
 
 /**
  * "Period dates" of the downtime window in production days (owner decision 2026-10-19, QA L20): one day picked
- * is 06:00–06:00 plant time, and that window reads From 17 Oct, To 17 Oct. Fields as on Reports: typed in the plant
- * date format with the plant-calendar picker, h-9 toolbar items. Hidden until the plant's
- * day start is known, so a date pick is never sent with a guessed boundary.
+ * is 06:00–06:00 plant time, and that window reads From 17 Oct, To 17 Oct. Fields as on the PLA band: typed in the plant
+ * date format with the plant-calendar picker, h-9 toolbar items sized to a date, their labels for screen readers only
+ * (page 13 ruling 5). Hidden until the plant's day start is known, so a date pick is never sent with a guessed boundary.
  */
 export function ProductionDateRange({
   from,
@@ -26,15 +26,16 @@ export function ProductionDateRange({
 }: ProductionDateRangeProps) {
   const dayStart = useOperationalDayStart();
   if (dayStart === null) return null;
-  // a date fits 7 rem: the row (Units … Revision) stays on one line at 1440 px; `contents` keeps From / To items of the bar
+  // `contents` keeps From / To items of the band's window group; the toolbar fields size themselves to a date (UI review X1)
   return (
-    <div className="contents [&_input]:w-28" data-testid="downtime-dates">
+    <div className="contents" data-testid="downtime-dates">
       <DateRangeInput
         label="Period dates"
         toLabel="To"
         calendarPicker
         textEntry
         toolbar
+        hideFieldLabels
         value={toCalendarDayRange({ from, to }, timeZone, dayStart)}
         timeZone={timeZone}
         onChange={(range) => {

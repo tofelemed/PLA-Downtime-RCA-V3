@@ -8,9 +8,9 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useCalendarPreference } from '@/lib/dates';
 import { defaultFilters, currentStopsQuery } from '../model/event-filters';
 import { stopSinceText } from '../model/stop-since';
-import { usePlantFormat } from '../hooks/use-plant-format';
 import { usePrefetchEvent } from '../hooks/use-prefetch-event';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -76,7 +76,7 @@ interface CurrentStopProps {
 function CurrentStop({ stop, onClose, onCode }: CurrentStopProps) {
   const { canWriteEvents } = useCapabilities();
   const env = useEventHubEnv();
-  const { dateTime } = usePlantFormat();
+  const pref = useCalendarPreference();
   const { prefetch } = usePrefetchEvent();
   const location = useLocation();
   return (
@@ -88,9 +88,10 @@ function CurrentStop({ stop, onClose, onCode }: CurrentStopProps) {
         </span>
       </div>
       <div className="text-xs text-muted-foreground">
-        {stopSinceText(dateTime(stop.startTime), dateTime(new Date().toISOString()))}
+        {stopSinceText(stop.startTime, new Date().toISOString(), { timeZone: env.timezone, ...pref })}
       </div>
-      <div className="text-xs">{env.reasonName(stop.reasonCodeId)}</div>
+      {/* one word for an uncoded stop on every analysis screen (page 13 ruling 23, downtime-sme G7) */}
+      <div className="text-xs">{stop.reasonCodeId ? env.reasonName(stop.reasonCodeId) : 'Not coded'}</div>
       <div className="mt-1 flex gap-2">
         <Button size="sm" variant="outline" asChild>
           <Link to={`/events/${stop.id}`} state={{ listSearch: `${location.pathname}${location.search}` }} onMouseEnter={() => prefetch(stop.id)}>

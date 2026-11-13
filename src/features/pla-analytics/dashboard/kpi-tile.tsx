@@ -26,6 +26,8 @@ export interface KpiTileProps {
   testId: string;
   /** the rows and values behind the figure (owner rule: every KPI drills down), a flat "<label> ↗" link; `inPage`: "<label> ↓" */
   drill?: KpiDrill;
+  /** opt-in: a small line under the value, e.g. why a figure is missing or its exception badge (page 13 ruling 14) */
+  caption?: ReactNode;
 }
 
 /** Grid for a section's tiles. */
@@ -34,7 +36,7 @@ export function KpiTileRow({ children, className }: { children: ReactNode; class
 }
 
 /** One figure: small uppercase label (with its ⓘ when the card has no card help), large value. No change/previous-period line. */
-export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
+export function KpiTile({ spec, value, testId, drill, caption }: KpiTileProps) {
   return (
     <div
       data-testid={testId}
@@ -57,6 +59,11 @@ export function KpiTile({ spec, value, testId, drill }: KpiTileProps) {
           </Link>
         )}
       </div>
+      {caption && (
+        <div className="mt-1 space-y-0.5 text-xs font-medium text-muted-foreground" data-testid="kpi-caption">
+          {caption}
+        </div>
+      )}
     </div>
   );
 }

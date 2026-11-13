@@ -3,15 +3,9 @@ import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { NO_PLAN_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { formatRatio } from '../model/kpi-display';
+import { formatRatio, hasUnknownStateTime } from '../model/kpi-display';
 
 const UNKNOWN_TIME_INFO = 'Time without state data is not counted as scheduled or available time, nor in MTBF.';
-
-/** True when the window has time without state data (some scheduled time is unknown). */
-function hasUnknownStateTime(coverage: DataCoverageView | undefined): boolean {
-  if (!coverage || coverage.periodsWithStateData === 0) return false;
-  return coverage.unknownSeconds !== null && /[1-9]/.test(coverage.unknownSeconds);
-}
 
 /**
  * Owner decision 2026-10-19 "Unknown time is never available time": the server leaves time without state

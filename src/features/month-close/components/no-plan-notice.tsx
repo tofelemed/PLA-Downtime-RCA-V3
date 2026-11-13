@@ -10,11 +10,17 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
 
+export interface NoPlanLinkProps {
+  text?: string;
+  /** opt-in: take the surrounding text's size and colour (inside a warning note, page 13 ruling 11) */
+  inheritTone?: boolean;
+}
+
 /** "No approved plan covers this period" with a link to Plans for those who can open it. */
-export function NoPlanLink({ text = NO_PLAN_TEXT }: { text?: string }) {
+export function NoPlanLink({ text = NO_PLAN_TEXT, inheritTone = false }: NoPlanLinkProps) {
   const { canViewAnalysis } = useCapabilities();
   return (
-    <span className="text-sm text-muted-foreground" data-testid="no-plan">
+    <span className={inheritTone ? undefined : 'text-sm text-muted-foreground'} data-testid="no-plan">
       {text}
       {canViewAnalysis && (
         <>

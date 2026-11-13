@@ -1,6 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
-import type { ProductionEventView } from '@/api/v2/types/events';
+import { lazy, Suspense } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnalysisModeSelect } from '@/features/analysis-navigation/analysis-mode-select';
 import { AnalysisPageNav } from '@/features/analysis-navigation/analysis-page-nav';
@@ -8,16 +7,13 @@ import { DOWNTIME_PAGES, type DowntimeView } from '@/features/analysis-navigatio
 import { CloseStopDialog } from '@/features/event-hub/components/close-stop-dialog';
 import { CodeEventDialog } from '@/features/event-hub/components/code-event-dialog';
 import { EventHubFrame } from '@/features/event-hub/event-hub-frame';
-import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { PlaFootStrip } from '@/features/pla-analytics/components/pla-foot-strip';
 import { Page } from '@/features/ux-kit/page-layout';
+import { DowntimeExport } from './components/downtime-export';
 import { DowntimeFiltersBar } from './components/downtime-filters-bar';
 import { DowntimeHeader } from './components/downtime-header';
-import { useCausesMode } from './hooks/use-causes-mode';
-import { useDowntimeBundle } from './hooks/use-downtime-bundle';
-import { useDowntimeFilters } from './hooks/use-downtime-filters';
-import { downtimePageSettings } from './model/page-settings';
+import { useDowntimeScreen } from './hooks/use-downtime-screen';
 import { DOWNTIME_MODES } from './model/page-modes';
-import { pageBundleQuery } from './model/bundle-views';
 
 const PAGES = {
   overview: lazy(() => import('./pages/overview-page').then((module) => ({ default: module.DowntimeOverviewPage }))),
@@ -33,40 +29,35 @@ export function DowntimeAnalysisPage() {
   return <EventHubFrame noTenantText="Choose a plant to analyse its downtime."><DowntimeScreen view={view} /></EventHubFrame>;
 }
 
+/** The page's mode select, labelled until its phase (pages 14–16), its label beside it so the filters line keeps one height. */
 function ModeSelect({ view, fallback }: { view: DowntimeView; fallback?: string }) {
   const spec = DOWNTIME_MODES[view];
-  return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} stacked fallback={fallback} /> : null;
+  return spec ? <AnalysisModeSelect param={spec.param} label={spec.label} options={spec.options} fallback={fallback} /> : null;
 }
 
-function withAnalysis(params: URLSearchParams, mode: string): URLSearchParams {
-  const next = new URLSearchParams(params);
-  next.set('analysis', mode);
-  return next;
-}
-
+/**
+ * One Downtime page (page 13 rulings 1–8): the header (eyebrow and the tab's label), the tab row, the downtime band with
+ * the export at its far end on the snapshot pages, the page's cards, and the foot strip with the window once and the
+ * next tab.
+ */
 function DowntimeScreen({ view }: { view: DowntimeView }) {
-  const env = useEventHubEnv();
-  const { filters, change } = useDowntimeFilters();
-  const [params] = useSearchParams();
-  const [closing, setClosing] = useState<ProductionEventView | null>(null);
-  const [coding, setCoding] = useState<ProductionEventView | null>(null);
-  const causes = useCausesMode(filters.unitIds[0]);
-  const settingsParams = view === 'causes' && causes.mode ? withAnalysis(params, causes.mode) : params;
-  const { mode, bundled, scope, page, showTrend } = downtimePageSettings(view, settingsParams);
-  const bundle = useDowntimeBundle(pageBundleQuery(filters, view, mode), env.timezone, bundled);
+  const screen = useDowntimeScreen(view);
+  const { env, filters, change, settings, bundle, snapshot, status, causes, params } = screen;
   const Content = PAGES[view];
   const showSchedule = params.get('presentation') !== 'timeline' || view !== 'stops';
+  const mode = <ModeSelect view={view} fallback={view === 'causes' ? causes.fallback : undefined} />;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="downtime-analysis">
-        <DowntimeHeader filters={filters} bundle={bundled ? bundle : null} title={`Downtime analysis · ${page.label}`} showStatus={!(view === 'trends' && mode === 'calendar')} />
+        <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
-        <DowntimeFiltersBar filters={filters} onChange={change} scope={scope} showTrend={showTrend} showSchedule={showSchedule} mode={<ModeSelect view={view} fallback={view === 'causes' ? causes.fallback : undefined} />} />
+        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} mode={DOWNTIME_MODES[view] ? mode : undefined} modeText={screen.modeText} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-          <Content filters={filters} bundle={bundle} onChange={change} onClose={setClosing} onCode={setCoding} />
+          <Content filters={filters} bundle={bundle} onChange={change} onClose={screen.setClosing} onCode={screen.setCoding} status={status} />
         </Suspense>
-        {closing && <CloseStopDialog event={closing} onClose={() => setClosing(null)} onDone={() => setClosing(null)} />}
-        {coding && <CodeEventDialog event={coding} onClose={() => setCoding(null)} onDone={() => setCoding(null)} />}
+        <PlaFootStrip scope={{ from: filters.from, to: filters.to }} timeZone={env.timezone} pages={DOWNTIME_PAGES} testId="downtime-foot-strip" />
+        {screen.closing && <CloseStopDialog event={screen.closing} onClose={() => screen.setClosing(null)} onDone={() => screen.setClosing(null)} />}
+        {screen.coding && <CodeEventDialog event={screen.coding} onClose={() => screen.setCoding(null)} onDone={() => screen.setCoding(null)} />}
       </div>
     </Page>
   );

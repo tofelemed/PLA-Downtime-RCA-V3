@@ -193,7 +193,10 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     items = [{ ...EVENT, id: 'e3', isOpen: true, endTime: null, startTime: '2026-10-01T06:00:00.000Z' } as unknown as ProductionEventView];
     wrap(<CurrentStopsPanel unitIds={[]} onClose={() => undefined} />);
-    expect(await screen.findByTestId('current-stop')).toHaveTextContent('Since 2026-10-01 06:00');
+    const earlier = await screen.findByTestId('current-stop');
+    // page 13 rulings 22, 23: the owner's short date form, and one word for an uncoded stop
+    expect(earlier).toHaveTextContent('Since 1 Oct 06:00');
+    expect(earlier).toHaveTextContent('Not coded');
   });
 
   it('the list sits in an "Events" card with the report look; an empty list keeps its own message', async () => {

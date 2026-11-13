@@ -11,7 +11,10 @@ export function WindowPresetSelect({ filters, onChange }: { filters: DowntimeFil
   };
   return (
     <div className={FIELD_CLASS}>
-      <Label htmlFor="downtime-window">Window</Label>
+      {/* band control: named by its options (page 13 ruling 5), the label for screen readers */}
+      <Label htmlFor="downtime-window" className="sr-only">
+        Window
+      </Label>
       <select id="downtime-window" data-testid="downtime-window" className={SELECT_CLASS} value={shown} onChange={(event) => choose(event.target.value)}>
         {!shown && (
           <option value="" disabled>

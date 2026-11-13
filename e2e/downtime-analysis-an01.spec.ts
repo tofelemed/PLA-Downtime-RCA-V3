@@ -138,7 +138,7 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     await openPage(page, []);
     await page.locator('#downtime-trend').selectOption('shift');
     await expect.poll(() => new URL(page.url()).searchParams.get('trend')).toBe('shift');
-    await expect(page.getByRole('heading', { name: 'Trend by shift' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Downtime by shift' })).toBeVisible();
     const segments = page.getByTestId('state-timeline').getByTestId('timeline-segment');
     await expect(segments).toHaveCount(4);
     await segments.first().focus();

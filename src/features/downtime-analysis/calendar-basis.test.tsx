@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { CalendarBasisView, KpiAggregateView } from '@/api/v2/types/reports';
+import { EventHubEnvContext, type EventHubEnv } from '@/features/event-hub/use-event-hub-env';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -14,7 +15,7 @@ const { KpiSummary } = await import('./components/kpi-summary');
 const { CalendarBasisSection } = await import('./components/calendar-basis-section');
 const { pageBundleQuery } = await import('./model/bundle-views');
 const { parseFilters } = await import('./model/downtime-filters');
-const { CALENDAR_BASIS_BADGE, CALENDAR_TILES, INCOMPLETE_TEXT, reasonText, tileInfo } = await import('./model/kpi-display');
+const { CALENDAR_BASIS_BADGE, CALENDAR_TILES, INCOMPLETE_EXTRA, reasonText, tileInfo } = await import('./model/kpi-display');
 
 const SEARCH = 'window=7d&units=u1&units=u2';
 const FILTERS = parseFilters(new URLSearchParams(SEARCH), Date.parse('2026-10-19T09:00:00.000Z'));
@@ -53,10 +54,17 @@ const body = (calendarBasis: CalendarBasisView | undefined) => ({
   coverage: { from: FILTERS.from, to: FILTERS.to, ratio: 0.5 }, isProvisional: false, asOf: '2026-10-19T09:00:00.000Z', scope: { tenantId: 'tenant-a' },
 });
 
+const ENV: EventHubEnv = {
+  tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, reasonCodes: [], allReasonCodes: [],
+  unitName: () => 'HDPE Extruder 1', reasonName: () => '—',
+};
+
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <MemoryRouter initialEntries={[`/downtime?${SEARCH}`]}>
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
+    </QueryClientProvider>
   </MemoryRouter>
 );
 
@@ -67,7 +75,7 @@ function serve(calendarBasis: CalendarBasisView | undefined) {
 async function renderSummary() {
   const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
   await waitFor(() => expect(result.current.data).toBeDefined());
-  render(<KpiSummary bundle={result.current} compact />, { wrapper });
+  render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
 }
 
 beforeEach(() => {
@@ -82,15 +90,17 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     await renderSummary();
     const section = screen.getByTestId('calendar-basis');
     expect(within(section).getByTestId('calendar-basis-badge')).toHaveTextContent(CALENDAR_BASIS_BADGE);
-    expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('Blow moulding');
+    expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('Blow moulding: 18 Oct 2026');
     expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('default OEE policy');
     const tiles = within(section).getByTestId('calendar-basis-tiles');
     expect(within(tiles).getByTestId('kpi-calendar_availability')).toHaveTextContent('91.7 %');
     expect(within(tiles).getByTestId('kpi-calendar_availability')).not.toHaveTextContent('not ISO 22400 availability');
-    expect(within(tiles).getByRole('button', { name: 'About Calendar availability' })).toBeInTheDocument();
+    // page 13 ruling 10: the calendar basis is explained in the summary's help, not behind tile ⓘ
+    expect(screen.queryByRole('button', { name: 'About Calendar availability' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'About Calendar basis' })).toBeNull();
     expect(section).not.toHaveTextContent('Computed from the stops over 24 h');
     expect(within(tiles).getByTestId('kpi-stop_count')).toHaveAttribute('data-value', '2');
-    expect(within(tiles).getByTestId('kpi-mtbf')).toHaveTextContent(/MTBF—$/);
+    expect(within(tiles).getByTestId('kpi-mtbf')).toHaveTextContent('MTBF—Not availableNo failures in the window');
     expect(tileInfo(CALENDAR_TILES[4], { quality: 'unavailable', reason: 'no_failures' } as KpiAggregateView)).toContain(reasonText('no_failures') ?? '-');
     // the calculated tiles keep the run-based values: nothing is added up in the browser
     const calculated = screen.getAllByTestId('kpi-downtime_total').find((tile) => !section.contains(tile));
@@ -102,18 +112,17 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     serve({ ...CALENDAR, units: [] });
     await renderSummary();
     expect(screen.queryByTestId('calendar-basis')).toBeNull();
-    const { container } = render(<CalendarBasisSection calendar={undefined}><span /></CalendarBasisSection>, { wrapper });
+    const { container } = render(<CalendarBasisSection calendar={undefined} filters={FILTERS} />, { wrapper });
     expect(container).toBeEmptyDOMElement();
   });
 
   it('says why the calendar basis is left out under a filter only calculated periods carry', () => {
-    render(<CalendarBasisSection calendar={{ ...CALENDAR, omitted: 'approved_only', units: [] }}><span /></CalendarBasisSection>, { wrapper });
+    render(<CalendarBasisSection calendar={{ ...CALENDAR, omitted: 'approved_only', units: [] }} filters={FILTERS} />, { wrapper });
     expect(screen.getByTestId('calendar-basis-omitted')).toHaveTextContent('Approved only');
     expect(screen.queryByTestId('calendar-basis-badge')).toBeNull();
   });
 
-  it('the incomplete-card copy points to the calendar basis', () => {
-    expect(INCOMPLETE_TEXT).toMatch(/^Only calculated periods are counted here\./);
-    expect(INCOMPLETE_TEXT).toContain('calendar basis');
+  it('the incomplete-card clause points to the calendar basis in the Downtime summary (page 13 ruling 11)', () => {
+    expect(INCOMPLETE_EXTRA).toBe('units and days without a plan or calendar are on calendar basis in the Downtime summary');
   });
 });

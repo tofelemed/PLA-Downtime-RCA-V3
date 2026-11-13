@@ -17,7 +17,7 @@ const { DataCoverageNote } = await import('./components/data-coverage-note');
 const { pageBundleQuery } = await import('./model/bundle-views');
 const { parseFilters } = await import('./model/downtime-filters');
 const { reasonText } = await import('./model/kpi-display');
-const { DowntimeHeader } = await import('./components/downtime-header');
+const { DowntimeExport } = await import('./components/downtime-export');
 const { TrendChart } = await import('./components/charts/trend-chart');
 const { DowntimeFiltersBar } = await import('./components/downtime-filters-bar');
 const { unbreakable } = await import('@/features/ux-kit/chart-text');
@@ -64,13 +64,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Downtime round-3 QA fixes', () => {
-  it('N5: the summary states the data coverage and names the periods without an approved plan', async () => {
+  it('N5: the summary states the data coverage and names the periods without an approved plan, in its one note', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    render(<KpiSummary bundle={result.current} compact />, { wrapper });
-    expect(screen.getByTestId('data-coverage')).toHaveTextContent('Data covers 43 % of the window');
+    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
+    const note = screen.getByTestId('snapshot-incomplete');
+    expect(note).toContainElement(screen.getByTestId('data-coverage'));
+    expect(screen.getByTestId('data-coverage')).toHaveTextContent('data covers 43 % of the window');
     expect(screen.getByTestId('data-coverage')).not.toHaveTextContent('not counted as scheduled or available time');
-    expect(screen.getByRole('button', { name: 'About Data coverage' })).toBeInTheDocument();
+    // page 13 ruling 10: what the coverage means is in the card's help, not behind its own ⓘ
+    expect(screen.queryByRole('button', { name: 'About Data coverage' })).toBeNull();
+    expect(note).toContainElement(screen.getByTestId('data-coverage-no-plan'));
     expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent('4 periods in this window: No approved plan covers this period');
     expect(screen.getByTestId('kpi-scheduled_availability')).toHaveTextContent('93.8 %');
     expect(reasonText('no_known_time')).toBe('No state data covers this window');
@@ -93,7 +97,7 @@ describe('Downtime round-3 QA fixes', () => {
       search = useLocation().search;
       return null;
     };
-    render(<><KpiSummary bundle={result.current} /><Probe /></>, { wrapper });
+    render(<><KpiSummary bundle={result.current} filters={FILTERS} /><Probe /></>, { wrapper });
     expect(screen.queryByTestId('kpi-controllable_availability')).toBeNull();
     fireEvent.click(screen.getByTestId('controllable-switch'));
     expect(new URLSearchParams(search).get('controllable')).toBe('1');
@@ -103,25 +107,31 @@ describe('Downtime round-3 QA fixes', () => {
   it('L17: a reload with controllable=1 opens the controllable view', async () => {
     const reload = ({ children }: { children: ReactNode }) => (
       <MemoryRouter initialEntries={[`/downtime?${SEARCH}&controllable=1`]}>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
+        </QueryClientProvider>
       </MemoryRouter>
     );
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper: reload });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    render(<KpiSummary bundle={result.current} />, { wrapper: reload });
+    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper: reload });
     expect(screen.getByTestId('controllable-switch')).toHaveAttribute('data-state', 'checked');
   });
 
-  it('L23 / cleanup: export reason on screen; no unit chip or page subtitle', async () => {
+  it('L23 / cleanup: export reason on hover and focus; no unit chip or page subtitle', async () => {
     const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    render(<DowntimeHeader filters={FILTERS} bundle={result.current} title="Downtime analysis · Trends & comparisons" />, { wrapper });
+    const { reportSnapshot } = await import('@/api/v2/queries/reports');
+    const { reportBase } = await import('./model/downtime-filters');
+    render(<DowntimeExport filters={FILTERS} snapshot={reportSnapshot(result.current.data!, reportBase(FILTERS))} />, { wrapper });
     expect(document.body.textContent).not.toContain('h:mm');
     expect(document.body.textContent).not.toContain('hours and minutes');
     const button = screen.getByTestId('downtime-export');
     expect(button).toBeDisabled();
     expect(screen.queryByTestId('disabled-reason')).toBeNull();
-    expect(button).toHaveAttribute('title', expect.stringContaining('set Revision to “Approved only”'));
+    expect(button).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
+    // page 13 ruling 7: a band control, 36 px like the band's other controls
+    expect(button.className).toContain('h-9');
     const reason = document.getElementById(button.getAttribute('aria-describedby') ?? '');
     expect(reason).toHaveClass('sr-only');
     expect(reason).toHaveTextContent('approved figures only');

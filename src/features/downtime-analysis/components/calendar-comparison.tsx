@@ -55,12 +55,12 @@ function WindowColumn({ filters, query, response }: WindowColumnProps): ReactNod
         <span className="text-xs text-muted-foreground">
           {dateTime(filters.from)} – {dateTime(filters.to)}
         </span>
-        {response && <ReportMeta response={response} />}
+        {response && <ReportMeta response={response} approvedOnly={filters.approvedOnly} />}
       </div>
       <DataState state={dataStateOf(query)} error={query.error} onRetry={() => query.refetch()}>
         <KpiTileRow className="sm:grid-cols-2 xl:grid-cols-2">
           {TILES.map((tile) => (
-            <FigureTile key={tile.metric} spec={tile} view={findMetric(summary, tile.metric)} />
+            <FigureTile key={tile.metric} spec={tile} view={findMetric(summary, tile.metric)} info />
           ))}
         </KpiTileRow>
       </DataState>

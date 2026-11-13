@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
@@ -77,17 +77,19 @@ describe('Downtime Analysis data flows (plan 3.3)', () => {
     expect(url.searchParams.has('tenantId')).toBe(false);
   });
 
-  it('a null KPI shows "—" with the server reason behind its ⓘ, never a default', async () => {
+  it('a null KPI shows "—", "Not available" and the reason on screen under the tile, never a default', () => {
     const tile = SUMMARY_TILES.find((entry) => entry.metric === 'mean_stop_duration')!;
     render(
       <div>
         <FigureTile spec={tile} view={{ metric: tile.metric, numerator: '0', denominator: '0', value: null, unit: 's', quality: 'unavailable', reason: 'no_completed_stops', rows: 3, missing: 0 }} />
       </div>,
     );
-    expect(screen.getByTestId('kpi-mean_stop_duration')).toHaveTextContent(/—$/);
-    expect(screen.queryByText(/No completed stops in the window/)).toBeNull();
-    screen.getByRole('button', { name: 'About Mean completed stop' }).focus();
-    expect((await screen.findAllByText(/Not available: No completed stops in the window/)).length).toBeGreaterThan(0);
+    const shown = screen.getByTestId('kpi-mean_stop_duration');
+    expect(within(shown).getByText('—')).toBeInTheDocument();
+    expect(within(shown).getByTestId('kpi-caption')).toHaveTextContent('Not availableNo completed stops in the window');
+    expect(within(shown).getByTestId('kpi-reason')).toHaveTextContent(/^No completed stops in the window$/);
+    // page 13 ruling 10: definitions and reasons are on screen or in the card help, not behind a tile ⓘ
+    expect(screen.queryByRole('button', { name: 'About Mean completed stop' })).toBeNull();
     expect(screen.getByText('Mean completed stop')).toBeTruthy();
   });
 });

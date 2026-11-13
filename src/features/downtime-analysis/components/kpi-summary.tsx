@@ -1,67 +1,75 @@
-import { KpiTileRow } from '@/features/pla-analytics/dashboard/kpi-tile';
-import { StatusIcon } from '@/lib/icons';
+import type { ReactNode } from 'react';
+import { useCalendarPreference } from '@/lib/dates';
 import { useControllableView } from '../hooks/use-controllable-view';
 import type { DowntimeBundleResult } from '../hooks/use-downtime-bundle';
-import { CALENDAR_TILES, CONTROLLABLE_TILE, findMetric, hasUnknownTime, SUMMARY_TILES } from '../model/kpi-display';
+import { useSnapshotBasis } from '../hooks/use-snapshot-basis';
+import type { DowntimeFilters } from '../model/downtime-filters';
+import { tileDrill } from '../model/downtime-links';
+import { CONTROLLABLE_TILE, figureText, findMetric, HEADLINE_METRICS, NO_CALCULATED_PERIOD, OTHER_METRICS, SPLIT_METRICS, SUMMARY_TILES, tilesOf } from '../model/kpi-display';
+import { summaryHelp } from '../model/summary-help';
 import { CalendarBasisSection } from './calendar-basis-section';
 import { ControllableSwitch } from './controllable-switch';
-import { DataCoverageNote } from './data-coverage-note';
-import { FigureTile } from './figure-tile';
-import { ReportCard } from './report-card';
+import { FigureRow } from './figure-row';
+import { CardEmpty, ReportCard } from './report-card';
+import { SummaryNote } from './summary-note';
 
-const HEADLINE = new Set(['downtime_total', 'stop_count', 'scheduled_availability', 'coded_downtime_ratio']);
+export interface KpiSummaryProps {
+  bundle: DowntimeBundleResult;
+  filters: DowntimeFilters;
+  /** the page snapshot's status badge (the summary is the overview's first snapshot card) */
+  status?: ReactNode;
+}
+
+/** The card's help with the figures as shown and the snapshot's data basis (page 13 rulings 9, 10). */
+function useHelp(bundle: DowntimeBundleResult, approvedOnly: boolean) {
+  const { digits } = useCalendarPreference();
+  const basis = useSnapshotBasis(bundle.data, approvedOnly);
+  const summary = bundle.data?.data.summary;
+  const figures = Object.fromEntries(SUMMARY_TILES.map((tile) => [tile.metric, figureText(tile, findMetric(summary, tile.metric)?.value, digits)]));
+  return summaryHelp({ figures, basis });
+}
+
+/** The note, then the headline row (with Controllable availability when switched on), the stop time split and the rest. */
+function SummaryRows({ bundle, filters, controllable }: KpiSummaryProps & { controllable: boolean }) {
+  const data = bundle.data?.data;
+  const drillOf = (metric: string) => tileDrill(metric, filters, { basis: 'summary' });
+  const headline = controllable ? [...tilesOf(HEADLINE_METRICS), CONTROLLABLE_TILE] : tilesOf(HEADLINE_METRICS);
+  return (
+    <>
+      <SummaryNote response={bundle.data} summary={data?.summary} coverage={data?.dataCoverage} calendar={data?.calendarBasis} approvedOnly={filters.approvedOnly} />
+      <FigureRow tiles={headline} views={data?.summary} drillOf={drillOf} testId="figures-headline" />
+      <FigureRow heading="Stop time split" tiles={tilesOf(SPLIT_METRICS)} views={data?.summary} drillOf={drillOf} testId="figures-split" />
+      <FigureRow heading="Other figures" tiles={tilesOf(OTHER_METRICS)} views={data?.summary} drillOf={drillOf} testId="figures-other" />
+    </>
+  );
+}
 
 /**
- * KPI summary (KPI05 / KPI06, DT04): the period KPIs of the scope from `GET /reports/downtime-bundle` — the
- * server's summed terms (of the filtered schedule class, when one is chosen) in dashboard tiles, definitions and
- * null reasons behind each ⓘ; nothing is added up here. The switch adds the server's controllable availability
- * (SME D15). Units/days without a calculation run follow under their own "Calendar basis" badge (plan 2.3).
+ * Downtime summary (KPI05 / KPI06, DT04; page 13 rulings 8–18): the period figures of the band's scope from the page
+ * snapshot in three rows, every figure on the card (no disclosure), each drilling to its stops; one status badge, one
+ * warning note and one help button. Nothing is added up here. The switch adds the controllable availability (SME
+ * D15); units/days without a calculation run follow under their own "Calendar basis" badge (plan 2.3).
  */
-export function KpiSummary({ bundle, compact = false }: { bundle: DowntimeBundleResult; compact?: boolean }) {
-  const summary = bundle.data?.data.summary;
+export function KpiSummary({ bundle, filters, status }: KpiSummaryProps) {
   const [controllable, setControllable] = useControllableView();
-  const shown = compact ? SUMMARY_TILES.filter((tile) => HEADLINE.has(tile.metric)) : SUMMARY_TILES;
-  const tiles = controllable ? [...shown, CONTROLLABLE_TILE] : shown;
+  const help = useHelp(bundle, filters.approvedOnly);
+  const nothingCalculated = bundle.data?.coverage.ratio === 0;
   return (
     <ReportCard
       title="Downtime summary"
       testId="kpi-summary"
       query={bundle}
       response={bundle.data}
+      status={nothingCalculated ? undefined : status}
       showMeta={false}
+      sharedStatus
+      help={help}
       actions={<ControllableSwitch checked={controllable} onChange={setControllable} />}
     >
-      <DataCoverageNote coverage={bundle.data?.data.dataCoverage} />
-      <UnknownTimeNote show={hasUnknownTime(summary)} />
-      <KpiTileRow className={compact ? 'sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4' : undefined}>
-        {tiles.map((tile) => <FigureTile key={tile.metric} spec={tile} view={findMetric(summary, tile.metric)} />)}
-      </KpiTileRow>
-      {compact && (
-        <details>
-          <summary className="cursor-pointer text-sm text-primary">More downtime figures</summary>
-          <KpiTileRow className="mt-3 lg:grid-cols-4 xl:grid-cols-4">
-            {SUMMARY_TILES.filter((tile) => !HEADLINE.has(tile.metric)).map((tile) => <FigureTile key={tile.metric} spec={tile} view={findMetric(summary, tile.metric)} />)}
-          </KpiTileRow>
-        </details>
-      )}
-      <CalendarBasisSection calendar={bundle.data?.data.calendarBasis}>
-        <div data-testid="calendar-basis-tiles">
-          <KpiTileRow>
-            {CALENDAR_TILES.map((tile) => <FigureTile key={tile.metric} spec={tile} view={findMetric(bundle.data?.data.calendarBasis?.total, tile.metric)} />)}
-          </KpiTileRow>
-        </div>
-      </CalendarBasisSection>
+      <div className="space-y-4">
+        {nothingCalculated ? <CardEmpty text={NO_CALCULATED_PERIOD} /> : <SummaryRows bundle={bundle} filters={filters} controllable={controllable} />}
+        <CalendarBasisSection calendar={bundle.data?.data.calendarBasis} filters={filters} />
+      </div>
     </ReportCard>
-  );
-}
-
-/** DT-02: some stop time has no planned / unplanned class yet, so that split is incomplete. */
-function UnknownTimeNote({ show }: { show: boolean }) {
-  if (!show) return null;
-  return (
-    <p className="flex items-center gap-1.5 text-xs text-warning" role="note" data-testid="unknown-lower-bound">
-      <StatusIcon.warning aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-      Some stop time is not classed planned or unplanned yet: the planned / unplanned split is incomplete.
-    </p>
   );
 }

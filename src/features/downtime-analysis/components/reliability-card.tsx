@@ -63,7 +63,7 @@ export function ReliabilityCard({ filters }: { filters: DowntimeFilters }) {
   const query = useReliabilityReport(reportBase(filters), env.timezone);
   const rows = query.data?.data.units ?? [];
   return (
-    <ReportCard title="Reliability" testId="reliability" query={query} response={query.data} isEmpty={rows.length === 0} info={query.data?.data.failureDefinition}>
+    <ReportCard title="Reliability" testId="reliability" query={query} response={query.data} approvedOnly={filters.approvedOnly} isEmpty={rows.length === 0} info={query.data?.data.failureDefinition}>
       <DataCoverageNote coverage={query.data?.data.dataCoverage} />
       <DataTable caption="Reliability by unit" columns={columnsFor(env.unitName, digits)} rows={rows} getRowKey={(row) => row.unitId} pager="none" />
     </ReportCard>
