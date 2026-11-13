@@ -79,6 +79,11 @@ export interface PlanV2View {
   name: string;
   scenarioId: string | null;
   currentVersion: number | null;
+  /**
+   * the number of the plan's approved version, the plan of record while a later version is open; null
+   * when no version is approved (owner D21, page 33)
+   */
+  inForceVersion: number | null;
   legacyId: string | null;
   /** v1 header fields kept for the legacy screens */
   recurrence: string | null;
@@ -219,12 +224,14 @@ export function toPlanView(
   plan: ProductionPlan,
   version: PlanVersion,
   slices?: readonly PlanProductSlice[],
+  inForceVersion: number | null = null,
 ): PlanV2View {
   return {
     id: plan.id,
     name: plan.name,
     scenarioId: plan.scenarioId ?? null,
     currentVersion: plan.currentVersion ?? null,
+    inForceVersion,
     legacyId: plan.legacyId ?? null,
     recurrence: plan.recurrence ?? null,
     dataEntryFrequency: plan.dataEntryFrequency ?? null,

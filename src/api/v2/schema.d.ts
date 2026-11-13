@@ -2028,7 +2028,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List plans with their current version (keyset on createdAt, id) */
+        /**
+         * List plans with their current version, newest first (keyset on createdAt, id)
+         * @description Each plan names its approved version in force (`inForceVersion`, null when none is approved).
+         */
         get: operations["ProductionPlansV2Controller_list_v2"];
         put?: never;
         /**
@@ -2049,7 +2052,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A plan with its current version and slices; foreign ids are 404 */
+        /** A plan with its current version, slices and approved version in force; foreign ids are 404 */
         get: operations["ProductionPlansV2Controller_get_v2"];
         put?: never;
         post?: never;

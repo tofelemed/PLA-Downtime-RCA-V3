@@ -68,7 +68,10 @@ export class ProductionPlansV2Controller {
 
   @Get()
   @ApiOperation({
-    summary: 'List plans with their current version (keyset on createdAt, id)',
+    summary:
+      'List plans with their current version, newest first (keyset on createdAt, id)',
+    description:
+      'Each plan names its approved version in force (`inForceVersion`, null when none is approved).',
   })
   list(
     @Ctx() ctx: RequestContext,
@@ -97,14 +100,19 @@ export class ProductionPlansV2Controller {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'A plan with its current version and slices; foreign ids are 404',
+    summary:
+      'A plan with its current version, slices and approved version in force; foreign ids are 404',
   })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<PlanV2View> {
     const { plan, version } = await this.plans.getPlan(ctx, id);
-    return toPlanView(plan, version, await this.plans.slicesOf(version.id));
+    const [slices, inForce] = await Promise.all([
+      this.plans.slicesOf(version.id),
+      this.reads.inForceVersionOf(ctx, plan.id),
+    ]);
+    return toPlanView(plan, version, slices, inForce);
   }
 
   @Post(':id/versions')

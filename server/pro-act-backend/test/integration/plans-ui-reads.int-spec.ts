@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { bearer, signToken } from './support/test-app';
-import { PlanWorld, VersionBody } from './support/plan-world';
+import { DAY2, DAY3, PlanWorld, VersionBody } from './support/plan-world';
 
 interface ListBody<T> {
   items: T[];
@@ -139,5 +139,49 @@ describe('v2 reads for the plans / profiles UI (plan 3.4)', () => {
       .get(`/api/v2/production-plans/${plan.id}/versions?sort=version`)
       .set(bearer(env.admin))
       .expect(422);
+  });
+  it('lists plans newest first, each with its approved version in force (owner D21, page 33)', async () => {
+    const older = await env.createPlan({
+      name: 'in force older',
+      validFrom: DAY2,
+      validTo: DAY3,
+    });
+    await env.generate(older.id, 1);
+    await env
+      .post(
+        `production-plans/${older.id}/approve`,
+        { expectedVersion: 1 },
+        env.approver,
+      )
+      .expect(200);
+    const newer = await env.createPlan({ name: 'in force newer' });
+    type Row = {
+      id: string;
+      currentVersion: number;
+      inForceVersion: number | null;
+    };
+    const listed = async () =>
+      (
+        (await env.get('production-plans?limit=200').expect(200))
+          .body as ListBody<Row>
+      ).items
+        .filter((p) => p.id === older.id || p.id === newer.id)
+        .map((p) => [p.id, p.currentVersion, p.inForceVersion]);
+    expect(await listed()).toEqual([
+      [newer.id, 1, null],
+      [older.id, 1, 1],
+    ]);
+    await env
+      .post(`production-plans/${older.id}/versions`, {
+        headerTarget: '900',
+        changeReason: 'less demand',
+      })
+      .expect(201);
+    expect(await listed()).toEqual([
+      [older.id, 2, 1],
+      [newer.id, 1, null],
+    ]);
+    const one = await env.get(`production-plans/${older.id}`).expect(200);
+    expect(one.body).toMatchObject({ currentVersion: 2, inForceVersion: 1 });
   });
 });

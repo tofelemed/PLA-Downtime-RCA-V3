@@ -47,7 +47,10 @@ export class PlansV2Service {
     private readonly generator: PlanPeriodGeneratorService,
   ) {}
 
-  /** Plans with their current version (keyset on the version's createdAt, id). */
+  /**
+   * Plans with their current version, newest first (keyset on the current version's createdAt, id; owner
+   * D21, page 33), each with the number of its approved version in force.
+   */
   async listPlans(
     context: RequestContext,
     query: PlanListQueryDto,
@@ -64,21 +67,52 @@ export class PlansV2Service {
     const page = await keysetPage(qb, {
       alias: 'v',
       property: 'createdAt',
-      direction: 'ASC',
+      direction: 'DESC',
       cursor: query.cursor,
       limit: query.limit,
     });
-    const headers = page.items.length
-      ? await this.versions.manager.findBy(ProductionPlan, {
-          id: In(page.items.map((v) => v.planId)),
-        })
-      : [];
+    const planIds = page.items.map((v) => v.planId);
+    const [headers, inForce] = planIds.length
+      ? await Promise.all([
+          this.versions.manager.findBy(ProductionPlan, { id: In(planIds) }),
+          this.inForceVersions(context, planIds),
+        ])
+      : [[], new Map<string, number>()];
     const byId = new Map(headers.map((plan) => [plan.id, plan]));
     const items = page.items.flatMap((version) => {
       const plan = byId.get(version.planId);
-      return plan ? [toPlanView(plan, version)] : [];
+      const inForceVersion = inForce.get(version.planId) ?? null;
+      return plan ? [toPlanView(plan, version, undefined, inForceVersion)] : [];
     });
     return listResponse(items, page.nextCursor, scopeOf(context));
+  }
+
+  /** The number of the plan's approved version (the plan of record), null when none is approved. */
+  async inForceVersionOf(
+    context: RequestContext,
+    planId: string,
+  ): Promise<number | null> {
+    return (await this.inForceVersions(context, [planId])).get(planId) ?? null;
+  }
+
+  /** Approved version number per plan (at most one each, `UQ_plan_versions_plan_approved`). */
+  private async inForceVersions(
+    context: RequestContext,
+    planIds: readonly string[],
+  ): Promise<Map<string, number>> {
+    const approved = await scopedQuery(this.versions, 'iv', {
+      context,
+      unitProperty: 'unitId',
+    })
+      .select(['iv.id', 'iv.planId', 'iv.version'])
+      .andWhere('iv.planId IN (:...inForcePlanIds)', {
+        inForcePlanIds: planIds,
+      })
+      .andWhere('iv.approvalState = :approvedState', {
+        approvedState: 'approved',
+      })
+      .getMany();
+    return new Map(approved.map((v) => [v.planId, v.version]));
   }
 
   /**

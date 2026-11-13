@@ -76,6 +76,8 @@ export interface PlanView {
   name: string;
   scenarioId: string | null;
   currentVersion: number | null;
+  /** the plan's approved version, in force while a later version is open; null when none is approved (page 33, owner D21) */
+  inForceVersion?: number | null;
   legacyId: string | null;
   recurrence: string | null;
   dataEntryFrequency: string | null;

@@ -7418,6 +7418,7 @@
     },
     "/api/v2/production-plans": {
       "get": {
+        "description": "Each plan names its approved version in force (`inForceVersion`, null when none is approved).",
         "operationId": "ProductionPlansV2Controller_list_v2",
         "parameters": [
           {
@@ -7514,7 +7515,7 @@
             "bearer": []
           }
         ],
-        "summary": "List plans with their current version (keyset on createdAt, id)",
+        "summary": "List plans with their current version, newest first (keyset on createdAt, id)",
         "tags": [
           "v2 · Production plans"
         ]
@@ -7581,7 +7582,7 @@
             "bearer": []
           }
         ],
-        "summary": "A plan with its current version and slices; foreign ids are 404",
+        "summary": "A plan with its current version, slices and approved version in force; foreign ids are 404",
         "tags": [
           "v2 · Production plans"
         ]
