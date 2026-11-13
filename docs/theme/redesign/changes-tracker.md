@@ -1154,3 +1154,15 @@ Built by an implementer agent (commit bc2c8b9d).
   - `reliability-rca-case.spec.ts:184` and `rca-integration-rca01-03.spec.ts:131` look for `evidence-package` inside the link row, while it renders in the next row;
   - `reliability-rca-case.spec.ts:244` expects "Verified" where the badge shows the verdict.
 - **UI reviews:** `ui-review/page-19.md`, `page-20.md`.
+
+## RCA section complete — frontend image rebuilt (13 Nov 2026)
+
+- **Pages 18–28** are built, merged on `feat/forge-redesign`, screenshot-checked on both plants and every role, reviewed (`ui-review/page-18.md` … `page-28.md`) and ticked in `page-order.md`. The last records commit is `a01a6fde`.
+- **How it was built:** by parallel worktree agents (D18), cherry-picked without a conflict except the `ObjectSearchSelect` `widthClass` opt-in (pages 21 and 25). Page 19 was the shell, then six phases in four worktrees.
+- **Image rebuilt (D7, end of the section):** `docker compose build frontend && docker compose up -d --no-deps --force-recreate frontend`. The container is healthy on :8070; checked there: `/rca`, an investigation's Links & outcome, and `/rca/new` from an event (`evidence/recapture-2026-11-13/docker-rca/`).
+- **Open for the owner:**
+  - remove the RCA worktrees;
+  - delete the UI-review test task `a6fdddd2…`;
+  - run the e2e specs listed per page;
+  - decide the realized-difference exposure basis (DECISIONS 13 Nov) and the "any member changes any task" rule;
+  - pass on the backend items in `rca-decisions.md` and the reviews.
