@@ -276,7 +276,7 @@ describe('page 12 — Record a product disposition', () => {
     expect(parts[0].compareDocumentPosition(parts[1]) & FOLLOWING).toBeTruthy();
     expect(parts[1].compareDocumentPosition(parts[2]) & FOLLOWING).toBeTruthy();
     for (const id of ['dispProduct', 'dispLot', 'dispRecovery', 'dispClass', 'dispQuantity']) expect(parts[0]).toContainElement(document.getElementById(id));
-    const intervalGroups = () => within(parts[1]).getAllByRole('group').map((g) => g.querySelector('legend')?.firstChild?.textContent);
+    const intervalGroups = () => within(parts[1]).getAllByRole('group').map((g) => g.querySelector('legend > span')?.firstChild?.textContent);
     expect(intervalGroups()).toEqual(['Produced from', 'Produced to']);
     expect(within(parts[2]).getByRole('group', { name: 'Lab released' })).toBeInTheDocument();
     for (const id of ['dispEvidence', 'dispReason']) expect(parts[2]).toContainElement(document.getElementById(id));

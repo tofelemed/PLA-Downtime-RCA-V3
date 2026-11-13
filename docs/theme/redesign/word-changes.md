@@ -361,3 +361,36 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Every date-time field (shared `DateTimeInput`) | Disabled time field, no reason | "Choose the date first" (tooltip and accessible description) until a date is chosen |
 | Propose adjustment: Cancel after typing → "Leave and discard" (controller fix; shared guard) | Actuals & quality without the period page's way back ("Back to the event", grid filters) | The way back kept, as for Cancel with nothing typed |
 | Every date-time field (shared `DateTimeInput`, controller fix) | Label 4 px closer to its field than other labels | The same label-to-field gap as every form field |
+
+### Page 12 — Record a product disposition (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Record disposition: header | Breadcrumb "Plans › Actuals & quality › Record a product disposition" | (none); eyebrow "Production loss analysis" |
+| Record disposition: header description | "Period 2026-10-29 00:00 (+03:30 Asia/Tehran) → 2026-10-30 00:00 (+03:30 Asia/Tehran). A Quality / Lab approver who is not you approves it." (+ "; the approved disposition stays in force until then" on a correction) | Band "29 Oct · Day" + "HDPE Extruder 1"; approver and in-force sentences in the help, "Who decides" |
+| Record disposition: tab title | "Record a product disposition" | "Production loss analysis · Record a product disposition" |
+| Record disposition: back link | "Actuals & quality" (header) | "Cancel" while the form shows; band end "Actuals & quality" (exit glyph) without the form |
+| Record disposition: form | (no titles) | Card "Product disposition"; parts "Lot", "Production interval", "Evidence (optional)"; help "About product dispositions" |
+| Record disposition: declared period | (nothing) | "Declared basis: the statement takes its actual from the production loss event, not from the measured actuals this disposition reclassifies." |
+| Record disposition: recovery box | "Recovery of reworked material (saleable again; first-pass good is not changed)" | "Recovered from rework" |
+| Record disposition: reprocessed box | "Reprocessed through this unit's production meter (not new output)" | "Reprocessed through this unit’s production meter" (typographic apostrophe) |
+| Record disposition: lab field | "Lab released (optional)" | "Lab released" (part title "Evidence (optional)") |
+| Record disposition: evidence field | "Evidence (lab certificate, sample number)" | "Evidence", placeholder "Lab certificate or sample number" |
+| Record disposition: note field | "Note (optional)" | "Note" |
+| Record disposition: Product on a correction | (disabled, no text) | "A correction keeps the product." |
+| Record disposition: period without a product | (empty list; "Choose the product" could never be met) | Product and submit disabled, "No product in this period to record." |
+| Record disposition: Product options | One per product part (a product that ran twice listed twice) | Each product once |
+| Record disposition: submit while sending | "Record disposition" / "Propose the correction" (disabled) | "Recording…" / "Proposing…" |
+| Record disposition: Recovers | "— choose the original disposition —" only | plus "Loading approved dispositions…" / "Approved dispositions could not be loaded." + Retry / "No approved downgrade, transition off-grade or rework of this unit to recover." / "Only the 200 newest approved dispositions are listed." |
+| Record disposition: Recovers option quantity | "… · 1.2 t" (stored decimal) | "… · 1.20 t" (plant digits) |
+| Record disposition: refusal title | "The disposition was not saved" (every refusal) | The code's own title |
+| Record disposition: INVALID_RANGE | "The time range is not valid" / "Make sure the start is before the end." | "The production interval is not valid" / "The end must be after the start and not in the future; a recovery starts after the disposition it recovers." |
+| Record disposition: UOM_MISMATCH | "The units of measure do not match" / "Use the same unit as the plan or rate." | "The unit does not match the original" / "A recovery is recorded in the unit of the disposition it recovers." |
+| Record disposition: NOT_RECOVERABLE | The server's sentence with "transition_off_grade" | "This disposition cannot be recovered" / "Only an approved downgrade, transition off-grade or rework is recovered. Choose another one under Recovers." |
+| Record disposition: INVALID_RECOVERY | The server's sentence with "recoveryOfId" | "The disposition to recover is not approved" / "Choose another one under Recovers." |
+| Record disposition: INVALID_SUPERSEDE | The server's sentence | "This disposition can no longer be corrected" / "It is not approved any more, or another correction of it was approved. See its state on Actuals & quality." |
+| Record disposition: RECOVERY_EXCEEDS_DISPOSITION | Status title / the server's sentence | "More than is left to recover" / the server's sentence ("At most 1.2 t of this disposition is left to recover") |
+| Record disposition: refused field names | Humanized server paths ("Lot code", "Recovery of id", "Evidence ref", "Production start") | "Lot number", "Recovers", "Evidence", "Produced from" (also Product, Disposition, Quantity, Unit, Produced to, Lab released, Note, Reprocessed…, Corrected disposition) |
+| Record disposition: period load error | Shared error, no Retry | "Retry"; on not found "Back to Period accounting" |
+| Record disposition: failed correction read | Endless loading skeleton | Shared error with "Retry" |
+| Every date-time field beside a form field (shared `DateTimeInput`, controller fix) | "Lab released" 3–4 px above "Evidence" | Both labels and fields level (the legend is built like a form-field label) |

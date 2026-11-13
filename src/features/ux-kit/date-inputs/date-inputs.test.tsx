@@ -105,11 +105,13 @@ describe('DateTimeInput', () => {
     expect(screen.queryByTitle('Choose the date first')).toBeNull();
   });
 
-  it('its legend takes the 20 px line of an inline form label, so the label-to-field gap matches the other fields', () => {
-    render(<DateTimeInput label="Measured from" value={null} timeZone="UTC" onChange={vi.fn()} />);
-    const legend = screen.getByText('Measured from', { selector: 'legend' });
-    expect(legend).toHaveClass('leading-5');
-    expect(legend).not.toHaveClass('leading-none');
+  it('its legend is built like a FormField label (inline text on the parent line), so both sit level in any form', () => {
+    render(<DateTimeInput label="Lab released" value={null} timeZone="UTC" onChange={vi.fn()} />);
+    const legend = screen.getByRole('group', { name: 'Lab released' }).querySelector('legend') as HTMLElement;
+    expect(legend.className).not.toMatch(/(text-|leading-)/);
+    const text = legend.querySelector('span') as HTMLElement;
+    expect(text).toHaveTextContent('Lab released');
+    expect(text).toHaveClass('text-sm', 'font-medium', 'leading-none');
   });
 
   it('a disabled field adds no reason to its time', () => {

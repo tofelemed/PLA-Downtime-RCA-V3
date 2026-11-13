@@ -347,3 +347,33 @@ One entry per page phase: why, what changed, services updated, what to run, test
 - The date-time legend sat on line height 1, 4 px closer to its field than other labels: `leading-5` (shared).
 - Deferred to a shared batch after page 12, checked in the full recapture: **X23** `DateTimeInput` in the plant date format with the calendar button and a 24-hour text time (35 callers; today the browser's own "dd/mm/yyyy" and 12-hour time); **X24** invalid fields take the danger border (§8), app-wide.
 - Tests: `use-unsaved-changes-guard` +1, `date-inputs` +1.
+
+## Page 12 — Record a product disposition (13 Nov 2026)
+
+**Why.** Standing approval D12: rulings 1–20 and asks 1–8 in `pages/12-disposition-form/`, with the controller's page 12 rulings (generalize page 11's shared pieces, X20 card frame with one help button, exit glyph, short dates, the unit once in the label, no model words, the code's own refusal title). Built by an implementer agent (commit 6d22fc97).
+
+**What changed.**
+- **Header and band:** eyebrow "Production loss analysis" + "Record a product disposition" ("Correct a product disposition" with `?supersedes=`); no breadcrumb, back link or description. The band states the period read-only ("29 Oct · Day") and the unit; its end holds "Actuals & quality" only when the form is not shown (no access, cannot be corrected, a failed read), Cancel being the one way back otherwise.
+- **Declared periods:** one warning note under the band ("Declared basis: the statement takes its actual from the production loss event, not from the measured actuals this disposition reclassifies."); nothing while that read loads or fails, never blocking.
+- **Form:** one framed card "Product disposition" with one help button (what it does, each field and class — Recovered from rework is not the statement's "Verified recovery", accepted rework is not good output — who decides, when it is refused, declared periods) and three titled parts — Lot (Product · Lot number; Recovered from rework; Disposition or Recovers · Quantity (t); Reprocessed… on a recovery), Production interval (one row in every mode), Evidence (optional) (Lab released · Evidence; Note across both columns). Selects at the 40 px form height; checkboxes on their own line; labels name the field, the evidence example is the placeholder.
+- **Choices:** Product lists each product once; disabled with "A correction keeps the product." on a correction and "No product in this period to record." without a product. Recovers says when it loads, fails (Retry), is empty (select disabled with the reason) or is cut at the 200 newest; quantities in plant digits.
+- **Submit and refusals:** "Recording…" / "Proposing…" while sending; disabled with its reason on a period without a product. Refusals show the code's own title, six codes in this form's words (the quantity left to recover keeps the server's sentence) and refused fields under the form's labels.
+- **Return:** after saving, Actuals & quality at the new row (`#disposition-<id>`) when its production interval overlaps the period, else the list; the period page's event origin and grid filters survive the round trip (Cancel, save, and the section's Record / Correct links).
+- **States:** band and card skeletons; Retry on the period read and on the correction read (no more endless loading); "Back to Period accounting" on not found; "No access" and "cannot be corrected" texts unchanged.
+- **Shared:** page 11's band and declared note generalized into `PeriodContextBand` and `DeclaredPeriodNote` (page 11 keeps its texts and test ids; the old files are removed); the navigation-state type and reader in `model/period-entry-state.ts`; `FORM_SELECT_CLASS` exported from `FormPart` (page 11 uses it). Opt-in: `DISPOSITION_MESSAGES`.
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image at the end of the PLA section (D7).
+
+**Tests.** `page12-disposition-form.test.tsx` (15, all red against the old page), `disposition-route` (3, new), `disposition-help` (4, new), `disposition-form` model (+3), `period-entry-state` (2, new), `period-context-band` (4, new), `declared-period-note` (2, new), `form-part` (+1). plan-dashboard 477/477 (76 files, page 11 suite unchanged and green); ux-kit + payload contract 342/342. Typecheck 0; lint 0 errors, no new warnings (the one warning, `validateDisposition` complexity 11, predates the page); token gate clean. e2e not run; `hdpe-quality.spec.ts` needs its two labels and the return URL updated at the section end.
+
+**Screenshot check and UI review (controller, 13 Nov 2026, D15).** Retaken on the :8071 preview:
+- HDPE-TRAIN 29 Oct · Day, declared: 1440 / 1000 / 390, day and night, as admin, reza, sara, leila, farid, neda and omid.
+- The help, invalid and recovery states.
+- A correction of an approved downgrade on HDPE-TRAIN (17 Oct · A).
+- The demo plant (8 Nov · Afternoon): new, recovery and correction.
+
+No sideways scroll; no write blocked. Review in `ui-review/page-12.md`: nothing congested; no tab, sub-page or dialog needed.
+- A date-time field sat 3–4 px above a form field beside it ("Lab released" and "Evidence"). Form-field labels are inline text on the parent's line; page 11's fixed `leading-5` matched only text-sm parents. The `DateTimeInput` legend is now built like a form-field label (an unstyled legend around an inline label span), so it sits level in any form. Pages 11 and 12 were checked on screen.
+- Kept: the repeated "No product in this period to record." (field and button each explain themselves); the server's sentence without a full stop on "More than is left to recover"; no `<form>` element (as page 11).
+- Next: the shared batch X23 (plant-format date and 24-hour time in `DateTimeInput`) and X24 (danger border on invalid fields).
+- Tests: `date-inputs` (legend test replaced); page 12 test 6 reads the label from the span.
