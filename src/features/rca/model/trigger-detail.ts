@@ -3,11 +3,14 @@ import { formatDecimal, formatNumber } from '@/features/ux-kit/format/decimal';
 import type { RcaRecommendationView } from '@/api/v2/types/rca';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 
-/** Plain words of the RCA trigger kinds (backend `src/domain/rca/rca-triggers.ts`, `approved-triggers.ts`). */
+/**
+ * Plain words of the RCA trigger kinds (backend `src/domain/rca/rca-triggers.ts`, `approved-triggers.ts`). The cumulative
+ * rule has one name app-wide, the RCA trigger settings' (page 32 follow-up, D21): "Bad-actor trigger".
+ */
 export const TRIGGER_LABELS: Readonly<Record<string, string>> = {
   duration: 'Long unplanned stop',
   repeat: 'Same failure repeating',
-  cumulative: 'Downtime adding up on one asset',
+  cumulative: 'Bad-actor trigger',
   consequence: 'Safety or critical consequence',
   cost: 'High valued loss',
   quantity: 'Large lost quantity',

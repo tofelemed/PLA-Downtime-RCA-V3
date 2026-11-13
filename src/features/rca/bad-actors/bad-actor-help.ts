@@ -12,7 +12,7 @@ const WHAT_IT_SHOWS: HelpSection = {
 const TRIGGER: HelpSection = {
   heading: 'Bad-actor trigger',
   text:
-    'The cumulative same-mode downtime rule of the RCA policy. “Triggered” means it fired on a stop of this asset that started in the window, on the date shown; it recommends an investigation and never opens one. “Over the limit” means the figure has reached the limit and the rule has not fired on a stop of the window. ' +
+    'The cumulative same-mode downtime rule of the RCA policy. “Triggered” means it fired on a stop of this asset that started in the window, on the date shown; it recommends an investigation, or opens a Draft one when the RCA trigger settings say so. “Over the limit” means the figure has reached the limit and the rule has not fired on a stop of the window. ' +
     'The figure under the badge is the asset’s largest same-mode unplanned downtime in the review window as the events stand now. The rule counted its own window back from the stop it fired on, as the events stood then (an open stop up to that moment), so after a firing the figure can read below the limit: the rule’s days reach back before the review window, and stops may have been recoded, closed shorter or retracted since.',
 };
 
@@ -69,7 +69,7 @@ function figuresOf(report: BadActorReportView): HelpSection {
       },
       { term: 'Incidents', text: 'Unplanned stops and failure work orders starting in the window; a repeat incident counts once.' },
       { term: 'Unplanned downtime', text: 'Each unplanned stop’s own time in the window.' },
-      { term: 'Bad-actor trigger', text: 'Triggered · Over the limit · Below the limit · Trigger off, with the asset’s largest same-mode unplanned downtime in the window against the policy’s limit (halved for a critical asset) and, once it fired, when.' },
+      { term: 'Bad-actor trigger', text: 'Triggered · Over the limit · Below the limit · Trigger off, with the asset’s largest same-mode unplanned downtime in the window against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset) and, once it fired, when.' },
       { term: 'Investigation', text: 'Investigation linked (opens it) · Investigation recommended (opens the open recommendations) · Start investigation.' },
     ],
   };

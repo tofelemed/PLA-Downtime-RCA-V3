@@ -109,7 +109,7 @@ Trigger policy `rca_policy` (`domain/rca/rca-policy.ts`, screen `/events/rca-tri
 | duration "Long unplanned stop" | unplanned downtime ≥ 7,200 s; open events fire as provisional, confirmed on close |
 | quantity "Large lost quantity" | ≥ 1 % of the unit's daily planned quantity |
 | repeat "Same failure repeating" | 3 incidents in 30 days, match `asset_and_mode` |
-| cumulative "Downtime adding up on one asset" | 28,800 s in 90 days (same asset and mode) |
+| cumulative "Bad-actor trigger" | 28,800 s in 90 days (same asset and mode) |
 | consequence "Safety or critical consequence" | `sol_type` Safety or severity Critical, whatever the loss |
 | cost "High valued loss" | null = off; a provisional FX value never fires it |
 | rule "RCA trigger rule" | every active `rca_trigger_hint` rule |

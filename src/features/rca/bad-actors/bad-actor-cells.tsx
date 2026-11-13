@@ -71,13 +71,13 @@ export function QuantityCell({ item }: { item: BadActorItemView }) {
   return item.quantity === null ? '—' : <NumberText value={item.quantity} fractionDigits={QUANTITY_DIGITS} />;
 }
 
-/** "5 h 30 min of 4 h same-mode downtime (critical asset: limit halved)"; none without a rule. */
+/** "5 h 30 min of 4 h same-mode downtime (critical-asset limit)"; none without a rule. The limit as sent, already scaled by the policy’s factor. */
 function TriggerFigure({ trigger }: { trigger: BadActorItemView['trigger'] }) {
   if (trigger.thresholdSeconds === null) return null;
   return (
     <span className="text-xs text-muted-foreground">
       <DurationText seconds={trigger.seconds} /> of <DurationText seconds={trigger.thresholdSeconds} /> same-mode downtime
-      {trigger.criticalAsset ? ' (critical asset: limit halved)' : ''}
+      {trigger.criticalAsset ? ' (critical-asset limit)' : ''}
     </span>
   );
 }

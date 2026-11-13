@@ -31,7 +31,6 @@ function TriggerList({ policy }: { policy: RcaPolicyVersion }) {
           <dt className={TERM_CLASS}>{row.label}</dt>
           <dd className={VALUE_CLASS}>
             <span className={row.off ? 'text-muted-foreground' : undefined}>{row.value}</span>
-            {row.sub && <span className="mt-0.5 block text-xs text-muted-foreground">{row.sub}</span>}
           </dd>
         </Fragment>
       ))}

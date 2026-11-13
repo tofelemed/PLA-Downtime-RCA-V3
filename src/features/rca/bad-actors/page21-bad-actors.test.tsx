@@ -185,7 +185,8 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
     expect(badges.map((badge) => badge.dataset.tone)).toEqual(['warning', 'warning', 'neutral', 'neutral']);
     expect(badges.map((badge) => badge.querySelector('svg') !== null)).toEqual([true, true, false, false]);
     expect(container.querySelector('[class*="destructive"]')).toBeNull();
-    expect(cells[1]).toHaveTextContent('5 h 30 min of 4 h same-mode downtime (critical asset: limit halved)');
+    expect(cells[1]).toHaveTextContent('5 h 30 min of 4 h same-mode downtime (critical-asset limit)');
+    expect(cells[1]).not.toHaveTextContent('halved');
     expect(cells[1]).toHaveTextContent('Fired 21 Mar 16:30');
     expect(cells[3].textContent).toBe('Trigger off');
   });

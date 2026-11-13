@@ -41,8 +41,10 @@ describe('page 32: trigger rows (rulings 5, 6)', () => {
     expect(row(triggerRows(DEMO_V2, FORMAT, { money: true }), 'cost')?.value).toBe('Approved value from 3,000.00 USD');
   });
 
-  it('the bad-actor row says which name recommendations give it', () => {
-    expect(row(triggerRows(HDPE_V2, FORMAT, { money: true }), 'cumulative')?.sub).toBe('Recommendations name it “Downtime adding up on one asset”');
+  it('the bad-actor row has one name, the recommendations’ too: no second name to explain', () => {
+    const badActor = row(triggerRows(HDPE_V2, FORMAT, { money: true }), 'cumulative');
+    expect(badActor?.label).toBe('Bad-actor trigger');
+    expect(badActor).not.toHaveProperty('sub');
   });
 
   it('the critical row lists every criticality', () => {

@@ -99,6 +99,12 @@ describe('action body and labels', () => {
     expect(recommendationText(rec)).toBe('Long unplanned stop · RCA policy v1 · provisional (event still open)');
   });
 
+  it('page 32 follow-up: the cumulative rule carries the policy page’s name, "Bad-actor trigger"', () => {
+    const rec = { trigger: 'cumulative', source: { kind: 'policy', id: 'p', version: 2 }, provisional: false, detail: {} } as unknown as RcaRecommendationView;
+    expect(recommendationText(rec)).toBe('Bad-actor trigger · RCA policy v2');
+    expect(recommendationText(rec)).not.toContain('Downtime adding up');
+  });
+
   it('reads an evidence package as stored and tolerates missing parts', () => {
     const summary = summarizeEvidence({
       revisions: [{}, {}],

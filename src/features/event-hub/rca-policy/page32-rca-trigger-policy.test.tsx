@@ -126,13 +126,14 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
       ['Long unplanned stop', 'An unplanned stop of 2 h or longer'],
       ['Large lost quantity', 'Approved lost quantity of one stop from 1.0 % of the unit’s daily plan'],
       ['Same failure repeating', '3 incidents of the same asset and failure mode within 30 days'],
-      ['Bad-actor trigger', '8 h of same-mode unplanned downtime on one asset within 90 days' + 'Recommendations name it “Downtime adding up on one asset”'],
+      ['Bad-actor trigger', '8 h of same-mode unplanned downtime on one asset within 90 days'],
       ['High valued loss', 'Off'],
       ['Safety or critical consequence', 'Always, on an event marked Safety or Critical'],
       ['Critical assets', 'Criticality critical: the stop, quantity and bad-actor limits × 0.50'],
       ['When a trigger fires', 'Recommend an investigation'],
     ]);
     expect(card.textContent).not.toMatch(/no (duration|lost-quantity|cumulative) trigger|no money limit/);
+    expect(document.body.textContent).not.toContain('Downtime adding up');
   });
 
   it('money gate: an operator gets no money row and no "no money limit"; a manager reads the limit', async () => {

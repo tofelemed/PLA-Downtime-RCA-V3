@@ -99,14 +99,10 @@ export interface TriggerRow {
   value: string;
   /** the value of a history line ("2 h", "3 in 30 days") */
   short: string;
-  /** one muted line under the value */
-  sub?: string;
   /** the rule is switched off: the value reads "Off" */
   off: boolean;
 }
 
-/** The bad-actor rule's name on this page and page 21 (ruling 5). */
-const BAD_ACTOR_TRIGGER = 'Bad-actor trigger';
 const OFF = 'Off';
 
 const onRow = (key: TriggerKey, label: string, value: string, short = value): TriggerRow => ({ key, label, value, short, off: false });
@@ -135,11 +131,10 @@ const repeatRow: RowOf = (policy, { digits }) => {
 };
 
 const cumulativeRow: RowOf = (policy, { duration, digits }) => {
-  if (!policy.cumulative) return offRow('cumulative', BAD_ACTOR_TRIGGER);
+  if (!policy.cumulative) return offRow('cumulative', TRIGGER_LABELS.cumulative);
   const limit = duration(policy.cumulative.downtimeSeconds);
   const within = days(policy.cumulative.windowDays, digits);
-  const row = onRow('cumulative', BAD_ACTOR_TRIGGER, `${limit} of same-mode unplanned downtime on one asset within ${within}`, `${limit} in ${within}`);
-  return { ...row, sub: `Recommendations name it “${TRIGGER_LABELS.cumulative}”` };
+  return onRow('cumulative', TRIGGER_LABELS.cumulative, `${limit} of same-mode unplanned downtime on one asset within ${within}`, `${limit} in ${within}`);
 };
 
 /** The money limit; the server withholds it (absent) from roles without money, who get no row at all (ruling 6). */

@@ -65,8 +65,16 @@ describe('page 21: the help of Top bad actors (rulings S14, 21.8–21.11)', () =
 
   it('the trigger part says a firing and today’s figure are two facts', () => {
     const trigger = part('Bad-actor trigger');
-    expect(trigger).toContain('recommends an investigation and never opens one');
     expect(trigger).toContain('so after a firing the figure can read below the limit');
+  });
+
+  it('page 32 follow-up: what a firing does and the critical-asset limit follow the RCA trigger settings, not today’s values', () => {
+    const trigger = part('Bad-actor trigger');
+    expect(trigger).toContain('it recommends an investigation, or opens a Draft one when the RCA trigger settings say so');
+    expect(trigger).not.toContain('never opens one');
+    const figures = part('Figures');
+    expect(figures).toContain('against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset)');
+    expect(figures).not.toContain('halved');
   });
 
   it('data basis: the old ⓘ sentence word for word with the view’s source, then the basis sentence', () => {

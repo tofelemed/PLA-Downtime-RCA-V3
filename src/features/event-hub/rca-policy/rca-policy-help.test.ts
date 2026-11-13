@@ -46,6 +46,7 @@ describe('page 32: the card helps (ruling 17)', () => {
     expect(triggers).toContain('cumulative same-mode downtime rule');
     expect(triggers).toContain('counted back over its window from the stop it fires on');
     expect(triggers).toContain('Bad actors shows it per asset');
+    expect(triggers).not.toContain('Downtime adding up');
   });
 
   it('no money trigger in the help of a role without money', () => {
