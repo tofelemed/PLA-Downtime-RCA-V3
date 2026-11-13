@@ -65,7 +65,7 @@ red "Root cause" badge. Full list: `references/doc-code-gaps.md`.
 
 | Term | Standard meaning | App term / label | Note |
 |---|---|---|---|
-| RCA case | Structured inquiry into an event | "Investigation"; menu "RCA Analysis" | Never "case" or "RCA case" on screen (GLOSSARY) |
+| RCA case | Structured inquiry into an event | "Investigation"; menu "RCA analysis" | Never "case" or "RCA case" on screen (GLOSSARY) |
 | Trigger | Condition that makes an event merit RCA | "RCA trigger"; kinds "Long unplanned stop", "Same failure repeating", … | Pilot values, not standards |
 | Recommended investigation | — | "Recommended investigations" tab | A trigger recommendation, not a case |
 | Recommendation | Proposed corrective or preventive measure | "Recommendation" | Second meaning of the word: always qualify |

@@ -63,14 +63,14 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 15. Causes & Pareto. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 16. Trends & comparisons. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 17. Reliability (MTBF/MTTR). Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
-- [ ] 18. RCA Analysis list
+- [x] 18. RCA analysis list. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [ ] 19. Investigation workspace `/rca/:caseId` (6 tabs)
 - [ ] 20. New investigation
 - [ ] 21. Bad actors
 - [ ] 22. Recurring causes
 - [ ] 23. Cause portfolio
-- [ ] 24. Knowledge base
-- [ ] 25. Knowledge entry
+- [x] 24. Knowledge base. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
+- [x] 25. Knowledge entry. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [ ] 26. Work-order operations
 - [ ] 27. Tasks
 - [ ] 28. Task form (new / edit)

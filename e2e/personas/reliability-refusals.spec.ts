@@ -65,7 +65,7 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     const nav = page.locator('nav').first();
     // collapsed, the sidebar's icon-only links carry no accessible name (UX observation); expand it first
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
-    await expect(nav.getByRole('link', { name: 'RCA Analysis' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'RCA analysis' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Knowledge base' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Event Hub' })).toBeVisible();
     // standby log and work orders: Setup › Production rules and Reliability › Work-order operations (21 Oct 2026)

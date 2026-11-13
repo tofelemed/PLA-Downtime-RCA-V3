@@ -803,3 +803,80 @@ Pages 13–17 are built, reviewed (D15) and committed. Pages 16 and 17 were buil
   - the e2e spec updates listed per page above (run with the owner's go).
 
 **Owner decision built (13 Nov 2026).** Causes › Lost production on a declared plant: a reason row opens the production loss events of that reason, and "Not coded" opens the uncoded ones. These are where the row's tonnes come from. Computed plants keep opening the stops. Built test-first by the controller: `downtime-links.test.ts` +1, `lost-production-help.test.ts` +1. Page 15 suite and lost-production tests green; typecheck 0.
+
+## Page 18 — RCA analysis list, with the shared tab look and the R-1 tones (13 Nov 2026)
+
+**Why.** Owner approval D20 (13 Nov 2026): Asks 1–4 (Recommended answers) and rulings 1–25 in `pages/18-rca-list/`, with the controller's cross-page rulings C-1 (eyebrow "Asset reliability"), C-2 (one tab look from page 10's tab row) and R-1 (Closure review warning, priority neutral, "Not set"). Built by an implementer agent (commit 4ae7f4fd).
+
+**What changed.**
+- **Header and tabs:** eyebrow "Asset reliability" + "RCA analysis" (sentence case: sidebar, h1, tab title, back links). Investigations · Actions · Recommended become a tab row of links in page 10's look (same `?tab=` values and test ids, Back works, one row that scrolls on a phone); Actions opens at its defaults.
+- **Bands:** Investigations has two lines (the title search with New investigation at the far end; Status · Priority · Target date · Open or closed named by their options, then the cause chip; below 640 px the second line is one "Filters" button). Actions has one line (Unit, Status, Mine, Overdue). Recommended has the unit, now kept in the URL (`unitId`). New investigation sits at the far end of every band for writers, with the Read-only hint for viewers.
+- **Cards:** one titleless framed card per tab with one help button (the old ⓘ texts word for word, then counts, columns, filters, where rows lead and who decides). The count chips move into the Investigations card head ("All: 2"), with tone and glyph, still filtering.
+- **Rows:** status badges with tone, glyph and word; priority one neutral badge, empty "Not set"; "3/5 done" opens the investigation's actions with an amber "1 overdue" badge; short plant dates with the year only outside this plant year; action rows open their investigation's actions; one action tone map (open neutral); the Recommended button column is "Decide" for screen readers and left out for readers. Stacked rows below 640 px on every table.
+- **States:** "No investigations yet." without filters; the old text and Clear filters with filters; errors keep Retry.
+- **Foot strips:** "Next: Actions →", "Next: Recommended →".
+- **Operator (omid):** eyebrow + "My RCA actions", the status in a band, one card with its help (the description moved there), no Owner column.
+- **Shared, not opt-in:**
+  - R-1 tone maps: Tasks priority and the investigation header's priority are neutral; Closure review is amber in the header, workflow panel and list;
+  - the action queue table: tone, glyph, stacked rows and row click, also in My work's RCA actions list;
+  - the page name.
+- **Shared, opt-in or additive:**
+  - `tabLinkClass` / `TAB_ROW_CLASSES` (page 10's row reads them unchanged);
+  - `withYearOutside` beside `listDateTime`;
+  - `useRcaFormat` `shortDay` / `shortDateTime`;
+  - `ActionQueueTable` / `MyRcaActionsList` `showOwner`;
+  - `priorityLabel` (also the existing-investigation search).
+
+**Services updated.** Frontend only (no API, migration, config or script). **To run on deploy.** Rebuild the frontend image at the end of the RCA section (D7).
+
+**Tests.**
+- New suites: `page18-rca-list` (19), `page18-rca-tabs` (13), `list-band-summary` (6), `list-help` (5), `rca-labels` (2), `use-rca-format` (5), `tab-link-class` (3).
+- Extended: `list-date` +2, `rca-u3-model` +1, `labels` +1.
+- Updated: `rca-list-cleanup`, `rca-u2b-components`, `rca-u3-flows`, `rca-retest-round3`, `rca-marun-fixes`, `cause-code-filter`, `page-names`, `setup-page-names`, `app-sidebar`, `navigation-items`, `status-badge`.
+- Results:
+  - rca green in chunks;
+  - ux-kit 368/368;
+  - event-hub 356/356;
+  - downtime-analysis 334/334;
+  - plan-dashboard green apart from the load-sensitive `page10-ui-review-cards`, which passes alone;
+  - known failures unchanged (navigation-items ×9, page-names ×1).
+- Typecheck 0. Lint 0 errors and no warnings on the changed files. Token gate clean.
+- e2e not run. `admin-05-legacy-screens-flags.spec.ts:120` and `reliability-refusals.spec.ts:68` name the page "RCA Analysis" (case-insensitive match; update the text).
+
+## Page 24 — Knowledge base (`/rca-knowledge-base`) · 13 Nov 2026 · commit 6874a278 on redesign/rca-kb, cherry-picked as 7828a9d1
+
+Owner answers (D20): A1 (a) Lesson column + CSV column; A2 (a) asset filter; A3 (a) operators read the knowledge base.
+
+- Header: eyebrow "Asset reliability" + "Knowledge base"; Export CSV at the band's far end, its note and error on the band's last line.
+- Views row "Entries · From other plants" (`?view=shared`); foot strip "Next: From other plants →" on Entries.
+- Band (two lines, phone sheet): search · Unit · Asset │ Reason code · State, fixed widths, no visible labels.
+- One framed card per view with one help button; the two ⓘ texts moved word for word into the help.
+- List: Lesson badge column; Record quality plain "90 / 100"; Published info / Unpublished neutral; Closed "18 Oct 2026"; Unit column hidden while one unit is chosen; stacked rows below 640 px; empty text by cause; a row carries the filters to the entry.
+- From other plants: divided list, lesson badge from the shared map (caution warning).
+- Shared: `RCA_LESSON_STATUS_TONES`, `KNOWLEDGE_PUBLISH_TONES`, `LessonStatusBadge`, `PublicationBadge`; `QualityBadge` neutral (also Similar past investigations, pages 20 and 30); Knowledge base menu and routes on `canViewOperations`.
+- Tests: page24-knowledge-base (14), knowledge-filters, knowledge-help, knowledge-tones, route-gates (A3).
+
+## Page 25 — Knowledge entry (`/rca-knowledge-base/:entryId`) · 13 Nov 2026 · commit dda82c89 on redesign/rca-kb, cherry-picked as 8d9db5e2
+
+Owner answers (D20): B1 (a) entry field and steppers; B2 (a) who closed, published and shared, and when; B3 (a) the actions count opens the investigation's actions; page 24 A3 (a) operators read and vote.
+
+- Header: eyebrow "Asset reliability" + "Knowledge entry"; no breadcrumb; tab "<title> · Knowledge entry".
+- Band: entry field (100 newest of the list it was opened from) + newer / older steppers through that list; exits "Source investigation ↗" and "Knowledge base ↗" (filters kept); renders while loading; 404 → not-found notice without Retry.
+- Two columns from 1024 px: Lesson (lesson badge, facts, problem, root cause, recommendations) | Publication, Record quality, Was this helpful?.
+- Facts name every absence; Closed "18 Oct 2026 by Maryam", "Written" only on another day; "2 done of 2" opens the actions.
+- Publication: state beside action, published by whom and when, shared day; Share on a draft says why; Unpublish says it stops sharing; who may act for the rest.
+- Record quality: plain score, factors always listed, help with each rule and the entry's sum. Chosen vote in the selected look.
+- Shared: ObjectSearchSelect widthClass in single mode (opt-in).
+- Tests: page25-knowledge-entry (14), entry-nav, entry-help, object-search-select (+1); e2e J5b locators updated (not run).
+
+## Shared — one tab look app-wide, and controller follow-ups to pages 18, 24 and 25 (13 Nov 2026)
+
+**Why.** The page 18 build took page 10's underline tab row for `tabLinkClass`; design system §13 rule 7 and page 18's `build-tasks.md` ask for the selected surface with primary text (UI review 18.1).
+
+- **`c3de820d`:** `tabLinkClass` and `TAB_ROW_CLASSES` in `src/features/ux-kit/page-layout/tab-link-class.ts` now give the PLA / Downtime pill look: the current tab is `surface.selected` with `action.primary` text and semibold; others are muted and darken on hover; one row that scrolls sideways on a phone under a bottom rule. One change serves pages 10, 18 and 19. Test: `tab-link-class.test.ts`.
+- **Words:** "RCA Analysis" → "RCA analysis" in `docs/GLOSSARY.md`, the rca-sme skill (`SKILL.md` vocabulary, `references/page-checks.md` §18) and two e2e specs (`admin-05-legacy-screens-flags.spec.ts:120`, `reliability-refusals.spec.ts:68`). The e2e run waits for the owner's go.
+- **UI reviews:** `ui-review/page-18.md`, `page-24.md`, `page-25.md`. Open from them:
+  - 18.4: page 19 finishes R-1 (case header "Medium", event-diagram severity);
+  - 24.1 (fixed here): with no matching entry, Export CSV writes no file and the band says "No entry matches these filters, so there is nothing to export." (`use-knowledge-export.ts`; test page24-knowledge-base "UI review 24.1");
+  - 24.3: drafts for every member (owner);
+  - 24.5 and 25.1: backend items.

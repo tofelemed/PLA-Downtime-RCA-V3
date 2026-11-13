@@ -568,3 +568,64 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Comparison help (sample text) | "No calculated period … (on HDPE-TRAIN, nothing before 17 Oct 2026). …" | the plant-specific parenthesis is dropped |
 | Comparison help (sample text) | term "Stop records ↗" | "Stop records" (no text arrow, UI review X3) |
 | Causes › Lost production, declared plant, help "Where the rows lead" (owner 13 Nov 2026) | "A reason: Event Hub: the stops coded in that reason …"; "Not coded: … the uncoded stops …" | "A reason: Event Hub: the production loss events of that reason, … the events the row's tonnes come from …"; "Not coded: … the uncoded production loss events …" (computed plants unchanged) |
+
+## Page 18 — RCA analysis list (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Sidebar, h1, back links, setup guide link | RCA Analysis | RCA analysis |
+| Header | (none) | eyebrow "Asset reliability"; tab title "Asset reliability · RCA analysis" |
+| Count chips | All investigations: n | All: n |
+| Count chips group name (screen reader) | Case counts (select to filter the list) | Investigation counts (select to filter the list) |
+| Investigations filters | visible labels Search, Status, Priority, Target date, Open / closed | names for screen readers only: Search investigation titles, Status, Priority, Target date, Open or closed |
+| Actions and Recommended filters | visible label Unit (and Status) | names for screen readers only |
+| Priority, empty (list, existing-investigation search) | Medium | Not set |
+| Actions cell | 3/5 done · 1 overdue (amber text) | 3/5 done (link) + badge "1 overdue" |
+| Dates | 2026-10-24 · Stop 2026-10-17 08:00 · 2026-11-20 · 2026-11-06 09:30 | 24 Oct · Stop 17 Oct 08:00 · 20 Nov · 6 Nov 09:30 (year only outside this plant year) |
+| Empty Investigations, no filter | No investigation matches these filters. + Clear filters | No investigations yet. |
+| Recommended button column | Actions (and "—" for readers) | Decide (screen reader only); no column for readers |
+| Card titles | visible Investigations / Actions / Recommended investigations | headings for screen readers only |
+| Help buttons | About Investigations (ⓘ) | About this card: Investigations (and the others) |
+| Help titles | — | About investigations · About actions · About recommended investigations · About my RCA actions |
+| Operator screen | description sentence; section "Actions"; visible label "Status"; Owner column | description in the help; heading "My RCA actions" for screen readers only; status name for screen readers only; no Owner column |
+| Foot strips | (none) | Next: Actions → · Next: Recommended → |
+| Phone rows | — | "Lead Farid" / "No lead" · "Actions 2/2 done" · "Target close 30 Nov" · "Opened 18 Oct" · "Due 20 Nov" · "Owner Leila" · "Recommended on 7 Nov 06:12" |
+| Phone band buttons | — | "All statuses · All priorities · Any target date · Open and closed" (+ "Cause: CODE") · "Mine · All units · All statuses" (+ "Overdue") · "All units" · "To do (open or in progress)" |
+
+## Page 24 — Knowledge base (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Knowledge base" with Export CSV | eyebrow "Asset reliability", title "Knowledge base"; Export CSV at the band end |
+| Filters | labels "Unit", "Reason code", "State", "Search" | no visible labels; the options name the fields; new "All assets" |
+| Cards | "Entries" ⓘ, "From other plants" ⓘ (collapsed) | views row "Entries · From other plants"; one help button per card ("About knowledge entries", "About lessons from other plants") |
+| List | Record quality badge coloured; "Published" filled; Closed "2026-10-18" | "90 / 100" plain; Published info badge; "18 Oct 2026"; new column "Lesson" |
+| Empty | "No entries" · "No entry matches these filters." | "No knowledge entry yet: entries are written when an investigation closes." or "No entry matches these filters." |
+| Other plants | "shared 10 Oct 2026 · failure mode: …"; caution red | "Shared 10 Oct 2026 · Failure mode: …"; caution in warning |
+| Quality tooltip | "How complete the investigation record is, scored by the server" | "How complete the investigation record is, 0–100" |
+| Similar past investigations (event page, New investigation) | "Record quality 77 / 100" coloured by score | same words, neutral badge |
+| CSV | "Quality" | "Record quality"; new "Lesson" column after "Root cause" |
+| Menu (operators) | — (no Knowledge base) | "Knowledge base" |
+
+## Page 25 — Knowledge entry (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb + "<entry title>" | eyebrow "Asset reliability", title "Knowledge entry"; the title in the band's entry field and the tab |
+| Band | — | "Newer entry: <title>" / "Older entry: <title>"; "No newer entry in this list" / "No older entry in this list"; "Source investigation ↗", "Knowledge base ↗" |
+| Source | "Source investigation: <title> (Closed)" | band "Source investigation ↗"; fact "Investigation" with a status badge |
+| Facts | "Written 2026-10-18", "Actions: 2 done of 2", "Asset: …" only when named | "Closed 18 Oct 2026 by Maryam", "2 done of 2" (link), "No asset named", "No failure mode recorded", "No longer linked to an investigation", "Not available without the investigation" |
+| Quality | "Quality" disclosure with ⓘ "How the server scored the completeness of this investigation record." | card "Record quality 90 / 100", factors listed, help "About record quality" |
+| Publication | badges in the meta line; buttons in the header | card "Publication": "Published · 18 Oct 2026 by Reza", "Shared with other plants · 18 Oct 2026" / "Not shared with other plants" |
+| Share | "Publish it first." | "Publish the entry first: only published entries can be shared." |
+| Unpublish | — | "Unpublishing also stops sharing with other plants." (description) |
+| Hints | — | "Reliability engineers and manager approvers publish entries; manager approvers share them with other plants." / "Manager approvers share entries with other plants." |
+| Not found | generic error + Retry | "Not found · This knowledge entry is not in this plant, or not in your units." |
+| Help | — | "About the lesson", "About publication", "About record quality", "About helpful votes" |
+
+## Controller follow-ups to pages 18 and 24 (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Knowledge base band, Export CSV with no matching entry | a file with the header row only | no file; "No entry matches these filters, so there is nothing to export." |
+| GLOSSARY, rca-sme skill, e2e specs | RCA Analysis | RCA analysis |

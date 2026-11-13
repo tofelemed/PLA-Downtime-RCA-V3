@@ -45,6 +45,6 @@ Statistical "deviation" and RCA "residual risk" are different concepts and keep 
   count row and trend say "Unaccounted"; the unexplained-loss ratios read "Unaccounted / gap" and
   "Unaccounted / plan". "Gap" stays target − actual.
 - **RCA**: list, workspace, filters, dialogs and errors say "investigation"; tasks of an investigation are
-  "Create investigation task"; the nav item "RCA Analysis" is unchanged.
+  "Create investigation task"; the nav item and page are "RCA analysis" (sentence case, redesign page 18).
 - **Scope**: unit selectors and knowledge entries without a unit show "Whole plant". The PLA site filter
   keeps "All sites" (it chooses among the sites of one plant).

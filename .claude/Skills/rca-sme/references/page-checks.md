@@ -3,7 +3,7 @@
 Phases from `docs/theme/redesign/page-order.md`. For each page: who reads it, the question it answers,
 what must survive the regrouping, and known gaps (asks, not silent fixes). Use with `SKILL.md` §5–§6.
 
-## 18. RCA Analysis list `/rca`
+## 18. RCA analysis list `/rca`
 
 - Readers: Farid (triage, own cases), Reza / Maryam (portfolio, closure queue), Omid ("My RCA
   actions" only), Leila and Sara (read).
@@ -90,7 +90,7 @@ what must survive the regrouping, and known gaps (asks, not silent fixes). Use w
 ## Worked example (shape only, page 18)
 
 ```
-### SME & functional check — RCA Analysis list (`/rca`)
+### SME & functional check — RCA analysis list (`/rca`)
 Question the page answers: which investigations, actions and flagged stops need attention now.
 Readers and decisions: Farid (reliability_engineer) → open / triage; Maryam (manager_approver) → pick
 cases awaiting closure review; Omid (operator) → update my actions.

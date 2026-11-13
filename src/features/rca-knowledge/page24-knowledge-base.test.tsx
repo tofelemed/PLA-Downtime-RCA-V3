@@ -258,4 +258,14 @@ describe('page 24: empty, errors, navigation and export', () => {
     const band = screen.getByRole('group', { name: 'Knowledge base filters' });
     expect(await within(band).findByText('Exported the first 2,000 entries; narrow the filters for the rest.')).toBeInTheDocument();
   });
+
+  it('UI review 24.1: with no matching entry, Export CSV writes no file and says why inside the band', async () => {
+    entries = [];
+    renderAt();
+    await screen.findByText(NO_ENTRY_YET);
+    fireEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
+    const band = screen.getByRole('group', { name: 'Knowledge base filters' });
+    expect(await within(band).findByText('No entry matches these filters, so there is nothing to export.')).toBeInTheDocument();
+    expect(downloads).toHaveLength(0);
+  });
 });
