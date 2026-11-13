@@ -280,7 +280,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.getByTestId('tab-overview').click();
     await page.locator('#workflow-residual-risk').fill('Coupling alignment checked at every PM');
     await page.getByTestId('workflow-move-closure-review').click();
-    await expect(page.getByTestId('case-status')).toHaveText('Closure Review');
+    await expect(page.getByTestId('case-status')).toHaveText('Closure review');
     await expect(page.getByTestId('workflow-move-closed')).toHaveCount(0); // viktor investigated: not independent
 
     const managerContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });

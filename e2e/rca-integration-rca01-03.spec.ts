@@ -169,7 +169,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await page.getByTestId('tab-overview').click();
     await page.locator('#workflow-residual-risk').fill('Alignment checked at every PM');
     await page.getByTestId('workflow-move-closure-review').click();
-    await expect(page.getByTestId('case-status')).toHaveText('Closure Review');
+    await expect(page.getByTestId('case-status')).toHaveText('Closure review');
     await expect(page.getByTestId('workflow-move-closed')).toHaveCount(0);
     const closed = await moveCase(approver, caseId, { to: 'Closed' });
     expect(closed.status, JSON.stringify(closed.body)).toBe(200);
