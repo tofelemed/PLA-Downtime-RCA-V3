@@ -7,6 +7,7 @@ import { configureV2Session } from '@/api/v2/config';
 import type { CandidateView, ReconciliationView } from '@/api/v2/types/reconciliation';
 import type { CodingGateView } from '@/api/v2/types/stop-coding';
 import type { PeriodDetailView } from '@/api/v2/types/periods';
+import { formatShortDate } from '@/lib/dates';
 import { actAs } from '@/test/acting-user';
 import type { WorkflowActions } from './hooks/use-workflow-actions';
 
@@ -69,13 +70,13 @@ describe('QA planning: period page wording, chips, reasons and operator links', 
     actAs('SuperAdmin');
   });
 
-  it('the period h1 names the unit, the plant-format date and the shift', () => {
-    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-17', shiftName: 'A' })).toBe('HDPE Extruder 1 — 2026-10-17 · Shift A');
-    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-17', shiftName: null })).toBe('HDPE Extruder 1 — 2026-10-17');
-    expect(periodTitle({ unitName: 'U', localDate: '2026-10-17', shiftName: 'A' }, { calendar: 'persian' })).toBe('U — 1405/07/25 · Shift A');
+  it('the period tab title names the unit, the short date with its year and the shift (page 10 ruling 1)', () => {
+    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-17', shiftName: 'A' })).toBe('HDPE Extruder 1 — 17 Oct 2026 · Shift A');
+    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-17', shiftName: null })).toBe('HDPE Extruder 1 — 17 Oct 2026');
+    expect(periodTitle({ unitName: 'U', localDate: '2026-10-17', shiftName: 'A' }, { calendar: 'persian' })).toBe(`U — ${formatShortDate('2026-10-17', { calendar: 'persian' }, true)} · Shift A`);
     expect(shiftLabel('Night shift')).toBe('Night shift');
     expect(shiftLabel('Day')).toBe('Day');
-    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-29', shiftName: 'Day' })).toBe('HDPE Extruder 1 — 2026-10-29 · Day');
+    expect(periodTitle({ unitName: 'HDPE Extruder 1', localDate: '2026-10-29', shiftName: 'Day' })).toBe('HDPE Extruder 1 — 29 Oct 2026 · Day');
   });
 
   it('re-test N5: the grid page has one label, used by its h1 and by the period page back link', () => {
@@ -88,6 +89,8 @@ describe('QA planning: period page wording, chips, reasons and operator links', 
     expect(verifyBlockedReason({ ...GATE, uncoded: 2 })).toMatch(/^Code the 2 uncoded stops first/);
     expect(verifyBlockedReason({ ...GATE, uncoded: 0 })).toBe('Every coded stop of this shift is already verified.');
     expect(verifyBlockedReason({ ...GATE, uncoded: 0, verification: { ...GATE.verification, unverified: 2 } })).toBeNull();
+    // page 10 ruling 21: on a declared period the gate counts the day's production loss events
+    expect(verifyBlockedReason({ ...GATE, uncoded: 0 }, undefined, true)).toBe('Every production loss event of this day is already verified.');
     // re-test N8: Shift C — its only stop is uncoded and counted as waiting; the button stays disabled
     expect(verifyBlockedReason({ ...GATE, verification: { ...GATE.verification, unverified: 1 } })).toMatch(/^Code the stop first/);
     actAs('Manager');
@@ -106,15 +109,15 @@ describe('QA planning: period page wording, chips, reasons and operator links', 
     expect(screen.getByTestId('line-not-coded')).toBeTruthy();
   });
 
-  it('the operator gets no Review & close link in the workflow strip', () => {
+  it('no role gets a Review & close link in the workflow strip: the tab below is the same target (page 10 ruling 8)', () => {
     const actions = { pending: null, problem: null, recomputeState: null, submit: vi.fn() } as unknown as WorkflowActions;
-    actAs('Operator');
-    const first = wrap(<StickyWorkflowBar view={VIEW} actions={actions} reviewHref="/plans/plan1/periods/p2/review" unsavedLines={false} compact={false} />);
-    expect(screen.queryByTestId('sticky-review-link')).toBeNull();
-    first.unmount();
-    actAs('Manager');
-    wrap(<StickyWorkflowBar view={VIEW} actions={actions} reviewHref="/plans/plan1/periods/p2/review" unsavedLines={false} compact={false} />);
-    expect(screen.getByTestId('sticky-review-link')).toBeTruthy();
+    for (const role of ['Operator', 'Manager', 'SuperAdmin']) {
+      actAs(role);
+      const view = wrap(<StickyWorkflowBar view={VIEW} actions={actions} unsavedLines={false} compact={false} />);
+      expect(screen.queryByTestId('sticky-review-link')).toBeNull();
+      expect(screen.queryByText(/Review & close/)).toBeNull();
+      view.unmount();
+    }
   });
 
   it('the adjustment form marks required fields and asks before Cancel discards typed text', () => {

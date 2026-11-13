@@ -51,6 +51,53 @@ export const REVISION_LIFECYCLE_TONES: Readonly<Record<string, StatusTone>> = {
 };
 
 /**
+ * Actuals adjustments and lot dispositions (labels in `ADJUSTMENT_STATE_LABELS`, `DISPOSITION_STATE_LABELS`): waiting
+ * for an approver is in progress, approved is done, rejected and corrected (superseded) are closed (page 10 ruling 20).
+ */
+export const ADJUSTMENT_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  proposed: 'info',
+  approved: 'success',
+  rejected: 'neutral',
+  superseded: 'neutral',
+};
+
+export const DISPOSITION_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  proposed: 'info',
+  approved: 'success',
+  rejected: 'neutral',
+  superseded: 'neutral',
+};
+
+/** Change proposals of an approved period: an open one waits for a decision (never red, page 10 ruling 23). */
+export const CHANGE_PROPOSAL_TONES: Readonly<Record<string, StatusTone>> = {
+  open: 'info',
+  accepted: 'success',
+  dismissed: 'neutral',
+  superseded: 'neutral',
+};
+
+/** Production day certification (labels in `DAY_STATE_LABELS`, page 10 ruling 21). */
+export const DAY_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  open: 'neutral',
+  ready: 'info',
+  certified: 'success',
+};
+
+/**
+ * Slice flags a reviewer must look at before approving (page 10 ruling 14): declared identity mismatch, OT loss or
+ * actual missing, two loss events, causes claiming more than measured, a candidate changed since its decision. The
+ * other flags are information and stay text; residual-state flags are said by the residual badge.
+ */
+export const SLICE_FLAG_TONES: Readonly<Record<string, StatusTone>> = {
+  declared_identity_mismatch: 'warning',
+  declared_loss_missing: 'warning',
+  declared_actual_missing: 'warning',
+  duplicate_declared_loss: 'warning',
+  claim_exceeds_component: 'warning',
+  baseline_changed: 'warning',
+};
+
+/**
  * Task and RCA case priority. Only Critical is red and High amber; Medium and Low stay neutral so the
  * urgent rows stand out (a blue Medium on most rows would be noise).
  */

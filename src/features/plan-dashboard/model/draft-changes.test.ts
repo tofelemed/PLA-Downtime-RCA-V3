@@ -36,13 +36,13 @@ describe('countDraftChanges (D-11: what a discard drops)', () => {
   });
 });
 
-describe('residualStateOf (D-3: the residual state in words, from server flags only)', () => {
-  it('maps blocking flags to "Above tolerance" and balanced ones to "Within tolerance"', () => {
-    expect(residualStateOf(['unaccounted'])).toEqual({ label: 'Above tolerance', tone: 'warning' });
-    expect(residualStateOf(['over_accounted', 'within_tolerance'])).toEqual({ label: 'Above tolerance', tone: 'warning' });
-    expect(residualStateOf(['within_tolerance'])).toEqual({ label: 'Within tolerance', tone: 'ok' });
-    expect(residualStateOf(['balanced'])).toEqual({ label: 'Within tolerance', tone: 'ok' });
-    expect(residualStateOf(['not_computable'])?.label).toBe('Not computable');
+describe('residualStateOf (D-3: the residual state from server flags only; page 10 ruling 14: the grid state)', () => {
+  it('a blocking flag wins over a closed one; the state is the grid key, not a word of its own', () => {
+    expect(residualStateOf(['unaccounted'])).toBe('unaccounted');
+    expect(residualStateOf(['over_accounted', 'within_tolerance'])).toBe('over_accounted');
+    expect(residualStateOf(['within_tolerance'])).toBe('within_tolerance');
+    expect(residualStateOf(['balanced'])).toBe('balanced');
+    expect(residualStateOf(['not_computable'])).toBe('not_computable');
     expect(residualStateOf(['planned_rate_scaled'])).toBeNull();
   });
 });

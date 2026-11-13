@@ -1,7 +1,8 @@
 import { useAllCodes } from '@/api/v2/queries/reference-data';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import { Badge } from '@/components/ui/badge';
 import { reasonCodeLabel } from '@/features/ux-kit/reason-code-picker/reason-code-options';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 
 export interface LineCodesProps {
   reasonCodeId: string | null | undefined;
@@ -23,7 +24,7 @@ function useCodeName(library: 'reason-codes' | 'impact-codes', id: string | null
   return reasonCodeLabel(flattenPages(codes.data?.pages), id) ?? (codes.complete || codes.isError ? 'Unknown code' : 'loading…');
 }
 
-/** The reason (and impact) code of a loss line by name, or an amber "Not coded" chip in words. */
+/** The reason (and impact) code of a loss line by name, or "Not coded" as a warning badge with its glyph (page 10 ruling 18). */
 export function LineCodes({ reasonCodeId, impactCodeId = null, showImpact = false, flagUncoded = true }: LineCodesProps) {
   const reason = useCodeName('reason-codes', reasonCodeId);
   const impact = useCodeName('impact-codes', impactCodeId);
@@ -32,9 +33,9 @@ export function LineCodes({ reasonCodeId, impactCodeId = null, showImpact = fals
       {reason ? (
         <span data-testid="line-reason-code">Reason: {reason}</span>
       ) : !flagUncoded ? null : (
-        <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning" data-testid="line-not-coded">
+        <StatusBadge tone="warning" icon={toneIcon('warning')} data-testid="line-not-coded">
           Not coded
-        </Badge>
+        </StatusBadge>
       )}
       {showImpact && impact && <span data-testid="line-impact-code">· Impact: {impact}</span>}
     </span>

@@ -28,9 +28,9 @@ describe('what blocks Submit (UX audit D-10)', () => {
 });
 
 describe('sticky workflow strip placement', () => {
-  it('links to Review & close from other sections and is compact there or on the approved view', () => {
-    expect(stickyPlacement('actuals', 'current', '/r')).toEqual({ reviewHref: '/r', compact: false });
-    expect(stickyPlacement('review', 'current', '/r')).toEqual({ reviewHref: null, compact: true });
-    expect(stickyPlacement('', 'approved', '/r')).toEqual({ reviewHref: '/r', compact: true });
+  it('is compact on Review & close (the full workflow is there) or on the approved view; it links nowhere (page 10 ruling 8)', () => {
+    expect(stickyPlacement('actuals', 'current')).toEqual({ compact: false });
+    expect(stickyPlacement('review', 'current')).toEqual({ compact: true });
+    expect(stickyPlacement('', 'approved')).toEqual({ compact: true });
   });
 });

@@ -106,6 +106,10 @@ describe('candidate derivation and month lock (UX D-2, D-7)', () => {
     expect(allowsDirectRevision({ monthClose: close('locked', 'proposal') })).toBe(false);
     const banner = wrap(<MonthLockBanner monthClose={close('locked', 'proposal')} />);
     expect(screen.getByTestId('month-lock-banner')).toHaveTextContent('Month October 2026 is locked');
+    // page 10 ruling 9: one warning note look; the link's name is its words, the exit glyph is drawn
+    const monthClose = screen.getByRole('link', { name: 'Month close' });
+    expect(monthClose.querySelector('[data-exit-glyph]')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('month-lock-banner').querySelector('[role="status"] svg')).not.toBeNull();
     banner.unmount();
     const closing = wrap(<MonthLockBanner monthClose={close('quantities_closed', 'none')} />);
     expect(screen.getByTestId('month-lock-banner')).toHaveTextContent('Month October 2026 is closing');

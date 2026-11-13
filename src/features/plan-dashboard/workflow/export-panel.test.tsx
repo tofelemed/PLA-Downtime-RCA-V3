@@ -66,4 +66,19 @@ describe('export panel: the offered download is the job of the requested format 
     releasePdf();
     expect((await screen.findByTestId('export-download')).textContent).toContain('Download PDF');
   });
+
+  it('page 10 ruling 23: with a reason both buttons are disabled and say why; nothing is requested', () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+        <ExportPanel view={VIEW} timezone="Asia/Tehran" disabledReason="Exports carry approved figures only: no revision is approved yet." />
+      </QueryClientProvider>,
+    );
+    for (const id of ['export-start', 'export-start-pdf']) {
+      const button = screen.getByTestId(id);
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription('Exports carry approved figures only: no revision is approved yet.');
+    }
+    fireEvent.click(screen.getByTestId('export-start'));
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
 });

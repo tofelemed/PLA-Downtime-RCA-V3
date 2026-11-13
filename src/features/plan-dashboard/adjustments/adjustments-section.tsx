@@ -3,13 +3,17 @@ import { Button } from '@/components/ui/button';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import type { PeriodAdjustmentView, PeriodDetailView } from '@/api/v2/types/periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, sharedValueOf, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
-import { labelOf, useProductNames, useUserNames, type NameResolver } from '@/features/ux-kit/labels';
+import { ADJUSTMENT_STATE_TONES, labelOf, useProductNames, useUserNames, type NameResolver } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { Quantity } from '@/features/ux-kit/quantity';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { ActionIcon } from '@/lib/icons';
 import { ADJUSTMENT_BASIS_LABELS, ADJUSTMENT_KIND_LABELS, ADJUSTMENT_STATE_LABELS } from '../model/actuals-labels';
+import { adjustmentsHelp } from '../model/period-card-help';
+import { productColumnOf } from '../model/period-rows';
+import { FigureCell } from '../components/figure-cell';
 import { AdjustmentActions } from './adjustment-actions';
 
 export interface AdjustmentsSectionProps {
@@ -23,16 +27,34 @@ interface Names {
   productOf: (sliceId: string) => string | null;
 }
 
-function columnsOf(names: Names, canDecide: boolean): DataTableColumn<PeriodAdjustmentView>[] {
+interface ColumnOptions {
+  canDecide: boolean;
+  /** the rows name more than one product (page 10 ruling 20, X6) */
+  withProduct: boolean;
+  /** the unit every row shares, said once in the heading (X8, X17); null when the rows differ */
+  uom: string | null;
+}
+
+function StateBadge({ state }: { state: string }) {
+  const tone = toneOf(ADJUSTMENT_STATE_TONES, state);
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)}>
+      {labelOf(ADJUSTMENT_STATE_LABELS, state)}
+    </StatusBadge>
+  );
+}
+
+function columnsOf(names: Names, { canDecide, withProduct, uom }: ColumnOptions): DataTableColumn<PeriodAdjustmentView>[] {
   const columns: DataTableColumn<PeriodAdjustmentView>[] = [
-    { id: 'product', header: 'Product', cell: (a) => <span data-testid="adjustment-row" data-state={a.state}>{names.products.nameOf(names.productOf(a.sliceId))}</span> },
-    { id: 'kind', header: 'Corrects', cell: (a) => labelOf(ADJUSTMENT_KIND_LABELS, a.kind) },
-    { id: 'quantity', header: 'Change', align: 'right', nowrap: true, cell: (a) => <Quantity value={a.quantity} uom={a.uom} /> },
+    ...(withProduct ? [{ id: 'product', header: 'Product', cell: (a: PeriodAdjustmentView) => names.products.nameOf(names.productOf(a.sliceId)) }] : []),
+    // the row marker sits in the first column that every table has (the Product column may be left out)
+    { id: 'kind', header: 'Corrects', cell: (a) => <span data-testid="adjustment-row" data-state={a.state}>{labelOf(ADJUSTMENT_KIND_LABELS, a.kind)}</span> },
+    { id: 'quantity', ...unitHeading('Change', uom), align: 'right', nowrap: true, cell: (a) => <FigureCell value={a.quantity} uom={a.uom} bare={uom !== null} /> },
     { id: 'basis', header: 'Basis', cell: (a) => labelOf(ADJUSTMENT_BASIS_LABELS, a.basis) },
     { id: 'reason', header: 'Reason', cell: (a) => a.reason },
     { id: 'evidence', header: 'Evidence', cell: (a) => a.evidenceRef },
     { id: 'author', header: 'Proposed by', cell: (a) => names.users.nameOf(a.authorId) },
-    { id: 'state', header: 'State', cell: (a) => labelOf(ADJUSTMENT_STATE_LABELS, a.state) },
+    { id: 'state', header: 'State', cell: (a) => <StateBadge state={a.state} /> },
   ];
   if (!canDecide) return columns;
   return [...columns, { id: 'actions', header: 'Decision', cell: (a) => (a.state === 'proposed' ? <AdjustmentActions adjustment={a} /> : '—') }];
@@ -40,38 +62,55 @@ function columnsOf(names: Names, canDecide: boolean): DataTableColumn<PeriodAdju
 
 const productOfSlice = (detail: PeriodDetailView | undefined) => (sliceId: string) => detail?.slices.find((s) => s.id === sliceId)?.productId ?? null;
 
-/**
- * Governed corrections of the period's actuals (weighbridge recount, lab result): engineers propose them
- * with a reason and evidence, a manager approver who is not the author approves (the period is then
- * recalculated) or rejects them with a reason.
- */
-export function AdjustmentsSection({ planId, periodId }: AdjustmentsSectionProps) {
-  const { search } = useLocation();
-  const { canWritePeriods, canApproveAdjustments } = useCapabilities();
-  const period = useProductionPeriod(periodId);
-  const products = useProductNames();
-  const users = useUserNames();
-  const detail = period.data?.data;
-  const propose = canWritePeriods && (
+/** "Propose adjustment" for period writers; it keeps the address and the navigation state the period was opened with. */
+function ProposeLink({ planId, periodId }: AdjustmentsSectionProps) {
+  const { search, state } = useLocation();
+  const { canWritePeriods } = useCapabilities();
+  if (!canWritePeriods) return null;
+  return (
     <Button asChild size="sm" variant="outline" data-testid="adjustment-propose">
-      <Link to={`/plans/${planId}/periods/${periodId}/adjustments/new${search}`}>
+      <Link to={`/plans/${planId}/periods/${periodId}/adjustments/new${search}`} state={state}>
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Propose adjustment
       </Link>
     </Button>
   );
+}
+
+/** The period's adjustments with what the table needs: the product of each row, the Product column rule, the shared unit. */
+function useAdjustmentRows(periodId: string) {
+  const period = useProductionPeriod(periodId);
+  const products = useProductNames();
+  const detail = period.data?.data;
+  const rows = detail?.adjustments ?? [];
+  const productOf = productOfSlice(detail);
+  const product = productColumnOf(rows.map((a) => productOf(a.sliceId)), detail?.slices.map((s) => s.productId) ?? [], products.nameOf);
+  return { period, rows, products, productOf, product, uom: sharedValueOf(rows, (a) => a.uom) ?? null };
+}
+
+/**
+ * Governed corrections of the period's actuals (weighbridge recount, lab result): engineers propose them
+ * with a reason and evidence, a manager approver who is not the author approves (the period is then
+ * recalculated) or rejects them with a reason. What it means is in the card's help (page 10 ruling 20).
+ */
+export function AdjustmentsSection({ planId, periodId }: AdjustmentsSectionProps) {
+  const { canApproveAdjustments } = useCapabilities();
+  const users = useUserNames();
+  const { period, rows, products, productOf, product, uom } = useAdjustmentRows(periodId);
+  const title = product.title ? `Actuals adjustments · ${product.title}` : 'Actuals adjustments';
   return (
-    <Section title="Actuals adjustments" headingLevel={3} actions={propose || undefined} description="Corrections of the measured output; they count once a manager approver approves them.">
+    <Section title={title} headingLevel={3} actions={<ProposeLink planId={planId} periodId={periodId} />} help={adjustmentsHelp()}>
       <div data-testid="adjustments">
-        {period.isSuccess && detail?.adjustments.length === 0 ? <DataState state="empty" detail="No adjustments for this period." /> : <DataTable
+        {period.isSuccess && rows.length === 0 ? <DataState state="empty" detail="No adjustments for this period." /> : <DataTable
           caption="Actuals adjustments"
-          columns={columnsOf({ products, users, productOf: productOfSlice(detail) }, canApproveAdjustments)}
-          rows={detail?.adjustments ?? []}
+          columns={columnsOf({ products, users, productOf }, { canDecide: canApproveAdjustments, withProduct: product.column, uom })}
+          rows={rows}
           getRowKey={(a) => a.id}
           getRowAnchor={(a) => `adjustment-${a.id}`}
           status={{ isLoading: period.isLoading, isError: period.isError, error: period.error }}
           empty={{ text: 'No adjustments for this period.' }}
           density="compact"
+          stickyFirstColumn
         />}
       </div>
     </Section>

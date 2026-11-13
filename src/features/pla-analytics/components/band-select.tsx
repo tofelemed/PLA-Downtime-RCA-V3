@@ -10,21 +10,29 @@ export interface BandSelectProps<T extends string> {
   options: readonly T[];
   labelOf: (value: T) => string;
   onChange: (value: T) => void;
+  /**
+   * opt-in: why an option cannot be chosen now; such an option is disabled and reads "<label> — <reason>" (owner rule:
+   * disabled says why; page 10 ruling 5). Null = available. Without it every option is available.
+   */
+  reasonOf?: (value: T) => string | null;
 }
 
 /** A band field named by its options ("By reason", "By day" …), its label read by screen readers only (owner D8). */
-export function BandSelect<T extends string>({ id, label, value, options, labelOf, onChange }: BandSelectProps<T>) {
+export function BandSelect<T extends string>({ id, label, value, options, labelOf, onChange, reasonOf }: BandSelectProps<T>) {
   return (
     <div className={FIELD_CLASS}>
       <Label htmlFor={id} className="sr-only">
         {label}
       </Label>
       <select id={id} data-testid={id} className={SELECT_CLASS} value={value} onChange={(event) => onChange(event.target.value as T)}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {labelOf(option)}
-          </option>
-        ))}
+        {options.map((option) => {
+          const reason = reasonOf?.(option) ?? null;
+          return (
+            <option key={option} value={option} disabled={reason !== null}>
+              {reason ? `${labelOf(option)} — ${reason}` : labelOf(option)}
+            </option>
+          );
+        })}
       </select>
     </div>
   );

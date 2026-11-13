@@ -1,6 +1,6 @@
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { LedgerKind, RevisionSelector } from '@/api/v2/types/period-overview';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
+import { LEDGER_LABELS, REVISION_SELECTOR_LABELS } from '@/features/ux-kit/labels';
 
 export interface DetailToolbarProps {
   view: RevisionSelector;
@@ -8,38 +8,25 @@ export interface DetailToolbarProps {
   ledger: LedgerKind;
   onLedger: (ledger: LedgerKind) => void;
   canShowApproved: boolean;
+  /** a declared period: no capacity ledger is computed (invariant 14) */
+  declared?: boolean;
 }
 
-/** Revision shown (current draft / review vs the published approved one) and the ledger toggle (D04). */
-const APPROVED_REASON_ID = 'view-approved-reason';
+const VIEWS: readonly RevisionSelector[] = ['current', 'approved'];
+const LEDGERS: readonly LedgerKind[] = ['plan', 'capacity'];
 
-export function DetailToolbar({ view, onView, ledger, onLedger, canShowApproved }: DetailToolbarProps) {
-  const approvedDisabled = !canShowApproved && view !== 'approved';
+/**
+ * The band's second line on the period page (page 10 ruling 5): the revision shown and the ledger, as selects named by
+ * their options. An option that cannot be chosen says why ("Approved revision — none yet", "Capacity ledger — not
+ * computed (declared basis)"); the one in the address stays shown. A fragment, so the selects sit in the line's row.
+ */
+export function DetailToolbar({ view, onView, ledger, onLedger, canShowApproved, declared = false }: DetailToolbarProps) {
+  const viewReason = (value: RevisionSelector) => (value === 'approved' && !canShowApproved && view !== 'approved' ? 'none yet' : null);
+  const ledgerReason = (value: LedgerKind) => (value === 'capacity' && declared && ledger !== 'capacity' ? 'not computed (declared basis)' : null);
   return (
-    <div className="flex flex-wrap items-center gap-4 text-sm" data-testid="detail-toolbar">
-      <div className="flex items-center gap-2">
-        <span className="text-muted-foreground">Revision</span>
-        <ToggleGroup type="single" value={view} onValueChange={(next) => next && onView(next as RevisionSelector)} aria-label="Revision shown">
-          <ToggleGroupItem value="current" data-testid="view-current">
-            Current
-          </ToggleGroupItem>
-          <ToggleGroupItem value="approved" data-testid="view-approved" disabled={approvedDisabled} aria-describedby={approvedDisabled ? APPROVED_REASON_ID : undefined}>
-            Approved
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <DisabledReason id={APPROVED_REASON_ID} reason={approvedDisabled ? 'No approved revision yet' : null} />
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="text-muted-foreground">Ledger</span>
-        <ToggleGroup type="single" value={ledger} onValueChange={(next) => next && onLedger(next as LedgerKind)} aria-label="Ledger">
-          <ToggleGroupItem value="plan" data-testid="ledger-plan">
-            Plan
-          </ToggleGroupItem>
-          <ToggleGroupItem value="capacity" data-testid="ledger-capacity">
-            Capacity
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-    </div>
+    <>
+      <BandSelect id="periodView" label="Revision shown" value={view} options={VIEWS} labelOf={(value) => REVISION_SELECTOR_LABELS[value]} reasonOf={viewReason} onChange={onView} />
+      <BandSelect id="periodLedger" label="Ledger" value={ledger} options={LEDGERS} labelOf={(value) => LEDGER_LABELS[value]} reasonOf={ledgerReason} onChange={onLedger} />
+    </>
   );
 }

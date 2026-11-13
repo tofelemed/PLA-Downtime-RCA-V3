@@ -134,6 +134,25 @@ describe('residual state tones and the glyph of a tone (page 6 ruling 8)', () =>
     });
   });
 
+  it('page 10: the five new tone maps cover their label maps; waiting is info, done success, closed neutral', async () => {
+    const tones = await import('./status-tones');
+    const labels = await import('./workflow-labels');
+    const { DISPOSITION_STATE_LABELS } = await import('../disposition-labels');
+    const { ADJUSTMENT_STATE_LABELS } = await import('@/features/plan-dashboard/model/actuals-labels');
+    const { FLAG_LABELS } = await import('@/features/plan-dashboard/model/display');
+    const keys = (map: object) => Object.keys(map).sort();
+    expect(keys(tones.ADJUSTMENT_STATE_TONES)).toEqual(keys(ADJUSTMENT_STATE_LABELS));
+    expect(keys(tones.DISPOSITION_STATE_TONES)).toEqual(keys(DISPOSITION_STATE_LABELS));
+    expect(keys(tones.CHANGE_PROPOSAL_TONES)).toEqual(keys(labels.CHANGE_PROPOSAL_STATE_LABELS));
+    expect(keys(tones.DAY_STATE_TONES)).toEqual(keys(labels.DAY_STATE_LABELS));
+    for (const flag of keys(tones.SLICE_FLAG_TONES)) expect(FLAG_LABELS[flag], flag).toBeDefined();
+    expect(tones.ADJUSTMENT_STATE_TONES).toEqual({ proposed: 'info', approved: 'success', rejected: 'neutral', superseded: 'neutral' });
+    expect(tones.DISPOSITION_STATE_TONES).toEqual({ proposed: 'info', approved: 'success', rejected: 'neutral', superseded: 'neutral' });
+    expect(tones.CHANGE_PROPOSAL_TONES).toEqual({ open: 'info', accepted: 'success', dismissed: 'neutral', superseded: 'neutral' });
+    expect(tones.DAY_STATE_TONES).toEqual({ open: 'neutral', ready: 'info', certified: 'success' });
+    expect(new Set(Object.values(tones.SLICE_FLAG_TONES))).toEqual(new Set(['warning']));
+  });
+
   it('one glyph per tone, none for neutral', async () => {
     const { toneIcon } = await import('../status-tone');
     const { StatusIcon } = await import('@/lib/icons');

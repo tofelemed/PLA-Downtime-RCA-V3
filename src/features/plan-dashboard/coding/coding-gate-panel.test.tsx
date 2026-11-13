@@ -70,7 +70,10 @@ describe('coding gate panel (SME D12 / D13)', () => {
     wrap(<CodingGatePanel view={view(GATE)} />);
     const panel = screen.getByTestId('coding-gate');
     expect(panel.dataset.mode).toBe('warn');
-    expect(panel.textContent).toContain('shown as a warning');
+    // page 10 ruling 21: the verdict is a badge on the card's title — a warning-mode gap is a warning
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('shown as a warning');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveAttribute('data-tone', 'warning');
+    expect(screen.getByRole('heading', { name: 'Stop coding' })).toBeInTheDocument();
     expect(panel.textContent).toContain('80 %');
     expect(screen.getByTestId('coding-gate-issues').querySelectorAll('li')).toHaveLength(2);
     expect(screen.getByTestId('coding-verification').textContent).toContain('waiting: 3');
@@ -79,7 +82,8 @@ describe('coding gate panel (SME D12 / D13)', () => {
 
   it('a block gate says the submission is blocked; nothing to show without stops', () => {
     const { unmount } = wrap(<CodingGatePanel view={view({ ...GATE, mode: 'block' })} />);
-    expect(screen.getByTestId('coding-gate').textContent).toContain('submission is blocked');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('submission is blocked');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveAttribute('data-tone', 'danger');
     unmount();
     wrap(<CodingGatePanel view={view({ ...GATE, stops: 0 })} />);
     expect(screen.queryByTestId('coding-gate')).toBeNull();

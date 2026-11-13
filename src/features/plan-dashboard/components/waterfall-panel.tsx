@@ -1,14 +1,18 @@
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { useWaterfall } from '@/api/v2/queries/period-overview';
-import type { LedgerKind, RevisionSelector } from '@/api/v2/types/period-overview';
+import type { LedgerKind, RevisionSelector, WaterfallView } from '@/api/v2/types/period-overview';
+import { CardHelp } from '@/features/ux-kit/card-help';
+import { HEAD_CELL, unitHeading } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { humanize } from '@/features/ux-kit/labels';
 import { Quantity } from '@/features/ux-kit/quantity';
-import { StatusIcon } from '@/lib/icons';
-import { WaterfallChart } from './waterfall-chart';
+import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { waterfallBarLabel } from '../model/display';
+import { waterfallHelp } from '../model/period-card-help';
+import { FigureCell } from './figure-cell';
+import { WaterfallChart } from './waterfall-chart';
 
 export interface WaterfallPanelProps {
   periodId: string;
@@ -16,55 +20,74 @@ export interface WaterfallPanelProps {
   view: RevisionSelector;
 }
 
+/** "Closes to actual" (success) or "Does not close" (danger), tone, glyph and word: the server's check (ruling 19). */
+function ClosingBadge({ closes }: { closes: boolean }) {
+  const tone = closes ? 'success' : 'danger';
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="waterfall-closes">
+      {closes ? 'Closes to actual' : 'Does not close — check the product parts left out'}
+    </StatusBadge>
+  );
+}
+
+function BarTable({ data }: { data: WaterfallView }) {
+  const head = `${HEAD_CELL} py-1`;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm" aria-label="Waterfall bars">
+        <thead>
+          <tr className="text-left">
+            <th className={head}>Bar</th>
+            <th className={`${head} text-right`}>{unitHeading('Change', data.uom).header}</th>
+            <th className={`${head} text-right`}>{unitHeading('Running total', data.uom).header}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.bars.map((bar) => (
+            <tr key={bar.key} className="border-t" data-testid="waterfall-bar" data-key={bar.key} data-delta={bar.delta ?? ''} data-end={bar.end}>
+              <td>{waterfallBarLabel(bar)}</td>
+              <td className="whitespace-nowrap text-right">{bar.delta === null ? '—' : <FigureCell value={bar.delta} uom={data.uom} bare={data.uom !== null} />}</td>
+              <td className="whitespace-nowrap text-right">
+                <FigureCell value={bar.end} uom={data.uom} bare={data.uom !== null} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
- * Ledger waterfall (plan 3.5 step 4, rebinds PlanWaterfallChart): the server's bars from plan target (or
- * capacity) through every loss kind, tolerance adjustment and residual / overproduction to actual, each
- * with start and end; the unit comes from the API and "closes to actual" is the server's check.
+ * Ledger waterfall (plan 3.5 step 4; page 10 ruling 19): the server's bars from plan target (or capacity) through every
+ * loss kind, tolerance adjustment and residual / overproduction to actual; the unit in the headings and the axis, the
+ * server's closing check as a badge, the parts left out in one note, one help button. Its bars are not linked: the loss
+ * lines above are its rows.
  */
 export function WaterfallPanel({ periodId, ledger, view }: WaterfallPanelProps) {
   const waterfall = useWaterfall([periodId], ledger, view);
   const data = waterfall.data;
   const state = dataStateOf(waterfall, { isEmpty: data !== undefined && data.bars.length === 0 });
+  const title = `Waterfall · ${ledger === 'plan' ? 'plan ledger' : 'capacity ledger'}`;
   return (
     <section className="space-y-2" data-testid="waterfall" data-ledger={ledger} data-closes={data?.closes ? 'true' : 'false'}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium">Waterfall · {ledger === 'plan' ? 'plan ledger' : 'capacity ledger'}</h3>
-        {data && <Badge variant={data.closes ? 'default' : 'destructive'}>{data.closes ? 'Closes to actual' : 'Does not close — check the excluded slices'}</Badge>}
-        {data && <Badge variant="outline">Unit: {data.uom ?? 'unknown'}</Badge>}
+        <h3 className="text-sm font-medium">{title}</h3>
+        {data && <ClosingBadge closes={data.closes} />}
+        <span className="ms-auto">
+          <CardHelp cardTitle={title} content={waterfallHelp(ledger)} />
+        </span>
       </div>
       <DataState state={state} error={waterfall.error} detail={state === 'empty' ? 'No computable slice for this ledger (see the status above).' : undefined}>
         {data && (
           <>
             {data.excluded.length > 0 && (
-              <Alert className="border-warning/40 bg-warning/10 text-warning [&>svg]:text-warning" data-testid="waterfall-excluded">
-                <StatusIcon.warning aria-hidden="true" className="h-4 w-4" />
-                <AlertTitle>Totals are incomplete</AlertTitle>
-                <AlertDescription>Slices left out: {data.excluded.map((e) => humanize(e.reason)).join(', ')}.</AlertDescription>
-              </Alert>
+              <WarningNote lead="Totals are incomplete:" testId="waterfall-excluded">
+                product parts of the period left out: {data.excluded.map((e) => humanize(e.reason).toLowerCase()).join(', ')}.
+              </WarningNote>
             )}
             <WaterfallChart bars={data.bars} uom={data.uom} />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm" aria-label="Waterfall bars">
-                <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
-                    <th className="font-normal">Bar</th>
-                    <th className="font-normal">Change</th>
-                    <th className="font-normal">Running total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.bars.map((bar) => (
-                    <tr key={bar.key} className="border-t" data-testid="waterfall-bar" data-key={bar.key} data-delta={bar.delta ?? ''} data-end={bar.end}>
-                      <td>{waterfallBarLabel(bar)}</td>
-                      <td>{bar.delta === null ? '—' : <Quantity value={bar.delta} uom={data.uom} />}</td>
-                      <td>
-                        <Quantity value={bar.end} uom={data.uom} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <BarTable data={data} />
             {data.plannedTransition !== null && (
               <p className="text-xs text-muted-foreground" data-testid="waterfall-planned-transition">
                 Planned grade transition (within standard, already in the plan target): <Quantity value={data.plannedTransition} uom={data.uom} /> — not a loss

@@ -33,7 +33,7 @@ export function ToleranceBadge({ tolerance, timezone }: { tolerance: ToleranceVi
             standard uncertainty <Quantity value={justification.combinedStandardUncertainty} uom={justification.uom} fractionDigits={3} />) of the {justification.boundary} budget.
           </p>
           <p>
-            Calibration: {justification.calibrationRef} · review due {justification.reviewDueAt ? <PlantTime iso={justification.reviewDueAt} tz={timezone} withDate /> : '—'}
+            Calibration: {justification.calibrationRef} · review due {justification.reviewDueAt ? <PlantTime iso={justification.reviewDueAt} tz={timezone} short /> : '—'}
           </p>
           {justification.reviewOverdue && <p className="text-warning">The budget is past its review date.</p>}
           {!justification.valueMatchesExpandedUncertainty && <p className="text-destructive">The tolerance no longer equals the budget&apos;s expanded uncertainty.</p>}

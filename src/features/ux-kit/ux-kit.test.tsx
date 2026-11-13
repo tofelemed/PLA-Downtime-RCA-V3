@@ -47,6 +47,13 @@ describe('UX kit formatting (plan 3.1)', () => {
     expect(screen.getByText('2026-10-09 06:00')).toBeInTheDocument();
   });
 
+  it('PlantTime short: the owner short form "9 Oct 06:00" without the zone, the instant on hover (page 10 ruling 24)', () => {
+    render(<PlantTime iso="2026-10-09T02:30:00Z" tz="Asia/Tehran" short />);
+    const time = screen.getByText('9 Oct 06:00');
+    expect(time).toHaveAttribute('dateTime', '2026-10-09T02:30:00Z');
+    expect(time).toHaveAttribute('title', '2026-10-09T02:30:00Z');
+  });
+
   it('formats decimal strings without floating point and always with a unit', () => {
     expect(roundDecimal('0.125', 2)).toBe('0.13');
     expect(roundDecimal('9.995', 2)).toBe('10.00');

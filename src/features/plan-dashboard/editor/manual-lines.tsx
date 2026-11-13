@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { EventRcaView, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { KIND_LABELS } from '../model/display';
 import { eventRcaById } from '../model/event-rca';
@@ -45,7 +46,9 @@ function Evidence({ line, number, rca }: { line: ManualDraft; number: NumberForm
   );
 }
 
-/** Manual lines of the draft (reason, kind, quantity, evidence) and the form that adds one. */
+const ADD_REASON_ID = 'add-manual-line-reason';
+
+/** Manual lines of the draft (reason, kind, quantity, evidence) and the form that adds one; a disabled "Add" says why. */
 export function ManualLines({ view, draft, setDraft, issues, readOnly, timezone }: ManualLinesProps) {
   const { number } = useNumberFormat();
   const rca = eventRcaById(view);
@@ -57,11 +60,12 @@ export function ManualLines({ view, draft, setDraft, issues, readOnly, timezone 
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-medium uppercase text-muted-foreground">Manual lines</h4>
         {!readOnly && !pending && (
-          <Button variant="outline" size="sm" data-testid="add-manual-line" onClick={start} disabled={!view.slices.length}>
+          <Button variant="outline" size="sm" data-testid="add-manual-line" onClick={start} disabled={!view.slices.length} aria-describedby={view.slices.length ? undefined : ADD_REASON_ID}>
             Add manual line
           </Button>
         )}
       </div>
+      {!readOnly && !pending && <DisabledReason id={ADD_REASON_ID} reason={view.slices.length ? null : 'Not calculated yet: recompute first.'} />}
       {draft.manual.map((line) => (
         <div key={line.uid} className="rounded-md border p-2 text-sm" data-testid="manual-line">
           <div className="flex flex-wrap items-center gap-2">

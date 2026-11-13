@@ -33,8 +33,14 @@ export interface StatementHelpOptions {
   title?: string;
   /** the figures in the order the card shows them; the statement's order when absent */
   figures?: readonly StatementRow[];
+  /** "What it shows" of a host whose statement is not a window of periods (the period page); the PLA text when absent */
+  whatItShows?: string;
   /** further parts after the figure meanings (where figures lead, declared basis, data basis) */
   extra?: readonly HelpSection[];
+  /** "When figures are missing" of such a host; the PLA text when absent */
+  whenMissing?: string;
+  /** parts after the missing-data rules (the period page's data basis) */
+  tail?: readonly HelpSection[];
 }
 
 /**
@@ -47,11 +53,12 @@ export function statementHelp(statement: LossStatementView, text: FigureText, op
     eyebrow: options.eyebrow,
     title: options.title,
     sections: [
-      { heading: 'What it shows', text: STATEMENT_WHAT_IT_SHOWS },
+      { heading: 'What it shows', text: options.whatItShows ?? STATEMENT_WHAT_IT_SHOWS },
       { heading: 'How the figures fit together', lines: identityLines(statement, text) },
       { heading: 'Figures', terms: figures.map((row) => ({ term: row.label, text: row.info })) },
       ...(options.extra ?? []),
-      { heading: 'When figures are missing', text: STATEMENT_WHEN_MISSING },
+      { heading: 'When figures are missing', text: options.whenMissing ?? STATEMENT_WHEN_MISSING },
+      ...(options.tail ?? []),
     ],
   };
 }

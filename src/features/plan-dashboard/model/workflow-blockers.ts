@@ -25,10 +25,9 @@ export function submitBlockers(view: ReconciliationView, unsavedLines: boolean):
 }
 
 /**
- * Where the sticky workflow strip links and how much it shows: Review & close has the full workflow bar, so
- * there the strip only says the state; the approved view never submits.
+ * How much the sticky workflow strip shows: Review & close has the full workflow bar, so there the strip only says the
+ * state; the approved view never submits. It links nowhere: the "Review & close" tab is the same target (page 10 ruling 8).
  */
-export function stickyPlacement(section: string, shown: RevisionSelector, reviewHref: string): { reviewHref: string | null; compact: boolean } {
-  const inReview = section === 'review';
-  return { reviewHref: inReview ? null : reviewHref, compact: inReview || shown !== 'current' };
+export function stickyPlacement(section: string, shown: RevisionSelector): { compact: boolean } {
+  return { compact: section === 'review' || shown !== 'current' };
 }

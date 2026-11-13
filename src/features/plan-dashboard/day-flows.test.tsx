@@ -128,9 +128,22 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     await waitFor(() => expect(posts).toEqual(['/api/v2/production-days/u1/2026-10-08/certify']));
   });
 
-  it('a submitter of a shift cannot certify the day', async () => {
+  it('a submitter of a shift cannot certify the day, and the button says why (page 10 ruling 21)', async () => {
     actAs('manager_approver', 'preparer-1');
     wrap();
-    expect(((await screen.findByTestId('day-certify')) as HTMLButtonElement).disabled).toBe(true);
+    const certify = await screen.findByTestId('day-certify');
+    expect((certify as HTMLButtonElement).disabled).toBe(true);
+    expect(certify).toHaveAccessibleDescription('You submitted a shift of this day; another manager certifies it.');
+  });
+
+  it('page 10 ruling 21: a titled card "Production day 8 Oct" with its state as tone, glyph and word, and one help button', async () => {
+    actAs('manager_approver', 'manager-1');
+    wrap();
+    expect(await screen.findByRole('heading', { name: 'Production day 8 Oct' })).toBeInTheDocument();
+    const state = screen.getByTestId('day-state');
+    expect(state).toHaveTextContent('Ready to certify');
+    expect(state).toHaveAttribute('data-tone', 'info');
+    expect(state.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'About this card: Production day 8 Oct' })).toBeInTheDocument();
   });
 });

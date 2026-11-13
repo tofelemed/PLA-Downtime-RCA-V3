@@ -16,7 +16,7 @@ vi.mock('@/api/v2/queries/period-overview', async (original) => ({
 vi.mock('@/api/v2/queries/production-periods', async (original) => ({
   ...await original<typeof import('@/api/v2/queries/production-periods')>(), usePeriodAccounting: () => ({ data: null }),
 }));
-vi.mock('./hooks/use-plan-context', () => ({ usePlanContext: () => ({ tenantId: 'tenant-a', zone: { timezone: 'UTC' }, plan: { data: { name: 'HDPE', version: { version: 2 } } }, state: 'ready', unitName: 'unit100' }) }));
+vi.mock('./hooks/use-plan-context', () => ({ usePlanContext: () => ({ tenantId: 'tenant-a', zone: { timezone: 'UTC' }, plan: { data: { name: 'HDPE', version: { version: 2, unitId: 'unit100', validFrom: '2026-10-01T00:00:00.000Z', validTo: '2026-11-01T00:00:00.000Z' } } }, state: 'ready', unitName: 'unit100' }) }));
 vi.mock('./components/period-header', () => ({ PeriodHeader: () => <div>Period identity</div> }));
 vi.mock('./components/ledger-comparison', () => ({ LedgerComparison: ({ ledger }: { ledger: string }) => <div>Ledger comparison: {ledger}</div> }));
 vi.mock('./components/actuals-provenance', () => ({ ActualsProvenance: () => <div>Source provenance</div> }));
@@ -83,8 +83,9 @@ describe('period workspace navigation and retained editing', () => {
   it('loads a child bookmark with both selectors and preserves query context across Back / Forward', async () => {
     open(`${BASE}/history?view=approved&ledger=capacity&keep=scope`);
     await screen.findByText('Revision history, proposals and exports');
-    expect(screen.getByTestId('view-approved')).toHaveAttribute('data-state', 'on');
-    expect(screen.getByTestId('ledger-capacity')).toHaveAttribute('data-state', 'on');
+    // page 10 ruling 5: the band's selects show the address's revision and ledger
+    expect(screen.getByTestId('periodView')).toHaveValue('approved');
+    expect(screen.getByTestId('periodLedger')).toHaveValue('capacity');
     nav('Value');
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/value?view=approved&ledger=capacity&keep=scope`);
     expect(screen.getByText('Valuation figures')).toBeVisible();
@@ -107,7 +108,8 @@ describe('period workspace navigation and retained editing', () => {
 
   it('returns to the event the period was opened from', async () => {
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[{ pathname: BASE, state: { listSearch: '/events/e1' } }]}><Harness /></MemoryRouter></QueryClientProvider>);
-    expect(await screen.findByRole('link', { name: /Back to the event/ })).toHaveAttribute('href', '/events/e1');
+    // page 10 ruling 6: at the band's far end; its name is the words, the exit glyph is drawn
+    expect(await screen.findByRole('link', { name: 'Back to the event' })).toHaveAttribute('href', '/events/e1');
   });
 
   it('retains all groups in their task sections while hiding secondary reads from reconciliation', async () => {

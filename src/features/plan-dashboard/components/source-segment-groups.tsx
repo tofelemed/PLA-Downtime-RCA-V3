@@ -50,13 +50,13 @@ export function SourceSegmentGroups({ segments, uom, timezone, coverageText, sig
       {groups.map((group) => (
         <details key={`${group.source}|${group.method}`} data-testid="segment-group">
           <summary className="cursor-pointer">
-            <GroupSummary group={group} name={sourceName(group, signalName)} coverage={groups.length === 1 ? coverageText : null} /> · <PlantTime iso={group.from} tz={timezone} /> →{' '}
-            <PlantTime iso={group.to} tz={timezone} />
+            <GroupSummary group={group} name={sourceName(group, signalName)} coverage={groups.length === 1 ? coverageText : null} /> · <PlantTime iso={group.from} tz={timezone} withZone={false} /> →{' '}
+            <PlantTime iso={group.to} tz={timezone} withZone={false} />
           </summary>
           <ul className="list-disc pl-5">
             {group.segments.map((s) => (
               <li key={`${s.from}-${s.to}`}>
-                <PlantTime iso={s.from} tz={timezone} /> → <PlantTime iso={s.to} tz={timezone} /> · {labelOf(SEGMENT_QUALITY_LABELS, s.quality)} · <Quantity value={s.quantity} uom={uom} />
+                <PlantTime iso={s.from} tz={timezone} withZone={false} /> → <PlantTime iso={s.to} tz={timezone} withZone={false} /> · {labelOf(SEGMENT_QUALITY_LABELS, s.quality)} · <Quantity value={s.quantity} uom={uom} />
               </li>
             ))}
           </ul>

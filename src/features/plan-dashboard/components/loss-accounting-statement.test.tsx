@@ -34,6 +34,19 @@ describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () =>
     expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toContain('Verified recovery');
   });
 
+  it('a host may give its own help texts (page 10); without them the texts stay as they were', async () => {
+    const { unmount } = render(<LossAccountingStatement statement={statement()} helpOptions={{ title: 'About the accounting result', whatItShows: 'One period.', whenMissing: 'Not calculated.', tail: [{ heading: 'Data basis', text: 'Revision 2.' }] }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Accounting result' }));
+    const dialog = screen.getByRole('dialog', { name: 'About the accounting result' });
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'When figures are missing', 'Data basis']);
+    expect(dialog).toHaveTextContent('One period.');
+    expect(dialog).toHaveTextContent('Not calculated.');
+    unmount();
+    render(<LossAccountingStatement statement={statement()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Accounting result' }));
+    expect(screen.getByRole('dialog', { name: 'About Accounting result' })).toHaveTextContent('Include drafts');
+  });
+
   it('embedded in a card that carries the marker and the help (an opened per-day row): neither is repeated', () => {
     render(<LossAccountingStatement statement={statement()} embedded testId="s" />);
     const s = within(screen.getByTestId('s'));

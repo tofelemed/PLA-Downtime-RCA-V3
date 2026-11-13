@@ -75,5 +75,12 @@ describe('correcting an approved disposition (Marun E2E)', () => {
     open('/plans/plan1/periods/p1/actuals');
     expect(await screen.findByText('HD5502-20261017-A01')).toBeTruthy();
     expect(screen.queryByTestId('disposition-correct')).toBeNull();
+    // page 10 ruling 20: the state as tone, glyph and word; one product, so no Product column; the help holds the description
+    const state = screen.getByText('Approved').closest('[data-tone]') as HTMLElement;
+    expect(state).toHaveAttribute('data-tone', 'success');
+    expect(state.querySelector('svg')).not.toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Product' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'About this card: Product dispositions' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/they count once a Quality \/ Lab approver approves them/);
   });
 });

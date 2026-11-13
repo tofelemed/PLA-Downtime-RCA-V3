@@ -11,6 +11,8 @@ export interface CertifyDayButtonProps {
   /** day grain: the day is one period, so the wording speaks of the period, not shifts */
   isDay?: boolean;
   declared?: boolean;
+  /** opt-in: the id of the text that says why the button is disabled (page 10 ruling 21) */
+  describedBy?: string;
 }
 
 function RollupSummary({ day, isDay }: { day: DayView; isDay: boolean }) {
@@ -38,12 +40,12 @@ function RollupSummary({ day, isDay }: { day: DayView; isDay: boolean }) {
  * "Certify the day" behind a confirmation that repeats the server's day roll-up (good, loss, attributed,
  * residual) and its stop-coding verdict, so the one approval of the day is never a single stray click.
  */
-export function CertifyDayButton({ day, disabled, onCertify, isDay = false, declared = false }: CertifyDayButtonProps) {
+export function CertifyDayButton({ day, disabled, onCertify, isDay = false, declared = false, describedBy }: CertifyDayButtonProps) {
   return (
     <ConfirmDialog
       size="md"
       trigger={
-        <Button size="sm" data-testid="day-certify" disabled={disabled}>
+        <Button size="sm" data-testid="day-certify" disabled={disabled} aria-describedby={describedBy}>
           Certify the day
         </Button>
       }

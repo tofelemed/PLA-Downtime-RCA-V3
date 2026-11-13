@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadExportFile, useExportApprovedRevision } from '@/api/v2/queries/period-workflow';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { createLogger } from '@/lib/logger';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { labelOf } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { exportFileName } from '@/features/ux-kit/format/export-file-name';
@@ -23,12 +24,56 @@ const EXPORT_STATE_LABELS: Readonly<Record<string, string>> = { queued: 'Waiting
 
 type ExportFormat = 'csv' | 'pdf';
 
+type ExportJobView = NonNullable<ReturnType<typeof useExportJob>['data']>;
+
+interface ExportJobProps {
+  job: ExportJobView;
+  format: ExportFormat;
+  timezone: string;
+  onDownload: () => void;
+}
+
+/** The job's progress, its file checksum behind "Details", the download once ready and a failure in words. */
+function ExportJob({ job, format, timezone, onDownload }: ExportJobProps) {
+  const { number } = useNumberFormat();
+  return (
+    <div className="space-y-1" data-testid="export-job" data-state={job.state}>
+      <p role="status">
+        Export {labelOf(EXPORT_STATE_LABELS, job.state).toLowerCase()}
+        {job.rowCount !== null ? ` · ${number(job.rowCount)} rows` : ''}
+        {job.expiresAt ? (
+          <>
+            {' '}
+            · available until <PlantTime iso={job.expiresAt} tz={timezone} short />
+          </>
+        ) : null}
+      </p>
+      {job.contentHash && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Details</summary>
+          <p className="break-all" data-testid="export-hash">
+            File checksum (SHA-256): {job.contentHash}
+          </p>
+        </details>
+      )}
+      {job.state === 'completed' && (
+        <Button size="sm" data-testid="export-download" onClick={onDownload}>
+          <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
+          Download {format.toUpperCase()}
+        </Button>
+      )}
+      {job.error && <p className="text-destructive">{issueText(job.error)}</p>}
+    </div>
+  );
+}
+
 /**
  * Immutable export of the approved revision (background job), as CSV or as a PDF rendered on the server
  * (plant calendar, money in the user's display currency): progress, the download and the file checksum
- * behind "Details".
+ * behind "Details". With `disabledReason` (a revision that is not approved, page 10 ruling 23) both buttons are disabled
+ * and say why.
  */
-export function ExportPanel({ view, timezone }: { view: ReconciliationView; timezone: string }) {
+export function ExportPanel({ view, timezone, disabledReason = null }: { view: ReconciliationView; timezone: string; disabledReason?: string | null }) {
   const create = useExportApprovedRevision();
   const { currency } = useDisplayCurrency();
   // the job and its format change together: a new request hides the previous job, so its file is never
@@ -54,49 +99,23 @@ export function ExportPanel({ view, timezone }: { view: ReconciliationView; time
     }
   };
   const data = job.data;
-  const { number } = useNumberFormat();
+  const reasonId = useId();
+  const blocked = { disabled: create.isPending || disabledReason !== null, 'aria-describedby': disabledReason ? reasonId : undefined };
   return (
     <Section title="Export (approved figures only)" headingLevel={3}>
       <div className="space-y-2 text-sm" data-testid="export-panel">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" data-testid="export-start" disabled={create.isPending} onClick={() => void start('csv')}>
+          <Button size="sm" variant="outline" data-testid="export-start" {...blocked} onClick={() => void start('csv')}>
             <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
             Export approved loss lines (CSV)
           </Button>
-          <Button size="sm" variant="outline" data-testid="export-start-pdf" disabled={create.isPending} onClick={() => void start('pdf')}>
+          <Button size="sm" variant="outline" data-testid="export-start-pdf" {...blocked} onClick={() => void start('pdf')}>
             <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
             Export approved loss lines (PDF)
           </Button>
         </div>
-        {data && (
-          <div className="space-y-1" data-testid="export-job" data-state={data.state}>
-            <p role="status">
-              Export {labelOf(EXPORT_STATE_LABELS, data.state).toLowerCase()}
-              {data.rowCount !== null ? ` · ${number(data.rowCount)} rows` : ''}
-              {data.expiresAt ? (
-                <>
-                  {' '}
-                  · available until <PlantTime iso={data.expiresAt} tz={timezone} withDate />
-                </>
-              ) : null}
-            </p>
-            {data.contentHash && (
-              <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer">Details</summary>
-                <p className="break-all" data-testid="export-hash">
-                  File checksum (SHA-256): {data.contentHash}
-                </p>
-              </details>
-            )}
-            {data.state === 'completed' && (
-              <Button size="sm" data-testid="export-download" onClick={() => void download()}>
-                <ActionIcon.export className="h-4 w-4" aria-hidden="true" />
-                Download {format.toUpperCase()}
-              </Button>
-            )}
-            {data.error && <p className="text-destructive">{issueText(data.error)}</p>}
-          </div>
-        )}
+        <DisabledReason id={reasonId} reason={disabledReason} />
+        {data && <ExportJob job={data} format={format} timezone={timezone} onDownload={() => void download()} />}
         {problem && <EditorProblem problem={problem} />}
       </div>
     </Section>

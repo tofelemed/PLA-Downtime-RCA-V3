@@ -1,6 +1,9 @@
 import { Button } from '@/components/ui/button';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
+import { CardHelp } from '@/features/ux-kit/card-help';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { useDraftEditor, type DraftEditor } from '../hooks/use-draft-editor';
+import { lossLinesHelp } from '../model/period-card-help';
 import { issuesByRow } from '../model/workflow-errors';
 import { CandidateTable } from './candidate-table';
 import { ConflictDialogs } from './conflict-dialogs';
@@ -29,7 +32,28 @@ export function LossLineEditor({ view, timezone, readOnly = false }: LossLineEdi
   return <LossLineEditorContent view={view} timezone={timezone} readOnly={readOnly} editor={editor} />;
 }
 
-/** The period workspace owns the draft so secondary sections never reset it. */
+const TITLE = 'Loss lines (plan ledger)';
+const SAVE_REASON_ID = 'save-lines-reason';
+
+/** Why "Save lines" cannot save now (owner rule: disabled says why; page 10 ruling 18); null with nothing in the way. */
+function saveBlocker(view: ReconciliationView, editor: DraftEditor): string | null {
+  if (editor.draft.pendingManual) return 'Add or cancel the manual line first.';
+  return view.baseRunId ? null : 'Not calculated yet: recompute first.';
+}
+
+function SaveControls({ view, editor }: { view: ReconciliationView; editor: DraftEditor }) {
+  const blocker = saveBlocker(view, editor);
+  return (
+    <>
+      <DiscardChanges view={view} draft={editor.draft} disabled={!editor.draft.dirty || editor.saving} onDiscard={editor.discard} />
+      <Button size="sm" data-testid="save-lines" onClick={() => void editor.save()} disabled={!editor.draft.dirty || editor.saving || blocker !== null} aria-describedby={blocker ? SAVE_REASON_ID : undefined}>
+        {editor.saving ? 'Saving…' : 'Save lines'}
+      </Button>
+    </>
+  );
+}
+
+/** The period workspace owns the draft so secondary sections never reset it; one help button holds the card's rules (D10). */
 export function LossLineEditorContent({ view, timezone, readOnly = false, editor }: LossLineEditorProps & { editor: DraftEditor }) {
   const { number } = useNumberFormat();
   const rowIssues = issuesByRow(editor.problem?.issues ?? [], editor.refs);
@@ -37,18 +61,14 @@ export function LossLineEditorContent({ view, timezone, readOnly = false, editor
   return (
     <section className="space-y-3" data-testid="loss-line-editor" data-dirty={editor.draft.dirty} aria-label="Loss lines">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Loss lines (plan ledger)</h3>
-        {!readOnly && (
-          <div className="flex flex-wrap gap-2">
-            <DiscardChanges view={view} draft={editor.draft} disabled={!editor.draft.dirty || editor.saving} onDiscard={editor.discard} />
-            <Button size="sm" data-testid="save-lines" onClick={() => void editor.save()} disabled={!editor.draft.dirty || editor.saving || !view.baseRunId || Boolean(editor.draft.pendingManual)}>
-              {editor.saving ? 'Saving…' : 'Save lines'}
-            </Button>
-          </div>
-        )}
+        <h3 className="text-sm font-medium">{TITLE}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          {!readOnly && <SaveControls view={view} editor={editor} />}
+          <CardHelp cardTitle={TITLE} content={lossLinesHelp()} />
+        </div>
       </div>
+      {!readOnly && <DisabledReason id={SAVE_REASON_ID} reason={saveBlocker(view, editor)} />}
       {editor.draft.dirty && !readOnly && <p className="text-xs text-warning">Unsaved changes — the figures above are the last saved state; the server recomputes them on save.</p>}
-      {editor.draft.pendingManual && !readOnly && <p className="text-xs text-muted-foreground">Add or cancel the manual line before saving the complete draft.</p>}
       {editor.dropped && editor.dropped.length > 0 && (
         <p className="text-xs text-warning" data-testid="rebase-dropped">
           Rebased on the new run: {plural(editor.dropped.length, 'decision', 'decisions', number)} dropped because their candidate no longer exists.

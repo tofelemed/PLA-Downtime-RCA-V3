@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import type { MonthCloseStateView } from '@/api/v2/types/reconciliation';
 import { CLOSE_STATE_LABELS } from '@/features/month-close/model/close-labels';
 import { monthLabelOf } from '@/features/month-close/model/month-label';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { useCalendarPreference } from '@/lib/dates';
 import { monthLockKind } from '../model/month-lock';
 
@@ -12,24 +14,24 @@ function useMonthLabel(monthKey: string | null): string {
 }
 
 /**
- * UX D-7: the period's month is locked or closing (server month close state), with what that means for a
- * correction and a link to the month close page. Nothing while the month is open.
+ * UX D-7: the period's month is locked or closing (server month close state), with what that means for a correction
+ * and the way to the month close page, as one note under the workflow strip (page 10 ruling 9). Nothing while open.
  */
 export function MonthLockBanner({ monthClose }: { monthClose: MonthCloseStateView | undefined }) {
   const kind = monthLockKind(monthClose);
   const label = useMonthLabel(monthClose?.monthKey ?? null);
   if (!kind || !monthClose) return null;
   const href = monthClose.monthKey ? `/month-close?month=${encodeURIComponent(monthClose.monthKey)}` : '/month-close';
+  const lead = kind === 'locked' ? `Month ${label} is locked —` : `Month ${label} is closing (${CLOSE_STATE_LABELS[monthClose.state].toLowerCase()}) —`;
   return (
-    <p role="status" className="rounded-md border border-warning/40 p-3 text-sm" data-testid="month-lock-banner" data-state={monthClose.state}>
-      <span className="font-medium">{kind === 'locked' ? `Month ${label} is locked` : `Month ${label} is closing (${CLOSE_STATE_LABELS[monthClose.state].toLowerCase()})`}</span>
-      {' — '}
-      {kind === 'locked'
-        ? 'approved figures change only through a correction proposal.'
-        : 'corrections of approved periods are paused until the month is locked or reopened.'}{' '}
-      <Link className="underline" to={href}>
-        Month close
-      </Link>
-    </p>
+    <div data-testid="month-lock-banner" data-state={monthClose.state}>
+      <WarningNote lead={lead}>
+        {kind === 'locked' ? 'approved figures change only through a correction proposal.' : 'corrections of approved periods are paused until the month is locked or reopened.'}{' '}
+        <Link className="font-medium underline" to={href}>
+          Month close
+          <ExitGlyph />
+        </Link>
+      </WarningNote>
+    </div>
   );
 }

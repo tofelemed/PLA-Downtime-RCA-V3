@@ -1,57 +1,15 @@
-import { useId, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { UiIcon } from '@/lib/icons';
-import { cn } from '@/lib/utils';
 import { usePlanOptions } from '../hooks/use-plan-options';
 import { planNeighbours, planSwitchHref } from '../model/plan-options';
+import { BandStepper } from './band-stepper';
 
 export interface PlanSelectProps {
   /** the open plan; null on `/period-accounting` while no plan is chosen (UI review 9.1) */
   planId: string | null;
   /** the open plan's name while the plan list loads (null until the plan itself is loaded) */
   planName: string | null;
-}
-
-interface StepperProps {
-  label: string;
-  /** why the step is not possible; null = enabled */
-  reason: string | null;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-/**
- * ‹ or › beside the selector. Without a step it stays focusable, so keyboard and touch users reach its reason (owner
- * rule, UI review 9.14, the X9 pattern of the exports): `aria-disabled`, the reason as the tooltip and the button's
- * description, and a press does nothing.
- */
-function Stepper({ label, reason, onClick, children }: StepperProps) {
-  const reasonId = useId();
-  const blocked = reason !== null;
-  return (
-    <span title={reason ?? undefined}>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className={cn('h-9 w-9', blocked && 'cursor-not-allowed opacity-50')}
-        aria-label={label}
-        aria-disabled={blocked || undefined}
-        title={reason ?? undefined}
-        aria-describedby={blocked ? reasonId : undefined}
-        onClick={blocked ? undefined : onClick}
-      >
-        {children}
-      </Button>
-      {blocked && (
-        <span id={reasonId} className="sr-only">
-          {reason}
-        </span>
-      )}
-    </span>
-  );
 }
 
 /** ‹ the newer and › the older plan of the open plan's unit; › past the oldest loaded plan loads the rest first. */
@@ -64,12 +22,12 @@ function PlanSteppers({ planId, open }: { planId: string; open: (id: string) => 
   };
   return (
     <div className="flex items-center gap-2">
-      <Stepper label="Newer plan" reason={near.newerReason} onClick={() => near.newer && open(near.newer.id)}>
+      <BandStepper label="Newer plan" reason={near.newerReason} action={{ onClick: () => near.newer && open(near.newer.id) }}>
         <UiIcon.previous aria-hidden="true" className="h-4 w-4" />
-      </Stepper>
-      <Stepper label="Older plan" reason={near.older || hasMore ? null : near.olderReason} onClick={() => void stepOlder()}>
+      </BandStepper>
+      <BandStepper label="Older plan" reason={near.older || hasMore ? null : near.olderReason} action={{ onClick: () => void stepOlder() }}>
         <UiIcon.next aria-hidden="true" className="h-4 w-4" />
-      </Stepper>
+      </BandStepper>
     </div>
   );
 }

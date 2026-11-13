@@ -140,7 +140,9 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
     expect(dialog).toHaveTextContent('Approve revision 1?');
     expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Attributed 90.00 t');
     expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Unaccounted 60.00 t');
-    expect(within(dialog).getByTestId('residual-state')).toHaveTextContent('Above tolerance');
+    // page 10 ruling 14: the period grid's word, tone and glyph for the same flag
+    expect(within(dialog).getByTestId('residual-state')).toHaveTextContent('Unaccounted');
+    expect(within(dialog).getByTestId('residual-state')).toHaveAttribute('data-tone', 'danger');
     fireEvent.change(screen.getByTestId('wf-approve-comment'), { target: { value: '  checked the logs ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve revision' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
@@ -163,7 +165,8 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
       expect(figures).toHaveTextContent(label);
     }
     expect(screen.getByTestId('figure-residual')).toHaveAttribute('data-value', '60');
-    expect(screen.getByTestId('residual-state')).toHaveTextContent('Above tolerance');
+    expect(screen.getByTestId('residual-state')).toHaveTextContent('Unaccounted');
+    expect(screen.getByTestId('residual-state').querySelector('svg')).not.toBeNull();
     expect(screen.queryByTestId('reconciliation-ledger-note')).toBeNull();
   });
 

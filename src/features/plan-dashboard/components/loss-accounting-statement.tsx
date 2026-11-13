@@ -7,7 +7,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { statementMarker, statementRows, type StatementRow } from '../model/loss-accounting-statement';
-import { statementHelp } from '../model/statement-help';
+import { statementHelp, type StatementHelpOptions } from '../model/statement-help';
 
 export interface LossAccountingStatementProps {
   statement: LossStatementView;
@@ -17,6 +17,8 @@ export interface LossAccountingStatementProps {
   actions?: ReactNode;
   /** inside a card that already carries the Approved / Provisional marker and the help (an opened per-day row) */
   embedded?: boolean;
+  /** opt-in: the host's own help texts (the period page, page 10 ruling 13); the PLA statement texts when absent */
+  helpOptions?: StatementHelpOptions;
   testId?: string;
 }
 
@@ -62,10 +64,11 @@ interface StatementHeaderProps {
   actions?: ReactNode;
   embedded: boolean;
   format: (value: string | null) => string;
+  helpOptions?: StatementHelpOptions;
 }
 
 /** Title, the one marker, the host's actions and the one help button; embedded with nothing to show, no header. */
-function StatementHeader({ statement, title, heading, actions, embedded, format }: StatementHeaderProps) {
+function StatementHeader({ statement, title, heading, actions, embedded, format, helpOptions }: StatementHeaderProps) {
   if (embedded && !title && !actions) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +77,7 @@ function StatementHeader({ statement, title, heading, actions, embedded, format 
       {actions}
       {!embedded && (
         <span className="ms-auto">
-          <CardHelp cardTitle={heading} content={statementHelp(statement, format)} />
+          <CardHelp cardTitle={heading} content={statementHelp(statement, format, helpOptions)} />
         </span>
       )}
     </div>
@@ -88,7 +91,7 @@ function StatementHeader({ statement, title, heading, actions, embedded, format 
  * row's meaning (owner D10, D11); `embedded` inside a card that already has both, it shows neither.
  * Pure presentation: every figure is the server's.
  */
-export function LossAccountingStatement({ statement, title, actions, embedded = false, testId = 'loss-statement' }: LossAccountingStatementProps) {
+export function LossAccountingStatement({ statement, title, actions, embedded = false, helpOptions, testId = 'loss-statement' }: LossAccountingStatementProps) {
   const numbers = useNumberFormat();
   const rows = statementRows(statement);
   const unit = statement.uom ?? '';
@@ -96,7 +99,7 @@ export function LossAccountingStatement({ statement, title, actions, embedded = 
   const heading = title ?? 'Accounting result';
   return (
     <section className="space-y-2" data-testid={testId} data-revision-state={statement.revisionState}>
-      <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} format={format} />
+      <StatementHeader statement={statement} title={title} heading={heading} actions={actions} embedded={embedded} format={format} helpOptions={helpOptions} />
       <table className="w-full max-w-xl text-sm" aria-label={heading}>
         <thead>
           <tr className="border-b text-xs text-muted-foreground">

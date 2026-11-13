@@ -62,7 +62,8 @@ export const PLANNING_ROUTES: readonly AppRoute[] = [
   // page 9's gate has the page header (eyebrow and title, no breadcrumb) and leads on to the PLA overview (UI review 9.17)
   { path: '/period-accounting', element: <PeriodAccounting />, preload: PeriodAccounting.preload, ...PERIOD_ACCOUNTING_GATE },
   { path: '/plans/:planId', element: <PlanDashboard />, preload: PlanDashboard.preload, ...PERIOD_ACCOUNTING_GATE },
-  { path: '/plans/:planId/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Period accounting' },
+  // page 10: the period page's gate has the page header; it refuses only users without the analysis screens, so no way on
+  { path: '/plans/:planId/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Production period', gateEyebrow: 'Production loss analysis' },
   { path: '/plans/:planId/periods/:periodId/adjustments/new', element: <ProposeAdjustment />, preload: ProposeAdjustment.preload },
   { path: '/plans/:planId/periods/:periodId/dispositions/new', element: <RecordDisposition />, preload: RecordDisposition.preload, requires: 'canReachPeriodQuality', gateTitle: 'Product dispositions' },
   { path: '/month-close', element: <MonthClose />, preload: MonthClose.preload },

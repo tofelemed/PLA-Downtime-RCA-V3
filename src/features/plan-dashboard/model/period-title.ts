@@ -1,4 +1,4 @@
-import { formatOperationalDate, type CalendarDisplayOptions } from '@/lib/dates';
+import { formatShortDate, type CalendarDisplayOptions } from '@/lib/dates';
 
 export interface PeriodTitleParts {
   unitName: string;
@@ -15,11 +15,12 @@ export function shiftLabel(shiftName: string): string {
 }
 
 /**
- * The period page's h1 and tab title (QA planning, period h1): unit, operational date in the plant's date
- * format and shift, so several open periods can be told apart, e.g. "HDPE Extruder 1 — 2026-10-17 · Shift A".
+ * The period page's tab title (QA planning; page 10 ruling 1, the h1 is "Production period"): unit, the short
+ * operational date with its year in the plant calendar and shift, so several open periods can be told apart,
+ * e.g. "HDPE Extruder 1 — 17 Oct 2026 · Shift A".
  */
 export function periodTitle(parts: PeriodTitleParts, display: CalendarDisplayOptions = {}): string {
-  const date = formatOperationalDate(parts.localDate, display);
+  const date = formatShortDate(parts.localDate, display, true);
   const shift = parts.shiftName?.trim() ? ` · ${shiftLabel(parts.shiftName.trim())}` : '';
   return `${parts.unitName} — ${date}${shift}`;
 }

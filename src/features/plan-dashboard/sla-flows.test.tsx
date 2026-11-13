@@ -85,7 +85,7 @@ describe('reconciliation SLA in the period workspace (SME R3 / R6)', () => {
     expect(post?.body).toEqual({ revision: 1, reason: 'the event supports only 15 t', failedLines: ['k1'] });
   });
 
-  it('the preparer sees the reason, the failed line, the new due time and the escalation', async () => {
+  it('the preparer sees when it was returned, the failed line, the new due time and the escalation; the reason is in the note under the strip (page 10 ruling 9)', async () => {
     actAs('production_engineer', 'preparer-1');
     reply = (call) => (isPeriodRead(call) ? periodOf('partial') : json(200, DETAIL));
     wrap(<SlaPanel view={{ ...VIEW, revision: { ...VIEW.revision, lifecycle: 'draft' } }} timezone="Asia/Tehran" />);
@@ -102,7 +102,27 @@ describe('reconciliation SLA in the period workspace (SME R3 / R6)', () => {
     expect(screen.getByTestId('sla-rejections')).toHaveTextContent('Rejected 3×');
     expect(screen.getByTestId('sla-failed-lines').textContent).toContain('Proposed loss 1 · availability · 25 t');
     expect(screen.getByTestId('sla-rejection').textContent).toMatch(/corrected submission due/);
+    expect(screen.getByTestId('sla-rejection')).toHaveTextContent('Returned 9 Oct 09:30 — corrected submission due 9 Oct 21:30');
+    expect(screen.getByTestId('sla-rejection')).not.toHaveTextContent('the event supports only 15 t');
+    expect(screen.getByRole('heading', { name: 'Deadlines' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Deadlines' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect((await screen.findByTestId('sla-data-state')).textContent).toBe('Data: partly covered');
+  });
+
+  it('page 10 ruling 21: no Deadlines card on a done stage with nothing held or returned; a hold keeps it', async () => {
+    const done = { ...DETAIL, sla: { ...DETAIL.sla, stage: 'done' as const, overdue: false, escalationLevel: 0, rejectionEscalated: false }, lastRejection: null };
+    reply = (call) => (isPeriodRead(call) ? periodOf('complete') : json(200, done));
+    const first = wrap(<SlaPanel view={{ ...VIEW, revision: { ...VIEW.revision, lifecycle: 'approved' } }} timezone="Asia/Tehran" />);
+    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/sla'))).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByTestId('sla-panel')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Deadlines' })).toBeNull();
+    first.unmount();
+    const held = { ...done, holds: [{ id: 'h1', kind: 'lab', reason: 'MFI result', startedAt: '2026-10-09T06:00:00.000Z', endedAt: null }] };
+    reply = (call) => (isPeriodRead(call) ? periodOf('complete') : json(200, held));
+    wrap(<SlaPanel view={{ ...VIEW, revision: { ...VIEW.revision, lifecycle: 'approved' } }} timezone="Asia/Tehran" />);
+    expect(await screen.findByTestId('sla-hold')).toHaveTextContent('since 9 Oct 09:30: MFI result');
   });
 
   it('waiting for the lab sends the kind and the reason', async () => {

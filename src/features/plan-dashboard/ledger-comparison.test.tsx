@@ -15,6 +15,14 @@ describe('ledger comparison status row', () => {
     expect(text).not.toMatch(/cross check|Declared shortfall|:30:t/i);
   });
 
+  it('page 10 ruling 16: a closed disclosure under the statement; its sentence is in the statement help', () => {
+    render(<LedgerComparison accounting={accounting([totals('plan', []), totals('capacity', [])])} ledger="plan" />);
+    const disclosure = screen.getByTestId('ledger-comparison');
+    expect(disclosure.tagName).toBe('DETAILS');
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(disclosure.textContent).not.toMatch(/Run ledgers \(plan vs capacity\) as calculated/);
+  });
+
   it('declared mode replaces the capacity ledger column with the not-available note', () => {
     render(<LedgerComparison accounting={accounting([totals('plan', []), totals('capacity', [])])} ledger="plan" declared />);
     const table = screen.getByRole('table', { name: 'Ledger totals' });

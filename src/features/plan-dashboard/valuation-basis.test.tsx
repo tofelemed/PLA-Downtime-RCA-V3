@@ -84,10 +84,16 @@ describe('Value section of an approved revision', () => {
     expect(screen.getByTestId('valuation-restatement-note')).toHaveTextContent('Restatement pending under valuation policy v3: open change proposal.');
     expect(screen.getByTestId('valuation-restatement-link')).toHaveAttribute('href', '/plans/x/periods/p1/history');
     expect(screen.getByTestId('valuation-status')).toHaveTextContent('Approved, reconciled value');
+    // page 10 ruling 22: tone, glyph and word; one tile, so no currency title above the amount
+    expect(screen.getByTestId('valuation-status')).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByTestId('valuation-status').querySelector('svg')).not.toBeNull();
+    expect(screen.getAllByTestId('value-tile')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^About this card: Loss value/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Current policy view (not approved)' }));
     await waitFor(() => expect(screen.getByText(/Loss value · Economic impact/)).toBeInTheDocument());
     expect(screen.getByTestId('valuation-current-warning')).toBeInTheDocument();
     expect(screen.getByTestId('valuation-status')).toHaveTextContent('Current policy view (not approved)');
+    expect(screen.getByTestId('valuation-status')).toHaveAttribute('data-tone', 'neutral');
     fireEvent.click(screen.getByRole('button', { name: 'Approved view' }));
     await waitFor(() => expect(screen.getByText(/Commercial opportunity/)).toBeInTheDocument());
   });

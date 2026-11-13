@@ -3,11 +3,14 @@ import type { PeriodDetailView } from '@/api/v2/types/periods';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { labelOf, useProductNames } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useCalendarPreference } from '@/lib/dates';
+import { StatusIcon } from '@/lib/icons';
 import { useUnitSignalNames } from '@/api/v2/queries/signals';
 import { ACTUALS_METHOD_LABELS, ACTUALS_QUALITY_LABELS, findingText } from '../model/actuals-labels';
 import { formatRatioPercent } from '../model/display';
+import { actualsHelp } from '../model/period-card-help';
 import { QualityClasses } from './quality-classes';
 import { SourceSubstitution } from './source-substitution';
 import { SourceSegmentGroups } from './source-segment-groups';
@@ -26,11 +29,31 @@ interface SliceProvenanceProps {
   signalName: (signalId: string) => string | null;
 }
 
+type Finding = NonNullable<DetailSlice['actuals']>['exceptions'][number];
+
+/** Problems in danger text with the error glyph, notes as plain text (page 10 ruling 20). */
+function Findings({ exceptions }: { exceptions: readonly Finding[] }) {
+  if (exceptions.length === 0) return null;
+  return (
+    <ul className="space-y-0.5 text-xs">
+      {exceptions.map((e) => (
+        <li key={`${e.code}-${e.from ?? ''}`} className={e.severity === 'problem' ? 'flex items-start gap-1 text-danger' : 'ps-4'} data-code={e.code}>
+          {e.severity === 'problem' && <StatusIcon.error aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />}
+          <span>
+            {e.severity === 'problem' ? 'Problem: ' : 'Note: '}
+            {findingText(e)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SliceProvenance({ slice, timezone, productName, signalName }: SliceProvenanceProps) {
   const actuals = slice.actuals;
   const { digits } = useCalendarPreference();
   return (
-    <div className="mt-2 space-y-1" data-testid="provenance-slice">
+    <div className="space-y-1" data-testid="provenance-slice">
       <p className="font-medium">{productName}</p>
       {actuals ? (
         <>
@@ -41,14 +64,7 @@ function SliceProvenance({ slice, timezone, productName, signalName }: SliceProv
           {actuals.substitution && <SourceSubstitution substitution={actuals.substitution} />}
           {actuals.qualityClasses && <QualityClasses classes={actuals.qualityClasses} uom={actuals.uom} />}
           <SourceSegmentGroups segments={actuals.sourceSegments} uom={actuals.uom} timezone={timezone} coverageText={formatRatioPercent(actuals.coverageRatio, digits)} signalName={signalName} />
-          <ul className="list-disc pl-5 text-xs">
-            {actuals.exceptions.map((e) => (
-              <li key={`${e.code}-${e.from ?? ''}`} className={e.severity === 'problem' ? 'text-destructive' : undefined} data-code={e.code}>
-                {e.severity === 'problem' ? 'Problem: ' : 'Note: '}
-                {findingText(e)}
-              </li>
-            ))}
-          </ul>
+          <Findings exceptions={actuals.exceptions} />
         </>
       ) : (
         <p className="text-muted-foreground">No actuals calculated for this product yet.</p>
@@ -57,19 +73,25 @@ function SliceProvenance({ slice, timezone, productName, signalName }: SliceProv
   );
 }
 
-/** Where the actuals come from: method, coverage, source segments and findings, per product of the period. */
+/**
+ * The "Actuals" card, open (page 10 ruling 20; was the closed disclosure "Actuals provenance"): where the actuals come
+ * from per product of the period — good, gross, source, coverage and quality, substitution, quality classes, source
+ * segment groups (each still a disclosure) and findings — with one help button.
+ */
 export function ActualsProvenance({ periodId, timezone }: ActualsProvenanceProps) {
   const period = useProductionPeriod(periodId);
   const products = useProductNames();
   const signalName = useUnitSignalNames(period.data?.data.unitId ?? null);
   const state = dataStateOf(period);
-  if (state !== 'ready' || !period.data) return <DataState state={state} error={period.error} />;
   return (
-    <details className="rounded-md border p-2 text-sm" data-testid="actuals-provenance">
-      <summary className="cursor-pointer font-medium">Actuals provenance</summary>
-      {period.data.data.slices.map((slice) => (
-        <SliceProvenance key={slice.id} slice={slice} timezone={timezone} productName={products.nameOf(slice.productId)} signalName={signalName} />
-      ))}
-    </details>
+    <Section title="Actuals" headingLevel={3} help={actualsHelp()}>
+      <div className="space-y-3 text-sm" data-testid="actuals-provenance">
+        {state !== 'ready' || !period.data ? (
+          <DataState state={state} error={period.error} onRetry={() => void period.refetch()} />
+        ) : (
+          period.data.data.slices.map((slice) => <SliceProvenance key={slice.id} slice={slice} timezone={timezone} productName={products.nameOf(slice.productId)} signalName={signalName} />)
+        )}
+      </div>
+    </Section>
   );
 }

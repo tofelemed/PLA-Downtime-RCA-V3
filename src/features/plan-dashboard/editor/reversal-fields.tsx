@@ -1,7 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { useReversibleLines } from '@/api/v2/queries/reversible-lines';
 import type { ReversibleLineView } from '@/api/v2/types/reconciliation';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { KIND_LABELS } from '../model/display';
 
@@ -22,7 +22,7 @@ export function ReversalFields({ periodId, value, onChange, selectClass }: Rever
   const { decimal } = useNumberFormat();
   const items = lines.data?.items ?? [];
   const label = (l: ReversibleLineView) =>
-    [formatOperationalDate(l.localDate, preference), l.shiftName, KIND_LABELS[l.kind] ?? l.kind, `${decimal(l.quantity)} ${l.uom ?? ''}`.trim(), `left ${decimal(l.remainingQuantity)}`]
+    [formatShortDate(l.localDate, preference), l.shiftName, KIND_LABELS[l.kind] ?? l.kind, `${decimal(l.quantity)} ${l.uom ?? ''}`.trim(), `left ${decimal(l.remainingQuantity)}`]
       .filter(Boolean)
       .join(' · ');
   return (

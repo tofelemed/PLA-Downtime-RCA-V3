@@ -166,6 +166,27 @@ describe('RouteCapabilityGate', () => {
     expect(screen.getByRole('link', { name: 'PLA overview' }).closest('p')).not.toHaveClass('text-center');
   });
 
+  it('page 10: the period page gate has the page header — eyebrow, "Production period", no breadcrumb — and who may enter is unchanged', () => {
+    const entry = withMenuGates(PLANNING_ROUTES).find((candidate) => candidate.path === '/plans/:planId/periods/:periodId/*');
+    expect(entry).toMatchObject({ requires: 'canReachPeriodQuality', gateTitle: 'Production period', gateEyebrow: 'Production loss analysis' });
+    // the gate refuses only users without the analysis screens, so there is no way on to an analysis page
+    expect(entry?.gateBack).toBeUndefined();
+    capabilities = capabilitiesOf([]);
+    render(
+      <MemoryRouter initialEntries={['/plans/p1/periods/x']}>
+        <Routes>
+          <Route path="/plans/:planId/periods/:periodId/*" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Period</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Production loss analysis')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Production period' })).toBeInTheDocument();
+    expect(screen.queryByText('Period')).toBeNull();
+    capabilities = capabilitiesOf(['operator']);
+    expect(capabilities.canReachPeriodQuality).toBe(true);
+  });
+
   it('a gate without an eyebrow keeps its default header and width', () => {
     capabilities = capabilitiesOf(['operator']);
     at('/finance');

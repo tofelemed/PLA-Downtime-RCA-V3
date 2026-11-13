@@ -88,6 +88,9 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     wrap(<PeriodNeighbourNav planId="plan1" period={VIEW} plan={PLAN} section="review" search="?view=approved" />);
     await waitFor(() => expect(screen.getByTestId('period-next')).toHaveAttribute('href', '/plans/plan1/periods/p3/review?view=approved'));
     expect(screen.getByTestId('period-previous')).toHaveAttribute('href', '/plans/plan1/periods/p1/review?view=approved');
+    // page 10 ruling 3: ‹ newer, › older, each named by its target
+    expect(screen.getByTestId('period-next')).toHaveAccessibleName('Newer period: 8 Oct · Day');
+    expect(screen.getByTestId('period-previous')).toHaveAccessibleName('Older period: 7 Oct · Day');
     const next = urls.find((u) => u.searchParams.get('sort') === null);
     expect(next?.searchParams.get('from')).toBe(VIEW.utcEnd);
     expect(next?.searchParams.getAll('unitIds')).toEqual(['u1']);
@@ -101,6 +104,8 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     wrap(<PeriodNeighbourNav planId="plan1" period={VIEW} plan={PLAN} section="" search="" />);
     await waitFor(() => expect(urls).toHaveLength(2));
     expect(screen.getByTestId('period-next')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('period-next')).toHaveAttribute('title', 'No newer period of this unit in the plan');
+    expect(screen.getByTestId('period-previous')).toHaveAttribute('title', 'No older period of this unit in the plan');
     expect(screen.getByTestId('period-previous')).not.toHaveAttribute('href');
   });
 
@@ -109,16 +114,16 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
 
     it('shows the lifecycle, submits from any section and surfaces the recompute state (L4)', () => {
       const shared = actions({ recomputeState: 'running' });
-      wrap(<StickyWorkflowBar view={VIEW} actions={shared} reviewHref="/plans/plan1/periods/p2/review" unsavedLines={false} compact={false} />);
+      wrap(<StickyWorkflowBar view={VIEW} actions={shared} unsavedLines={false} compact={false} />);
       expect(screen.getByTestId('sticky-lifecycle')).toHaveTextContent('Revision 3 · Draft');
       expect(screen.getByTestId('sticky-recompute-state')).toHaveTextContent('Recomputing…');
       fireEvent.click(screen.getByTestId('sticky-submit'));
       expect(shared.submit).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('sticky-review-link')).toHaveAttribute('href', '/plans/plan1/periods/p2/review');
+      expect(screen.queryByTestId('sticky-review-link')).toBeNull();
     });
 
     it('disables Submit with the blocking reasons', () => {
-      wrap(<StickyWorkflowBar view={{ ...VIEW, baseRunId: null }} actions={actions()} reviewHref={null} unsavedLines compact={false} />);
+      wrap(<StickyWorkflowBar view={{ ...VIEW, baseRunId: null }} actions={actions()} unsavedLines compact={false} />);
       const submit = screen.getByTestId('sticky-submit');
       expect(submit).toBeDisabled();
       expect(submit).toHaveAttribute('aria-describedby', 'sticky-submit-blockers');
@@ -126,11 +131,11 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     });
 
     it('in Review & close (compact) it keeps only the state, and a viewer never gets Submit', () => {
-      const first = wrap(<StickyWorkflowBar view={VIEW} actions={actions()} reviewHref={null} unsavedLines={false} compact />);
+      const first = wrap(<StickyWorkflowBar view={VIEW} actions={actions()} unsavedLines={false} compact />);
       expect(screen.queryByTestId('sticky-submit')).toBeNull();
       first.unmount();
       actAs('viewer');
-      wrap(<StickyWorkflowBar view={VIEW} actions={actions()} reviewHref={null} unsavedLines={false} compact={false} />);
+      wrap(<StickyWorkflowBar view={VIEW} actions={actions()} unsavedLines={false} compact={false} />);
       expect(screen.queryByTestId('sticky-submit')).toBeNull();
     });
   });
@@ -142,10 +147,10 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     expect(screen.queryByText(/Unlock/)).toBeNull();
   });
 
-  it('the disabled Approved view says why (D-13)', () => {
+  it('the disabled Approved view says why (D-13; page 10 ruling 5: in its option)', () => {
     wrap(<DetailToolbar view="current" onView={() => undefined} ledger="plan" onLedger={() => undefined} canShowApproved={false} />);
-    expect(screen.getByTestId('view-approved')).toBeDisabled();
-    expect(screen.getByTestId('view-approved')).toHaveAttribute('aria-describedby', 'view-approved-reason');
-    expect(screen.getByTestId('disabled-reason')).toHaveTextContent('No approved revision yet');
+    const option = screen.getByRole('option', { name: 'Approved revision — none yet' }) as HTMLOptionElement;
+    expect(option.disabled).toBe(true);
+    expect(screen.queryByTestId('view-approved-reason')).toBeNull();
   });
 });

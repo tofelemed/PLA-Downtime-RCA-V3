@@ -137,7 +137,8 @@ describe('declared candidate and slice', () => {
   it('the period summary shows declared flags as words and the stops cross-check as its own line', () => {
     const slice = { sliceId: 's1', uom: 't', target: '240', actual: '208', gap: '32', attributed: '8', toleranceAdjustment: '0', residual: '24', overAccounted: '0', overproduction: '0', tolerance: '1', flags: ['capacity_not_applicable', 'stops_cross_check:30:t'] } as unknown as SliceReconciliationView;
     wrap(<ReconciliationSummary view={{ slices: [slice] } as unknown as ReconciliationView} />);
-    expect(screen.getByText(/Status: Capacity figures not available \(declared basis\)$/)).toBeInTheDocument();
+    // page 10 ruling 14: information flags as plain text (no "Status:"), the residual state only in its badge
+    expect(screen.getByTestId('slice-flags')).toHaveTextContent(/^Capacity figures not available \(declared basis\)$/);
     expect(screen.getByTestId('stops-cross-check')).toHaveTextContent('Stops cross-check');
     expect(screen.queryByTestId('figure-declaredGain')).not.toBeInTheDocument();
   });
@@ -145,7 +146,8 @@ describe('declared candidate and slice', () => {
   it('the Checks row shows the declared recovery the reconciliation took off (23 + 11 + 6 − 8)', () => {
     const slice = { sliceId: 's1', uom: 't', target: '240', actual: '208', gap: '32', attributed: '32', declaredGain: '8', toleranceAdjustment: '0', residual: '0', overAccounted: '0', overproduction: '0', tolerance: '1', flags: [] } as unknown as SliceReconciliationView;
     wrap(<ReconciliationSummary view={{ slices: [slice] } as unknown as ReconciliationView} />);
-    expect(screen.getByTestId('figure-declaredGain')).toHaveTextContent(/^Recovery−8\.000\s?t$/);
+    // tonnes with 2 decimals everywhere (UI review 1.13)
+    expect(screen.getByTestId('figure-declaredGain')).toHaveTextContent(/^Recovery−8\.00\s?t$/);
     expect(screen.getByTestId('figure-overAccounted')).toHaveAttribute('data-value', '0');
   });
 });
@@ -170,7 +172,8 @@ describe('coding gate in declared mode', () => {
   it('words the verdict, the missing reason, the unit and the verify button for production losses', () => {
     wrap(<CodingGatePanel view={view(GATE)} declared />);
     const panel = screen.getByTestId('coding-gate');
-    expect(panel).toHaveTextContent('Production loss coding incomplete — submission is blocked');
+    expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent('Production loss coding incomplete — submission is blocked');
+    expect(screen.getByRole('heading', { name: 'Production loss coding' })).toBeInTheDocument();
     expect(panel).toHaveTextContent('1 loss event: 0 with a reason');
     expect(panel).toHaveTextContent('coded share of the shortfall 0 %');
     const link = screen.getByTestId('coding-gate-uncoded-link');

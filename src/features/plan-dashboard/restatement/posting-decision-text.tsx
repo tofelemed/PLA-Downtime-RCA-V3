@@ -1,7 +1,7 @@
 import type { RestatementView } from '@/api/v2/types/restatement';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { POSTING_TREATMENT_LABELS } from '../model/restatement-labels';
 
 /**
@@ -15,8 +15,8 @@ export function PostingDecisionText({ data }: { data: RestatementView }) {
   if (!posting) return <>posting not decided by finance yet</>;
   return (
     <span data-testid="posting-decided">
-      posted on {formatOperationalDate(posting.postingDate, pref)} as {POSTING_TREATMENT_LABELS[posting.treatment]} · decided by {posting.decidedByName ?? 'a former user'} on{' '}
-      <PlantTime iso={posting.decidedAt} tz={timezone} withDate />
+      posted on {formatShortDate(posting.postingDate, pref)} as {POSTING_TREATMENT_LABELS[posting.treatment]} · decided by {posting.decidedByName ?? 'a former user'} on{' '}
+      <PlantTime iso={posting.decidedAt} tz={timezone} short />
       {posting.note ? ` · ${posting.note}` : ''}
     </span>
   );

@@ -59,6 +59,21 @@ export const RESIDUAL_LABELS: Readonly<Record<ResidualState, string>> = {
   conflict: 'Conflict (loss on overproduction)',
 };
 
+/** Certification of a production day (`DayView['state']`). */
+export const DAY_STATE_LABELS: Readonly<Record<string, string>> = {
+  open: 'Shifts in progress',
+  ready: 'Ready to certify',
+  certified: 'Day certified',
+};
+
+/** State of a change proposal of an approved period. */
+export const CHANGE_PROPOSAL_STATE_LABELS: Readonly<Record<string, string>> = {
+  open: 'Open',
+  accepted: 'Accepted',
+  dismissed: 'Dismissed',
+  superseded: 'Superseded',
+};
+
 export const CANDIDATE_STATE_LABELS: Readonly<Record<CandidateState, string>> = {
   proposed: 'Proposed',
   accepted: 'Accepted',

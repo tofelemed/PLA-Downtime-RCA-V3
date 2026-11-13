@@ -1,12 +1,13 @@
-import { Badge } from '@/components/ui/badge';
 import { useChangeProposals } from '@/api/v2/queries/period-overview';
 import { useProposalDecision, useProposeCorrection } from '@/api/v2/queries/period-workflow';
 import type { ChangeProposalView, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { labelOf } from '@/features/ux-kit/labels';
+import { CHANGE_PROPOSAL_STATE_LABELS, CHANGE_PROPOSAL_TONES, labelOf } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { PlantTime } from '@/features/ux-kit/plant-time';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { EditorProblem } from '../editor/editor-problem';
 import { useCommandProblem } from '../hooks/use-command-problem';
 import { periodRefOf } from '../hooks/use-draft-editor';
@@ -29,7 +30,15 @@ export interface ChangeProposalsPanelProps {
   timezone: string;
 }
 
-const STATE_LABELS: Readonly<Record<string, string>> = { open: 'Open', accepted: 'Accepted', dismissed: 'Dismissed', superseded: 'Superseded' };
+/** The proposal's state as tone, glyph and word: open waits (info, never red), accepted is done (page 10 ruling 23). */
+function ProposalState({ state }: { state: string }) {
+  const tone = toneOf(CHANGE_PROPOSAL_TONES, state);
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="proposal-state">
+      {labelOf(CHANGE_PROPOSAL_STATE_LABELS, state)}
+    </StatusBadge>
+  );
+}
 
 function ManualDetail({ p }: { p: ChangeProposalView }) {
   if (!p.manual) return null;
@@ -49,7 +58,7 @@ export function ChangeProposalCard({ p, timezone, decide }: { p: ChangeProposalV
   return (
     <div id={`change-proposal-${p.id}`} className="scroll-mt-24 space-y-1 rounded-md border p-2" data-testid="change-proposal" data-state={p.state} data-highlight-label="the change proposal">
       <p>
-        <Badge variant={p.state === 'open' ? 'destructive' : 'secondary'}>{labelOf(STATE_LABELS, p.state)}</Badge> <span data-testid="proposal-triggers">{proposalTriggersText(p)}</span> · <PlantTime iso={p.createdAt} tz={timezone} withDate />
+        <ProposalState state={p.state} /> <span data-testid="proposal-triggers">{proposalTriggersText(p)}</span> · <PlantTime iso={p.createdAt} tz={timezone} short />
       </p>
       <ManualDetail p={p} />
       <ProposalValues p={p} />

@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+import { CardHelp, type CardHelpContent } from '../card-help';
 
 export interface SectionProps {
   title: string;
@@ -9,6 +10,8 @@ export interface SectionProps {
   /** opt-in: a small element on the title's line, after the heading (e.g. an ⓘ with what the section means) */
   titleAside?: ReactNode;
   actions?: ReactNode;
+  /** opt-in: the block's one help button (owner D10) at the head's end, after the actions; it is named by the title */
+  help?: CardHelpContent;
   children: ReactNode;
   id?: string;
   /** default 2 (directly under the page's h1) */
@@ -57,10 +60,18 @@ function SectionTitle({ id, title, level, collapsible, open }: SectionTitleProps
  * @example <Section title="Shift templates" actions={<Button size="sm">Add</Button>}>…</Section>
  */
 export function Section(props: SectionProps) {
-  const { title, description, titleAside, actions, children, headingLevel = 2, collapsible = false } = props;
+  const { title, description, titleAside, children, headingLevel = 2, collapsible = false, help } = props;
   const [open, setOpen] = useState(props.defaultOpen ?? true);
   const headingId = useId();
   const isOpen = !collapsible || open;
+  const actions = help ? (
+    <>
+      {props.actions}
+      <CardHelp cardTitle={title} content={help} />
+    </>
+  ) : (
+    props.actions
+  );
   return (
     <Collapsible open={isOpen} onOpenChange={setOpen} asChild>
       <section id={props.id} aria-labelledby={headingId} className={cn('space-y-3', props.className)}>

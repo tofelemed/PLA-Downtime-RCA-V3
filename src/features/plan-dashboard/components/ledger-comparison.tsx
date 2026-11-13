@@ -36,7 +36,8 @@ function statusOf(flags: readonly string[] | undefined): string {
 /**
  * Both ledgers of the run side by side per slice (D04: both always computed, the plan ledger is the
  * default view); figures as stored by the calculation run — the reconciliation decisions change the plan
- * ledger figures above, never these run totals.
+ * ledger figures above, never these run totals. That sentence is in the statement help ("Raw calculation", page 10
+ * ruling 16); the table stays a closed disclosure.
  */
 export function LedgerComparison({ accounting, ledger, declared = false }: LedgerComparisonProps) {
   const totals = accounting?.data.totals ?? [];
@@ -45,7 +46,6 @@ export function LedgerComparison({ accounting, ledger, declared = false }: Ledge
   return (
     <details className="space-y-2" data-testid="ledger-comparison">
       <summary className="cursor-pointer text-sm font-medium">Raw calculation (before loss-line decisions)</summary>
-      <p className="text-xs text-muted-foreground">Run ledgers (plan vs capacity) as calculated, before loss-line decisions. The reconciliation figures above include saved decisions and manual lines.</p>
       {slices.map((sliceId) => {
         const plan = totals.find((t) => t.sliceId === sliceId && t.ledger === 'plan');
         const capacity = totals.find((t) => t.sliceId === sliceId && t.ledger === 'capacity');

@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { useLocation } from 'react-router-dom';
+import { useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
-import { cn } from '@/lib/utils';
 import { usePeriodNeighbours, type PeriodNeighbour } from '../hooks/use-period-neighbours';
+import { gridSearchOf } from '../model/period-exits';
 import type { PeriodSpan, PlanWindow } from '../model/period-neighbours';
 import { periodPath, type PeriodSection } from '../model/period-navigation';
+import { NEIGHBOUR_TEXT, neighbourName, type NeighbourDirection } from '../model/period-options';
+import { periodRowLabel } from '../model/period-row-label';
+import { BandStepper } from './band-stepper';
 
 export interface PeriodNeighbourNavProps {
   planId: string;
@@ -16,48 +18,41 @@ export interface PeriodNeighbourNavProps {
   search: string;
 }
 
-const LINK = 'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+/** Test ids kept from the earlier links: ‹ is the next (newer) period, › the previous (older) one. */
+const TEST_IDS: Readonly<Record<NeighbourDirection, string>> = { newer: 'period-next', older: 'period-previous' };
 
-const LABELS = { previous: 'Previous period', next: 'Next period' } as const;
-const NONE = {
-  previous: 'No earlier period of this unit in the plan within the 7 days before this one',
-  next: 'No later period of this unit in the plan',
-} as const;
-
-type Direction = keyof typeof LABELS;
-
-/** The text with its arrow on the side it points to. */
-function Arrowed({ direction, children }: { direction: Direction; children: ReactNode }) {
-  const Icon = direction === 'previous' ? UiIcon.previous : UiIcon.next;
-  const icon = <Icon aria-hidden="true" className="h-3 w-3" />;
-  return direction === 'previous' ? <>{icon}{children}</> : <>{children}{icon}</>;
+interface StepProps {
+  direction: NeighbourDirection;
+  neighbour: PeriodNeighbour | null;
+  href: string | null;
+  /** the grid's filters the page was opened with: a step keeps them for "Period accounting" (the event origin stays behind) */
+  gridSearch: string;
 }
 
-function NeighbourLink({ neighbour, direction, href }: { neighbour: PeriodNeighbour | null; direction: Direction; href: string | null }) {
+function Step({ direction, neighbour, href, gridSearch }: StepProps) {
   const pref = useCalendarPreference();
-  if (!neighbour || !href) {
-    return (
-      <span className={cn(LINK, 'cursor-not-allowed text-muted-foreground opacity-60')} aria-disabled="true" data-testid={`period-${direction}`} title={NONE[direction]}>
-        <Arrowed direction={direction}>{LABELS[direction]}</Arrowed>
-      </span>
-    );
-  }
-  const when = `${formatOperationalDate(neighbour.localDate, pref)}${neighbour.shiftName ? ` ${neighbour.shiftName}` : ''}`;
+  const Icon = direction === 'newer' ? UiIcon.previous : UiIcon.next;
+  const label = neighbour ? periodRowLabel(neighbour, neighbour.isDayGrain ?? false, pref) : null;
+  const attrs = { 'data-testid': TEST_IDS[direction], ...(neighbour ? { 'data-period-id': neighbour.periodId } : {}) };
   return (
-    <Link to={href} className={cn(LINK, 'hover:bg-muted')} data-testid={`period-${direction}`} data-period-id={neighbour.periodId} aria-label={`${LABELS[direction]}: ${when}`}>
-      <Arrowed direction={direction}>{when}</Arrowed>
-    </Link>
+    <BandStepper label={neighbourName(direction, label)} reason={href ? null : NEIGHBOUR_TEXT[direction].none} action={{ to: href ?? '', state: gridSearch ? { gridSearch } : undefined }} attrs={attrs}>
+      <Icon aria-hidden="true" className="h-4 w-4" />
+    </BandStepper>
   );
 }
 
-/** ◀ ▶ to the unit's previous and next production period in the plan (server list), same section and selection. */
+/**
+ * ‹ the newer and › the older period of the unit in the plan (page 10 ruling 3), from the server's exact neighbour
+ * queries; same section and selection. Without one the step stays focusable and says why.
+ */
 export function PeriodNeighbourNav({ planId, period, plan, section, search }: PeriodNeighbourNavProps) {
   const { previous, next } = usePeriodNeighbours(period, plan);
+  const gridSearch = gridSearchOf(useLocation().state);
   const hrefOf = (neighbour: PeriodNeighbour | null) => (neighbour ? `${periodPath(planId, neighbour.periodId, section)}${search}` : null);
   return (
-    <nav className="flex flex-wrap items-center gap-2" aria-label="Neighbouring periods" data-testid="period-neighbours">
-      <NeighbourLink neighbour={previous} direction="previous" href={hrefOf(previous)} />
-      <NeighbourLink neighbour={next} direction="next" href={hrefOf(next)} />
-    </nav>
+    <div className="flex items-center gap-2" data-testid="period-neighbours">
+      <Step direction="newer" neighbour={next} href={hrefOf(next)} gridSearch={gridSearch} />
+      <Step direction="older" neighbour={previous} href={hrefOf(previous)} gridSearch={gridSearch} />
+    </div>
   );
 }

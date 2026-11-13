@@ -3,7 +3,7 @@ import type { DeltaFigureView, RestatementView, TotalsDeltaView } from '@/api/v2
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { RESTATEMENT_FIGURE_LABELS } from '../model/restatement-labels';
 import { useReasonCodeName } from '../hooks/use-reason-code-name';
 import { reasonChangesOf } from '../model/reason-changes';
@@ -96,7 +96,7 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
         {data.afterClose ? ' — correction after month close' : ''}
       </h3>
       <p className="text-sm text-muted-foreground">
-        Operational date {formatOperationalDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
+        Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
       </p>
       <DeltaTable data={data} />
       {canDecidePosting && !data.posting && <PostingForm data={data} />}

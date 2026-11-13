@@ -8,9 +8,13 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { Section } from '@/features/ux-kit/page-layout';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, type StatusTone } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { gateVerdictText, gateWording } from '../model/coding-gate-text';
 import { formatRatioPercent } from '../model/display';
+import { codingHelp } from '../model/review-card-help';
 import { periodStopsHref } from './period-stops-href';
 import { verifyBlockedReason } from './verify-reason';
 import { plural } from '@/features/ux-kit/format/plural';
@@ -55,7 +59,7 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
   const reasonId = useId();
   const { unit } = gateWording(declared);
   const unverified = gate.verification.unverified;
-  const blocked = verifyBlockedReason(gate, number);
+  const blocked = verifyBlockedReason(gate, number, declared);
   const outcome = verify.data;
   return (
     <div className="space-y-1">
@@ -85,10 +89,21 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
   );
 }
 
+/** The verdict as tone, glyph and word: complete success, a warning-mode gap warning, a blocking gap danger (ruling 21). */
+function GateVerdict({ gate, declared }: { gate: CodingGateView; declared: boolean }) {
+  const tone: StatusTone = gate.passes ? 'success' : gate.mode === 'block' ? 'danger' : 'warning';
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="coding-gate-verdict">
+      {gateVerdictText(gate, declared)}
+    </StatusBadge>
+  );
+}
+
 /**
- * Stop coding of the period (SME D12 / D13): the server's submission-gate verdict — every stop with a
- * reason or "investigation pending", coded stop time against the policy target — and how many stops still
- * wait for the supervisor's verification and maintenance's validation. Verification never blocks recording.
+ * Stop coding of the period (SME D12 / D13), the "Stop coding" card ("Production loss coding" on a declared period;
+ * page 10 ruling 21): the server's submission-gate verdict as a badge — every stop with a reason or "investigation
+ * pending", coded stop time against the policy target — and how many stops still wait for the supervisor's
+ * verification and maintenance's validation. Verification never blocks recording. The rules are in its help.
  */
 export function CodingGatePanel({ view, declared = false }: { view: ReconciliationView; declared?: boolean }) {
   const { canVerifyStops } = useCapabilities();
@@ -97,18 +112,19 @@ export function CodingGatePanel({ view, declared = false }: { view: Reconciliati
   if (!gate || gate.stops === 0) return null;
   const v = gate.verification;
   return (
-    <section className="space-y-2 rounded-md border p-3 text-sm" data-testid="coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
-      <p className="font-medium">{gateVerdictText(gate, declared)}</p>
-      <p>
-        {declared ? plural(gate.stops, gateWording(true).unit.one, gateWording(true).unit.many, number) : plural(gate.stops, 'stop', 'stops', number)}: {number(gate.coded)} with a reason, {number(gate.investigationPending)} investigation pending, {number(gate.uncoded)} uncoded ·{' '}
-        {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (target {formatRatioPercent(gate.target, digits)})
-      </p>
-      {!gate.passes && <GateIssues gate={gate} view={view} declared={declared} />}
-      <p data-testid="coding-verification">
-        Verified by a supervisor: {number(v.verified)} · waiting: {number(v.unverified)}
-        {v.failureDetailed > 0 ? ` · failure detail validated by maintenance: ${number(v.validated)} of ${number(v.failureDetailed)}` : ''}
-      </p>
-      {canVerifyStops && <VerifyShiftButton view={view} gate={gate} declared={declared} />}
-    </section>
+    <Section title={declared ? 'Production loss coding' : 'Stop coding'} headingLevel={3} titleAside={<GateVerdict gate={gate} declared={declared} />} help={codingHelp(declared)}>
+      <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="coding-gate" data-passes={gate.passes} data-mode={gate.mode}>
+        <p>
+          {declared ? plural(gate.stops, gateWording(true).unit.one, gateWording(true).unit.many, number) : plural(gate.stops, 'stop', 'stops', number)}: {number(gate.coded)} with a reason, {number(gate.investigationPending)} investigation pending, {number(gate.uncoded)} uncoded ·{' '}
+          {declared ? 'coded share of the shortfall' : 'coded stop time'} {formatRatioPercent(gate.codedRatio, digits)} (target {formatRatioPercent(gate.target, digits)})
+        </p>
+        {!gate.passes && <GateIssues gate={gate} view={view} declared={declared} />}
+        <p data-testid="coding-verification">
+          Verified by a supervisor: {number(v.verified)} · waiting: {number(v.unverified)}
+          {v.failureDetailed > 0 ? ` · failure detail validated by maintenance: ${number(v.validated)} of ${number(v.failureDetailed)}` : ''}
+        </p>
+        {canVerifyStops && <VerifyShiftButton view={view} gate={gate} declared={declared} />}
+      </div>
+    </Section>
   );
 }

@@ -1,17 +1,13 @@
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import type { StatusTone } from '@/features/ux-kit/status-tone';
-import { residualStateOf, type ResidualTone } from '../model/residual-state';
+import { ResidualBadge } from '@/features/ux-kit/residual-badge';
+import { residualStateOf } from '../model/residual-state';
 
-/** Above tolerance is an alarm (red, §5.8); within tolerance is healthy; not computable is neutral. */
-const TONE: Readonly<Record<ResidualTone, StatusTone>> = { ok: 'success', warning: 'danger', unknown: 'neutral' };
-
-/** The residual's state in words ("Within tolerance" / "Above tolerance") from the server's flags. */
+/**
+ * The residual's state from the server's flags in the period grid's words, tone and glyph (page 10 ruling 14:
+ * "Balanced" ✓, "Unaccounted" ⚠ …, `RESIDUAL_LABELS`, `RESIDUAL_STATE_TONES`). Nothing without a state flag. Also in the
+ * approve dialog's summary.
+ */
 export function ResidualStateBadge({ flags }: { flags: readonly string[] }) {
   const state = residualStateOf(flags);
   if (!state) return null;
-  return (
-    <StatusBadge tone={TONE[state.tone]} data-testid="residual-state" data-tone={state.tone}>
-      {state.label}
-    </StatusBadge>
-  );
+  return <ResidualBadge state={state} data-testid="residual-state" data-state={state} />;
 }

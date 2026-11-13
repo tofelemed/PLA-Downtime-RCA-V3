@@ -20,6 +20,8 @@ export interface PeriodNeighbour {
   periodId: string;
   localDate: string;
   shiftName: string | null;
+  /** the period spans its operational day (its label reads "· Day") */
+  isDayGrain?: boolean;
 }
 
 export interface PeriodNeighbours {

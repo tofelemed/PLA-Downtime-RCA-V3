@@ -10,6 +10,8 @@ import { RequiredMarker } from '@/features/ux-kit/form-field';
 export interface RejectDialogProps {
   view: ReconciliationView;
   disabled?: boolean;
+  /** opt-in: the id of the text that says why Reject is disabled (page 10 ruling 21) */
+  describedBy?: string;
   /** resolves when the rejection succeeded (closes the dialog); rejects to keep it open */
   onConfirm: (reason: string, failedLines: string[]) => Promise<unknown>;
   children?: ReactNode;
@@ -19,7 +21,7 @@ export interface RejectDialogProps {
  * Return a submitted revision to its preparer (SME R6): an actionable reason and, optionally, the lines that
  * failed. The server sets the new due time and escalates the configured n-th rejection.
  */
-export function RejectDialog({ view, disabled, onConfirm, children }: RejectDialogProps) {
+export function RejectDialog({ view, disabled, describedBy, onConfirm, children }: RejectDialogProps) {
   const [reason, setReason] = useState('');
   const [failed, setFailed] = useState<string[]>([]);
   const id = useId();
@@ -28,7 +30,7 @@ export function RejectDialog({ view, disabled, onConfirm, children }: RejectDial
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" size="sm" data-testid="wf-reject" disabled={disabled}>
+        <Button variant="outline" size="sm" data-testid="wf-reject" disabled={disabled} aria-describedby={describedBy}>
           Reject…
         </Button>
       }

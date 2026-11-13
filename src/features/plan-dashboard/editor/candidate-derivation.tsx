@@ -44,7 +44,7 @@ function EvidenceItem({ item, timezone }: { item: DerivationEvidenceView; timezo
   const label = item.eventId ? <EventLink eventId={item.eventId}>Event</EventLink> : <span>Unlinked occurrence</span>;
   return (
     <li data-testid="derivation-evidence" data-event-id={item.eventId ?? ''}>
-      {label} · {percent === null ? item.share : `${decimal(percent, 1)} %`} share · <PlantTime iso={item.clippedStart} tz={timezone} /> – <PlantTime iso={item.clippedEnd} tz={timezone} />
+      {label} · {percent === null ? item.share : `${decimal(percent, 1)} %`} share · <PlantTime iso={item.clippedStart} tz={timezone} withZone={false} /> – <PlantTime iso={item.clippedEnd} tz={timezone} withZone={false} />
     </li>
   );
 }
@@ -90,7 +90,7 @@ function ComputedRows({ derivation, uom, timezone }: CandidateDerivationProps) {
       <dd data-testid="derivation-basis">{lossBasisLabel(derivation.basis)} · {labelOf(LEDGER_LABELS, derivation.ledger)}</dd>
       <dt className="text-muted-foreground">Window</dt>
       <dd>
-        <PlantTime iso={derivation.segmentStart} tz={timezone} withDate /> – <PlantTime iso={derivation.segmentEnd} tz={timezone} /> (<DurationText seconds={derivation.durationSeconds} />)
+        <PlantTime iso={derivation.segmentStart} tz={timezone} short /> – <PlantTime iso={derivation.segmentEnd} tz={timezone} withZone={false} /> (<DurationText seconds={derivation.durationSeconds} />)
       </dd>
       <dt className="text-muted-foreground">Rate</dt>
       <dd><RateText derivation={derivation} uom={uom} /></dd>

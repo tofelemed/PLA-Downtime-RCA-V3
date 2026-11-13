@@ -106,6 +106,19 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     expect(screen.queryByTestId('focused-list-notice')).toBeNull();
   });
 
+  it('page 10 ruling 23: an open proposal waits (info, never red); an accepted one is done; the date in the short form', async () => {
+    actAs('production_accountant', 'accountant-2');
+    proposals = [MANUAL, { ...MANUAL, id: 'cp-2', state: 'accepted' }];
+    renderPanel();
+    const [open, accepted] = await screen.findAllByTestId('proposal-state');
+    expect(open).toHaveTextContent('Open');
+    expect(open).toHaveAttribute('data-tone', 'info');
+    expect(open.querySelector('svg')).not.toBeNull();
+    expect(accepted).toHaveAttribute('data-tone', 'success');
+    expect(screen.getAllByTestId('change-proposal')[0]).toHaveTextContent('27 Oct 09:30');
+    expect(document.body.textContent).not.toMatch(/Asia\/Tehran/);
+  });
+
   it('production accounting proposes a correction with reason and evidence', async () => {
     actAs('production_accountant', 'accountant-1');
     renderPanel();

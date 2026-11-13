@@ -32,7 +32,7 @@ export function EvidencePicker({ view, timezone, selected, onChange }: EvidenceP
       width: '3rem',
       cell: (e) => <Checkbox aria-label="Link this event as evidence" data-testid="evidence-event" data-event-id={e.id} checked={selected.includes(e.id)} onCheckedChange={(v) => toggle(e.id, v === true)} />,
     },
-    { id: 'when', header: 'When', nowrap: true, cell: (e) => <span className="text-xs"><PlantTime iso={e.startTime} tz={timezone} /> → {e.endTime ? <PlantTime iso={e.endTime} tz={timezone} /> : 'open'}</span> },
+    { id: 'when', header: 'When', nowrap: true, cell: (e) => <span className="text-xs"><PlantTime iso={e.startTime} tz={timezone} short /> → {e.endTime ? <PlantTime iso={e.endTime} tz={timezone} withZone={false} /> : 'open'}</span> },
     { id: 'what', header: 'Event', cell: (e) => humanize(e.classification?.physicalType ?? e.eventType ?? 'event') },
     { id: 'description', header: 'Description', cell: (e) => e.description ?? '—' },
     { id: 'open', header: '', headerLabel: 'Open event', width: '5rem', nowrap: true, cell: (e) => <EventLink eventId={e.id} ariaLabel={`Open event: ${e.description ?? humanize(e.classification?.physicalType ?? e.eventType ?? 'event')}`}>Open event</EventLink> },

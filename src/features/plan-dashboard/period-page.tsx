@@ -1,57 +1,44 @@
 import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { eventBackTarget } from '@/features/event-hub/hooks/use-back-target';
-import { DataState } from '@/features/ux-kit/data-state';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { PeriodDetail } from './components/period-detail';
-import { usePlanContext } from './hooks/use-plan-context';
-import { usePeriodTitle } from './hooks/use-period-title';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { periodGridTitle } from './model/period-title';
+import { DataState } from '@/features/ux-kit/data-state';
+import type { DataStateKind } from '@/features/ux-kit/data-state-of';
+import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
+import { PeriodDetail } from './components/period-detail';
+import { usePeriodTitle } from './hooks/use-period-title';
+import { usePlanContext } from './hooks/use-plan-context';
 import { isPeriodSection, periodPath, QUALITY_ONLY_SECTION } from './model/period-navigation';
+import { periodPlanOf } from './model/period-plan';
 
-/** Back to the event the period was opened from (its "Periods" tab sends `listSearch`), else null. */
-function eventOrigin(state: unknown): { to: string; label: string } | null {
-  const listSearch = (state as { listSearch?: unknown } | null)?.listSearch;
-  const target = eventBackTarget(listSearch);
-  return target.label === 'Event' ? { to: target.to, label: 'Back to the event' } : null;
-}
+type PlanQuery = ReturnType<typeof usePlanContext>['plan'];
 
-/** Back without an event origin: the plan's period grid, or the events for an operator (no grid access). */
-function gridBack(canViewAnalysis: boolean, planId: string | null, planName: string | undefined): { to: string; label: string } {
-  if (!canViewAnalysis) return { to: '/events', label: 'Events' };
-  return { to: `/plans/${planId ?? ''}`, label: periodGridTitle(planName) };
+/** The plan while it loads or after it failed: every error offers Retry (page 10 ruling 7). */
+function PlanLoadState({ plan, state }: { plan: PlanQuery; state: DataStateKind }) {
+  return <DataState state={state === 'ready' ? 'empty' : state} error={plan.error} onRetry={() => void plan.refetch()} />;
 }
 
 /**
- * `/plans/:planId/periods/:periodId` — one period's accounting workspace as its own page (deep link,
- * Back returns to the event it was opened from, else to the plan's period grid). A disposition writer
- * without the analysis screens (an operator) is sent to Actuals & quality, the one section they reach.
+ * `/plans/:planId/periods/:periodId` — one period's accounting workspace as its own page (page 10): the eyebrow and
+ * title, the band (period selector, steps, unit, revision and ledger, exits), the workflow strip, the tabs and the
+ * foot strip. The browser tab keeps the period ("HDPE Extruder 1 — 29 Oct 2026 · Day"). A disposition writer without
+ * the analysis screens (an operator) is sent to Actuals & quality, the one section they reach.
  */
 export function PeriodPage() {
-  const { planId = null, periodId = null, '*': section = '' } = useParams();
+  const params = useParams();
+  const planId = params.planId ?? '';
+  const periodId = params.periodId ?? '';
+  const section = params['*'] ?? '';
   const location = useLocation();
   const { canViewAnalysis } = useCapabilities();
-  const { tenantId, zone, plan, state, unitName } = usePlanContext(planId);
-  const back = eventOrigin(location.state) ?? gridBack(canViewAnalysis, planId, plan.data?.name);
-  const title = usePeriodTitle(periodId, unitName, plan.data ? `${plan.data.name} · period` : 'Period');
-  /** an operator reaches neither the planning pages nor the period grid: no trail to them, only Back (QA P-4) */
-  const breadcrumbs = canViewAnalysis ? undefined : false;
-  if (!isPeriodSection(section)) return <Navigate to={`${periodPath(planId ?? '', periodId ?? '')}${location.search}`} replace />;
-  if (!canViewAnalysis && section !== QUALITY_ONLY_SECTION) return <Navigate to={`${periodPath(planId ?? '', periodId ?? '', QUALITY_ONLY_SECTION)}${location.search}`} replace />;
+  const { tenantId, zone, plan, state, unitName } = usePlanContext(planId || null);
+  useDocumentTitle(usePeriodTitle(periodId || null, unitName, 'Production period'));
+  if (!isPeriodSection(section)) return <Navigate to={`${periodPath(planId, periodId)}${location.search}`} state={location.state} replace />;
+  if (!canViewAnalysis && section !== QUALITY_ONLY_SECTION) return <Navigate to={`${periodPath(planId, periodId, QUALITY_ONLY_SECTION)}${location.search}`} state={location.state} replace />;
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to open its plans." />;
-  if (state !== 'ready' || !plan.data || !planId || !periodId) {
-    return (
-      <Page>
-        <PageHeader title="Period" back={back} breadcrumbs={breadcrumbs} />
-        <DataState state={state === 'ready' ? 'empty' : state} error={plan.error} />
-      </Page>
-    );
-  }
   return (
     <Page width="wide">
       <div className="space-y-6" data-testid="plan-dashboard-v2">
-        <PageHeader title={title} description={plan.data.name} back={back} breadcrumbs={breadcrumbs} />
-        <PeriodDetail key={periodId} planId={planId} periodId={periodId} section={section} unitName={unitName} planLabel={`Plan version ${plan.data.version.version}`} planWindow={{ from: plan.data.version.validFrom, to: plan.data.version.validTo }} timezone={zone.timezone} />
+        <PageHeader eyebrow="Production loss analysis" title="Production period" breadcrumbs={false} documentTitle={false} />
+        <PeriodDetail key={periodId} planId={planId} periodId={periodId} section={section} timezone={zone.timezone} plan={periodPlanOf(plan.data, state, unitName)} planState={<PlanLoadState plan={plan} state={state} />} />
       </div>
     </Page>
   );
