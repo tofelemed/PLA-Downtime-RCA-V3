@@ -83,7 +83,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     description: 'Close the plant month: approvals, quantity close, finance sign-off and lock',
   },
   {
-    // SME E4: every analysis role reads; production / integration / accounting record, accounting approves
+    // SME E4: every analysis role reads; production / integration / accounting / metrology record, the metrology approver approves
     name: 'Measurement uncertainty',
     href: '/measurement-uncertainty',
     icon: EntityIcon.signal,

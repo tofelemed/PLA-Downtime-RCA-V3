@@ -73,6 +73,14 @@ export function validateBudget(values: BudgetFormValues): BudgetErrors {
   return errors;
 }
 
+/** The component rows the components error is about (a missing name or standard uncertainty): their fields get the danger border (X24). */
+export const invalidComponentRows = (values: Pick<BudgetFormValues, 'components'>): number[] =>
+  values.components.flatMap((c, index) => (!c.label.trim() || c.standardUncertainty === null ? [index] : []));
+
+/** The correlation rows the correlations error is about (the same component twice, or no r). */
+export const invalidCorrelationRows = (values: Pick<BudgetFormValues, 'correlations'>): number[] =>
+  values.correlations.flatMap((r, index) => (r.a === r.b || r.coefficient === null ? [index] : []));
+
 const text = (value: string) => value.trim() || undefined;
 
 /** The maths part as the server's preview takes it (exactly the declared fields). */

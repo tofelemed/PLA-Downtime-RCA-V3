@@ -1,0 +1,7 @@
+import { useLocation } from 'react-router-dom';
+
+/** Test-only: the address the page is at, for assertions on `?unitId=`. */
+export function LocationProbe() {
+  const location = useLocation();
+  return <output data-testid="test-location">{location.search}</output>;
+}

@@ -1,0 +1,84 @@
+import { vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { configureV2Session } from '@/api/v2/config';
+import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
+import { UncertaintyPage } from './uncertainty-page';
+import { LocationProbe } from './page38-location-probe';
+
+/** Isolated component-test data for page 38; never sent to a running backend. */
+export interface Call { method: string; url: URL; body: Record<string, unknown> | null }
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+export const UNITS = [{ id: 'unit-1', name: 'HDPE line 1' }, { id: 'unit-2', name: 'HDPE line 2' }];
+
+export const PROPOSED: UncertaintyBudgetView = {
+  id: 'b1', unitId: 'unit-1', boundary: 'reactor_outlet', uom: 't',
+  components: [
+    { kind: 'meter', label: 'FT-101', standardUncertainty: '3', sensitivity: '1' },
+    { kind: 'scale', label: 'Packing scale', standardUncertainty: '3', sensitivity: '-1' },
+  ],
+  correlations: [], coverageFactor: '2', combinedStandardUncertainty: '4.24264069', expandedUncertainty: '8.48528137',
+  contributions: [
+    { index: 0, kind: 'meter', label: 'FT-101', contribution: '3', shareOfVariance: '0.5' },
+    { index: 1, kind: 'scale', label: 'Packing scale', contribution: '3', shareOfVariance: null },
+  ],
+  covarianceTerm: '0', calibrationRef: 'CAL-FT101-2027-01', reviewDueAt: '2028-01-01T00:00:00.000Z', reviewOverdue: false,
+  evidenceRef: null, notes: null, effectiveFrom: '2027-01-01T00:00:00.000Z', effectiveTo: null, inForce: false, state: 'proposed',
+  authorId: 'author-1', decidedBy: null, decidedAt: null, decisionReason: null, createdAt: '2027-01-01T00:00:00.000Z', rowVersion: 1,
+};
+
+export const IN_FORCE: UncertaintyBudgetView = {
+  ...PROPOSED, id: 'b2', state: 'approved', inForce: true, decidedBy: 'checker-1', decidedAt: '2027-01-01T01:00:00.000Z',
+  correlations: [{ a: 0, b: 1, coefficient: '0.5' }],
+};
+
+export const ENDED: UncertaintyBudgetView = { ...IN_FORCE, id: 'b3', inForce: false, effectiveTo: '2027-02-01T00:00:00.000Z' };
+
+export const NO_TOLERANCE: ToleranceInForceView = {
+  unitId: 'unit-1', policyId: null, version: null, scope: null, mode: 'zero', value: 0, effectiveFrom: null,
+  uncertaintyBudgetId: null, justification: null, asOf: '2026-11-13T08:00:00.000Z',
+};
+
+export interface Replies {
+  budgets: () => UncertaintyBudgetView[] | null;
+  tolerance: () => ToleranceInForceView;
+  post?: (call: Call) => Response;
+}
+
+/** Answers the units, the tolerance in force, the budget list (null = a failure) and the commands; records every call. */
+export function stubUncertainty(replies: Replies, calls: Call[]) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    const call = { method: init.method ?? 'GET', url: new URL(url), body: init.body ? JSON.parse(String(init.body)) : null };
+    calls.push(call);
+    if (call.method === 'POST') return replies.post ? replies.post(call) : json(200, { ...IN_FORCE, policyId: 'p', version: 4 });
+    if (call.url.pathname.endsWith('/units')) return json(200, { items: UNITS, nextCursor: null });
+    if (call.url.pathname.endsWith('/tolerance-in-force')) return json(200, replies.tolerance());
+    const items = replies.budgets();
+    return items === null ? json(500, { code: 'INTERNAL', message: 'down', retryable: true }) : json(200, { items, nextCursor: null });
+  }));
+  return configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
+}
+
+export function renderUncertainty(path = '/measurement-uncertainty') {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <UncertaintyPage />
+        <LocationProbe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+/** `matchMedia` answering `(min-width: Npx)` for a window `width` px wide. */
+export function viewport(width: number) {
+  return (query: string) => ({
+    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  });
+}

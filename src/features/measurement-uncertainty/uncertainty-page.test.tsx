@@ -94,21 +94,22 @@ describe('measurement uncertainty screen (SME E4)', () => {
     expect(screen.getByTestId('budget-combined').textContent).toContain('4.243');
     expect(screen.getByTestId('budget-expanded').textContent).toContain('8.485');
     expect(screen.queryByTestId('budget-approve')).toBeNull();
+    expect(screen.queryByTestId('budget-reject')).toBeNull();
     expect(screen.queryByTestId('budget-new')).toBeNull();
     expect(calls.find((c) => c.url.pathname.endsWith('/uncertainty-budgets'))?.url.searchParams.get('unitId')).toBe('unit-1');
   });
 
-  it('has no intro paragraph or timezone suffix; the definitions sit behind an info button', async () => {
+  it('has no intro paragraph or timezone suffix; the definitions sit behind the card’s help button', async () => {
     renderPage();
     await screen.findByTestId('budget-card');
     expect(screen.queryByText(/Uncertainty budget per measurement boundary/)).toBeNull();
     expect(screen.queryByText(/Unaccounted figures are always published/)).toBeNull();
     expect(screen.queryByText(/Asia\/Tehran/)).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Uncertainty budgets' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Uncertainty budgets' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Uncertainty budgets' })).toBeInTheDocument();
   });
 
-  it('shows no count badge while the budgets load', async () => {
+  it('shows no count badge at all (the list is the count)', async () => {
     const base = fetch as unknown as (url: string, init: RequestInit) => Promise<Response>;
     vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) => (new URL(url).pathname.endsWith('/uncertainty-budgets') ? new Promise<Response>(() => undefined) : base(url, init))));
     renderPage();
@@ -140,6 +141,7 @@ describe('measurement uncertainty screen (SME E4)', () => {
     renderPage();
     await screen.findByTestId('budget-card');
     expect(screen.queryByTestId('budget-approve')).toBeNull();
+    expect(screen.queryByTestId('budget-reject')).toBeNull();
   });
 
   it('the metrology / instrumentation owner approves a budget it did not write', async () => {
@@ -154,6 +156,8 @@ describe('measurement uncertainty screen (SME E4)', () => {
     actAs('production_engineer', 'engineer-1');
     renderPage();
     fireEvent.click(await screen.findByTestId('budget-new'));
+    expect(screen.getByLabelText('Unit of measure')).toBeInTheDocument();
+    expect(screen.getByTestId('budget-unit')).toContainElement(screen.getByRole('combobox', { name: 'Unit' }));
     fireEvent.click(screen.getByTestId('budget-save'));
     expect(await screen.findByText('Enter the calibration evidence')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);

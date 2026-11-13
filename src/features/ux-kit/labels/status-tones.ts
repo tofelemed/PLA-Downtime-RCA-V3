@@ -16,6 +16,18 @@ export const VERSION_STATE_TONES: Readonly<Record<string, StatusTone>> = {
 };
 
 /**
+ * An uncertainty budget (labels in `BUDGET_STATE_LABELS`, page 38 ruling 6): waiting for approval and approved but not
+ * yet in force are info (like a submitted version), in force is success, ended and rejected neutral.
+ */
+export const BUDGET_STATE_TONES: Readonly<Record<string, StatusTone>> = {
+  proposed: 'info',
+  in_force: 'success',
+  approved_future: 'info',
+  ended: 'neutral',
+  rejected: 'neutral',
+};
+
+/**
  * Period accounting workflow (grid `workflowState`, event `accountingState`): approved is done, in review
  * is in progress, inputs changed after submission is a data-quality warning, draft / not calculated neutral.
  */
