@@ -414,3 +414,18 @@ No sideways scroll; no write blocked. Review in `ui-review/page-12.md`: nothing 
 - **The Approvals inline posting date** now has its calendar button, as every date field (X25 wins over the 10.15 note); `PostingForm` lost its `calendarPicker` opt-in (`approval-detail.test.tsx`).
 - Noted for the RCA section: the action form's "Type of action" label sits higher than its neighbours; the case header prints "opened 2026-10-24".
 - E2E at the section end: the four Playwright fill helpers and `reliability-rca-case.spec.ts` (not run).
+
+## Full recapture of PLA pages 1–12 (13 Nov 2026)
+
+**Why.** Plan step after page 12: one recapture of every PLA page on both plants, after the shared batches. It closes the X14 evidence gaps before the frontend image is rebuilt (D7).
+
+**What was taken.**
+- HDPE-TRAIN: 17 screens at 1440 / 1000 / 390, day and night, as admin, and as reza, sara, leila, farid, neda and omid at 1440 day (204 shots). The screens are pages 1–8, Period accounting, the plan dashboard, the five period-page tabs, and pages 11 and 12.
+- Demo plant: the same 17 screens at 1440 and 390, day, as jonas.weber (34 shots).
+- Read-only; every write blocked. Evidence in `evidence/recapture-2026-11-13/` with `results.json` (sideways scroll, h1, alerts).
+
+**Found.**
+- 0 failed shots; no sideways scroll at any width.
+- Every alert is an expected refusal: omid on Loss valuation and Period accounting; farid and neda on page 11; farid on page 12.
+- One defect: omid on page 11 met the menu's "Period accounting" gate (old breadcrumb header), not the form's own refusal. The adjustment route had no gate of its own. Both form routes now carry the period page gate under their page names and the "Production loss analysis" eyebrow (commit e4352081, `route-gates.test.tsx` +1).
+- Demo Period accounting stays on the page with "Several plans are valid today: choose one in the plan field." (D17, as designed).
