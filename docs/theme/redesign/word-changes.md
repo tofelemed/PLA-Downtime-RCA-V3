@@ -741,3 +741,177 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Cause portfolio help | — | "Zero counts are left out; “None” when every count is zero."; the realised difference is "the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed"; "fewer" / "less" is better than the baseline, "more" is worse |
 | Investigation foot strip | "opened 18 Oct · target 30 Nov · closed 18 Oct" | "Opened 18 Oct · target 30 Nov · closed 18 Oct" |
 | Tasks, Linked to | "—" | "Not linked" |
+
+## Page 19A — Investigation workspace, phase A (shell) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb "RCA analysis ›" + case title as h1 | eyebrow "Asset reliability", title "Investigation" |
+| Browser tab | "<case title> · <app>" | "<case title> · Investigation · <app>" |
+| Band | (none) | selector "Investigation" (options "<title> · <status>"), Export PDF, Export ▾, "RCA analysis ↗" |
+| Header meta → strip | "Triggered by: Stop from 2026-10-17 08:00" | "Triggered by Stop · 17 Oct 08:00 ↗" |
+| Header meta → strip | "Approved loss 28.00 t / 4,200.00 USD" | "Approved loss 28.00 t · 4,200.00 USD" (link to the Outcome) |
+| Priority | "High" badge (amber); null shown as "Medium" | "High priority" (neutral); "Priority not set" |
+| Header meta → foot strip | "· opened 2026-10-18 · target 2026-11-30 · closed 2026-10-18" | "opened 18 Oct · target 30 Nov · closed 18 Oct" |
+| Foot strip | (none) | "Next: Evidence →" … "Next: History →" |
+| Under the tabs → strip | "Closed investigation — reopen to change · Go to workflow" | "Closed: read only · Go to workflow"; readers "Read only" (reason on hover and focus) |
+| Event diagram legend | "High" (red) "High or critical severity" · "Low" "Other severities" | "Severity" (neutral) "Each event's severity in words: Low, Medium, High or Critical" |
+| Card help | ⓘ "About <Card>" toggletip | "?" button "About this card: <Card>"; dialog "About <card>", part "What it shows" |
+
+## Page 19B — Investigation workspace, phase B (Overview and definition) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Progress | five rule hints under the steps | count facts ("Statement, charter, 2 team members", "4 evidence items", "Root cause written down", "2 actions, 2 done", "Approved 18 Oct" / "Not requested"); "Guide" badge; rules in the help |
+| Progress stepper | Closed shown as "6" (current) | Closed ✓ (reached), still the current step |
+| Workflow | "Status: Closed" line | (none; on the strip) |
+| Workflow | "Maryam, 2026-10-18 18:11" | "Maryam · 18 Oct 18:11" |
+| Workflow | "Not enough evidence yet (frozen when closure was requested)" as plain text | warning badge "Not enough evidence yet" + "(frozen when closure was requested)" |
+| Workflow | disabled "Reopen the investigation" | + "Write a reason to reopen." beside it |
+| Workflow | disabled "Accept the investigation and start monitoring" | + "Clear the blockers above first." |
+| Workflow | disabled "Request closure" | + "Write the residual risk to request closure." |
+| Workflow | disabled "Reject the closure" / "Back to …" | + "Write a reason to reject the closure." / "Write a reason to go back." |
+| Workflow | (nothing for non-deciders on a closed case) | "Reopening needs an independent manager approver and a reason." |
+| Workflow inputs | ⓘ "About Residual risk…", "About Reason…" | hint lines under the fields (same words) |
+| Definition editor | one grid; ⓘ on Team charter and Root cause | parts "Investigation", "Problem and charter", "Root cause"; hints under the fields |
+| Definition read view | Priority "Medium" for none; "2026-11-30" | "Not set"; "30 Nov" |
+| Card helps | "About progress" / "About definition" / "About workflow" / "About team" (one part) | "About progress" (What it shows · How the steps are read · A guide, not the gate), "About the definition" (What it shows · Consequence class · Root cause · Team charter), "About the workflow" (What it shows · Moves · Effectiveness · Residual risk · Reason · Thresholds), "About the team" (What it shows · Locked team) |
+
+## Page 19G — Investigation workspace, phase G (History) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| History dates | "2026-10-19 18:44" | "19 Oct 18:44" |
+| History "Changed:" | "RCA actions · RCA five why analyses · RCA knowledge base" | "Actions · 5-Why · Knowledge entry" |
+| History "Changed:" | "Post action" | "Effectiveness result" |
+| History help | "About history" (one part) | "About history": What it shows · How a change reads · Data repairs |
+
+## Page 19C — Investigation workspace, phase C (Evidence) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Evidence card head | "Evidence 4" | "Evidence" |
+| Evidence search | label "Search evidence" above the field | no visible label; placeholder "Title, type, request or collector" |
+| Type counts | "Time Series 1"; empty type counted under "Note" | "Time series 1"; "Not recorded n" when an item has no type |
+| Evidence list Type | "Note" (empty) | "Not recorded" |
+| Request status | "Pending" (no request), plain words | "No request"; badges "Pending" (warning) / "Done" (success) with glyph |
+| Verified | "Yes" / "No" | "Verified" / "Not verified" |
+| Evidence item Record | "Verified by Farid at 2026-10-18 18:00" / "Yes" / "No" | "Verified by Farid, 18 Oct 18:00" / "Verified" / "Not verified" |
+| Evidence dates | "2026-10-18", "2026-10-17 10:30" | "18 Oct", "17 Oct 10:30" |
+| Evidence form | "Due date" | "Request due" |
+| Evidence form | ⓘ "Record which streams…", ⓘ "Photos, documents…" | part hints with the same words |
+| Evidence form | — | "Who verified it and when are recorded on save." |
+| Evidence form | disabled "Add evidence" | + "Enter a title." / "Files are still uploading." |
+| Evidence help | ⓘ "About Evidence" | "?" → "About evidence"; item card "About this evidence item" |
+
+## Page 19F — Investigation workspace, phase F (Links & outcome) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Links column | "Evidence" | "Evidence package" |
+| Links button | "Evidence" / "Hide evidence" | "Show package" / "Hide package" |
+| Links open row | — | "Evidence package · Stop · 17 Oct 08:00", "Frozen when the link was made." |
+| Links event row | "Stop from 2026-10-17 08:00" | "Stop · 17 Oct 08:00 ↗" |
+| Links loss-line row | "Approved loss line" (no target) | "Availability loss · 28.00 t · 17 Oct 08:00–09:00" + "Cause stop ↗" / "No cause stop: a period line" |
+| Links occurrence row | "Occurrence" | "Occurrence · 3 stops" + "First stop ↗" |
+| Links Linked | "2026-10-18 13:35" | "18 Oct 13:35" |
+| Add a link | heading inside the Links card | own card "Add a link", parts "What to link" · "Find it" |
+| Link pickers | "2026-10-24 08:00", "2026-10-09" | "24 Oct 08:00", "9 Oct" |
+| Outcome | "USD: 4,200.00 USD"; "USD: Not valued (…)" | "4,200.00 USD"; "Not valued in USD (…)" |
+| Outcome | "1 approved line. Approved plan lines … periods." under the figure | "1 approved line."; the sentence in the help "Data basis" |
+| Outcome realised | "Preventive…: 0.01 recurrences (expected 0.01, observed 0.00) · Not enough evidence yet" | "Preventive…: 0.01 fewer recurrences than expected (expected 0.01, observed 0.00)" + warning badge "Not enough evidence yet" |
+| Outcome realised (downtime) | "…: 3,900.00 downtime (expected 7,200.00, observed 3,300.00)" | "…: 1 h 05 min less downtime than expected (expected 2 h, observed 55 min)" |
+| Links / Outcome help | ⓘ toggletips | "?" → "About links" (What it shows · Targets · Evidence package · Links stay), "About the outcome" (What it shows · Data basis · Realized difference · Money) |
+| Event page evidence package (page 20) | "USD: 4,200.00 USD" | "4,200.00 USD" |
+
+## Page 19D1 — Investigation workspace, phase D1 (Analysis index and causes) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Analysis methods link | "Case definition" | "Definition" |
+| Logic tree tile | "Failure, modes, hypotheses and verified causes, with evidence." | "Causes by category, with their evidence; a person confirms each one." |
+| Analysis methods | ⓘ "Use the methods… in the case definition…" | help "About analysis methods": What it shows · Which ones are needed · Hints |
+| Causes | ⓘ (lock rule only inside it) | help "About causes"; neutral "Locked" badge, reason on hover and focus |
+| Causes | "Evidence: A, B" (text); nothing without evidence | "Evidence: A, B" (links); "No supporting evidence linked" |
+| Cause code | "Retired" (warning) | "Retired" (neutral) |
+| Tool page | "All methods" in the card head; ⓘ = description | "‹ All methods" above the card; help "About <method>" |
+| Tool save state | "Saved" + "Last saved 2026-10-18 17:59." beside the button | head: "Saved" + "Last saved 18 Oct 17:59" |
+| FMEA rules | "Scored by the server with the RCA policy rules when saved." / "Scored by RPN (…); needs action from RPN 100 or severity 9." | "Scored with the RCA policy rules when saved: RPN (…); needs action from RPN 100 or severity 9." (in the FMEA help) |
+
+## Page 19D2 — Investigation workspace, phase D2 (analysis tools) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Tool dialogs | ⓘ beside the title | one line under the title |
+| Logic-tree node dialog | ⓘ "A failure, mode, hypothesis or cause of the logic tree." | "A node of the logic tree: a cause or a condition, by category." |
+| Fishbone dialog | "Add cause" + "Category: Machine (Equipment)" + ⓘ example | "Add cause · Machine (Equipment)"; the example as the Cause hint |
+| Fishbone category head | count pill "1" | — |
+| 5-Why | "Why steps" ⓘ + "3 of 5 guideline levels" (text) | parts Problem · Why steps (badge "3 of 5 guideline levels") · Root cause · Checklist (badge "Guide") |
+| 5-Why | "Ask another why" disabled, no reason | + "Answer why 3 first." / "At most 20 levels." |
+| Logic tree | red "Root cause" on an unticked cause; "2 root causes" | neutral "Cause (not verified)"; "2 cause nodes (1 confirmed)" |
+| Fault tree | "Probability of the top event (saved tree, independent basic events): …" | "Top event probability: …" |
+| FMEA | ⓘ "Scored by the server…"; "needs action" (red text); title "Computed by the server when saved" | rules in the help; "Needs action" (warning badge) |
+| Event diagram / timeline | "2026-10-17 08:00" | "17 Oct 08:00" |
+
+## Page 19E — Investigation workspace, phase E (Recommendations & actions) (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Recommendations head | "Recommendations 2 · 2 closed" | "Recommendations" |
+| Recommendations head | "Open Task Management" | "Tasks ↗" |
+| Recommendations filters | labels "Search recommendations", "Status", "Priority" | no visible labels; "Title or description", "All statuses", "All priorities" |
+| Recommendations table | Priority "—"; Owner "—"; Due "—" / "2026-10-19" | "Not set"; "No owner"; "No due date" / "19 Oct" |
+| Actions head | "Actions 2" | "Actions" |
+| Action facts | Verifier "—", Verification method "—" | "Not named", "Not stated" |
+| Action row (readers, closed) | disabled status select | status badge "Done" / "Open" … |
+| Action row | "Task completed — record completion evidence to complete the action" (badge) | the same words as a warning note |
+| Realized | "Realized: expected 0.01, observed 0.00, difference **0.01** (recurrences)" | "0.01 fewer recurrences than expected (expected 0.01, observed 0.00)" under "Realized" |
+| Baseline (declared) | "declared before the server counted baselines" | "typed before baselines were counted from history" |
+| Add action | ⓘ "The baseline is counted by the server from the same-mode history before the verification window." | hint "Counted from the same-mode history before the verification window." |
+| Add action | disabled "Add action" | + "Enter the action's title." / the verifier message |
+| Edit action | "Enter the action." | "Enter the action's title."; + "Change a field to save." |
+| Baseline correction | ⓘ "A manager approver approves it before it counts…" | the same words as a field hint; + "Enter the corrected value." / "Write a reason of at least 10 characters." |
+| Recommendation form | "Due date" | "Due"; + Estimated cost hint "No currency is recorded with it."; + "Enter a title." |
+| Cancel record | "Cancelled by Farid at 2026-10-18 18:00" | "Cancelled by Farid at 18 Oct 18:00" |
+
+## Page 20 — New investigation (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header (all paths) | Breadcrumb "RCA Analysis › New investigation", a description sentence, back link "RCA Analysis" / "Back to the stop" | Eyebrow "Asset reliability" + title; the sentences in "About new investigations" |
+| Tab title | "New investigation" / "Investigate an event" | "Asset reliability · New investigation" / "Asset reliability · Investigate an event" |
+| Event block title | "Stop being investigated" (every event) | Band "Stop being investigated", "Production loss being investigated", … (the event's kind) |
+| Event time | "2026-10-17 08:00 → 2026-10-17 10:45" / "→ Ongoing" | "Stop · 17 Oct 08:00–10:45" / "Stop · 12 Nov 07:27 – ongoing" |
+| Event facts | Unit / Asset / Time / Duration / Reason rows | "HDPE Extruder 1 · EXT1-Main · 2 h 45 min"; the reason only in the package's Cause |
+| Duration, end known but no seconds | "—" | "Duration not recorded" |
+| Band, package failed | (block absent) | "Not available" · "The event could not be loaded; see the evidence package." |
+| Prefilled title | "Unit 100 · Stop · 2026-10-15 22:39" | "Unit 100 · Production loss · 15 Oct 2026 22:39" (kind; year kept) |
+| Prefilled problem | "Stop on … from 2026-10-15 22:39 to …" | "<Kind> on … from 15 Oct 2026 22:39 to …" |
+| Evidence package description | "Stored with the link: …" under the title | In "About the evidence package", word for word |
+| Investigation description (event) | "Linking twice is harmless: an existing link is kept." | In "About new investigations", word for word |
+| Mode radios | group named "Investigation" | Part "New or existing" |
+| Link note | "Why this link (optional)" | Part "Link note (optional)", label "Why this link" |
+| Form | — | Parts "Problem", "Scope", "Starting point (optional)", "Find the investigation" |
+| Consequence class | Not on the form | "Consequence class", "Not classified" default, with the Overview's hint (Ask 1) |
+| Similar past investigations | Collapsible section + inner h4 | Open card, title once (Ask 2) |
+| Similar, empty | "No data · Nothing matches the current scope and filters." | "No similar past investigation found." |
+| Similar row | Matches + "Record quality 80 / 100" | + lesson badge "Verified practice" / "Caution: not effective" / "Not verified" |
+| Search, closed row | "title · Closed · High" (choosable) | "title · Closed · High — reopen it before linking" (disabled) |
+| Same asset / Same reason disabled | (no reason) | "This event has no asset." / "This event is not coded." |
+| Template, no active template | Hint under an enabled select | Same words as the disabled select's reason (and tooltip) |
+| Primary while sending | Word unchanged, disabled | "Creating…" / "Linking…" |
+| Trend window (also page 19 Links & outcome) | "2026-10-17 07:00 – 2026-10-17 11:45 (12 signals)" | "17 Oct 07:00–11:45 (12 signals)" |
+| No access | Breadcrumb only | Band exit "RCA analysis ↗" / "Back to the event ↗" |
+
+## Screenshot-check and close fixes — pages 19 and 20 (13 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Cause portfolio column, help and phone line; investigation Outcome | "Realised difference" (portfolio) / "Realized difference" (outcome) | "Realized difference" everywhere (US spelling, GLOSSARY) |
+| Recommendations, Est. cost | "—" | "Not stated" |
+| Recommendation form, Priority | an empty priority opened as "Medium" | "Not set" (first choice); a new recommendation starts at Medium |
+| Definition editor, Priority | an empty priority opened as "Medium" | "Not set" until one is picked |
+| Workflow card | "Farid, 2026-10-18 18:11" | "Farid, 18 Oct 18:11" |
+| Evidence package (page 20 and "Show package") | "1 approved line. Approved plan lines of the latest approved revision of each period …" | "1 approved line."; the help adds "Its value follows the valuation rule in force when the periods were approved; draft and in-review figures are never included." |
+| Page 20 event line | "Main drive and gearbox ·1 h" | "Main drive and gearbox · 1 h" |
+| Workspace card helps, eyebrow | "Asset reliability" / "Investigation" / none | "Investigation" |

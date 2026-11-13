@@ -64,8 +64,8 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 16. Trends & comparisons. Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 17. Reliability (MTBF/MTTR). Built 13 Nov 2026 (D12); UI review done 13 Nov 2026 (D15)
 - [x] 18. RCA analysis list. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
-- [ ] 19. Investigation workspace `/rca/:caseId` (6 tabs). Phase A (shell) built 13 Nov 2026 (6c70394a); phases B–G building
-- [ ] 20. New investigation
+- [x] 19. Investigation workspace `/rca/:caseId` (6 tabs). Built 13 Nov 2026 (D20; shell, then phases B–G in parallel worktrees); UI review done 13 Nov 2026 (D15)
+- [x] 20. New investigation. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 21. Bad actors. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 22. Recurring causes. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 23. Cause portfolio. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)

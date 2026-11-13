@@ -979,3 +979,178 @@ Built by an implementer agent in worktree `rca-wo` (commit 6a3b6e55).
 - Cancel, Delete and Save-with-nothing-changed return to the opener (`?back=` under /tasks, /my-queue, /rca); a created task keeps it; read-only roles get "Back to tasks"; a viewer at /tasks/new gets the refusal.
 - The shared unsaved-changes guard (28.1).
 - Shared: the investigation's "Task: <status>" link and "Open the task" hand `?back=` (page 19).
+
+## Page 19 — Investigation workspace, phase A (shell) — 13 Nov 2026, commit 6c70394a
+- **Header:** eyebrow "Asset reliability" (C-1) and "Investigation"; the browser tab reads "<title> · Investigation". The breadcrumb, h1 title and meta row are gone.
+- **Band:**
+  - the investigation selector first: server search `GET /v2/rcas?q=`, 20 newest, options "title · status", keeps the tab and the list query;
+  - at the far end: Export PDF (money roles), Export ▾, and "RCA analysis ↗" back to the list with its query;
+  - below 640 px it folds into one button and a sheet.
+- **Case strip:**
+  - pinned from 640 px: status with tone and glyph (Closure review warning), neutral priority ("Priority not set"), unit, trigger stop, approved loss linked to `#outcome` (tonnes only for operators);
+  - lock chip: "Closed: read only · Go to workflow" for writers, "Read only" with its reason for readers. The closed banner is gone.
+- **Tabs and foot strip:** six tabs in the shared `tabLinkClass` look (labels, paths and test ids kept; the definition marks Overview). The foot strip shows the set dates and "Next: <tab> →".
+- **Notes:** the kept-draft note and the re-evaluate notice are warning notes under the strip (the re-evaluate one on Overview only).
+- **Delete:** moved to the Definition card.
+- **Cards:** every RCA case card is `Section framed` with one help button. The old ⓘ text becomes the help's "What it shows" part until each phase writes its help.
+- **Tones and words:**
+  - verdict, verification and evidence-request tone maps;
+  - absence words (Not set, Not recorded, No request, Not verified, Not named, Not stated);
+  - trace texts for loss lines and occurrences;
+  - event-diagram severity neutral (R-1).
+- **Shared parts:**
+  - `ObjectSearchSelect` gains opt-in `onQueryChange`;
+  - `WarningNote` gains opt-in `as="div"`;
+  - `useRcaFormat` gains `shortSpan`;
+  - page 18's list rows pass the list query to the workspace.
+- **Adapted:**
+  - no `SectionTabs` (C-2 uses `tabLinkClass`);
+  - `useRcaFormat` long forms left as they are (opt-in rule);
+  - selector without "more on scroll".
+
+## Page 19 — Investigation workspace, phase B (Overview and definition) — 13 Nov 2026, commit 2d24552a on redesign/rca-ws-bg, cherry-picked as d2054689; follow-up 41a9ee1c
+- **Progress:**
+  - a neutral "Guide" badge (Ask 6 A);
+  - each step shows its count fact; the five step rules move word for word into the help;
+  - the Closed stage reads reached ✓ and stays the current step.
+- **Workflow:**
+  - no Status line;
+  - ordered by state (open: verdict → blockers → advice → moves; closure review: request → frozen verdict → residual risk → who decides; closed: result → Reopen or who may reopen); rules last;
+  - dates in the short plant form ("Maryam · 18 Oct 18:11");
+  - the verdict as a status badge with glyph.
+- **Moves:**
+  - every disabled move says why beside it (`moveBlockedReason`, `aria-describedby`);
+  - reason and residual risk explained by hints under the fields, never red before a submit;
+  - non-deciders read "Reopening needs an independent manager approver and a reason."
+- **Cards:** real helps on Progress, Definition, Workflow and Team; no field ⓘ left.
+- **Definition sub-page:**
+  - titled parts "Investigation", "Problem and charter", "Root cause" with hints;
+  - read view in the same parts, short target day, priority "Not set";
+  - draft notes as warning / info notes.
+- **Adapted:**
+  - the "who · when" separator follows the coordinator (" · ");
+  - the read view says "Not set" (Ask 4);
+  - the Actions step rule names the at-least-one condition the code applies.
+
+## Page 19 — Investigation workspace, phase G (History) — 13 Nov 2026, commit c8f37f9b on redesign/rca-ws-bg, cherry-picked as 7ce1d0e2
+- **Dates:** short plant form ("19 Oct 18:44").
+- **Words:**
+  - "Changed:" names repaired records in words (Actions, 5-Why, Knowledge entry, Fishbone, FMEA, Fault tree, Links, …);
+  - `postAction` reads "Effectiveness result".
+- **Help:** one help: What it shows · How a change reads · Data repairs.
+- **Phones:** below 640 px each entry stacks: "when · by", then the change; every fact is kept.
+- **Kept:** columns, test ids and the "Page 1 of 3" pager unchanged.
+- **Adapted:** the words live in the field map that "Changed:" reads (not the entity map named in build-tasks).
+
+## Page 19 — Investigation workspace, phase C (Evidence) — 13 Nov 2026, commit 23295cf3 on redesign/rca-ws-cf, cherry-picked as eb9543e1
+- **List:** help "About evidence"; no count; the search is named by its placeholder and sits on the type-counts line; type counts in sentence case with "Not recorded n" for items without a type; request status as a status badge with glyph (Pending warning, Done success) or "No request"; Type "Not recorded"; Verified "Verified" / "Not verified"; short due days with the Overdue warning; one stacked column below 640 px.
+- **Item:** help "About this evidence item" on the item card only; Files without a count; short dates; "Verified by Farid, 18 Oct 18:00"; request status badge.
+- **Form:** titled parts Details · Time series (PI historian) · Classification · Evidence request · Files; the old ⓘ notes as part hints; "Request due"; the verified hint; a disabled Save says why.
+- **Words:** `verifiedText` has one copy (`model/absence-words`); the old "Yes" / "No" one is gone.
+- **Adapted:** `h-9` controls kept (shared RCA form controls, 40 px at Close); wide fields wrapped locally; kit search box instead of the shared labelled `SearchField`.
+
+## Page 19 — Investigation workspace, phase F (Links & outcome) — 13 Nov 2026, commit b54fe098 on redesign/rca-ws-cf, cherry-picked as bd0bba80
+- **Links:**
+  - help "About links";
+  - each row names its target from the stored package and opens it: a stop, a loss line with "Cause stop ↗" or "No cause stop: a period line", an occurrence with "First stop ↗", a work order by number;
+  - short times; "Show package" / "Hide package" under "Evidence package · <target>";
+  - one stacked column below 640 px.
+- **Add a link:** its own card for writers on an open investigation, parts "What to link" · "Find it"; the closed note stays in Links; the pickers stack below 640 px and read short dates.
+- **Outcome:**
+  - anchored at `#outcome`, scrolled to from the strip's "Approved loss";
+  - three columns divided by rules (two without money); currency once;
+  - the basis sentence and the server note in "About the outcome";
+  - realised rows in words (no minus) with durations for downtime and the verdict badge.
+- **Shared:** `ApprovedImpact` says the currency once everywhere (also the link package and the event page's package) and gains opt-in `basisInHelp`; `model/case-trace` gains `linkTargetText`.
+- **Not built:** the investigation → knowledge entry link, because the API has no per-case read (backend follow-up).
+
+## Page 19 — Investigation workspace, phase D1 (analysis index, Causes, tool frame) — 13 Nov 2026, commit e03de3de on redesign/rca-ws-d, cherry-picked as 5727d850
+- **Analysis methods:** framed card with one help (what the methods are for, the consequence-class minimum, hints never block a save); "Case definition" → "Definition"; logic-tree tile "Causes by category, with their evidence; a person confirms each one."
+- **Causes:** framed card with help (kinds, codes, two root-cause places, lock, not verified); "Locked" neutral badge with its reason on hover and focus from Closure review; evidence names open their evidence items; "No supporting evidence linked"; "Retired" neutral.
+- **Tool frame:** "‹ All methods" above the card; one help per method (`tool-help.ts`: description, completeness hints, policy rules — 5-Why depth and refused phrases from the policy, FMEA scoring from the saved record, fault-tree basis and no cut sets); the save state in the card head ("Unsaved changes" / "Saved · Last saved 18 Oct 17:59"), the foot keeps the button.
+- **Shared:** `SaveBar` reports to an opt-in `ToolHeadContext`; without one it is unchanged.
+- **Adapted:** the bar does not repeat "Last saved" when the head shows it; "Cause codes" help part added.
+
+## Page 19 — Investigation workspace, phase D2 (the nine analysis tools) — 13 Nov 2026, commit 100374de on redesign/rca-ws-d, cherry-picked as 235be4e2
+- **Dialogs:** no ⓘ in a dialog title; what the dialog is for is one line under it (node, event, connection); fishbone "Add cause · <category>" with the example as the field hint.
+- **5-Why:** titled parts Problem · Why steps (neutral depth badge) · Root cause · Checklist ("Guide"); "Ask another why" says why it is disabled.
+- **Fishbone:** no count pills; "Primary" neutral.
+- **Logic tree (Ask 3):** "Cause (not verified)" neutral, "Confirmed root cause" / "Verified" success with glyph; counts "n cause nodes (n confirmed)"; node dialog line.
+- **Fault tree:** "Top event probability: …" as one fact; basis and no cut sets in the help.
+- **FMEA:** no "server"; "Needs action" warning badge; shared header look; stacked labelled rows below 640 px.
+- **Event diagram and timeline (R-1):** one neutral severity badge for every level; short dates; timeline classification badges neutral.
+- **Shared:** `ToolPart` (titled part of a method); `ToolDialog` `info` → `description`; `treeCounts` counts cause nodes and confirmed ones.
+
+## Page 19 — Investigation workspace, phase E (Recommendations & actions) — 13 Nov 2026, commit 4306abab on redesign/rca-ws-e, cherry-picked as 96b56651; controller fix fa1656ea
+- **Recommendations:**
+  - no count, one help (statuses, closure rule, tasks are not actions, Est. cost without a currency);
+  - search, Status and Priority on one line without visible labels;
+  - "Create investigation task", "Add recommendation", "Tasks ↗";
+  - status badges with glyphs, absence in words, short days, stacked rows below 640 px.
+- **Actions:**
+  - no count, one help (separation of duties, owners, verification, thresholds, verdict, realised difference, correction);
+  - head line title · status · verification · Verify now · Edit;
+  - read-only status as a badge;
+  - verification and verdict badges with tones and glyphs;
+  - "Not named" / "Not stated";
+  - the task-completed hint as a warning note.
+- **Evidence & effectiveness:** parts Completion · Baseline · Verdict · Realized; durations through `DurationText`; the realised difference in words ("0.01 fewer recurrences than expected").
+- **Forms:**
+  - add / edit action in parts Action · Verification plan · Claim;
+  - the recommendation form in parts Recommendation · Plan with "Due";
+  - 40 px controls; ⓘ become hints;
+  - every disabled button says why; the verifier who owns the action gets the danger border.
+- **Anchors:**
+  - `#action-<id>` on each action and `#rca-actions` on the card;
+  - the action queue and My work rows open the action;
+  - the list's "3/5 done" opens the Actions card.
+- **Shared:** `OwnerSelect` gains opt-in `selectClass` and `error`; `ActionStatusBadge` moves to its own file.
+
+## Page 20 — New investigation, with the event band and the inspector column (13 Nov 2026; commit bc2c8b9d on redesign/rca-new, cherry-picked as 068c406e)
+
+**Why.** Owner approval D20 (Recommended answers): Asks 1 and 2 and rulings 1–20 in `pages/20-new-investigation/`, with the controller's RCA rulings:
+- C-1 eyebrow "Asset reliability";
+- C-2 reuse of page 24's neutral `QualityBadge` and `LessonStatusBadge`;
+- the X20 card look with one help button;
+- titled form parts with 40 px controls and the unsaved-changes guard;
+- short plant dates; absence words; a disabled control says why.
+
+Built by an implementer agent (commit bc2c8b9d).
+
+**What changed.**
+- **Header:** eyebrow "Asset reliability" + "New investigation" / "Investigate an event"; no breadcrumb, description or back link. The three sentences are in the Investigation help.
+- **Event band:** the event once — "Stop · 17 Oct 08:00–10:45" in a read-only field, then unit · asset · duration; labelled skeleton; "Not available" on failure. Every word follows the event's kind ("Production loss being investigated", "Production loss on …"). Stored prefills keep the year.
+- **Investigation card:** one framed card with "About new investigations"; parts Problem · Scope · Starting point (optional); event mode adds New or existing · Find the investigation · Link note (optional) ("Why this link"). Ask 1: optional Consequence class in Scope, default "Not classified". "Creating…" / "Linking…". Template disabled with "No active template in this plant." when none is active.
+- **Columns:** from 1280 px the form on the left; Evidence package and Similar past investigations (Ask 2: open, loaded with the page) in a 24 rem column on the right; one column below.
+- **Evidence package:** framed card; the description in its help with the frozen-at-link-time note, the recurrence rule, money roles and where the approved lines are. Trend window in the short span.
+- **Similar past investigations:** framed card, title once, page 24's neutral record-quality and lesson badges, "No similar past investigation found.", help says rule-based, not AI.
+- **Existing search:** closed investigations listed but disabled ("— reopen it before linking"); Same asset / Same reason say why when disabled; the chosen row takes the selected look; "Not set" for an empty priority.
+- **Way back:** Cancel returns to the opener (back one step inside the app, else the event page or the list), asking first when something was typed. No access: a band holding only "RCA analysis ↗" / "Back to the event ↗".
+- **Shared, opt-in:** `SimilarKnowledgePanel` `headingHidden`, `emptyText`, `showLesson` (the event page's panel unchanged).
+- **Shared, not opt-in:** `EvidenceView`'s trend window in the short plant span (page 19 Links & outcome too).
+
+**Services updated.** Frontend only: no API, migration, config or script. The create body already carried `consequenceClass`. **To run on deploy:** rebuild the frontend image at the end of the RCA section.
+
+**Tests.**
+- New suites, all red first: `page20-new-investigation` (11), `page20-event-mode` (13), `use-leave-target` (3), `new-case-help` (8), `event-case-prefill` (4).
+- Extended: `rca-knowledge` +1 (opt-ins; default heading kept).
+- Updated: `rca-ux-model` (prefill shape, stored dates), `rca-ux-flows` F-2 (band, reason in the package, Cancel a button).
+- Results: rca 514 tests in five chunks, all green except `actions-pages-redesign` ×2 under load (11/11 alone); rca-knowledge 60/60.
+
+## Page 19 and 20 — controller follow-ups at close (13 Nov 2026)
+
+- **`e18fb801`:** foot strip "Opened 18 Oct · …"; the cause portfolio's "2 actions" on one line.
+- **`7f7efe7e`:** one realized-difference rule (`rca/model/realized-difference.ts`, `RealizedFigure`) for the portfolio, the Outcome card and the action row.
+- **`fa1656ea`:** a recommendation without a priority keeps none, and "Not set" is offered (the server accepts null).
+- **`44192f14`:** 40 px controls on every workspace form (`form-controls.tsx`; the evidence date entries drop `compact`); the unused `FieldGroup` removed; every card help under the eyebrow "Investigation"; e2e "Show package".
+- **`e32499a0`:** the FMEA model test follows phase D2 (needs action is its own badge flag).
+- **`958be645`:**
+  - "Realized difference" in US spelling;
+  - "Not stated" for an empty estimated cost;
+  - the package's value-basis sentence moved into the package and Links helps;
+  - page 20's "gearbox · 1 h" spacing.
+- **`2b93b1ae`:** the e2e status text "Closure review".
+- **e2e lines still stale, not run** (they need the owner's go):
+  - `reliability-rca-case.spec.ts:184` and `rca-integration-rca01-03.spec.ts:131` look for `evidence-package` inside the link row, while it renders in the next row;
+  - `reliability-rca-case.spec.ts:244` expects "Verified" where the badge shows the verdict.
+- **UI reviews:** `ui-review/page-19.md`, `page-20.md`.
