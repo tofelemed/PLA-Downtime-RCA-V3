@@ -13,6 +13,18 @@ interface BudgetBody {
   inForce: boolean;
 }
 
+interface ToleranceInForceBody {
+  version: number | null;
+  scope: string | null;
+  mode: string;
+  value: number;
+  uncertaintyBudgetId: string | null;
+  justification: {
+    found: boolean;
+    valueMatchesExpandedUncertainty: boolean;
+  } | null;
+}
+
 interface AdoptedBody {
   version: number;
   tolerance: { mode: string; value: number; uncertaintyBudgetId?: string };
@@ -318,6 +330,43 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       [env.world.tenantA, env.world.unitA3],
     );
     expect(others[0].n).toBe(0);
+  });
+
+  it('page 38: the tolerance in force names its version and the adopted budget; another unit keeps the plant’s; nothing is written', async () => {
+    const count = async () =>
+      (
+        await env.rows<{ n: number }>(
+          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1`,
+          [env.world.tenantA],
+        )
+      )[0].n;
+    const before = await count();
+    const read = async (unitId: string) =>
+      (
+        await env
+          .get(`uncertainty-budgets/tolerance-in-force?unitId=${unitId}`)
+          .expect(200)
+      ).body as ToleranceInForceBody;
+    const adopted = await read(env.world.unitA3);
+    expect(adopted).toMatchObject({
+      scope: 'unit',
+      mode: 'absolute',
+      value: 8.48528137,
+      justification: { found: true, valueMatchesExpandedUncertainty: true },
+    });
+    expect(adopted.uncertaintyBudgetId).toEqual(expect.any(String));
+    expect(adopted.version).toBeGreaterThanOrEqual(1);
+    const other = await read(env.world.unitA1);
+    expect(other).toMatchObject({
+      mode: 'zero',
+      uncertaintyBudgetId: null,
+      justification: null,
+    });
+    expect(other.scope).toBe(other.version === null ? null : 'plant');
+    await env
+      .get('uncertainty-budgets/tolerance-in-force?unitId=not-a-unit')
+      .expect(422);
+    expect(await count()).toBe(before);
   });
 
   it('E4: a later budget of the boundary ends the one in force; foreign tenants do not see budgets', async () => {

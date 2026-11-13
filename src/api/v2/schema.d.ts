@@ -2521,6 +2521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/uncertainty-budgets/tolerance-in-force": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The unit’s reconciliation tolerance in force now and the uncertainty budget it was adopted from (read only)
+         * @description The unit’s own version, else the plant’s; `version` null = the plant has none yet (the zero default applies). `justification` is the adopted budget’s figures and evidence, null when the tolerance names no budget. 422 INVALID_REFERENCE for a unit outside the caller’s scope.
+         */
+        get: operations["UncertaintyBudgetsV2Controller_toleranceInForce_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/uncertainty-budgets/{id}": {
         parameters: {
             query?: never;
@@ -15398,6 +15418,25 @@ export interface operations {
                 "application/json": components["schemas"]["UncertaintyBudgetMathsDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UncertaintyBudgetsV2Controller_toleranceInForce_v2: {
+        parameters: {
+            query: {
+                unitId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

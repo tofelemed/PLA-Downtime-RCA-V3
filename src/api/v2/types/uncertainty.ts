@@ -68,5 +68,23 @@ export interface AdoptedToleranceView {
   justification: ToleranceJustificationView | null;
 }
 
-export type UncertaintyBudgetCreateBody = BodyOf<'/api/v2/uncertainty-budgets', 'post'>;
+/**
+ * GET /uncertainty-budgets/tolerance-in-force?unitId= (page 38 Ask 2): the unit's reconciliation tolerance in force now
+ * (the unit's version, else the plant's) and the budget an absolute tolerance was adopted from. `version` null = the
+ * plant has none yet (the zero default applies). `value`: absolute in the unit's quantity unit, percent as 5 = 5 %.
+ */
+export interface ToleranceInForceView {
+  unitId: string;
+  policyId: string | null;
+  version: number | null;
+  scope: 'unit' | 'plant' | null;
+  mode: 'zero' | 'percent' | 'absolute';
+  value: number;
+  effectiveFrom: string | null;
+  uncertaintyBudgetId: string | null;
+  justification: ToleranceJustificationView | null;
+  asOf: string;
+}
+
+export type UncertaintyBudgetCreateBody =BodyOf<'/api/v2/uncertainty-budgets', 'post'>;
 export type UncertaintyPreviewBody = BodyOf<'/api/v2/uncertainty-budgets/preview', 'post'>;

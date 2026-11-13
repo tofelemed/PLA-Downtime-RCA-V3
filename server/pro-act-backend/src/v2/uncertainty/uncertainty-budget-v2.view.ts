@@ -6,6 +6,7 @@ import {
   UncertaintyBudget,
 } from '../../uncertainty/entities/uncertainty-budget.entity';
 import { AdoptedTolerance } from '../../uncertainty/tolerance-adoption.service';
+import { ToleranceInForce } from '../../uncertainty/tolerance-in-force.service';
 import { ToleranceJustification } from '../../uncertainty/tolerance-justification';
 import { computeBudget } from '../../uncertainty/uncertainty-budget-rules';
 
@@ -110,3 +111,10 @@ export function toAdoptedToleranceView(
     justification: adopted.justification,
   };
 }
+
+/**
+ * GET /uncertainty-budgets/tolerance-in-force?unitId=: the unit's reconciliation tolerance in force now (the unit's
+ * version, else the plant's; null version = none yet, the zero default applies), and the budget an absolute
+ * tolerance was adopted from with its justification (page 38 Ask 2).
+ */
+export type ToleranceInForceV2View = ToleranceInForce;

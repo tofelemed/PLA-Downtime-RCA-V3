@@ -208,3 +208,10 @@ export class UncertaintyBudgetListQueryDto extends ListQueryDto {
   @IsIn(UNCERTAINTY_BUDGET_STATES)
   state?: UncertaintyBudgetState;
 }
+
+/** GET /uncertainty-budgets/tolerance-in-force: the unit whose tolerance in force is read. */
+export class ToleranceInForceQueryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  unitId: string;
+}

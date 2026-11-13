@@ -165,6 +165,18 @@ export class AccountingPoliciesService {
     return this.inForce(manager, scope, 'rca_policy', at);
   }
 
+  /**
+   * The `reconciliation_tolerance` row in force for the unit at the instant (the unit's own, else the tenant-wide one),
+   * or null when the tenant has none yet. A read: nothing is seeded (page 38, the tolerance in force).
+   */
+  toleranceInForce(
+    manager: EntityManager,
+    scope: { tenantId: string; unitId: string },
+    at: Date,
+  ): Promise<AccountingPolicy | null> {
+    return this.find(manager, scope, 'reconciliation_tolerance', at);
+  }
+
   /** The source_authority policy id in force for a unit (slice `actuals_policy_id`). */
   async sourceAuthorityId(
     manager: EntityManager,

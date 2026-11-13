@@ -21,6 +21,7 @@ import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { ToleranceAdoptionService } from '../../uncertainty/tolerance-adoption.service';
+import { ToleranceInForceService } from '../../uncertainty/tolerance-in-force.service';
 import { UncertaintyBudgetsService } from '../../uncertainty/uncertainty-budgets.service';
 import { ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
@@ -30,6 +31,7 @@ import {
 } from '../periods/period-v2.dto';
 import {
   ToleranceAdoptionDto,
+  ToleranceInForceQueryDto,
   UncertaintyBudgetCreateDto,
   UncertaintyBudgetListQueryDto,
   UncertaintyBudgetMathsDto,
@@ -37,6 +39,7 @@ import {
 import {
   AdoptedToleranceV2View,
   toAdoptedToleranceView,
+  ToleranceInForceV2View,
   toUncertaintyBudgetView,
   UncertaintyBudgetV2View,
   UncertaintyPreviewV2View,
@@ -64,6 +67,7 @@ export class UncertaintyBudgetsV2Controller {
     private readonly lists: UncertaintyBudgetsV2Service,
     private readonly budgets: UncertaintyBudgetsService,
     private readonly adoption: ToleranceAdoptionService,
+    private readonly tolerances: ToleranceInForceService,
   ) {}
 
   @Get()
@@ -106,6 +110,22 @@ export class UncertaintyBudgetsV2Controller {
     @Body() body: UncertaintyBudgetCreateDto,
   ): Promise<UncertaintyBudgetV2View> {
     return toUncertaintyBudgetView(await this.budgets.propose(ctx, body));
+  }
+
+  @Get('tolerance-in-force')
+  @ApiOperation({
+    summary:
+      'The unit’s reconciliation tolerance in force now and the uncertainty budget it was adopted from (read only)',
+    description:
+      'The unit’s own version, else the plant’s; `version` null = the plant has none yet (the zero default applies). ' +
+      '`justification` is the adopted budget’s figures and evidence, null when the tolerance names no budget. ' +
+      '422 INVALID_REFERENCE for a unit outside the caller’s scope.',
+  })
+  toleranceInForce(
+    @Ctx() ctx: RequestContext,
+    @Query() query: ToleranceInForceQueryDto,
+  ): Promise<ToleranceInForceV2View> {
+    return this.tolerances.read(ctx, query.unitId);
   }
 
   @Get(':id')

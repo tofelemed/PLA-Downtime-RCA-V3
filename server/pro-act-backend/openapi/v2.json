@@ -9096,6 +9096,37 @@
         ]
       }
     },
+    "/api/v2/uncertainty-budgets/tolerance-in-force": {
+      "get": {
+        "description": "The unit’s own version, else the plant’s; `version` null = the plant has none yet (the zero default applies). `justification` is the adopted budget’s figures and evidence, null when the tolerance names no budget. 422 INVALID_REFERENCE for a unit outside the caller’s scope.",
+        "operationId": "UncertaintyBudgetsV2Controller_toleranceInForce_v2",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The unit’s reconciliation tolerance in force now and the uncertainty budget it was adopted from (read only)",
+        "tags": [
+          "v2 · Reconciliation and approval"
+        ]
+      }
+    },
     "/api/v2/uncertainty-budgets/{id}": {
       "get": {
         "operationId": "UncertaintyBudgetsV2Controller_get_v2",

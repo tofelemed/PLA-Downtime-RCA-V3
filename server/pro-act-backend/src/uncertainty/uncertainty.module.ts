@@ -4,6 +4,7 @@ import { PeriodsModule } from '../periods/periods.module';
 import { ProfilesModule } from '../profiles/profiles.module';
 import { UncertaintyBudget } from './entities/uncertainty-budget.entity';
 import { ToleranceAdoptionService } from './tolerance-adoption.service';
+import { ToleranceInForceService } from './tolerance-in-force.service';
 import { UncertaintyBudgetsService } from './uncertainty-budgets.service';
 
 /** SME E4: uncertainty budgets per measurement boundary and their adoption as a reconciliation tolerance. */
@@ -13,7 +14,16 @@ import { UncertaintyBudgetsService } from './uncertainty-budgets.service';
     ProfilesModule,
     PeriodsModule,
   ],
-  providers: [UncertaintyBudgetsService, ToleranceAdoptionService],
-  exports: [UncertaintyBudgetsService, ToleranceAdoptionService, TypeOrmModule],
+  providers: [
+    UncertaintyBudgetsService,
+    ToleranceAdoptionService,
+    ToleranceInForceService,
+  ],
+  exports: [
+    UncertaintyBudgetsService,
+    ToleranceAdoptionService,
+    ToleranceInForceService,
+    TypeOrmModule,
+  ],
 })
 export class UncertaintyModule {}

@@ -92,6 +92,7 @@ import { LotDispositionsService } from '../quality-dispositions/lot-dispositions
 import { QualityDispositionsModule } from '../quality-dispositions/quality-dispositions.module';
 import { UncertaintyBudget } from '../uncertainty/entities/uncertainty-budget.entity';
 import { ToleranceAdoptionService } from '../uncertainty/tolerance-adoption.service';
+import { ToleranceInForceService } from '../uncertainty/tolerance-in-force.service';
 import { UncertaintyBudgetsService } from '../uncertainty/uncertainty-budgets.service';
 import { UncertaintyModule } from '../uncertainty/uncertainty.module';
 import { BufferLevelsService } from '../plant-model/buffer-levels.service';
@@ -364,11 +365,13 @@ class QualityDispositionsModuleStub {}
   providers: [
     { provide: UncertaintyBudgetsService, useValue: {} },
     { provide: ToleranceAdoptionService, useValue: {} },
+    { provide: ToleranceInForceService, useValue: {} },
     { provide: getRepositoryToken(UncertaintyBudget), useValue: {} },
   ],
   exports: [
     UncertaintyBudgetsService,
     ToleranceAdoptionService,
+    ToleranceInForceService,
     getRepositoryToken(UncertaintyBudget),
   ],
 })
