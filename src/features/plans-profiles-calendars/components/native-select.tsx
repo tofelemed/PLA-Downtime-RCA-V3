@@ -1,3 +1,5 @@
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
+
 export const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 
 export interface Option {
@@ -15,17 +17,19 @@ export interface NativeSelectProps {
   invalid?: boolean;
   /** accessible name when no visible `<label for>` points at the select */
   ariaLabel?: string;
+  /** opt-in `form`: the 40 px height of the inputs beside it (page 35 ruling 4); default `band`, 36 px */
+  size?: 'band' | 'form';
   /** set by the enclosing `FormField` (required marker, hint / error ids) */
   'aria-required'?: boolean;
   'aria-describedby'?: string;
 }
 
 /** Plain `<select>` (keyboard- and test-friendly, as in the 3.2 / 3.3 screens). */
-export function NativeSelect({ id, value, options, onChange, placeholder, disabled, invalid, ariaLabel, ...aria }: NativeSelectProps) {
+export function NativeSelect({ id, value, options, onChange, placeholder, disabled, invalid, ariaLabel, size = 'band', ...aria }: NativeSelectProps) {
   return (
     <select
       id={id}
-      className={SELECT_CLASS}
+      className={size === 'form' ? FORM_SELECT_CLASS : SELECT_CLASS}
       value={value}
       disabled={disabled}
       aria-label={ariaLabel}

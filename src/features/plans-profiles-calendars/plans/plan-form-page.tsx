@@ -1,34 +1,70 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePlan } from '@/api/v2/queries/period-overview';
 import { usePlanVersion } from '@/api/v2/queries/plans';
+import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import type { PlanFormMode } from '../hooks/use-plan-form';
-import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
+import { Page, PageHeader, useDocumentTitle, useReturnTo } from '@/features/ux-kit/page-layout';
+import { usePlanningRefs } from '../hooks/use-planning-refs';
+import { planFormGate } from '../model/plan-form-gate';
 import { PlanForm } from './plan-form';
+import { PlanFormBand } from './plan-form-band';
+import { PlanFormNotice } from './plan-form-gate';
 
 const LIST = '/planning';
+const PREFIXES = ['/planning'] as const;
+const TITLE = { edit: 'Edit draft', 'new-version': 'New version' } as const;
 
-function Form({ mode, refs, back }: { mode: PlanFormMode; refs: PlanningRefs; back: string }) {
-  const navigate = useNavigate();
-  return <PlanForm mode={mode} refs={refs} cancelTo={back} onSaved={(planId) => navigate(`/planning/plans/${planId}`)} />;
-}
-
-/** `/planning/plans/new`: a new plan (draft version 1). */
+/** `/planning/plans/new` (page 35): a new plan saved as draft version 1, or the refusal for a role that cannot write plans. */
 export function NewPlanPage() {
   const refs = usePlanningRefs();
+  const navigate = useNavigate();
+  const { canWritePlans } = useCapabilities();
+  const back = useReturnTo(LIST, PREFIXES);
   return (
     <Page>
-      <PageHeader title="New plan" description="Saved as draft version 1. Preview, generate and approve it on the plan's page." back={{ to: LIST, label: 'Plans' }} />
-      <Form mode={{ kind: 'create' }} refs={refs} back={LIST} />
+      <PageHeader eyebrow="Daily operations" title="New plan" breadcrumbs={false} />
+      {canWritePlans ? (
+        <PlanForm mode={{ kind: 'create' }} refs={refs} cancelTo={back} onSaved={(planId) => navigate(`/planning/plans/${planId}`)} />
+      ) : (
+        <PlanFormNotice gate="no-write" version={null} canWritePlans={false} listExit={back} />
+      )}
     </Page>
   );
 }
 
+interface LoadedProps {
+  kind: 'edit' | 'new-version';
+  plan: PlanView;
+  version: PlanVersionView;
+  back: string;
+}
+
+/** The loaded version: the read-only band, then the form, the refusal or the wrong-address notice (rulings 2, 10, 11). */
+function LoadedVersionForm({ kind, plan, version, back }: LoadedProps) {
+  const refs = usePlanningRefs();
+  const navigate = useNavigate();
+  const { canWritePlans } = useCapabilities();
+  const gate = planFormGate({ kind, version, canWritePlans });
+  return (
+    <>
+      <PlanFormBand plan={plan} version={version} kind={kind} unitName={refs.unitName(version.unitId)} exitTo={gate === 'form' ? null : back} />
+      {gate !== 'form' ? (
+        <PlanFormNotice gate={gate} version={version} canWritePlans={canWritePlans} listExit={null} />
+      ) : refs.loading ? (
+        <DataState state="loading" />
+      ) : (
+        <PlanForm key={`${version.id}-${version.rowVersion}`} mode={{ kind, plan, version }} refs={refs} cancelTo={back} onSaved={(planId) => navigate(`/planning/plans/${planId}`)} />
+      )}
+    </>
+  );
+}
+
 /**
- * `/planning/plans/:planId/versions/:version/edit` (edit the open draft, If-Match) and
- * `/planning/plans/:planId/versions/new` (next version after an approval, prefilled from the current one).
+ * `/planning/plans/:planId/versions/:version/edit` (the open draft, If-Match) and `/planning/plans/:planId/versions/new`
+ * (the next version, prefilled from the current one): eyebrow and title, the read-only band, the form. Cancel returns to
+ * the `back` the plan page handed (its `?version`), else the plan page. The tab reads "<plan> · new version".
  */
 function PlanVersionFormPage({ kind }: { kind: 'edit' | 'new-version' }) {
   const params = useParams();
@@ -36,19 +72,18 @@ function PlanVersionFormPage({ kind }: { kind: 'edit' | 'new-version' }) {
   const plan = usePlan(planId);
   const number = kind === 'edit' ? Number(params.version) : (plan.data?.currentVersion ?? null);
   const version = usePlanVersion(planId, Number.isFinite(number) ? number : null);
-  const refs = usePlanningRefs();
-  const back = planId ? `/planning/plans/${planId}` : LIST;
-  const title = kind === 'edit' ? `Edit draft version ${params.version ?? ''}` : 'Create new version';
+  const back = useReturnTo(planId ? `/planning/plans/${planId}` : LIST, PREFIXES);
   const current = plan.data;
   const shown = version.data;
+  useDocumentTitle(current ? `${current.name} · ${TITLE[kind].toLowerCase()}` : `Daily operations · ${TITLE[kind]}`);
   const state = current ? dataStateOf(version) : dataStateOf(plan);
   return (
     <Page>
-      <PageHeader title={current ? `${title} · ${current.name}` : title} back={{ to: back, label: current?.name ?? 'Plan' }} />
-      {state === 'ready' && current && shown && !refs.loading ? (
-        <Form key={`${shown.id}-${shown.rowVersion}`} mode={{ kind, plan: current, version: shown }} refs={refs} back={back} />
+      <PageHeader eyebrow="Daily operations" title={TITLE[kind]} breadcrumbs={false} documentTitle={false} />
+      {state === 'ready' && current && shown ? (
+        <LoadedVersionForm kind={kind} plan={current} version={shown} back={back} />
       ) : (
-        <DataState state={state === 'ready' ? 'loading' : state} error={plan.error ?? version.error} />
+        <DataState state={state === 'ready' ? 'loading' : state} error={plan.error ?? version.error} onRetry={() => void (current ? version.refetch() : plan.refetch())} />
       )}
     </Page>
   );

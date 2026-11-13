@@ -4,7 +4,7 @@ import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import { calendarCreateBody, definitionOf, draftOf, newCalendarDraft, validateCalendarDraft } from './model/calendar-draft';
 import { offsetLabel, warningsByRow, warningsOf } from './model/calendar-preview';
 import { cycleOf, cycleText } from './model/crew-cycle';
-import { copiedPlanValues, emptyPlanForm, isOpenVersion, planCreateBody, sumMatchesHeader, validatePlanForm } from './model/plan-form';
+import { copiedPlanValues, emptyPlanForm, isOpenVersion, planCreateBody, planFormOf, sumMatchesHeader, validatePlanForm } from './model/plan-form';
 import { emptyProfileForm, profileCreateBody, rateCreateBody, validateProfileForm, validateRateForm, validateValuationForm, valuationCreateBody } from './model/profile-form';
 import { plainFieldMessage, refusalOf } from './model/refusal';
 
@@ -124,16 +124,32 @@ describe('calendar draft (CAL01)', () => {
 });
 
 describe('plan form (PLAN02 / PLAN03)', () => {
-  it('needs a header target (or slice targets) for a quantity plan; no default quantity exists', () => {
+  it('needs a plan target (or product targets) for a quantity plan; no default quantity exists', () => {
     const values = { ...emptyPlanForm(), name: 'P', unitId: 'u', validFrom: '2026-11-01T06:00', validTo: '2026-11-02T06:00', slices: [{ productId: 'p', campaignFrom: '', campaignTo: '', weight: null, target: null }] };
     expect(emptyPlanForm().headerTarget).toBeNull();
-    expect(validatePlanForm(values, TEHRAN, true)).toEqual({ headerTarget: 'A quantity plan needs a header target (or a target on every slice)' });
+    expect(validatePlanForm(values, TEHRAN, true)).toEqual({ headerTarget: 'A quantity plan needs a plan target (or a target on every product)' });
     expect(validatePlanForm({ ...values, basis: 'time' }, TEHRAN, true)).toEqual({});
     expect(planCreateBody({ ...values, headerTarget: '1000' }, TEHRAN)).toEqual({
       name: 'P', unitId: 'u', validFrom: '2026-11-01T02:30:00.000Z', validTo: '2026-11-02T02:30:00.000Z', basis: 'quantity', headerTarget: '1000',
       distribution: 'scheduled_capacity', changeReason: null, manualTargets: null,
       slices: [{ productId: 'p', campaignFrom: null, campaignTo: null, weight: null, target: null, stream: 'sequential' }],
     });
+  });
+
+  it('page 35: product words in the messages, keys unchanged', () => {
+    const values = { ...emptyPlanForm(), name: 'P', unitId: 'u', validFrom: '2026-11-01T06:00', validTo: '2026-11-02T06:00', headerTarget: '1', slices: [] };
+    expect(validatePlanForm(values, TEHRAN, true).slices).toBe('Add at least one product');
+    const unnamed = { ...values, slices: [{ productId: '', campaignFrom: '', campaignTo: '', weight: null, target: null }] };
+    expect(validatePlanForm(unnamed, TEHRAN, true)['slices.0.productId']).toBe('Choose a product');
+    const manual = { ...unnamed, basis: 'manual' as const, manualTargets: [{ slicePosition: 4, startLocal: '', target: '1' }] };
+    expect(validatePlanForm(manual, TEHRAN, true)['manualTargets.0.slicePosition']).toBe('Choose a product');
+  });
+
+  it('page 35 ruling 13: the edit form keeps the stored change reason; a new version opens it empty', () => {
+    const version = { unitId: 'u', validFrom: '2026-11-01T02:30:00.000Z', validTo: '2026-11-02T02:30:00.000Z', basis: 'quantity', headerTarget: '1', distribution: 'equal', slices: [], manualTargets: null, changeReason: 'Planning rate revised' } as unknown as Parameters<typeof planFormOf>[1];
+    expect(planFormOf({ name: 'P', scenarioId: null }, version, TEHRAN, { keepReason: true }).changeReason).toBe('Planning rate revised');
+    expect(planFormOf({ name: 'P', scenarioId: null }, version, TEHRAN).changeReason).toBe('');
+    expect(planFormOf({ name: 'P', scenarioId: null }, { ...version, changeReason: null }, TEHRAN, { keepReason: true }).changeReason).toBe('');
   });
 
   it('Σ badge compares the server totals with the header as strings; frozen versions are not open', () => {

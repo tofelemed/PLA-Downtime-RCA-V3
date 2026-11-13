@@ -23,10 +23,12 @@ describe('manual shift target entry', () => {
     expect(Object.keys(errors)).toHaveLength(3);
   });
   it('lets the user add and remove rows', () => {
-    function Editor() { const [rows, setRows] = useState<NonNullable<PlanFormValues['manualTargets']>>([]); return <ManualTargetsEditor rows={rows} slices={values().slices} timezone={zone} errors={{}} onChange={setRows} />; }
+    function Editor() { const [rows, setRows] = useState<NonNullable<PlanFormValues['manualTargets']>>([]); return <ManualTargetsEditor rows={rows} slices={values().slices} timezone={zone} errors={{}} productName={() => 'HDPE grade A'} onChange={setRows} />; }
     render(<MemoryRouter><Editor /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Add shift target' }));
     expect(screen.getByLabelText('Shift target')).toBeInTheDocument();
+    // page 35 ruling 8: products by name, never "Slice 1"
+    expect(screen.getByRole('option', { name: /^Product 1/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remove target' }));
     expect(screen.queryByLabelText('Shift target')).toBeNull();
   });

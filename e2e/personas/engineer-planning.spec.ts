@@ -71,10 +71,10 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     await page.fill('#planName', planName);
     await page.selectOption('#planUnit', { label: world.unitName });
 
-    // validation: an empty window and no header target are refused before anything reaches the server
+    // validation: an empty window and no plan target are refused before anything reaches the server
     await page.getByTestId('plan-save').click();
     await expect(page.getByTestId('field-planFrom')).toContainText('Enter the window start');
-    await expect(page.getByTestId('field-error-headerTarget')).toContainText('needs a header target');
+    await expect(page.getByTestId('field-error-headerTarget')).toContainText('needs a plan target');
     await fillPlantDateTime(page, 'Window start', local(nextDay));
     await fillPlantDateTime(page, 'Window end (exclusive)', local(dayStart));
     await page.getByTestId('plan-save').click();

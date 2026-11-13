@@ -47,7 +47,8 @@ export const emptyPlanForm = (): PlanFormValues => ({
   changeReason: '',
 });
 
-export function planFormOf(plan: Pick<PlanView, 'name' | 'scenarioId'>, version: PlanVersionView, timezone: string): PlanFormValues {
+/** `keepReason`: the edit of a draft opens with its stored change reason (page 35 ruling 13); a new version opens it empty. */
+export function planFormOf(plan: Pick<PlanView, 'name' | 'scenarioId'>, version: PlanVersionView, timezone: string, { keepReason = false } = {}): PlanFormValues {
   return {
     name: plan.name,
     unitId: version.unitId,
@@ -64,7 +65,7 @@ export function planFormOf(plan: Pick<PlanView, 'name' | 'scenarioId'>, version:
       weight: slice.weight,
       target: slice.target,
     })),
-    changeReason: '',
+    changeReason: keepReason ? (version.changeReason ?? '') : '',
     manualTargets: (version.manualTargets ?? []).map((row) => ({ slicePosition: row.slicePosition, startLocal: utcToPlantLocal(row.utcStart, timezone), target: row.target })),
   };
 }
@@ -105,7 +106,7 @@ export function validatePlanForm(values: PlanFormValues, timezone: string, creat
   if (creating && !values.name.trim()) errors.name = 'Enter a name';
   if (needsReason && !values.changeReason.trim()) errors.changeReason = 'Say why this version changes the approved plan';
   if (!values.unitId) errors.unitId = 'Choose a unit';
-  if (values.slices.length === 0) errors.slices = 'Add at least one product slice';
+  if (values.slices.length === 0) errors.slices = 'Add at least one product';
   values.slices.forEach((slice, index) => {
     if (!slice.productId) errors[`slices.${index}.productId`] = 'Choose a product';
   });
@@ -115,11 +116,11 @@ export function validatePlanForm(values: PlanFormValues, timezone: string, creat
     values.manualTargets?.forEach((row, index) => {
       if (!plantLocalToUtc(row.startLocal, timezone)) errors[`manualTargets.${index}.utcStart`] = 'Enter the exact shift start on the published calendar';
       if (row.target === null || row.target.trim() === '' || !Number.isFinite(Number(row.target)) || Number(row.target) < 0) errors[`manualTargets.${index}.target`] = 'Enter a non-negative quantity';
-      if (!values.slices[row.slicePosition]) errors[`manualTargets.${index}.slicePosition`] = 'Choose a product slice';
+      if (!values.slices[row.slicePosition]) errors[`manualTargets.${index}.slicePosition`] = 'Choose a product';
     });
   }
   if (values.basis === 'quantity' && !values.headerTarget && !sliceTargets) {
-    errors.headerTarget = 'A quantity plan needs a header target (or a target on every slice)';
+    errors.headerTarget = 'A quantity plan needs a plan target (or a target on every product)';
   }
   return errors;
 }

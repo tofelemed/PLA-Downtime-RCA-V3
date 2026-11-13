@@ -37,13 +37,13 @@ export const BASIS_SHORT_LABELS: Readonly<Record<PlanBasis, string>> = {
 /** Basis with its meaning, e.g. in a picker. */
 export const BASIS_LABELS: Readonly<Record<PlanBasis, string>> = {
   time: 'Time — schedule × planning rate',
-  quantity: 'Quantity — header target distributed',
+  quantity: 'Quantity — plan target distributed',
   manual: 'Manual — per-shift targets',
 };
 
 export const DISTRIBUTION_LABELS: Readonly<Record<Distribution, string>> = {
   scheduled_capacity: 'Proportional to scheduled planning capacity',
-  explicit_weights: 'Explicit slice weights',
+  explicit_weights: 'Explicit product weights',
   equal: 'Equal per eligible shift',
 };
 

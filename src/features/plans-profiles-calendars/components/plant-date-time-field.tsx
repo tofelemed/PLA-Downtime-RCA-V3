@@ -15,6 +15,8 @@ export interface PlantDateTimeFieldProps {
   required?: boolean;
   /** opt-in h-9 date and time controls (the Setup dialogs); default height otherwise (Plans unchanged) */
   compact?: boolean;
+  /** opt-in: one muted line under the field, e.g. "The window ends just before this time." (page 35 ruling 5) */
+  hint?: string;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface PlantDateTimeFieldProps {
  * plant-local `YYYY-MM-DDTHH:mm` text: the value goes in and comes back through the DST-safe plant-zone
  * conversion, so a Persian-calendar plant enters `1405/07/20 06:00` and the model still gets ISO text.
  */
-export function PlantDateTimeField({ id, label, value, timezone, onChange, error, disabled, required, compact }: PlantDateTimeFieldProps) {
+export function PlantDateTimeField({ id, label, value, timezone, onChange, error, disabled, required, compact, hint }: PlantDateTimeFieldProps) {
   const iso = value ? plantLocalToUtc(value, timezone) : null;
   return (
     <div data-testid={`field-${id}`}>
@@ -36,6 +38,7 @@ export function PlantDateTimeField({ id, label, value, timezone, onChange, error
         error={error ?? null}
         onChange={(next) => onChange(next ? utcToPlantLocal(next, timezone) : '')}
       />
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

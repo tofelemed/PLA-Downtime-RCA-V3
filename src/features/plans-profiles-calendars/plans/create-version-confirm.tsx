@@ -28,7 +28,7 @@ export function CreateVersionConfirm({ plan, version, pending, validate, onConfi
         onOpenChange={setOpen}
         title={`Create version ${version.version + 1} of ${plan.name}?`}
         description={`Version ${version.version} stays approved and in force until the new version is approved. The new version is saved as a draft.`}
-        confirmLabel="Create version"
+        confirmLabel={pending ? 'Creating…' : 'Create version'}
         busy={pending}
         onConfirm={onConfirm}
       />

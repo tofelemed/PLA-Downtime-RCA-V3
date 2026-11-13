@@ -13,7 +13,12 @@ export type PlanFormMode =
   | { kind: 'new-version'; plan: PlanView; version: PlanVersionView };
 
 export function initialPlanValues(mode: PlanFormMode, timezone: string): PlanFormValues {
-  return mode.kind === 'create' ? emptyPlanForm() : planFormOf(mode.plan, mode.version, timezone);
+  return mode.kind === 'create' ? emptyPlanForm() : planFormOf(mode.plan, mode.version, timezone, { keepReason: mode.kind === 'edit' });
+}
+
+/** A change reason is required on a new version and on the drafts of version 2 and later (QA P-3; page 35 Ask 35.3). */
+export function needsChangeReason(mode: PlanFormMode): boolean {
+  return mode.kind === 'new-version' || (mode.kind === 'edit' && mode.version.version > 1);
 }
 
 /** Form state, request-shape validation and the three plan commands; server 422 field errors merge in. */
@@ -28,7 +33,7 @@ export function usePlanForm(mode: PlanFormMode, timezone: string) {
 
   /** shows the request-shape errors; true when there are none */
   const validate = (): boolean => {
-    const found = validatePlanForm(values, timezone, mode.kind === 'create', mode.kind === 'new-version');
+    const found = validatePlanForm(values, timezone, mode.kind === 'create', needsChangeReason(mode));
     setErrors(found);
     return Object.keys(found).length === 0;
   };
