@@ -63,7 +63,10 @@ export interface PlanVersionV2View {
   selfDecided: boolean;
   supersedesVersionId: string | null;
   calendarVersionId: string | null;
+  /** the author's reason for this version */
   changeReason: string | null;
+  /** the approver's optional reason, kept apart from the change reason (owner D21, page 34) */
+  approvalReason: string | null;
   manualTargets: StoredManualTarget[] | null;
   periodsGeneratedAt: string | null;
   generationWarnings: PlanWarning[];
@@ -209,6 +212,7 @@ export function toVersionView(
     supersedesVersionId: version.supersedesVersionId,
     calendarVersionId: version.calendarVersionId,
     changeReason: version.changeReason,
+    approvalReason: version.approvalReason ?? null,
     manualTargets: version.manualTargets,
     periodsGeneratedAt: iso(version.periodsGeneratedAt),
     generationWarnings: version.generationWarnings ?? [],

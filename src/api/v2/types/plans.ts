@@ -59,7 +59,10 @@ export interface PlanVersionView {
   selfDecided?: boolean;
   supersedesVersionId: string | null;
   calendarVersionId: string | null;
+  /** the author's reason for this version */
   changeReason: string | null;
+  /** the approver's optional reason, kept apart from the change reason (page 34, owner D21); absent from older servers */
+  approvalReason?: string | null;
   manualTargets: Array<{ slicePosition: number; utcStart: string; target: string }> | null;
   periodsGeneratedAt: string | null;
   generationWarnings: PlanWarning[];

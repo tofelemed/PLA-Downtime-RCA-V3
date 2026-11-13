@@ -114,9 +114,11 @@ describe('production plans v2: versions, generation, approval (plan 2.3)', () =>
         env.approver,
       )
       .expect(200);
+    // the approver's reason is kept apart; the author's change reason is not overwritten (owner D21)
     expect(response.body).toMatchObject({
       approvalState: 'approved',
-      changeReason: 'November baseline',
+      approvalReason: 'November baseline',
+      changeReason: null,
     });
     const [header] = await env.rows<{
       approval_status: string;
@@ -225,6 +227,12 @@ describe('production plans v2: versions, generation, approval (plan 2.3)', () =>
     expect(messages[1].payload).toMatchObject({
       supersededVersion: 1,
       version: 2,
+      reason: 'more demand',
+      approvalReason: null,
+    });
+    expect(v2).toMatchObject({
+      changeReason: 'more demand',
+      approvalReason: null,
     });
     await expect(
       env.rows(

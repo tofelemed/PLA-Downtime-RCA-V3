@@ -250,7 +250,8 @@ export class ProductionPlansV2Controller {
       'Requires `Idempotency-Key`. The author of the version (its creator) cannot approve it (403 ' +
       'SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 PLAN_OVERLAP (details.conflicts) when an approved version of another plan ' +
       'in the same scenario plans the unit and product in an overlapping interval; 409 PERIODS_NOT_GENERATED; ' +
-      '409 INVALID_TRANSITION for an approved or superseded version.',
+      '409 INVALID_TRANSITION for an approved or superseded version. The optional reason is stored as the ' +
+      "version's approvalReason; the author's changeReason is kept.",
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async approve(

@@ -9,7 +9,8 @@ export const PLAN_VERSION_APPROVED = 'PlanVersionApproved';
  * Outbox message (FND02, committed with the approval) for a newly approved plan version. It names the
  * superseded version and the interval, so the restatement step of 2.4/2.8 can find approved production
  * periods that used the old version and open `period_change_proposals` instead of silently rebaselining;
- * the superseded version's periods stay frozen as they were.
+ * the superseded version's periods stay frozen as they were. `reason` is the author's change reason;
+ * the approver's own reason travels apart as `approvalReason` (owner D21).
  */
 export async function recordPlanApproved(
   manager: EntityManager,
@@ -37,6 +38,7 @@ export async function recordPlanApproved(
         supersededVersion: superseded?.version ?? null,
         restatementRequired: superseded !== null,
         reason: approved.changeReason,
+        approvalReason: approved.approvalReason,
       },
     },
   ]);

@@ -16,6 +16,7 @@ import {
   PlanConflict,
   planOverlap,
 } from './plan-errors';
+import { approvalColumns } from './plan-approval-columns';
 import { recordPlanApproved } from './plan-events';
 import { PlanVersionsService } from './plan-versions.service';
 
@@ -38,8 +39,8 @@ const LEGACY_LABEL: Record<ApprovalState, string> = {
  * product in an overlapping interval (409 `PLAN_OVERLAP`, backed by the exclusion constraint), and never by
  * the version's author (`createdBy`, 403 `SEPARATION_OF_DUTIES`, also through the v1 bridge). The plan's
  * previous approved version becomes `superseded` (its periods stay frozen) and an outbox message carries
- * the restatement hint for 2.4/2.8. Header approval columns are written from the identity, never from
- * client strings.
+ * the restatement hint for 2.4/2.8. The approver's reason is stored apart from the author's change reason
+ * (owner D21). Header approval columns are written from the identity, never from client strings.
  */
 @Injectable()
 export class PlanApprovalService {
@@ -119,14 +120,15 @@ export class PlanApprovalService {
       version,
       context.userId,
     );
-    Object.assign(version, {
-      approvalState: 'approved',
-      approvedBy: context.userId,
-      approvedAt: new Date(),
-      supersedesVersionId: superseded?.id ?? null,
-      changeReason: reason?.trim() || version.changeReason,
-      updatedBy: context.userId,
-    });
+    Object.assign(
+      version,
+      approvalColumns({
+        actorId: context.userId,
+        supersededId: superseded?.id ?? null,
+        reason,
+        at: new Date(),
+      }),
+    );
     const approved = await manager.save(version);
     await publishApproval(manager, approved, superseded, context.userId);
     return approved;

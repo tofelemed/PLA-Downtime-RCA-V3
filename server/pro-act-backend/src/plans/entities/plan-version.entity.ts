@@ -180,8 +180,13 @@ export class PlanVersion extends TenantScopedEntity {
   })
   supersedes?: PlanVersion | null;
 
+  /** the author's reason for this version (required on a new version of an approved plan, QA P-3) */
   @Column({ name: 'change_reason', type: 'text', nullable: true })
   changeReason: string | null;
+
+  /** the approver's optional reason, kept apart from the change reason (owner D21, page 34) */
+  @Column({ name: 'approval_reason', type: 'text', nullable: true })
+  approvalReason: string | null;
 
   @Column({ name: 'manual_targets', type: 'jsonb', nullable: true })
   manualTargets: StoredManualTarget[] | null;
