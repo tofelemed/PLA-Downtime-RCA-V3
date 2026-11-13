@@ -3,21 +3,29 @@ import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 /** The card's former ⓘ, word for word (page 15 ruling 9). */
 const LEDGER_INFO = 'Availability losses of the plan ledger: approved lines where the period is approved, else its current calculation.';
 
-const WHAT_IT_SHOWS: HelpSection = {
-  heading: 'What it shows',
-  text: `${LEDGER_INFO} One row per stop reason for the units, window and revision in the band, largest first: what the stops cost in production.`,
-};
+function whatItShows(declared: boolean): HelpSection {
+  const rows = declared
+    ? 'One row per reason for the units, window and revision in the band, largest first: the declared loss, by reason.'
+    : 'One row per stop reason for the units, window and revision in the band, largest first: what the stops cost in production.';
+  return { heading: 'What it shows', text: `${LEDGER_INFO} ${rows}` };
+}
 
-const FIT: HelpSection = {
+/** What one row holds: stop time × rate on a computed plant; the declared shortfall by reason on a declared one (F3). */
+const ROW_COMPUTED =
+  'A row = the availability loss lines coded in that reason: stopped time × planned rate, for full stops at or above the micro-stop threshold; uncoded stops keep their lines under “Not coded”';
+const ROW_DECLARED =
+  'A row = the availability loss lines of that reason: on this declared plant, the declared shortfall of each production loss event × that reason’s share (see Declared accounting)';
+
+const fit = (declared: boolean): HelpSection => ({
   heading: 'How the figures fit together',
   lines: [
-    'A row = the availability loss lines coded in that reason: stopped time × planned rate, for full stops at or above the micro-stop threshold; uncoded stops keep their lines under “Not coded”',
+    declared ? ROW_DECLARED : ROW_COMPUTED,
     'Share and Cumulative are of the total of all groups in the unit or currency shown',
     'Total = the sum of these loss lines, every group included. It is not the Accounting statement’s gross attributed loss, which is taken after each period’s decisions, and it holds no micro-stop or rate (performance) loss',
     'Amounts in different units or currencies are never added: one table per unit of measure; Lost value shows the display currency (USD by default, IRR by the header switch), or every currency when none is in the display currency',
     'The 20 largest reasons are listed; when more exist the card says how many are left out, and the total still covers every group',
   ],
-};
+});
 
 const FIGURES: HelpSection = {
   heading: 'Figures',
@@ -42,20 +50,23 @@ const LEADS: HelpSection = {
 
 const DECLARED: HelpSection = {
   heading: 'Declared accounting',
-  text: 'This plant declares its losses: stops create no loss lines, so this card is empty by construction. Each period page shows the stops cross-check (stop time × planned rate) beside the declared shortfall; it is never a loss line. Downtime reasons ranks stopped time and stop count.',
+  text: 'This plant declares its losses: the loss lines here come from the production loss events the OT system declares, by their reasons; stops add no loss line of their own. Each period page shows the stops cross-check (stop time × planned rate) beside the declared shortfall; it is never a loss line. Downtime reasons ranks stopped time and stop count.',
 };
 
-const WHEN_MISSING: HelpSection = {
+const NO_LINES_COMPUTED = { term: 'No availability losses in this scope', text: 'Periods are calculated and hold no availability loss line.' };
+const NO_LINES_DECLARED = { term: 'No declared availability loss in this window', text: 'Periods are calculated and their declared losses hold no availability loss line.' };
+
+const whenMissing = (declared: boolean): HelpSection => ({
   heading: 'When figures are missing',
   terms: [
     { term: 'Totals are incomplete', text: 'The share of periods calculated and how many are missing; those periods have no loss lines here.' },
     { term: 'No calculated period in this window', text: 'No calculated period of these units starts in the window.' },
-    { term: 'No availability losses in this scope', text: 'Periods are calculated and hold no availability loss line.' },
+    declared ? NO_LINES_DECLARED : NO_LINES_COMPUTED,
   ],
-};
+});
 
 export interface LostProductionHelpInput {
-  /** the plant declares its losses: the card is empty by construction */
+  /** the plant declares its losses: its lines come from the declared production loss events, none from stops */
   declared: boolean;
   /** ledger, revision, runs, policy, coverage and as-of in words; null while unknown */
   basis: string | null;
@@ -68,12 +79,12 @@ export interface LostProductionHelpInput {
  */
 export function lostProductionHelp({ declared, basis }: LostProductionHelpInput): CardHelpContent {
   const sections: HelpSection[] = [
-    WHAT_IT_SHOWS,
-    FIT,
+    whatItShows(declared),
+    fit(declared),
     FIGURES,
     LEADS,
     ...(declared ? [DECLARED] : []),
-    WHEN_MISSING,
+    whenMissing(declared),
     ...(basis ? [{ heading: 'Data basis', text: `${basis}.` }] : []),
   ];
   return { eyebrow: 'Downtime analysis', title: 'About Lost production by stop reason', sections };

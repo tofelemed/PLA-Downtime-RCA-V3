@@ -52,7 +52,7 @@ const ASSETS: ViewMode = { value: 'assets', label: 'Assets / bad actors' };
 /**
  * Causes & Pareto (page 15 rulings 1, 2): the old "Rank by" options as views, `?analysis=` as before. The first view is
  * the plant's default: lost production on a computed plant (SME D14); downtime reasons on a declared one, whose stops
- * carry no lost production, so Lost production comes last and explains why it is empty.
+ * carry no lost production, so Lost production — there only the declared losses by reason — comes last.
  */
 export function causesViewsFor(isDeclared: boolean): ViewMode[] {
   return isDeclared ? [REASONS, ASSETS, LOST_PRODUCTION] : [LOST_PRODUCTION, REASONS, ASSETS];

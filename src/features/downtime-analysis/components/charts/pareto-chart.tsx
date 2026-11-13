@@ -2,10 +2,12 @@ import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 import { localizeNumber, useCalendarPreference } from '@/lib/dates';
-import { formatCount, formatRatio } from '../../model/kpi-display';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { formatCount } from '../../model/kpi-display';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { plural } from '@/features/ux-kit/format/plural';
 import { CHART_TOOLTIP_STYLE, unbreakable } from '@/features/ux-kit/chart-text';
+import { CUMULATIVE_SHARE_NAME, PARETO_TOOLTIP_SEPARATOR, paretoTooltipEntry, paretoValueName } from '../../model/pareto-tooltip';
 import { paretoAxisLabel } from '../../model/reason-drill';
 
 export interface ParetoChartProps {
@@ -25,7 +27,9 @@ interface Point {
 
 /**
  * Pareto of the server groups (lazy chunk with Recharts): bars = the server value, line = the server's
- * cumulative share. Numbers are only scaled for drawing; labels use the shared formatters.
+ * cumulative share. Numbers are only scaled for drawing; labels use the shared formatters. The tooltip names its
+ * figures in words (page 15 F1); below 640 px the bars carry no value labels — the stacked table under the chart
+ * holds every figure (F2).
  */
 export function ParetoChart({ groups, unit, labelOf, onBar }: ParetoChartProps) {
   const points: Point[] = groups.map((group) => ({
@@ -35,6 +39,7 @@ export function ParetoChart({ groups, unit, labelOf, onBar }: ParetoChartProps) 
     cumulative: group.cumulativeShare === null ? null : Number(group.cumulativeShare) * 100,
   }));
   const { digits } = useCalendarPreference();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const format = (value: unknown) => (unit === 's' ? formatDuration(Number(value), 'long', digits) : formatCount(String(value), digits));
   const top = points[0];
   const caption = top
@@ -50,14 +55,13 @@ export function ParetoChart({ groups, unit, labelOf, onBar }: ParetoChartProps) 
           <YAxis yAxisId="share" orientation="right" domain={[0, 100]} tickFormatter={(v: number) => localizeNumber(`${v} %`, digits)} tick={{ fontSize: 11 }} />
           <Tooltip
             {...CHART_TOOLTIP_STYLE}
-            formatter={(value: unknown, name: string, item: { payload?: Point }) =>
-              name === 'cumulative' ? formatRatio(item.payload?.group.cumulativeShare, 1, digits) : format(value)
-            }
+            separator={PARETO_TOOLTIP_SEPARATOR}
+            formatter={(_value: unknown, _name: string, item: { dataKey?: unknown; payload?: Point }) => paretoTooltipEntry(item.dataKey, item.payload, unit, digits)}
           />
-          <Bar yAxisId="value" dataKey="value" fill="hsl(var(--chart-danger))" onClick={(point: { payload?: Point }) => point.payload && onBar(point.payload.group)} cursor="pointer">
-            <LabelList dataKey="value" position="top" formatter={format} fontSize={11} />
+          <Bar yAxisId="value" dataKey="value" name={paretoValueName(unit)} fill="hsl(var(--chart-danger))" onClick={(point: { payload?: Point }) => point.payload && onBar(point.payload.group)} cursor="pointer">
+            {wide && <LabelList dataKey="value" position="top" formatter={format} fontSize={11} />}
           </Bar>
-          <Line yAxisId="share" dataKey="cumulative" stroke="var(--heading)" dot />
+          <Line yAxisId="share" dataKey="cumulative" name={CUMULATIVE_SHARE_NAME} stroke="var(--heading)" dot />
         </ComposedChart>
       </ResponsiveContainer>
     </ChartFigure>

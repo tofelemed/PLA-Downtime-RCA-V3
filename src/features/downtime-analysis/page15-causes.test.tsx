@@ -311,8 +311,20 @@ describe('page 15: lost production (rulings 14–17)', () => {
   it('declared empty text', async () => {
     accounting.declared = true;
     world.noGroups = true;
+    const view = open('&analysis=lost-production');
+    expect(await emptyText()).toBe('No declared availability loss in this window. On this declared plant stops carry no lost production; Downtime reasons shows stopped time and stop count.');
+    view.unmount();
+    Object.assign(world, { noGroups: false, nothingCalculated: true });
+    client.clear();
     open('&analysis=lost-production');
-    expect(await emptyText()).toBe('This plant declares its losses, so stops carry no lost production. Downtime reasons shows stopped time and stop count.');
+    expect(await emptyText()).toBe('No calculated period in this window.');
+  });
+
+  it('a declared plant lists its declared availability loss lines like any other', async () => {
+    accounting.declared = true;
+    open('&analysis=lost-production');
+    expect(await screen.findAllByTestId('loss-group', {}, LONG)).toHaveLength(4);
+    expect(screen.queryByTestId('card-empty')).toBeNull();
   });
 });
 

@@ -40,4 +40,25 @@ describe('Lost production help (page 15 rulings 9, 14–17, 22)', () => {
     const declared = lostProductionHelp({ declared: true, basis: null }).sections.find((section) => section.heading === 'Declared accounting');
     expect(declared?.text).toContain('stops cross-check');
   });
+
+  /** Screenshot check F3: a declared plant has availability loss lines, from its declared production loss events. */
+  it('a declared plant: the lines come from the declared production loss events, never "empty by construction"', () => {
+    const help = lostProductionHelp({ declared: true, basis: null });
+    const declared = help.sections.find((section) => section.heading === 'Declared accounting');
+    expect(declared?.text).toBe(
+      'This plant declares its losses: the loss lines here come from the production loss events the OT system declares, by their reasons; stops add no loss line of their own. Each period page shows the stops cross-check (stop time × planned rate) beside the declared shortfall; it is never a loss line. Downtime reasons ranks stopped time and stop count.',
+    );
+    const text = textOf(help);
+    expect(text).not.toMatch(/empty by construction/);
+    expect(text).not.toContain('stopped time × planned rate');
+    expect(text).toContain('No declared availability loss in this window');
+    expect(text).not.toContain('No availability losses in this scope');
+  });
+
+  it('a computed plant keeps the stop rule and its own empty text', () => {
+    const text = textOf(lostProductionHelp({ declared: false, basis: null }));
+    expect(text).toContain('stopped time × planned rate');
+    expect(text).toContain('No availability losses in this scope');
+    expect(text).not.toContain('No declared availability loss in this window');
+  });
 });

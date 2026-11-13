@@ -46,6 +46,8 @@ describe('Downtime Analysis hygiene (plan 3.3)', () => {
   it('says a declared plant "declares its losses", the wording of the PLA pages (batch B1 check)', () => {
     const old = files.filter((file) => /accounts declared losses/.test(readFileSync(file, 'utf8')));
     expect(old.map((file) => relative(process.cwd(), file))).toEqual([]);
-    expect(readFileSync(join(ROOT, 'components', 'lost-production-pareto.tsx'), 'utf8')).toContain('This plant declares its losses, so stops carry no lost production.');
+    // page 15 screenshot check F3: a declared plant has declared loss lines, so its empty text says none is in the window
+    expect(readFileSync(join(ROOT, 'components', 'lost-production-pareto.tsx'), 'utf8')).toContain('No declared availability loss in this window. On this declared plant stops carry no lost production;');
+    expect(readFileSync(join(ROOT, 'model', 'lost-production-help.ts'), 'utf8')).toContain('This plant declares its losses: the loss lines here come from the production loss events the OT system declares');
   });
 });

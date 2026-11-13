@@ -19,8 +19,11 @@ import { ReportCard } from './report-card';
 
 const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity', value: 'Lost value' };
 
-/** A declared plant (page 15 ruling 17): its stops carry no lost production, by construction. */
-const DECLARED_EMPTY = 'This plant declares its losses, so stops carry no lost production. Downtime reasons shows stopped time and stop count.';
+/**
+ * A declared plant with no declared availability loss in the window (page 15 ruling 17, screenshot check F3): its lines
+ * come from the production loss events the OT system declares, never from stops, so an empty card is a fact of the window.
+ */
+const DECLARED_EMPTY = 'No declared availability loss in this window. On this declared plant stops carry no lost production; Downtime reasons shows stopped time and stop count.';
 
 function MeasureToggle({ metric, onChange }: { metric: LostProductionMetric; onChange: (metric: LostProductionMetric) => void }) {
   return (
@@ -59,7 +62,7 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}
-      emptyText={isDeclared ? DECLARED_EMPTY : noPeriodText(query.data, 'No availability losses in this scope.')}
+      emptyText={noPeriodText(query.data, isDeclared ? DECLARED_EMPTY : 'No availability losses in this scope.')}
       incompleteExtra={null}
       help={lostProductionHelp({ declared: isDeclared, basis })}
       actions={canViewMoney && <MeasureToggle metric={metric} onChange={setMetric} />}
