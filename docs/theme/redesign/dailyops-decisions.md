@@ -1,6 +1,8 @@
 # Daily operations section (pages 29–38): decisions for the owner
 
-Date: 13 Nov 2026. Mode: propose and stop (owner, 13 Nov 2026: "Propose Daily ops 29–38"). Nothing is built.
+Date: 13 Nov 2026. Mode: propose and stop (owner, 13 Nov 2026: "Propose Daily ops 29–38").
+
+**Owner answer, 13 Nov 2026 (plan.md D21): "Approve all recommended (Recommended)"**, the backend changes included. Month close: "Count declared periods (Recommended)".
 
 **Proposals:** each page folder under `docs/theme/redesign/pages/` holds:
 - `what-goes-what-stays.md`: the map, the Asks and the Rulings;

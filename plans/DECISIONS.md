@@ -1594,3 +1594,11 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Still worth doing** (page 29 Ask 1): give the panel's query a downtime-only filter, so a future open production-loss event can never show as a stop. On screen nothing changes today.
 - Page 13 review item 13.5 carries the same correction.
 
+
+## 2026-11-13 — Daily operations approved (plan.md D21), and two follow-ups
+
+- **Owner:** "Approve all recommended (Recommended)" for `docs/theme/redesign/dailyops-decisions.md`, pages 29–38, the backend changes included.
+- **Month close on declared plants:** "Count declared periods (Recommended)". A declared unit's periods count as covered by their declared target, so the close checks them (backend coverage rule; page 36's queue follows). Until it ships, the page and the Close / Lock confirmations name the days left out.
+- **RCA realized difference:** "Corrected in both (Recommended)". It uses the approved corrected baseline when there is one, like the verdict.
+- **Remaining pages:** "Overview 39–42, then the rest (Recommended)". After Daily operations come pages 39–42, then a page order for Configuration, Integration and Administration for the owner to approve.
+- **Still not approved:** recomputing stored RCA results; deleting unused files (each named in its build-tasks); the backend Docker rebuild (asked at the section end).
