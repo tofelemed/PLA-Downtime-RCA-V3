@@ -169,4 +169,12 @@
   .bg-hatch-unknown {
     background-image: repeating-linear-gradient(45deg, hsl(var(--state-unknown-stripe)) 0 2px, transparent 2px 6px);
   }
+  /*
+   * Stop timeline (page 14 F1): the part of the window whose stops are not loaded yet. Hatched the other way, finer, in
+   * the warning tone of its note, so it reads neither as an empty lane (no stop) nor as a stop.
+   */
+  .bg-hatch-undrawn {
+    background-color: var(--traverse-status-warning-bg);
+    background-image: repeating-linear-gradient(-45deg, var(--traverse-status-warning-fg) 0 1px, transparent 1px 5px);
+  }
 }

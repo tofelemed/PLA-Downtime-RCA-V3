@@ -52,7 +52,7 @@ describe('Stop timeline help (ruling 5)', () => {
 
   it('stops, not unit states; the partial drawing; the drawing rules; no zoom', () => {
     const text = textOf(stopTimelineHelp({ dayStart: '06:00' }));
-    for (const phrase of ['stops, not unit states', 'Unit state', '500', 'not drawn yet', 'Hatched', 'Outlined', 'no stop was recorded', 'start at 06:00', 'Not classified']) {
+    for (const phrase of ['stops, not unit states', 'Unit state', '500', 'not drawn yet', 'Hatched', 'Not drawn yet', 'none of its stops is loaded yet', 'Outlined', 'no stop was recorded', 'start at 06:00', 'Not classified']) {
       expect(text).toContain(phrase);
     }
     expect(text).not.toMatch(/zoom/i);

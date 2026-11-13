@@ -27,7 +27,8 @@ const readIt = (dayStart: string): HelpSection => ({
   heading: 'How to read it',
   lines: [
     ticksLine(dayStart),
-    'Hatched: schedule class not set yet (Not classified)',
+    'Hatched bar: schedule class not set yet (Not classified)',
+    'Not drawn yet: the finely hatched start of each row while older stops are not loaded',
     'Outlined: still ongoing, drawn up to the time the stops were loaded',
     'A short stop is drawn at a minimum width so it stays clickable: bar length is position, not a figure',
     'Overlapping stops of one unit lie on top of each other',
@@ -47,9 +48,9 @@ const MISSING: HelpSection = {
   terms: [
     {
       term: 'Timeline is incomplete',
-      text: 'Stops load newest first, 500 at a time. Until the older ones are loaded, the note says from when the timeline is drawn and a dashed line marks it: the time before the line is not drawn yet, not stop-free. “Load more stops” draws the next 500.',
+      text: 'Stops load newest first, 500 at a time. Until the older ones are loaded, the note says from when the timeline is drawn, a dashed line marks it and the time before the line is hatched “Not drawn yet”: not drawn yet, not stop-free. “Load more stops” draws the next 500.',
     },
-    { term: 'A unit with no row', text: 'No stop of that unit overlaps the window.' },
+    { term: 'A unit with no row', text: 'No stop of that unit overlaps the window, or, while the timeline is incomplete, none of its stops is loaded yet.' },
     { term: 'Blank time on a row', text: 'Means no stop was recorded, not that the unit ran: the timeline has no state data. The Overview’s note says how much of the window the data covers.' },
     { term: 'No stops recorded in this window', text: 'No stop of these units overlaps the window.' },
   ],

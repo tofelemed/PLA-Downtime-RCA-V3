@@ -9,14 +9,19 @@ export interface LaneScale {
   describe: (event: ProductionEventView) => string;
   /** the axis ticks' places, drawn as faint grid lines (ruling 18) */
   grid: readonly number[];
-  /** where the drawing stops while older stops are not loaded, with its words (ruling 17) */
-  boundary: { left: number; title: string } | null;
+  /**
+   * while older stops are not loaded (ruling 17, F1): where the drawing starts, the marker's words and the words of the
+   * hatched span before it
+   */
+  boundary: { left: number; title: string; undrawn: string } | null;
   onOpen: (event: ProductionEventView) => void;
 }
 
 /**
  * One unit's row of the stop timeline: its name (cut at the column, in full on hover, ruling 19) and its stops as bars
- * placed on the window, coloured by class, Not classified hatched, ongoing outlined; a bar opens its stop.
+ * placed on the window, coloured by class, Not classified hatched, ongoing outlined; a bar opens its stop. While older
+ * stops are not loaded, the span before the drawn-from time is hatched "Not drawn yet" (screenshot check F1), so it
+ * never reads as time without a stop.
  */
 export function TimelineLane({ row, unitName, scale }: { row: TimelineRow; unitName: string; scale: LaneScale }) {
   return (
@@ -25,6 +30,16 @@ export function TimelineLane({ row, unitName, scale }: { row: TimelineRow; unitN
         {unitName}
       </span>
       <div className="relative h-5 flex-1 rounded bg-muted">
+        {scale.boundary && (
+          <span
+            role="img"
+            aria-label={scale.boundary.undrawn}
+            title={scale.boundary.undrawn}
+            className="bg-hatch-undrawn absolute inset-y-0 left-0 rounded-l"
+            style={{ width: `${scale.boundary.left}%` }}
+            data-testid="timeline-undrawn"
+          />
+        )}
         {scale.grid.map((left) => (
           <span key={left} aria-hidden="true" className="absolute -bottom-2 -top-2 border-l border-chart-grid" style={{ left: `${left}%` }} />
         ))}

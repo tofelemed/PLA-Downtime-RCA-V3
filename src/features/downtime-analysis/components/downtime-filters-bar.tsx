@@ -71,17 +71,26 @@ function LineControls({ filters, onChange, mode, shown }: Pick<DowntimeFiltersBa
   );
 }
 
-/** The band itself: line 1 the scope with the export at its far end, line 2 "Filters"; below 640 px one summary button. */
+/** How many controls line 2 would hold (products, shifts and crews are three fields). */
+function lineTwoCount(shown: Shown, mode: boolean): number {
+  return Number(mode) + (shown.period ? 3 : 0) + Number(shown.schedule) + Number(shown.trend) + Number(shown.micro);
+}
+
+/**
+ * The band itself: line 1 the scope with the export at its far end, line 2 "Filters"; a line 2 of one control is not
+ * drawn and the control ends line 1 (page 14 F2, as page 10's band). Below 640 px one summary button.
+ */
 function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { periodWords: readonly string[] }) {
   const { filters, onChange, scope = 'period', end } = props;
   const env = useEventHubEnv();
   const shown = shownFilters(props);
   const revision = scope !== 'operational';
   const summary = useDowntimeBandSummary(filters, { revision, schedule: shown.schedule, micro: shown.micro }, periodWords);
-  const any = Boolean(props.mode) || shown.period || shown.schedule || shown.trend;
-  const content = any ? <LineControls filters={filters} onChange={onChange} mode={props.mode} shown={shown} /> : null;
+  const count = lineTwoCount(shown, Boolean(props.mode));
+  const controls = count > 0 ? <LineControls filters={filters} onChange={onChange} mode={props.mode} shown={shown} /> : null;
+  const single = count === 1;
   return (
-    <PageBand label="Downtime scope" testId="downtime-filters" end={end} summary={summary} second={{ label: 'Filters', summary, content }}>
+    <PageBand label="Downtime scope" testId="downtime-filters" end={end} summary={summary} second={{ label: 'Filters', summary, content: single ? null : controls }}>
       <ObjectSearchSelect
         label="Units"
         allLabel="All units"
@@ -93,6 +102,7 @@ function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { period
       />
       <WindowGroup filters={filters} onChange={onChange} timeZone={env.timezone} />
       {revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
+      {single && controls}
     </PageBand>
   );
 }
@@ -105,7 +115,8 @@ function PeriodScopeBand(props: DowntimeFiltersBarProps) {
 /**
  * The downtime band (page 13 rulings 3–7, the PLA band pattern X18): line 1 holds the scope — the units as the band's
  * search field, the window and its plant dates, the revision — with the export at its far end; line 2 holds the
- * page's mode, products / shifts / crews, schedule class, trend step and micro-stops, each at a fixed width (F2). Below
+ * page's mode, products / shifts / crews, schedule class, trend step and micro-stops, each at a fixed width (F2), or
+ * joins line 1 when it would hold one control (page 14 F2). Below
  * 640 px the whole band is one summary button whose sheet holds both lines and the export (F1, as the PLA pages).
  * Dropdowns are named by their options. Filters that do not apply to the page's figures are not offered.
  */

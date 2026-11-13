@@ -16,7 +16,8 @@ const NO_STOPS = 'No stops recorded in this window.';
 /** Eight rows show; the rest scroll inside the card. */
 const VISIBLE_ROWS = 8;
 
-function ClassLegend() {
+/** The class swatches, and "Not drawn yet" while older stops are not loaded (screenshot check F1). */
+function ClassLegend({ incomplete }: { incomplete: boolean }) {
   return (
     <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label="Legend">
       {LEGEND.map((scheduleClass) => (
@@ -25,6 +26,12 @@ function ClassLegend() {
           {labelOf(SCHEDULE_CLASS_LABELS, scheduleClass)}
         </li>
       ))}
+      {incomplete && (
+        <li className="flex items-center gap-1">
+          <span aria-hidden="true" className="bg-hatch-undrawn inline-block h-3 w-3 rounded-sm" />
+          Not drawn yet
+        </li>
+      )}
     </ul>
   );
 }
@@ -73,7 +80,7 @@ export function StateTimeline({ filters }: { filters: DowntimeFilters }) {
       isEmpty={timeline.rows.length === 0}
       emptyText={NO_STOPS}
       help={stopTimelineHelp({ dayStart: timeline.dayStart })}
-      legend={<ClassLegend />}
+      legend={<ClassLegend incomplete={timeline.scale.boundary !== null} />}
     >
       <TimelineBody timeline={timeline} />
     </ReportCard>

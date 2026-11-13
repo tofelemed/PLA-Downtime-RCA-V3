@@ -194,3 +194,38 @@ describe('the filters line keeps one row', () => {
     expect(within(line2).getByLabelText('Trend by')).toHaveClass('sm:w-32');
   });
 });
+
+/** Page 14 screenshot check F2: a line 2 that would hold one control is not drawn; the control ends line 1 (as page 10's band). */
+describe('one control joins line 1', () => {
+  const lines = (band: HTMLElement) => ({ one: band.querySelector('[data-band-line="1"]') as HTMLElement, two: band.querySelector('[data-band-line="2"]') });
+
+  it.each([
+    ['/downtime/stops', 'Schedule class'],
+    ['/downtime/causes', 'Rank by'],
+  ])('%s: one band row, the single control at its end', async (path, label) => {
+    open(`${path}?${WINDOW}`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    await screen.findByTestId('downtime-foot-strip');
+    const { one, two } = lines(band);
+    expect(two).toBeNull();
+    expect(within(band).queryByRole('group', { name: 'Filters' })).toBeNull();
+    const control = within(one).getByLabelText(label);
+    const controls = Array.from(one.querySelectorAll('input, select, button[role="combobox"]'));
+    expect(controls[controls.length - 1]).toBe(control);
+  });
+
+  it.each(['/downtime', '/downtime/trends'])('%s: two rows, line 2 the filters', async (path) => {
+    open(`${path}?${WINDOW}`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    const { two } = lines(band);
+    expect(two).not.toBeNull();
+    expect(within(band).getByRole('group', { name: 'Filters' })).toContainElement(within(band).getByLabelText('Schedule class'));
+  });
+
+  it('the timeline and Reliability have no line 2 and nothing added to line 1', async () => {
+    open(`/downtime/stops?${WINDOW}&presentation=timeline`);
+    const band = await screen.findByRole('group', { name: 'Downtime scope' });
+    expect(lines(band).two).toBeNull();
+    expect(within(band).queryByLabelText('Schedule class')).toBeNull();
+  });
+});

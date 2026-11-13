@@ -104,6 +104,25 @@ describe('page 14: the stop timeline', () => {
     expect(screen.queryByTitle(/are not drawn yet/)).toBeNull();
   });
 
+  it('screenshot check F1: the span not drawn yet is hatched in every lane, with its legend item, only while incomplete', () => {
+    const oldest = Date.parse('2026-10-26T17:44:00.000Z');
+    const events = [stop({ id: 'old', startTime: new Date(oldest).toISOString(), endTime: new Date(oldest + 600_000).toISOString() }), ONGOING];
+    const { unmount } = show(events, true);
+    const hatches = screen.getAllByRole('img', { name: 'Not drawn yet: stops before 26 Oct 21:14 are not loaded' });
+    expect(hatches).toHaveLength(screen.getAllByTestId('timeline-lane').length);
+    const drawnFrom = ((oldest - Date.parse(FROM)) / (Date.parse(TO) - Date.parse(FROM))) * 100;
+    for (const hatch of hatches) {
+      expect(hatch).toHaveClass('left-0', 'bg-hatch-undrawn');
+      expect(Number.parseFloat(hatch.style.width)).toBeCloseTo(drawnFrom, 6);
+    }
+    expect(within(screen.getByLabelText('Legend')).getByText('Not drawn yet')).toBeInTheDocument();
+    expect(screen.getAllByTitle('Stops before 26 Oct 21:14 are not drawn yet').length).toBeGreaterThan(0);
+    unmount();
+    show(events, false);
+    expect(screen.queryByRole('img', { name: /^Not drawn yet/ })).toBeNull();
+    expect(within(screen.getByLabelText('Legend')).queryByText('Not drawn yet')).toBeNull();
+  });
+
   it('axis under the rows: production-day starts every 5 days', () => {
     show([stop({})]);
     const axis = screen.getByTestId('timeline-axis');

@@ -64,6 +64,7 @@ export function useStopTimeline(filters: DowntimeFilters) {
   const left = boundaryLeft(oldest, filters);
   const onOpen = useCallback((event: ProductionEventView) => navigate(`/events/${event.id}`, { state: { listSearch: `${location.pathname}${location.search}` } }), [navigate, location]);
   const since = oldest ? words.dateTime(oldest) : null;
-  const scale = { describe: words.describe, grid: ticks.map((tick) => tick.left), boundary: left !== null && since ? { left, title: `Stops before ${since} are not drawn yet` } : null, onOpen };
+  const boundary = left !== null && since ? { left, title: `Stops before ${since} are not drawn yet`, undrawn: `Not drawn yet: stops before ${since} are not loaded` } : null;
+  const scale = { describe: words.describe, grid: ticks.map((tick) => tick.left), boundary, onOpen };
   return { query, events, rows, ticks, since, dayStart, scale, unitName: env.unitName };
 }
