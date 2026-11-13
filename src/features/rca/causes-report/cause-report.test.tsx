@@ -8,7 +8,7 @@ import type { RcaCauseReportView } from '@/api/v2/types/rca-cause-report';
 import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
 import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
-import { causeCasesHref, causeReportQuery, filtersFromParams, paramsFromFilters } from './cause-report-model';
+import { bandSummary, causeCasesHref, causeReportQuery, filtersFromParams, KIND_LABELS, paramsFromFilters, SORT_LABELS } from './cause-report-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -67,6 +67,13 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(causeCasesHref('cc-1')).toBe('/rca?causeCodeId=cc-1');
   });
 
+  it('page 22: the band and toggle words; the phone summary in the options’ words', () => {
+    expect(KIND_LABELS.all).toBe('All cause kinds');
+    expect(SORT_LABELS.cases).toBe('Investigations');
+    expect(bandSummary({ kind: 'all' }, 'All units')).toBe('All units · All cause kinds');
+    expect(bandSummary({ kind: 'root' }, 'EXT1 — Extruder1')).toBe('EXT1 — Extruder1 · Root causes');
+  });
+
   it('shows the rows in the server order with the server figures only, and drills to the cases', async () => {
     renderAt('/reliability/causes?kind=root');
     await screen.findByTestId('cause-report');
@@ -80,7 +87,8 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(within(rows[1]).getByTestId('cause-report-retired')).toHaveTextContent('Retired');
     expect(within(rows[0]).queryByTestId('cause-report-retired')).toBeNull();
     const losses = screen.getAllByTestId('cause-report-loss');
-    expect(losses[0]).toHaveTextContent('1,500.50 USD');
+    expect(losses[0]).toHaveTextContent('1,500.50');
+    expect(losses[0]).not.toHaveTextContent('USD');
     expect(losses[0]).not.toHaveTextContent('IRR');
     expect(losses[1]).toHaveTextContent('Not valued');
     expect(rows[2]).toHaveTextContent('No approved loss');
@@ -91,7 +99,8 @@ describe('item 1.1 recurring-cause ranking', () => {
   it('IRR display currency asks for and shows IRR; ranking by approved loss is the server sort', async () => {
     renderAt('/reliability/causes?sort=approvedLoss', 'IRR');
     await screen.findByTestId('cause-report');
-    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('63,000,000 IRR');
+    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('63,000,000');
+    expect(screen.getByRole('columnheader', { name: 'Approved loss (IRR)' })).toBeInTheDocument();
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-causes'));
     expect(request?.searchParams.get('sort')).toBe('approvedLoss');
     expect(request?.searchParams.get('currency')).toBe('IRR');
@@ -106,20 +115,22 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(screen.queryByTestId('cause-report-cases')).toBeNull();
   });
 
-  it('cleanup: title only, Unit first in one labelled row, the notes behind the card ⓘ, currency only in the cells', async () => {
+  it('cleanup (page 22): the band names its fields by their options; the notes are in the card help; the currency in the heading', async () => {
     renderAt('/reliability/causes');
     await screen.findByTestId('cause-report');
     expect(screen.queryByText(/The cause codes your investigations name most often/)).toBeNull();
     expect(screen.queryByText(/the top 20 by number of investigations/)).toBeNull();
     expect(screen.queryByText(/Value basis/)).toBeNull();
+    expect(screen.queryByTestId('cause-report-count')).toBeNull();
+    expect(screen.queryByTestId('cause-report-controls')).toBeNull();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    expect(within(band).getByRole('combobox', { name: 'Units' })).toBeInTheDocument();
+    expect(within(band).getByRole('combobox', { name: 'Cause kind' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Top recurring causes' });
-    expect(within(card).getByTestId('cause-report-count')).toHaveTextContent('(3)');
-    fireEvent.focus(within(card).getByRole('button', { name: 'About Top recurring causes' }));
-    expect((await screen.findAllByTestId('cause-report-note'))[0].textContent).toMatch(/top 20 by number of investigations.*Value basis: Contribution margin/);
-    const labels = Array.from(screen.getByTestId('cause-report-controls').querySelectorAll('label')).map((label) => label.textContent);
-    expect(labels).toEqual(['Unit', 'Cause kind', 'Rank by']);
-    expect(screen.getByRole('columnheader', { name: 'Approved loss' })).toBeInTheDocument();
-    expect(screen.queryByText('Approved loss (USD)')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Top recurring causes' }));
+    expect((await screen.findByTestId('cause-report-note')).textContent).toMatch(/top 20 by number of investigations/);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Value basis: Contribution margin');
   });
 
   it('the empty ranking keeps its own message inside the card', async () => {

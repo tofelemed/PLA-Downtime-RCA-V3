@@ -11,15 +11,17 @@ export interface CauseReportFilters {
   sort: RcaCauseReportSort;
 }
 
+/** The band's cause kind, named by its options (page 22 ruling 22.1: an unlabelled "All kinds" would not say of what). */
 export const KIND_LABELS: Readonly<Record<CauseReportFilters['kind'], string>> = {
-  all: 'All kinds',
+  all: 'All cause kinds',
   root: 'Root causes',
   direct: 'Direct causes',
   contributing: 'Contributing causes',
 };
 
+/** The rank toggle in the card head (ruling 22.2); "Approved loss" only with the money capability. */
 export const SORT_LABELS: Readonly<Record<RcaCauseReportSort, string>> = {
-  cases: 'Number of investigations',
+  cases: 'Investigations',
   approvedLoss: 'Approved loss',
 };
 
@@ -56,7 +58,15 @@ export function causeReportQuery(filters: CauseReportFilters, currency: string):
   };
 }
 
+/** "MIS-01 · Coupling misalignment": the code and its name in one cell (ruling S8). */
+export const causeText = (item: { code: string; name: string }) => `${item.code} · ${item.name}`;
+
 /** The investigations behind a cause code (the RCA list filtered on the server by `causeCodeId`). */
 export function causeCasesHref(causeCodeId: string): string {
   return `/rca?${new URLSearchParams({ causeCodeId }).toString()}`;
+}
+
+/** The band's phone summary in its options' words: "All units · All cause kinds" (ruling 22.1). */
+export function bandSummary(filters: Pick<CauseReportFilters, 'kind'>, unitText: string): string {
+  return `${unitText} · ${KIND_LABELS[filters.kind]}`;
 }
