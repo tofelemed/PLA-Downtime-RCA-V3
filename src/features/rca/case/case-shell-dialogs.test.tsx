@@ -120,13 +120,14 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     expect(fetch.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
   });
 
-  it('workflow reason and residual risk: labelled textareas (3 rows) with their explanation behind ⓘ', () => {
+  it('workflow reason and residual risk: labelled textareas (3 rows) with their explanation as a hint (page 19 ruling 9)', () => {
     const closing = { ...READINESS, status: 'Monitoring', next: [{ to: 'Closure Review', gates: ['closure_request'] }, { to: 'Analysis', gates: ['note'] }] } as unknown as RcaCaseReadinessView;
     renderInCase(<MoveControls readiness={closing} />, { ...CASE, status: 'Monitoring' });
     expect(screen.getByLabelText('Residual risk (for the closure request)')).toHaveAttribute('rows', '3');
+    expect(screen.getByLabelText('Residual risk (for the closure request)')).toHaveAccessibleDescription(/spare seal kept on site/);
     expect(screen.getByLabelText('Reason (to go back, reject or reopen)')).toHaveAttribute('rows', '3');
-    expect(screen.getByRole('button', { name: 'About Reason (to go back, reject or reopen)' })).toBeInTheDocument();
-    expect(screen.queryByText(/Required for these moves/)).toBeNull();
+    expect(screen.getByLabelText('Reason (to go back, reject or reopen)')).toHaveAccessibleDescription('Required for these moves: say why, in a sentence.');
+    expect(screen.queryByRole('button', { name: 'About Reason (to go back, reject or reopen)' })).toBeNull();
   });
 
   it('Discard changes (definition): destructive confirm with "Keep editing", Esc keeps the edits', async () => {

@@ -6,6 +6,7 @@ import { ActionIcon } from '@/lib/icons';
 import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
 import { CaseFact, CaseFacts } from '../components/case-facts';
+import { definitionHelp } from '../definition/definition-info';
 import { DeleteCase } from '../delete-case';
 
 /**
@@ -27,7 +28,7 @@ export function DefinitionSummary() {
     </>
   );
   return (
-    <CaseCard title="Definition" info="Saved investigation facts; changes are made in the definition editor." actions={actions}>
+    <CaseCard title="Definition" help={definitionHelp('overview')} actions={actions}>
       <CaseFacts testId="definition-summary">
         <CaseFact label="Consequence class">{rca.consequenceClass ? labelOf(RCA_CONSEQUENCE_LABELS, rca.consequenceClass) : null}</CaseFact>
         <CaseFact label="Problem statement">{rca.description}</CaseFact>

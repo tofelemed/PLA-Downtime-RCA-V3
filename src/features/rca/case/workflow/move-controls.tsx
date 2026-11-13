@@ -1,36 +1,54 @@
 import { useState } from 'react';
 import type { RcaCaseReadinessView } from '@/api/v2/types/rca-workflow';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { FormField } from '@/features/ux-kit/form-field';
 import { RcaErrorAlert } from '../../components/rca-error-alert';
-import { blockersOf, moveConfirmation, moveReady, statusSlug, transitionBody, workflowMoves, type WorkflowMove } from '../../model/case-workflow';
+import { blockersOf, moveBlockedReason, moveConfirmation, statusSlug, transitionBody, workflowMoves, type WorkflowMove } from '../../model/case-workflow';
 import { useCaseTransition } from './use-case-transition';
+import { REASON_HINT, RESIDUAL_RISK_HINT } from './workflow-help';
 
 interface TextFieldProps {
   id: string;
   label: string;
-  /** what the field is for, behind the ⓘ next to the label */
-  info: string;
+  /** what the field is for, one line under it (page 19 ruling 9: was an ⓘ beside the label) */
+  hint: string;
   value: string;
   onChange: (value: string) => void;
 }
 
-function TextField({ id, label, info, value, onChange }: TextFieldProps) {
+/** A workflow input: label, textarea, hint. It never turns red: a move it is missing stays disabled and says why. */
+function TextField({ id, label, hint, value, onChange }: TextFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
-        <Label htmlFor={id}>{label}</Label>
-        <KpiInfo label={label} text={info} />
-      </div>
+    <FormField id={id} label={label} hint={hint}>
       <Textarea id={id} rows={3} value={value} maxLength={4000} onChange={(e) => onChange(e.target.value)} />
-    </div>
+    </FormField>
   );
 }
 
-const variantOf = (move: WorkflowMove) => (move.needsNote ? 'outline' : 'default');
+interface MoveButtonProps {
+  move: WorkflowMove;
+  /** why it cannot be made yet (ruling 14), or null */
+  reason: string | null;
+  pending: boolean;
+  onRequest: (move: WorkflowMove) => void;
+}
+
+/** One move with its disabled reason beside it, tied to the button for assistive technology. */
+function MoveButton({ move, reason, pending, onRequest }: MoveButtonProps) {
+  const testId = `workflow-move-${statusSlug(move.to)}`;
+  const reasonId = `${testId}-reason`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Button variant={move.needsNote ? 'outline' : 'default'} disabled={pending || reason !== null} aria-describedby={reason ? reasonId : undefined} onClick={() => onRequest(move)} data-testid={testId}>
+        {move.label}
+      </Button>
+      <DisabledReason id={reasonId} reason={reason} />
+    </div>
+  );
+}
 
 /**
  * The moves the server offers from the current status. Approval, rejection and reopening are offered only
@@ -51,22 +69,12 @@ export function MoveControls({ readiness }: { readiness: RcaCaseReadinessView })
   return (
     <div className="space-y-3" data-testid="workflow-moves">
       {moves.some((move) => move.needsResidualRisk) && (
-        <TextField id="workflow-residual-risk" label="Residual risk (for the closure request)" info="How the risk that remains is accepted or handled, e.g. spare seal kept on site, monthly vibration check." value={residualRisk} onChange={setResidualRisk} />
+        <TextField id="workflow-residual-risk" label="Residual risk (for the closure request)" hint={RESIDUAL_RISK_HINT} value={residualRisk} onChange={setResidualRisk} />
       )}
-      {moves.some((move) => move.needsNote) && (
-        <TextField id="workflow-note" label="Reason (to go back, reject or reopen)" info="Required for these moves: say why, in a sentence." value={note} onChange={setNote} />
-      )}
-      <div className="flex flex-wrap gap-2">
+      {moves.some((move) => move.needsNote) && <TextField id="workflow-note" label="Reason (to go back, reject or reopen)" hint={REASON_HINT} value={note} onChange={setNote} />}
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
         {moves.map((move) => (
-          <Button
-            key={move.to}
-            variant={variantOf(move)}
-            disabled={transition.isPending || !moveReady(move, blockersOf(move, readiness, residualRisk), input)}
-            onClick={() => request(move)}
-            data-testid={`workflow-move-${statusSlug(move.to)}`}
-          >
-            {move.label}
-          </Button>
+          <MoveButton key={move.to} move={move} reason={moveBlockedReason(move, blockersOf(move, readiness, residualRisk), input)} pending={transition.isPending} onRequest={request} />
         ))}
       </div>
       {transition.error ? <RcaErrorAlert error={transition.error} /> : null}

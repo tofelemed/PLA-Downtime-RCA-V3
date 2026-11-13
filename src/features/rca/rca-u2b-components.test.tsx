@@ -65,7 +65,7 @@ describe('RCA U2b components', () => {
   });
 
   it('F-4: the stepper marks the current stage for assistive technology and lists the checklist', () => {
-    const steps = [{ key: 'definition', label: 'Definition', done: true, hint: 'ok' }];
+    const steps = [{ key: 'definition', label: 'Definition', done: true, fact: 'ok' }];
     render(<CaseStepper status="Published" steps={steps} />);
     const stages = within(screen.getByRole('navigation', { name: 'Investigation stages' })).getAllByRole('listitem');
     expect(stages).toHaveLength(6);

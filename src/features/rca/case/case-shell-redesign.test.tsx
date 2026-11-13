@@ -154,15 +154,15 @@ describe('RCA case shell redesign', () => {
     expect(within(team).getByRole('button', { name: 'Add member' }).className).toMatch(/\bh-9\b/);
   });
 
-  it('definition, editable: labelled inputs; field hints behind ⓘ instead of paragraphs', () => {
+  it('definition, editable: labelled inputs; field hints one line under the field, no ⓘ (page 19 ruling 9)', () => {
     renderInCase(<DefinitionPage />, SHELL_CASE, '/rca/c1/definition');
     expect(screen.getByLabelText('Title')).toHaveValue('Gearbox trip');
     expect(screen.getByLabelText('Team charter')).toHaveValue('Find why the gearbox tripped');
     expect(screen.getByLabelText('Root cause')).toHaveValue('Inspection gap');
-    expect(screen.queryByText(/Mission, scope and goals of the investigation/)).toBeNull();
-    expect(screen.queryByText(/automation never sets it/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Team charter' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Root cause' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Team charter')).toHaveAccessibleDescription(/Mission, scope and goals of the investigation/);
+    expect(screen.getByLabelText('Root cause')).toHaveAccessibleDescription(/automation never sets it/);
+    expect(screen.queryByRole('button', { name: 'About Team charter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'About Root cause' })).toBeNull();
   });
 
   it('links & outcome: links in a compact table; work-order and outcome notes behind ⓘ', async () => {

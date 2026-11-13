@@ -1,0 +1,40 @@
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+
+/** What the residual risk field asks for: its hint under the field and its part of the help (page 19 ruling 9). */
+export const RESIDUAL_RISK_HINT = 'How the risk that remains is accepted or handled, e.g. spare seal kept on site, monthly vibration check.';
+
+/** What the reason field asks for: its hint under the field (page 19 ruling 9). */
+export const REASON_HINT = 'Required for these moves: say why, in a sentence.';
+
+/**
+ * The Workflow card's help (page 19 rulings 8, 13–15): the old ⓘ word for word, the moves and who makes them, the
+ * approver's independence, the frozen verdict and the run-hour note.
+ */
+export const WORKFLOW_HELP: CardHelpContent = {
+  title: 'About the workflow',
+  sections: [
+    { heading: 'What it shows', text: 'Investigation → monitoring of the actions → closure approval. SuperAdmin may approve their own investigation; other approvers must be independent.' },
+    {
+      heading: 'Moves',
+      terms: [
+        { term: 'Start, analyse, go back', text: 'Draft → In progress → Analysis, and back: reliability engineers and manager approvers.' },
+        { term: 'Accept the investigation', text: 'The accept checks listed in the card must be met; the team is locked from then on and the actions are monitored.' },
+        { term: 'Request closure', text: 'Actions done with evidence or cancelled, effectiveness verified, residual risk written; the verdict is frozen.' },
+        {
+          term: 'Approve, reject, reopen',
+          text: 'An independent manager approver, never the creator, the team lead, a team member, the closure requester or a past investigator. Rejecting and reopening need a reason.',
+        },
+      ],
+    },
+    {
+      heading: 'Effectiveness',
+      text: 'While the investigation is open the verdict is read from the verified actions so far; it is frozen when closure is requested, and the approver decides on the frozen verdict.',
+    },
+    { heading: 'Residual risk', text: RESIDUAL_RISK_HINT },
+    { heading: 'Reason', text: 'Required to go back, reject or reopen: say why, in a sentence.' },
+    {
+      heading: 'Thresholds',
+      text: "Each action's thresholds are frozen when its verification is planned; the note under the residual risk says when today's RCA policy asks for other ones.",
+    },
+  ],
+};

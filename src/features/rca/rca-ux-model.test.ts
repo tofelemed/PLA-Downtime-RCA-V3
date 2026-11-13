@@ -61,14 +61,14 @@ describe('overview progress counts actions (F-3 default)', () => {
   const actionsStep = (actions: Parameters<typeof progressSteps>[2]) => progressSteps(rca, false, actions).find((step) => step.key === 'actions');
 
   it('is done when every action not cancelled is done', () => {
-    expect(actionsStep([{ status: 'done' }, { status: 'cancelled' }])).toMatchObject({ label: 'Actions', done: true, hint: '1 action, 1 done.' });
+    expect(actionsStep([{ status: 'done' }, { status: 'cancelled' }])).toMatchObject({ label: 'Actions', done: true, fact: '1 action, 1 done' });
     expect(actionsStep([{ status: 'done' }, { status: 'open' }])?.done).toBe(false);
     expect(actionsStep([])?.done).toBe(false);
   });
 
   it('says when the actions are loading or failed', () => {
-    expect(actionsStep(undefined)?.hint).toMatch(/Loading/);
-    expect(actionsStep('error')?.hint).toMatch(/could not be loaded/);
+    expect(actionsStep(undefined)?.fact).toMatch(/Loading/);
+    expect(actionsStep('error')?.fact).toMatch(/could not be loaded/);
   });
 });
 

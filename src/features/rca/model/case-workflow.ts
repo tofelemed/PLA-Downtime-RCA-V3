@@ -7,6 +7,8 @@ export const TEAM_LOCKED_STATUSES: readonly string[] = ['Monitoring', 'Closure R
 
 /** One move the server offers from the current status, with what the screen must collect for it. */
 export interface WorkflowMove {
+  /** the status the move starts from (the reason a move asks for depends on it) */
+  from: string;
   to: RcaStatus;
   label: string;
   /** a reason is written (rejection, reopening, going back) */
@@ -43,6 +45,7 @@ function gateOf(to: RcaStatus, gates: readonly string[]): WorkflowMove['gate'] {
 /** The moves of a readiness answer in the server's order, labelled for the buttons. */
 export function workflowMoves(readiness: Pick<RcaCaseReadinessView, 'status' | 'next'>): WorkflowMove[] {
   return readiness.next.map(({ to, gates }) => ({
+    from: readiness.status,
     to,
     label: LABELS[`${readiness.status}>${to}`] ?? `Move to ${to}`,
     needsNote: gates.includes('note'),
@@ -74,11 +77,28 @@ export function transitionBody(move: WorkflowMove, input: { note: string; residu
   };
 }
 
+/** What a move's reason is for, by its start and target ("to reopen"); any other move with a reason goes back. */
+const NOTE_PURPOSE: Readonly<Record<string, string>> = {
+  'Closed>Analysis': 'to reopen',
+  'Closure Review>Monitoring': 'to reject the closure',
+};
+
+/**
+ * Why a move cannot be made yet, said beside its disabled button (page 19 ruling 14), or null when it has what it needs
+ * on screen (the server re-checks every gate). The server's blockers come first; a closure request's own residual-risk
+ * blocker is met by the text typed with it, so it asks for that text instead.
+ */
+export function moveBlockedReason(move: WorkflowMove, blockers: readonly RcaGateIssue[], input: { note: string; residualRisk: string }): string | null {
+  const others = move.needsResidualRisk ? blockers.filter((issue) => issue.field !== 'residualRisk') : blockers;
+  if (others.length > 0) return 'Clear the blockers above first.';
+  if (move.needsNote && input.note.trim() === '') return `Write a reason ${NOTE_PURPOSE[`${move.from}>${move.to}`] ?? 'to go back'}.`;
+  if (move.needsResidualRisk && input.residualRisk.trim() === '') return 'Write the residual risk to request closure.';
+  return blockers.length > 0 ? 'Clear the blockers above first.' : null;
+}
+
 /** True when the move has what it needs on screen (the server re-checks every gate). */
 export function moveReady(move: WorkflowMove, blockers: readonly RcaGateIssue[], input: { note: string; residualRisk: string }): boolean {
-  if (blockers.length > 0) return false;
-  if (move.needsNote && input.note.trim() === '') return false;
-  return !(move.needsResidualRisk && input.residualRisk.trim() === '');
+  return moveBlockedReason(move, blockers, input) === null;
 }
 
 /** A test-id safe slug of a status (`Closure Review` → `closure-review`). */

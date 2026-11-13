@@ -11,10 +11,10 @@ import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
 import { DefinitionFields } from '../overview/definition-fields';
 import { TeamEditor } from '../overview/team-editor';
-import { TEAM_LOCKED_INFO } from '../overview/team-summary';
+import { teamHelp } from '../overview/team-help';
 import { useCasePatch } from '../use-case-patch';
 import { DefinitionDraftNotice } from './definition-draft-notice';
-import { DEFINITION_INFO } from './definition-info';
+import { definitionHelp } from './definition-info';
 import { useDefinitionDraft, type DefinitionEditorDraft } from './use-definition-draft';
 
 interface SaveBarProps {
@@ -59,7 +59,11 @@ function BackToOverview() {
   );
 }
 
-/** The definition uses the original scalar command; status remains a separate workflow action. */
+/**
+ * `/rca/:caseId/definition`: the definition editor (page 19 ruling 16) — "Back to overview", the draft notes, the
+ * definition in titled parts, the Team card and the save bar. It uses the original scalar command; status remains a
+ * separate workflow action.
+ */
 export function DefinitionPage() {
   const { rca, readOnly } = useCaseWorkspace();
   const { timezone } = useRcaFormat();
@@ -77,10 +81,10 @@ export function DefinitionPage() {
     <div className="space-y-4" data-testid="case-definition-page">
       <BackToOverview />
       <DefinitionDraftNotice draft={draft} />
-      <CaseCard title="Investigation definition" info={DEFINITION_INFO}>
+      <CaseCard title="Investigation definition" help={definitionHelp('editor')}>
         <DefinitionFields form={draft.form} onChange={change} readOnly={!draft.editable} disabled={patch.isPending} />
       </CaseCard>
-      <CaseCard title="Team" info={teamLocked ? TEAM_LOCKED_INFO : 'Team lead and members, picked from the plant’s active users.'}>
+      <CaseCard title="Team" help={teamHelp('editor')}>
         <TeamEditor value={draft.form} onChange={change} readOnly={!draft.editable || teamLocked} disabled={patch.isPending} />
       </CaseCard>
       {patch.error && <FriendlyErrorAlert error={patch.error} />}
