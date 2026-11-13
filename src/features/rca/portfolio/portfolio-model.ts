@@ -94,18 +94,28 @@ export function openedWindowText(window: { from: string; to: string }, opts: Dat
   return `Investigations opened ${plantDaysText(window, opts)}`;
 }
 
-/** "2 open · 1 done · 1 cancelled", with "· 0 overdue" when nothing is overdue (the badge says it otherwise, ruling 23.6). */
-export function actionCountsText(actions: RcaPortfolioRowView['actions'], number: (value: number) => string): string {
-  const counts = `${number(actions.open)} open · ${number(actions.done)} done · ${number(actions.cancelled)} cancelled`;
-  return actions.overdue === 0 ? `${counts} · ${number(0)} overdue` : counts;
+/** What a cell of counts reads when every count is zero (screenshot check F2). */
+export const NO_COUNTS = 'None';
+
+/** The non-zero parts only, "<count> <word>": a zero says nothing a missing part would not (screenshot check F2). */
+function nonZeroParts(parts: ReadonlyArray<readonly [number, string]>, number: (value: number) => string): string[] {
+  return parts.filter(([count]) => count !== 0).map(([count, word]) => `${number(count)} ${word}`);
 }
 
-/** The verdicts of the row's actions in the app's words (ruling 23.7: was "insufficient evidence", "pending"). */
+/** "2 open · 1 done · 1 cancelled" without the zeros (ruling 23.6, F2); overdue is the warning badge, never in these words. */
+export function actionParts(actions: RcaPortfolioRowView['actions'], number: (value: number) => string): string[] {
+  return nonZeroParts([[actions.open, 'open'], [actions.done, 'done'], [actions.cancelled, 'cancelled']], number);
+}
+
+/** The verdicts of the row's actions in the app's words (ruling 23.7: was "insufficient evidence", "pending"), zeros left out (F2). */
 export function verdictParts(effectiveness: RcaPortfolioRowView['effectiveness'], number: (value: number) => string): string[] {
-  return [
-    `${number(effectiveness.effective)} Effective`,
-    `${number(effectiveness.notEffective)} Not effective`,
-    `${number(effectiveness.insufficientEvidence)} Not enough evidence yet`,
-    `${number(effectiveness.pending)} Not verified yet`,
-  ];
+  return nonZeroParts(
+    [
+      [effectiveness.effective, 'Effective'],
+      [effectiveness.notEffective, 'Not effective'],
+      [effectiveness.insufficientEvidence, 'Not enough evidence yet'],
+      [effectiveness.pending, 'Not verified yet'],
+    ],
+    number,
+  );
 }

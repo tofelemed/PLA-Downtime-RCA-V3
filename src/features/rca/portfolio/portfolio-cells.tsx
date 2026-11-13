@@ -7,7 +7,7 @@ import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { statusLabel } from '../model/rca-labels';
 import { CaseSample } from './portfolio-case-sample';
-import { actionCountsText, noCodeLabel, portfolioCasesHref, statusCasesHref } from './portfolio-model';
+import { actionParts, NO_COUNTS, noCodeLabel, portfolioCasesHref, statusCasesHref } from './portfolio-model';
 
 const LINK = 'text-primary underline-offset-2 hover:underline';
 
@@ -96,13 +96,42 @@ export function OverdueBadge({ overdue }: { overdue: number }) {
   );
 }
 
-/** The actions of the row's investigations (ruling 23.6): "4 actions", the counts, the overdue badge. */
+/** Counts joined by " · ", each kept whole so a narrow column breaks between counts, not inside one (F2). */
+export function CountParts({ parts }: { parts: readonly string[] }) {
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={part}>
+          {i > 0 && ' · '}
+          <span className="whitespace-nowrap">{part}</span>
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The actions of the row's investigations (ruling 23.6; screenshot check F2): "4 actions", then only the non-zero
+ * counts ("2 done"), the overdue warning badge when one is overdue; "None" when the row has no action.
+ */
 export function ActionsCell({ row }: { row: RcaPortfolioRowView }) {
   const { number } = useNumberFormat();
+  const parts = actionParts(row.actions, number);
+  if (row.actions.total === 0 && parts.length === 0) {
+    return (
+      <span className="text-muted-foreground" data-testid="portfolio-actions">
+        {NO_COUNTS}
+      </span>
+    );
+  }
   return (
     <span className="flex flex-col gap-0.5 text-xs" data-testid="portfolio-actions">
       <span className="text-sm font-medium">{plural(row.actions.total, 'action', 'actions')}</span>
-      <span className="text-muted-foreground">{actionCountsText(row.actions, number)}</span>
+      {parts.length > 0 && (
+        <span className="text-muted-foreground">
+          <CountParts parts={parts} />
+        </span>
+      )}
       <OverdueBadge overdue={row.actions.overdue} />
     </span>
   );

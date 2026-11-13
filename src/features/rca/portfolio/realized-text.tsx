@@ -12,18 +12,23 @@ function signed(difference: string): { sign: string; magnitude: string } {
 }
 
 /**
- * One realised difference in words (ruling 23.8): recurrences with two decimals ("3.00 recurrences"), downtime as a
- * duration ("−1 h 05 min downtime", never seconds), the sign as sent and never dropped, then "· 1 investigation".
+ * One realised difference in words (ruling 23.8; screenshot check F3). The figure is the baseline scaled to the
+ * verification window minus what was observed, summed over the row's investigations (`realizedDifference`), so it is
+ * named against what was expected: "0.01 recurrences fewer than expected" (two decimals, as the outcome card; a short
+ * window gives fractions), "−1 h 05 min less downtime than expected" (a duration, never seconds). The sign is the
+ * server's and never dropped (a minus means more than expected); then "· 1 investigation".
  */
 export function RealizedLine({ entry }: { entry: RealizedEntry }) {
   const { sign, magnitude } = signed(entry.difference);
   const figure =
     entry.metric === 'downtime_seconds' ? (
       <>
-        <DurationText seconds={magnitude} /> downtime
+        <DurationText seconds={magnitude} /> less downtime than expected
       </>
     ) : (
-      <Quantity value={magnitude} uom={entry.metric} />
+      <>
+        <Quantity value={magnitude} uom="recurrences" /> fewer than expected
+      </>
     );
   return (
     <span>

@@ -8,7 +8,7 @@ import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-p
 import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
 import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
-import { bandSummary, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, statusCasesHref } from './portfolio-model';
+import { actionParts, bandSummary, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, statusCasesHref, verdictParts } from './portfolio-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -98,6 +98,14 @@ describe('item 2.1 cause portfolio', () => {
     expect(bandSummary({ days: 365, causeKind: 'contributing' }, 'EXT1 — Extruder1')).toBe('EXT1 — Extruder1 · Last 365 days · Contributing causes');
   });
 
+  it('screenshot check F2: action and verdict counts keep only their non-zero parts (each fact once)', () => {
+    expect(actionParts({ total: 2, open: 0, overdue: 0, done: 2, cancelled: 0 }, String)).toEqual(['2 done']);
+    expect(actionParts({ total: 4, open: 2, overdue: 1, done: 1, cancelled: 1 }, String)).toEqual(['2 open', '1 done', '1 cancelled']);
+    expect(actionParts({ total: 0, open: 0, overdue: 0, done: 0, cancelled: 0 }, String)).toEqual([]);
+    expect(verdictParts({ effective: 0, notEffective: 1, insufficientEvidence: 1, pending: 0 }, String)).toEqual(['1 Not effective', '1 Not enough evidence yet']);
+    expect(verdictParts({ effective: 0, notEffective: 0, insufficientEvidence: 0, pending: 0 }, String)).toEqual([]);
+  });
+
   it('shows the server rows in order with separate figures, drills to cases, and loads the next page', async () => {
     renderAt('/reliability/portfolio?causeKind=direct');
     await screen.findByTestId('portfolio');
@@ -112,7 +120,7 @@ describe('item 2.1 cause portfolio', () => {
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900.00');
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
-    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 recurrences · 1 investigation');
+    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 recurrences fewer than expected · 1 investigation');
     expect(within(first).getByTestId('portfolio-actions')).toHaveTextContent('1 overdue');
     const details = within(first).getByText('Newest investigations').closest('details') as HTMLDetailsElement;
     details.open = true;

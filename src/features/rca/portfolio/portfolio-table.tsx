@@ -6,7 +6,7 @@ import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { CaseSample } from './portfolio-case-sample';
 import { ActionsCell, CasesCell, CasesCount, CauseCell, OverdueBadge, StatusCounts } from './portfolio-cells';
-import { actionCountsText, verdictParts } from './portfolio-model';
+import { actionParts, NO_COUNTS, verdictParts } from './portfolio-model';
 import { ApprovedLossCell, ClaimedCell, RealizedCell, VerdictsCell } from './portfolio-outcome-cells';
 
 interface ColumnContext {
@@ -37,6 +37,15 @@ function wideColumns({ number, currency, withMoney, kind }: ColumnContext): Colu
   ];
 }
 
+/** A line of counts reads "None" when every count is zero (screenshot check F2). */
+const orNone = (parts: string[]) => (parts.length > 0 ? parts : [NO_COUNTS]);
+
+/** "4 actions · 2 open · 1 done", zeros left out; "None" for a row with no action (F2). */
+function actionsLine(actions: RcaPortfolioRowView['actions'], number: (value: number) => string): string[] {
+  const parts = actionParts(actions, number);
+  return actions.total === 0 && parts.length === 0 ? [NO_COUNTS] : [plural(actions.total, 'action', 'actions'), ...parts];
+}
+
 /** The phone lines of one row in decision order (ruling 23.13); money lines only for money roles. */
 function stackedLines(row: RcaPortfolioRowView, index: number, { number, currency, withMoney, kind }: ColumnContext) {
   const moneyLine = (key: string, label: string, cell: ReactNode) => ({ parts: withMoney ? [<span key={key}>{label} {cell}</span>] : [], tone: 'muted' as const });
@@ -45,8 +54,8 @@ function stackedLines(row: RcaPortfolioRowView, index: number, { number, currenc
     { parts: [<CasesCount key="count" row={row} />, <StatusCounts key="statuses" row={row} />] },
     { parts: row.cases.sample.length > 0 ? [<CaseSample key="sample" row={row} />] : [] },
     moneyLine('approved', 'Approved loss', <ApprovedLossCell row={row} currency={currency} withCurrency />),
-    { parts: [plural(row.actions.total, 'action', 'actions'), actionCountsText(row.actions, number)], badge: <OverdueBadge overdue={row.actions.overdue} />, tone: 'muted' as const },
-    { parts: verdictParts(row.effectiveness, number), tone: 'muted' as const },
+    { parts: actionsLine(row.actions, number), badge: <OverdueBadge overdue={row.actions.overdue} />, tone: 'muted' as const },
+    { parts: orNone(verdictParts(row.effectiveness, number)), tone: 'muted' as const },
     moneyLine('claimed', 'Claimed', <ClaimedCell row={row} currency={currency} withCurrency />),
     { parts: [<span key="realized">Realised <RealizedCell row={row} /></span>], tone: 'muted' as const },
   ];

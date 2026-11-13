@@ -40,7 +40,16 @@ const FIRST = [
     realized: [{ metric: 'downtime_seconds', difference: '-3900', cases: 1 }],
   }),
 ];
-const UNCODED = row('uncoded', { causeCode: null, cases: { total: 1, byStatus: [{ status: 'Draft', count: 1 }], sample: [{ id: 'case-u', title: 'Cutter vibration', status: 'Draft' }] }, approvedLoss: { lines: 0, values: [] }, claimedAvoided: [], claimsInOtherCurrencies: 0, realized: [] });
+const UNCODED = row('uncoded', {
+  causeCode: null,
+  cases: { total: 1, byStatus: [{ status: 'Draft', count: 1 }], sample: [{ id: 'case-u', title: 'Cutter vibration', status: 'Draft' }] },
+  approvedLoss: { lines: 0, values: [] },
+  actions: { total: 0, open: 0, overdue: 0, done: 0, cancelled: 0 },
+  effectiveness: { effective: 0, notEffective: 0, insufficientEvidence: 0, pending: 0 },
+  claimedAvoided: [],
+  claimsInOtherCurrencies: 0,
+  realized: [],
+});
 
 const NOTE = 'Approved loss (ledger, approved revisions only), claimed avoided loss (action owners) and realised difference (verification against the baseline, in recurrences or downtime seconds) are separate figures with different bases; they are never added together. A case counts in every row of its codes.';
 
@@ -189,7 +198,7 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
 });
 
 describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10)', () => {
-  it('overdue: a warning status badge with its glyph; none reads "0 overdue" with no badge', async () => {
+  it('actions (screenshot check F2): only the non-zero counts; overdue a warning badge; no action at all reads "None"', async () => {
     await loaded();
     const [first, second] = screen.getAllByTestId('portfolio-actions');
     const badge = within(first).getByText('1 overdue').closest('[data-tone]') as HTMLElement;
@@ -197,19 +206,31 @@ describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10)', 
     expect(badge.querySelector('svg')).not.toBeNull();
     expect(first).toHaveTextContent('4 actions');
     expect(first).toHaveTextContent('2 open · 1 done · 1 cancelled');
-    expect(second).toHaveTextContent('0 overdue');
+    expect(second).toHaveTextContent('2 actions');
+    expect(second).toHaveTextContent('2 done');
+    expect(second.textContent).not.toMatch(/\b0 (open|cancelled|overdue)/);
     expect(second.querySelector('[data-tone]')).toBeNull();
+    await showMore();
+    expect(screen.getAllByTestId('portfolio-actions')[2].textContent).toBe('None');
   });
 
-  it('verdict words of the app; claims; realised with its sign and a duration', async () => {
+  it('effectiveness (F2): the app’s verdict words, only the non-zero counts; all zero reads "None"', async () => {
     await loaded();
+    const [first, second] = screen.getAllByTestId('portfolio-verdicts');
+    expect(first.textContent).toBe('1 Effective · 2 Not verified yet');
+    expect(second.textContent).toBe('1 Not effective · 1 Not enough evidence yet');
     const verdicts = screen.getAllByTestId('portfolio-verdicts').map((cell) => cell.textContent).join(' ');
-    for (const words of ['Effective', 'Not effective', 'Not enough evidence yet', 'Not verified yet']) expect(verdicts).toContain(words);
-    expect(verdicts).not.toMatch(/insufficient evidence|pending/);
+    expect(verdicts).not.toMatch(/insufficient evidence|pending|\b0 /);
+    await showMore();
+    expect(screen.getAllByTestId('portfolio-verdicts')[2].textContent).toBe('None');
+  });
+
+  it('realised (F3): the difference against what the baseline expected, sign as sent, durations; claims', async () => {
+    await loaded();
     const realized = screen.getAllByTestId('portfolio-realized');
-    expect(realized[0]).toHaveTextContent('3.00 recurrences · 1 investigation');
+    expect(realized[0]).toHaveTextContent('3.00 recurrences fewer than expected · 1 investigation');
     expect(realized[0]).not.toHaveTextContent('(1 investigations)');
-    expect(realized[1]).toHaveTextContent('−1 h 05 min downtime · 1 investigation');
+    expect(realized[1]).toHaveTextContent('−1 h 05 min less downtime than expected · 1 investigation');
     expect(realized[1]).not.toHaveTextContent(' s downtime');
     expect(within(bodyRows()[1]).getByTestId('portfolio-claimed')).toHaveTextContent('No claim');
     await showMore();
@@ -229,9 +250,11 @@ describe('page 23: phones and states (rulings 23.13, 23.15)', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     renderPage();
     const rows = await screen.findAllByTestId('portfolio-stacked');
-    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 0 Not effective · 0 Not enough evidence yet · 2 Not verified yet', 'Claimed 900.00 USD', 'Realised 3.00 recurrences · 1 investigation']) {
+    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realised 3.00 recurrences fewer than expected · 1 investigation']) {
       expect(rows[0]).toHaveTextContent(words);
     }
+    expect(rows[1]).toHaveTextContent('2 actions · 2 done');
+    expect(rows[1].textContent).not.toMatch(/\b0 (open|cancelled|overdue|Effective|Not)/);
   });
 
   it('empty: its own text and no table; error: the message and Retry only; Show more reads Loading… while it fetches', async () => {

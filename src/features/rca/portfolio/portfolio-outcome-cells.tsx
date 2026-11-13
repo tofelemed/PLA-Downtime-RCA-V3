@@ -3,7 +3,8 @@ import { currencyDigits } from '@/features/display-currency/money-format';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { verdictParts } from './portfolio-model';
+import { CountParts } from './portfolio-cells';
+import { NO_COUNTS, verdictParts } from './portfolio-model';
 import { RealizedLine } from './realized-text';
 
 interface MoneyCellProps {
@@ -46,14 +47,13 @@ export function ClaimedCell({ row, currency, withCurrency }: MoneyCellProps) {
   );
 }
 
-/** The verdicts of the row's actions in the app's words (ruling 23.7), as plain counts. */
+/** The verdicts of the row's actions in the app's words (ruling 23.7), only the non-zero counts; "None" when all are zero (F2). */
 export function VerdictsCell({ row }: { row: RcaPortfolioRowView }) {
   const { number } = useNumberFormat();
-  const [effective, notEffective, insufficient, pending] = verdictParts(row.effectiveness, number);
+  const parts = verdictParts(row.effectiveness, number);
   return (
-    <span className="flex flex-col text-xs" data-testid="portfolio-verdicts">
-      <span>{`${effective} · ${notEffective}`}</span>
-      <span className="text-muted-foreground">{`${insufficient} · ${pending}`}</span>
+    <span className={parts.length === 0 ? 'text-muted-foreground' : 'text-xs'} data-testid="portfolio-verdicts">
+      {parts.length === 0 ? NO_COUNTS : <CountParts parts={parts} />}
     </span>
   );
 }

@@ -7,7 +7,7 @@ import { noCodeLabel } from './portfolio-model';
 const FIT_LINES = [
   'Rows are never added, so there is no total.',
   'Actions and Effectiveness count the actions of those investigations; “Not verified yet” is an action that is not cancelled and has no verdict.',
-  'Realised difference: per measure, the baseline expected over each action’s verification window minus what was observed, summed over each investigation’s latest evaluated action. Positive = fewer recurrences or less downtime than expected.',
+  'Realised difference: per measure, the baseline expected over each action’s verification window minus what was observed, summed over each investigation’s latest evaluated action. Positive = fewer recurrences or less downtime than expected; a minus means more. It is a difference, not a rate per investigation: the baseline is scaled to the verification window by its days, so a short verification window gives small fractions (“0.01 recurrences fewer than expected”).',
   'Claims in another currency are counted, never converted.',
   'Causes count as recorded in the investigations.',
 ];
@@ -18,11 +18,11 @@ const APPROVED_TERM: HelpTerm = {
   text: 'The approved loss of their linked events and loss lines, the same figure as each investigation’s outcome; “Not reported in <currency>” when it exists only in another currency; “Not valued” when no approved price applies.',
 };
 const ACTION_TERMS: readonly HelpTerm[] = [
-  { term: 'Actions', text: 'All, open, done, cancelled; overdue = past its due day and still open (a warning badge).' },
-  { term: 'Effectiveness', text: 'Action verdicts: Effective · Not effective · Not enough evidence yet · Not verified yet.' },
+  { term: 'Actions', text: 'All, then open, done, cancelled; overdue = past its due day and still open (a warning badge). Zero counts are left out; “None” when every count is zero.' },
+  { term: 'Effectiveness', text: 'Action verdicts: Effective · Not effective · Not enough evidence yet · Not verified yet. Zero counts are left out; “None” when every count is zero.' },
 ];
 const CLAIMED_TERM: HelpTerm = { term: 'Claimed avoided', text: 'What action owners claim they avoided; “No claim” when none; “+n in another currency”.' };
-const REALIZED_TERM: HelpTerm = { term: 'Realised difference', text: 'Recurrences or downtime against the baseline; “Not evaluated” until an action is verified.' };
+const REALIZED_TERM: HelpTerm = { term: 'Realised difference', text: 'Recurrences fewer than expected, or less downtime than expected, against the baseline, with the number of investigations it sums; “Not evaluated” until an action is verified.' };
 
 const LEADS: HelpSection = {
   heading: 'Where the rows lead',

@@ -69,19 +69,34 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
-  it('band: the review month on line 1; "Group by" and "Top" on line 2 "Filters", named by their options', async () => {
+  it('band (screenshot check F1): one line — the review month, "Group by" and "Top", named by their options', async () => {
     await loaded();
     const band = screen.getByRole('group', { name: 'Reliability scope' });
-    expect(within(band).getByRole('combobox', { name: 'Review month' })).toHaveValue('2027-03');
-    const filters = within(band).getByRole('group', { name: 'Filters' });
-    const group = within(filters).getByRole('combobox', { name: 'Group by' }) as HTMLSelectElement;
+    expect(within(band).queryByRole('group', { name: 'Filters' })).toBeNull();
+    expect(band.querySelector('[data-band-line]')).toBeNull();
+    const month = within(band).getByRole('combobox', { name: 'Review month' });
+    const group = within(band).getByRole('combobox', { name: 'Group by' }) as HTMLSelectElement;
+    const top = within(band).getByRole('combobox', { name: 'Top' }) as HTMLSelectElement;
+    // one band row: each field sits directly in the band's single wrapping row, in this order
+    const fields = [month, group, top].map((control) => control.parentElement);
+    for (const field of fields) expect(field?.parentElement).toBe(band);
+    expect(Array.from(band.children).filter((child) => fields.includes(child as HTMLElement))).toEqual(fields);
+    expect(band).toHaveClass('flex', 'flex-wrap');
+    expect(month).toHaveValue('2027-03');
     expect(Array.from(group.options).map((option) => option.textContent)).toEqual(['By asset', 'By asset and failure mode']);
-    const top = within(filters).getByRole('combobox', { name: 'Top' }) as HTMLSelectElement;
     expect(Array.from(top.options).map((option) => option.textContent)).toEqual(['Top 5', 'Top 10', 'Top 20']);
     for (const label of Array.from(band.querySelectorAll('label'))) expect(label).toHaveClass('sr-only');
     expect(screen.queryByTestId('bad-actor-controls')).toBeNull();
     fireEvent.change(group, { target: { value: 'failure_mode' } });
     await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('groupBy') === 'failure_mode')).toBe(true));
+  });
+
+  it('band below 640 px: one summary button "Review month · grouping · top"; the three fields open in its sheet', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    await loaded();
+    const band = screen.getByTestId('reliability-band');
+    expect(within(band).getAllByRole('button')).toHaveLength(1);
+    expect(within(band).getByRole('button', { name: /March 2027 · By asset · Top 5/ })).toBeInTheDocument();
   });
 
   it('rank toggle in the card head: "Incidents" asks for rankBy=stops; no "Rank by" select', async () => {

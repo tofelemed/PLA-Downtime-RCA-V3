@@ -17,30 +17,22 @@ export interface BadActorBandProps {
 }
 
 /**
- * The band of Bad actors (ruling 21.1): line 1 the review month (the plant calendar's 24 months), line 2 "By asset" ·
- * "By asset and failure mode" and "Top 5 / 10 / 20" at fixed widths; labels for screen readers only; below 640 px one
- * button reading "November 2026 · By asset · Top 5".
+ * The band of Bad actors (ruling 21.1; screenshot check F1): one line — the review month (the plant calendar's 24
+ * months), "By asset" · "By asset and failure mode" and "Top 5 / 10 / 20" — at fixed widths, labels for screen readers
+ * only; below 640 px one button reading "November 2026 · By asset · Top 5".
  */
 export function BadActorBand({ filters, latestMonth, onChange }: BadActorBandProps) {
   const preference = useCalendarPreference();
-  const second = {
-    label: 'Filters',
-    summary: `${GROUP_LABELS[filters.groupBy]} · ${limitLabel(filters.limit)}`,
-    content: (
-      <>
-        <BandSelect id="bad-actor-group" label="Group by" value={filters.groupBy} options={GROUPS} labelOf={(group) => GROUP_LABELS[group]} onChange={(groupBy) => onChange({ groupBy })} widthClass="sm:w-56" />
-        <BandSelect id="bad-actor-limit" label="Top" value={String(filters.limit)} options={LIMIT_OPTIONS} labelOf={(limit) => limitLabel(Number(limit))} onChange={(limit) => onChange({ limit: Number(limit) })} widthClass="sm:w-28" />
-      </>
-    ),
-  };
   return (
-    <ReliabilityBand summary={bandSummary(filters, monthText(filters.month, preference))} second={second}>
+    <ReliabilityBand summary={bandSummary(filters, monthText(filters.month, preference))}>
       <div className="w-full sm:w-44">
         <Label htmlFor="bad-actor-month" className="sr-only">
           Review month
         </Label>
         <PlantMonthInput id="bad-actor-month" value={filters.month} latest={latestMonth} onChange={(month) => onChange({ month })} />
       </div>
+      <BandSelect id="bad-actor-group" label="Group by" value={filters.groupBy} options={GROUPS} labelOf={(group) => GROUP_LABELS[group]} onChange={(groupBy) => onChange({ groupBy })} widthClass="sm:w-56" />
+      <BandSelect id="bad-actor-limit" label="Top" value={String(filters.limit)} options={LIMIT_OPTIONS} labelOf={(limit) => limitLabel(Number(limit))} onChange={(limit) => onChange({ limit: Number(limit) })} widthClass="sm:w-28" />
     </ReliabilityBand>
   );
 }

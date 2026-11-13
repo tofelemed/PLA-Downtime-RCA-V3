@@ -40,6 +40,8 @@ describe('page 23: the help of the cause portfolio (ruling 23.14)', () => {
     const fit = portfolioHelp(INPUT).sections[1];
     expect(wordsOf(fit.lines?.[0])).toBe(NOTE);
     expect(wordsOf(fit)).toContain('Positive = fewer recurrences or less downtime');
+    expect(wordsOf(fit)).toContain('a short verification window gives small fractions');
+    expect(wordsOf(portfolioHelp(INPUT).sections[2])).toContain('Zero counts are left out; “None” when every count is zero');
     expect(wordsOf(portfolioHelp({ ...INPUT, kind: 'direct' }).sections[0])).toContain('No direct-cause code');
   });
 
