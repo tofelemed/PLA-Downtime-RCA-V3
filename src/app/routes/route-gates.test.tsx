@@ -224,6 +224,25 @@ describe('RouteCapabilityGate', () => {
     expect(screen.queryByText('Operations')).toBeNull();
   });
 
+  it('page 33: the Plans list, the plan page and the plan forms are gated with the Daily operations eyebrow above "Plans"', () => {
+    const routes = withMenuGates(PLANNING_ROUTES);
+    for (const path of ['/planning', '/planning/plans/new', '/planning/plans/:planId', '/planning/plans/:planId/versions/new', '/planning/plans/:planId/versions/:version/edit']) {
+      expect(routes.find((candidate) => candidate.path === path), path).toMatchObject({ requires: 'canViewAnalysis', gateTitle: 'Plans', gateEyebrow: 'Daily operations' });
+    }
+    const entry = routes.find((candidate) => candidate.path === '/planning');
+    capabilities = capabilitiesOf(['operator']);
+    render(
+      <MemoryRouter initialEntries={['/planning']}>
+        <Routes>
+          <Route path="/planning" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>List</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Daily operations')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Plans' })).toBeInTheDocument();
+    expect(screen.queryByText('List')).toBeNull();
+  });
+
   it('a gate without an eyebrow keeps its default header and width', () => {
     capabilities = capabilitiesOf(['operator']);
     at('/finance');

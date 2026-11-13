@@ -1,103 +1,50 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import type { ApprovalState, PlanView } from '@/api/v2/types/plans';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { BASIS_SHORT_LABELS, labelOf, VERSION_STATE_LABELS } from '@/features/ux-kit/labels';
-import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
-import { ReportLookContext } from '@/features/ux-kit/report-look';
-import { EntityIcon } from '@/lib/icons';
-import { FormField } from '../components/form-field';
-import { NativeSelect } from '../components/native-select';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { useNavigate } from 'react-router-dom';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout/return-to';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { usePlanListValues } from '../hooks/use-plan-list-values';
 import { usePagedPlans, usePrefetchPlanVersion } from '../hooks/use-plan-reads';
-import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
+import { usePlanningRefs } from '../hooks/use-planning-refs';
+import { isFiltered, planListQuery } from '../model/plan-list-filters';
+import { planListHelp } from '../model/plan-list-help';
+import { planListColumns } from './plan-list-columns';
+import { PlansBand } from './plans-band';
+import { PlansHeaderActions } from './plans-header-actions';
 
-/** The shared report table look; plans carry no provisional figures. */
-const PLANS_LOOK = { provisional: false } as const;
-
-const STATES: ApprovalState[] = ['draft', 'submitted', 'approved', 'superseded'];
-
-function columnsOf(refs: PlanningRefs, prefetch: (plan: PlanView) => void): DataTableColumn<PlanView>[] {
-  return [
-    {
-      id: 'name',
-      header: 'Plan',
-      cell: (plan) => (
-        <span className="font-medium" data-testid="plan-row" data-plan-id={plan.id} onMouseEnter={() => prefetch(plan)}>
-          {plan.name}
-        </span>
-      ),
-    },
-    { id: 'unit', header: 'Unit', cell: (plan) => refs.unitName(plan.version.unitId) },
-    { id: 'version', header: 'Version', nowrap: true, cell: (plan) => `Version ${plan.currentVersion ?? plan.version.version}` },
-    { id: 'basis', header: 'Basis', cell: (plan) => labelOf(BASIS_SHORT_LABELS, plan.version.basis) },
-    {
-      id: 'window',
-      header: 'Window',
-      nowrap: true,
-      cell: (plan) => (
-        <PlantTimeRange className="text-xs" withZone={false} from={plan.version.validFrom} to={plan.version.validTo} tz={refs.timezone} />
-      ),
-    },
-    { id: 'state', header: 'State', nowrap: true, cell: (plan) => <VersionStateBadge state={plan.version.approvalState} /> },
-    {
-      id: 'periods',
-      header: 'Period accounting',
-      headerLabel: 'Period accounting',
-      cell: (plan) => (
-        <Link to={`/plans/${plan.id}`} className="inline-flex items-center gap-1 text-sm underline" data-testid="plan-periods-link" onClick={(event) => event.stopPropagation()}>
-          <EntityIcon.plan className="h-4 w-4" aria-hidden="true" />
-          Periods
-        </Link>
-      ),
-    },
-  ];
-}
+const EMPTY_PLANT = 'No plans in this plant yet.';
+const EMPTY_FILTERED = 'No plan matches these filters.';
 
 /**
- * Versioned plans, 20 per page: a row opens the plan (versions, preview, generation, approval) at
- * `/planning/plans/:planId`; "Periods" opens its period accounting at `/plans/:planId`.
+ * The plans list (page 33): the band (unit, version state, in the URL), then the "Plan list" card — "New plan" or the
+ * Read-only hint and the help in its head — with the plans newest first, 20 per page. A row opens the plan at
+ * `/planning/plans/:planId?back=<this list>`; "Periods ↗" opens its period accounting at `/plans/:planId`.
  */
 export function PlansTab() {
   const refs = usePlanningRefs();
   const navigate = useNavigate();
   const prefetch = usePrefetchPlanVersion();
-  const [unitId, setUnitId] = useState('');
-  const [state, setState] = useState<ApprovalState | ''>('');
-  const plans = usePagedPlans({ unitId, state });
-  const stateOptions = STATES.map((value) => ({ value, label: labelOf(VERSION_STATE_LABELS, value) }));
+  const here = useCurrentAddress();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const values = usePlanListValues();
+  const plans = usePagedPlans(planListQuery(values));
+  const inForceKnown = plans.rows.some((plan) => plan.inForceVersion !== undefined);
   return (
-    <ReportLookContext.Provider value={PLANS_LOOK}>
-      <div className="space-y-4" data-testid="plans-tab">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-64">
-            <FormField id="planUnitFilter" label="Unit">
-              <NativeSelect id="planUnitFilter" value={unitId} options={refs.unitOptions} placeholder="All units" onChange={setUnitId} />
-            </FormField>
-          </div>
-          <div className="w-56">
-            <FormField id="planStateFilter" label="Current version">
-              <NativeSelect id="planStateFilter" value={state} options={stateOptions} placeholder="Any state" onChange={(v) => setState(v as ApprovalState | '')} />
-            </FormField>
-          </div>
-        </div>
-        <section aria-labelledby="plans-list-title" className="min-w-0 rounded-lg border bg-card p-4">
-          <h2 id="plans-list-title" className="mb-3 text-base font-semibold text-heading">
-            Production plans
-          </h2>
-          <DataTable
-            caption="Production plans"
-            columns={columnsOf(refs, prefetch)}
-            rows={plans.rows}
-            getRowKey={(plan) => plan.id}
-            pager={plans.pager}
-            status={plans.status}
-            empty={{ title: 'No plans', text: 'No versioned plans match these filters.' }}
-            onRowClick={(plan) => navigate(`/planning/plans/${plan.id}`)}
-            rowLabel={(plan) => `Open plan ${plan.name}`}
-          />
-        </section>
-      </div>
-    </ReportLookContext.Provider>
+    <div className="space-y-6" data-testid="plans-tab">
+      <PlansBand refs={refs} />
+      <Section framed title="Plan list" actions={<PlansHeaderActions />} help={planListHelp({ inForceKnown })}>
+        <DataTable
+          caption="Plans"
+          columns={planListColumns({ refs, prefetch, wide })}
+          rows={plans.rows}
+          getRowKey={(plan) => plan.id}
+          pager={plans.pager}
+          status={plans.status}
+          empty={{ title: 'No plans', text: isFiltered(values) ? EMPTY_FILTERED : EMPTY_PLANT }}
+          onRowClick={(plan) => navigate(withReturnTo(`/planning/plans/${plan.id}`, here))}
+          rowLabel={(plan) => `Open plan ${plan.name}`}
+        />
+      </Section>
+    </div>
   );
 }

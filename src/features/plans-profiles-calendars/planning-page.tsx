@@ -9,7 +9,6 @@ import { decisionNoteOf } from './model/decision-notes';
 import { CalendarsHeaderActions } from './calendars/calendars-header-actions';
 import { ProfilesHeaderActions } from './profiles/profiles-header-actions';
 import { ProfilesAreaTabs } from './components/profiles-area-tabs';
-import { PlansHeaderActions } from './plans/plans-header-actions';
 import { useUnitParam } from './hooks/use-unit-param';
 import type { ProfilesAreaTab } from './model/profiles-area';
 import { pageNameOf } from '@/features/auth/navigation-items';
@@ -48,11 +47,20 @@ function viewOfTab(tab: string | null): PlanningView | null {
   return found ?? null;
 }
 
-/** The page's add / import buttons and the Read-only note, at the right of the title. */
-function HeaderActions({ view, tab }: { view: PlanningView; tab: TabValue }) {
-  if (view === 'plans') return <PlansHeaderActions />;
+/** The Setup pages' add / import buttons and the Read-only note, at the right of the title (Ask 33.1: as they are). */
+function HeaderActions({ view, tab }: { view: Exclude<PlanningView, 'plans'>; tab: TabValue }) {
   if (view === 'calendars') return <CalendarsHeaderActions />;
   return <ProfilesHeaderActions tab={tab as ProfilesAreaTab} />;
+}
+
+/**
+ * The plans view's header is the eyebrow and the title (page 33 ruling 1; "New plan" sits in the Plan list card); the
+ * Setup views keep their title, ⓘ note and header buttons until the Configuration pass (Ask 33.1).
+ */
+function ViewHeader({ view, tab, title }: { view: PlanningView; tab: TabValue; title: string }) {
+  if (view === 'plans') return <PageHeader eyebrow="Daily operations" title={title} />;
+  const note = decisionNoteOf(tab);
+  return <PageHeader title={title} titleAside={note ? <DecisionInfo note={note} /> : undefined} actions={<HeaderActions view={view} tab={tab} />} />;
 }
 
 /**
@@ -77,16 +85,11 @@ export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
   }
   const active = tabs.find((t) => t.value === wanted) ?? tabs[0];
   const tab = active.value;
-  const note = decisionNoteOf(tab);
   if (!tenantId) return <DataState state="no-permission" detail={`Choose a plant to manage its ${page.title.toLowerCase()}.`} />;
   return (
     <Page width="wide">
       <div data-testid="planning-page" className="space-y-6">
-        <PageHeader
-          title={page.title}
-          titleAside={note ? <DecisionInfo note={note} /> : undefined}
-          actions={<HeaderActions view={view} tab={tab} />}
-        />
+        <ViewHeader view={view} tab={tab} title={page.title} />
         {view === 'profiles' && <ProfilesAreaTabs current={tab as ProfilesAreaTab} unitId={unitId} />}
         <div data-testid={`panel-${active.value}`}>
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>

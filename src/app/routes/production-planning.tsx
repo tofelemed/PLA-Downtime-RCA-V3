@@ -33,6 +33,9 @@ const PeriodAccounting = lazyNamedWithPreload(() => import('@/features/shell/per
 /** SME E4 uncertainty budgets per measurement boundary (justification of the reconciliation tolerance). */
 const MeasurementUncertainty = lazyNamedWithPreload(() => import('@/features/measurement-uncertainty/uncertainty-page'), 'UncertaintyPage');
 
+/** The denied page of Plans and its plan pages and forms (page 33 ruling 13): the Daily operations section as eyebrow. */
+const PLANS_GATE = { gateEyebrow: 'Daily operations' } as const;
+
 /** The denied page of Period accounting (page 9): the PLA section as eyebrow and one way onward (owner D16 for 7.9). */
 const PERIOD_ACCOUNTING_GATE = { gateEyebrow: 'Production loss analysis', gateBack: { to: '/pla-analytics', label: 'PLA overview' } } as const;
 
@@ -44,14 +47,14 @@ export const PLANNING_ROUTES: readonly AppRoute[] = [
   { path: '/approvals', element: <Approvals />, preload: Approvals.preload },
   { path: '/approvals/:kind/:id', element: <ApprovalDetail />, preload: ApprovalDetail.preload },
   { path: '/production-plans', element: <Navigate to="/planning" replace />, preload: Planning.preload },
-  { path: '/planning', element: <Planning />, preload: Planning.preload },
+  { path: '/planning', element: <Planning />, preload: Planning.preload, ...PLANS_GATE },
   // Setup → Profiles & rates and Calendars & crews (owner 21 Oct 2026); sub-pages keep their /planning/… paths
   { path: '/setup/profiles', element: <SetupProfiles />, preload: SetupProfiles.preload },
   { path: '/setup/calendars', element: <SetupCalendars />, preload: SetupCalendars.preload },
-  { path: '/planning/plans/new', element: <NewPlan />, preload: NewPlan.preload },
-  { path: '/planning/plans/:planId', element: <PlanPage />, preload: PlanPage.preload },
-  { path: '/planning/plans/:planId/versions/new', element: <NewPlanVersion />, preload: NewPlanVersion.preload },
-  { path: '/planning/plans/:planId/versions/:version/edit', element: <EditPlanVersion />, preload: EditPlanVersion.preload },
+  { path: '/planning/plans/new', element: <NewPlan />, preload: NewPlan.preload, ...PLANS_GATE },
+  { path: '/planning/plans/:planId', element: <PlanPage />, preload: PlanPage.preload, ...PLANS_GATE },
+  { path: '/planning/plans/:planId/versions/new', element: <NewPlanVersion />, preload: NewPlanVersion.preload, ...PLANS_GATE },
+  { path: '/planning/plans/:planId/versions/:version/edit', element: <EditPlanVersion />, preload: EditPlanVersion.preload, ...PLANS_GATE },
   { path: '/planning/profiles/new', element: <NewProfile />, preload: NewProfile.preload, requires: 'canWriteProfiles', gateTitle: 'Profile editing' },
   { path: '/planning/profiles/import', element: <RateImport />, preload: RateImport.preload },
   { path: '/planning/profiles/:profileId', element: <ProfilePage />, preload: ProfilePage.preload },

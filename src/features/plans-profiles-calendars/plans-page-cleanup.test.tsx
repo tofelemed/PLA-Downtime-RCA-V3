@@ -38,7 +38,8 @@ describe('Plans page cleanup', () => {
 
   it('drops the description, scope line and timezone suffixes but keeps the data and actions', async () => {
     open();
-    await waitFor(() => expect(screen.getByTestId('plan-row')).toBeTruthy());
+    // the first test pays for the lazy list's import
+    await waitFor(() => expect(screen.getByTestId('plan-row')).toBeTruthy(), { timeout: 15000 });
     expect(screen.queryByText(/Versioned production plans/)).toBeNull();
     expect(screen.queryByTestId('scope-header')).toBeNull();
     expect(document.body.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
@@ -63,11 +64,12 @@ describe('Plans page cleanup', () => {
     expect(heading.parentElement?.querySelector('p')).toBeNull();
   });
 
-  it('puts New plan beside the title and the table in a titled card', async () => {
+  it('puts New plan in the head of the titled Plan list card (page 33 ruling 5)', async () => {
     open();
     await waitFor(() => expect(screen.getByTestId('plan-row')).toBeTruthy());
     const header = screen.getByRole('heading', { level: 1 }).parentElement?.parentElement;
-    expect(header?.querySelector('[data-testid="plan-new"]')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: /Production plans/ })).toBeTruthy();
+    expect(header?.querySelector('[data-testid="plan-new"]')).toBeNull();
+    const card = screen.getByRole('heading', { level: 2, name: 'Plan list' }).closest('section');
+    expect(card?.querySelector('[data-testid="section-head"] [data-testid="plan-new"]')).toBeTruthy();
   });
 });
