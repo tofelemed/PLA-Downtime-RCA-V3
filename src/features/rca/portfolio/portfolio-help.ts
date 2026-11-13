@@ -7,7 +7,7 @@ import { noCodeLabel } from './portfolio-model';
 const FIT_LINES = [
   'Rows are never added, so there is no total.',
   'Actions and Effectiveness count the actions of those investigations; “Not verified yet” is an action that is not cancelled and has no verdict.',
-  'Realised difference: per measure, the baseline expected over each action’s verification window minus what was observed, summed over each investigation’s latest evaluated action. Positive = fewer recurrences or less downtime than expected; a minus means more. It is a difference, not a rate per investigation: the baseline is scaled to the verification window by its days, so a short verification window gives small fractions (“0.01 recurrences fewer than expected”).',
+  'Realised difference: per measure, the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed, summed over each investigation’s latest evaluated action. “fewer” or “less” means better than the baseline, “more” means worse; “As expected” when they are equal. It is a difference, not a rate per investigation: a short verification window gives small fractions (“0.01 fewer recurrences than expected”).',
   'Claims in another currency are counted, never converted.',
   'Causes count as recorded in the investigations.',
 ];
@@ -22,7 +22,7 @@ const ACTION_TERMS: readonly HelpTerm[] = [
   { term: 'Effectiveness', text: 'Action verdicts: Effective · Not effective · Not enough evidence yet · Not verified yet. Zero counts are left out; “None” when every count is zero.' },
 ];
 const CLAIMED_TERM: HelpTerm = { term: 'Claimed avoided', text: 'What action owners claim they avoided; “No claim” when none; “+n in another currency”.' };
-const REALIZED_TERM: HelpTerm = { term: 'Realised difference', text: 'Recurrences fewer than expected, or less downtime than expected, against the baseline, with the number of investigations it sums; “Not evaluated” until an action is verified.' };
+const REALIZED_TERM: HelpTerm = { term: 'Realised difference', text: 'Fewer or more recurrences, or less or more downtime, than the baseline expected, with the number of investigations it sums; “As expected” when equal; “Not evaluated” until an action is verified.' };
 
 const LEADS: HelpSection = {
   heading: 'Where the rows lead',

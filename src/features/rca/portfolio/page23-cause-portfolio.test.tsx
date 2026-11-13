@@ -138,7 +138,7 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     fireEvent.click(helps[0]);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByTestId('portfolio-note').textContent).toBe(NOTE);
-    for (const words of ['count the actions', 'Positive = fewer recurrences or less downtime', 'carries neither the window, the unit nor the cause kind', 'Value basis: Contribution margin']) expect(dialog).toHaveTextContent(words);
+    for (const words of ['count the actions', '“fewer” or “less” means better than the baseline, “more” means worse', 'carries neither the window, the unit nor the cause kind', 'Value basis: Contribution margin']) expect(dialog).toHaveTextContent(words);
   });
 
   it('columns: the unit of money in the headings, bare amounts, no Investigations list', async () => {
@@ -225,13 +225,14 @@ describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10)', 
     expect(screen.getAllByTestId('portfolio-verdicts')[2].textContent).toBe('None');
   });
 
-  it('realised (F3): the difference against what the baseline expected, sign as sent, durations; claims', async () => {
+  it('realised (F3b): the word carries the direction against what the baseline expected, no minus; durations; claims', async () => {
     await loaded();
     const realized = screen.getAllByTestId('portfolio-realized');
-    expect(realized[0]).toHaveTextContent('3.00 recurrences fewer than expected · 1 investigation');
+    expect(realized[0]).toHaveTextContent('3.00 fewer recurrences than expected · 1 investigation');
     expect(realized[0]).not.toHaveTextContent('(1 investigations)');
-    expect(realized[1]).toHaveTextContent('−1 h 05 min less downtime than expected · 1 investigation');
+    expect(realized[1]).toHaveTextContent('1 h 05 min more downtime than expected · 1 investigation');
     expect(realized[1]).not.toHaveTextContent(' s downtime');
+    for (const cell of realized) expect(cell.textContent).not.toMatch(/[−-]/);
     expect(within(bodyRows()[1]).getByTestId('portfolio-claimed')).toHaveTextContent('No claim');
     await showMore();
     expect(bodyRows()[2]).toHaveTextContent('Not evaluated');
@@ -250,11 +251,13 @@ describe('page 23: phones and states (rulings 23.13, 23.15)', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     renderPage();
     const rows = await screen.findAllByTestId('portfolio-stacked');
-    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realised 3.00 recurrences fewer than expected · 1 investigation']) {
+    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realised 3.00 fewer recurrences than expected · 1 investigation']) {
       expect(rows[0]).toHaveTextContent(words);
     }
     expect(rows[1]).toHaveTextContent('2 actions · 2 done');
     expect(rows[1].textContent).not.toMatch(/\b0 (open|cancelled|overdue|Effective|Not)/);
+    expect(rows[1]).toHaveTextContent('Realised 1 h 05 min more downtime than expected · 1 investigation');
+    expect(rows[1].textContent).not.toContain('−');
   });
 
   it('empty: its own text and no table; error: the message and Retry only; Show more reads Loading… while it fetches', async () => {

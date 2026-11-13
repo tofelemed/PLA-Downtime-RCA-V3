@@ -120,7 +120,7 @@ describe('item 2.1 cause portfolio', () => {
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900.00');
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
-    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 recurrences fewer than expected · 1 investigation');
+    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 fewer recurrences than expected · 1 investigation');
     expect(within(first).getByTestId('portfolio-actions')).toHaveTextContent('1 overdue');
     const details = within(first).getByText('Newest investigations').closest('details') as HTMLDetailsElement;
     details.open = true;

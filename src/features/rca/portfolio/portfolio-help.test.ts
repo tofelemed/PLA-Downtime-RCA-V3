@@ -39,8 +39,13 @@ describe('page 23: the help of the cause portfolio (ruling 23.14)', () => {
   it('the note first in How the figures fit together, unchanged; the kind names the no-code row', () => {
     const fit = portfolioHelp(INPUT).sections[1];
     expect(wordsOf(fit.lines?.[0])).toBe(NOTE);
-    expect(wordsOf(fit)).toContain('Positive = fewer recurrences or less downtime');
-    expect(wordsOf(fit)).toContain('a short verification window gives small fractions');
+    const fitWords = wordsOf(fit);
+    expect(fitWords).toContain('the baseline’s expected count (or downtime), scaled to the verification window by its days, against what was observed');
+    expect(fitWords).toContain('“fewer” or “less” means better than the baseline, “more” means worse');
+    expect(fitWords).toContain('It is a difference, not a rate per investigation');
+    expect(fitWords).toContain('a short verification window gives small fractions (“0.01 fewer recurrences than expected”)');
+    expect(fitWords).not.toContain('a minus means more');
+    expect(fitWords).not.toContain('Positive =');
     expect(wordsOf(portfolioHelp(INPUT).sections[2])).toContain('Zero counts are left out; “None” when every count is zero');
     expect(wordsOf(portfolioHelp({ ...INPUT, kind: 'direct' }).sections[0])).toContain('No direct-cause code');
   });
