@@ -7,6 +7,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
 import { ReevaluateBadge } from '../components/reevaluate-badge';
+import { ACTIONS_ANCHOR } from '../model/action-anchor';
 import { actionDoneText, priorityLabel, statusLabel } from '../model/rca-labels';
 
 export interface CaseColumnContext {
@@ -58,12 +59,12 @@ function triggerCell(row: Row, context: CaseColumnContext): ReactNode {
   );
 }
 
-/** "1/3 done" opening the investigation's actions (Ask 4), with the overdue count as a warning badge (ruling 12). */
+/** "1/3 done" opening the investigation's Actions card (Ask 4; page 19 phase E), with the overdue count as a warning badge (ruling 12). */
 function actionsCell(row: Row, context: CaseColumnContext): ReactNode {
   if (row.actions.total === 0) return <span className={mutedText}>No actions</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1" data-testid="case-actions">
-      <Link className="underline" to={`/rca/${encodeURIComponent(row.id)}/actions`} title="Open the investigation’s Recommendations & actions">
+      <Link className="underline" to={`/rca/${encodeURIComponent(row.id)}/actions#${ACTIONS_ANCHOR}`} title="Open the investigation’s Recommendations & actions">
         {actionDoneText(row.actions, context.number)}
       </Link>
       {row.actions.overdue > 0 && (

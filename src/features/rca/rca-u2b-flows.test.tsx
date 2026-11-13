@@ -79,7 +79,7 @@ describe('RCA UX remediation flows (U2b)', () => {
     expect(owner.value).toBe('user-1');
     await within(owner).findByRole('option', { name: 'Sara Karimi' });
     fireEvent.change(owner, { target: { value: 'u2' } });
-    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'Replace seal' } });
+    fireEvent.change(screen.getByLabelText(/^Action/), { target: { value: 'Replace seal' } });
     fireEvent.click(screen.getByTestId('add-action'));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ title: 'Replace seal', ownerId: 'u2' }));
   });

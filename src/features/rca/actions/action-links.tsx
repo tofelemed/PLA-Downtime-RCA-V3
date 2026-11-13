@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import type { RcaActionView } from '@/api/v2/types/rca';
 import { labelOf, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { StatusIcon } from '@/lib/icons';
+import { WarningNote } from '@/features/ux-kit/report-look';
 import { CreateTaskButton } from '../case/actions/create-task-button';
 import { useOptionalCaseWorkspace, type CaseWorkspaceValue } from '../case/case-context';
 
@@ -48,7 +47,8 @@ function linkFacts(action: LinkedAction, workspace: CaseWorkspaceValue | null, c
 
 /**
  * Item 5: the recommendation an action implements, its Task Management task (status, link, create) and
- * a hint when the task is completed but the action is not: the server never completes the action itself.
+ * a one-line warning note when the task is completed but the action is not (page 19 ruling 35: a sentence, not a
+ * status badge): a done task never completes the action.
  */
 export function ActionLinks({ action, canWrite }: { action: LinkedAction; canWrite: boolean }) {
   const { recommendationTitle, canCreate, pendingEvidence, visible } = linkFacts(action, useOptionalCaseWorkspace(), canWrite);
@@ -62,9 +62,9 @@ export function ActionLinks({ action, canWrite }: { action: LinkedAction; canWri
         <TaskLine action={action} canCreate={canCreate} />
       </div>
       {pendingEvidence && (
-        <StatusBadge tone="warning" icon={StatusIcon.info} data-testid="action-task-completed-hint">
-          Task completed — record completion evidence to complete the action
-        </StatusBadge>
+        <WarningNote lead="Task completed" testId="action-task-completed-hint">
+          — record completion evidence to complete the action.
+        </WarningNote>
       )}
     </div>
   );

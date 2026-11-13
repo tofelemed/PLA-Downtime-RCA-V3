@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom';
 import type { RcaRecommendationItem } from '@/api/v2/types/rca';
 import { Button } from '@/components/ui/button';
-import { labelOf, RCA_ACTION_STATUS_TONES } from '@/features/ux-kit/labels';
-import { RCA_ACTION_STATUS_LABELS } from '@/features/ux-kit/labels/rca-labels';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneOf } from '@/features/ux-kit/status-tone';
+import { ActionStatusBadge } from '../../actions/action-status-badge';
 import { ACTION_FOR_RECOMMENDATION_PARAM } from '../../actions/actions-tab';
+import { actionAnchorOf } from '../../model/action-anchor';
 
 export interface RecommendationActionsProps {
   recommendation: RcaRecommendationItem;
@@ -16,8 +14,8 @@ export interface RecommendationActionsProps {
 const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 /**
- * Item 5: the actions implementing a recommendation (title and status, each opening the action) and
- * "Create action for this recommendation", which opens the action form with it chosen.
+ * Item 5: the actions implementing a recommendation (title and status badge with its glyph, each opening the action at
+ * its anchor, page 19 ruling 33) and "Create action for this recommendation", which opens the action form with it chosen.
  */
 export function RecommendationActions({ recommendation, basePath, readOnly }: RecommendationActionsProps) {
   const actions = recommendation.actions ?? [];
@@ -26,9 +24,9 @@ export function RecommendationActions({ recommendation, basePath, readOnly }: Re
     <div className="flex flex-col items-start gap-1" data-testid="recommendation-actions">
       {actions.length === 0 && <span className="text-muted-foreground">No action yet</span>}
       {actions.map((action) => (
-        <Link key={action.id} to={`${basePath}/actions#action-${encodeURIComponent(action.id)}`} className="inline-flex items-center gap-1 hover:underline" onClick={stop} onKeyDown={stop}>
+        <Link key={action.id} to={`${basePath}/actions#${encodeURIComponent(actionAnchorOf(action.id))}`} className="inline-flex flex-wrap items-center gap-1 hover:underline" onClick={stop} onKeyDown={stop}>
           <span>{action.title}</span>
-          <StatusBadge tone={toneOf(RCA_ACTION_STATUS_TONES, action.status)} className="whitespace-nowrap">{labelOf(RCA_ACTION_STATUS_LABELS, action.status)}</StatusBadge>
+          <ActionStatusBadge status={action.status} />
         </Link>
       ))}
       {!readOnly && (

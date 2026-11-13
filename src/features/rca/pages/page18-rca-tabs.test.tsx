@@ -67,7 +67,7 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     const row = (await screen.findByText('Replace screen changer seals with the high-temperature grade')).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('Due 10 Nov');
     expect(row).toHaveTextContent('Owner Leila');
-    expect(within(row).getByRole('link', { name: 'Screen changer pressure spikes' })).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions`);
+    expect(within(row).getByRole('link', { name: 'Screen changer pressure spikes' })).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions#action-a1`);
     expect(tooWide(screen.getByRole('region', { name: 'Actions' }))).toEqual([]);
   });
 });

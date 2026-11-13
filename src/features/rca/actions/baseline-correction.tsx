@@ -5,9 +5,10 @@ import type { RcaActionBaseline, RcaBaselineCorrection } from '@/api/v2/types/rc
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { FormField } from '@/features/ux-kit/form-field';
 import { labelOf, useUserNames } from '@/features/ux-kit/labels';
 import { RCA_CORRECTION_STATUS_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
@@ -33,32 +34,36 @@ function CorrectionState({ correction, selfDecided }: { correction: RcaBaselineC
   );
 }
 
+/** Why "Propose" is disabled (owner rule: disabled buttons say why); null when it may be sent. */
+function proposeBlockedReason(value: string, reason: string): string | null {
+  if (value.trim() === '') return 'Enter the corrected value.';
+  return reason.trim().length < MIN_REASON ? `Write a reason of at least ${MIN_REASON} characters.` : null;
+}
+
 function ProposeForm({ action }: { action: RcaActionView }) {
   const propose = useProposeBaselineCorrection();
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
-  const ready = value.trim() !== '' && reason.trim().length >= MIN_REASON && !propose.isPending;
+  const blocked = proposeBlockedReason(value, reason);
+  const ready = blocked === null && !propose.isPending;
   const submit = () => void propose.submit({ action, body: { value: value.trim(), reason: reason.trim() } }).catch(() => null);
   const prefix = `correction-${action.id}`;
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-xs text-muted-foreground">Propose a correction of the baseline</summary>
-      <div className="mt-2 grid gap-2 md:grid-cols-[10rem_1fr_auto] md:items-end">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor={`${prefix}-value`}>Corrected value</Label>
-            <KpiInfo label="Baseline correction" text={CORRECTION_INFO} />
-          </div>
+      <div className="mt-2 grid gap-2 md:grid-cols-[14rem_1fr_auto] md:items-start">
+        <FormField id={`${prefix}-value`} label="Corrected value" hint={CORRECTION_INFO}>
           <Input id={`${prefix}-value`} className="h-9" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-        </div>
+        </FormField>
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-reason`}>Reason (at least {MIN_REASON} characters)</Label>
           <Input id={`${prefix}-reason`} className="h-9" value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
         </div>
-        <Button size="sm" disabled={!ready} onClick={submit} data-testid="propose-correction">
+        <Button size="sm" className="md:mt-6" disabled={!ready} aria-describedby={blocked ? `${prefix}-blocked` : undefined} onClick={submit} data-testid="propose-correction">
           Propose
         </Button>
       </div>
+      <DisabledReason id={`${prefix}-blocked`} reason={blocked} />
       {propose.error ? <RcaErrorAlert error={propose.error} /> : null}
     </details>
   );

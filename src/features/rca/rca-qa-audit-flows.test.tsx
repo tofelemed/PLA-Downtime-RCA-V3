@@ -78,7 +78,9 @@ describe('QA audit RCA fixes: screens', () => {
     expect(screen.queryByTestId('edit-definition')).toBeNull();
     expect(screen.queryByTestId('edit-action')).toBeNull();
     expect(screen.queryByTestId('new-action-disclosure')).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Status of Add a lube-oil check' })).toBeDisabled();
+    // page 19 ruling 34: a closed investigation shows the status as a badge, never a disabled select
+    expect(screen.queryByRole('combobox', { name: 'Status of Add a lube-oil check' })).toBeNull();
+    expect(screen.getByTestId('action-status')).toBeInTheDocument();
     // M2: the badge carries the verdict, never "Verified"
     expect(screen.getByTestId('verification-status')).toHaveTextContent('Not enough evidence yet');
   });

@@ -3,13 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRcaActionPage, type RcaActionQueueFilters } from '@/api/v2/queries/rca-pickers';
 import type { RcaActionListItemView } from '@/api/v2/types/rca-pickers';
 import { DataTable, StackedCell, type DataTableColumn, type DataTableEmpty } from '@/features/ux-kit/data-table';
-import { labelOf, RCA_ACTION_STATUS_TONES, useUserNames } from '@/features/ux-kit/labels';
-import { RCA_ACTION_STATUS_LABELS } from '@/features/ux-kit/labels/rca-labels';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
+import { useUserNames } from '@/features/ux-kit/labels';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { actionHrefOf } from '../model/action-anchor';
 import { useRcaFormat } from '../use-rca-format';
 import { ActionOverdueBadge } from './action-meta';
+import { ActionStatusBadge } from './action-status-badge';
 
 type Row = RcaActionListItemView;
 
@@ -19,7 +18,8 @@ interface ColumnContext {
   showOwner: boolean;
 }
 
-const actionsPath = (action: Row) => `/rca/${encodeURIComponent(action.case.id)}/actions`;
+/** The action on its investigation's Recommendations & actions, where its row is a deep-link target (page 19 phase E). */
+const actionsPath = (action: Row) => actionHrefOf(action.case.id, action.id);
 const caseTitle = (action: Row) => action.case.title || 'Untitled investigation';
 
 function DueCell({ action, shortDay }: { action: Row; shortDay: ColumnContext['shortDay'] }) {
@@ -30,12 +30,6 @@ function DueCell({ action, shortDay }: { action: Row; shortDay: ColumnContext['s
       <ActionOverdueBadge action={action} />
     </span>
   );
-}
-
-/** One status tone map for actions everywhere (page 18 ruling 15), with the glyph of its tone. */
-function ActionStatusBadge({ status }: { status: string }) {
-  const tone = toneOf(RCA_ACTION_STATUS_TONES, status);
-  return <StatusBadge tone={tone} icon={toneIcon(tone)}>{labelOf(RCA_ACTION_STATUS_LABELS, status)}</StatusBadge>;
 }
 
 function CaseLink({ action }: { action: Row }) {
@@ -87,7 +81,8 @@ export interface ActionQueueTableProps {
 
 /**
  * F-7: actions across the investigations of the scope (`GET /v2/rca-actions`), due date first, keyset pages. A row opens
- * its investigation's actions, as its Investigation link does (page 18 ruling 16); the rows stack below 640 px.
+ * the action on its investigation's actions, as its Investigation link does (page 18 ruling 16, its build-tasks item 2);
+ * the rows stack below 640 px.
  */
 export function ActionQueueTable({ filters, empty, pageSize, caption = 'Actions', showOwner = true }: ActionQueueTableProps) {
   const navigate = useNavigate();

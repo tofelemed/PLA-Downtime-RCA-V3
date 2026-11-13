@@ -180,17 +180,19 @@ describe('RCA detail workspace and definition draft safety', () => {
     expect(within(detail).getByLabelText('Evidence reference')).toHaveValue('WO-HDPE-42');
     const add = screen.getByTestId('new-action-disclosure');
     fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
-    fireEvent.change(within(add).getByLabelText('Action'), { target: { value: 'Check alignment again' } });
+    fireEvent.change(within(add).getByLabelText(/^Action/), { target: { value: 'Check alignment again' } });
     fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
     fireEvent.click(within(add).getByText('Add action', { selector: 'summary' }));
-    expect(within(add).getByLabelText('Action')).toHaveValue('Check alignment again');
+    expect(within(add).getByLabelText(/^Action/)).toHaveValue('Check alignment again');
     expect(writes).toHaveLength(0);
   });
 
   it('keeps action write controls hidden for viewers while summary and disclosure remain readable', async () => {
     actAs('viewer'); render(app(`${BASE}/actions`));
     const row = await screen.findByTestId('action-row');
-    expect(within(row).getByLabelText(`Status of ${ACTION.title}`)).toBeDisabled();
+    // page 19 ruling 34: a status the reader cannot change is a badge, never a disabled select
+    expect(within(row).queryByLabelText(`Status of ${ACTION.title}`)).toBeNull();
+    expect(within(row).getByTestId('action-status')).toBeVisible();
     expect(screen.queryByTestId('new-action-disclosure')).toBeNull();
     fireEvent.click(within(row).getByText('Evidence & effectiveness'));
     expect(screen.queryByTestId('save-evidence')).toBeNull();

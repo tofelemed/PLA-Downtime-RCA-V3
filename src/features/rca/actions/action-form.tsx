@@ -1,61 +1,97 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
+import type { RcaRecommendationItem } from '@/api/v2/types/rca';
 import { useCreateRcaAction } from '@/api/v2/queries/rca-commands';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DateInput } from '@/features/ux-kit/date-inputs';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { FormField } from '@/features/ux-kit/form-field';
+import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { RCA_ACTION_TYPES } from '@/api/v2/types/rca-workflow';
 import { RCA_ACTION_TYPE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { RcaErrorAlert } from '../components/rca-error-alert';
+import { FormFooter } from '../case/components/form-controls';
 import { useRcaFormat } from '../use-rca-format';
-import { asActionType, buildActionBody, EMPTY_ACTION_FORM, verifierIsOwner, type ActionForm as Form } from '../model/action-form';
+import { asActionType, buildActionBody, EMPTY_ACTION_FORM, type ActionForm as Form } from '../model/action-form';
+import { addActionBlockedReason } from '../model/action-form-reasons';
 import { useOptionalCaseWorkspace } from '../case/case-context';
-import { NATIVE_SELECT_CLASS } from './native-select';
+import { NativeChoice } from './native-choice';
 import { OwnerSelect } from './owner-select';
 import { RecommendationSelect } from './recommendation-select';
 import { VerificationPlanFields } from './verification-plan-fields';
 
-function NativeChoice(props: { id: string; label: string; value: string; options: Array<[string, string]>; onChange: (value: string) => void; info?: ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-1.5">
-        <Label htmlFor={props.id}>{props.label}</Label>
-        {props.info && <KpiInfo label={props.label} text={props.info} />}
-      </div>
-      <select id={props.id} className={NATIVE_SELECT_CLASS} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        {props.options.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+interface TextInputProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  inputMode?: 'numeric' | 'decimal';
+  placeholder?: string;
+  required?: boolean;
 }
 
-function TextInput(props: { id: string; label: string; value: string; onChange: (value: string) => void; inputMode?: 'numeric' | 'decimal'; placeholder?: string }) {
+function TextInput({ id, label, value, onChange, inputMode, placeholder, required }: TextInputProps) {
   return (
-    <div className="space-y-1">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      <Input id={props.id} className="h-9" inputMode={props.inputMode} value={props.value} maxLength={255} placeholder={props.placeholder} onChange={(e) => props.onChange(e.target.value)} />
-    </div>
+    <FormField id={id} label={label} required={required}>
+      <Input id={id} inputMode={inputMode} value={value} maxLength={255} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    </FormField>
   );
 }
 
 const TYPE_OPTIONS: Array<[string, string]> = [['', 'Not chosen yet'], ...RCA_ACTION_TYPES.map((type): [string, string] => [type, RCA_ACTION_TYPE_LABELS[type]])];
-const BASELINE_INFO = 'The baseline is counted by the server from the same-mode history before the verification window.';
+const METRIC_OPTIONS: Array<[string, string]> = [['', 'None'], ['recurrences', 'Recurrences'], ['downtime_seconds', 'Downtime']];
+const CURRENCY_OPTIONS: Array<[string, string]> = [['', 'No currency'], ['IRR', 'IRR'], ['USD', 'USD']];
+const BASELINE_HINT = 'Counted from the same-mode history before the verification window.';
 
 const asMetric = (value: string): Form['baselineMetric'] => (value === 'recurrences' || value === 'downtime_seconds' ? value : '');
 const asCurrency = (value: string): Form['claimedCurrency'] => (value === 'IRR' || value === 'USD' ? value : '');
 
+interface PartProps {
+  form: Form;
+  set: (patch: Partial<Form>) => void;
+}
+
+function ActionPart({ form, set, recommendations }: PartProps & { recommendations: readonly RcaRecommendationItem[] }) {
+  return (
+    <FormPart title="Action">
+      <TextInput id="action-title" label="Action" required value={form.title} onChange={(title) => set({ title })} />
+      <OwnerSelect id="action-owner" selectClass={FORM_SELECT_CLASS} value={form.ownerId} onChange={(ownerId) => set({ ownerId })} />
+      <NativeChoice id="action-type" label="Type of action" value={form.actionType} options={TYPE_OPTIONS} onChange={(value) => set({ actionType: asActionType(value) })} />
+      {recommendations.length > 0 && (
+        <RecommendationSelect id="action-recommendation" value={form.recommendationId} recommendations={recommendations} onChange={(value) => set({ recommendationId: value })} />
+      )}
+      <DateInput id="action-due" label="Due" value={form.dueDate} onChange={(dueDate) => set({ dueDate })} />
+    </FormPart>
+  );
+}
+
+function PlanPart({ form, set }: PartProps) {
+  return (
+    <FormPart title="Verification plan">
+      <VerificationPlanFields idPrefix="action" value={form} onChange={set} />
+      <DateInput id="action-window-start" label="Verify from" value={form.windowStart} onChange={(windowStart) => set({ windowStart })} />
+      <DateInput id="action-window-end" label="Verify until" value={form.windowEnd} onChange={(windowEnd) => set({ windowEnd })} />
+      <NativeChoice id="action-baseline" label="Baseline metric" hint={BASELINE_HINT} value={form.baselineMetric} options={METRIC_OPTIONS} onChange={(value) => set({ baselineMetric: asMetric(value) })} />
+      <TextInput id="action-baseline-days" label="Baseline lookback (days)" inputMode="numeric" placeholder="RCA policy default" value={form.baselineDays} onChange={(baselineDays) => set({ baselineDays })} />
+    </FormPart>
+  );
+}
+
+function ClaimPart({ form, set }: PartProps) {
+  return (
+    <FormPart title="Claim">
+      <TextInput id="action-claim" label="Claimed avoided loss" inputMode="decimal" value={form.claimed} onChange={(claimed) => set({ claimed })} />
+      <NativeChoice id="action-claim-currency" label="Claim currency" value={form.claimedCurrency} options={CURRENCY_OPTIONS} onChange={(value) => set({ claimedCurrency: asCurrency(value) })} />
+    </FormPart>
+  );
+}
+
 /**
- * New action with owner (you by default; any member of the plant), type, due date, verification method and
- * verifier, verification window,
- * baseline metric and an optional claim. The baseline itself is counted by the server from the history
- * before the window.
+ * New action (page 19 ruling 37) in titled parts: Action (title, owner — you by default, any member of the plant —
+ * type, implemented recommendation, due day), Verification plan (method, verifier, window, baseline metric and lookback)
+ * and Claim. The baseline itself is counted from the history before the window. "Add action" says why it is disabled.
  */
 export function ActionForm({ rcaId, recommendationId = '' }: { rcaId: string; recommendationId?: string }) {
   const { session } = useAuth();
@@ -70,44 +106,20 @@ export function ActionForm({ rcaId, recommendationId = '' }: { rcaId: string; re
     const created = await create.submit({ rcaId, body: buildActionBody(form, timezone) }).catch(() => null);
     if (created) setForm(initial);
   };
+  const reason = addActionBlockedReason(form);
+  const reasonId = useId();
   return (
-    <fieldset className="grid min-w-0 gap-4 md:grid-cols-3" data-testid="action-form">
-      <legend className="sr-only">New action</legend>
-      <TextInput id="action-title" label="Action" value={form.title} onChange={(title) => set({ title })} />
-      <OwnerSelect id="action-owner" value={form.ownerId} onChange={(ownerId) => set({ ownerId })} />
-      <NativeChoice id="action-type" label="Type of action" value={form.actionType} options={TYPE_OPTIONS} onChange={(value) => set({ actionType: asActionType(value) })} />
-      {recommendations.length > 0 && (
-        <RecommendationSelect id="action-recommendation" value={form.recommendationId} recommendations={recommendations} onChange={(value) => set({ recommendationId: value })} />
-      )}
-      <DateInput id="action-due" label="Due" compact value={form.dueDate} onChange={(dueDate) => set({ dueDate })} />
-      <VerificationPlanFields idPrefix="action" value={form} onChange={set} />
-      <DateInput id="action-window-start" label="Verify from" compact value={form.windowStart} onChange={(windowStart) => set({ windowStart })} />
-      <DateInput id="action-window-end" label="Verify until" compact value={form.windowEnd} onChange={(windowEnd) => set({ windowEnd })} />
-      <NativeChoice
-        id="action-baseline"
-        label="Baseline metric"
-        info={BASELINE_INFO}
-        value={form.baselineMetric}
-        options={[['', 'None'], ['recurrences', 'Recurrences'], ['downtime_seconds', 'Downtime']]}
-        onChange={(value) => set({ baselineMetric: asMetric(value) })}
-      />
-      <TextInput id="action-baseline-days" label="Baseline lookback (days)" inputMode="numeric" placeholder="RCA policy default" value={form.baselineDays} onChange={(baselineDays) => set({ baselineDays })} />
-      <TextInput id="action-claim" label="Claimed avoided loss" inputMode="decimal" value={form.claimed} onChange={(claimed) => set({ claimed })} />
-      <NativeChoice
-        id="action-claim-currency"
-        label="Claim currency"
-        value={form.claimedCurrency}
-        options={[['', 'No currency'], ['IRR', 'IRR'], ['USD', 'USD']]}
-        onChange={(value) => set({ claimedCurrency: asCurrency(value) })}
-      />
-      <div className="space-y-2 md:col-span-3">
-        {create.error ? <RcaErrorAlert error={create.error} /> : null}
-        <div className="flex justify-end border-t pt-3">
-          <Button size="sm" disabled={form.title.trim() === '' || verifierIsOwner(form) || create.isPending} onClick={() => void submit()} data-testid="add-action">
-            Add action
-          </Button>
-        </div>
-      </div>
-    </fieldset>
+    <div className="min-w-0 space-y-4" data-testid="action-form">
+      <ActionPart form={form} set={set} recommendations={recommendations} />
+      <PlanPart form={form} set={set} />
+      <ClaimPart form={form} set={set} />
+      {create.error ? <RcaErrorAlert error={create.error} /> : null}
+      <FormFooter>
+        <DisabledReason id={reasonId} reason={reason} />
+        <Button size="sm" disabled={reason !== null || create.isPending} aria-describedby={reason ? reasonId : undefined} onClick={() => void submit()} data-testid="add-action">
+          Add action
+        </Button>
+      </FormFooter>
+    </div>
   );
 }

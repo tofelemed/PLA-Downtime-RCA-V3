@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { actionTask, caseTask, recommendationTask } from '../../model/task-payload';
 import { useCaseWorkspace } from '../case-context';
@@ -108,11 +109,12 @@ export function CreateTaskButton(props: CreateTaskButtonProps) {
   );
 }
 
-/** Task Management, where the tasks of this case are followed up. */
+/** "Tasks ↗": Task Management, where the tasks of this investigation are followed up (page 19 ruling 32: a flat exit link). */
 export function TasksLink() {
   return (
-    <Button asChild size="sm" variant="ghost">
-      <Link to="/tasks">Open Task Management</Link>
-    </Button>
+    <Link to="/tasks" className="inline-flex items-center text-sm font-medium text-primary hover:underline">
+      Tasks
+      <ExitGlyph />
+    </Link>
   );
 }

@@ -116,7 +116,7 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
   it('item 5: the action form sends the chosen recommendation', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, { ...ACTION, id: 'a2' }) : json(200, USERS));
     wrap(<ActionForm rcaId="c1" />);
-    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'Replace seal' } });
+    fireEvent.change(screen.getByLabelText(/^Action/), { target: { value: 'Replace seal' } });
     fireEvent.change(screen.getByLabelText('Implements recommendation'), { target: { value: 'r1' } });
     fireEvent.click(screen.getByTestId('add-action'));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ title: 'Replace seal', recommendationId: 'r1' }));

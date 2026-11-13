@@ -7,6 +7,7 @@ import { RCA_ACTION_TYPE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StatusIcon } from '@/lib/icons';
+import { methodText, verifierText } from '../model/absence-words';
 import { isActionOverdue } from '../model/due-date';
 import { useRcaFormat } from '../use-rca-format';
 
@@ -30,10 +31,13 @@ function MetaItem({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Type, owner, due day (with the overdue badge), verifier and verification method, and the owner's claim of one action. */
+/**
+ * The facts line of one action (page 19 ruling 34): type, owner, due day (with the overdue badge), verifier and
+ * verification method in words when absent (Ask 4: "Not named", "Not stated"), and the claim for money roles.
+ */
 export function ActionMeta({ action }: { action: RcaActionView }) {
   const users = useUserNames([action.ownerId, action.verifierId].filter((id): id is string => Boolean(id)));
-  const { day } = useRcaFormat();
+  const { shortDay } = useRcaFormat();
   // QA re-test N1: the claim is money (the server leaves it out for operators as well)
   const { canViewMoney } = useCapabilities();
   const claim = canViewMoney ? action.claimedAvoidedLoss : null;
@@ -43,12 +47,12 @@ export function ActionMeta({ action }: { action: RcaActionView }) {
       <MetaItem label="Owner">{action.ownerId ? users.nameOf(action.ownerId) : 'No owner'}</MetaItem>
       <MetaItem label="Due">
         <span className="inline-flex flex-wrap items-center gap-1 whitespace-nowrap">
-          {action.dueDate ? day(action.dueDate) : 'No due date'}
+          {action.dueDate ? shortDay(action.dueDate) : 'No due date'}
           <ActionOverdueBadge action={action} />
         </span>
       </MetaItem>
-      <MetaItem label="Verifier">{action.verifierId ? users.nameOf(action.verifierId) : '—'}</MetaItem>
-      <MetaItem label="Verification method">{action.verificationMethod || '—'}</MetaItem>
+      <MetaItem label="Verifier">{verifierText(action.verifierId, users.nameOf)}</MetaItem>
+      <MetaItem label="Verification method">{methodText(action.verificationMethod)}</MetaItem>
       {claim && (
         <MetaItem label="Claimed avoided loss">
           <Quantity value={claim.amount} uom={claim.currency} fractionDigits={currencyDigits(claim.currency)} />

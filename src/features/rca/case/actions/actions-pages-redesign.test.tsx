@@ -83,13 +83,13 @@ afterEach(() => {
 });
 
 describe('recommendations (RCA detail redesign)', () => {
-  it('sits in a card with its count and a filter row of labelled h-9 controls', async () => {
+  it('sits in a card without a count (page 19 ruling 32) and a filter row of h-9 controls named by their options', async () => {
     render(app('/rca/c1/actions'));
     const card = await screen.findByTestId('recommendations-card');
     expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
     expect(within(card).getByRole('heading', { level: 2, name: 'Recommendations' })).toBeInTheDocument();
-    expect(within(card).getByTestId('card-count')).toHaveTextContent('2 · 1 closed');
-    expect(within(card).getByLabelText('Search recommendations')).toHaveClass('h-9');
+    expect(within(card).queryByTestId('card-count')).toBeNull();
+    expect(within(card).getByRole('searchbox', { name: 'Search recommendations' })).toBeInTheDocument();
     expect(within(card).getByLabelText('Status')).toHaveClass('h-9');
     expect(within(card).getByLabelText('Priority')).toHaveClass('h-9');
     expect(within(card).getByTestId('rec')).toHaveTextContent('Realign the coupling');
@@ -117,7 +117,7 @@ describe('recommendation form (RCA detail redesign)', () => {
   it('shows the cost message under its field and a footer with Delete left, Cancel then Save right', async () => {
     render(app('/rca/c1/actions/recommendations/rec-1/edit'));
     const cost = await screen.findByLabelText('Estimated cost');
-    expect(cost).toHaveClass('h-9');
+    expect(cost).toHaveClass('h-10');
     fireEvent.change(cost, { target: { value: 'lots' } });
     expect(screen.getByTestId('field-error-rec-cost')).toHaveTextContent('Enter the estimated cost as a number, e.g. 1250.50.');
     expect(cost).toHaveAttribute('aria-invalid', 'true');
@@ -139,11 +139,11 @@ describe('recommendation form (RCA detail redesign)', () => {
 });
 
 describe('actions (RCA detail redesign)', () => {
-  it('sits in a card with its count; each action shows its facts as a definition list', async () => {
+  it('sits in a card without a count (page 19 ruling 34); each action shows its facts as a definition list', async () => {
     render(app('/rca/c1/actions'));
     const card = await screen.findByTestId('actions-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Actions' })).toBeInTheDocument();
-    expect(within(card).getByTestId('card-count')).toHaveTextContent(/^1$/);
+    expect(within(card).queryByTestId('card-count')).toBeNull();
     const meta = within(card).getByTestId('action-meta');
     expect(meta.tagName).toBe('DL');
     expect(within(meta).getByText('Verification method').tagName).toBe('DT');
@@ -151,13 +151,14 @@ describe('actions (RCA detail redesign)', () => {
     expect(within(card).getByLabelText('Status of Align the coupling')).toHaveClass('h-9');
   });
 
-  it('new action form: the baseline note is behind an ⓘ, not a paragraph', async () => {
+  it('new action form: the baseline note is a field hint (page 19 ruling 9), the controls 40 px', async () => {
     render(app('/rca/c1/actions'));
     const form = await screen.findByTestId('action-form');
-    expect(within(form).queryByText(/The baseline is counted by the server/)).toBeNull();
-    expect(within(form).getByRole('button', { name: 'About Baseline metric' })).toBeInTheDocument();
-    expect(within(form).getByLabelText('Action')).toHaveClass('h-9');
-    expect(within(form).getByLabelText('Type of action')).toHaveClass('h-9');
+    expect(within(form).queryByText(/by the server/)).toBeNull();
+    expect(within(form).queryByRole('button', { name: 'About Baseline metric' })).toBeNull();
+    expect(within(form).getByText('Counted from the same-mode history before the verification window.')).toBeInTheDocument();
+    expect(within(form).getByLabelText(/^Action/)).toHaveClass('h-10');
+    expect(within(form).getByLabelText('Type of action')).toHaveClass('h-10');
   });
 
   it('edit action form: Cancel left of Save changes', async () => {

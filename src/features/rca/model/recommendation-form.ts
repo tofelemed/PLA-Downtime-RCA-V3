@@ -50,6 +50,15 @@ const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
 /** True when the cost is empty or a plain decimal (the server refuses anything else). */
 export const isCostValid = (value: string) => value.trim() === '' || /^\d{1,13}(\.\d{1,4})?$/.test(value.trim());
 
+export const RECOMMENDATION_TITLE_MISSING = 'Enter a title.';
+export const COST_INVALID = 'Enter the estimated cost as a number, e.g. 1250.50.';
+
+/** Why the recommendation form cannot be saved (page 19 ruling 38; disabled buttons say why); null when it can. */
+export function recommendationBlockedReason(form: Pick<RecommendationForm, 'title' | 'estimatedCost'>): string | null {
+  if (form.title.trim() === '') return RECOMMENDATION_TITLE_MISSING;
+  return isCostValid(form.estimatedCost) ? null : COST_INVALID;
+}
+
 /** The stored item; the due day is sent as the instant the plant day starts. */
 export function recommendationItemOf(form: RecommendationForm, id: string, timeZone: string): RcaRecommendationItem {
   return {

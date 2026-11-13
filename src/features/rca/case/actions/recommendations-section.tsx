@@ -1,20 +1,21 @@
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { RcaRecommendationItem } from '@/api/v2/types/rca';
 import { Button } from '@/components/ui/button';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { DataTable, type DataTableEmpty } from '@/features/ux-kit/data-table';
+import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { useUserNames } from '@/features/ux-kit/labels';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
-import { isRecommendationClosed, RECOMMENDATION_PRIORITIES, RECOMMENDATION_STATUS_OPTIONS } from '../../model/recommendation-form';
+import { RECOMMENDATION_PRIORITIES, RECOMMENDATION_STATUS_OPTIONS } from '../../model/recommendation-form';
 import { useRcaFormat } from '../../use-rca-format';
 import { CaseCard } from '../components/case-card';
-import { ChoiceField, optionsOf } from '../components/form-controls';
-import { SearchField } from '../components/search-field';
 import { useCaseWorkspace } from '../case-context';
 import { CreateTaskButton, TasksLink } from './create-task-button';
 import { recommendationColumns } from './recommendation-columns';
+import { recommendationsHelp } from './recommendations-help';
 
 interface Filters {
   text: string;
@@ -23,6 +24,10 @@ interface Filters {
 }
 
 const NO_FILTERS: Filters = { text: '', status: '', priority: '' };
+const STATUS_VALUES = ['', ...RECOMMENDATION_STATUS_OPTIONS.map((option) => option.value)];
+const PRIORITY_VALUES = ['', ...RECOMMENDATION_PRIORITIES];
+const statusWord = (value: string) => RECOMMENDATION_STATUS_OPTIONS.find((option) => option.value === value)?.label ?? 'All statuses';
+const priorityWord = (value: string) => value || 'All priorities';
 
 const keep = (row: RcaRecommendationItem, f: Filters) =>
   (f.status === '' || (row.status ?? 'Open') === f.status) &&
@@ -40,17 +45,13 @@ function AddRecommendationLink({ to, testId }: { to: string; testId?: string }) 
   );
 }
 
-/** Search, status and priority: one row, labels above h-9 controls. */
+/** Search, status and priority on one line (ruling 32): no visible labels, named by the placeholder and the options, fixed widths. */
 function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <SearchField id="rec-search" label="Search recommendations" placeholder="Title or description" value={filters.text} onChange={(text) => onChange({ ...filters, text })} />
-      <div className="w-44">
-        <ChoiceField id="rec-status-filter" label="Status" value={filters.status} options={RECOMMENDATION_STATUS_OPTIONS} allowNone="All statuses" onChange={(status) => onChange({ ...filters, status })} />
-      </div>
-      <div className="w-40">
-        <ChoiceField id="rec-priority-filter" label="Priority" value={filters.priority} options={optionsOf(RECOMMENDATION_PRIORITIES)} allowNone="All priorities" onChange={(priority) => onChange({ ...filters, priority })} />
-      </div>
+    <div className="flex flex-wrap items-center gap-2" data-testid="rec-filters">
+      <DebouncedSearchInput id="rec-search" label="Search recommendations" placeholder="Title or description" className="sm:w-72 [&_input]:h-9" value={filters.text} onChange={(text) => onChange({ ...filters, text })} />
+      <BandSelect id="rec-status-filter" label="Status" value={filters.status} options={STATUS_VALUES} labelOf={statusWord} onChange={(status) => onChange({ ...filters, status })} widthClass="w-full sm:w-44" />
+      <BandSelect id="rec-priority-filter" label="Priority" value={filters.priority} options={PRIORITY_VALUES} labelOf={priorityWord} onChange={(priority) => onChange({ ...filters, priority })} widthClass="w-full sm:w-40" />
     </div>
   );
 }
@@ -62,29 +63,34 @@ function emptyOf(total: number, readOnly: boolean, newPath: string, clear: () =>
   return { title: 'No recommendations', text: 'No recommendation yet.', action: readOnly ? undefined : <AddRecommendationLink to={newPath} /> };
 }
 
-/** Recommendations of the case (stored with it): filters, progress, tasks; a row opens its edit page. */
+/** The card head's actions (ruling 32): writers create a task and add a recommendation; everyone gets "Tasks ↗". */
+function HeadActions({ readOnly, newPath }: { readOnly: boolean; newPath: string }) {
+  return (
+    <>
+      {!readOnly && <CreateTaskButton />}
+      {!readOnly && <AddRecommendationLink to={newPath} testId="add-recommendation" />}
+      <TasksLink />
+    </>
+  );
+}
+
+/**
+ * Recommendations of the investigation (stored with it; page 19 rulings 32, 33): no count (the rows say it), one help,
+ * the filters on one line, status badges with glyphs, stacked rows below 640 px; a row opens its edit page for writers.
+ */
 export function RecommendationsSection() {
-  const { number } = useNumberFormat();
   const { rca, readOnly, basePath } = useCaseWorkspace();
   const navigate = useNavigate();
   const users = useUserNames();
-  const { day } = useRcaFormat();
+  const { shortDay } = useRcaFormat();
+  const stacked = !useMediaQuery('(min-width: 640px)', true);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const deferred = useDeferredValue(filters);
-  const rows = useMemo(() => rca.recommendations.filter((row) => keep(row, deferred)), [rca.recommendations, deferred]);
+  const rows = useMemo(() => rca.recommendations.filter((row) => keep(row, filters)), [rca.recommendations, filters]);
   const { canViewMoney: money } = useCapabilities();
-  const cols = useMemo(() => recommendationColumns({ owner: users.nameOf, day, readOnly, basePath, money }), [users, day, readOnly, basePath, money]);
-  const closed = rca.recommendations.filter((row) => isRecommendationClosed(row.status)).length;
+  const cols = useMemo(() => recommendationColumns({ owner: users.nameOf, day: shortDay, readOnly, basePath, money, stacked }), [users, shortDay, readOnly, basePath, money, stacked]);
   const newPath = `${basePath}/actions/recommendations/new`;
-  const actions = readOnly ? null : (
-    <>
-      <CreateTaskButton />
-      <TasksLink />
-      <AddRecommendationLink to={newPath} testId="add-recommendation" />
-    </>
-  );
   return (
-    <CaseCard title="Recommendations" count={`${number(rca.recommendations.length)} · ${number(closed)} closed`} actions={actions} testId="recommendations-card">
+    <CaseCard title="Recommendations" help={recommendationsHelp()} actions={<HeadActions readOnly={readOnly} newPath={newPath} />} testId="recommendations-card">
       <FilterBar filters={filters} onChange={setFilters} />
       <div data-testid="rec">
         <DataTable

@@ -159,7 +159,8 @@ describe('page 18: the Investigations card', () => {
     expect(overdue).toHaveAttribute('data-tone', 'warning');
     expect(overdue.querySelector('svg')).not.toBeNull();
     const link = within(cell).getByRole('link', { name: '1/3 done' });
-    expect(link).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions`);
+    // page 19 phase E: the progress lands on the investigation's Actions card
+    expect(link).toHaveAttribute('href', `/rca/${REVIEW_ID}/actions#rca-actions`);
     fireEvent.click(link);
     expect(where.current).not.toBe(`/rca/${REVIEW_ID}`);
   });

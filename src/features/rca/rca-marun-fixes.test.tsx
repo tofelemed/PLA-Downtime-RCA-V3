@@ -132,7 +132,9 @@ describe('Marun E2E RCA fixes: screens', () => {
   it('another operator sees the action read-only', () => {
     actAs('operator', 'someone-else');
     wrap(<ActionRow action={ACTION} />);
-    expect(screen.getByLabelText('Status of Repair the gearbox')).toBeDisabled();
+    // page 19 ruling 34: the status as a badge, never a disabled select
+    expect(screen.queryByLabelText('Status of Repair the gearbox')).toBeNull();
+    expect(screen.getByTestId('action-status')).toHaveTextContent('Open');
     expect(screen.queryByLabelText('Evidence reference')).toBeNull();
   });
 
@@ -151,7 +153,7 @@ describe('Marun E2E RCA fixes: screens', () => {
     routes['/rca-actions'] = list([{ ...ACTION, case: { id: 'c1', title: 'Gearbox trip', status: 'Monitoring', unitId: 'u1' } }]);
     wrap(<RcaListPage />);
     expect(await screen.findByTestId('rca-owner-actions')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Gearbox trip' })).toHaveAttribute('href', '/rca/c1/actions');
+    expect(await screen.findByRole('link', { name: 'Gearbox trip' })).toHaveAttribute('href', '/rca/c1/actions#action-a1');
     expect(screen.queryByTestId('new-case')).toBeNull();
     // page 18 ruling 21: the description moved into the card's help
     expect(screen.queryByText(/Corrective and preventive actions you own/)).toBeNull();

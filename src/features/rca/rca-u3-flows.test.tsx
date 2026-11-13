@@ -71,7 +71,7 @@ describe('RCA U3 flows', () => {
     routes['/rca-actions'] = list([{ ...ACTION, case: { id: 'c1', title: 'Pump trips', status: 'Analysis', unitId: 'u-1' } }]);
     const onChange = vi.fn();
     wrap(<ActionQueueTab filters={DEFAULT_ACTION_FILTERS} onChange={onChange} />);
-    expect(await screen.findByRole('link', { name: 'Pump trips' })).toHaveAttribute('href', '/rca/c1/actions');
+    expect(await screen.findByRole('link', { name: 'Pump trips' })).toHaveAttribute('href', '/rca/c1/actions#action-a1');
     const request = requestTo('/rca-actions');
     expect(request?.searchParams.get('mine')).toBe('true');
     expect(request?.searchParams.get('sort')).toBe('dueDate');
@@ -118,7 +118,7 @@ describe('RCA U3 flows', () => {
     wrap(<CaseTable filters={{ ...EMPTY_CASE_FILTERS, priority: 'Critical', open: 'true' }} empty={{ text: 'none' }} />);
     expect(await screen.findByTestId('case-trigger')).toHaveAttribute('href', '/events/e1');
     // page 18 ruling 12, Ask 4: the progress opens the actions; the overdue count is a warning badge with its glyph
-    expect(within(screen.getByTestId('case-actions')).getByRole('link', { name: '3/5 done' })).toHaveAttribute('href', '/rca/c1/actions');
+    expect(within(screen.getByTestId('case-actions')).getByRole('link', { name: '3/5 done' })).toHaveAttribute('href', '/rca/c1/actions#rca-actions');
     expect(within(screen.getByTestId('case-actions')).getByText('1 overdue')).toHaveAttribute('data-tone', 'warning');
     expect(screen.getByTestId('case-actions')).not.toHaveClass('text-warning');
     const params = requestTo('/rcas')?.searchParams;

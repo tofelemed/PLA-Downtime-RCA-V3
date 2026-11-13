@@ -1,30 +1,29 @@
 import type { RcaActionView } from '@/api/v2/types/rca';
-import { Badge } from '@/components/ui/badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { labelOf } from '@/features/ux-kit/labels';
+import { labelOf, RCA_VERDICT_TONES } from '@/features/ux-kit/labels';
 import { RCA_VERDICT_LABELS } from '@/features/ux-kit/labels/rca-labels';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { ExposureCoverage } from './exposure-coverage';
 import { VerdictCoverage } from './verdict-coverage';
 
-const VARIANTS: Readonly<Record<string, 'default' | 'destructive' | 'secondary'>> = {
-  effective: 'default',
-  not_effective: 'destructive',
-  insufficient_evidence: 'secondary',
-};
-
-/** The server's CA2 verdict of a verified action with its rates per 1,000 run hours and its reasons. */
+/**
+ * The CA2 verdict of a verified action as a status badge with its glyph (page 19 ruling 10: Effective success, Not
+ * effective danger, Not enough evidence yet warning), its rates per 1,000 run hours, coverage and reasons as sent.
+ */
 export function ActionVerdict({ action }: { action: RcaActionView }) {
   const result = action.postAction?.effectiveness;
   const { decimal, percent, text } = useNumberFormat();
   if (!action.verdict) return null;
   const share = result?.reduction ?? null;
   const reduction = share === null ? null : percent(Number(share) * 100);
+  const tone = toneOf(RCA_VERDICT_TONES, action.verdict);
   return (
     <div className="space-y-1 text-sm" data-testid="action-verdict">
       <p className="flex flex-wrap items-center gap-2">
-        <Badge variant={VARIANTS[action.verdict] ?? 'secondary'} data-testid="verdict-badge">
+        <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="verdict-badge">
           {labelOf(RCA_VERDICT_LABELS, action.verdict)}
-        </Badge>
+        </StatusBadge>
         {result && (
           <span className="text-muted-foreground">
             same-mode rate {decimal(result.baselineRate, 2)} → {decimal(result.postRate, 2)} per {text('1,000')} run hours

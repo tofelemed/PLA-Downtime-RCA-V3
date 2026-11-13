@@ -1,16 +1,24 @@
-import { useRcaFormat } from '../../use-rca-format';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DateInput } from '@/features/ux-kit/date-inputs';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { FormField } from '@/features/ux-kit/form-field';
+import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { ActionIcon } from '@/lib/icons';
+import { NativeChoice } from '../../actions/native-choice';
+import { OwnerSelect } from '../../actions/owner-select';
 import { newItemId } from '../../model/rca-form';
 import {
+  COST_INVALID,
   EMPTY_RECOMMENDATION_FORM,
   isCostValid,
+  recommendationBlockedReason,
   recommendationFormOf,
   recommendationItemOf,
   storedRecommendations,
@@ -18,37 +26,46 @@ import {
   RECOMMENDATION_STATUS_OPTIONS,
   type RecommendationForm,
 } from '../../model/recommendation-form';
-import { useAssignableUsers } from '../../use-assignable-users';
+import { useRcaFormat } from '../../use-rca-format';
 import { useCaseWorkspace } from '../case-context';
 import { CaseCard } from '../components/case-card';
-import { AreaField, ChoiceField, FormFooter, optionsOf, TextField } from '../components/form-controls';
+import { FormFooter } from '../components/form-controls';
 import { useCasePatch } from '../use-case-patch';
 
-const COST_INVALID = 'Enter the estimated cost as a number, e.g. 1250.50.';
+const PRIORITY_OPTIONS = RECOMMENDATION_PRIORITIES.map((value): [string, string] => [value, value]);
+const STATUS_OPTIONS = RECOMMENDATION_STATUS_OPTIONS.map(({ value, label }): [string, string] => [value, label]);
+const COST_HINT = 'No currency is recorded with it.';
 
-/** A title and a valid (or no) estimated cost: the form may be saved. */
-const isComplete = (form: RecommendationForm) => form.title.trim() !== '' && isCostValid(form.estimatedCost);
+interface PartProps {
+  form: RecommendationForm;
+  onChange: (patch: Partial<RecommendationForm>) => void;
+}
 
-function Fields({ form, onChange }: { form: RecommendationForm; onChange: (patch: Partial<RecommendationForm>) => void }) {
-  const { users } = useAssignableUsers();
-  const owners = users.map((user) => ({ value: user.id, label: user.name }));
+function RecommendationPart({ form, onChange }: PartProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <TextField id="rec-title" label="Title" value={form.title} maxLength={255} required wide onChange={(title) => onChange({ title })} />
-      <AreaField id="rec-description" label="Description" value={form.description} maxLength={4000} onChange={(description) => onChange({ description })} />
-      <ChoiceField id="rec-priority" label="Priority" value={form.priority} options={optionsOf(RECOMMENDATION_PRIORITIES)} onChange={(priority) => onChange({ priority })} />
-      <ChoiceField id="rec-status" label="Status" value={form.status} options={RECOMMENDATION_STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
-      <ChoiceField id="rec-owner" label="Owner" value={form.ownerId} options={owners} allowNone="No owner" onChange={(ownerId) => onChange({ ownerId })} />
-      <DateInput id="rec-due" label="Due date" compact value={form.dueDate} onChange={(dueDate) => onChange({ dueDate })} />
-      <TextField
-        id="rec-cost"
-        label="Estimated cost"
-        value={form.estimatedCost}
-        placeholder="e.g. 1250.50"
-        error={isCostValid(form.estimatedCost) ? null : COST_INVALID}
-        onChange={(estimatedCost) => onChange({ estimatedCost })}
-      />
-    </div>
+    <FormPart title="Recommendation">
+      <FormField id="rec-title" label="Title" required className="sm:col-span-2">
+        <Input id="rec-title" value={form.title} maxLength={255} required onChange={(e) => onChange({ title: e.target.value })} />
+      </FormField>
+      <FormField id="rec-description" label="Description" className="sm:col-span-2">
+        <Textarea id="rec-description" rows={3} value={form.description} maxLength={4000} onChange={(e) => onChange({ description: e.target.value })} />
+      </FormField>
+    </FormPart>
+  );
+}
+
+/** Priority, status, owner, due day and the estimated cost (Ask 7: no currency is recorded with it). */
+function PlanPart({ form, onChange }: PartProps) {
+  return (
+    <FormPart title="Plan">
+      <NativeChoice id="rec-priority" label="Priority" value={form.priority} options={PRIORITY_OPTIONS} onChange={(priority) => onChange({ priority })} />
+      <NativeChoice id="rec-status" label="Status" value={form.status} options={STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
+      <OwnerSelect id="rec-owner" selectClass={FORM_SELECT_CLASS} value={form.ownerId} onChange={(ownerId) => onChange({ ownerId })} />
+      <DateInput id="rec-due" label="Due" value={form.dueDate} onChange={(dueDate) => onChange({ dueDate })} />
+      <FormField id="rec-cost" label="Estimated cost" hint={COST_HINT} error={isCostValid(form.estimatedCost) ? null : COST_INVALID}>
+        <Input id="rec-cost" value={form.estimatedCost} placeholder="e.g. 1250.50" onChange={(e) => onChange({ estimatedCost: e.target.value })} />
+      </FormField>
+    </FormPart>
   );
 }
 
@@ -70,7 +87,37 @@ function DeleteRecommendation({ onConfirm }: { onConfirm: () => Promise<void> })
   );
 }
 
-/** `/rca/:caseId/actions/recommendations/new` and `…/:recommendationId/edit`. */
+interface FootProps {
+  form: RecommendationForm;
+  editing: boolean;
+  busy: boolean;
+  onCancel: () => void;
+  /** Delete at the footer's start, for a stored recommendation */
+  remove?: () => Promise<void>;
+}
+
+/** Delete at the start; then why Save is disabled, Cancel and Save (owner rule: disabled buttons say why). */
+function Foot({ form, editing, busy, onCancel, remove }: FootProps) {
+  const reasonId = useId();
+  const reason = recommendationBlockedReason(form);
+  return (
+    <FormFooter start={remove ? <DeleteRecommendation onConfirm={remove} /> : null}>
+      <DisabledReason id={reasonId} reason={reason} />
+      <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="submit" size="sm" disabled={reason !== null || busy} aria-describedby={reason ? reasonId : undefined} data-testid="save-recommendation">
+        {editing ? 'Save recommendation' : 'Add recommendation'}
+      </Button>
+    </FormFooter>
+  );
+}
+
+/**
+ * `/rca/:caseId/actions/recommendations/new` and `…/:recommendationId/edit` (page 19 ruling 38): titled parts
+ * Recommendation and Plan with 40 px controls, "Due" as in the table, Delete at the footer's start, and Save saying why
+ * it is disabled. Every field, its checks and the unsaved-changes guard are kept.
+ */
 export function RecommendationFormPage() {
   const { rca, readOnly, basePath } = useCaseWorkspace();
   const { timezone } = useRcaFormat();
@@ -92,9 +139,9 @@ export function RecommendationFormPage() {
     await patch.save({ recommendations: storedRecommendations(rca.recommendations.filter((row) => row.id !== existing?.id)) });
     back();
   };
-  const ready = isComplete(form) && !patch.isPending;
+  const onChange = (next: Partial<RecommendationForm>) => setForm((current) => ({ ...current, ...next }));
   return (
-    <CaseCard title={existing ? `Edit recommendation: ${existing.title}` : 'Add recommendation'}>
+    <CaseCard title={existing ? `Edit recommendation: ${existing.title}` : 'Add recommendation'} testId="recommendation-form">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -102,16 +149,10 @@ export function RecommendationFormPage() {
           void save();
         }}
       >
-        <Fields form={form} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
+        <RecommendationPart form={form} onChange={onChange} />
+        <PlanPart form={form} onChange={onChange} />
         {patch.error ? <FriendlyErrorAlert error={patch.error} /> : null}
-        <FormFooter start={existing ? <DeleteRecommendation onConfirm={remove} /> : null}>
-          <Button type="button" size="sm" variant="outline" onClick={back}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={!ready} data-testid="save-recommendation">
-            {existing ? 'Save recommendation' : 'Add recommendation'}
-          </Button>
-        </FormFooter>
+        <Foot form={form} editing={Boolean(existing)} busy={patch.isPending} onCancel={back} remove={existing ? remove : undefined} />
       </form>
     </CaseCard>
   );

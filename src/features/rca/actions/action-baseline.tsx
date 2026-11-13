@@ -1,6 +1,6 @@
 import type { RcaActionView } from '@/api/v2/types/rca';
 import type { RcaActionBaseline } from '@/api/v2/types/rca-workflow';
-import { formatDuration } from '@/features/ux-kit/format/duration';
+import { DurationText } from '@/features/ux-kit/duration-text';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_BASELINE_METRIC_LABELS } from '@/features/ux-kit/labels/rca-labels';
@@ -25,20 +25,20 @@ function Criteria({ baseline, policyVersion }: { baseline: RcaActionBaseline; po
 }
 
 function Counted({ baseline }: { baseline: RcaActionBaseline }) {
-  const { date } = useRcaFormat();
-  const { decimal, number, digits } = useNumberFormat();
+  const { shortDay } = useRcaFormat();
+  const { decimal, number } = useNumberFormat();
   const metric = labelOf(RCA_BASELINE_METRIC_LABELS, baseline.metric).toLowerCase();
   const span = baseline.window;
   if (!span) {
     return (
       <>
-        baseline {decimal(baseline.value, 2)} {metric} over {number(baseline.windowDays)} days ({baseline.declared ? 'declared before the server counted baselines' : 'counted from history'})
+        baseline {decimal(baseline.value, 2)} {metric} over {number(baseline.windowDays)} days ({baseline.declared ? 'typed before baselines were counted from history' : 'counted from history'})
       </>
     );
   }
   return (
     <>
-      baseline counted from history ({date(span.from)} – {date(span.to)}): {plural(span.incidents, 'same-mode incident', 'same-mode incidents', number)}, {formatDuration(span.downtimeSeconds, 'long', digits)} downtime,{' '}
+      baseline counted from history ({shortDay(span.from)} – {shortDay(span.to)}): {plural(span.incidents, 'same-mode incident', 'same-mode incidents', number)}, <DurationText seconds={span.downtimeSeconds} /> downtime,{' '}
       {/* run seconds of the server's exposure window shown in hours (a unit change, no business figure) */}
       {number(Number(span.exposureSeconds) / 3600)} {span.exposureBasis === 'standby_running_time' ? 'running hours of the standby equipment' : 'known run hours'}
       <ExposureCoverage window={span} />
