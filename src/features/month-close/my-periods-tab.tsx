@@ -1,120 +1,111 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useReconciliationQueue } from '@/api/v2/queries/period-sla';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
-import { QUEUE_TASK_LABELS } from '@/features/plan-dashboard/model/sla-labels';
-import { SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
-import { DataTable, ListPager, type DataTableColumn, type DataTableProps } from '@/features/ux-kit/data-table';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { withYearOutside } from '@/features/event-hub/model/list-date';
+import { OverdueBadge } from '@/features/plan-dashboard/sla/sla-badges';
+import { DataTable, ListPager, type DataTableProps } from '@/features/ux-kit/data-table';
 import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
-import { ReportLookContext } from '@/features/ux-kit/report-look';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { PlantTime } from '@/features/ux-kit/plant-time';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { type CalendarPreference, formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { NoPlanLink } from './components/no-plan-notice';
-import { groupQueueRows } from './my-queue-groups';
-import { MyWorkCard } from './my-work-card';
-import { MY_WORK_LOOK } from './my-work-look';
+import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
+import { HeadExitLink } from './head-exit-link';
+import { periodsHelp } from './model/periods-help';
+import { queuePeriodHref, queuePeriodText } from './model/queue-links';
+import { groupQueueRows, type QueueGroup, type QueueGroupKey } from './my-queue-groups';
+import { queueColumns, type QueueColumnOptions } from './queue-columns';
 
-const periodHref = (row: QueueItemView) => (row.planId ? `/plans/${row.planId}/periods/${row.periodId}` : null);
+const TITLE = 'Periods waiting for you';
+const EMPTY = { title: 'Nothing waiting for you', text: 'No ended period of the last two months needs your action.' };
 
-function OpenLink({ row }: { row: QueueItemView }) {
-  const href = periodHref(row);
-  // the server lists only plan-covered periods; one resolved before its plan's recalculation has no link yet
-  if (!href) return <NoPlanLink />;
-  return (
-    <Link to={href} className="text-sm underline" onClick={(event) => event.stopPropagation()} data-testid="queue-open">
-      Open
-    </Link>
-  );
+type Format = Omit<QueueColumnOptions, 'group'>;
+type Queue = ReturnType<typeof useReconciliationQueue>;
+
+/** The plant's date options, whether a date carries its year (outside this plant year) and the narrow layout. */
+function useQueueFormat() {
+  const pref = useCalendarPreference();
+  const { timezone } = usePlantTimezone();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const [now] = useState(() => new Date().toISOString());
+  return useMemo(() => {
+    const dateOpts = { timeZone: timezone, ...pref };
+    return { format: { wide, dateOpts, withYear: withYearOutside(dateOpts, now) } satisfies Format, now, timezone };
+  }, [pref, timezone, wide, now]);
 }
 
-function columns(timezone: string, pref: CalendarPreference): DataTableColumn<QueueItemView>[] {
-  return [
-    {
-      id: 'task',
-      header: 'To do',
-      // escalation is information (who acts now), not an alarm; Overdue (in Status) is a warning (owner D17)
-      cell: (row) => (
-        <StatusBadge tone={row.task === 'escalated' ? 'info' : 'neutral'} data-testid="queue-task" data-task={row.task}>
-          {QUEUE_TASK_LABELS[row.task]}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: 'period',
-      header: 'Period',
-      nowrap: true,
-      cell: (row) => (
-        <span data-testid="queue-row" data-period-id={row.periodId}>
-          {row.unitName ?? 'Unit'} · {formatOperationalDate(row.localDate, pref)}
-          {row.shiftName ? ` · ${row.shiftName}` : ''}
-        </span>
-      ),
-    },
-    { id: 'due', header: 'Due', nowrap: true, cell: (row) => (row.onHold ? 'paused' : <PlantTime iso={row.dueAt} tz={timezone} withDate />) },
-    { id: 'flags', header: 'Status', cell: (row) => <SlaBadges sla={row} /> },
-    { id: 'open', header: '', headerLabel: 'Actions', align: 'right', cell: (row) => <OpenLink row={row} /> },
-  ];
-}
+type TableProps = Omit<DataTableProps<QueueItemView>, 'getRowKey' | 'columns'> & { format: Format; group: QueueGroupKey };
 
-type QueueTableProps = Omit<DataTableProps<QueueItemView>, 'caption' | 'getRowKey'>;
-
-function QueueTable({ title, ...props }: QueueTableProps & { title: string }) {
+/** One group's table: a row opens its period where its Period link leads (Ask 2); a row without its plan does not. */
+function QueueTable({ format, group, ...props }: TableProps) {
   const navigate = useNavigate();
   return (
     <DataTable
       {...props}
-      caption={title}
+      columns={queueColumns({ ...format, group })}
       getRowKey={(row) => row.periodId}
-      density="compact"
       onRowClick={(row) => {
-        const href = periodHref(row);
+        const href = queuePeriodHref(row);
         if (href) navigate(href);
       }}
       rowsHaveLink
+      rowLabel={(row) => `Open the period ${queuePeriodText(row, format.dateOpts, format.withYear)}`}
     />
   );
 }
 
-const DEADLINES_INFO = (
-  <KpiInfo label="the queue" text="Periods waiting for you, to prepare, to review, or escalated to your role, earliest due first. Deadlines follow the plant's reconciliation policy." />
-);
+/** A group: its h3 (Overdue is the warning badge, said once, ruling 5) and its table. */
+function QueueGroupBlock({ group, format }: { group: QueueGroup; format: Format }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">{group.key === 'overdue' ? <OverdueBadge /> : group.title}</h3>
+      <QueueTable caption={`${TITLE}: ${group.title}`} rows={group.rows} pager="none" format={format} group={group.key} />
+    </div>
+  );
+}
 
-const EMPTY = { title: 'Nothing waiting for you', text: 'No ended period of the last two months needs your action.' };
+/** Loading and error through the shared table states; the empty words without a table (QA N9); else the groups and the pager. */
+function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof useQueueFormat> }) {
+  const { rows, status, pager } = queue;
+  if (status.isLoading || status.isError) return <QueueTable caption={TITLE} rows={[]} status={status} pager="none" format={view.format} group="later" />;
+  if (rows.length === 0 && !pager.canPrevious) {
+    return (
+      <div className="rounded-md border px-4 py-10" data-testid="my-work-periods-empty">
+        <EmptyMessage empty={EMPTY} />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      {groupQueueRows(rows, view.now, view.timezone).map((group) => (
+        <QueueGroupBlock key={group.key} group={group} format={view.format} />
+      ))}
+      <ListPager pager={pager} label={`${TITLE} pages`} />
+    </div>
+  );
+}
 
 /**
- * "My work" → Periods (SME R3 / R6, phase R-C): the reconciliation queue the server picks and orders,
- * shown grouped Overdue / Due today / Later.
+ * "My work" → Periods (SME R3 / R6, page 36 rulings 4–11, 20, 22): the periods the server picks and orders for the
+ * reader, in one framed card grouped Overdue / Due today / Later, with "Pending approvals ↗" and the help in its head.
  */
 export function MyPeriodsTab() {
-  const pref = useCalendarPreference();
-  const { timezone } = usePlantTimezone();
+  const { canReachApprovals } = useCapabilities();
   const queue = useReconciliationQueue();
-  const { number } = useNumberFormat();
-  const [now] = useState(() => new Date().toISOString());
-  const cols = columns(timezone, pref);
-  const loaded = !queue.status.isLoading && !queue.status.isError;
-  const settled = loaded && queue.rows.length > 0;
-  const empty = loaded && queue.rows.length === 0 && !queue.pager.canPrevious;
+  const view = useQueueFormat();
+  const asOf = queue.query.data?.pages[queue.pager.pageIndex]?.asOf;
+  const help = periodsHelp({ asOf: asOf ? formatShortDateTime(asOf, view.format.dateOpts, view.format.withYear(asOf)) : null });
   return (
-    <ReportLookContext.Provider value={MY_WORK_LOOK}>
-      <div className="space-y-4" data-testid="my-work-periods">
-        {empty && <div className="rounded-lg border bg-card p-6" data-testid="my-work-periods-empty"><EmptyMessage empty={EMPTY} /></div>}
-        {!settled && !empty && (
-          <MyWorkCard title="My reconciliation queue" info={DEADLINES_INFO}>
-            <QueueTable title="My reconciliation queue" columns={cols} rows={queue.rows} pager={queue.pager} status={queue.status} empty={EMPTY} />
-          </MyWorkCard>
-        )}
-        {settled && groupQueueRows(queue.rows, now, timezone).map((group, index) => (
-          <MyWorkCard key={group.key} title={group.title} count={number(group.rows.length)} info={index === 0 ? DEADLINES_INFO : undefined}>
-            <QueueTable title={`My reconciliation queue: ${group.title}`} columns={cols} rows={group.rows} pager="none" />
-          </MyWorkCard>
-        ))}
-        {settled && <ListPager pager={queue.pager} label="My reconciliation queue pages" />}
-      </div>
-    </ReportLookContext.Provider>
+    <Section
+      framed
+      titleHidden
+      title={TITLE}
+      actions={canReachApprovals ? <HeadExitLink to="/approvals" label="Pending approvals" /> : undefined}
+      help={help}
+      attributes={{ 'data-testid': 'my-work-periods' }}
+    >
+      <PeriodsBody queue={queue} view={view} />
+    </Section>
   );
 }

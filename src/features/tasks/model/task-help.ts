@@ -105,3 +105,28 @@ export function taskListHelp(): CardHelpContent {
     ],
   };
 }
+
+/** Page 27's columns without Assignee (every row is the reader's own); only open and in-progress tasks are listed. */
+const MY_LIST_COLUMNS: HelpSection = {
+  heading: 'Columns',
+  terms: (LIST_COLUMNS.terms ?? [])
+    .filter((term) => term.term !== 'Assignee')
+    .map((term) => (term.term === 'Status' ? { ...term, text: 'Open or In progress' } : term)),
+};
+
+/** The help of My work's Tasks card "My open tasks" (page 36 ruling 16). */
+export function myOpenTasksHelp(): CardHelpContent {
+  return {
+    eyebrow: 'My work',
+    title: 'About my open tasks',
+    sections: [
+      {
+        heading: 'What it shows',
+        text: 'Open and in-progress tasks assigned to you, earliest due date first; tasks without a due date come last. 20 per page. A row opens the task.',
+      },
+      MY_LIST_COLUMNS,
+      { heading: 'Completing a task', text: `Open the task to complete it. ${NEVER_COMPLETES_ACTION}` },
+      { heading: 'All my tasks', text: 'Opens Tasks with My tasks on, every status.' },
+    ],
+  };
+}

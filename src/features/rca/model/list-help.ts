@@ -12,6 +12,7 @@ const OWNER_INFO =
   'Corrective and preventive actions you own. Open the investigation to record progress and completion evidence; someone else checks the evidence and marks the action done.';
 
 const OVERDUE_ACTION = 'The due plant day is over and the action is open or in progress.';
+const ACTION_ROW_LEADS = 'To its investigation’s Recommendations & actions.';
 
 const CASE_COUNTS: HelpSection = {
   heading: 'The counts',
@@ -84,7 +85,7 @@ export function actionsHelp(): CardHelpContent {
           { term: 'Status', text: 'Open, In progress, Done, Cancelled.' },
         ],
       },
-      { heading: 'Where a row leads', text: 'To its investigation’s Recommendations & actions.' },
+      { heading: 'Where a row leads', text: ACTION_ROW_LEADS },
       {
         heading: 'Who does what',
         text: 'Owners update the progress and evidence of their own open actions. Someone other than the owner checks the evidence and marks the action done.',
@@ -117,9 +118,13 @@ export function recommendedHelp(): CardHelpContent {
   };
 }
 
-export function myActionsHelp(): CardHelpContent {
+/**
+ * The help of the operator's own list and of My work's RCA actions tab (one shared body, page 36 ruling 15): `eyebrow`
+ * names the page it sits on (default the operator's page, "My RCA actions").
+ */
+export function myActionsHelp({ eyebrow = 'My RCA actions' }: { eyebrow?: string } = {}): CardHelpContent {
   return {
-    eyebrow: 'My RCA actions',
+    eyebrow,
     title: 'About my RCA actions',
     sections: [
       { heading: 'What it shows', text: OWNER_INFO },
@@ -130,6 +135,7 @@ export function myActionsHelp(): CardHelpContent {
           { term: 'Overdue', text: 'The due plant day is over and the action is still to do.' },
         ],
       },
+      { heading: 'Where a row leads', text: ACTION_ROW_LEADS },
     ],
   };
 }

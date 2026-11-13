@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
-import { SUMMARY_INFO, taskCountsHelp, taskFormHelp, taskListHelp } from './task-help';
+import { myOpenTasksHelp, SUMMARY_INFO, taskCountsHelp, taskFormHelp, taskListHelp } from './task-help';
 
 const headings = (content: CardHelpContent) => content.sections.map((section) => section.heading);
 const allText = (content: CardHelpContent) => JSON.stringify(content);
@@ -38,8 +38,21 @@ describe('task help (page 27 ruling 6)', () => {
     expect(String(help.sections[3].text)).toContain('never completes the action');
   });
 
+  it('My work’s open tasks (page 36 ruling 16): parts in order, no Assignee, completing never completes the action', () => {
+    const help = myOpenTasksHelp();
+    expect(help.eyebrow).toBe('My work');
+    expect(help.title).toBe('About my open tasks');
+    expect(headings(help)).toEqual(['What it shows', 'Columns', 'Completing a task', 'All my tasks']);
+    const columns = help.sections[1].terms ?? [];
+    expect(columns.map((term) => term.term)).toEqual(['Task', 'Priority', 'Status', 'Due', 'Linked to']);
+    expect(columns.find((term) => term.term === 'Status')?.text).toBe('Open or In progress');
+    expect(String(help.sections[2].text)).toMatch(/^Open the task to complete it\. /);
+    expect(String(help.sections[2].text)).toContain('never completes the action');
+    expect(String(help.sections[3].text)).toContain('My tasks on');
+  });
+
   it('no code words in any task help', () => {
-    for (const help of [taskCountsHelp({ asOf: '13 Nov 10:42' }), taskListHelp(), taskFormHelp()]) {
+    for (const help of [taskCountsHelp({ asOf: '13 Nov 10:42' }), taskListHelp(), taskFormHelp(), myOpenTasksHelp()]) {
       expect(allText(help)).not.toMatch(/server|payload|slice|bucket|engine|upsert/i);
     }
   });

@@ -27,16 +27,25 @@ export function OverdueBadge() {
   );
 }
 
-const anyBadge = (sla: SlaFlags, withOverdue: boolean) => (withOverdue && sla.overdue) || sla.onHold || sla.escalationLevel > 0 || sla.rejectionEscalated;
+export interface SlaBadgesProps {
+  sla: SlaFlags;
+  /** a grid that sets Overdue beside the due time leaves it out here */
+  omitOverdue?: boolean;
+  /** opt-in (page 36 ruling 7): a row whose To do badge already names the escalation leaves it out here */
+  omitEscalation?: boolean;
+}
+
+const anyBadge = ({ sla, omitOverdue, omitEscalation }: Required<SlaBadgesProps>) =>
+  (!omitOverdue && sla.overdue) || sla.onHold || (!omitEscalation && sla.escalationLevel > 0) || sla.rejectionEscalated;
 
 /**
  * Overdue, waiting, escalation and repeated rejection as badges — all server verdicts. Overdue is a warning (owner
  * D17); escalation says who acts now (information, not an alarm). Each badge takes the glyph of its tone (page 9
  * ruling 14; neutral badges have none). Nothing is rendered when no badge applies (UI review X19); a grid that sets
- * Overdue beside the due time passes `omitOverdue`.
+ * Overdue beside the due time passes `omitOverdue`; a row that names the escalation elsewhere passes `omitEscalation`.
  */
-export function SlaBadges({ sla, omitOverdue = false }: { sla: SlaFlags; omitOverdue?: boolean }) {
-  if (!anyBadge(sla, !omitOverdue)) return null;
+export function SlaBadges({ sla, omitOverdue = false, omitEscalation = false }: SlaBadgesProps) {
+  if (!anyBadge({ sla, omitOverdue, omitEscalation })) return null;
   return (
     <span className="inline-flex flex-wrap gap-1" data-testid="sla-badges">
       {!omitOverdue && sla.overdue && <OverdueBadge />}
@@ -45,7 +54,7 @@ export function SlaBadges({ sla, omitOverdue = false }: { sla: SlaFlags; omitOve
           Waiting for data
         </StatusBadge>
       )}
-      {sla.escalationLevel > 0 && (
+      {!omitEscalation && sla.escalationLevel > 0 && (
         <StatusBadge tone={ESCALATED} icon={toneIcon(ESCALATED)} data-testid="sla-escalated" data-level={sla.escalationLevel}>
           Escalated to {roleLabel(sla.escalatedTo)}
         </StatusBadge>

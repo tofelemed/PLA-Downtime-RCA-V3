@@ -37,17 +37,25 @@ describe('help of the RCA list cards', () => {
     expect(help.sections[2].terms?.map((term) => term.term)).toEqual(['Create investigation', 'Link to existing', 'Dismiss', 'Open investigation']);
   });
 
-  it('My RCA actions: the operator description word for word, then the statuses', () => {
+  it('My RCA actions: the operator description word for word, the statuses, then where a row leads', () => {
     const help = myActionsHelp();
     expect(help.title).toBe('About my RCA actions');
-    expect(headings(help)).toEqual(['What it shows', 'Status']);
+    expect(help.eyebrow).toBe('My RCA actions');
+    expect(headings(help)).toEqual(['What it shows', 'Status', 'Where a row leads']);
     expect(help.sections[0].text).toBe(
       'Corrective and preventive actions you own. Open the investigation to record progress and completion evidence; someone else checks the evidence and marks the action done.',
     );
+    expect(help.sections[2].text).toBe('To its investigation’s Recommendations & actions.');
+  });
+
+  it('My RCA actions on My work (page 36 ruling 13): the eyebrow is the caller’s, the parts the same', () => {
+    const help = myActionsHelp({ eyebrow: 'My work' });
+    expect(help.eyebrow).toBe('My work');
+    expect(headings(help)).toEqual(['What it shows', 'Status', 'Where a row leads']);
   });
 
   it('titles are sentence case and no help names a model word', () => {
-    for (const help of [casesHelp(), actionsHelp(), recommendedHelp(), myActionsHelp()]) {
+    for (const help of [casesHelp(), actionsHelp(), recommendedHelp(), myActionsHelp(), myActionsHelp({ eyebrow: 'My work' })]) {
       expect(help.title).toMatch(/^About [a-z]/);
       expect(allText(help)).not.toMatch(BANNED);
     }

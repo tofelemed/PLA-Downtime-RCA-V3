@@ -29,7 +29,8 @@ test('accountant queue agrees with the server and opens the selected period', as
   const row = page.getByRole('row').filter({ has: page.locator(`[data-testid="queue-row"][data-period-id="${selected!.periodId}"]`) });
   await expect(row.getByTestId('queue-task')).toHaveAttribute('data-task', selected!.task);
   await row.click();
-  await expect(page).toHaveURL(new RegExp(`/plans/${selected!.planId}/periods/${selected!.periodId}$`));
+  // page 36 Ask 2: a submitted period lands on Review & close, one to prepare on Reconciliation
+  await expect(page).toHaveURL(new RegExp(`/plans/${selected!.planId}/periods/${selected!.periodId}(/review)?$`));
   await expect(page.getByTestId('period-detail')).toBeVisible();
   await openPeriodSection(page, 'Review & close');
   await expect(page.getByTestId('sla-panel')).toBeVisible();
