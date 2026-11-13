@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { RcaPolicyRules } from './rca-policy-api';
 import { rulesDraftOf } from './rca-policy-rules-draft';
 import { RcaPolicyRulesFields } from './rca-policy-rules-fields';
@@ -34,5 +34,24 @@ describe('RCA policy effectiveness fields', () => {
     expect(screen.getByTestId('rca-tier-major')).not.toHaveTextContent('not set');
     fireEvent.click(screen.getByLabelText('Critical consequence'));
     expect(set).toHaveBeenCalledWith('zeroRepeatClasses', ['major', 'critical']);
+    fireEvent.click(within(tier).getByRole('button', { name: 'Add a group' }));
+    expect(set).toHaveBeenCalledWith('methodGroups', expect.objectContaining({ critical: [[]] }));
+  });
+
+  it('Ask 4: method groups are picked by name; the last group of a required class cannot be removed', () => {
+    const set = vi.fn();
+    const draft = rulesDraftOf({ ...RULES, investigation: { ...RULES.investigation, significant: { methodGroups: [['timeline']], minTeamMembers: 2 } } });
+    render(<RcaPolicyRulesFields draft={draft} set={set} />);
+    const tier = screen.getByTestId('rca-tier-significant');
+    const group = within(tier).getByRole('group', { name: 'Significant group 1' });
+    expect(within(group).getAllByRole('button', { pressed: false }).map((button) => button.textContent)).toEqual(['5-Why', 'Fishbone', 'Logic tree', 'Fault tree', 'FMEA', 'Barrier analysis', 'Change analysis']);
+    fireEvent.click(within(group).getByRole('button', { name: 'Fishbone' }));
+    expect(set).toHaveBeenCalledWith('methodGroups', expect.objectContaining({ significant: [['timeline', 'fishbone']] }));
+    const remove = within(tier).getByRole('button', { name: 'Remove group' });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveAccessibleDescription('A class needs at least one group.');
+    fireEvent.click(remove);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('rca-policy-methods')).toHaveTextContent('Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default.');
   });
 });

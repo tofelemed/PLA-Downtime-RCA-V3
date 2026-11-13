@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RcaPolicyRules } from './rca-policy-api';
-import { rulesDraftOf, rulesInputOf } from './rca-policy-rules-draft';
+import { rulesDraftOf, rulesErrors, rulesInputOf } from './rca-policy-rules-draft';
 
 const RULES: RcaPolicyRules = {
   effectiveness: { baselineLookbackDays: 90, minExposureHours: 720, requiredReduction: 0.5, reviewDays: 90, zeroRepeatClasses: ['major'], minimumCoverage: 0.95 },
@@ -19,7 +19,7 @@ describe('RCA policy workflow rules form (effectiveness, FMEA, 5-Why, methods)',
   });
 
   it('sends edited values; an out-of-range value blocks saving (the server validates again)', () => {
-    const draft = { ...rulesDraftOf(RULES), minExposureHours: '600', requiredReductionPercent: '40', methodGroups: { ...rulesDraftOf(RULES).methodGroups, minor: 'five_why\nfishbone, change' } };
+    const draft = { ...rulesDraftOf(RULES), minExposureHours: '600', requiredReductionPercent: '40', methodGroups: { ...rulesDraftOf(RULES).methodGroups, minor: [['five_why'], ['fishbone', 'change']] } };
     const input = rulesInputOf(draft, RULES);
     expect(input?.effectiveness).toMatchObject({ minExposureHours: 600, requiredReduction: 0.4 });
     expect(input?.investigation.minor.methodGroups).toEqual([['five_why'], ['fishbone', 'change']]);
@@ -40,7 +40,7 @@ describe('RCA policy workflow rules form (effectiveness, FMEA, 5-Why, methods)',
 
   it('D-T4: shows and saves the optional critical tier and critical in zero-repeat classes; older versions stay valid', () => {
     const older = rulesDraftOf(RULES);
-    expect(older.methodGroups.critical).toBe('');
+    expect(older.methodGroups.critical).toEqual([]);
     expect(older.minTeamMembers.critical).toBe('');
     expect(rulesInputOf(older, RULES)?.investigation).not.toHaveProperty('critical');
     const withCritical: RcaPolicyRules = {
@@ -50,10 +50,33 @@ describe('RCA policy workflow rules form (effectiveness, FMEA, 5-Why, methods)',
     };
     expect(rulesDraftOf(withCritical).zeroRepeatClasses).toEqual(['major', 'critical']);
     expect(rulesInputOf(rulesDraftOf(withCritical), withCritical)).toEqual(withCritical);
-    const edited = { ...older, zeroRepeatClasses: [...older.zeroRepeatClasses, 'critical' as const], methodGroups: { ...older.methodGroups, critical: 'timeline' }, minTeamMembers: { ...older.minTeamMembers, critical: '5' } };
+    const edited = { ...older, zeroRepeatClasses: [...older.zeroRepeatClasses, 'critical' as const], methodGroups: { ...older.methodGroups, critical: [['timeline']] }, minTeamMembers: { ...older.minTeamMembers, critical: '5' } };
     const input = rulesInputOf(edited, RULES);
     expect(input?.investigation.critical).toEqual({ methodGroups: [['timeline']], minTeamMembers: 5 });
     expect(input?.effectiveness.zeroRepeatClasses).toEqual(['major', 'critical']);
     expect(rulesInputOf({ ...edited, minTeamMembers: { ...edited.minTeamMembers, critical: '' } }, RULES)).toBeNull();
+  });
+
+  it('Ask 4: method groups are arrays of method keys; an empty group is never sent', () => {
+    const draft = rulesDraftOf(RULES);
+    expect(draft.methodGroups.significant).toEqual([['timeline'], ['fishbone', 'logic_tree']]);
+    const withEmpty = { ...draft, methodGroups: { ...draft.methodGroups, significant: [['timeline'], [], ['fishbone', 'logic_tree']] } };
+    expect(rulesInputOf(withEmpty, RULES)?.investigation.significant.methodGroups).toEqual([['timeline'], ['fishbone', 'logic_tree']]);
+  });
+
+  it('ruling 13: a message per whole-number field, the percent words kept', () => {
+    const draft = rulesDraftOf(RULES);
+    expect(rulesErrors(draft)).toEqual({});
+    expect(rulesErrors({ ...draft, minExposureHours: '0', reviewDays: 'x' })).toEqual({ minExposureHours: 'Enter a whole number of 1 or more', reviewDays: 'Enter a whole number of 1 or more' });
+    expect(rulesErrors({ ...draft, severityReview: '11' })).toEqual({ severityReview: 'Enter a whole number from 1 to 10' });
+    expect(rulesErrors({ ...draft, requiredReductionPercent: '0', minimumCoveragePercent: '101' })).toEqual({
+      requiredReductionPercent: 'Enter a percentage above 0, up to 100.',
+      minimumCoveragePercent: 'Enter a percentage from 0 to 100.',
+    });
+    expect(rulesErrors({ ...draft, minTeamMembers: { ...draft.minTeamMembers, significant: '-1' } })).toEqual({ 'team-significant': 'Enter a whole number, 0 or more' });
+    expect(rulesErrors({ ...draft, minTeamMembers: { ...draft.minTeamMembers, critical: '' } })).toEqual({});
+    const criticalSet = { ...draft, methodGroups: { ...draft.methodGroups, critical: [['timeline']] } };
+    expect(rulesErrors(criticalSet)).toEqual({ 'team-critical': 'Enter a whole number, 0 or more' });
+    expect(rulesInputOf(criticalSet, RULES)).toBeNull();
   });
 });

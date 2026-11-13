@@ -99,3 +99,37 @@ export function inputOf(draft: RcaPolicyDraft, unitId: string | null): RcaPolicy
     ...(notes ? { notes } : {}),
   };
 }
+
+/** A message per trigger field (ruling 13); keys are the draft's fields. */
+export type DraftErrors = Partial<Record<keyof RcaPolicyDraft, string>>;
+
+const ONE_OR_MORE = 'Enter a whole number of 1 or more';
+const BAD_ACTOR_PAIR = 'Enter hours above 0 and whole days of 1 or more, or leave both empty';
+
+/** The bad-actor pair is both or neither: the message on the field of the pair that is wrong. */
+function cumulativeErrors(draft: RcaPolicyDraft): DraftErrors {
+  if (cumulativeOf(draft) !== undefined) return {};
+  const hours = decimal(draft.cumulativeHours);
+  const errors: DraftErrors = {};
+  if (hours === null || hours <= 0) errors.cumulativeHours = BAD_ACTOR_PAIR;
+  if (wholeNumber(draft.cumulativeDays, 1) === null) errors.cumulativeDays = BAD_ACTOR_PAIR;
+  return errors;
+}
+
+/** The money limit: an amount or nothing, and with an amount its currency. */
+function costErrors(draft: RcaPolicyDraft): DraftErrors {
+  if (costOf(draft)) return {};
+  if (decimal(draft.costThreshold) === null) return { costThreshold: 'Enter an amount, or leave it empty' };
+  return { costCurrency: 'Choose the money limit’s currency' };
+}
+
+/** A message per field from the same checks as `inputOf`: no message means the draft makes a request. */
+export function draftErrors(draft: RcaPolicyDraft): DraftErrors {
+  const errors: DraftErrors = {};
+  if (wholeNumber(draft.durationMinutes, 0) === null) errors.durationMinutes = 'Enter a whole number of minutes, 0 or more';
+  if (wholeNumber(draft.repeatCount, 1) === null) errors.repeatCount = ONE_OR_MORE;
+  if (wholeNumber(draft.repeatWindowDays, 1) === null) errors.repeatWindowDays = ONE_OR_MORE;
+  if (shareOf(draft) === undefined) errors.lostQuantityPercent = 'Enter a share above 0, up to 100 %';
+  if (!criticalOf(draft)) errors.criticalFactor = 'Enter a factor above 0, up to 1';
+  return { ...errors, ...cumulativeErrors(draft), ...costErrors(draft) };
+}

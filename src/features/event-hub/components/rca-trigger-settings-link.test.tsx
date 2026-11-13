@@ -8,11 +8,11 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { RcaTriggerSettingsLink } = await import('./rca-trigger-settings-link');
 
-describe('RCA trigger settings link (E-L2)', () => {
+describe('RCA trigger settings link (E-L2; page 32 Ask 1: every role that reaches the Event Hub)', () => {
   afterEach(() => actAs('SuperAdmin'));
 
-  it('is shown to a role that may edit the RCA trigger policy', () => {
-    actAs('manager_approver');
+  it.each(['manager_approver', 'Operator', 'production_engineer', 'reliability_engineer', 'viewer'])('is shown to %s', (role) => {
+    actAs(role);
     render(<MemoryRouter><RcaTriggerSettingsLink /></MemoryRouter>);
     const link = screen.getByRole('link', { name: 'RCA trigger settings' });
     expect(link).toHaveAttribute('href', '/events/rca-triggers');
@@ -22,8 +22,8 @@ describe('RCA trigger settings link (E-L2)', () => {
     expect(link.className).not.toMatch(/\bborder\b|\bh-10\b/);
   });
 
-  it.each(['Operator', 'production_engineer', 'viewer'])('is hidden from %s', (role) => {
-    actAs(role);
+  it('is hidden from a user with no role in the plant', () => {
+    actAs('');
     render(<MemoryRouter><RcaTriggerSettingsLink /></MemoryRouter>);
     expect(screen.queryByTestId('rca-trigger-settings')).toBeNull();
   });

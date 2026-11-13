@@ -13,6 +13,7 @@ export const isOptionalTier = (cls: ConsequenceClass) => OPTIONAL_TIERS.includes
 
 /** Analysis method keys the server accepts in method groups (backend `ANALYSIS_METHODS`). */
 export const ANALYSIS_METHOD_KEYS = ['timeline', 'five_why', 'fishbone', 'logic_tree', 'fault_tree', 'fmea', 'barrier', 'change'] as const;
+export type AnalysisMethod = (typeof ANALYSIS_METHOD_KEYS)[number];
 
 /** Analysis methods in words (QA L9: never `five_why` / `logic_tree` on screen). */
 export const ANALYSIS_METHOD_LABELS: Readonly<Record<string, string>> = {
@@ -44,8 +45,8 @@ export interface RcaRulesDraft {
   evidencePerLevel: boolean;
   /** one refused root-cause phrase per line */
   unsupportedRootCauses: string;
-  /** per class: one method group per line, methods separated by commas */
-  methodGroups: Record<ConsequenceClass, string>;
+  /** per class: the method groups as stored, each a list of method keys picked by name (Ask 4); empty groups are not sent */
+  methodGroups: Record<ConsequenceClass, string[][]>;
   /** per class; '' on an optional tier the version does not set */
   minTeamMembers: Record<ConsequenceClass, string>;
 }
@@ -76,7 +77,7 @@ export function rulesDraftOf(rules: RcaPolicyRules): RcaRulesDraft {
     minLevels: String(fiveWhy.minLevels),
     evidencePerLevel: fiveWhy.evidencePerLevel,
     unsupportedRootCauses: fiveWhy.unsupportedRootCauses.join('\n'),
-    methodGroups: perClass((cls) => (investigation[cls]?.methodGroups ?? []).map((group) => group.join(', ')).join('\n')),
+    methodGroups: perClass((cls) => (investigation[cls]?.methodGroups ?? []).map((group) => [...group])),
     minTeamMembers: perClass((cls) => teamText(investigation[cls]?.minTeamMembers, cls)),
   };
 }
@@ -93,11 +94,8 @@ const whole = (value: string, min: number, max = Number.MAX_SAFE_INTEGER) => {
   return parsed >= min && parsed <= max ? parsed : null;
 };
 
-const groupsOf = (text: string): string[][] =>
-  text
-    .split('\n')
-    .map((line) => line.split(',').map((method) => method.trim()).filter(Boolean))
-    .filter((group) => group.length > 0);
+/** The groups that hold a method: a group left empty in the picker is not sent. */
+export const filledGroups = (groups: readonly (readonly string[])[]): string[][] => groups.filter((group) => group.length > 0).map((group) => [...group]);
 
 /** A typed percent in [min, 100] (decimals allowed), else null. */
 const percentOf = (value: string, allowZero: boolean): number | null => {
@@ -131,8 +129,8 @@ function effectivenessOf(draft: RcaRulesDraft): RcaPolicyRules['effectiveness'] 
 }
 
 /** An optional tier left empty (no methods, no team size) is not sent. */
-const tierUnset = (draft: RcaRulesDraft, cls: ConsequenceClass) =>
-  isOptionalTier(cls) && draft.methodGroups[cls].trim() === '' && draft.minTeamMembers[cls].trim() === '';
+export const tierUnset = (draft: RcaRulesDraft, cls: ConsequenceClass) =>
+  isOptionalTier(cls) && filledGroups(draft.methodGroups[cls]).length === 0 && draft.minTeamMembers[cls].trim() === '';
 
 function investigationOf(draft: RcaRulesDraft): RcaPolicyRules['investigation'] | null {
   const investigation: RcaPolicyRules['investigation'] = {};
@@ -140,7 +138,7 @@ function investigationOf(draft: RcaRulesDraft): RcaPolicyRules['investigation'] 
     if (tierUnset(draft, cls)) continue;
     const minTeamMembers = whole(draft.minTeamMembers[cls], 0);
     if (minTeamMembers === null) return null;
-    investigation[cls] = { methodGroups: groupsOf(draft.methodGroups[cls]), minTeamMembers };
+    investigation[cls] = { methodGroups: filledGroups(draft.methodGroups[cls]), minTeamMembers };
   }
   return investigation;
 }
@@ -168,4 +166,40 @@ export function rulesInputOf(draft: RcaRulesDraft, current: RcaPolicyRules): Rca
     },
     investigation,
   };
+}
+
+type WholeRuleKey = 'baselineLookbackDays' | 'minExposureHours' | 'reviewDays' | 'rpnThreshold' | 'severityReview' | 'guidelineLevels' | 'minLevels';
+
+/** The fields a rule message belongs to; a class's team size is `team-<class>`. */
+export type RulesErrorKey = WholeRuleKey | 'requiredReductionPercent' | 'minimumCoveragePercent' | `team-${ConsequenceClass}`;
+export type RulesErrors = Partial<Record<RulesErrorKey, string>>;
+
+const ONE_OR_MORE = 'Enter a whole number of 1 or more';
+
+/** The whole-number checks of `rulesInputOf`: field, minimum, maximum, message. */
+const WHOLE_RULES: ReadonlyArray<readonly [WholeRuleKey, number, number | undefined, string]> = [
+  ['minExposureHours', 1, undefined, ONE_OR_MORE],
+  ['baselineLookbackDays', 1, undefined, ONE_OR_MORE],
+  ['reviewDays', 1, undefined, ONE_OR_MORE],
+  ['rpnThreshold', 1, undefined, ONE_OR_MORE],
+  ['severityReview', 1, 10, 'Enter a whole number from 1 to 10'],
+  ['guidelineLevels', 1, undefined, ONE_OR_MORE],
+  ['minLevels', 1, undefined, ONE_OR_MORE],
+];
+
+/**
+ * A message per rule field from the same checks as `rulesInputOf` (ruling 13): no message means the rules make a request.
+ * The percent words are `percentError`'s.
+ */
+export function rulesErrors(draft: RcaRulesDraft): RulesErrors {
+  const errors: RulesErrors = {};
+  for (const [key, min, max, message] of WHOLE_RULES) if (whole(draft[key], min, max) === null) errors[key] = message;
+  const reduction = percentError(draft.requiredReductionPercent, false);
+  if (reduction) errors.requiredReductionPercent = reduction;
+  const coverage = percentError(draft.minimumCoveragePercent, true);
+  if (coverage) errors.minimumCoveragePercent = coverage;
+  for (const cls of CONSEQUENCE_CLASSES) {
+    if (!tierUnset(draft, cls) && whole(draft.minTeamMembers[cls], 0) === null) errors[`team-${cls}`] = 'Enter a whole number, 0 or more';
+  }
+  return errors;
 }

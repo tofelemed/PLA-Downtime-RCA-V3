@@ -7,6 +7,7 @@ import { configureV2Session } from '@/api/v2/config';
 import type { EventRevisionView, ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
 import { actAs } from '@/test/acting-user';
 import { EventHubEnvContext, type EventHubEnv } from './use-event-hub-env';
+import { HDPE_V2 } from './rca-policy/rca-policy-test-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -109,9 +110,12 @@ describe('Event Hub round-3 QA fixes', () => {
 
   it('L7: the RCA trigger page shows no "New version" to a role that cannot change it', async () => {
     actAs('Operator');
+    const reply = (url: string) => (url.includes('/rca-policies/current') ? HDPE_V2 : body);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(reply(String(url))), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     wrap(<RcaPolicyPage />, '/events/rca-triggers');
     await waitFor(() => expect(screen.getByTestId('rca-policy-read-only')).toBeInTheDocument());
     expect(screen.queryByRole('heading', { name: 'New version' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New version' })).toBeNull();
     expect(document.body.textContent).not.toContain('Recommend an RCA');
   });
 

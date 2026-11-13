@@ -1,110 +1,112 @@
-import { useState } from 'react';
+import { useEffect, useId, useState, type MutableRefObject } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RcaErrorAlert } from '@/features/rca/components/rca-error-alert';
-import { useCreateRcaPolicy, type RcaPolicyVersion } from './rca-policy-api';
-import { draftOf, inputOf, type RcaPolicyDraft } from './rca-policy-draft';
-import { rulesDraftOf, rulesInputOf, type RcaRulesDraft } from './rca-policy-rules-draft';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { FormField } from '@/features/ux-kit/form-field';
+import { FormPart } from '@/features/ux-kit/form-part';
+import { Section } from '@/features/ux-kit/page-layout';
+import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
+import { cn } from '@/lib/utils';
+import { useCreateRcaPolicy, type RcaPolicyInput, type RcaPolicyVersion } from './rca-policy-api';
+import { draftErrors, draftOf, inputOf, type RcaPolicyDraft } from './rca-policy-draft';
+import { newVersionHelp } from './rca-policy-help';
+import { rulesDraftOf, rulesErrors, rulesInputOf, type RcaRulesDraft } from './rca-policy-rules-draft';
 import { RcaPolicyRulesFields } from './rca-policy-rules-fields';
-import { REPEAT_MATCH_LABELS } from './rca-policy-text';
+import { OverrideFields, TriggerFields, type SetDraft } from './rca-policy-trigger-fields';
 
-type Set = <K extends keyof RcaPolicyDraft>(key: K, value: RcaPolicyDraft[K]) => void;
+const APPLIES = 'It applies from the moment you save, to new and running events; earlier recommendations stay as they were.';
 
-function NumberField({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="space-y-1">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
+/** The card's head line: where the version applies, and from when (rulings 8, 10). */
+function scopeLine(scope: PolicyScope): string {
+  if (!scope.unitId) return `A version for the whole plant. ${APPLIES}`;
+  return `A version for ${scope.name} only; the plant-wide version stays for the other units. ${APPLIES}`;
 }
 
-function Choice<T extends string>(props: { id: string; label: string; value: T; options: Array<[T, string]>; onChange: (value: T) => void }) {
-  return (
-    <div className="space-y-1">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      <select
-        id={props.id}
-        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value as T)}
-      >
-        {props.options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+export interface PolicyScope {
+  /** null = the whole plant */
+  unitId: string | null;
+  /** the band's words for it ("Whole plant", the unit's name) */
+  name: string;
 }
 
-/** The SME D17 production triggers: duration, lost quantity, repeats and cumulative downtime. */
-function ProductionFields({ draft, set }: { draft: RcaPolicyDraft; set: Set }) {
-  return (
-    <>
-      <NumberField id="rca-duration" label="Long unplanned stop (minutes)" hint="An unplanned stop at least this long triggers; 0 switches it off." value={draft.durationMinutes} onChange={(v) => set('durationMinutes', v)} />
-      <NumberField id="rca-quantity" label="Lost quantity (% of the unit's daily plan)" hint="Approved lost quantity of one stop at or above this share triggers; empty = off." value={draft.lostQuantityPercent} onChange={(v) => set('lostQuantityPercent', v)} />
-      <NumberField id="rca-repeat-count" label="Repeated incidents" hint="This many incidents…" value={draft.repeatCount} onChange={(v) => set('repeatCount', v)} />
-      <NumberField id="rca-repeat-days" label="…within (days)" hint="…inside this many days trigger." value={draft.repeatWindowDays} onChange={(v) => set('repeatWindowDays', v)} />
-      <Choice id="rca-repeat-match" label="Counted as the same problem when they share" value={draft.repeatMatch} options={Object.entries(REPEAT_MATCH_LABELS) as Array<[RcaPolicyDraft['repeatMatch'], string]>} onChange={(v) => set('repeatMatch', v)} />
-      <NumberField id="rca-cumulative-hours" label="Bad actor: same-mode downtime (hours)" hint="Summed small stops of one asset and mode; empty = off." value={draft.cumulativeHours} onChange={(v) => set('cumulativeHours', v)} />
-      <NumberField id="rca-cumulative-days" label="…within (days)" hint="Rolling window of the bad-actor sum." value={draft.cumulativeDays} onChange={(v) => set('cumulativeDays', v)} />
-    </>
-  );
-}
-
-/** Critical assets and the money limit (finance sets the amount with its currency). */
-function OverrideFields({ draft, set }: { draft: RcaPolicyDraft; set: Set }) {
-  return (
-    <>
-      <NumberField id="rca-critical" label="Critical asset criticalities" hint="Comma-separated asset criticality values, e.g. Critical." value={draft.criticalities} onChange={(v) => set('criticalities', v)} />
-      <NumberField id="rca-critical-factor" label="Thresholds of critical assets ×" hint="0.5 halves the duration, quantity and bad-actor thresholds." value={draft.criticalFactor} onChange={(v) => set('criticalFactor', v)} />
-      <NumberField id="rca-cost" label="Money limit (approved value, optional)" hint="Empty = no cost trigger; finance sets the amount." value={draft.costThreshold} onChange={(v) => set('costThreshold', v)} />
-      <Choice id="rca-cost-currency" label="Money limit currency" value={draft.costCurrency} options={[['', 'Choose…'], ['USD', 'USD'], ['IRR', 'IRR']]} onChange={(v) => set('costCurrency', v)} />
-    </>
-  );
-}
-
-/** A new version of the RCA trigger policy, prefilled from the version in force; applies from now. */
-export function RcaPolicyForm({ current, unitId }: { current: RcaPolicyVersion; unitId: string | null }) {
-  const create = useCreateRcaPolicy();
-  const [draft, setDraft] = useState<RcaPolicyDraft>(() => draftOf(current));
-  const [rules, setRules] = useState<RcaRulesDraft>(() => rulesDraftOf(current));
-  const [saved, setSaved] = useState(false);
-  const set: Set = (key, value) => {
-    setSaved(false);
-    setDraft((old) => ({ ...old, [key]: value }));
-  };
-  const setRule = <K extends keyof RcaRulesDraft>(key: K, value: RcaRulesDraft[K]) => {
-    setSaved(false);
-    setRules((old) => ({ ...old, [key]: value }));
-  };
+/** The typed values, prefilled from the version in force, their messages and the request they make (null while one is wrong). */
+function usePolicyDraft(current: RcaPolicyVersion, unitId: string | null) {
+  const [start] = useState(() => ({ draft: draftOf(current), rules: rulesDraftOf(current) }));
+  const [draft, setDraft] = useState<RcaPolicyDraft>(start.draft);
+  const [rules, setRules] = useState<RcaRulesDraft>(start.rules);
+  const set: SetDraft = (key, value) => setDraft((old) => ({ ...old, [key]: value }));
+  const setRule = <K extends keyof RcaRulesDraft>(key: K, value: RcaRulesDraft[K]) => setRules((old) => ({ ...old, [key]: value }));
   const triggers = inputOf(draft, unitId);
   const ruleInput = rulesInputOf(rules, current);
-  const input = triggers && ruleInput ? { ...triggers, ...ruleInput } : null;
-  const submit = async () => {
-    if (!input) return;
-    setSaved(await create.submit(input).then(() => true, () => false));
+  const input: RcaPolicyInput | null = triggers && ruleInput ? { ...triggers, ...ruleInput } : null;
+  const changed = (paused: readonly boolean[]) => hasUnsavedChanges({ draft, rules }, start, paused);
+  return { draft, rules, set, setRule, input, changed, errors: draftErrors(draft), ruleErrors: rulesErrors(rules) };
+}
+
+/** "Save as new version", the one primary button; while a value is out of range it stays focusable and says why (ruling 13). */
+function SaveRow({ blocked, pending }: { blocked: boolean; pending: boolean }) {
+  const reasonId = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3">
+      <Button type="submit" disabled={pending} className={cn(blocked && 'cursor-not-allowed opacity-50')} aria-disabled={blocked || undefined} aria-describedby={blocked ? reasonId : undefined}>
+        {pending ? 'Saving…' : 'Save as new version'}
+      </Button>
+      <DisabledReason id={reasonId} reason={blocked ? 'Correct the marked fields first.' : null} />
+    </div>
+  );
+}
+
+export interface RcaPolicyFormProps {
+  current: RcaPolicyVersion;
+  scope: PolicyScope;
+  /** set to the form's leave question, which the page asks before it changes the band's scope (ruling 14) */
+  guard: MutableRefObject<(() => Promise<boolean>) | null>;
+  /** the saved version; the page opens In force for it (ruling 15) */
+  onSaved: (version: RcaPolicyVersion) => void;
+}
+
+/**
+ * New version (rulings 10–15): one titleless card with its scope line, the titled parts in today's field order and one
+ * primary button. Prefilled from the version in force; a message under every out-of-range field; the shared leave
+ * prompt while values differ from where it started. The request is today's (`RcaPolicyInput`).
+ */
+export function RcaPolicyForm({ current, scope, guard, onSaved }: RcaPolicyFormProps) {
+  const create = useCreateRcaPolicy();
+  const form = usePolicyDraft(current, scope.unitId);
+  const [saved, setSaved] = useState(false);
+  const { confirmLeave } = useUnsavedChangesGuard(form.changed([create.isPending, saved]));
+  useEffect(() => {
+    guard.current = confirmLeave;
+    return () => {
+      guard.current = null;
+    };
+  }, [guard, confirmLeave]);
+  const submit = () => {
+    if (!form.input || create.isPending) return;
+    void create.submit(form.input).then((version) => {
+      setSaved(true);
+      onSaved(version);
+    }, () => undefined);
   };
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }} data-testid="rca-policy-form">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ProductionFields draft={draft} set={set} />
-        <OverrideFields draft={draft} set={set} />
-        <Choice id="rca-auto" label="When a trigger fires" value={draft.autoCreate} options={[['recommend', 'Recommend an investigation on the event'], ['create', 'Open an investigation automatically']]} onChange={(v) => set('autoCreate', v)} />
-        <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor="rca-notes">Why this change (optional)</Label>
-          <Textarea id="rca-notes" maxLength={2000} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
-        </div>
-      </div>
-      <RcaPolicyRulesFields draft={rules} set={setRule} />
-      {create.error ? <RcaErrorAlert error={create.error} /> : null}
-      {saved && <p role="status" className="text-sm">Saved: the new version applies from now.</p>}
-      <Button type="submit" disabled={!input || create.isPending}>{create.isPending ? 'Saving…' : 'Save as new version'}</Button>
-    </form>
+    <Section framed titleHidden title="New version" help={newVersionHelp(Boolean(scope.unitId))} description={scopeLine(scope)}>
+      <form className="space-y-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="rca-policy-form">
+        <FormPart title="Triggers">
+          <TriggerFields draft={form.draft} set={form.set} errors={form.errors} />
+        </FormPart>
+        <FormPart title="Critical assets and money limit">
+          <OverrideFields draft={form.draft} set={form.set} errors={form.errors} />
+        </FormPart>
+        <RcaPolicyRulesFields draft={form.rules} set={form.setRule} errors={form.ruleErrors} />
+        <FormPart title="Why this change">
+          <FormField id="rca-notes" label="Why this change (optional)" className="sm:col-span-2">
+            <Textarea id="rca-notes" maxLength={2000} value={form.draft.notes} onChange={(e) => form.set('notes', e.target.value)} />
+          </FormField>
+        </FormPart>
+        {create.error ? <RcaErrorAlert error={create.error} /> : null}
+        <SaveRow blocked={!form.input} pending={create.isPending} />
+      </form>
+    </Section>
   );
 }
