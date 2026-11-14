@@ -32,7 +32,7 @@ export function DailyOeeCard({ scope }: { scope: AnalyticsScope }) {
     );
   }
   return (
-    <AnalyticsCard title={reportText(query.data?.data.label ?? OPERATIONAL_LABEL)} testId="dashboard-oee-operational" query={query} response={query.data} provisionalRows info={OPS_REPORT_HELP.dailyOee.shows} help={ruleHelpOf(OPS_REPORT_HELP.dailyOee)}>
+    <AnalyticsCard title={reportText(query.data?.data.label ?? OPERATIONAL_LABEL)} testId="dashboard-oee-operational" query={query} response={query.data} approvedOnly={scope.approvedOnly} provisionalRows info={OPS_REPORT_HELP.dailyOee.shows} help={ruleHelpOf(OPS_REPORT_HELP.dailyOee)}>
       <OeeTiles scope={scope} operationalOnly />
     </AnalyticsCard>
   );

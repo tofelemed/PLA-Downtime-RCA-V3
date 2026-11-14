@@ -13,6 +13,7 @@ vi.mock('@/features/downtime-analysis/model/use-shift-options', () => ({ useShif
 vi.mock('./components/report-export-bar', () => ({ ReportExportBar: () => null }));
 vi.mock('./components/loss-breakdown-cards', () => ({ LossBreakdownCards: () => null }));
 
+const world = vi.hoisted(() => ({ handover: null as unknown }));
 const ready = (data: unknown) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined });
 const product: ProductionRowView = {
   key: '2026-10-17', productId: 'p1', productCode: 'HD5218', productName: 'Film', uom: 't', capacity: '20', target: '41', actual: '38', gross: '40', good: '38', prime: '37.2', wideSpec: '0.3',
@@ -42,7 +43,7 @@ const tracker = {
   closedCases: { closed: 0, meanDaysToClose: null },
   asOf: '2026-11-13T00:00:00.000Z',
 };
-vi.mock('@/api/v2/queries/shift-handover', () => ({ useShiftHandover: () => ready({ data: handover, isProvisional: false }), useCreateShiftNote: () => ({ submit: vi.fn(), isPending: false, isError: false, error: null }) }));
+vi.mock('@/api/v2/queries/shift-handover', () => ({ useShiftHandover: () => ready({ data: world.handover ?? handover, isProvisional: false }), useCreateShiftNote: () => ({ submit: vi.fn(), isPending: false, isError: false, error: null }) }));
 vi.mock('@/api/v2/queries/ops-reports', () => ({
   useEventStatus: () => ready({ rows: handover.eventStatus, asOf: '' }),
   useRestatements: () => ready({ rows: [{ periodId: 'p9', unitId: 'u1', unitName: null, localDate: '2026-10-21', shiftName: 'A', revision: 2, approvedAt: null, afterClose: false, treatment: null, postingDate: null, uom: 't', goodBefore: '10', goodAfter: '9', goodDelta: '-1' }], truncated: false }),
@@ -170,5 +171,30 @@ describe('page 40 Reports: tables of more than three columns stack below 640 px 
     onReports(<ProductionRows rows={[product]} caption="Production by product" />);
     expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(3);
     expect(screen.queryByTestId('report-stacked')).toBeNull();
+  });
+});
+
+describe('page 40 Reports: the shift handover’s own words (UI review 40.1, 40.2)', () => {
+  afterEach(() => {
+    world.handover = null;
+  });
+
+  it('a shift without output or events: each card says why once, never the generic empty block', () => {
+    world.handover = { ...handover, production: [], eventStatus: [], events: [], eventsTruncated: false, notes: [] };
+    onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    expect(within(screen.getByTestId('handover-production')).getByText('No production recorded in this shift.')).toBeInTheDocument();
+    const events = screen.getByTestId('handover-events');
+    expect(within(events).getAllByText('No events in this shift.')).toHaveLength(1);
+    expect(within(events).queryByRole('table')).toBeNull();
+    expect(screen.queryByText('No data for these dates')).toBeNull();
+    expect(screen.queryByText('Try other dates or units')).toBeNull();
+  });
+
+  it('the shift line names the crew once: "Crew A", not "crew Crew A"', () => {
+    world.handover = { ...handover, instances: [{ ...handover.instances[0], crewName: 'Crew A' }] };
+    onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    const line = screen.getByTestId('handover-window');
+    expect(line).toHaveTextContent(/ · Crew A$/);
+    expect(line).not.toHaveTextContent(/crew Crew/);
   });
 });

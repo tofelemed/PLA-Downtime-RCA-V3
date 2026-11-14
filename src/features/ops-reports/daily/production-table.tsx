@@ -2,6 +2,7 @@ import { useProductionByProduct } from '@/api/v2/queries/ops-reports';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
+import { reportEmptyText } from '@/features/pla-analytics/dashboard/kpi-unavailable';
 import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
 import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
@@ -19,7 +20,7 @@ export function ProductionTable({ scope, title, testId }: { scope: AnalyticsScop
   const rows = query.data?.data.rows ?? [];
   const { declared } = useDeclaredCapacity();
   return (
-    <AnalyticsCard title={title} testId={testId} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText="No production periods start on these dates." info={OPS_REPORT_HELP.production.shows} help={ruleHelpOf(OPS_REPORT_HELP.production)}>
+    <AnalyticsCard title={title} testId={testId} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText={reportEmptyText(scope.approvedOnly, query.data, 'No production periods start on these dates.')} info={OPS_REPORT_HELP.production.shows} help={ruleHelpOf(OPS_REPORT_HELP.production)}>
       <ProductionRows rows={rows} caption={title} withoutCapacity={declared} />
       {declared && <CapacityUnavailableNote columns="Capacity" />}
     </AnalyticsCard>

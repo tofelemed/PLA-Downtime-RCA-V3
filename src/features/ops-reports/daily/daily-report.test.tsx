@@ -7,6 +7,7 @@ import { actAs } from '@/test/acting-user';
 import { jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { parseScope } from '@/features/pla-analytics/model/analytics-scope';
 import { ReportChrome } from '@/features/pla-analytics/components/report-chrome';
+import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null, loading: false }) }));
@@ -34,15 +35,31 @@ function oee(call: V2Call): Response | undefined {
   });
 }
 
+/** The demo plant under Approved only: every period a calculated draft (UI review 40.4). */
+function demoOee(call: V2Call): Response | undefined {
+  if (!call.url.pathname.includes('/reports/oee')) return undefined;
+  const none = (metric: string) => ({ metric, value: null, quality: 'unavailable', reason: 'no_approved_periods', numerator: null, denominator: null });
+  return jsonResponse(200, {
+    data: { label: 'Operational OEE (ISO 22400)', total: ['availability', 'performance', 'quality', 'oee'].map(none), calculationRunIds: [] },
+    asOf: '2026-10-18T07:30:00Z',
+    isProvisional: false,
+    coverage: { ratio: 0 },
+    dataQuality: { missingCount: 180, provisionalCount: 0 },
+    policyVersion: null,
+  });
+}
+
 function renderDaily(approvedOnly = true) {
   const scope = { ...parseScope(new URLSearchParams('from=2026-10-17T00:00:00.000Z&to=2026-10-18T00:00:00.000Z'), 0), approvedOnly };
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <TooltipProvider>
         <MemoryRouter>
-          <ReportChrome approvedOnly={approvedOnly}>
-            <DailyReport scope={scope} dayStart="06:00" />
-          </ReportChrome>
+          <AnalysisSnapshotContext.Provider value={{ scopeLabel: 'All units', timezone: 'UTC', timezoneIsFallback: false }}>
+            <ReportChrome approvedOnly={approvedOnly}>
+              <DailyReport scope={scope} dayStart="06:00" />
+            </ReportChrome>
+          </AnalysisSnapshotContext.Provider>
         </MemoryRouter>
       </TooltipProvider>
     </QueryClientProvider>,
@@ -104,5 +121,16 @@ describe('DailyReport OEE', () => {
     const oeeCalls = calls.filter((call) => call.url.pathname.includes('/reports/oee'));
     expect(oeeCalls.length).toBeGreaterThan(0);
     expect(oeeCalls.map((call) => call.url.searchParams.get('policy'))).not.toContain('reconciled');
+  });
+
+  it('approved only on calculated drafts: the note says "approved", and no tile reason repeats it (UI review 40.4)', async () => {
+    actAs('viewer');
+    stubV2Fetch(demoOee);
+    renderDaily(true);
+    const card = await screen.findByTestId('dashboard-oee-operational');
+    const note = await within(card).findByTestId('snapshot-incomplete');
+    expect(note).toHaveTextContent('0 % of periods approved (180 periods missing)');
+    expect(card).not.toHaveTextContent(/periods calculated|No calculated periods/);
+    expect(within(card).queryByTestId('kpi-shared-reason')).toBeNull();
   });
 });

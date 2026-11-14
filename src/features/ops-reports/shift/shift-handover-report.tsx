@@ -44,6 +44,18 @@ function TruncatedNote({ data }: { data: ShiftHandoverView }) {
   );
 }
 
+/** The shift's events and how far they are coded; one "No events in this shift." when it has none (UI review 40.1). */
+function HandoverEvents({ data, timeZone }: { data: ShiftHandoverView; timeZone: string }) {
+  if (data.eventStatus.length === 0 && data.events.length === 0) return <DataState state="empty" detail="No events in this shift." />;
+  return (
+    <>
+      <EventStatusRows rows={data.eventStatus} />
+      <HandoverEventsTable events={data.events} timeZone={timeZone} />
+      {data.eventsTruncated && <TruncatedNote data={data} />}
+    </>
+  );
+}
+
 /** The shift's output, events and notes; the output is the shown runs' (one marker when they are provisional). */
 function HandoverBody({ response, timeZone }: { response: AnalyticsResponse<ShiftHandoverView>; timeZone: string }) {
   const pref = useCalendarPreference();
@@ -54,15 +66,13 @@ function HandoverBody({ response, timeZone }: { response: AnalyticsResponse<Shif
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground" data-testid="handover-window">
         {formatTime(data.from, { timeZone, ...pref })} – {formatTime(data.to, { timeZone, ...pref })}
-        {crews.length > 0 && ` · crew ${crews.join(', ')}`}
+        {crews.length > 0 && ` · ${crews.join(', ')}`}
       </p>
       <Section title="Production by product" testId="handover-production" help={OPS_REPORT_HELP.handoverProduction} provisional={response.isProvisional}>
-        <ProductionRows rows={data.production} caption="Production by product" />
+        <ProductionRows rows={data.production} caption="Production by product" emptyText="No production recorded in this shift." />
       </Section>
       <Section title="Events of the shift" testId="handover-events" help={OPS_REPORT_HELP.handoverEvents}>
-        <EventStatusRows rows={data.eventStatus} />
-        <HandoverEventsTable events={data.events} timeZone={timeZone} />
-        {data.eventsTruncated && <TruncatedNote data={data} />}
+        <HandoverEvents data={data} timeZone={timeZone} />
       </Section>
       <ShiftNotesCard localDate={data.localDate} shiftName={data.shiftName} instances={data.instances} notes={data.notes} timeZone={timeZone} />
     </div>

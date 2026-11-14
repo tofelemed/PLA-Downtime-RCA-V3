@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
-import { approvedEmptyText, sharedReasonLine, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
+import { approvedEmptyText, reportEmptyText, sharedReasonLine, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
 
 const kpi = (patch: Partial<KpiAggregateView>): KpiAggregateView => ({
   metric: 'oee', numerator: '0', denominator: '0', value: null, unit: 'ratio', quality: 'unavailable', reason: 'no_scheduled_time', rows: 1, missing: 0, ...patch,
@@ -37,6 +37,13 @@ describe('unavailable KPI reasons', () => {
     expect(sharedReasonLine('No approved period')).toBeNull();
     expect(sharedReasonLine('No scheduled time')).toBe('No scheduled time');
     expect(sharedReasonLine(null)).toBeNull();
+  });
+
+  it('a Reports card: "No approved period on these dates yet." only with Approved only and periods left out (UI review 40.3)', () => {
+    const quality = (missingCount: number) => ({ dataQuality: { missingCount, provisionalCount: 0 } });
+    expect(reportEmptyText(true, quality(180), 'No loss lines on these dates.')).toBe('No approved period on these dates yet.');
+    expect(reportEmptyText(true, quality(0), 'No loss lines on these dates.')).toBe('No loss lines on these dates.');
+    expect(reportEmptyText(false, quality(180), 'No loss lines on these dates.')).toBe('No loss lines on these dates.');
   });
 
   it('a calculated period without product slices reads as having no approved plan (QA_SHELL #20)', () => {

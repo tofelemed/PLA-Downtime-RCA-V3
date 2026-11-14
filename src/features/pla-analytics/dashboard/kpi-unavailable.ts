@@ -42,11 +42,20 @@ export function sharedReasonLine(reason: string | null): string | null {
 /** A card's empty text when every period of the window is left out because none is approved yet (page 39 ruling 10). */
 export const NO_APPROVED_PERIOD_TEXT = 'No approved period in this window yet.';
 
+/** The Reports page's words for it, said of the chosen dates (page 40 ruling 7, UI review 40.3). */
+export const NO_APPROVED_DATES_TEXT = 'No approved period on these dates yet.';
+
 /**
- * The empty text of a card that shows approved figures only: "No approved period in this window yet." when the response
- * says periods were left out (missing or not approved), else the card's own text — absence is not health.
+ * The empty text of a card that shows approved figures only: "No approved period in this window yet." (or the page's own
+ * `noApproved` words) when the response says periods were left out (missing or not approved), else the card's own text —
+ * absence is not health.
  */
-export function approvedEmptyText(response: Pick<AnalyticsResponse<unknown>, 'dataQuality'> | undefined, fallback: string): string {
+export function approvedEmptyText(response: Pick<AnalyticsResponse<unknown>, 'dataQuality'> | undefined, fallback: string, noApproved = NO_APPROVED_PERIOD_TEXT): string {
   const quality = response?.dataQuality;
-  return quality && (quality.missingCount > 0 || quality.provisionalCount > 0) ? NO_APPROVED_PERIOD_TEXT : fallback;
+  return quality && (quality.missingCount > 0 || quality.provisionalCount > 0) ? noApproved : fallback;
+}
+
+/** A Reports card's empty text: with Approved only and periods left out, "No approved period on these dates yet."; else its own words. */
+export function reportEmptyText(approvedOnly: boolean, response: Pick<AnalyticsResponse<unknown>, 'dataQuality'> | undefined, own: string): string {
+  return approvedOnly ? approvedEmptyText(response, own, NO_APPROVED_DATES_TEXT) : own;
 }

@@ -5,6 +5,7 @@ import { useDisplayCurrency } from '@/features/display-currency/use-display-curr
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
 import { LossTable } from '@/features/pla-analytics/components/loss-table';
+import { reportEmptyText } from '@/features/pla-analytics/dashboard/kpi-unavailable';
 import { lossTreeQuery, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
 import { LOSS_GROUP_LABELS } from '@/features/pla-analytics/model/display';
 import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
@@ -39,7 +40,7 @@ function LossBreakdown({ metric, ...props }: LossBreakdownProps & { metric: 'qty
   const unit = shownUnit(data, metric, currency);
   const testId = `${props.testId}-${metric}`;
   return (
-    <AnalyticsCard title={`${props.title} (${metric === 'qty' ? 'quantity' : 'value'})`} testId={testId} query={query} response={query.data} approvedOnly={props.scope.approvedOnly} isEmpty={data !== undefined && data.groups.length === 0} emptyText="No loss lines on these dates." info={OPS_REPORT_HELP.lossBreakdown.shows} help={ruleHelpOf(OPS_REPORT_HELP.lossBreakdown)}>
+    <AnalyticsCard title={`${props.title} (${metric === 'qty' ? 'quantity' : 'value'})`} testId={testId} query={query} response={query.data} approvedOnly={props.scope.approvedOnly} isEmpty={data !== undefined && data.groups.length === 0} emptyText={reportEmptyText(props.scope.approvedOnly, query.data, 'No loss lines on these dates.')} info={OPS_REPORT_HELP.lossBreakdown.shows} help={ruleHelpOf(OPS_REPORT_HELP.lossBreakdown)}>
       {data && <LossTable groups={data.groups.filter((g) => g.unit === unit)} total={data.totals.find((t) => t.unit === unit)} metric={data.metric} groupTitle={LOSS_GROUP_LABELS[props.groupBy]} testId={`${testId}-table`} />}
     </AnalyticsCard>
   );
