@@ -11,6 +11,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { StatusIcon } from '@/lib/icons';
 import { PageGate } from '../shared/page-gate';
+import { organizationFormHelp, plantFormHelp } from './form-help';
 import { HierarchyFields } from './hierarchy-fields';
 import { PLANTS_PAGE } from './plants-page-path';
 import { useHierarchyEditSync, type SavedHierarchyRecord } from './use-hierarchy-edit-sync';
@@ -18,7 +19,10 @@ import { useHierarchyEditor, type EditableRecord, type HierarchyEditorOptions } 
 
 type Kind = 'organization' | 'plant';
 
-/** Back link: the plant hierarchy when the edit started there (`?from=hierarchy`), else Organizations & plants. */
+/** The menu section of pages 43–55 (C-1). */
+const EYEBROW = 'Configuration';
+
+/** Where Cancel and a save return: the plant hierarchy when the edit started there (`?from=hierarchy`), else Organizations & plants. */
 function useBackTarget() {
   const [params] = useSearchParams();
   return params.get('from') === 'hierarchy'
@@ -31,7 +35,7 @@ export function HierarchyEditForm({ kind, id }: { kind: Kind; id: string }) {
   const { canManagePlants } = useCapabilities();
   const allowed = canManagePlants;
   return (
-    <PageGate title={kind === 'plant' ? 'Edit plant' : 'Edit organization'} allowed={allowed} deniedText="Only a super administrator or the organization’s administrator can edit this.">
+    <PageGate title={kind === 'plant' ? 'Edit plant' : 'Edit organization'} allowed={allowed} deniedText="Only a super administrator or the organization’s administrator can edit this." eyebrow={EYEBROW}>
       {kind === 'plant' ? <PlantEditor id={id} /> : <OrganizationEditor id={id} />}
     </PageGate>
   );
@@ -49,7 +53,7 @@ function Loaded<T extends EditableRecord>({ kind, query, save, toSaved }: Loaded
   if (!query.data) {
     return (
       <Page>
-        <PageHeader title={kind === 'plant' ? 'Edit plant' : 'Edit organization'} back={back} />
+        <PageHeader eyebrow={EYEBROW} title={kind === 'plant' ? 'Edit plant' : 'Edit organization'} breadcrumbs={false} />
         <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()} back={back} />
       </Page>
     );
@@ -140,10 +144,10 @@ function HierarchyEditor({ kind, record, reload, save, toSaved }: EditorProps) {
   const { base } = editor;
   return (
     <Page>
-      <PageHeader title={`Edit ${base.name}`} back={back} titleAside={<Badge variant="outline">{plant ? 'Plant' : 'Organization'}</Badge>} />
+      <PageHeader eyebrow={EYEBROW} title={`Edit ${base.name}`} breadcrumbs={false} titleAside={<Badge variant="outline">{plant ? 'Plant' : 'Organization'}</Badge>} />
       {editor.conflict && <ConflictAlert kind={kind} latest={base} />}
       {editor.readOnly && <p className="text-sm text-muted-foreground">Only a super administrator or the organization’s administrator can change this {kind}.</p>}
-      <Section title="Details">
+      <Section framed title="Details" help={plant ? plantFormHelp(false) : organizationFormHelp(false)}>
         <form onSubmit={editor.submit} className="grid max-w-2xl gap-4 sm:grid-cols-2" noValidate>
           <HierarchyFields
             values={editor.values}

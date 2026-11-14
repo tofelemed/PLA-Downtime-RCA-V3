@@ -1,0 +1,132 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { actAs } from '@/test/acting-user';
+import { jsonResponse, listPage, stubV2Fetch } from '@/test/v2-fetch';
+import { tooWide, viewportMatcher } from '@/features/rca/pages/page18-test-render';
+
+const selection = { tenant: { id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationId: 'o3' } };
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection, setSelection: vi.fn(), loading: false }) }));
+
+const { PlantsPage } = await import('./plants-page');
+
+const flags = { canAddPlants: true, canDelete: true, canEdit: true, rowVersion: 1 };
+const ORGS = [
+  { id: 'o1', code: 'ASPC', name: 'ASPC', ...flags },
+  { id: 'o2', code: 'demo-org', name: 'Demo Org', ...flags },
+  { id: 'o3', code: 'MPC-TRAIN', name: 'Marun', ...flags },
+  { id: 'o4', code: 'partner-org', name: 'Partner Org', ...flags },
+];
+interface PlantRow { id: string; code: string; name: string; organizationName: string | null; timezone: string | null; weekStart: string }
+const plant = (row: PlantRow) => ({
+  ...row, description: null, organizationId: 'o1', calendarSystem: 'gregorian', digits: 'latin', canEdit: true, canDelete: true, timezoneEditable: true, rowVersion: 1,
+});
+const PLANTS = [
+  plant({ id: 'p1', code: 'demo-plant-2', name: 'Demo Plant 2', organizationName: 'Demo Org', timezone: null, weekStart: 'monday' }),
+  plant({ id: 'p2', code: 'HDPE1', name: 'HDPE', organizationName: 'ASPC', timezone: 'Asia/Tehran', weekStart: 'saturday' }),
+  plant({ id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationName: 'Marun', timezone: 'Asia/Tehran', weekStart: 'saturday' }),
+  plant({ id: 'p4', code: 'orphan', name: 'Orphan plant', organizationName: null, timezone: 'UTC', weekStart: 'monday' }),
+];
+const SITE = { id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 2 };
+
+const show = () =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/setup/plants']}>
+        <PlantsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+const rowOf = async (name: RegExp) => screen.findByRole('row', { name });
+const flat = (element: Element) => element.textContent?.replace(/\u00a0/g, ' ') ?? '';
+
+beforeEach(() => {
+  actAs('SuperAdmin');
+  stubV2Fetch((call) => {
+    const path = call.url.pathname;
+    if (path === '/api/v2/organizations') return jsonResponse(200, listPage(ORGS));
+    if (path === '/api/v2/tenants') return jsonResponse(200, listPage(PLANTS));
+    if (path === '/api/v2/sites') return jsonResponse(200, listPage([SITE]));
+    return undefined;
+  });
+});
+afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
+
+describe('page 44 organizations & plants', () => {
+  it('header: the eyebrow "Configuration" and the title, no breadcrumb', async () => {
+    show();
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Organizations & plants' });
+    expect(heading.previousElementSibling).toHaveTextContent('Configuration');
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(document.title.startsWith('Configuration · Organizations & plants')).toBe(true);
+  });
+
+  it('three framed cards in work order, one help each, no count and no toggletips', async () => {
+    show();
+    await rowOf(/HDPE-TRAIN/);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Organizations', 'Plants', 'Sites of HDPE plant']);
+    expect(screen.queryByTestId('record-list-count')).toBeNull();
+    for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of HDPE plant']]) {
+      const card = screen.getByTestId(id);
+      expect(within(card).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual([`About this card: ${title}`]);
+    }
+    expect(screen.queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
+  });
+
+  it('plants help: the menu words of today and a link to Plant settings', async () => {
+    show();
+    await rowOf(/HDPE-TRAIN/);
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Plants' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Configuration › Plant & equipment');
+    expect(dialog).toHaveTextContent('Administration › User management');
+    expect(dialog).not.toHaveTextContent('Setup ›');
+    expect(within(dialog).getByRole('link', { name: 'Plant settings' })).toHaveAttribute('href', '/admin?tab=settings');
+  });
+
+  it('sites help: set-once time zone and day start (Ask 44.2)', async () => {
+    show();
+    await rowOf(/HDPE-TRAIN/);
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Sites of HDPE plant' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('To change them, add a new site and move the units to it.');
+  });
+
+  it('codes in the monospace identifier style', async () => {
+    show();
+    expect(within(await rowOf(/HDPE-TRAIN/)).getByText('HDPE-TRAIN')).toHaveClass('font-mono');
+    expect(within(await rowOf(/MPC-TRAIN/)).getByText('MPC-TRAIN')).toHaveClass('font-mono');
+  });
+
+  it('absence: "Not recorded" for a missing organization, "From its sites" for a missing time zone', async () => {
+    show();
+    expect(within(await rowOf(/Orphan plant/)).getByText('Not recorded')).toBeInTheDocument();
+    expect(within(await rowOf(/Demo Plant 2/)).getByText('From its sites')).toBeInTheDocument();
+  });
+
+  it('phone: each table stacks with every fact and action, nothing wider than the phone', async () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    const { container } = show();
+    const row = await rowOf(/HDPE-TRAIN/);
+    const plants = within(screen.getByTestId('plants-card')).getByRole('table');
+    expect(within(plants).getAllByRole('columnheader')).toHaveLength(1);
+    for (const text of ['HDPE plant', 'HDPE-TRAIN', 'Marun', 'Asia/Tehran · Gregorian · Week starts Saturday']) expect(flat(row)).toContain(text);
+    const marun = await rowOf(/MPC-TRAIN/);
+    expect(within(marun).getByRole('link', { name: 'Edit organization Marun' })).toBeInTheDocument();
+    expect(within(marun).getByRole('link', { name: 'Add plant' })).toBeInTheDocument();
+    expect(within(marun).getByRole('button', { name: 'Delete organization Marun' })).toBeInTheDocument();
+    const site = within(screen.getByTestId('sites-card')).getByRole('row', { name: /Default/ });
+    expect(flat(site)).toContain('Asia/Tehran · Day starts 06:00 · 2 units');
+    expect(tooWide(container)).toEqual([]);
+  });
+
+  it('roles: a plant administrator adds sites but no organizations or plants', async () => {
+    actAs('TenantAdmin');
+    show();
+    await rowOf(/HDPE-TRAIN/);
+    expect(screen.queryByRole('link', { name: 'Add organization' })).toBeNull();
+    expect(within(screen.getByTestId('plants-card')).queryByRole('link', { name: 'Add plant' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add site' })).toBeInTheDocument();
+  });
+});

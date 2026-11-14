@@ -11,6 +11,11 @@ export const CODE_IMMUTABLE_HINT = 'Codes can’t change after creation (referen
 const supportedValuesOf = (Intl as unknown as { supportedValuesOf?: (key: 'timeZone') => string[] }).supportedValuesOf;
 const ZONES: readonly string[] = supportedValuesOf ? supportedValuesOf('timeZone') : ['UTC'];
 
+/** The zone list as suggestions of a time zone field (`list={id}`): the plant form's and the site dialog's (page 44 ruling 8). */
+export function ZoneDatalist({ id }: { id: string }) {
+  return <datalist id={id}>{ZONES.map((zone) => <option key={zone} value={zone} />)}</datalist>;
+}
+
 export interface HierarchyFieldValues {
   code: string;
   name: string;
@@ -35,17 +40,30 @@ export interface HierarchyFieldsProps {
   asText?: boolean;
 }
 
+/** The code in the identifier style (ruling 5). */
+const codeText = (code: string) => <span className="font-mono">{code}</span>;
+
 /** The values as text, for users who cannot change this record. */
 function HierarchyValues({ values, plant }: Pick<HierarchyFieldsProps, 'values' | 'plant'>) {
   return (
     <>
-      <ReadOnlyField label="Code" value={values.code} />
+      <ReadOnlyField label="Code" value={codeText(values.code)} />
       <ReadOnlyField label="Name" value={values.name} />
       {plant && <ReadOnlyField label="Time zone" value={values.timezone} />}
       <div className="sm:col-span-2">
         <ReadOnlyField label="Description" value={values.description} multiline />
       </div>
     </>
+  );
+}
+
+/** Edit pages: the code as read-only text in monospace, with why it cannot change (ruling 11). */
+function ReadOnlyCode({ code }: { code: string }) {
+  return (
+    <div className="space-y-1">
+      <ReadOnlyField label="Code" value={codeText(code)} />
+      <p className="text-xs text-muted-foreground">{CODE_IMMUTABLE_HINT}</p>
+    </div>
   );
 }
 
@@ -59,30 +77,23 @@ function EditableHierarchyFields({ values, errors, set, plant, codeReadOnly, tim
   const zoneLocked = Boolean(timezoneLockedReason);
   return (
     <>
-      <FormField htmlFor={ids.code} label="Code" hint={codeReadOnly ? CODE_IMMUTABLE_HINT : 'Short and unique, e.g. HDPE-1.'} error={errors.code} required={!codeReadOnly}>
-        <Input id={ids.code} value={values.code} readOnly={codeReadOnly} disabled={disabled} className={codeReadOnly ? 'bg-muted' : undefined} onChange={(e) => set({ code: e.target.value })} />
-      </FormField>
+      {codeReadOnly ? (
+        <ReadOnlyCode code={values.code} />
+      ) : (
+        <FormField htmlFor={ids.code} label="Code" hint="Short and unique, e.g. HDPE-1." error={errors.code} required>
+          <Input id={ids.code} value={values.code} disabled={disabled} className="font-mono" onChange={(e) => set({ code: e.target.value })} />
+        </FormField>
+      )}
       <FormField htmlFor={ids.name} label="Name" error={errors.name} required>
         <Input id={ids.name} value={values.name} maxLength={255} disabled={disabled} onChange={(e) => set({ name: e.target.value })} />
       </FormField>
       {plant && (
-        <FormField
-          htmlFor={ids.zone}
-          label="Time zone"
-          hint={timezoneLockedReason || 'Times of this plant are shown in this zone.'}
-          error={errors.timezone}
-          required={!zoneLocked}
-        >
-          <Input
-            id={ids.zone}
-            list={`${ids.zone}-zones`}
-            value={values.timezone}
-            placeholder="e.g. Asia/Tehran"
-            disabled={disabled || zoneLocked}
-            onChange={(e) => set({ timezone: e.target.value })}
-          />
-          <datalist id={`${ids.zone}-zones`}>{ZONES.map((zone) => <option key={zone} value={zone} />)}</datalist>
-        </FormField>
+        <div>
+          <FormField htmlFor={ids.zone} label="Time zone" hint={timezoneLockedReason || 'Times of this plant are shown in this zone.'} error={errors.timezone} required={!zoneLocked}>
+            <Input id={ids.zone} list={`${ids.zone}-zones`} value={values.timezone} placeholder="e.g. Asia/Tehran" disabled={disabled || zoneLocked} onChange={(e) => set({ timezone: e.target.value })} />
+          </FormField>
+          <ZoneDatalist id={`${ids.zone}-zones`} />
+        </div>
       )}
       <div className="sm:col-span-2">
         <FormField htmlFor={ids.description} label="Description" error={errors.description}>

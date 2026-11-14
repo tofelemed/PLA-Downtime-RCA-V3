@@ -36,6 +36,8 @@ describe('moved administration pages', () => {
   });
   it.each([
     ['/admin?tab=plants', '/setup/plants'],
+    // page 44 Ask 44.1: the bare address had no page (a 404 before)
+    ['/admin/organizations', '/setup/plants'],
     ['/admin/plants/new?organizationId=o1', '/setup/plants/new?organizationId=o1'],
     ['/admin/organizations/new', '/setup/plants/organizations/new'],
     ['/admin/plants/tenant-a/edit?from=hierarchy#details', '/setup/plants/tenant-a/edit?from=hierarchy#details'],

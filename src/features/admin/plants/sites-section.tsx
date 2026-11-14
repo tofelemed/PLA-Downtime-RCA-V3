@@ -5,63 +5,75 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { NumberText } from '@/features/ux-kit/number-text';
-import { RecordListCard } from '@/features/master-data/components/record-list-card';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
+import { sitesHelp } from './plants-help';
 import { SiteDialog } from './site-dialog';
 
 /** Which dialog is open: none, add, or rename one site. */
 type Editing = null | 'new' | SiteV2View;
+type Rename = ((site: SiteV2View) => void) | null;
 
-function siteColumns(onRename: ((site: SiteV2View) => void) | null): ReadonlyArray<DataTableColumn<SiteV2View>> {
+const DEFAULT_BADGE = <Badge variant="secondary" className="whitespace-nowrap">Default</Badge>;
+const dayStartOf = (site: SiteV2View) => site.operationalDayStart.slice(0, 5);
+
+function RenameButton({ site, onRename }: { site: SiteV2View; onRename: (site: SiteV2View) => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => onRename(site)} aria-label={`Rename site ${site.name}`}>
+      <ActionIcon.edit aria-hidden="true" />
+      Rename
+    </Button>
+  );
+}
+
+/** Below 640 px one stacked column: the name and "Default", then "Asia/Tehran · Day starts 06:00 · 2 units", then Rename (ruling 7). */
+function stackedColumns(onRename: Rename): DataTableColumn<SiteV2View>[] {
+  const lines = (site: SiteV2View) => [
+    { parts: [<span key="name" className="font-medium">{site.name}</span>], badge: site.isDefault ? DEFAULT_BADGE : undefined },
+    { parts: [site.timezone, `Day starts ${dayStartOf(site)}`, <span key="units"><NumberText value={site.unitCount} /> {site.unitCount === 1 ? 'unit' : 'units'}</span>], tone: 'muted' as const, keepWhole: true },
+  ];
+  return [{ id: 'site', header: 'Site', cell: (site) => <StackedCell lines={lines(site)} action={onRename && <RenameButton site={site} onRename={onRename} />} /> }];
+}
+
+function wideColumns(onRename: Rename): DataTableColumn<SiteV2View>[] {
   const columns: DataTableColumn<SiteV2View>[] = [
-    { id: 'name', header: 'Site', cell: (site) => <>{site.name}{site.isDefault && <Badge variant="secondary" className="ml-2 whitespace-nowrap">Default</Badge>}</> },
+    { id: 'name', header: 'Site', cell: (site) => <>{site.name}{site.isDefault && <span className="ml-2">{DEFAULT_BADGE}</span>}</> },
     { id: 'zone', header: 'Time zone', cell: (site) => site.timezone, nowrap: true },
-    { id: 'day', header: 'Day starts', cell: (site) => site.operationalDayStart.slice(0, 5), nowrap: true },
+    { id: 'day', header: 'Day starts', cell: dayStartOf, nowrap: true },
     { id: 'units', header: 'Units', cell: (site) => <NumberText value={site.unitCount} />, align: 'right' },
   ];
   if (!onRename) return columns;
-  return [
-    ...columns,
-    {
-      id: 'actions',
-      header: <span className="sr-only">Actions</span>,
-      headerLabel: 'Actions',
-      cell: (site) => (
-        <div className="flex justify-end">
-          <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => onRename(site)} aria-label={`Rename site ${site.name}`}>
-            <ActionIcon.edit aria-hidden="true" />
-            Rename
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const actions = { id: 'actions', header: <span className="sr-only">Actions</span>, headerLabel: 'Actions', cell: (site: SiteV2View) => <div className="flex justify-end"><RenameButton site={site} onRename={onRename} /></div> };
+  return [...columns, actions];
 }
 
 /**
- * Sites of the selected plant (Setup UX Phase 1): the default site carries the plant's units unless a unit names
- * another site. Plant administrators add and rename sites; the server refuses anyone else.
+ * Sites of the plant selected in the header (page 44 rulings 3, 4, 7): a framed report card with "Add site" and one
+ * help. Plant administrators add and rename sites; the server refuses anyone else.
  */
 export function SitesSection() {
   const { canAdministerTenant } = useCapabilities();
   const { selection } = usePlantSelection();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const sites = useSiteList();
   const [editing, setEditing] = useState<Editing>(null);
   const plantName = selection?.tenant?.name ?? 'the selected plant';
-  const canManage = canAdministerTenant;
+  const onRename: Rename = canAdministerTenant ? setEditing : null;
+  const title = `Sites of ${plantName}`;
+  const add = canAdministerTenant && (
+    <Button variant="outline" size="sm" onClick={() => setEditing('new')}>
+      <ActionIcon.add aria-hidden="true" />
+      Add site
+    </Button>
+  );
   return (
-    <RecordListCard
-      title={`Sites of ${plantName}`}
-      info="Units are placed on a site; a site can have its own time zone and production day start. Switch plant in the header to see another plant’s sites."
-      count={sites.isLoading ? undefined : sites.items.length}
-      actions={canManage && <Button variant="outline" size="sm" className="h-9" onClick={() => setEditing('new')}><ActionIcon.add aria-hidden="true" />Add site</Button>}
-      testId="sites-card"
-    >
+    <Section framed title={title} help={sitesHelp()} actions={add} attributes={{ 'data-testid': 'sites-card' }}>
       <DataTable
-        caption={`Sites of ${plantName}`}
-        columns={siteColumns(canManage ? setEditing : null)}
+        caption={title}
+        columns={wide ? wideColumns(onRename) : stackedColumns(onRename)}
         rows={sites.items}
         getRowKey={(site) => site.id}
         pager="none"
@@ -69,6 +81,6 @@ export function SitesSection() {
         empty={{ title: 'No sites', text: 'This plant has no sites yet.' }}
       />
       {editing && <SiteDialog site={editing === 'new' ? null : editing} plantName={plantName} onClose={() => setEditing(null)} />}
-    </RecordListCard>
+    </Section>
   );
 }

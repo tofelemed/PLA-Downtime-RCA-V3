@@ -73,6 +73,26 @@ describe('Setup › Organizations & plants (owner 22 Oct 2026)', () => {
     expect(canReachPath('/setup/plants', capabilitiesOf(['TenantAdmin']), routes)).toBe(true);
     expect(canReachPath('/setup/plants', capabilitiesOf(['manager_approver']), routes)).toBe(false);
   });
+
+  it('page 44 ruling 15: a manager refused at the list or a form meets the eyebrow "Configuration" with no breadcrumb', () => {
+    const routes = withMenuGates(ADMINISTRATION_ROUTES);
+    for (const path of ['/setup/plants', '/setup/plants/new', '/setup/plants/:plantId/edit', '/setup/plants/organizations/new', '/setup/plants/organizations/:organizationId/edit']) {
+      expect(routes.find((candidate) => candidate.path === path)?.gateEyebrow, path).toBe('Configuration');
+    }
+    const entry = routes.find((candidate) => candidate.path === '/setup/plants');
+    capabilities = capabilitiesOf(['manager_approver']);
+    render(
+      <MemoryRouter initialEntries={['/setup/plants']}>
+        <Routes>
+          <Route path="/setup/plants" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} eyebrow={entry?.gateEyebrow}><p>List</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('List')).toBeNull();
+    expect(screen.getByText('Configuration')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Organizations & plants' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+  });
 });
 
 describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {

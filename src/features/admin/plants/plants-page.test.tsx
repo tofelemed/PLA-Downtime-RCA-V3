@@ -47,7 +47,8 @@ describe('Organizations & plants', () => {
 
   const page = () => show('/setup/plants', '/setup/plants', <PlantsPage />);
 
-  it('has no header or card descriptions: three report-look cards with ⓘ, the add actions kept', async () => {
+  // page 44: framed report cards, one help button each (was the ⓘ), no count
+  it('has no header or card descriptions: three framed cards with one help each, the add actions kept', async () => {
     page();
     await screen.findByRole('row', { name: /Main site/ });
     expect(screen.queryByText(/Companies, the plants they own/)).toBeNull();
@@ -57,12 +58,12 @@ describe('Organizations & plants', () => {
     for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of Own plant']]) {
       const card = screen.getByTestId(id);
       expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
-      expect(within(card).getByRole('button', { name: `About ${title}` })).toBeTruthy();
+      expect(within(card).getByRole('button', { name: `About this card: ${title}` })).toBeTruthy();
     }
-    expect(within(screen.getByTestId('sites-card')).getByTestId('record-list-count')).toHaveTextContent('1');
+    expect(screen.queryByTestId('record-list-count')).toBeNull();
     expect(screen.getByRole('link', { name: 'Add organization' })).toHaveAttribute('href', '/setup/plants/organizations/new');
     expect(within(screen.getByTestId('plants-card')).getByRole('link', { name: 'Add plant' })).toHaveAttribute('href', '/setup/plants/new');
-    expect(screen.getByRole('button', { name: 'Add site' })).toHaveClass('h-9');
+    expect(screen.getByRole('button', { name: 'Add site' })).toBeTruthy();
     expect(within(screen.getByRole('row', { name: /Main site/ })).getByText('Default')).toHaveClass('whitespace-nowrap');
   });
 
@@ -82,16 +83,17 @@ describe('Organizations & plants', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Delete organization Own organization?' })).toBeTruthy();
   });
 
-  it('Add site dialog: what empty fields mean behind ⓘ, 420 px, focus in Name, h-9, Esc closes', async () => {
+  // page 44 ruling 8: one description line instead of the ⓘ, 40 px fields, the day start's sentence as its hint
+  it('Add site dialog: what empty fields mean as its description, 420 px, focus in Name, 40 px, Esc closes', async () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Add site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add site to Own plant' });
     expect(dialog).toHaveClass('sm:max-w-[420px]');
-    expect(within(dialog).queryByText(/Leave time zone and day start empty/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About Add site to Own plant' })).toBeTruthy();
+    expect(within(dialog).getByText(/Leave time zone and day start empty/)).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
-    expect(within(dialog).getByRole('form', { name: 'Add site' })).toHaveClass('[&_input]:h-9');
-    expect(within(dialog).getByRole('button', { name: 'About Day start' })).toBeTruthy();
+    expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
+    expect(within(dialog).getByText('When the production day starts (HH:MM), e.g. 06:00.')).toBeTruthy();
     expect(within(dialog).getByText('IANA zone, e.g. Asia/Tehran.')).toBeTruthy();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -101,7 +103,7 @@ describe('Organizations & plants', () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Rename site Main site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename Main site' });
-    expect(within(dialog).queryByText(/only the name changes/)).toBeNull();
+    expect(within(dialog).getByText(/only the name changes/)).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
     expect(within(dialog).queryByLabelText(/^Time zone/)).toBeNull();
   });

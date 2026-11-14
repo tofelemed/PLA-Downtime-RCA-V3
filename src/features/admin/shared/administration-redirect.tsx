@@ -1,7 +1,11 @@
 import { Navigate, useLocation } from 'react-router-dom';
 
-/** `/admin/plants/…` → `/setup/plants/…`, `/admin/organizations/…` → `/setup/plants/organizations/…` (22 Oct 2026). */
+/**
+ * `/admin/plants/…` → `/setup/plants/…`, `/admin/organizations/…` → `/setup/plants/organizations/…` (22 Oct 2026); the bare
+ * `/admin/organizations`, which has no page of its own, → `/setup/plants` (page 44 Ask 44.1).
+ */
 function plantsPathOf(pathname: string): string {
+  if (/^\/admin\/organizations\/?$/.test(pathname)) return '/setup/plants';
   if (pathname.startsWith('/admin/organizations')) return `/setup/plants/organizations${pathname.slice('/admin/organizations'.length)}`;
   if (pathname.startsWith('/admin/plants')) return `/setup/plants${pathname.slice('/admin/plants'.length)}`;
   return '/setup/plants';

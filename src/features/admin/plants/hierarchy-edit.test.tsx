@@ -86,9 +86,10 @@ describe('organization and plant editing (Setup › Organizations & plants)', ()
     actAs('OrgAdmin');
     wrap(<OrganizationEditPage />, '/setup/plants/organizations/o1/edit', '/setup/plants/organizations/:organizationId/edit');
     const name = await screen.findByLabelText(/^Name/);
-    const code = screen.getByLabelText(/^Code/);
-    expect(code).toHaveValue('OWN');
-    expect(code).toHaveAttribute('readonly');
+    // page 44 ruling 11: the code is read-only text in monospace, not a grey input
+    const code = screen.getByRole('group', { name: 'Code' });
+    expect(within(code).getByText('OWN')).toHaveClass('font-mono');
+    expect(within(code).queryByRole('textbox')).toBeNull();
     expect(screen.getByText(/Codes can’t change after creation/)).toBeTruthy();
     respond = (call) => (call.method === 'PATCH' ? json(200, { ...ORG, name: 'Polymers Co', rowVersion: 4 }) : undefined);
     fireEvent.change(name, { target: { value: '  Polymers Co ' } });
