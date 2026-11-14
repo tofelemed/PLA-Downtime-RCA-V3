@@ -5,10 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { SeriesChartProps } from '../charts/series-chart';
 
-const state = vi.hoisted(() => ({ canViewAnalysis: true, trendGroups: [] as unknown[], lossGroups: [] as unknown[], chartProps: [] as unknown[], failOee: false, refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ canViewAnalysis: true, declared: false, oeeQueries: [] as unknown[], trendGroups: [] as unknown[], lossGroups: [] as unknown[], chartProps: [] as unknown[], failOee: false, refetch: vi.fn() }));
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: state.canViewAnalysis }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: state.declared, isLoading: false }) }));
 vi.mock('../charts/series-chart', () => ({
   SeriesChart: (props: SeriesChartProps) => {
     state.chartProps.push(props);
@@ -17,10 +18,13 @@ vi.mock('../charts/series-chart', () => ({
 }));
 
 const kpi = (metric: string, value: string | null, reason: string | null = null) => ({ metric, value, reason, numerator: null, denominator: null });
-const result = (data: unknown) => ({ data: { data, isProvisional: false }, isLoading: false, isError: false, error: null, refetch: () => undefined });
+const ENVELOPE = { isProvisional: false, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } };
+const result = (data: unknown) => ({ data: { data, ...ENVELOPE }, isLoading: false, isError: false, error: null, refetch: () => undefined });
 vi.mock('@/api/v2/queries/reports', async (original) => ({
   ...(await original<typeof import('@/api/v2/queries/reports')>()),
-  useOeeReport: (query: { groupBy: string; policy: string }) => {
+  useOeeReport: (query: { groupBy: string; policy: string } | null) => {
+    state.oeeQueries.push(query);
+    if (query === null) return { data: undefined, isLoading: false, isError: false, error: null, refetch: state.refetch };
     if (state.failOee && query.groupBy === 'unit' && query.policy === 'operational') return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
     if (query.groupBy !== 'unit') return result({ label: 'Operational OEE (ISO 22400)', groups: state.trendGroups, total: [] });
     if (query.policy === 'reconciled') return result({ label: 'Reconciled PLA OEE', groups: [], total: [kpi('reconciled_oee', null, 'no_scheduled_time')] });
@@ -37,18 +41,19 @@ vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect()
 const { parseScope } = await import('../model/analytics-scope');
 const { TooltipProvider } = await import('@/components/ui/tooltip');
 const { OeeSection } = await import('./oee-section');
+const { OeeLossChart } = await import('../charts/oee-loss-chart');
 const { OEE_AVAILABILITY_CAPTION } = await import('./availability-captions');
 
 const SCOPE = { ...parseScope(new URLSearchParams('from=2026-10-12T00:00:00.000Z&to=2026-10-19T00:00:00.000Z'), 0), trendBy: 'day' as const };
 const group = (key: string, oee: string | null) => ({ key, label: key, metrics: [kpi('oee', oee), kpi('availability', '0.9')] });
 const loss = (key: string | null, unit: string | null, amount: string) => ({ key, label: key, unit, amount });
 
-function renderSection(assetSelected = false) {
+function renderSection(content = <OeeSection scope={SCOPE} node={{}} />) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <TooltipProvider>
-          <OeeSection scope={SCOPE} assetSelected={assetSelected} />
+          {content}
         </TooltipProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -56,7 +61,7 @@ function renderSection(assetSelected = false) {
 }
 
 describe('OeeSection', () => {
-  it('shows the five tiles with plain titles and no ISO text outside the tooltips', () => {
+  it('shows the five tiles with plain titles and no ISO text outside the help', () => {
     renderSection();
     const titles = ['Operational OEE', 'Availability', 'Performance', 'Quality', 'Reconciled PLA OEE'];
     const tiles = ['operational', 'availability', 'performance', 'quality', 'reconciled'].map((id) => screen.getByTestId(`dashboard-oee-${id}-tile`));
@@ -66,19 +71,30 @@ describe('OeeSection', () => {
     expect(screen.queryByText(OEE_AVAILABILITY_CAPTION)).not.toBeInTheDocument();
   });
 
-  it('puts the ISO 22400 text and the availability caption in the tooltips', async () => {
+  it('puts the ISO 22400 text and the availability caption in the card help, not on tiles (page 39 W5)', async () => {
     renderSection();
-    await userEvent.hover(screen.getByRole('button', { name: 'About Operational OEE' }));
-    expect((await screen.findAllByText(/Operational OEE \(ISO 22400\)/)).length).toBeGreaterThan(0);
-    await userEvent.hover(screen.getByRole('button', { name: 'About Availability' }));
-    expect((await screen.findAllByText(OEE_AVAILABILITY_CAPTION)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'About Operational OEE' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Operational OEE \(ISO 22400\): good output/)).toBeInTheDocument();
+    expect(within(dialog).getByText(OEE_AVAILABILITY_CAPTION)).toBeInTheDocument();
   });
 
-  it('shows "—" and the server reason in the tooltip when a value is missing', async () => {
+  it('shows "—" and the server reason as the tile caption when a value is missing (page 39 ruling 11)', () => {
     renderSection();
-    expect(within(screen.getByTestId('dashboard-oee-reconciled-tile')).getByTestId('oee-tile-value')).toHaveTextContent('—');
-    await userEvent.hover(screen.getByRole('button', { name: 'About Reconciled PLA OEE' }));
-    expect((await screen.findAllByText(/Not available: No scheduled time/)).length).toBeGreaterThan(0);
+    const tile = screen.getByTestId('dashboard-oee-reconciled-tile');
+    expect(within(tile).getByTestId('oee-tile-value')).toHaveTextContent('—');
+    expect(within(tile).getByTestId('kpi-caption')).toHaveTextContent('No scheduled time');
+  });
+
+  it('declared plant (Ask 2): page 5 line, no tile and no OEE request', () => {
+    state.declared = true;
+    state.oeeQueries = [];
+    renderSection();
+    expect(screen.getByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-oee-operational-tile')).toBeNull();
+    expect(state.oeeQueries.every((query) => query === null)).toBe(true);
+    state.declared = false;
   });
 
   it('offers the report link only with canViewAnalysis', () => {
@@ -92,10 +108,6 @@ describe('OeeSection', () => {
     state.canViewAnalysis = true;
   });
 
-  it('says OEE is per unit when an asset is selected', () => {
-    renderSection(true);
-    expect(screen.getByTestId('dashboard-oee-asset-note')).toHaveTextContent('OEE is calculated per unit');
-  });
 });
 
 describe('OeeSection charts', () => {
@@ -128,9 +140,9 @@ describe('OeeSection charts', () => {
     expect(screen.queryByTestId('series-chart-mock')).not.toBeInTheDocument();
   });
 
-  it('draws the loss chart once per unit of measure and never adds across units', async () => {
+  it('draws the loss chart (now in Production vs plan) once per unit of measure and never adds across units', async () => {
     state.lossGroups = [loss('availability', 't', '10'), loss('quality', 't', '2'), loss('availability', 'm', '5')];
-    renderSection();
+    renderSection(<OeeLossChart scope={SCOPE} />);
     const units = await screen.findAllByTestId('oee-loss-unit');
     expect(units.map((unit) => unit.getAttribute('data-uom'))).toEqual(['t', 'm']);
     expect(units[0]).toHaveTextContent('Availability 10.00, Quality 2.00');

@@ -11,8 +11,8 @@ export interface PlanBar {
 
 export const PLAN_BAR_SERIES = [
   { key: 'actual', label: 'Actual', colour: 'hsl(var(--chart-8))' },
-  { key: 'explained', label: 'Explained loss', colour: 'hsl(var(--chart-2))' },
-  { key: 'unexplained', label: 'Unexplained', colour: 'hsl(var(--chart-danger))' },
+  { key: 'explained', label: 'Explained by causes', colour: 'hsl(var(--chart-2))' },
+  { key: 'unexplained', label: 'Not explained by a cause', colour: 'hsl(var(--chart-danger))' },
 ] as const;
 
 const TOOLTIP_STYLE = {
@@ -23,12 +23,12 @@ const TOOLTIP_STYLE = {
 
 const toNumber = (value: string | null) => (value === null ? null : Number(value));
 
-/** Per bucket one stacked bar: actual, explained loss and unexplained loss as the server states them (drawn, never summed here). */
+/** Per bucket one stacked bar: actual, explained by causes and not explained by a cause as the server states them (drawn, never summed here; page 39 Ask 1). */
 export function PlanTrendBars({ rows, uom }: { rows: readonly PlanBar[]; uom: string }) {
   const { axis, number } = useNumberFormat();
   const points = rows.map((row) => ({ label: row.label, actual: toNumber(row.actual), explained: toNumber(row.explained), unexplained: toNumber(row.unexplained) }));
   return (
-    <ChartFigure caption={`Stacked bar chart in ${uom} of actual output, explained loss and unexplained loss over ${rows.length} periods.`} chartClassName="h-64 w-full" testId="plan-trend-chart">
+    <ChartFigure caption={`Stacked bar chart in ${uom} of actual output, loss explained by causes and loss not explained by a cause over ${rows.length} periods.`} chartClassName="h-64 w-full" testId="plan-trend-chart">
       <ResponsiveContainer>
         <BarChart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />

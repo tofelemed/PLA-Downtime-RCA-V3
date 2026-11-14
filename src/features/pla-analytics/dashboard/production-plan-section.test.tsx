@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({ canViewOperations: true, totals: [] as unknown
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewOperations: state.canViewOperations }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, isLoading: false }) }));
+vi.mock('../charts/oee-loss-chart', () => ({ OeeLossChart: () => <div data-testid="oee-loss" /> }));
 vi.mock('../charts/plan-trend-bars', () => ({
   PlanTrendBars: (props: { rows: PlanBar[]; uom: string }) => {
     state.bars.push(props);
@@ -16,7 +18,8 @@ vi.mock('../charts/plan-trend-bars', () => ({
   },
 }));
 
-const result = (data: unknown) => ({ data: { data, isProvisional: false }, isLoading: false, isError: false, error: null, refetch: () => undefined });
+const ENVELOPE = { isProvisional: false, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } };
+const result = (data: unknown) => ({ data: { data, ...ENVELOPE }, isLoading: false, isError: false, error: null, refetch: () => undefined });
 vi.mock('@/api/v2/queries/pla-analytics', async (original) => ({
   ...(await original<typeof import('@/api/v2/queries/pla-analytics')>()),
   useReconciliationTrend: () => {
@@ -40,12 +43,12 @@ const row = (key: string, uom: string | null, over: Record<string, unknown> = {}
 });
 const loss = (key: string, unit: string, amount: string) => ({ key, label: key, unit, amount });
 
-function renderSection(assetSelected = false) {
+function renderSection() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <TooltipProvider>
-          <ProductionPlanSection scope={SCOPE} assetSelected={assetSelected} />
+          <ProductionPlanSection scope={SCOPE} node={{}} />
         </TooltipProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -66,26 +69,29 @@ describe('ProductionPlanSection', () => {
     expect(tile('explained')).toHaveTextContent('90.50 t');
     expect(tile('unexplained')).toHaveTextContent('44.00 t');
     expect(screen.getByTestId('plan-unexplained-of-plan')).toHaveTextContent('4 % of plan');
-    expect(screen.getByTestId('plan-unexplained-of-shortfall')).toHaveTextContent('40 % of shortfall');
+    expect(screen.getByTestId('plan-unexplained-of-shortfall')).toHaveTextContent('40 % of below plan');
     expect(screen.queryByTestId('plan-above-target')).not.toBeInTheDocument();
     const ids = ['plan', 'actual', 'shortfall', 'explained', 'unexplained'];
-    ['Plan', 'Actual', 'Shortfall', 'Explained loss', 'Unexplained'].forEach((title, i) => {
+    ['Plan', 'Actual', 'Below plan', 'Explained by causes', 'Not explained by a cause'].forEach((title, i) => {
       expect(within(tile(ids[i])).getByText(title)).toBeInTheDocument();
     });
   });
 
-  it('explains in the Unexplained tooltip that the two loss tiles add up to the shortfall', async () => {
+  it('explains in the card help that the two loss tiles add up to Below plan, with the figures (page 39 ruling 18)', async () => {
     state.totals = [row('total', 't')];
     renderSection();
-    await userEvent.hover(screen.getByRole('button', { name: 'About Unexplained' }));
-    const tips = await screen.findAllByText(/Explained loss \+ Unexplained = Shortfall\./);
-    expect(tips.length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'About Unexplained' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Production vs plan' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Explained by causes + Not explained by a cause = Below plan')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/60\.00\st \+ 40\.00\st = 100\.00\st/);
   });
 
-  it('flags "above target" when the server says so', () => {
+  it('flags "Above target" as the danger badge when the server says so (page 39 ruling 12)', () => {
     state.totals = [row('total', 't', { unexplainedAboveTarget: true })];
     renderSection();
-    expect(screen.getByTestId('plan-above-target')).toHaveTextContent('above target');
+    expect(screen.getByTestId('plan-above-target')).toHaveTextContent('Above target');
+    expect(screen.getByTestId('plan-above-target')).toHaveAttribute('data-tone', 'danger');
   });
 
   it('hides the picker with one unit and defaults to the unit with the largest plan with two', async () => {
@@ -138,12 +144,6 @@ describe('ProductionPlanSection', () => {
     renderSection();
     expect(screen.queryByRole('link', { name: /Production loss analysis/ })).not.toBeInTheDocument();
     state.canViewOperations = true;
-  });
-
-  it('says the report is per unit when an asset is selected', () => {
-    state.totals = [row('total', 't')];
-    renderSection(true);
-    expect(screen.getByTestId('dashboard-plan-asset-note')).toHaveTextContent('per unit');
   });
 
   it('shows an error with Retry when the request fails', async () => {

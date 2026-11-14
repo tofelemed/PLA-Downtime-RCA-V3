@@ -1,3 +1,4 @@
+import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
 import { reasonText } from '@/features/downtime-analysis/model/kpi-display';
 
@@ -24,4 +25,16 @@ export function sharedUnavailableReason(views: ReadonlyArray<KpiAggregateView | 
   const reasons = views.map(unavailableReason);
   const first = reasons[0];
   return first !== null && reasons.every((reason) => reason === first) ? first : null;
+}
+
+/** A card's empty text when every period of the window is left out because none is approved yet (page 39 ruling 10). */
+export const NO_APPROVED_PERIOD_TEXT = 'No approved period in this window yet.';
+
+/**
+ * The empty text of a card that shows approved figures only: "No approved period in this window yet." when the response
+ * says periods were left out (missing or not approved), else the card's own text — absence is not health.
+ */
+export function approvedEmptyText(response: Pick<AnalyticsResponse<unknown>, 'dataQuality'> | undefined, fallback: string): string {
+  const quality = response?.dataQuality;
+  return quality && (quality.missingCount > 0 || quality.provisionalCount > 0) ? NO_APPROVED_PERIOD_TEXT : fallback;
 }

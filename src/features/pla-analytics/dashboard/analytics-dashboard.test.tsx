@@ -8,8 +8,10 @@ vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { name: 'Plant A' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./use-dashboard-scope', () => ({ useDashboardScope: () => ({ key: '7d', setKey: vi.fn(), scope: {}, node: {}, orgOnly: false }) }));
+vi.mock('./use-dashboard-scope', () => ({ useDashboardScope: () => ({ key: '7d', setKey: vi.fn(), scope: { windowLabel: '7 days' }, node: {}, orgOnly: false }) }));
 vi.mock('./dashboard-header', () => ({ DashboardHeader: () => null }));
+vi.mock('./dashboard-band', () => ({ DashboardBand: () => null }));
+vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', timezoneIsFallback: false, unitName: () => 'Unit' }) }));
 vi.mock('./reconciliation-tiles', () => ({ ReconciliationTiles: heading('Reconciliation') }));
 vi.mock('./latest-events', () => ({ LatestEvents: heading('Latest loss events') }));
 vi.mock('./oee-section', () => ({ OeeSection: heading('OEE') }));
@@ -20,13 +22,13 @@ vi.mock('./reliability-section', () => ({ ReliabilitySection: heading('Asset rel
 const { AnalyticsDashboard } = await import('./analytics-dashboard');
 
 describe('AnalyticsDashboard', () => {
-  it('renders each section once, in order', () => {
+  it('renders each section once, Production vs plan first (page 39 ruling 4)', () => {
     render(
       <MemoryRouter>
         <AnalyticsDashboard />
       </MemoryRouter>,
     );
     const headings = screen.getAllByRole('heading', { level: 2 }).map((node) => node.textContent);
-    expect(headings).toEqual(['OEE', 'Production vs plan', 'Downtime', 'Asset reliability', 'Reconciliation', 'Latest loss events']);
+    expect(headings).toEqual(['Production vs plan', 'OEE', 'Downtime', 'Asset reliability', 'Reconciliation', 'Latest loss events']);
   });
 });

@@ -20,6 +20,20 @@ export function dashboardContext(scope: AnalyticsScope): AnalysisContext {
   return scope.unitIds.length > 0 ? { ...window, unitIds: scope.unitIds } : window;
 }
 
+/**
+ * The context of a tile's drill (page 39 ruling 9): the dashboard's context with "Approved only", so the rows the target
+ * opens on are the figures the tile shows. Card links keep `dashboardContext` (each target's own default).
+ */
+export function dashboardDrillContext(scope: AnalyticsScope): AnalysisContext {
+  return { ...dashboardContext(scope), approved: true };
+}
+
+/** A routed page with the tile drill's context and its own parameters and hash (e.g. `/pla-analytics/statement#per-day`). */
+export function drillHref(scope: AnalyticsScope, path: string, own: Readonly<Record<string, string>> = {}, hash = ''): string {
+  const params = new URLSearchParams(own);
+  return `${withAnalysisContext(params.size > 0 ? `${path}?${params}` : path, dashboardDrillContext(scope))}${hash}`;
+}
+
 /** Downtime Analysis overview over the dashboard window. */
 export function downtimeHref(scope: AnalyticsScope): string {
   return withAnalysisContext('/downtime', dashboardContext(scope));
@@ -69,4 +83,6 @@ export const RCA_LIST_LINKS = {
   overdueActions: '/rca?tab=actions&mine=false&overdue=true',
   myOverdueActions: '/rca?tab=actions&overdue=true',
   recommended: '/rca?tab=recommended',
+  /** owner D22 (page 39 Ask 4): the actions waiting for their effectiveness result, the summary's own condition */
+  effectivenessPending: '/rca?tab=actions&mine=false&effectiveness=pending',
 } as const;

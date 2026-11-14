@@ -82,6 +82,10 @@ export function actionsHelp(): CardHelpContent {
         terms: [
           { term: 'Mine', text: 'On by default: only the actions you own.' },
           { term: 'Overdue', text: OVERDUE_ACTION },
+          {
+            term: 'Effectiveness pending',
+            text: 'Waiting for the effectiveness result: a baseline is set and the verification window has an end, but no result is in yet; cancelled actions are left out. The Dashboard counts the same actions.',
+          },
           { term: 'Status', text: 'Open, In progress, Done, Cancelled.' },
         ],
       },

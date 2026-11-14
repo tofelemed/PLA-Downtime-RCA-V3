@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
-import { sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
+import { approvedEmptyText, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
 
 const kpi = (patch: Partial<KpiAggregateView>): KpiAggregateView => ({
   metric: 'oee', numerator: '0', denominator: '0', value: null, unit: 'ratio', quality: 'unavailable', reason: 'no_scheduled_time', rows: 1, missing: 0, ...patch,
@@ -18,6 +18,14 @@ describe('unavailable KPI reasons', () => {
     expect(sharedUnavailableReason([kpi({}), kpi({ reason: 'no_output' })])).toBeNull();
     expect(sharedUnavailableReason([kpi({}), kpi({ value: '0.5', reason: null })])).toBeNull();
     expect(sharedUnavailableReason([kpi({})])).toBeNull();
+  });
+
+  it('an empty approved-only card says no period is approved yet when the response left periods out (page 39 ruling 10)', () => {
+    const quality = (missingCount: number, provisionalCount = 0) => ({ dataQuality: { missingCount, provisionalCount } });
+    expect(approvedEmptyText(quality(180), 'No downtime in this window.')).toBe('No approved period in this window yet.');
+    expect(approvedEmptyText(quality(0, 4), 'No downtime in this window.')).toBe('No approved period in this window yet.');
+    expect(approvedEmptyText(quality(0), 'No downtime in this window.')).toBe('No downtime in this window.');
+    expect(approvedEmptyText(undefined, 'No downtime in this window.')).toBe('No downtime in this window.');
   });
 
   it('a calculated period without product slices reads as having no approved plan (QA_SHELL #20)', () => {

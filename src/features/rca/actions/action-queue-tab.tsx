@@ -27,7 +27,7 @@ export interface ActionQueueTabProps {
 
 /**
  * F-7: the "Actions" tab of `/rca` (page 18 ruling 4): a one-line band — Unit and Status named by their options, Mine
- * (default on) and Overdue, "New investigation" at the far end — and one titleless card with its help. The server filters.
+ * (default on), Overdue and Effectiveness pending (owner D22), "New investigation" at the far end — and one titleless card with its help. The server filters.
  */
 export function ActionQueueTab({ filters, onChange }: ActionQueueTabProps) {
   const { units, unitName } = useUnitNames();
@@ -39,6 +39,7 @@ export function ActionQueueTab({ filters, onChange }: ActionQueueTabProps) {
         <BandSelect id="action-status" label="Status" value={filters.status} options={ACTION_STATUS_VALUES} labelOf={actionStatusWord} onChange={(status) => set({ status })} widthClass="sm:w-44" />
         <Toggle id="action-mine" label="Mine" checked={filters.mine} onChange={(mine) => set({ mine })} />
         <Toggle id="action-overdue" label="Overdue" checked={filters.overdue} onChange={(overdue) => set({ overdue })} />
+        <Toggle id="action-effectiveness" label="Effectiveness pending" checked={filters.effectivenessPending === true} onChange={(effectivenessPending) => set({ effectivenessPending })} />
       </PageBand>
       <Section framed titleHidden title="Actions" help={actionsHelp()}>
         <ActionQueueTable

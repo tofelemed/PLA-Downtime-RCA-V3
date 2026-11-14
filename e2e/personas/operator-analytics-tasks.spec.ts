@@ -76,7 +76,7 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     // the v2 dashboard: tiles load, nothing to write
     await page.goto('/dashboard');
     await expect(page.getByTestId('analytics-dashboard')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('radiogroup', { name: 'Time period' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Time period' })).toBeVisible();
     await expect(page.getByTestId('dashboard-oee-operational-tile')).toBeVisible();
     await expect(page.getByTestId('dashboard-oee-reconciled-tile')).toBeVisible();
     await expect(page.locator('[role="status"][aria-label="Loading"]')).toHaveCount(0, { timeout: 30_000 });

@@ -26,7 +26,7 @@ describe('help of the RCA list cards', () => {
     expect(help.title).toBe('About actions');
     expect(headings(help)).toEqual(['What it shows', 'Filters', 'Where a row leads', 'Who does what']);
     expect(help.sections[0].text).toBe('Actions of the investigations you can see, earliest due date first; actions without a due date come last.');
-    expect(help.sections[1].terms?.map((term) => term.term)).toEqual(['Mine', 'Overdue', 'Status']);
+    expect(help.sections[1].terms?.map((term) => term.term)).toEqual(['Mine', 'Overdue', 'Effectiveness pending', 'Status']);
   });
 
   it('Recommended investigations: what it shows, what a row says, the decisions, who decides', () => {

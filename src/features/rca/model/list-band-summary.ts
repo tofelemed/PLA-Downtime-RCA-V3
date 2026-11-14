@@ -43,6 +43,12 @@ export function caseFilterSummary(filters: CaseListFilters, causeText?: string):
 
 /** "Mine · All units · All statuses", plus "Overdue" when ticked. */
 export function actionFilterSummary(filters: ActionQueueFilters, unitName: (id: string | null) => string): string {
-  const words = [filters.mine ? 'Mine' : null, unitSummary(filters.unitId, unitName), actionStatusWord(filters.status), filters.overdue ? 'Overdue' : null];
+  const words = [
+    filters.mine ? 'Mine' : null,
+    unitSummary(filters.unitId, unitName),
+    actionStatusWord(filters.status),
+    filters.overdue ? 'Overdue' : null,
+    filters.effectivenessPending ? 'Effectiveness pending' : null,
+  ];
   return words.filter((word): word is string => word !== null).join(' · ');
 }

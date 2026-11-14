@@ -3,8 +3,8 @@ import { dashboardScope, presetOfLabel, type DashboardNode } from '../model/dash
 
 const SHORT_PERIODS: readonly string[] = ['24h', '7d', '30d'];
 
-export const RELIABILITY_SUBTITLE = 'monthly';
-export const RELIABILITY_SHORT_SUBTITLE = 'monthly · last 6 months';
+export const RELIABILITY_SUBTITLE = 'Monthly';
+export const RELIABILITY_SHORT_SUBTITLE = 'Monthly · last 6 months';
 export const FALLING_MTBF_CHIP = 'MTBF falling 3 months in a row';
 
 /**

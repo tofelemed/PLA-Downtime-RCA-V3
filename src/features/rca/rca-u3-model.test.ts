@@ -23,6 +23,11 @@ describe('actions tab filters (F-7)', () => {
   it('maps the filters to the server query and ignores an unknown status', () => {
     expect(toActionQuery(DEFAULT_ACTION_FILTERS)).toEqual({ mine: true, overdue: undefined, status: undefined, unitId: undefined });
     expect(toActionQuery({ mine: false, overdue: true, status: 'done', unitId: 'u-2' })).toEqual({ mine: undefined, overdue: true, status: ['done'], unitId: 'u-2' });
+    // owner D22 (page 39 Ask 4): the effectiveness filter, only when on
+    const pending = actionFiltersFromParams(new URLSearchParams('tab=actions&mine=false&effectiveness=pending'));
+    expect(pending.effectivenessPending).toBe(true);
+    expect(paramsFromActionFilters(pending)).toEqual({ tab: 'actions', mine: 'false', effectiveness: 'pending' });
+    expect(toActionQuery(pending)).toMatchObject({ effectiveness: 'pending' });
     expect(actionFiltersFromParams(new URLSearchParams('status=bogus')).status).toBe('all');
   });
 });

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { OverduePeriodView, ReconciliationStatusView } from '@/api/v2/types/pla-analytics';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
@@ -68,12 +70,18 @@ export interface OverdueCardProps {
 
 /**
  * The overdue periods of the reconciliation SLA as their own card (page 6 ruling 5): count and truncation in the title,
- * the period cell opening its page, state and balance as badges, 20 rows a page; no Provisional mark (ruling 6).
+ * the period cell opening its page, state and balance as badges, 20 rows a page; no Provisional mark (ruling 6). Anchor
+ * `#overdue`: the Dashboard's Overdue tile lands here (page 39 ruling 8).
  */
 export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const { number } = useNumberFormat();
+  const location = useLocation();
+  const anchor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (location.hash === '#overdue') anchor.current?.scrollIntoView?.({ block: 'start' });
+  }, [location.hash]);
   const quietNoPlan = noPlanForAll(data.overdue);
   // every listed row on one unit: the column drops out and the title names the unit once (UI review 6.1, X6)
   const unit = rowsUnit(scope, env.units, data.overdue, (row) => row.unitId);
@@ -81,9 +89,11 @@ export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
   const columns = columnsOf({ pref, timezone: env.timezone, withYear: windowCrossesYear(scope), oneUnit: oneUnitScope(scope, env.units) || unit !== null, quietNoPlan, firstRevisionQuiet: onPla });
   const title = `${overdueTitle(data.overdueCount, data.overdue.length, number)}${unitName ? ` · ${unitName}` : ''}`;
   return (
-    <ReportCard title={title} testId="pla-overdue" help={onPla ? overdueCardHelp(data.sla, data.overdueCount, data.overdue.length, number) : undefined}>
-      {quietNoPlan && <NoPlanLine />}
-      <DataTable caption="Overdue periods" columns={columns} rows={data.overdue} getRowKey={(row) => row.periodId} empty={{ text: 'Nothing overdue.' }} density="compact" className="max-w-4xl" />
-    </ReportCard>
+    <div ref={anchor}>
+      <ReportCard title={title} id="overdue" testId="pla-overdue" help={onPla ? overdueCardHelp(data.sla, data.overdueCount, data.overdue.length, number) : undefined}>
+        {quietNoPlan && <NoPlanLine />}
+        <DataTable caption="Overdue periods" columns={columns} rows={data.overdue} getRowKey={(row) => row.periodId} empty={{ text: 'Nothing overdue.' }} density="compact" className="max-w-4xl" />
+      </ReportCard>
+    </div>
   );
 }

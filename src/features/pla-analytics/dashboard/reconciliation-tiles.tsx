@@ -1,70 +1,84 @@
-import { Link } from 'react-router-dom';
 import { useReconciliationStatus } from '@/api/v2/queries/pla-analytics';
 import type { ReconciliationStatusView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
+import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { GRID_WORKFLOW_LABELS } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { statusQuery, type AnalyticsScope } from '../model/analytics-scope';
+import { CardLink } from './card-link';
+import { overdueTileDrill, workflowTileDrill } from './dashboard-drills';
+import { reconciliationHelp } from './dashboard-help';
 import { plaHref } from './dashboard-links';
-import { KpiSection } from './kpi-section';
 import { KpiTile, KpiTileRow } from './kpi-tile';
 
-const OVERDUE_INFO = 'Overdue (past the reconciliation deadline): periods still open after their reconciliation deadline.';
+const STATES = ['none', 'draft', 'in_review', 'stale', 'approved'] as const;
 
-function workflowInfo(state: string): string {
-  return `Production periods of the window in the workflow state "${state}".`;
-}
-
-function CountLink({ to, count, testId, stateKey }: { to: string; count: number; testId: string; stateKey?: string }) {
+function Count({ count, testId, stateKey }: { count: number; testId: string; stateKey?: string }) {
   const { number } = useNumberFormat();
   return (
-    <Link to={to} className="hover:underline" data-testid={testId} data-count={count} data-key={stateKey}>
+    <span data-testid={testId} data-count={count} data-key={stateKey}>
       {number(count)}
-    </Link>
+    </span>
   );
 }
 
-function Tiles({ data, to }: { data: ReconciliationStatusView; to: string }) {
+/** One tile per workflow state, zeros included, then Overdue; each opens its periods (page 39 rulings 8, 12, 23). */
+function Tiles({ scope, data }: { scope: AnalyticsScope; data: ReconciliationStatusView }) {
   return (
     <KpiTileRow className="xl:grid-cols-3">
       {data.workflow.map((w) => (
         <KpiTile
           key={w.state}
-          spec={{ title: GRID_WORKFLOW_LABELS[w.state], info: workflowInfo(GRID_WORKFLOW_LABELS[w.state]) }}
-          value={<CountLink to={to} count={w.periods} testId="dashboard-workflow" stateKey={w.state} />}
+          spec={{ title: GRID_WORKFLOW_LABELS[w.state] }}
+          value={<Count count={w.periods} testId="dashboard-workflow" stateKey={w.state} />}
+          drill={workflowTileDrill(scope, w.state)}
+          stacked
           testId={`dashboard-workflow-${w.state}-tile`}
         />
       ))}
-      <KpiTile
-        spec={{ title: 'Overdue', info: OVERDUE_INFO, highlight: data.overdueCount > 0 }}
-        value={<CountLink to={to} count={data.overdueCount} testId="dashboard-overdue" />}
-        testId="dashboard-overdue-tile"
-      />
+      <KpiTile spec={{ title: 'Overdue' }} value={<Count count={data.overdueCount} testId="dashboard-overdue" />} drill={overdueTileDrill(scope)} stacked testId="dashboard-overdue-tile" />
     </KpiTileRow>
   );
 }
 
-/** Reconciliation of the window: periods per workflow state and the overdue count (server counts), each linking to the details. */
+/** "12 periods no approved plan covers are not counted · Plans ↗" when the report left any out (owner D22, Ask 3). */
+function UncoveredLine({ count }: { count: number | undefined }) {
+  const { number } = useNumberFormat();
+  if (!count) return null;
+  const text = count === 1 ? `${number(1)} period no approved plan covers is not counted` : `${number(count)} periods no approved plan covers are not counted`;
+  return (
+    <p data-testid="dashboard-uncovered">
+      <NoPlanLink text={text} />
+    </p>
+  );
+}
+
+/**
+ * Reconciliation of the window: periods per workflow state and the overdue count — the server's counts of the periods My
+ * work and Month close count (owner D22, page 39 Ask 3) — each opening its periods; the others named once under them.
+ */
 export function ReconciliationTiles({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useReconciliationStatus(statusQuery(scope), env.timezone);
   const data = query.data?.data;
-  const to = plaHref(scope, '/pla-analytics/reconciliation');
   const emptyText = `No production periods in the ${scope.windowLabel.toLowerCase()}.`;
+  const link = <CardLink to={plaHref(scope, '/pla-analytics/reconciliation')} label="Reconciliation & data quality" testId="dashboard-reconciliation-link" />;
   return (
-    <KpiSection title="Reconciliation" link={{ to, label: 'Details' }}>
-      <div data-testid="dashboard-reconciliation">
+    <Section framed title="Reconciliation" actions={link} help={reconciliationHelp(STATES)} className="overflow-x-clip">
+      <div className="space-y-3" data-testid="dashboard-reconciliation">
         {query.isLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : (
           <DataState state={dataStateOf(query, { isEmpty: data?.periods === 0 })} error={query.error} detail={emptyText} onRetry={() => query.refetch()}>
-            {data && <Tiles data={data} to={to} />}
+            {data && <Tiles scope={scope} data={data} />}
           </DataState>
         )}
+        {data && <UncoveredLine count={data.uncoveredPeriods} />}
       </div>
-    </KpiSection>
+    </Section>
   );
 }

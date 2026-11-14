@@ -50,6 +50,19 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     expect(where.current).toBe(`/rca/${REVIEW_ID}/actions`);
   });
 
+  it('owner D22 (page 39 Ask 4): the Effectiveness pending chip filters the server list and lives in the URL', async () => {
+    const calls = stubList();
+    renderList('/rca?tab=actions&mine=false&effectiveness=pending');
+    const band = screen.getByRole('group', { name: 'Action filters' });
+    const chip = within(band).getByRole('checkbox', { name: 'Effectiveness pending' });
+    expect(chip).toBeChecked();
+    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/rca-actions') && call.url.searchParams.get('effectiveness') === 'pending')).toBe(true));
+    fireEvent.click(chip);
+    await waitFor(() => expect(where.current).not.toContain('effectiveness'));
+    fireEvent.click(within(band).getByRole('checkbox', { name: 'Effectiveness pending' }));
+    await waitFor(() => expect(where.current).toContain('effectiveness=pending'));
+  });
+
   it('one help button, and the foot strip hands on to Recommended', async () => {
     stubList();
     renderList('/rca?tab=actions');

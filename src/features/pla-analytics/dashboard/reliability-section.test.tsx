@@ -25,7 +25,7 @@ vi.mock('@/api/v2/queries/ops-reports', () => ({
   useReliabilityTrend: (query: unknown) => {
     state.trendRequests.push(query);
     if (state.trendFailed) return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
-    return { data: { data: state.trend }, isLoading: false, isError: false, error: null, refetch: state.refetch };
+    return { data: { data: state.trend, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } }, isLoading: false, isError: false, error: null, refetch: state.refetch };
   },
 }));
 vi.mock('@/features/downtime-analysis/hooks/use-downtime-bundle', () => ({
@@ -84,20 +84,20 @@ describe('ReliabilitySection', () => {
     }
   });
 
-  it('puts Cause portfolio and Investigations in the section header link area, above the tiles', () => {
+  it('puts Cause portfolio and RCA analysis in the card head, with the exit glyph, above the tiles (page 39 ruling 7)', () => {
     state.caps = { canViewOperations: true, canViewAnalysis: true };
     renderSection();
-    const heading = screen.getByRole('heading', { name: 'Asset reliability' });
-    const header = heading.parentElement as HTMLElement;
-    expect(within(header).getByRole('link', { name: /Cause portfolio/ })).toHaveAttribute('href', '/reliability/portfolio');
-    expect(within(header).getByRole('link', { name: /Investigations/ })).toHaveAttribute('href', '/rca');
-    expect(within(screen.getByTestId('dashboard-rca')).queryByRole('link', { name: /^(Cause portfolio|Investigations)/ })).toBeNull();
+    const header = within(screen.getByRole('region', { name: 'Asset reliability' })).getByTestId('section-head');
+    expect(within(header).getByRole('link', { name: 'Cause portfolio' })).toHaveAttribute('href', '/reliability/portfolio');
+    expect(within(header).getByRole('link', { name: 'RCA analysis' })).toHaveAttribute('href', '/rca');
+    expect(within(header).getByRole('link', { name: 'RCA analysis' }).querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(screen.getByTestId('dashboard-rca')).queryByRole('link', { name: /^(Cause portfolio|RCA analysis)/ })).toBeNull();
   });
 
-  it('keeps the capability gates: operators without analysis access get Investigations only', () => {
+  it('keeps the capability gates: operators without analysis access get RCA analysis only', () => {
     state.caps = { canViewOperations: true, canViewAnalysis: false };
     renderSection();
-    expect(screen.getByRole('link', { name: /Investigations/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'RCA analysis' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Cause portfolio/ })).toBeNull();
     state.caps = { canViewOperations: true, canViewAnalysis: true };
   });
@@ -115,7 +115,7 @@ describe('ReliabilitySection', () => {
 
   it('draws the server months and, for a 7-day period, says it shows the last 6 months', async () => {
     renderSection('7d');
-    expect(screen.getByTestId('mtbf-trend-subtitle')).toHaveTextContent('monthly · last 6 months');
+    expect(screen.getByTestId('mtbf-trend-subtitle')).toHaveTextContent('Monthly · last 6 months');
     expect(await screen.findByTestId('mtbf-mock')).toBeInTheDocument();
     expect(state.charts[0].map((row) => [row.mtbf, row.mttr])).toEqual([['7200', '600'], ['3600', '900']]);
     const { from, to } = state.trendRequests[0] as { from: string; to: string };
@@ -124,7 +124,7 @@ describe('ReliabilitySection', () => {
 
   it('keeps the dashboard period from 3 months on', () => {
     renderSection('3m');
-    expect(screen.getByTestId('mtbf-trend-subtitle')).toHaveTextContent(/^monthly$/);
+    expect(screen.getByTestId('mtbf-trend-subtitle')).toHaveTextContent(/^Monthly$/);
   });
 
   it('asks for the selected asset only', () => {
@@ -132,12 +132,13 @@ describe('ReliabilitySection', () => {
     expect(state.trendRequests[0]).toMatchObject({ unitIds: ['u-1'], assetIds: ['a-1'] });
   });
 
-  it('flags a falling MTBF with text and an icon', () => {
+  it('flags a falling MTBF as the warning badge (page 39 ruling 12)', () => {
     const { unmount } = renderSection();
     expect(screen.queryByTestId('mtbf-falling-chip')).toBeNull();
     unmount();
     renderSection('7d', {}, false, true);
     expect(screen.getByTestId('mtbf-falling-chip')).toHaveTextContent('MTBF falling 3 months in a row');
+    expect(screen.getByTestId('mtbf-falling-chip')).toHaveAttribute('data-tone', 'warning');
   });
 
   it('offers a retry when the reliability request fails', async () => {

@@ -7,11 +7,13 @@ export const ANY = 'all';
 
 export const asActionStatus = (value: string): ActionStatus | null => ACTION_STATUSES.find((status) => status === value) ?? null;
 
-/** Filters of the "Actions" tab as kept in the URL (`?tab=actions&mine=false&overdue=true&status=&unitId=`). */
+/** Filters of the "Actions" tab as kept in the URL (`?tab=actions&mine=false&overdue=true&effectiveness=pending&status=&unitId=`). */
 export interface ActionQueueFilters {
   /** default on: only the signed-in user's actions */
   mine: boolean;
   overdue: boolean;
+  /** opt-in (owner D22, page 39 Ask 4): only the actions waiting for their effectiveness result; absent = off */
+  effectivenessPending?: boolean;
   /** an action status or `all` */
   status: string;
   /** a unit id or `all` */
@@ -24,6 +26,7 @@ export function actionFiltersFromParams(params: URLSearchParams): ActionQueueFil
   return {
     mine: params.get('mine') !== 'false',
     overdue: params.get('overdue') === 'true',
+    ...(params.get('effectiveness') === 'pending' ? { effectivenessPending: true } : {}),
     status: asActionStatus(params.get('status') ?? '') ?? ANY,
     unitId: params.get('unitId') || ANY,
   };
@@ -35,6 +38,7 @@ export function paramsFromActionFilters(filters: ActionQueueFilters): Record<str
     tab: 'actions',
     ...(filters.mine ? {} : { mine: 'false' }),
     ...(filters.overdue ? { overdue: 'true' } : {}),
+    ...(filters.effectivenessPending ? { effectiveness: 'pending' } : {}),
     ...(filters.status === ANY ? {} : { status: filters.status }),
     ...(filters.unitId === ANY ? {} : { unitId: filters.unitId }),
   };
@@ -46,6 +50,7 @@ export function toActionQuery(filters: ActionQueueFilters): RcaActionQueueFilter
   return {
     mine: filters.mine || undefined,
     overdue: filters.overdue || undefined,
+    ...(filters.effectivenessPending ? { effectiveness: 'pending' as const } : {}),
     status: status ? [status] : undefined,
     unitId: filters.unitId === ANY ? undefined : filters.unitId,
   };

@@ -23,7 +23,7 @@ vi.mock('@/features/downtime-analysis/hooks/use-downtime-bundle', () => ({
   useDowntimeBundle: (query: unknown) => {
     state.requests.push(query);
     if (state.failed) return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
-    return { data: { data: state.bundle, isProvisional: false }, isLoading: false, isError: false, error: null, refetch: state.refetch };
+    return { data: { data: state.bundle, isProvisional: false, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } }, isLoading: false, isError: false, error: null, refetch: state.refetch };
   },
 }));
 vi.mock('../charts/downtime-trend-bars', () => ({
@@ -96,12 +96,13 @@ describe('DowntimeSection', () => {
     expect(within(tile('controllable_availability')).getByTestId('downtime-tile-value')).toHaveTextContent('98');
   });
 
-  it('keeps the "not the OEE availability" caption in the tooltip only', async () => {
+  it('keeps the "not the OEE availability" caption in the card help only (page 39 ruling 18)', async () => {
     state.bundle = bundle();
     renderSection();
     expect(screen.queryByText(SCHEDULED_AVAILABILITY_CAPTION)).not.toBeInTheDocument();
-    await userEvent.hover(screen.getByRole('button', { name: 'About Scheduled availability' }));
-    expect((await screen.findAllByText(SCHEDULED_AVAILABILITY_CAPTION)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'About Scheduled availability' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Downtime' }));
+    expect(within(await screen.findByRole('dialog')).getByText(SCHEDULED_AVAILABILITY_CAPTION)).toBeInTheDocument();
   });
 
   it('requests one bundle with the four class series, the stops series and the unplanned reasons', () => {
@@ -150,7 +151,7 @@ describe('DowntimeSection', () => {
     expect(rows[1].cumulativeShare).toBe('0.2');
   });
 
-  it('with an asset selected shows the asset rows for downtime and stops, "—" for the rest, and says the charts are the unit', async () => {
+  it('with an asset selected shows the asset rows for downtime and stops, "—" with its reason for the rest', () => {
     state.bundle = bundle([view('asset:duration', [group('asset-9', '900'), group('asset-1', '100')]), { ...view('asset:frequency', [group('asset-9', '4'), group('asset-1', '1')]), metric: 'frequency' }]);
     state.requests = [];
     renderSection('asset-9');
@@ -161,10 +162,8 @@ describe('DowntimeSection', () => {
       expect(tile(metric)).toHaveTextContent('—');
       expect(within(tile(metric)).queryByTestId('downtime-tile-value')).not.toBeInTheDocument();
     }
-    await userEvent.hover(screen.getByRole('button', { name: 'About Planned' }));
-    expect((await screen.findAllByText('Not available for a single asset')).length).toBeGreaterThan(0);
-    expect(screen.getByTestId('downtime-trend-subtitle')).toHaveTextContent('selected asset');
-    expect(screen.getByTestId('downtime-pareto-subtitle')).toHaveTextContent('selected asset');
+    expect(within(tile('downtime_planned')).getByTestId('kpi-caption')).toHaveTextContent('Not available for a single asset');
+    expect(screen.queryByText(/reported per unit/)).toBeNull();
   });
 
   it('shows an error with Retry when the request fails, never a plain "—"', async () => {
@@ -195,10 +194,13 @@ describe('DowntimeSection', () => {
     state.canViewAnalysis = true;
   });
 
-  it('highlights Total downtime, not Unplanned', () => {
+  it('highlights no tile; each opens its stop records with "Approved only" (page 39 rulings 8, 9, 12)', () => {
     state.bundle = bundle();
     renderSection();
-    expect(tile('downtime_total').className).toContain('border-primary');
-    expect(tile('downtime_unplanned').className).not.toContain('border-primary');
+    expect(tile('downtime_total').className).not.toContain('border-primary');
+    const drill = within(tile('downtime_unplanned')).getByRole('link', { name: /Stop records/ }).getAttribute('href') ?? '';
+    expect(drill).toMatch(/^\/downtime\/stops\?/);
+    expect(drill).toContain('class=unplanned');
+    expect(drill).toContain('approved=1');
   });
 });

@@ -59,12 +59,13 @@ describe('Dashboard RCA tiles', () => {
     }
   });
 
-  it('counts open the filtered investigation or action list (UX audit G-6); effectiveness is plain', async () => {
+  it('each count opens its filtered list from the tile foot; the value is plain (page 39 ruling 8, owner D22 Ask 4)', async () => {
     renderTiles();
     await waitFor(() => expect(screen.getByTestId('dashboard-rca-overdue')).toHaveAttribute('data-count', '1'));
-    expect(screen.getByRole('link', { name: 'Overdue investigations: 1, open the list' })).toHaveAttribute('href', '/rca?due=overdue');
-    expect(screen.getByRole('link', { name: 'Open critical: 0, open the list' })).toHaveAttribute('href', '/rca?open=true&priority=Critical');
-    expect(screen.getByRole('link', { name: 'Overdue actions: 3, open the list' })).toHaveAttribute('href', '/rca?tab=actions&mine=false&overdue=true');
-    expect(screen.queryByRole('link', { name: /Effectiveness pending/ })).toBeNull();
+    expect(screen.getByTestId('dashboard-rca-overdue').querySelector('a')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Overdue investigations: open the list' })).toHaveAttribute('href', '/rca?due=overdue');
+    expect(screen.getByRole('link', { name: 'Open critical: open the list' })).toHaveAttribute('href', '/rca?open=true&priority=Critical');
+    expect(screen.getByRole('link', { name: 'Overdue actions: open the list' })).toHaveAttribute('href', '/rca?tab=actions&mine=false&overdue=true');
+    expect(screen.getByRole('link', { name: 'Effectiveness pending: open the list' })).toHaveAttribute('href', '/rca?tab=actions&mine=false&effectiveness=pending');
   });
 });

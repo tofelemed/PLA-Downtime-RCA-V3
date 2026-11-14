@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { scopeBase, type AnalyticsScope } from '../model/analytics-scope';
+import { CardLink } from './card-link';
 import { assetStopsHref, plaHref } from './dashboard-links';
 
 const TOP = 5;
@@ -30,11 +31,11 @@ function assetColumns(scope: AnalyticsScope): Array<DataTableColumn<AssetRow>> {
   return [
     { id: 'asset', header: 'Asset', cell: (row) => (row.key ? <Link className="underline" to={assetStopsHref(scope, row.key)}>{row.name}</Link> : row.name) },
     { id: 'stops', header: 'Stops', align: 'right', cell: (row) => <NumberText value={row.stops} /> },
-    { id: 'downtime', header: 'Downtime', align: 'right', cell: (row) => (row.downtime === null ? '—' : <DurationText seconds={row.downtime} />) },
+    { id: 'downtime', header: 'Downtime', align: 'right', cell: (row) => (row.downtime === null ? 'No downtime recorded' : <DurationText seconds={row.downtime} />) },
   ];
 }
 
-/** The assets with the most stops in the window (the top 5) with their downtime: the server's rows joined by asset key. */
+/** The assets with the most stops in the window (the top 5) with their downtime: the server's rows joined by asset key (page 39 ruling 20). */
 export function TopAssetsTable({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const { canViewOperations } = useCapabilities();
@@ -49,14 +50,10 @@ export function TopAssetsTable({ scope }: { scope: AnalyticsScope }) {
   }));
   const state = dataStateOf(query, { isEmpty: rows.length === 0 });
   return (
-    <div className="space-y-2" data-testid="dashboard-top-assets">
-      <div className="flex items-center justify-between gap-2">
+    <div className="min-w-0 space-y-2" data-testid="dashboard-top-assets">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">{`Most stopped assets (top ${TOP})`}</h3>
-        {canViewOperations && (
-          <Link className="text-sm underline" to={plaHref(scope, '/pla-analytics/losses', { breakdown: 'repeat-causes' })}>
-            All repeat causes
-          </Link>
-        )}
+        {canViewOperations && <CardLink to={plaHref(scope, '/pla-analytics/losses', { breakdown: 'repeat-causes' })} label="Repeat causes" testId="dashboard-repeat-causes" />}
       </div>
       <DataState state={state} error={query.error} onRetry={() => query.refetch()} detail="No stops on assets in this window.">
         <DataTable caption="Most stopped assets" columns={assetColumns(scope)} rows={rows} getRowKey={(row) => row.key ?? '-'} pager="none" density="compact" />

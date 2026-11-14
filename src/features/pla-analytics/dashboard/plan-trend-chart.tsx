@@ -7,7 +7,7 @@ import type { AnalyticsScope } from '../model/analytics-scope';
 
 const PlanTrendBars = lazy(() => import('../charts/plan-trend-bars').then((m) => ({ default: m.PlanTrendBars })));
 
-/** Actual, explained and unexplained loss per step of the period, in one unit of measure (buckets are the server's, in order). */
+/** Actual, explained by causes and not explained by a cause per step of the period, in one unit of measure (buckets are the server's, in order). */
 export function PlanTrendChart({ scope, buckets, uom }: { scope: AnalyticsScope; buckets: readonly ReconciliationTrendBucketView[]; uom: string }) {
   const pref = useCalendarPreference();
   const rows = buckets

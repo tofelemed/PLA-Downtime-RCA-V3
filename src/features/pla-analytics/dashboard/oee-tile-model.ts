@@ -18,24 +18,21 @@ export interface OeeTileDef {
   /** the KPI metric of the OEE report this tile shows */
   metric: string;
   title: string;
-  highlight?: boolean;
-  /** what the figure is (denominator, policy label): shown in the tooltip, not under the value */
+  /** what the figure is (denominator, policy label): said in the card's help (page 39 ruling 18), not on the tile */
   meaning: (labels: PolicyLabels) => string;
 }
 
 export const OEE_TILES: readonly OeeTileDef[] = [
-  { id: 'operational', metric: 'oee', title: 'Operational OEE', highlight: true, meaning: (l) => `${l.operational}: good output at the sustained rate (as time) ÷ scheduled time.` },
+  { id: 'operational', metric: 'oee', title: 'Operational OEE', meaning: (l) => `${l.operational}: good output at the sustained rate (as time) ÷ scheduled time.` },
   { id: 'availability', metric: 'availability', title: 'Availability', meaning: () => OEE_AVAILABILITY_CAPTION },
   { id: 'performance', metric: 'performance', title: 'Performance', meaning: () => 'Output at the sustained rate ÷ run time, over the same periods.' },
   { id: 'quality', metric: 'quality', title: 'Quality', meaning: () => 'Good ÷ total output, over the same periods.' },
   { id: 'reconciled', metric: 'reconciled_oee', title: 'Reconciled PLA OEE', meaning: (l) => `${l.reconciled}: capacity-ledger good ÷ capacity.` },
 ];
 
-/** The tile's spec (title and tooltip text); a missing value adds the server's reason to the tooltip. */
-export function oeeTileSpec(def: OeeTileDef, view: KpiAggregateView | undefined, labels: PolicyLabels): KpiTileSpec {
-  const reason = unavailableReason(view);
-  const meaning = def.meaning(labels);
-  return { title: def.title, highlight: def.highlight, info: reason === null ? meaning : `${meaning} Not available: ${reason}.` };
+/** The tile's spec: its title only; the meaning is in the card's help and a missing value's reason is its caption (page 39 W6). */
+export function oeeTileSpec(def: OeeTileDef): KpiTileSpec {
+  return { title: def.title };
 }
 
 /** The tile's value text in the plant's digits, or null when the server has no value. */

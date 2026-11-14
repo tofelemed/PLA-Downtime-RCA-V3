@@ -30,6 +30,7 @@ describe('band summaries of the RCA list', () => {
   it('Actions: Mine, the unit and the status, and Overdue when ticked', () => {
     expect(actionFilterSummary(DEFAULT_ACTION_FILTERS, unitName)).toBe('Mine · All units · All statuses');
     expect(actionFilterSummary({ mine: false, overdue: true, status: 'in_progress', unitId: 'u1' }, unitName)).toBe('HDPE Extruder 1 · In progress · Overdue');
+    expect(actionFilterSummary({ ...DEFAULT_ACTION_FILTERS, effectivenessPending: true }, unitName)).toBe('Mine · All units · All statuses · Effectiveness pending');
   });
 
   it('a unit band reads "All units" or the unit name', () => {

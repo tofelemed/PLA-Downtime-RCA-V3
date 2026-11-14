@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { dashboardScope } from '../model/dashboard-scope';
@@ -45,7 +45,7 @@ describe('Dashboard latest loss events', () => {
     expect(calls.at(-1)?.unitIds).toBeUndefined();
   });
 
-  it('shows the start as plant date and time without the timezone suffix, and keeps the table scrolling inside its card', () => {
+  it('shows the start in the short plant form without the zone, and links the Event Hub (page 39 rulings 7, 15)', () => {
     rows.value = [
       {
         id: 'e1',
@@ -62,9 +62,11 @@ describe('Dashboard latest loss events', () => {
       </MemoryRouter>,
     );
     rows.value = [];
-    const start = container.querySelector('time') as HTMLElement;
-    expect(start).toHaveTextContent('2026-10-23 08:30');
-    expect(start.textContent).not.toMatch(/\(|UTC/);
-    expect(screen.getByTestId('dashboard-latest-events')).toHaveClass('overflow-x-auto', 'min-w-0');
+    const events = screen.getByTestId('dashboard-latest-events');
+    expect(events).toHaveTextContent('23 Oct 08:30');
+    expect(events.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|\(|UTC/);
+    expect(within(events).getByText('Not coded')).toHaveAttribute('data-tone', 'warning');
+    expect(screen.getByRole('link', { name: 'Event Hub' }).getAttribute('href')).toMatch(/^\/events/);
+    expect(container.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 });

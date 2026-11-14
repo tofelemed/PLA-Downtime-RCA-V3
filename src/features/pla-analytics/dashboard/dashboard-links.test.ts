@@ -4,7 +4,7 @@ import { parseFilters as parseDowntimeFilters } from '@/features/downtime-analys
 import { filtersFromParams } from '@/features/rca/model/case-filters';
 import { parseScope } from '../model/analytics-scope';
 import { dashboardScope } from '../model/dashboard-scope';
-import { assetStopsHref, dashboardContext, downtimeHref, eventsHref, plaHref, RCA_LIST_LINKS, reportsHref, stopsToCodeHref } from './dashboard-links';
+import { assetStopsHref, dashboardContext, dashboardDrillContext, downtimeHref, drillHref, eventsHref, plaHref, RCA_LIST_LINKS, reportsHref, stopsToCodeHref } from './dashboard-links';
 
 const NOW = Date.parse('2026-10-18T08:00:00Z');
 const scope = dashboardScope('30d', {}, NOW);
@@ -61,5 +61,13 @@ describe('dashboard deep links (UX audit G-6 / B-8)', () => {
     expect(filtersFromParams(paramsOf(RCA_LIST_LINKS.critical)).priority).toBe('Critical');
     expect(paramsOf(RCA_LIST_LINKS.critical).get('open')).toBe('true');
     expect(Object.fromEntries(paramsOf(RCA_LIST_LINKS.overdueActions))).toEqual({ tab: 'actions', mine: 'false', overdue: 'true' });
+    expect(Object.fromEntries(paramsOf(RCA_LIST_LINKS.effectivenessPending))).toEqual({ tab: 'actions', mine: 'false', effectiveness: 'pending' });
+  });
+
+  it('tile drills add "Approved only"; card links keep the target default (page 39 ruling 9)', () => {
+    expect(dashboardDrillContext(scope)).toEqual({ relativeWindow: '30d', approved: true });
+    expect(drillHref(scope, '/pla-analytics/statement', {}, '#per-day')).toBe('/pla-analytics/statement?window=30d&approved=1#per-day');
+    expect(paramsOf(drillHref(scope, '/pla-analytics/reconciliation', { periods: 'draft' })).get('periods')).toBe('draft');
+    expect(paramsOf(plaHref(scope, '/pla-analytics/losses')).get('approved')).toBeNull();
   });
 });
