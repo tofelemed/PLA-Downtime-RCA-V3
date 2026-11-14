@@ -206,7 +206,10 @@ describe('Failure dictionary cleanup', () => {
     await waitFor(() => expect(within(dialog).getByLabelText('List')).toHaveFocus());
     const names = within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Add entry'));
-    expect(within(dialog).getByTestId('dictionary-entry-form').className).toContain('[&_input:not([type=checkbox]):not([type=radio])]:h-9');
+    // pages 43–63 C-2: 40 px controls, no compact fields
+    expect(within(dialog).getByTestId('dictionary-entry-form').className).not.toContain('h-9');
+    expect(within(dialog).getByLabelText('List')).toHaveClass('h-10');
+    expect(within(dialog).getByRole('button', { name: 'Add entry' })).not.toHaveClass('h-9');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByTestId('dictionary-entry-dialog')).toBeNull());
     fireEvent.click(screen.getByTestId('dictionary-entry-new'));

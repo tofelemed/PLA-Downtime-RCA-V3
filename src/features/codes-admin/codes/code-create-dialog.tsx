@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
 import { useCodeList, useCreateCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath, FailureGroupKind } from '@/api/v2/types/codes-admin';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
-import { COMPACT_FIELDS } from '@/features/master-data/components/compact-fields';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { focusFirstField } from '@/features/ux-kit/focus-first-field';
@@ -69,12 +67,13 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
       </Field>
       {library === 'failure-code-groups' && (
         <Field id="new-kind" label="Level">
-          <NativeSelect id="new-kind" value={form.groupKind} onChange={(value) => form.setGroupKind(value as FailureGroupKind)} options={KIND_OPTIONS} />
+          <NativeSelect size="form" id="new-kind" value={form.groupKind} onChange={(value) => form.setGroupKind(value as FailureGroupKind)} options={KIND_OPTIONS} />
         </Field>
       )}
       {LIBRARIES[library].hierarchical && (
         <Field id="new-parent" label="Parent">
           <NativeSelect
+            size="form"
             id="new-parent"
             testId="new-parent"
             value={form.parent}
@@ -126,16 +125,16 @@ export function CodeCreateDialog({ library, parentId, onClose }: CodeCreateDialo
               <KpiInfo label="new codes" text={CREATE_INFO} />
             </div>
           </DialogHeader>
-          <div ref={body} className={cn('min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1', COMPACT_FIELDS)}>
+          <div ref={body} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1">
             {feedback.alert}
             <NewCodeFields library={library} form={form} codeError={errors.code} parents={parents} loading={lookup.isLoading} />
           </div>
           <DisabledReason id="code-create-reason" reason={create.isPending ? null : disabledReason} />
           <DialogFooter>
-            <Button variant="outline" className="h-9" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="h-9" onClick={submit} disabled={create.isPending || disabledReason !== null} aria-describedby={disabledReason ? 'code-create-reason' : undefined} data-testid="code-create-submit">
+            <Button onClick={submit} disabled={create.isPending || disabledReason !== null} aria-describedby={disabledReason ? 'code-create-reason' : undefined} data-testid="code-create-submit">
               Create
             </Button>
           </DialogFooter>

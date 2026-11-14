@@ -51,8 +51,8 @@ export function MicroStopForm({ unitId, current, saving, onCancel }: MicroStopFo
       <TextField id="micro-notes" label="Notes" value={draft.notes} onChange={(v) => set({ notes: v })} maxLength={1000} />
       <CommissioningBackdateFields idPrefix="micro" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="record" />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" className="h-9" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" className="h-9" disabled={record.isPending}>{backdate.effectiveFrom ? 'Record new version (backdated)' : 'Record new version (effective now)'}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={record.isPending}>{backdate.effectiveFrom ? 'Record new version (backdated)' : 'Record new version (effective now)'}</Button>
       </div>
     </form>
   );

@@ -85,7 +85,7 @@ describe('Valuation cleanup', () => {
     expect(screen.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
   });
 
-  it('exchange rates: stacked h-9 filters, a titled card; the add dialog has an ⓘ, h-9 plant-clock dates without the zone, Cancel then Save draft', async () => {
+  it('exchange rates: stacked h-9 filters, a titled card; the add dialog has an ⓘ, 40 px plant-clock dates without the zone (pages 43–63 C-2), Cancel then Save draft', async () => {
     open('/finance?tab=fx');
     await screen.findByTestId('fx-row');
     expect(screen.getByLabelText('Currencies')).toHaveClass('h-9');
@@ -96,8 +96,9 @@ describe('Valuation cleanup', () => {
     expect(within(dialog).queryByText(/Which conversion basis/)).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'About this entry' })).toBeInTheDocument();
     expect(within(dialog).queryByText(/Asia\/Tehran/)).toBeNull();
-    expect(within(dialog).getByLabelText('Valid from date')).toHaveClass('h-9');
-    expect(within(dialog).getByLabelText('Valid from time')).toHaveClass('h-9');
+    expect(within(dialog).getByLabelText('Valid from date')).not.toHaveClass('h-9');
+    expect(within(dialog).getByLabelText('Valid from time')).not.toHaveClass('h-9');
+    expect(within(dialog).getByLabelText('Rate table')).toHaveClass('h-10');
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Rate table')));
     expect(footerLabels(dialog)).toEqual(['Cancel', 'Save draft']);
     fireEvent.keyDown(dialog, { key: 'Escape' });

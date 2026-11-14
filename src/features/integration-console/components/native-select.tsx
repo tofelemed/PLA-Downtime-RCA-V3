@@ -1,3 +1,7 @@
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
+
+const BAND_SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+
 export interface NativeSelectProps {
   id: string;
   value: string;
@@ -8,10 +12,12 @@ export interface NativeSelectProps {
   testId?: string;
   /** accessible name when no visible <label for> points at the select (table cells) */
   ariaLabel?: string;
+  /** opt-in `form`: the 40 px height of a form's inputs (pages 43–63 C-2); default `band`, 36 px */
+  size?: 'band' | 'form';
 }
 
 /** Plain `<select>` styled like the inputs (keyboard and tablet friendly). */
-export function NativeSelect({ id, value, onChange, options, placeholder, disabled, testId, ariaLabel }: NativeSelectProps) {
+export function NativeSelect({ id, value, onChange, options, placeholder, disabled, testId, ariaLabel, size = 'band' }: NativeSelectProps) {
   return (
     <select
       id={id}
@@ -20,7 +26,7 @@ export function NativeSelect({ id, value, onChange, options, placeholder, disabl
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
-      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+      className={size === 'form' ? FORM_SELECT_CLASS : BAND_SELECT_CLASS}
     >
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((option) => (

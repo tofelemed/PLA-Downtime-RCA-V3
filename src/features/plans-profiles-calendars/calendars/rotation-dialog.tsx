@@ -51,14 +51,14 @@ export function RotationDialog({ crewOptions, crewId: chosen, timezone, onClose 
       <form noValidate className="space-y-3" data-testid="rotation-form" onSubmit={(e) => void submit(e)}>
         <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
         <FormField id="rotationCrew" label="Crew" required error={errors.crewId}>
-          <NativeSelect id="rotationCrew" value={values.crewId} options={crewOptions} placeholder="Choose a crew" onChange={(crewId) => set({ crewId })} />
+          <NativeSelect size="form" id="rotationCrew" value={values.crewId} options={crewOptions} placeholder="Choose a crew" onChange={(crewId) => set({ crewId })} />
         </FormField>
         <FormField id="rotationCycle" label="Cycle (shift names, “-” = off)" required error={errors.cycle}>
-          <Input id="rotationCycle" className="h-9" value={values.cycle} placeholder="A,A,B,B,C,C,-,-" onChange={(e) => set({ cycle: e.target.value })} />
+          <Input id="rotationCycle" value={values.cycle} placeholder="A,A,B,B,C,C,-,-" onChange={(e) => set({ cycle: e.target.value })} />
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
-          <DateInput id="rotationAnchor" label="Cycle day 1" required compact textEntry calendarPicker={picker} value={values.anchorDate} error={errors.anchorDate} onChange={(anchorDate) => set({ anchorDate })} />
-          <DateInput id="rotationFrom" label="Effective from" required compact textEntry calendarPicker={picker} value={values.effectiveFrom} error={errors.effectiveFrom} onChange={(effectiveFrom) => set({ effectiveFrom })} />
+          <DateInput id="rotationAnchor" label="Cycle day 1" required textEntry calendarPicker={picker} value={values.anchorDate} error={errors.anchorDate} onChange={(anchorDate) => set({ anchorDate })} />
+          <DateInput id="rotationFrom" label="Effective from" required textEntry calendarPicker={picker} value={values.effectiveFrom} error={errors.effectiveFrom} onChange={(effectiveFrom) => set({ effectiveFrom })} />
         </div>
         <FormButtons label="Add rotation" busy={busy} onCancel={() => onClose()} />
       </form>

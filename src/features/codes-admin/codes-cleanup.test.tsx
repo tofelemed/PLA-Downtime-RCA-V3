@@ -108,7 +108,7 @@ describe('Codes & rules dialogs', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('New code: ⓘ instead of a description, the Code field focused, Cancel then Create, h-9 fields, Esc closes', async () => {
+  it('New code: ⓘ instead of a description, the Code field focused, Cancel then Create, 40 px fields (pages 43–63 C-2), Esc closes', async () => {
     show(<CodesAdminPage />);
     fireEvent.click(screen.getByTestId('code-new'));
     const dialog = await screen.findByTestId('code-create-dialog');
@@ -118,7 +118,8 @@ describe('Codes & rules dialogs', () => {
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
-    expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-9');
+    expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-10');
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('code-create-dialog')).toBeNull());
   });

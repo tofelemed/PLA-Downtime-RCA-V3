@@ -49,8 +49,8 @@ export function UnitStreamForm({ unitId, timezone, onDone }: UnitStreamFormProps
         </FormField>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <PlantDateTimeField compact id="streamFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
-        <PlantDateTimeField compact id="streamTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
+        <PlantDateTimeField id="streamFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
+        <PlantDateTimeField id="streamTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
       </div>
       <FormButtons label="Add draft stream" busy={create.isPending} onSave={() => void save()} onCancel={onDone} testId="unit-stream-save" />
     </div>

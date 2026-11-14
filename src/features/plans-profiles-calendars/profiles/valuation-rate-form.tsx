@@ -65,7 +65,7 @@ export function ValuationRateForm({ profileId, uom, timezone, onDone }: Valuatio
       <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       <div className="grid gap-2 sm:grid-cols-3">
         <FormField id="basis" label="Basis">
-          <NativeSelect id="basis" value={values.basis} options={BASES} onChange={(v) => set('basis', v as ValuationBasis)} />
+          <NativeSelect size="form" id="basis" value={values.basis} options={BASES} onChange={(v) => set('basis', v as ValuationBasis)} />
         </FormField>
         <FormField id="value" label={ratio ? `Recovered ${uom ?? 'unit'} per ${uom ?? 'unit'} reworked (0–1)` : `Value per ${uom ?? 'unit (not set)'}`} error={fieldError('value')}>
           <DecimalInput id="value" value={values.value} onChange={(v) => set('value', v)} aria-label="Value" />
@@ -76,13 +76,13 @@ export function ValuationRateForm({ profileId, uom, timezone, onDone }: Valuatio
           </p>
         ) : (
           <FormField id="currency" label="Currency" error={fieldError('currency')}>
-            <NativeSelect id="currency" value={values.currency} options={CURRENCIES} onChange={(v) => set('currency', v)} />
+            <NativeSelect size="form" id="currency" value={values.currency} options={CURRENCIES} onChange={(v) => set('currency', v)} />
           </FormField>
         )}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <PlantDateTimeField compact id="valEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
-        <PlantDateTimeField compact id="valEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
+        <PlantDateTimeField id="valEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
+        <PlantDateTimeField id="valEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
       </div>
       <FormButtons label="Add draft valuation rate" busy={create.isPending} onSave={() => void save()} onCancel={onDone} testId="valuation-save" />
     </div>

@@ -122,14 +122,16 @@ describe('RCA library dialogs', () => {
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
-  it('Add cause: ⓘ instead of a description, Code focused, h-9 fields, Cancel then Create, Esc closes', async () => {
+  it('Add cause: ⓘ instead of a description, Code focused, 40 px fields (pages 43–63 C-2), Cancel then Create, Esc closes', async () => {
     show(<RcaCausesPage />, '/master-data/rca/causes');
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add cause' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cause' });
     expect(within(dialog).queryByText('Causes are grouped by category; codes are unique.')).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'About causes' })).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
-    expect(dialog.querySelector('form')?.className).toContain('[&_input:not([type=checkbox]):not([type=radio])]:h-9');
+    expect(dialog.querySelector('form')?.className).not.toContain('h-9');
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
+    expect(within(dialog).getByRole('button', { name: 'Create' })).not.toHaveClass('h-9');
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
     fireEvent.keyDown(dialog, { key: 'Escape' });

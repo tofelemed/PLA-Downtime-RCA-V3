@@ -1,6 +1,6 @@
 import { Label } from '@/components/ui/label';
 import { TextField } from '../../components/text-field';
-import { SELECT_CLASS } from '../shared/use-asset-lookup';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { ANALOG_STOP_LABELS, type AnalogDraft, type AnalogErrors, type AnalogStopState, EMPTY_ANALOG } from './analog-thresholds-model';
 
 const STOP_STATES = Object.keys(ANALOG_STOP_LABELS) as AnalogStopState[];
@@ -32,7 +32,7 @@ export function AnalogFields({ analog, errors, onChange }: AnalogFieldsProps) {
           <TextField id="map-rated" label="Rated value (optional)" value={analog.ratedValue} inputMode="decimal" onChange={(v) => set({ ratedValue: v })} error={errors?.ratedValue} hint="Value at the full rate: a slowdown loses 1 − mean ÷ rated" />
           <div className="space-y-1.5">
             <Label htmlFor="map-stop-state">An analog stop is</Label>
-            <select id="map-stop-state" className={SELECT_CLASS} value={analog.stopState} onChange={(e) => set({ stopState: e.target.value as AnalogStopState })}>
+            <select id="map-stop-state" className={FORM_SELECT_CLASS} value={analog.stopState} onChange={(e) => set({ stopState: e.target.value as AnalogStopState })}>
               {STOP_STATES.map((s) => <option key={s} value={s}>{ANALOG_STOP_LABELS[s]}</option>)}
             </select>
           </div>

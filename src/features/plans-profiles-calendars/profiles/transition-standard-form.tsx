@@ -47,10 +47,10 @@ export function TransitionStandardForm({ unitId, productOptions, timezone, onDon
       <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       <div className="grid gap-2 sm:grid-cols-2">
         <FormField id="tsFrom" label="From product" error={fieldError('fromProductId')}>
-          <NativeSelect id="tsFrom" value={values.fromProductId} options={productOptions} placeholder="Choose…" onChange={(v) => set('fromProductId', v)} />
+          <NativeSelect size="form" id="tsFrom" value={values.fromProductId} options={productOptions} placeholder="Choose…" onChange={(v) => set('fromProductId', v)} />
         </FormField>
         <FormField id="tsTo" label="To product" error={fieldError('toProductId')}>
-          <NativeSelect id="tsTo" value={values.toProductId} options={productOptions} placeholder="Choose…" onChange={(v) => set('toProductId', v)} />
+          <NativeSelect size="form" id="tsTo" value={values.toProductId} options={productOptions} placeholder="Choose…" onChange={(v) => set('toProductId', v)} />
         </FormField>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -79,8 +79,8 @@ export function TransitionStandardForm({ unitId, productOptions, timezone, onDon
         <Textarea id="tsEvidence" value={values.evidence} onChange={(e) => set('evidence', e.target.value)} rows={2} />
       </FormField>
       <div className="grid gap-2 sm:grid-cols-2">
-        <PlantDateTimeField compact id="tsEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
-        <PlantDateTimeField compact id="tsEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
+        <PlantDateTimeField id="tsEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
+        <PlantDateTimeField id="tsEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
       </div>
       <FormButtons label="Add draft standard" busy={create.isPending} onSave={() => void save()} onCancel={onDone} testId="transition-standard-save" />
     </div>

@@ -63,26 +63,26 @@ export function DemandStatusForm({ timezone, onSaved, onCancel }: DemandStatusFo
       {feedback.alert}
       <div className="grid gap-3 sm:grid-cols-2">
         <FinanceField id="demandProduct" label="Product" error={fieldError('productId')}>
-          <NativeSelect id="demandProduct" value={values.productId} options={productOptions} placeholder="Choose a product" onChange={(v) => set('productId', v)} />
+          <NativeSelect size="form" id="demandProduct" value={values.productId} options={productOptions} placeholder="Choose a product" onChange={(v) => set('productId', v)} />
         </FinanceField>
         <FinanceField id="demandStatus" label="Demand" error={fieldError('status')}>
-          <NativeSelect id="demandStatus" value={values.status} options={STATUS_OPTIONS} onChange={(v) => set('status', v as DemandStatusValue)} />
+          <NativeSelect size="form" id="demandStatus" value={values.status} options={STATUS_OPTIONS} onChange={(v) => set('status', v as DemandStatusValue)} />
         </FinanceField>
       </div>
       <FinanceField id="effectiveFrom" label="Valid from" withLabel={false} error={fieldError('effectiveFrom')}>
-        <DateTimeInput compact label="Valid from" value={values.effectiveFrom} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveFrom', iso)} required />
+        <DateTimeInput label="Valid from" value={values.effectiveFrom} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveFrom', iso)} required />
       </FinanceField>
       <FinanceField id="effectiveTo" label="Valid until" withLabel={false} error={fieldError('effectiveTo')}>
-        <DateTimeInput compact label="Valid until (optional)" value={values.effectiveTo} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveTo', iso)} />
+        <DateTimeInput label="Valid until (optional)" value={values.effectiveTo} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveTo', iso)} />
       </FinanceField>
       <FinanceField id="demandEvidence" label="Evidence" error={fieldError('evidence')}>
         <Textarea id="demandEvidence" value={values.evidence} onChange={(e) => set('evidence', e.target.value)} />
       </FinanceField>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={onCancel}>
+        <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button size="sm" onClick={save} disabled={create.isPending} data-testid="demand-save">
+        <Button onClick={save} disabled={create.isPending} data-testid="demand-save">
           Save draft
         </Button>
       </div>

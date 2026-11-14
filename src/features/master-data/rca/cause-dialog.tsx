@@ -8,7 +8,6 @@ import type { CauseCategory, RcaCauseView } from '../api/master-data-types';
 import { RCA_CAUSES } from '../api/record-resource';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import { ChoiceField } from '../components/choice-field';
-import { COMPACT_FIELDS } from '../components/compact-fields';
 import { TextField } from '../components/text-field';
 import { requiredText, textOrNull } from '../model/field-errors';
 
@@ -77,17 +76,17 @@ export function CauseDialog({ cause, parent, onClose }: CauseDialogProps) {
             <KpiInfo label="causes" text="Causes are grouped by category; codes are unique." />
           </div>
         </DialogHeader>
-        <form ref={body} onSubmit={(event) => void submit(event)} className={`space-y-4 ${COMPACT_FIELDS}`} noValidate>
+        <form ref={body} onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
           {editor.alert}
           <TextField id="cause-code" label="Code" value={draft.code} onChange={(code) => patch({ code })} error={errors.code} required />
           <TextField id="cause-name" label="Name" value={draft.name} onChange={(name) => patch({ name })} error={errors.name} required />
           <ChoiceField id="cause-category" label="Category" value={draft.category} onChange={(category) => patch({ category: category as CauseCategory })} options={CATEGORY_OPTIONS} />
           <TextField id="cause-description" label="Description" value={draft.description} onChange={(description) => patch({ description })} multiline />
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-9" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" className="h-9" disabled={editor.saving}>
+            <Button type="submit" disabled={editor.saving}>
               {cause ? 'Save changes' : 'Create'}
             </Button>
           </DialogFooter>

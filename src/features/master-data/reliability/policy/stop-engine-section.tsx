@@ -62,8 +62,8 @@ function SettingsForm({ policy, unitId, saving, onCancel }: SettingsFormProps) {
     <CommissioningBackdateFields idPrefix="stop-engine" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="record" disabled={command.isPending} />
     {!valid && <p className="text-sm text-destructive">Enter whole seconds between 0 and 86400.</p>}
     <div className="flex justify-end gap-2">
-      <Button type="button" variant="outline" className="h-9" onClick={onCancel}>Cancel</Button>
-      <Button className="h-9" disabled={!valid || command.isPending} onClick={() => void save()}>{recordLabel(backdate.effectiveFrom !== null)}</Button>
+      <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+      <Button disabled={!valid || command.isPending} onClick={() => void save()}>{recordLabel(backdate.effectiveFrom !== null)}</Button>
     </div>
   </div>;
 }

@@ -4,7 +4,6 @@ import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { RcaCard } from '@/features/rca/components/rca-card';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
 import { ActionIcon } from '@/lib/icons';
-import { COMPACT_FIELDS } from '../../components/compact-fields';
 import type { PolicyEditor } from './use-policy-editor';
 
 /** What saving a policy version does, behind the ⓘ of its side panel. */
@@ -42,7 +41,7 @@ export function PolicySection({ title, info, editor, form, children }: PolicySec
           title={`${title}: new version`}
           titleAside={<KpiInfo label="new versions" text={NEW_VERSION_INFO} />}
         >
-          <div className={COMPACT_FIELDS}>{form}</div>
+          <div>{form}</div>
         </EditorSheet>
       )}
       {editor.saving.feedback.dialog}

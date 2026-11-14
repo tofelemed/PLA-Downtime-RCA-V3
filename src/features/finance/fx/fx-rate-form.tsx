@@ -49,24 +49,24 @@ export function FxRateForm({ timezone, onSaved, onCancel }: FxRateFormProps) {
     <div className="space-y-3" data-testid="fx-form">
       {feedback.alert}
       <FinanceField id="rateType" label="Rate table" error={fieldError('rateType')}>
-        <NativeSelect id="rateType" value={values.rateType} options={RATE_TYPES} onChange={(v) => set('rateType', v as FxRateType)} />
+        <NativeSelect size="form" id="rateType" value={values.rateType} options={RATE_TYPES} onChange={(v) => set('rateType', v as FxRateType)} />
       </FinanceField>
       <div className="grid gap-3 sm:grid-cols-3">
         <FinanceField id="fromCurrency" label="From (1 unit of)" error={fieldError('fromCurrency')}>
-          <NativeSelect id="fromCurrency" value={values.fromCurrency} options={CURRENCIES} onChange={(v) => set('fromCurrency', v)} />
+          <NativeSelect size="form" id="fromCurrency" value={values.fromCurrency} options={CURRENCIES} onChange={(v) => set('fromCurrency', v)} />
         </FinanceField>
         <FinanceField id="toCurrency" label="To" error={fieldError('toCurrency')}>
-          <NativeSelect id="toCurrency" value={values.toCurrency} options={CURRENCIES} onChange={(v) => set('toCurrency', v)} />
+          <NativeSelect size="form" id="toCurrency" value={values.toCurrency} options={CURRENCIES} onChange={(v) => set('toCurrency', v)} />
         </FinanceField>
         <FinanceField id="rate" label={`Rate (${values.toCurrency} per 1 ${values.fromCurrency})`} error={fieldError('rate')}>
           <DecimalInput id="rate" value={values.rate} scale={FX_SCALE} onChange={(v) => set('rate', v)} aria-label="Rate" />
         </FinanceField>
       </div>
       <FinanceField id="effectiveFrom" label="Valid from" withLabel={false} error={fieldError('effectiveFrom')}>
-        <DateTimeInput compact label="Valid from" value={values.effectiveFrom} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveFrom', iso)} required />
+        <DateTimeInput label="Valid from" value={values.effectiveFrom} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveFrom', iso)} required />
       </FinanceField>
       <FinanceField id="effectiveTo" label="Valid until" withLabel={false} error={fieldError('effectiveTo')}>
-        <DateTimeInput compact label="Valid until (optional)" value={values.effectiveTo} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveTo', iso)} />
+        <DateTimeInput label="Valid until (optional)" value={values.effectiveTo} timeZone={timezone} calendar={calendar} onChange={(iso) => set('effectiveTo', iso)} />
       </FinanceField>
       <div className="flex items-center gap-2">
         <Checkbox id="fxProvisional" checked={values.provisional} onCheckedChange={(on) => set('provisional', on === true)} data-testid="fx-provisional" />
@@ -76,10 +76,10 @@ export function FxRateForm({ timezone, onSaved, onCancel }: FxRateFormProps) {
         <Input id="fxSource" value={values.source} placeholder="e.g. CBI official fixing, treasury, exchange market" onChange={(e) => set('source', e.target.value)} />
       </FinanceField>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={onCancel}>
+        <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button size="sm" onClick={save} disabled={create.isPending} data-testid="fx-save">
+        <Button onClick={save} disabled={create.isPending} data-testid="fx-save">
           Save draft
         </Button>
       </div>

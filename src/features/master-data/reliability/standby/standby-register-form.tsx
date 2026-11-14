@@ -6,10 +6,10 @@ import { Label } from '@/components/ui/label';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { nextSetupLink, useSaveFeedback, type SaveResult } from '@/features/ux-kit/save-result';
-import { COMPACT_FIELDS } from '../../components/compact-fields';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { sectionNameOf } from '../../components/master-data-sections';
 import { AssetSelect } from '../shared/asset-select';
-import { SELECT_CLASS, useAssetLookup } from '../shared/use-asset-lookup';
+import { useAssetLookup } from '../shared/use-asset-lookup';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
 import { STANDBY_PATH } from './standby-import-model';
 import { EVALUATION_LABELS } from './standby-metrics-model';
@@ -62,19 +62,19 @@ export function StandbyRegisterForm({ format, onSaved, onCancel }: StandbyRegist
   };
   return (
     <>
-      <form className={`grid gap-3 ${COMPACT_FIELDS}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {feedback.alert}
-        <AssetSelect id="standby-asset" label="Asset" value={draft.assetId} onChange={(assetId) => set({ assetId })} />
+        <AssetSelect size="form" id="standby-asset" label="Asset" value={draft.assetId} onChange={(assetId) => set({ assetId })} />
         <div className="space-y-1.5">
           <Label htmlFor="standby-evaluation">Evaluated</Label>
-          <select id="standby-evaluation" className={SELECT_CLASS} value={draft.evaluation} onChange={(e) => set({ evaluation: e.target.value as StandbyEvaluation })}>
+          <select id="standby-evaluation" className={FORM_SELECT_CLASS} value={draft.evaluation} onChange={(e) => set({ evaluation: e.target.value as StandbyEvaluation })}>
             {EVALUATIONS.map((e) => <option key={e} value={e}>{EVALUATION_LABELS[e]}</option>)}
           </select>
         </div>
-        <DateTimeInput label="Standby from (empty = now)" value={draft.from} timeZone={format.timezone} onChange={(from) => set({ from })} compact />
+        <DateTimeInput label="Standby from (empty = now)" value={draft.from} timeZone={format.timezone} onChange={(from) => set({ from })} />
         <div className="flex justify-end gap-2">
-          {onCancel && <Button type="button" variant="outline" className="h-9" onClick={onCancel}>Cancel</Button>}
-          <Button type="submit" className="h-9" disabled={!draft.assetId || register.isPending}>Register</Button>
+          {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+          <Button type="submit" disabled={!draft.assetId || register.isPending}>Register</Button>
         </div>
       </form>
       {feedback.dialog}

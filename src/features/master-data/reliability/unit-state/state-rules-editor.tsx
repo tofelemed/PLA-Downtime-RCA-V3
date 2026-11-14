@@ -2,7 +2,7 @@ import type { PhysicalState, StateRule } from '@/api/v2/types/reliability';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { SELECT_CLASS } from '../shared/use-asset-lookup';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { PHYSICAL_STATES, STATE_LABELS } from './mapping-editor-model';
 
 export interface StateRulesEditorProps {
@@ -32,7 +32,7 @@ export function StateRulesEditor({ rules, onChange, onAdd, onRemove, error }: St
           />
           <select
             aria-label={`State ${i + 1}`}
-            className={`${SELECT_CLASS} w-56`}
+            className={`${FORM_SELECT_CLASS} w-56`}
             value={rule.state}
             onChange={(e) => onChange(i, { state: e.target.value as PhysicalState })}
           >

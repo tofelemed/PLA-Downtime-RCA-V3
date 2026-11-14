@@ -61,10 +61,10 @@ function ChoiceForm({ unitId, view, saving, onCancel }: ChoiceFormProps) {
         ))}
       </RadioGroup>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" className="h-9" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="button" className="h-9" disabled={record.isPending || choice === view.transitionAllowanceInPlan} onClick={() => void save()}>
+        <Button type="button" disabled={record.isPending || choice === view.transitionAllowanceInPlan} onClick={() => void save()}>
           Record (effective from now)
         </Button>
       </div>

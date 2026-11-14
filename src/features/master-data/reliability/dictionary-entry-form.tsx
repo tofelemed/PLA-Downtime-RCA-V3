@@ -5,9 +5,8 @@ import { Label } from '@/components/ui/label';
 import { useCreateDictionaryEntry } from '@/api/v2/queries/failure-dictionary';
 import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/failure-dictionary';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
-import { COMPACT_FIELDS } from '../components/compact-fields';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
 const KINDS = Object.keys(DICTIONARY_KIND_LABELS) as DictionaryKind[];
 const CLASS_BOUND = new Set<DictionaryKind>(['maintainable_item', 'failure_mode']);
 
@@ -58,18 +57,18 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
     }
   };
   return (
-    <form className={`grid gap-3 sm:grid-cols-2 ${COMPACT_FIELDS}`} onSubmit={(e) => { e.preventDefault(); void submit(); }} data-testid="dictionary-entry-form">
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit(); }} data-testid="dictionary-entry-form">
       <div className="sm:col-span-2 empty:hidden">{feedback.alert}</div>
       <div className="space-y-1">
         <Label htmlFor="entry-kind">List</Label>
-        <select id="entry-kind" className={SELECT_CLASS} value={draft.kind} onChange={(e) => set('kind', e.target.value as DictionaryKind)}>
+        <select id="entry-kind" className={FORM_SELECT_CLASS} value={draft.kind} onChange={(e) => set('kind', e.target.value as DictionaryKind)}>
           {KINDS.map((k) => <option key={k} value={k}>{DICTIONARY_KIND_LABELS[k]}</option>)}
         </select>
       </div>
       {CLASS_BOUND.has(draft.kind) && (
         <div className="space-y-1">
           <Label htmlFor="entry-class">Equipment class</Label>
-          <select id="entry-class" className={SELECT_CLASS} value={draft.equipmentClass} onChange={(e) => set('equipmentClass', e.target.value)}>
+          <select id="entry-class" className={FORM_SELECT_CLASS} value={draft.equipmentClass} onChange={(e) => set('equipmentClass', e.target.value)}>
             <option value="">Every class</option>
             {classes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -94,9 +93,9 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
         Pending / unknown choice
       </label>
       <div className="flex items-end justify-end gap-2 sm:col-span-2">
-        {onCancel && <Button type="button" variant="ghost" className="h-9" onClick={onCancel}>Cancel</Button>}
-        {onAdded && <Button type="button" variant="outline" className="h-9" disabled={!ready} onClick={() => void submit(true)}>Save and add another</Button>}
-        <Button type="submit" className="h-9" disabled={!ready}>Add entry</Button>
+        {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
+        {onAdded && <Button type="button" variant="outline" disabled={!ready} onClick={() => void submit(true)}>Save and add another</Button>}
+        <Button type="submit" disabled={!ready}>Add entry</Button>
       </div>
     </form>
   );

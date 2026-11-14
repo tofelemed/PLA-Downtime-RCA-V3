@@ -41,18 +41,18 @@ export function StreamRunForm({ unitId, streamOptions, productOptions, timezone,
       <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       <div className="grid gap-2 sm:grid-cols-3">
         <FormField id="runStream" label="Stream" error={fieldError('streamCode')}>
-          <NativeSelect id="runStream" value={values.streamCode} options={streamOptions} placeholder="Choose…" onChange={(v) => set('streamCode', v)} />
+          <NativeSelect size="form" id="runStream" value={values.streamCode} options={streamOptions} placeholder="Choose…" onChange={(v) => set('streamCode', v)} />
         </FormField>
         <FormField id="runProduct" label="Product" error={fieldError('productId')}>
-          <NativeSelect id="runProduct" value={values.productId} options={productOptions} placeholder="Choose…" onChange={(v) => set('productId', v)} />
+          <NativeSelect size="form" id="runProduct" value={values.productId} options={productOptions} placeholder="Choose…" onChange={(v) => set('productId', v)} />
         </FormField>
         <FormField id="runLot" label="Lot code (optional)" error={fieldError('lotCode')}>
           <Input id="runLot" value={values.lotCode} onChange={(e) => set('lotCode', e.target.value)} />
         </FormField>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <PlantDateTimeField compact id="runStart" label="Start" value={values.startTime} timezone={timezone} error={fieldError('startTime')} onChange={(v) => set('startTime', v)} />
-        <PlantDateTimeField compact id="runEnd" label="End (optional, blank = still running)" value={values.endTime} timezone={timezone} error={fieldError('endTime')} onChange={(v) => set('endTime', v)} />
+        <PlantDateTimeField id="runStart" label="Start" value={values.startTime} timezone={timezone} error={fieldError('startTime')} onChange={(v) => set('startTime', v)} />
+        <PlantDateTimeField id="runEnd" label="End (optional, blank = still running)" value={values.endTime} timezone={timezone} error={fieldError('endTime')} onChange={(v) => set('endTime', v)} />
       </div>
       <FormButtons label="Record run" busy={create.isPending} onSave={() => void save()} onCancel={onDone} testId="stream-run-save" />
     </div>

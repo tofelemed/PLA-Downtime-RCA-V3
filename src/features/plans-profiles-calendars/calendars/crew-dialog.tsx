@@ -38,7 +38,7 @@ export function CrewDialog({ siteId, timezone, onClose }: CrewDialogProps) {
       <form noValidate className="space-y-3" data-testid="crew-form" onSubmit={(e) => void submit(e)}>
         <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
         <FormField id="crewName" label="Crew name" required error={error}>
-          <Input id="crewName" className="h-9" value={name} onChange={(e) => setName(e.target.value)} maxLength={255} />
+          <Input id="crewName" value={name} onChange={(e) => setName(e.target.value)} maxLength={255} />
         </FormField>
         <FormButtons label="Add crew" busy={busy} onCancel={() => onClose()} />
       </form>

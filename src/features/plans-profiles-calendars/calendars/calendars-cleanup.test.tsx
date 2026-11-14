@@ -114,7 +114,7 @@ describe('Calendars & crews cleanup', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('Add rotation: typed plant-format dates (h-9, calendar button), each missing field said under it, Cancel then Add rotation', async () => {
+  it('Add rotation: typed plant-format dates (40 px, calendar button; pages 43–63 C-2), each missing field said under it, Cancel then Add rotation', async () => {
     open();
     await screen.findByText('No crew chosen');
     await waitFor(() => expect(screen.getByTestId('rotation-add')).not.toBeDisabled());
@@ -123,7 +123,8 @@ describe('Calendars & crews cleanup', () => {
     expect(within(dialog).queryByText(/re-assigns the crew/)).toBeNull();
     const anchor = within(dialog).getByLabelText(/^Cycle day 1/);
     expect(anchor).toHaveAttribute('type', 'text');
-    expect(anchor).toHaveClass('h-9');
+    expect(anchor).toHaveClass('h-10');
+    expect(anchor).not.toHaveClass('h-9');
     expect(within(dialog).getAllByRole('button', { name: /calendar/i }).length).toBeGreaterThan(0);
     expect(footerLabels(dialog)).toEqual(['Cancel', 'Add rotation']);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add rotation' }));

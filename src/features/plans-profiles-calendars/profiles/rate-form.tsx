@@ -49,18 +49,18 @@ export function RateForm({ profileId, timebase, uom, timezone, onDone }: RateFor
       <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       <div className="grid gap-2 sm:grid-cols-3">
         <FormField id="rateKind" label="Kind">
-          <NativeSelect id="rateKind" value={values.rateKind} options={KIND_OPTIONS} onChange={(v) => set('rateKind', v as RateKind)} />
+          <NativeSelect size="form" id="rateKind" value={values.rateKind} options={KIND_OPTIONS} onChange={(v) => set('rateKind', v as RateKind)} />
         </FormField>
         <FormField id="rate" label={`Rate (${uom ?? 'unit not set'})`} error={fieldError('rate')}>
           <DecimalInput id="rate" value={values.rate} onChange={(v) => set('rate', v)} aria-label="Rate" />
         </FormField>
         <FormField id="timebase" label="Timebase">
-          <NativeSelect id="timebase" value={values.timebase} options={TIMEBASE_OPTIONS} onChange={(v) => set('timebase', v as RateTimebase)} />
+          <NativeSelect size="form" id="timebase" value={values.timebase} options={TIMEBASE_OPTIONS} onChange={(v) => set('timebase', v as RateTimebase)} />
         </FormField>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <PlantDateTimeField compact id="rateEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
-        <PlantDateTimeField compact id="rateEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
+        <PlantDateTimeField id="rateEffectiveFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
+        <PlantDateTimeField id="rateEffectiveTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
       </div>
       <FormButtons label="Add draft rate" busy={create.isPending} onSave={() => void save()} onCancel={onDone} testId="rate-save" />
     </div>
