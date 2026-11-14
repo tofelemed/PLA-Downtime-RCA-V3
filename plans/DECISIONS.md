@@ -1668,3 +1668,9 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Change reason on plan versions (35.10):** the server requires a change reason on a new version and on every later draft, as the form does. This is a contract change, flagged, with the OpenAPI v2 snapshot updated. Every route that saves a version must send one.
 - **Test data (33.3, 34.6, 35.9):** one open draft version 2 of a demo-plant plan (Demo Org › HDPE) may be created through the app's own API, as that plant's planner, marked "Demo:", so the open-version screens can be captured. HDPE-TRAIN is not touched.
 - **HDPE-TRAIN plan version 1 (34.8):** its change reason was overwritten by an approver's note before the fix that keeps the two fields apart, and it is not restored. An approved record is not rewritten outside a correction workflow; the original text stays in the audit log. New approvals keep both fields.
+
+## 2026-11-14 — Test data for the open-version captures (owner D25)
+
+- **Created:** with the owner's go (D25), the demo plant's plan "unit200 – November 2026" (Demo Org › HDPE) got one open draft version through the app's own API, as the plant's production engineer (aisha.bello).
+- **Version number:** the draft is **version 3**, because the plan already had an approved version 2. Its change reason reads "Demo: open draft for the UI review captures (owner D25); not for approval."
+- **State:** it stays a draft. It is not submitted or approved. HDPE-TRAIN was not touched.
