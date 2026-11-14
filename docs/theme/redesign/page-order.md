@@ -78,10 +78,10 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 30. Event page `/events/:eventId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
 - [x] 31. Event form (new / edit). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
 - [x] 32. RCA trigger policy `/events/rca-triggers`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
-- [x] 33. Plans list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 34. Plan page `/planning/plans/:planId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 35. Plan form (new / new version / edit version). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 36. My work. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 33. Plans list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 1 merged 14 Nov; open: 33.1 order by window start (D25, fix round 3), 33.3 capture (D25 test data)
+- [x] 34. Plan page `/planning/plans/:planId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 1 merged 14 Nov; open: 34.6 capture (D25 test data), 34.9 inbox link (fix round 3), 34.10 parity test; 34.8 left as recorded (D25)
+- [x] 35. Plan form (new / new version / edit version). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 1 merged 14 Nov; open: 35.9 capture (D25 test data), 35.10 server-side change reason (D25, fix round 3)
+- [x] 36. My work. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 1 merged 14 Nov; open: 36.11 recapture (in part)
 - [x] 37. Month close. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
 - [x] 38. Measurement uncertainty. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
 - [x] 39. Dashboard. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov; open: 39.5 chart pass (D16)
