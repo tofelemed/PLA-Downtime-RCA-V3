@@ -23,10 +23,10 @@ const refusal = () =>
   });
 
 describe('refused fields read with the form’s own labels and choice names (owner manual test)', () => {
-  it('the valuation policy form names "Default management view" and its choices, never raw keys', () => {
+  it('the valuation policy form names "Default valuation view" and its choices, never raw keys', () => {
     const [basis, currencies, unexpected] = describeError(refusal(), undefined, POLICY_FIELD_VOCABULARY).fieldMessages;
     expect(basis).toMatchObject({
-      label: 'Default management view',
+      label: 'Default valuation view',
       message: 'Must be one of: Economic impact (lost sales + incremental costs), Contribution margin, Standard cost',
     });
     expect(currencies).toMatchObject({ label: 'Reporting currencies', message: 'Each value in Reporting currencies must be an ISO 4217 code' });

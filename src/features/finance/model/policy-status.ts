@@ -23,6 +23,9 @@ export function authorshipOf(policy: ValuationPolicyView, userId: string | null)
   return userId !== null && policy.createdBy === userId ? 'you' : 'someone-else';
 }
 
-/** "IRR + USD", or "None" for the placeholder. */
+/** "IRR and USD" (page 55 ruling 15), or "None" for the placeholder. */
 export const currenciesLabel = (policy: ValuationPolicyView): string =>
-  policy.reportingCurrencies.length > 0 ? policy.reportingCurrencies.join(' + ') : 'None';
+  policy.reportingCurrencies.length > 0 ? policy.reportingCurrencies.join(' and ') : 'None';
+
+/** The status tones (page 55 ruling 5): an approved version is success; not approved and the earlier setup neutral. */
+export const POLICY_STATUS_TONES: Readonly<Record<PolicyStatus, 'success' | 'neutral'>> = { approved: 'success', unapproved: 'neutral', placeholder: 'neutral' };

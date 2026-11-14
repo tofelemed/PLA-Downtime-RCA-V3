@@ -11,11 +11,11 @@ import {
 
 /**
  * The valuation policy form's words for the server fields of `POST /v2/valuation-policies` (owner manual
- * test: a refusal must say "Default management view", not "Default basis", and name the choices as the form
- * lists them). Keep in step with the labels in `policy-form.tsx` / `economic-fields.tsx`.
+ * test: a refusal must say "Default valuation view" (page 55 ruling 15), not "Default basis", and name the choices as the form
+ * lists them). Keep in step with the labels in `policy-form-parts.tsx` / `economic-fields.tsx`.
  */
 export const POLICY_FIELD_VOCABULARY: FieldVocabulary = {
-  defaultBasis: { label: 'Default management view', values: DEFAULT_BASIS_LABELS },
+  defaultBasis: { label: 'Default valuation view', values: DEFAULT_BASIS_LABELS },
   timeBasisRule: { label: 'Time-based costs', values: TIME_BASIS_RULE_LABELS },
   fxPolicy: { label: 'Currency conversion', values: FX_POLICY_LABELS },
   effectiveFrom: { label: 'Starts' },

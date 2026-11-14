@@ -116,8 +116,8 @@ export const QUALITY_DISPOSITION_LABELS: Readonly<Record<QualityDisposition, str
 };
 
 export const DEMAND_STATUS_LABELS: Readonly<Record<DemandStatusValue, string>> = {
-  demand_constrained: 'Sold out (demand constrained)',
-  not_constrained: 'Not constrained (inventory covers demand)',
+  demand_constrained: 'Sold out: lost output is a lost sale',
+  not_constrained: 'Not sold out: stock covers demand',
 };
 
 export const TIME_BASIS_RULE_LABELS: Readonly<Record<TimeBasisRule, string>> = {

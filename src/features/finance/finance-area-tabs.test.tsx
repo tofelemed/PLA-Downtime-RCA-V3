@@ -40,9 +40,10 @@ describe('Valuation tab row', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
   });
 
-  it('a new policy version keeps the row and a visible Back to Valuation policy', () => {
+  it('a new policy version keeps the row, "Valuation policy" current; the header is the eyebrow and the title (page 55 ruling 12)', () => {
     show(<PolicyNewPage />, '/finance/policies/new', '/finance/policies/new');
     expect(within(row()).getByRole('link', { current: 'page' })).toHaveTextContent('Valuation policy');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/finance?tab=policies');
+    expect(screen.queryByTestId('page-back')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'New policy version' })).toBeInTheDocument();
   });
 });

@@ -2,26 +2,20 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateValuationPolicy } from '@/api/v2/queries/valuation';
-import type { DefaultBasis, FxPolicy, TimeBasisRule, ValuationPolicyView } from '@/api/v2/types/valuation';
+import type { DefaultBasis, ValuationPolicyView } from '@/api/v2/types/valuation';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
-import { NativeSelect } from '@/features/integration-console/components/native-select';
-import { DateTimeInput } from '@/features/ux-kit/date-inputs';
-import { DEFAULT_BASIS_LABELS, FX_POLICY_LABELS, TIME_BASIS_RULE_LABELS } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { useCalendarPreference } from '@/lib/dates';
-import { FinanceField } from '../components/finance-field';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { selfApprovalNote } from '@/features/ux-kit/format/self-approval-note';
 import { serverFieldErrors, type FieldErrors } from '../model/field-errors';
+import { policyFormHelp } from '../model/finance-help';
 import { POLICY_FIELD_VOCABULARY } from '../model/policy-field-vocabulary';
-import { policyCreateBody, policyFormOf, REPORTING_CURRENCIES, validatePolicyForm, type PolicyFormValues } from '../model/policy-form';
-import { EconomicFields } from './economic-fields';
-import { ImpactCodePicker } from './impact-code-picker';
-import { PolicyBackdateFields } from './policy-backdate-fields';
-
-const options = (labels: Readonly<Record<string, string>>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+import { policyCreateBody, policyFormOf, validatePolicyForm, type PolicyFormValues } from '../model/policy-form';
+import { EconomicFields, ExchangeRateFields } from './economic-fields';
+import { CurrenciesPart, NotesPart, StartPart, ValuationViewPart, type PolicyPartProps } from './policy-form-parts';
 
 export interface PolicyFormProps {
   source: ValuationPolicyView | null;
@@ -33,19 +27,6 @@ export interface PolicyFormProps {
   cancelTo: string;
 }
 
-function CurrencyChoice({ values, toggle }: { values: PolicyFormValues; toggle: (code: string, on: boolean) => void }) {
-  return (
-    <div className="flex gap-4" id="reportingCurrencies" role="group" aria-label="Reporting currencies">
-      {REPORTING_CURRENCIES.map((code) => (
-        <div key={code} className="flex items-center gap-1">
-          <Checkbox id={`currency-${code}`} checked={values.reportingCurrencies.includes(code)} onCheckedChange={(on) => toggle(code, on === true)} />
-          <Label htmlFor={`currency-${code}`}>{code}</Label>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * A new valuation policy version, not approved yet; a finance approver (not the author) records the sign-off
  * afterwards (SME V1). A refused save is the red alert at the top (the input stays); a saved one is reported
@@ -54,6 +35,7 @@ function CurrencyChoice({ values, toggle }: { values: PolicyFormValues; toggle: 
 export function PolicyForm({ source, freshBasis = null, onSaved, cancelTo }: PolicyFormProps) {
   const { timezone } = usePlantDates();
   const calendar = useCalendarPreference().calendar;
+  const { isSuperAdmin } = useCapabilities();
   const initial = useMemo(() => policyFormOf(source, freshBasis), [source, freshBasis]);
   const [values, setValues] = useState<PolicyFormValues>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -61,11 +43,9 @@ export function PolicyForm({ source, freshBasis = null, onSaved, cancelTo }: Pol
   const create = useCreateValuationPolicy();
   const feedback = useSaveFeedback(POLICY_FIELD_VOCABULARY);
   useUnsavedChangesGuard(hasUnsavedChanges(values, initial, [create.isPending, saved]));
-  const set = <K extends keyof PolicyFormValues>(key: K, value: PolicyFormValues[K]) => setValues((prev) => ({ ...prev, [key]: value }));
+  const set: PolicyPartProps['set'] = (key, value) => setValues((prev) => ({ ...prev, [key]: value }));
   const serverErrors = serverFieldErrors(create.error, POLICY_FIELD_VOCABULARY);
   const fieldError = (key: string) => errors[key] ?? serverErrors[key];
-  const toggleCurrency = (code: string, on: boolean) =>
-    set('reportingCurrencies', on ? [...values.reportingCurrencies, code] : values.reportingCurrencies.filter((entry) => entry !== code));
   const save = async () => {
     const found = validatePolicyForm(values);
     setErrors(found);
@@ -75,57 +55,26 @@ export function PolicyForm({ source, freshBasis = null, onSaved, cancelTo }: Pol
     setSaved(true);
     onSaved(policy);
   };
+  const parts = { values, set, fieldError };
   return (
-    <div className="space-y-4" data-testid="policy-form">
-      {feedback.alert}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <FinanceField id="defaultBasis" label="Default management view" error={fieldError('defaultBasis')}>
-          <NativeSelect id="defaultBasis" value={values.defaultBasis} options={options(DEFAULT_BASIS_LABELS)} onChange={(v) => set('defaultBasis', v as DefaultBasis)} />
-        </FinanceField>
-        <FinanceField id="timeBasisRule" label="Time-based costs">
-          <NativeSelect id="timeBasisRule" value={values.timeBasisRule} options={options(TIME_BASIS_RULE_LABELS)} onChange={(v) => set('timeBasisRule', v as TimeBasisRule)} />
-        </FinanceField>
-        <FinanceField id="fxPolicy" label="Currency conversion">
-          <NativeSelect id="fxPolicy" value={values.fxPolicy} options={options(FX_POLICY_LABELS)} onChange={(v) => set('fxPolicy', v as FxPolicy)} />
-        </FinanceField>
+    <Section framed title="Details" help={policyFormHelp(selfApprovalNote(isSuperAdmin, 'version'))} attributes={{ 'data-testid': 'policy-form' }}>
+      <div className="space-y-4">
+        {feedback.alert}
+        <ValuationViewPart {...parts} />
+        <CurrenciesPart {...parts} />
+        <ExchangeRateFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
+        <EconomicFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
+        <StartPart {...parts} timezone={timezone} calendar={calendar} errors={{ ...serverErrors, ...errors }} saveError={create.error} />
+        <NotesPart {...parts} />
+        <div className="flex gap-2 border-t pt-4">
+          <Button onClick={save} disabled={create.isPending || saved} data-testid="policy-save">
+            Save version (not approved)
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={cancelTo}>Cancel</Link>
+          </Button>
+        </div>
       </div>
-      <FinanceField id="effectiveFrom" label="Starts" withLabel={false} error={fieldError('effectiveFrom')}>
-        <DateTimeInput
-          label="Starts"
-          value={values.effectiveFrom}
-          timeZone={timezone}
-          calendar={calendar}
-          onChange={(iso) => set('effectiveFrom', iso)}
-          required={values.backdate.effectiveFrom === null}
-          disabled={values.backdate.effectiveFrom !== null}
-        />
-      </FinanceField>
-      <PolicyBackdateFields
-        backdate={values.backdate}
-        restateApproved={values.restateApproved}
-        onBackdate={(backdate) => set('backdate', backdate)}
-        onRestate={(restate) => set('restateApproved', restate)}
-        errors={{ ...serverErrors, ...errors }}
-        saveError={create.error}
-      />
-      <FinanceField id="reportingCurrencies" label="Reporting currencies" error={fieldError('reportingCurrencies')}>
-        <CurrencyChoice values={values} toggle={toggleCurrency} />
-      </FinanceField>
-      <EconomicFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
-      {values.timeBasisRule === 'independent_components' && (
-        <ImpactCodePicker selected={values.independentImpactCodeIds} onChange={(ids) => set('independentImpactCodeIds', ids)} />
-      )}
-      <FinanceField id="policyNotes" label="Notes (optional)" error={fieldError('notes')}>
-        <Textarea id="policyNotes" value={values.notes} onChange={(e) => set('notes', e.target.value)} />
-      </FinanceField>
-      <div className="flex gap-2">
-        <Button onClick={save} disabled={create.isPending || saved} data-testid="policy-save">
-          Save version (not approved)
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to={cancelTo}>Cancel</Link>
-        </Button>
-      </div>
-    </div>
+    </Section>
   );
 }

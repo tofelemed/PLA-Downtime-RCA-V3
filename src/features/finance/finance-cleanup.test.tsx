@@ -58,23 +58,26 @@ describe('Valuation cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no description or zone line; the revaluation note is an ⓘ beside the title; the profile valuation-rates link ends the tab row (page 55 Ask 55.4)', async () => {
+  it('no description or zone line; the revaluation note is in the card help; the profile valuation-rates link ends the tab row (page 55 Ask 55.4)', async () => {
     open('/finance');
     await screen.findByTestId('policy-row');
     expect(screen.queryByText(/Times in/)).toBeNull();
     expect(screen.queryByText(/An approval queues a recalculation/)).toBeNull();
     expect(screen.queryByText(/are kept on each production profile:/)).toBeNull();
     const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-    expect(within(header).getByTestId('recalculation-notice')).toBeInTheDocument();
+    // page 55 rulings 1, 3, 6: the header is the eyebrow and the title; the add button and the help sit in the card head
+    expect(within(header).queryByTestId('recalculation-notice')).toBeNull();
     expect(within(screen.getByTestId('area-tabs-row')).getByTestId('valuation-rates-link')).toHaveAttribute('href', '/setup/profiles');
-    expect(within(header).getByTestId('policy-new')).toBeInTheDocument();
+    expect(within(header).queryByTestId('policy-new')).toBeNull();
+    expect(screen.getByTestId('policy-new')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Policy versions' })).toBeInTheDocument();
   });
 
-  it('policies: a titled card; an approved policy is an ⓘ, not a banner', async () => {
+  it('policies: a titled card; an approved policy shows no banner (what it means is in the help)', async () => {
     open('/finance');
     await screen.findByTestId('policy-row');
-    expect(screen.getByRole('heading', { level: 2, name: 'Valuation policy versions' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'true'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Policy versions' })).toBeInTheDocument();
+    expect(screen.queryByTestId('policy-banner')).toBeNull();
     expect(screen.queryByText('A valuation policy version is approved')).toBeNull();
   });
 
@@ -85,7 +88,7 @@ describe('Valuation cleanup', () => {
     expect(screen.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
   });
 
-  it('exchange rates: stacked h-9 filters, a titled card; the add dialog has an ⓘ, 40 px plant-clock dates without the zone (pages 43–63 C-2), Cancel then Save draft', async () => {
+  it('exchange rates: h-9 band selects, a titled card; the add dialog has an ⓘ, 40 px plant-clock dates without the zone (pages 43–63 C-2), Cancel then Save draft', async () => {
     open('/finance?tab=fx');
     await screen.findByTestId('fx-row');
     expect(screen.getByLabelText('Currencies')).toHaveClass('h-9');
@@ -115,12 +118,15 @@ describe('Valuation cleanup', () => {
     expect(footerLabels(dialog)).toEqual(['Cancel', 'Save draft']);
   });
 
-  it('exchange rate page: the Provisional label stays; its explanation is an ⓘ; Retire asks first', async () => {
+  it('exchange rate page: the Provisional label stays; its explanation is in the card help; Retire asks first', async () => {
     open('/finance/fx/f1');
     await screen.findByTestId('fx-detail');
     expect(screen.getByText('Provisional')).toBeInTheDocument();
-    expect(screen.getByTestId('fx-provisional-note')).toBeInTheDocument();
-    expect(screen.queryByText(/it converts only dates without an approved final rate/)).toBeNull();
+    expect(screen.queryByText(/converts only dates without an approved final rate/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^About this card/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/converts only dates without an approved final rate/);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByTestId('fx-retire'));
     const confirm = await screen.findByRole('alertdialog', { name: 'Retire version 1?' });
     expect(within(confirm).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Retire rate']);

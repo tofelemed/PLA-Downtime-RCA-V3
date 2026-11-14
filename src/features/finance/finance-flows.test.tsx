@@ -11,11 +11,18 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { FxRateForm } = await import('./fx/fx-rate-form');
-const { FxVersionActions } = await import('./fx/fx-version-actions');
+const { FxApproveAction, FxRetireAction } = await import('./fx/fx-version-actions');
+/** The two actions of an exchange-rate version as its card shows them (page 55 F21: approve in the head, retire at the foot). */
+const FxVersionActions = ({ rate }: { rate: Parameters<typeof FxApproveAction>[0]['rate'] }) => (
+  <>
+    <FxApproveAction rate={rate} />
+    <FxRetireAction rate={rate} />
+  </>
+);
 const { FxRateTable } = await import('./fx/fx-rate-table');
 const { PolicyApprove } = await import('./policies/policy-approve');
 const { PolicyTable } = await import('./policies/policy-table');
-const { FinanceHeaderActions } = await import('./finance-header-actions');
+const { FinanceCardActions: FinanceHeaderActions } = await import('./finance-header-actions');
 
 interface Call {
   method: string;
@@ -177,12 +184,13 @@ describe('finance — exchange rates and valuation policy commands', () => {
   });
 
   describe('controls follow the finance role sets (SME V1)', () => {
-    it('the author who can approve sees the policy approval disabled with the separation-of-duties tooltip', () => {
+    it('the author who can approve sees the policy approval disabled with the separation-of-duties reason beside it (page 55 F16)', () => {
       reply = () => json(200, {});
       actAs('finance_approver', 'author-1');
       wrap(<PolicyApprove policy={POLICY} status="unapproved" />);
-      expect((screen.getByTestId('policy-approve-start') as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByTestId('sod-disabled').getAttribute('title')).toMatch(/separation of duties/);
+      const button = screen.getByTestId('policy-approve-start') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button).toHaveAccessibleDescription(/separation of duties/);
     });
 
     it('canApproveValuation / canMaintainValuation: an engineer sees neither approval nor "New policy version"; a viewer gets the Read-only hint', () => {

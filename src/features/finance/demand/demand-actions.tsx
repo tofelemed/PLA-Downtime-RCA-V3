@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useDemandTransition } from '@/api/v2/queries/demand-statuses';
 import type { DemandStatusView, RevaluationRequested } from '@/api/v2/types/valuation';
@@ -9,6 +9,7 @@ import { ApproveButton } from '@/features/ux-kit/approve-button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { FinanceRefusalAlert } from '../components/finance-refusal-alert';
+import { OwnApprovalReason } from '../components/own-approval-reason';
 import { RevaluationQueued } from '../components/revaluation-queued';
 
 type DemandAction = 'approve' | 'retire';
@@ -28,6 +29,7 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
   const { toast } = useToast();
   const [queued, setQueued] = useState<RevaluationRequested | null>(null);
   const [retiring, setRetiring] = useState(false);
+  const reasonId = useId();
   if (status.state === 'retired' || !canApproveValuation) return <RevaluationQueued revaluation={queued} />;
   const run = async (action: DemandAction) => {
     const result = await transition.submit({ id: status.id, action, supersede: false });
@@ -40,7 +42,7 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
   };
   return (
     <div className="space-y-1" data-testid="demand-actions">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {status.state === 'draft' && (
           <ApproveButton
             access={access}
@@ -48,6 +50,7 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
             onClick={() => void run('approve').catch(() => undefined)}
             disabled={transition.isPending}
             data-testid="demand-approve"
+            reasonId={reasonId}
             confirm={{
               title: `Approve demand status version ${status.version}?`,
               description: 'The economic view uses it from its start. Approving queues a revaluation of the periods it covers; approved periods get a change proposal, never an overwrite.',
@@ -63,6 +66,7 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
           Retire…
         </Button>
       </div>
+      {status.state === 'draft' && <OwnApprovalReason id={reasonId} access={access} />}
       <ConfirmDialog
         open={retiring}
         onOpenChange={onRetireOpenChange}

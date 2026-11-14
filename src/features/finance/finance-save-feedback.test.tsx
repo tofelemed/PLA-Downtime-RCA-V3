@@ -12,8 +12,15 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const toast = vi.fn();
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 
-const { FinanceHeaderActions } = await import('./finance-header-actions');
-const { FxVersionActions } = await import('./fx/fx-version-actions');
+const { FinanceCardActions: FinanceHeaderActions } = await import('./finance-header-actions');
+const { FxApproveAction, FxRetireAction } = await import('./fx/fx-version-actions');
+/** The two actions of an exchange-rate version as its card shows them (page 55 F21: approve in the head, retire at the foot). */
+const FxVersionActions = ({ rate }: { rate: Parameters<typeof FxApproveAction>[0]['rate'] }) => (
+  <>
+    <FxApproveAction rate={rate} />
+    <FxRetireAction rate={rate} />
+  </>
+);
 const { PolicyNewPage } = await import('./policies/policy-new-page');
 const { PolicyApprove } = await import('./policies/policy-approve');
 const { DemandActions } = await import('./demand/demand-actions');
@@ -116,7 +123,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     wrap(<PolicyNewPage />, '/finance/policies/new');
     const cancel = await screen.findByRole('link', { name: 'Cancel' });
     expect(cancel.getAttribute('href')).toBe('/finance?tab=policies');
-    fireEvent.change(screen.getByLabelText('Default management view'), { target: { value: 'contribution_margin' } });
+    fireEvent.change(screen.getByLabelText('Default valuation view'), { target: { value: 'contribution_margin' } });
     setDateTime('Starts', '2099-01-01', '00:00');
     fireEvent.click(screen.getByTestId('policy-save'));
     const result = await screen.findByTestId('save-result-dialog');
@@ -131,7 +138,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
   it('dismissing the policy result dialog opens the new version, so it cannot be saved twice', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, POLICY) : json(200, EMPTY));
     wrap(<PolicyNewPage />, '/finance/policies/new');
-    fireEvent.change(await screen.findByLabelText('Default management view'), { target: { value: 'contribution_margin' } });
+    fireEvent.change(await screen.findByLabelText('Default valuation view'), { target: { value: 'contribution_margin' } });
     setDateTime('Starts', '2099-01-01', '00:00');
     fireEvent.click(screen.getByTestId('policy-save'));
     await screen.findByTestId('save-result-dialog');

@@ -22,17 +22,16 @@ function NewPolicyVersion() {
 const ADD: Record<FinanceAreaTab, ComponentType> = { policies: NewPolicyVersion, fx: AddFxRate, demand: AddDemandStatus };
 
 /**
- * The add action of the active Valuation tab, right-aligned in the page header (SETUP_UX_FIXES Phase 4):
- * New policy version · Add exchange rate draft · Add demand status draft for finance maintainers, the
- * Read-only hint for everyone else.
+ * The add action of a Valuation card, in its head (page 55 F4, rulings 3, 7, 8): New policy version · Add exchange rate
+ * draft · Add demand status draft for finance maintainers, the Read-only hint for everyone else.
  */
-export function FinanceHeaderActions({ tab }: { tab: FinanceAreaTab }) {
+export function FinanceCardActions({ tab }: { tab: FinanceAreaTab }) {
   const { canMaintainValuation } = useCapabilities();
   const Add = ADD[tab];
   return (
     <>
-      <ReadOnlyHint />
       {canMaintainValuation && <Add />}
+      <ReadOnlyHint />
     </>
   );
 }

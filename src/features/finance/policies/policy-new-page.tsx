@@ -1,40 +1,50 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useValuationPolicies, useValuationPolicy } from '@/api/v2/queries/valuation';
+import type { ValuationPolicyView } from '@/api/v2/types/valuation';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { PageBand } from '@/features/ux-kit/band';
+import { BandReadOnlyField } from '@/features/ux-kit/band/band-read-only-field';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { selfApprovalNote } from '@/features/ux-kit/format/self-approval-note';
-import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useSaveResult } from '@/features/ux-kit/save-result';
+import { FinanceAreaTabs } from '../components/finance-area-tabs';
+import { PolicyStatusBadge } from '../components/policy-status-badge';
 import { POLICIES_PATH, policyVersionResult } from '../model/finance-save-results';
 import { inForceBasis } from '../model/policy-form';
-import { FinanceAreaTabs } from '../components/finance-area-tabs';
 import { PolicyForm } from './policy-form';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 
-const BACK = { to: POLICIES_PATH, label: 'Valuation policy' };
+/** With `?from=`: the version the form copies, stated once in a read-only band with its status (page 55 ruling 12). */
+function FromVersionBand({ source }: { source: ValuationPolicyView }) {
+  return (
+    <PageBand label="Valuation policy" testId="policy-from-band">
+      <BandReadOnlyField label="From version">{`From version ${source.version}`}</BandReadOnlyField>
+      <PolicyStatusBadge policy={source} />
+    </PageBand>
+  );
+}
 
 /**
- * `/finance/policies/new` (`?from=<version>` copies a stored version): a new valuation policy version,
- * saved as not approved. Saving ends in the result dialog (View policy version · Back to Valuation · Next);
- * dismissing it opens the new version's page, so a second save cannot duplicate it.
+ * `/finance/policies/new` (`?from=<version>` copies a stored version): a new valuation policy version, saved as not
+ * approved. The header is the eyebrow and "New policy version"; what saving does is in the Details card's help. Saving
+ * ends in the result dialog (View policy version · Back to Valuation · Next); dismissing it opens the new version's
+ * page, so a second save cannot duplicate it.
  */
 export function PolicyNewPage() {
   const navigate = useNavigate();
   const capabilities = useCapabilities();
-  const { isSuperAdmin } = capabilities;
   const result = useSaveResult();
   const [params] = useSearchParams();
   const fromId = params.get('from');
   const source = useValuationPolicy(fromId);
   const policies = useValuationPolicies();
-  const title = source.data ? `New version from version ${source.data.version}` : 'New valuation policy version';
   // a fresh version starts from the basis in force (QA L19), so wait for the list once
   const waiting = fromId !== null ? !source.data : policies.query.isLoading;
   return (
     <Page>
-      <PageHeader title={title} back={BACK} titleAside={<KpiInfo label="new versions" text={`Approve the new version before it values losses.${selfApprovalNote(isSuperAdmin, 'version')}`} />} />
+      <PageHeader eyebrow="Configuration" title="New policy version" breadcrumbs={false} />
       <FinanceAreaTabs current="policies" />
+      {source.data && <FromVersionBand source={source.data} />}
       {waiting ? (
         <DataState state={fromId !== null ? dataStateOf(source) : 'loading'} error={source.error} onRetry={() => void source.refetch()} />
       ) : (
