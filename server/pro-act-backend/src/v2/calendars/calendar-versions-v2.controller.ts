@@ -34,13 +34,16 @@ import {
   CalendarVersionCreateDto,
   CalendarVersionListQueryDto,
   CalendarVersionPatchDto,
+  OwnCalendarUnitsQueryDto,
 } from './calendar-version-v2.dto';
 import {
   CalendarPublishV2View,
   CalendarVersionV2View,
+  OwnCalendarUnitsV2View,
   toCalendarVersionView,
   toPublishView,
 } from './calendar-v2.view';
+import { CalendarInForceV2Service } from './calendar-in-force-v2.service';
 import { CalendarsV2Service } from './calendars-v2.service';
 
 /** Versioned site calendars and unit overrides (plan 2.1, CAL01, §15.2). */
@@ -53,6 +56,7 @@ export class CalendarVersionsV2Controller {
     private readonly lists: CalendarsV2Service,
     private readonly versions: CalendarVersionsService,
     private readonly publisher: CalendarPublishService,
+    private readonly inForce: CalendarInForceV2Service,
   ) {}
 
   @Get()
@@ -67,6 +71,20 @@ export class CalendarVersionsV2Controller {
     return this.lists.listVersions(ctx, query);
   }
 
+  @Get('own-calendar-units')
+  @ApiOperation({
+    summary: 'Units of a site that run on their own calendar today',
+    description:
+      'Units whose own published calendar version covers the site production day today (`asOfDate`); a unit ' +
+      'without one uses the site calendar. Foreign sites are 404.',
+  })
+  ownCalendarUnits(
+    @Ctx() ctx: RequestContext,
+    @Query() query: OwnCalendarUnitsQueryDto,
+  ): Promise<OwnCalendarUnitsV2View> {
+    return this.inForce.ownCalendarUnits(ctx, query.siteId);
+  }
+
   @Get(':id')
   @UseInterceptors(ETagInterceptor)
   @ApiOperation({
@@ -77,7 +95,7 @@ export class CalendarVersionsV2Controller {
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<CalendarVersionV2View> {
-    return toCalendarVersionView(await this.versions.get(ctx, id));
+    return this.inForce.view(ctx, await this.versions.get(ctx, id));
   }
 
   @Post()
@@ -130,7 +148,8 @@ export class CalendarVersionsV2Controller {
     description:
       'Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) ' +
       'to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason ' +
-      '(409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited).',
+      '(409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a ' +
+      'draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async publish(
@@ -138,6 +157,10 @@ export class CalendarVersionsV2Controller {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: CalendarPublishDto,
   ): Promise<CalendarPublishV2View> {
-    return toPublishView(await this.publisher.publish(ctx, id, body));
+    const result = await this.publisher.publishByWriter(ctx, id, body);
+    return toPublishView(
+      result,
+      await this.inForce.isInForce(ctx, result.version),
+    );
   }
 }

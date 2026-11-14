@@ -18,9 +18,9 @@ import { CalendarVersionListQueryDto } from './calendar-version-v2.dto';
 import {
   CalendarVersionV2View,
   ShiftInstanceV2View,
-  toCalendarVersionView,
   toStoredInstanceView,
 } from './calendar-v2.view';
+import { CalendarInForceV2Service } from './calendar-in-force-v2.service';
 import { CrewListQueryDto, CrewRotationListQueryDto } from './crew-v2.dto';
 import {
   CrewRotationV2View,
@@ -40,6 +40,7 @@ export class CalendarsV2Service {
     @InjectRepository(Crew) private readonly crews: Repository<Crew>,
     @InjectRepository(CrewRotation)
     private readonly rotations: Repository<CrewRotation>,
+    private readonly inForce: CalendarInForceV2Service,
   ) {}
 
   async listVersions(
@@ -60,7 +61,7 @@ export class CalendarsV2Service {
       ...paging(query),
     });
     return listResponse(
-      page.items.map(toCalendarVersionView),
+      await this.inForce.views(context, page.items),
       page.nextCursor,
       scope(context),
     );

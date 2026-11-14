@@ -83,6 +83,7 @@ import { Site } from '../calendar/entities/site.entity';
 import { CalendarScheduleV2Controller } from './calendars/calendar-schedule-v2.controller';
 import { CalendarVersionsV2Controller } from './calendars/calendar-versions-v2.controller';
 import { CalendarsV2Service } from './calendars/calendars-v2.service';
+import { CalendarInForceV2Service } from './calendars/calendar-in-force-v2.service';
 import { CrewsV2Controller } from './calendars/crews-v2.controller';
 import { ProductionProfile } from '../profiles/entities/production-profile.entity';
 import { UnitProductRate } from '../profiles/entities/unit-product-rate.entity';
@@ -380,6 +381,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     MqttPreviewV2Service,
     SignalsV2Service,
     CalendarsV2Service,
+    CalendarInForceV2Service,
     ProfilesV2Service,
     TransitionStandardsV2Service,
     PlansV2Service,

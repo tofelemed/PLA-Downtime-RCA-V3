@@ -287,3 +287,13 @@ export class CalendarVersionListQueryDto extends ListQueryDto {
   @IsBoolean()
   siteOnly?: boolean;
 }
+
+/** Query of GET /calendar-versions/own-calendar-units (page 52 Ask 52.2). */
+export class OwnCalendarUnitsQueryDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The site whose units on their own calendar are listed',
+  })
+  @IsUUID()
+  siteId: string;
+}

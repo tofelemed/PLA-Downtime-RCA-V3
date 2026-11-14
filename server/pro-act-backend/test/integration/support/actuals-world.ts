@@ -127,6 +127,7 @@ export class ActualsWorld extends PlanWorld {
     await this.post(
       `calendar-versions/${(created.body as { id: string }).id}/publish`,
       {},
+      this.approver,
     ).expect(200);
     const site = await this.app
       .get(SitesService)

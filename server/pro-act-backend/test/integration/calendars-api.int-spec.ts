@@ -170,12 +170,24 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     ).toEqual([]);
   });
 
+  it('the drafter cannot publish (403 SEPARATION_OF_DUTIES, owner D24 Ask 52.3); the draft is not in force', async () => {
+    const refused = await env
+      .post(`calendar-versions/${draftId}/publish`, {})
+      .expect(403);
+    expect((refused.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    const draft = (await env.get(`calendar-versions/${draftId}`).expect(200))
+      .body as VersionBody & { inForce: boolean; createdBy: string | null };
+    expect(draft).toMatchObject({ state: 'draft', inForce: false });
+    expect(draft.createdBy).toEqual(expect.any(String));
+  });
+
   it('publishing generates the instances of every unit of the site up to today + 90 days', async () => {
     const response = await env
-      .post(`calendar-versions/${draftId}/publish`, {})
+      .post(`calendar-versions/${draftId}/publish`, {}, env.publisher)
       .expect(200);
     firstPublish = response.body as PublishBody;
     expect(firstPublish.version.state).toBe('published');
+    expect(firstPublish.version).toMatchObject({ inForce: true });
     expect(firstPublish.materialization.map((m) => m.unitId).sort()).toEqual(
       [env.world.unitA1, env.world.unitA2, env.world.unitA3].sort(),
     );
@@ -308,6 +320,39 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       'C',
     ]);
     expect(await names(env.world.unitA1, from)).toEqual(['A', 'B', 'C']);
+    // the override starts in five days: today the unit still runs on the site calendar (Ask 52.2)
+    const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
+    const own = await env
+      .get(`calendar-versions/own-calendar-units?siteId=${site.id}`)
+      .expect(200);
+    expect(own.body).toMatchObject({ siteId: site.id, unitIds: [] });
+    await env
+      .get(`calendar-versions/own-calendar-units?siteId=${site.id}`, env.adminB)
+      .expect(404);
+  });
+
+  it('names the units on their own calendar today and marks the version in force per calendar (Asks 52.1, 52.2)', async () => {
+    await env.publish({
+      unitId: env.world.unitA3,
+      timezone: 'UTC',
+      shiftTemplates: [{ name: 'Day', startLocal: '00:00', endLocal: '00:00' }],
+      effectiveFrom: await env.todayA(-1),
+    });
+    const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
+    const own = await env
+      .get(`calendar-versions/own-calendar-units?siteId=${site.id}`)
+      .expect(200);
+    expect((own.body as { unitIds: string[] }).unitIds).toEqual([
+      env.world.unitA3,
+    ]);
+    const unitList = (
+      (
+        await env
+          .get(`calendar-versions?unitId=${env.world.unitA3}`)
+          .expect(200)
+      ).body as { items: Array<{ inForce: boolean }> }
+    ).items;
+    expect(unitList.map((v) => v.inForce)).toEqual([true]);
   });
 
   it('siteOnly=true lists the site calendar versions without the unit overrides (Setup › Calendars & crews)', async () => {

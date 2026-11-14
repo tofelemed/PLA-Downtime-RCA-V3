@@ -32,9 +32,24 @@ export interface CalendarVersionV2View {
   publishedBy: string | null;
   publishedAt: string | null;
   republishReason: string | null;
+  /** who drafted the version (pages 43–63 X-4); null for system or legacy rows */
+  createdBy: string | null;
+  /**
+   * the version that governs its calendar today (X-4, page 52 Ask 52.1): the highest published version whose
+   * production days contain the site's production day today; false for drafts and every other version
+   */
+  inForce: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** The units of a site that run on their own calendar today (page 52 Ask 52.2). */
+export interface OwnCalendarUnitsV2View {
+  siteId: string;
+  /** the site's production day today, the day the answer is for */
+  asOfDate: string;
+  unitIds: string[];
 }
 
 /** A shift instance (stored or previewed): UTC bounds, offsets in minutes east of UTC, local labels. */
@@ -85,6 +100,7 @@ export interface CalendarPreviewV2View {
 
 export function toCalendarVersionView(
   version: CalendarVersion,
+  inForce = false,
 ): CalendarVersionV2View {
   return {
     id: version.id,
@@ -103,6 +119,8 @@ export function toCalendarVersionView(
     publishedBy: version.publishedBy,
     publishedAt: version.publishedAt ? version.publishedAt.toISOString() : null,
     republishReason: version.republishReason,
+    createdBy: version.createdBy ?? null,
+    inForce,
     rowVersion: version.rowVersion,
     createdAt: version.createdAt.toISOString(),
     updatedAt: version.updatedAt.toISOString(),
@@ -144,9 +162,12 @@ export function toStoredInstanceView(
   return toShiftInstanceView(instance);
 }
 
-export function toPublishView(result: PublishResult): CalendarPublishV2View {
+export function toPublishView(
+  result: PublishResult,
+  inForce = false,
+): CalendarPublishV2View {
   return {
-    version: toCalendarVersionView(result.version),
+    version: toCalendarVersionView(result.version, inForce),
     materialization: result.materialization,
   };
 }

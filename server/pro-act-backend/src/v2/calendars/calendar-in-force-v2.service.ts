@@ -1,0 +1,152 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Brackets, Repository } from 'typeorm';
+import {
+  inForceIds,
+  ownCalendarUnitIds,
+} from '../../calendar/calendar-in-force';
+import { notFound } from '../../calendar/calendar-errors';
+import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
+import { Site } from '../../calendar/entities/site.entity';
+import { RequestContext } from '../../common/context/request-context';
+import { scopedQuery } from '../../common/query/scoped-query';
+import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
+import { normalizeTime } from '../../domain/calendar/wall-clock';
+import {
+  CalendarVersionV2View,
+  OwnCalendarUnitsV2View,
+  toCalendarVersionView,
+} from './calendar-v2.view';
+
+const FAMILY_COLUMNS = [
+  'v.id',
+  'v.siteId',
+  'v.unitId',
+  'v.state',
+  'v.version',
+  'v.effectiveFrom',
+  'v.effectiveTo',
+];
+
+const unique = (values: ReadonlyArray<string | null>): string[] => [
+  ...new Set(values.filter((value): value is string => Boolean(value))),
+];
+
+/** The site's production day today, from its zone and day start. */
+const todayAt = (site: Site, now: Date): string =>
+  operationalDateAt(
+    now,
+    site.timezone,
+    normalizeTime(site.operationalDayStart),
+  );
+
+/**
+ * Which calendar version governs today (pages 43–63 X-4, page 52 Asks 52.1 and 52.2): the in-force mark on version
+ * views and the units of a site on their own calendar. The rule is the server's (`calendar-in-force.ts`), read
+ * on the site's production day today; nothing is stored.
+ */
+@Injectable()
+export class CalendarInForceV2Service {
+  constructor(
+    @InjectRepository(CalendarVersion)
+    private readonly versions: Repository<CalendarVersion>,
+    @InjectRepository(Site) private readonly sites: Repository<Site>,
+  ) {}
+
+  /** The views of stored versions, each with its in-force mark. */
+  async views(
+    context: RequestContext,
+    rows: readonly CalendarVersion[],
+  ): Promise<CalendarVersionV2View[]> {
+    const inForce = await this.inForceOf(context, rows);
+    return rows.map((row) => toCalendarVersionView(row, inForce.has(row.id)));
+  }
+
+  async view(
+    context: RequestContext,
+    row: CalendarVersion,
+  ): Promise<CalendarVersionV2View> {
+    const [shown] = await this.views(context, [row]);
+    return shown;
+  }
+
+  /** Whether one stored version is in force today (the publish response). */
+  async isInForce(
+    context: RequestContext,
+    row: CalendarVersion,
+  ): Promise<boolean> {
+    return (await this.inForceOf(context, [row])).has(row.id);
+  }
+
+  /** The units of a site whose own published calendar covers its production day today; 404 for foreign sites. */
+  async ownCalendarUnits(
+    context: RequestContext,
+    siteId: string,
+  ): Promise<OwnCalendarUnitsV2View> {
+    const site = await scopedQuery(this.sites, 's', { context })
+      .andWhere('s.id = :siteId', { siteId })
+      .getOne();
+    if (!site) throw notFound('Site');
+    const asOfDate = todayAt(site, new Date());
+    const own = await scopedQuery(this.versions, 'v', {
+      context,
+      unitProperty: 'unitId',
+    })
+      .select(FAMILY_COLUMNS)
+      .andWhere('v.siteId = :siteId', { siteId })
+      .andWhere('v.unitId IS NOT NULL')
+      .andWhere("v.state = 'published'")
+      .andWhere('v.effectiveFrom <= :day', { day: asOfDate })
+      .andWhere('(v.effectiveTo IS NULL OR v.effectiveTo > :day)', {
+        day: asOfDate,
+      })
+      .getMany();
+    return { siteId, asOfDate, unitIds: ownCalendarUnitIds(own, asOfDate) };
+  }
+
+  /** Published versions of the calendars the rows belong to, then the in-force rule per calendar. */
+  private async inForceOf(
+    context: RequestContext,
+    rows: readonly CalendarVersion[],
+  ): Promise<Set<string>> {
+    const published = rows.filter((row) => row.state === 'published');
+    if (published.length === 0) return new Set();
+    const unitIds = unique(published.map((row) => row.unitId));
+    const siteIds = unique(
+      published.filter((row) => !row.unitId).map((row) => row.siteId),
+    );
+    const family = await scopedQuery(this.versions, 'v', { context })
+      .select(FAMILY_COLUMNS)
+      .andWhere("v.state = 'published'")
+      .andWhere(
+        new Brackets((where) => {
+          if (unitIds.length > 0)
+            where.orWhere('v.unitId IN (:...unitIds)', { unitIds });
+          if (siteIds.length > 0)
+            where.orWhere('(v.unitId IS NULL AND v.siteId IN (:...siteIds))', {
+              siteIds,
+            });
+        }),
+      )
+      .getMany();
+    const todayOf = await this.todayBySite(
+      context,
+      unique(family.map((v) => v.siteId)),
+    );
+    return inForceIds(family, todayOf);
+  }
+
+  private async todayBySite(
+    context: RequestContext,
+    siteIds: string[],
+  ): Promise<(siteId: string) => string> {
+    if (siteIds.length === 0) return () => '';
+    const sites = await scopedQuery(this.sites, 's', { context })
+      .andWhere('s.id IN (:...siteIds)', { siteIds })
+      .getMany();
+    const now = new Date();
+    const days = new Map(sites.map((site) => [site.id, todayAt(site, now)]));
+    // an unknown site has no production day today, so none of its versions is in force
+    return (siteId) => days.get(siteId) ?? '';
+  }
+}

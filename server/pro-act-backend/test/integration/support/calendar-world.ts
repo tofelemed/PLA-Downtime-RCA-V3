@@ -30,14 +30,17 @@ export interface ApiError {
 
 /**
  * Shared world of the plan 2.1 integration specs: the T13 event world (tenants A and B, units A1–A3, B1)
- * on a fresh schema, the v2 app, and tokens for an A manager (TenantAdmin → manager_approver), an A
- * analyst (no calendar write role) and a B manager. Test data only.
+ * on a fresh schema, the v2 app, and tokens for an A manager (TenantAdmin → manager_approver), a second A
+ * manager who publishes what the first drafted (owner D24, page 52 Ask 52.3), an A analyst (no calendar write
+ * role) and a B manager. Test data only.
  */
 export class CalendarWorld {
   readonly harness = new IntegrationHarness();
   app!: INestApplication;
   world!: EventWorld;
   admin = '';
+  /** a second calendar writer of tenant A: the drafter of a version never publishes it */
+  publisher = '';
   analyst = '';
   adminB = '';
 
@@ -50,6 +53,7 @@ export class CalendarWorld {
     const token = (tenantId: string, role: string) =>
       signToken(this.app, { userId: randomUUID(), tenantId, role });
     this.admin = token(this.world.tenantA, 'TenantAdmin');
+    this.publisher = token(this.world.tenantA, 'TenantAdmin');
     this.analyst = token(this.world.tenantA, 'Analyst');
     this.adminB = token(this.world.tenantB, 'TenantAdmin');
   }
@@ -99,16 +103,19 @@ export class CalendarWorld {
     );
   }
 
-  /** Creates and publishes a calendar version; returns its id. */
+  /** Drafts a calendar version as `token` and publishes it as another calendar writer; returns its id. */
   async publish(
     body: Record<string, unknown>,
     token = this.admin,
+    publisher = token === this.publisher ? this.admin : this.publisher,
   ): Promise<string> {
     const created = await this.post('calendar-versions', body, token).expect(
       201,
     );
     const id = (created.body as { id: string }).id;
-    await this.post(`calendar-versions/${id}/publish`, {}, token).expect(200);
+    await this.post(`calendar-versions/${id}/publish`, {}, publisher).expect(
+      200,
+    );
     return id;
   }
 

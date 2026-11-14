@@ -13,6 +13,7 @@ import {
   assertValid,
   CalendarVersionsService,
 } from './calendar-versions.service';
+import { assertPublishDuties } from './calendar-publish-duties';
 import { calendarRecalcRequest } from './calendar-recalc';
 import { definitionOf } from './calendar-resolution';
 import { CalendarVersion } from './entities/calendar-version.entity';
@@ -55,6 +56,21 @@ export class CalendarPublishService {
     private readonly sites: SitesService,
     private readonly materializer: CalendarMaterializerService,
   ) {}
+
+  /**
+   * A calendar writer's publication (`POST /calendar-versions/:id/publish`): the drafter of a draft is refused with
+   * 403 `SEPARATION_OF_DUTIES` unless SuperAdmin (owner D24, page 52 Ask 52.3). Calendars drafted and published by
+   * the system in one step (the loss accounting daily calendar) call `publish` directly.
+   */
+  async publishByWriter(
+    context: RequestContext,
+    id: string,
+    command: PublishCommand,
+  ): Promise<PublishResult> {
+    const current = await this.calendarVersions.getWritable(context, id);
+    assertPublishDuties({ version: current, actor: context });
+    return this.publish(context, id, command);
+  }
 
   /** In `manager`'s transaction when one is given (the caller commits or rolls back), else its own. */
   async publish(

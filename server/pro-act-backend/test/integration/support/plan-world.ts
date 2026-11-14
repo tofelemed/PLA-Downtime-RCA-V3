@@ -269,9 +269,11 @@ export class PlanWorld {
       ],
       effectiveFrom: '2026-01-01',
     }).expect(201);
+    // another calendar writer publishes what `admin` drafted (owner D24, page 52 Ask 52.3)
     await this.post(
       `calendar-versions/${(created.body as { id: string }).id}/publish`,
       {},
+      this.approver,
     ).expect(200);
     const site = await this.app
       .get(SitesService)
