@@ -34,10 +34,10 @@ test('accountant filters both units and computes a budget through the server', a
   await expect(page.getByTestId('field-error-budgetBoundary')).toBeVisible();
   const form = page.getByTestId('budget-form');
   const rows = form.getByTestId('budget-component');
-  await rows.nth(0).getByLabel('Name', { exact: true }).fill('Demo: meter');
-  await rows.nth(0).getByLabel('Standard uncertainty', { exact: true }).fill('0.3');
-  await rows.nth(1).getByLabel('Name', { exact: true }).fill('Demo: scale');
-  await rows.nth(1).getByLabel('Standard uncertainty', { exact: true }).fill('0.4');
+  await rows.nth(0).getByLabel('Component', { exact: true }).fill('Demo: meter');
+  await rows.nth(0).getByLabel(/^Standard uncertainty u/).fill('0.3');
+  await rows.nth(1).getByLabel('Component', { exact: true }).fill('Demo: scale');
+  await rows.nth(1).getByLabel(/^Standard uncertainty u/).fill('0.4');
   const response = page.waitForResponse((r) => r.url().includes('/uncertainty-budgets/preview') && r.request().method() === 'POST');
   await form.getByTestId('budget-compute').click();
   expect((await response).status()).toBe(200);
