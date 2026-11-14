@@ -11,6 +11,8 @@ export interface ReasonConfirmProps {
   triggerTestId: string;
   triggerVariant?: 'outline' | 'ghost' | 'default';
   disabled?: boolean;
+  /** opt-in (page 58): the id of the reason shown beside a disabled trigger (`DisabledReason`) */
+  describedBy?: string;
   title: string;
   description: string;
   confirmLabel: string;
@@ -22,7 +24,7 @@ export interface ReasonConfirmProps {
 }
 
 /** A workflow command that needs a reason: the reason is a required field of its confirmation dialog, focused on open. */
-export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, title, description, confirmLabel, destructive, onConfirm, children }: ReasonConfirmProps) {
+export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children }: ReasonConfirmProps) {
   const [reason, setReason] = useState('');
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -30,7 +32,7 @@ export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outlin
     <ConfirmDialog
       initialFocus={field}
       trigger={
-        <Button variant={triggerVariant} size="sm" data-testid={triggerTestId} disabled={disabled}>
+        <Button variant={triggerVariant} size="sm" data-testid={triggerTestId} disabled={disabled} aria-describedby={describedBy}>
           {trigger}
         </Button>
       }

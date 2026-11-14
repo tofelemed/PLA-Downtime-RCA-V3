@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EditorSheet } from './editor-sheet';
 
 describe('EditorSheet (ux-kit: stop policy and unit state editors)', () => {
@@ -29,5 +29,28 @@ describe('EditorSheet (ux-kit: stop policy and unit state editors)', () => {
     );
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('page 58: with confirmClose, Esc and the close button close only when it resolves true', async () => {
+    const onOpenChange = vi.fn();
+    const confirmClose = vi.fn().mockResolvedValue(false);
+    const { rerender } = render(
+      <EditorSheet open onOpenChange={onOpenChange} title="New version" confirmClose={confirmClose}>
+        <p>Editor body</p>
+      </EditorSheet>,
+    );
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(confirmClose).toHaveBeenCalledTimes(1));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(confirmClose).toHaveBeenCalledTimes(2));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    confirmClose.mockResolvedValue(true);
+    rerender(
+      <EditorSheet open onOpenChange={onOpenChange} title="New version" confirmClose={confirmClose}>
+        <p>Editor body</p>
+      </EditorSheet>,
+    );
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });

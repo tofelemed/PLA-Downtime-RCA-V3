@@ -9,7 +9,7 @@ import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { BudgetForm } from './components/budget-form';
-import { UnitBand } from './components/unit-band';
+import { UnitBand } from '@/features/ux-kit/band/unit-band';
 import { UnitBudgets } from './components/unit-budgets';
 import { useUnitParam } from './model/use-unit-param';
 
@@ -38,7 +38,7 @@ function UncertaintyScreen() {
     <Page width="wide">
       <div className="space-y-5" data-testid="measurement-uncertainty">
         <PageHeader eyebrow="Daily operations" title="Measurement uncertainty" />
-        <UnitBand units={unitOptions} unitId={unitId} onSelect={(next) => void choose(next)} />
+        <UnitBand label="Measurement uncertainty scope" testId="budget-unit" units={unitOptions} unitId={unitId} onSelect={(next) => void choose(next)} />
         {draft.drafting && unitId && <BudgetForm key={unitId} unitId={unitId} timezone={timezone} onDone={draft.stop} onDirtyChange={draft.onDirtyChange} confirmLeave={draft.confirmLeave} />}
         {/* UI review 38.9: no second way into the form while it is open, so "New budget" leaves until it closes */}
         {unitId ? <UnitBudgets unitId={unitId} timezone={timezone} onNew={canWriteUncertaintyBudgets && !draft.drafting ? draft.start : undefined} /> : <DataState state={dataStateOf(units)} error={units.error} />}

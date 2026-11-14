@@ -168,6 +168,22 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     expect(screen.getAllByRole('heading', { name: 'Source status rules' })).toHaveLength(1);
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
+
+  it('page 58: leila at /connectivity/source-authority gets the gate with the eyebrow "Integration", one heading "Source priority", no breadcrumb', () => {
+    capabilities = capabilitiesOf(['production_engineer']);
+    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/connectivity/source-authority');
+    render(
+      <MemoryRouter initialEntries={['/connectivity/source-authority']}>
+        <Routes>
+          <Route path="/connectivity/source-authority" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Priority</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Priority')).toBeNull();
+    expect(screen.getByText('Integration')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Source priority' })).toHaveLength(1);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+  });
 });
 
 describe('RouteCapabilityGate', () => {

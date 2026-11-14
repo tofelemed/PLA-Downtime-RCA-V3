@@ -1,93 +1,93 @@
-import type { SourceAuthorityPolicyView, SourceAuthorityVersionView } from '@/api/v2/types/source-authority';
-import { Badge } from '@/components/ui/badge';
+import type { SourceAuthorityVersionView } from '@/api/v2/types/source-authority';
+import { effectiveFromText, policyNoteText } from '@/features/ux-kit/format/built-in-default';
+import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { actorText, useUserNames } from '@/features/ux-kit/labels';
-import { policyNoteText } from '@/features/ux-kit/format/built-in-default';
+import { APPROVAL_VERSION_TONES, approvalVersionStateOf, type ApprovalVersionState } from '@/features/ux-kit/labels/approval-version-state';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { selfDecisionKindOf } from '@/features/ux-kit/self-decision-kind';
-import { ACTUALS_SOURCE_LABELS } from '@/features/plan-dashboard/model/actuals-labels';
-import { EffectiveFromText, PlantInstant } from '../components/plant-instant';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import { PolicySources } from './policy-sources';
 import { VersionActions } from './version-actions';
 
-const STATE_LABELS: Readonly<Record<string, string>> = {
-  proposed: 'Waiting for production accounting',
-  approved: 'Approved',
+/** One word per state (page 58 ruling 7); "Approved" alone never shows. */
+const STATE_WORDS: Readonly<Record<ApprovalVersionState, string>> = {
+  waiting: 'Waiting for production accounting',
+  in_force: 'In force',
+  approved_future: 'Approved, not yet in force',
+  ended: 'Ended',
   rejected: 'Rejected',
+  retired: 'Retired',
 };
 
-const sourceLabel = (source: string): string => ACTUALS_SOURCE_LABELS[source] ?? source;
+type Short = (iso: string | null | undefined) => string;
 
-/** The ranked sources of a version, or its primary / fallback when it has no hierarchy. */
-export function PolicySources({ policy }: { policy: SourceAuthorityPolicyView }) {
-  const entries = policy.measurementHierarchy?.entries ?? [];
-  if (entries.length === 0) {
-    return (
-      <p data-testid="authority-sources">
-        Primary {sourceLabel(policy.primarySource)}
-        {policy.fallback && (
-          <>
-            , fallback {sourceLabel(policy.fallback.source)}
-          </>
-        )}
-      </p>
-    );
-  }
+export interface VersionCardProps {
+  version: SourceAuthorityVersionView;
+  timezone: string;
+  /** the version listed as this one's basis (`basedOnId`), to say "from version n"; absent when not listed */
+  basedOnVersion?: number;
+  /** the chosen unit, when this plant-wide version is in force for the plant but the unit has its own (ruling 8) */
+  notUsedFor?: string;
+}
+
+function VersionHead({ version, short }: { version: SourceAuthorityVersionView; short: Short }) {
+  const state = approvalVersionStateOf(version);
+  const tone = APPROVAL_VERSION_TONES[state];
   return (
-    <ol className="list-decimal space-y-0.5 pl-5" data-testid="authority-sources">
-      {[...entries]
-        .sort((a, b) => a.rank - b.rank)
-        .map((entry) => (
-          <li key={entry.rank}>
-            {sourceLabel(entry.source)}
-            {entry.signalSourceKey && <> · {entry.signalSourceKey}</>}
-            {entry.sourceClass && <span className="text-muted-foreground"> ({entry.sourceClass.replace(/_/g, ' ')})</span>}
-          </li>
-        ))}
-    </ol>
+    <header className="flex flex-wrap items-center gap-2">
+      <h3 className="font-medium">Version {version.version}</h3>
+      <StatusBadge tone="neutral" data-testid="authority-scope-badge">{version.unitId ? 'This unit' : 'Whole plant'}</StatusBadge>
+      <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="authority-state">{STATE_WORDS[state]}</StatusBadge>
+      {version.state === 'approved' && (
+        <span className="text-xs text-muted-foreground" data-testid="authority-interval">
+          {`${effectiveFromText(version.effectiveFrom, (iso) => `From ${short(iso)}`)} · ${version.effectiveTo ? `until ${short(version.effectiveTo)}` : 'no end'}`}
+        </span>
+      )}
+    </header>
   );
 }
 
-/** Who drafted the version and who decided it, with the rejection reason. */
-function Decision({ version, timezone }: { version: SourceAuthorityVersionView; timezone: string }) {
+/** "Drafted by Mina · 18 Oct 15:59 · approved by Sara · 18 Oct 16:20 · from version 1" (ruling 9, Ask 58.1). */
+function Decision({ version, short, basedOnVersion }: { version: SourceAuthorityVersionView; short: Short; basedOnVersion?: number }) {
   const users = useUserNames();
   const decidedBy = version.approvedBy ?? version.rejectedBy;
+  const decidedAt = version.approvedAt ?? version.rejectedAt;
+  const verb = version.state === 'rejected' ? 'rejected' : 'approved';
+  const parts = [`Drafted by ${actorText({ id: version.createdBy }, users.nameOf)} · ${short(version.createdAt)}`];
+  if (decidedBy) parts.push(`${verb} by ${users.nameOf(decidedBy)}${decidedAt ? ` · ${short(decidedAt)}` : ''}${version.rejectionReason ? `: ${version.rejectionReason}` : ''}`);
+  if (basedOnVersion !== undefined) parts.push(`from version ${basedOnVersion}`);
   return (
-    <p className="text-xs text-muted-foreground">
-      Drafted by {actorText({ id: version.createdBy }, users.nameOf)} on <PlantInstant iso={version.createdAt} tz={timezone} />
-      {decidedBy && ` · ${version.state === 'rejected' ? 'rejected' : 'approved'} by ${users.nameOf(decidedBy)}`}
-      {version.rejectionReason && `: ${version.rejectionReason}`}{' '}
+    <p className="text-xs text-muted-foreground" data-testid="authority-decision">
+      {`${parts.join(' · ')} `}
       <SelfDecisionBadge selfDecided={version.selfDecided} kind={selfDecisionKindOf(version.state)} />
     </p>
   );
 }
 
-/** One source authority version: scope, state, interval, ranked sources, who drafted and decided it. */
-export function VersionCard({ version, timezone }: { version: SourceAuthorityVersionView; timezone: string }) {
+/**
+ * One source priority version as a part of the Versions card (page 58 rulings 7–9, 13), with no frame of its own: the
+ * head (version, scope, state, interval), "Not used for <unit>" when the unit has its own, the ranked sources and the
+ * boundary line, who drafted and decided it and when, the backdate, the note and the decisions.
+ */
+export function VersionCard({ version, timezone, basedOnVersion, notUsedFor }: VersionCardProps) {
+  const { shortDateTime } = useShortForms(timezone);
   return (
-    <article id={`source-authority-version-${version.id}`} className="scroll-mt-24 space-y-2 rounded-md border p-3 text-sm" data-testid="authority-version" data-state={version.state} data-in-force={version.inForce}>
-      <header className="flex flex-wrap items-center gap-2">
-        <h3 className="font-medium">Version {version.version}</h3>
-        <Badge variant="secondary" className="whitespace-nowrap" data-testid="authority-scope-badge">
-          {version.unitId ? 'This unit' : 'Whole plant'}
-        </Badge>
-        <Badge variant={version.inForce ? 'default' : 'outline'} className="whitespace-nowrap">{version.inForce ? 'In force' : (STATE_LABELS[version.state] ?? version.state)}</Badge>
-        {version.state === 'approved' && (
-          <span className="text-xs text-muted-foreground">
-            <EffectiveFromText iso={version.effectiveFrom} tz={timezone} prefix="From" />
-            {version.effectiveTo && (
-              <>
-                {' '}
-                until <PlantInstant iso={version.effectiveTo} tz={timezone} />
-              </>
-            )}
-          </span>
-        )}
-      </header>
+    <article
+      id={`source-authority-version-${version.id}`}
+      className="scroll-mt-24 space-y-2 border-t pt-3 text-sm first:border-t-0 first:pt-0"
+      data-testid="authority-version"
+      data-state={version.state}
+      data-in-force={version.inForce}
+      data-highlight-label={`version ${version.version}`}
+    >
+      <VersionHead version={version} short={shortDateTime} />
+      {notUsedFor && <p className="text-xs text-muted-foreground" data-testid="authority-not-used">{`Not used for ${notUsedFor}: this unit has its own version.`}</p>}
       <PolicySources policy={version.policy} />
-      <Decision version={version} timezone={timezone} />
+      <Decision version={version} short={shortDateTime} basedOnVersion={basedOnVersion} />
       {version.requestedEffectiveFrom && (
         <p className="text-xs" data-testid="authority-backdate">
-          Commissioning backdate to <PlantInstant iso={version.requestedEffectiveFrom} tz={timezone} />
-          {version.backdateReason && `: ${version.backdateReason}`}
+          {`Commissioning backdate to ${shortDateTime(version.requestedEffectiveFrom)}${version.backdateReason ? `: ${version.backdateReason}` : ''}`}
         </p>
       )}
       {version.notes && <p className="text-xs">{policyNoteText(version.notes)}</p>}

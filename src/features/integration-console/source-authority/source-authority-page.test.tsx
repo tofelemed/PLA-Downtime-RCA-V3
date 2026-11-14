@@ -118,11 +118,14 @@ describe('source priority screen (maker-checker source authority)', () => {
     expect(screen.queryByTestId('authority-approve')).toBeNull();
   });
 
-  it('the author sees approval disabled (separation of duties)', async () => {
+  it('the author sees approval disabled (separation of duties), with the reason beside it', async () => {
     actAs('production_accountant', 'author-1');
     renderPage();
     await screen.findAllByTestId('authority-version');
-    expect(screen.getAllByTestId('sod-disabled')).toHaveLength(2);
+    const approves = screen.getAllByTestId('authority-approve');
+    expect(approves).toHaveLength(2);
+    for (const approve of approves) expect(approve).toBeDisabled();
+    expect(screen.getAllByText('You authored this: another approver must approve it (separation of duties).')).toHaveLength(2);
   });
 
   it('production accounting approves a draft it did not write', async () => {
@@ -179,15 +182,15 @@ describe('source priority screen (maker-checker source authority)', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ unitId: 'unit-1' });
   });
 
-  it('cleanup: no header description (behind ⓘ); Unit labelled above an h-9 select; In force now and versions as cards; times without zone', async () => {
+  it('cleanup: no header description (behind the card help); the unit field in the band; one Versions card; times without zone', async () => {
     actAs('viewer', 'viewer-1');
     renderPage();
     await screen.findAllByTestId('authority-version');
     expect(screen.queryByText(/Which measurement source counts/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Source priority' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Unit').className).toContain('h-9');
-    expect(screen.getByRole('region', { name: 'In force now' }).className).toContain('bg-card');
-    expect(screen.getByRole('region', { name: 'Versions of this unit and of the whole plant' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Versions' })).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Source priority scope' })).getByTestId('authority-unit')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'In force now' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Versions' }).className).toContain('bg-card');
     expect(screen.queryByText(/Asia\/Tehran/)).toBeNull();
   });
 
