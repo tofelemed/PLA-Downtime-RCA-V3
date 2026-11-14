@@ -1617,3 +1617,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Owner:** "Approve all recommended (Recommended)" for `docs/theme/redesign/overview-decisions.md`, pages 39–42, the backend changes included.
 - **RCA baseline corrections:** "Keep approved until replaced (Recommended)". An approved correction stays in force until a newly proposed one is approved, and the verdict and the realized difference each record which baseline they used (backend).
 - **Tool leftovers:** the four `.playwright-mcp` files from the proposal agents' render checks are deleted.
+
+## 2026-11-14 — Built: an approved RCA baseline correction stays in force until replaced (owner D22)
+
+- **Built:** the approved correction sits in its own field (`approvedCorrection`), beside the latest proposal (`correction`).
+  - Proposing leaves the approved correction and the stored results alone.
+  - Approving the new one replaces it and clears the results, so the next sweep re-evaluates.
+  - Rejecting leaves the approved one in force.
+- **Each result records** `baselineUsed`: counted or corrected, the value, and the correction's approval time.
+- **On screen:** the action row and the Outcome card say which baseline the figures came from.
+- **No migration** (the jsonb columns). Older results carry no `baselineUsed` and are not recomputed. Dev data has no correction at all, so nothing changes.
+- **Tests:** backend Jest and the new integration test (throwaway test database) pass; the frontend rca suites pass 639/639.
+- **Commit** `e9a17d4d`. It goes live with the next backend rebuild.
