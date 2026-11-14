@@ -31,9 +31,10 @@ interface StoredRate {
 }
 
 /**
- * Plan 2.2 step 4 (PLAN06): budget / forecast / MPC imports as 202 jobs applied whole or not at all, with
- * a per-line validation report; a revision of the same document is a correction (earlier rows retired,
- * never a second active row); tenant isolation and roles.
+ * Plan 2.2 step 4 (PLAN06): budget / forecast / MPC imports as 202 jobs checked whole or not at all, with
+ * a per-line validation report; a valid import waits for another manager approver (owner D24, page 53 Ask
+ * 53.2), who approves (rows stored) or returns it with a reason; a revision of the same document is a
+ * correction (earlier rows retired, never a second active row); tenant isolation and roles.
  */
 describe('rate imports (plan 2.2, v2 API)', () => {
   const env = new ProfileWorld();
@@ -63,7 +64,8 @@ describe('rate imports (plan 2.2, v2 API)', () => {
     ...overrides,
   });
 
-  async function importAndRun(body: object): Promise<ImportBody> {
+  /** Imports as `admin` and lets the worker check it: a valid import waits for approval. */
+  async function importAndCheck(body: object): Promise<ImportBody> {
     const accepted = await env.post('rate-imports', body).expect(202);
     const { jobId, statusUrl } = accepted.body as {
       jobId: string;
@@ -78,12 +80,76 @@ describe('rate imports (plan 2.2, v2 API)', () => {
       .body as ImportBody;
   }
 
+  /** Imports, checks and, when valid, has the second manager approver approve it. */
+  async function importAndRun(body: object): Promise<ImportBody> {
+    const checked = await importAndCheck(body);
+    if (checked.state !== 'awaiting_approval') return checked;
+    return (
+      await env
+        .post(`rate-imports/${checked.id}/approve`, {}, env.approver)
+        .expect(200)
+    ).body as ImportBody;
+  }
+
   const forecasts = () =>
     env.rows<StoredRate>(
       `SELECT rate_kind, rate::text AS rate, state, source, external_id, effective_from
          FROM unit_product_rates WHERE profile_id = $1 AND rate_kind = 'forecast' ORDER BY version`,
       [profileA1.id],
     );
+
+  it('a valid import waits for another manager approver: nothing is stored, the importer cannot decide, a return needs a reason (owner D24)', async () => {
+    const before = (await forecasts()).length;
+    const checked = await importAndCheck({
+      kind: 'forecast',
+      externalId: 'FC-RETURNED',
+      rows: [
+        forecastRow({
+          effectiveFrom: '2027-03-01T00:00:00Z',
+          effectiveTo: '2027-04-01T00:00:00Z',
+        }),
+      ],
+    });
+    expect(checked).toMatchObject({
+      state: 'awaiting_approval',
+      counts: { rows: 1, inserted: 0, retired: 0, errors: 0 },
+    });
+    expect((await forecasts()).length).toBe(before);
+    const own = await env
+      .post(`rate-imports/${checked.id}/approve`, {})
+      .expect(403);
+    expect((own.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    // the reason is required (DTO validation)
+    await env
+      .post(`rate-imports/${checked.id}/return`, {}, env.approver)
+      .expect(422);
+    const inbox = await env.get('approval-inbox', env.approver).expect(200);
+    expect(
+      (inbox.body as { items: Array<{ kind: string; commandId: string }> })
+        .items,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'rate-import', commandId: checked.id }),
+      ]),
+    );
+    const returned = (
+      await env
+        .post(
+          `rate-imports/${checked.id}/return`,
+          { reason: 'March belongs in the next forecast' },
+          env.approver,
+        )
+        .expect(200)
+    ).body as ImportBody & { returnReason: string; decidedBy: string };
+    expect(returned).toMatchObject({
+      state: 'returned',
+      returnReason: 'March belongs in the next forecast',
+    });
+    expect((await forecasts()).length).toBe(before);
+    await env
+      .post(`rate-imports/${checked.id}/approve`, {}, env.approver)
+      .expect(409);
+  });
 
   it('applies a forecast document as approved forecast versions (source import)', async () => {
     const done = await importAndRun({
@@ -110,6 +176,11 @@ describe('rate imports (plan 2.2, v2 API)', () => {
       ['approved', 'import', 'FC-2026-11'],
       ['approved', 'import', 'FC-2026-11'],
     ]);
+    // drafted by the importer, approved by the second manager approver
+    const people = await env.rows<{ created_by: string; approved_by: string }>(
+      `SELECT created_by, approved_by FROM unit_product_rates WHERE external_id = 'FC-2026-11'`,
+    );
+    expect(people.every((p) => p.created_by !== p.approved_by)).toBe(true);
   });
 
   it('treats a revision of the same external id as a correction: earlier rows retired, no second active row', async () => {
@@ -225,7 +296,7 @@ describe('rate imports (plan 2.2, v2 API)', () => {
     expect(await run()).toBe(1);
     const done = (await env.get(`rate-imports/${jobId}`).expect(200))
       .body as ImportBody;
-    expect(done).toMatchObject({ state: 'completed', kind: 'budget' });
+    expect(done).toMatchObject({ state: 'awaiting_approval', kind: 'budget' });
     expect(await run()).toBe(0);
   });
 

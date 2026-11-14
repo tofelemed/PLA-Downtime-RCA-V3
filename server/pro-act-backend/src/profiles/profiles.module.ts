@@ -11,6 +11,7 @@ import { ProfilesService } from './profiles.service';
 import { RateImportProcessor } from './rate-import.processor';
 import { RateImportRunner } from './rate-import.runner';
 import { RateImportsService } from './rate-imports.service';
+import { RateImportDecisionsService } from './rate-import-decisions.service';
 import { RatesService } from './rates.service';
 import { TransitionStandardsService } from './transition-standards.service';
 import { ValuationRatesService } from './valuation-rates.service';
@@ -38,6 +39,7 @@ import { ValuationRatesService } from './valuation-rates.service';
     TransitionStandardsService,
     ProfileResolutionService,
     RateImportsService,
+    RateImportDecisionsService,
     RateImportRunner,
     RateImportProcessor,
   ],
@@ -49,6 +51,7 @@ import { ValuationRatesService } from './valuation-rates.service';
     TransitionStandardsService,
     ProfileResolutionService,
     RateImportsService,
+    RateImportDecisionsService,
     RateImportRunner,
   ],
 })

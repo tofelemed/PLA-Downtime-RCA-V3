@@ -176,6 +176,17 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
     at: 'r.decidedAt',
     reason: 'r.decisionReason',
   },
+  // owner D24, page 53 Ask 53.2: approved (rows stored) or returned with a reason
+  'rate-import': {
+    decided:
+      "r.state::text IN ('completed', 'returned') AND r.decidedBy IS NOT NULL",
+    decision:
+      "CASE WHEN r.state::text = 'returned' THEN 'returned' ELSE 'approved' END",
+    by: 'r.decidedBy',
+    at: 'r.decidedAt',
+    reason: 'r.returnReason',
+    selfDecided: 'r.decidedBy = r.importedBy',
+  },
 };
 
 const VERSION_KINDS = [
@@ -190,7 +201,7 @@ const VERSION_KINDS = [
   'demand-status',
 ];
 
-/** The decided-record SQL of every inbox workflow (26), keyed by kind. */
+/** The decided-record SQL of every inbox workflow (27), keyed by kind. */
 export const APPROVAL_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   ...Object.fromEntries(VERSION_KINDS.map((kind) => [kind, VERSION])),
   ...WORKFLOW_OUTCOMES,

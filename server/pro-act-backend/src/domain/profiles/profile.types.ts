@@ -74,7 +74,17 @@ export const RATIO_BASES: ReadonlySet<ValuationBasis> = new Set([
 export const RATE_IMPORT_KINDS = ['budget', 'forecast', 'mpc'] as const;
 export type RateImportKind = (typeof RATE_IMPORT_KINDS)[number];
 
-export const RATE_IMPORT_STATES = ['queued', 'completed', 'failed'] as const;
+/**
+ * queued → (worker validates) → awaiting_approval → completed (another manager approver approved: the rows are stored)
+ * or returned (sent back with a reason: nothing stored); any invalid row → failed (owner D24, page 53 Ask 53.2).
+ */
+export const RATE_IMPORT_STATES = [
+  'queued',
+  'completed',
+  'failed',
+  'awaiting_approval',
+  'returned',
+] as const;
 export type RateImportState = (typeof RATE_IMPORT_STATES)[number];
 
 /** MPC (maximum production capacity) is the sustained capacity of §3.1. */

@@ -18,6 +18,8 @@ import {
 } from '../../rca-case/case-transition-rules';
 import { MonthClose } from '../../close/entities/month-close.entity';
 import { StopReconciliation } from '../../stop-events/entities/stop-reconciliation.entity';
+import { RateImport } from '../../profiles/entities/rate-import.entity';
+import { PROFILE_APPROVERS } from '../profiles/profile-roles';
 import { PLAN_APPROVERS } from '../plans/plan-roles';
 import {
   ADJUSTMENT_APPROVERS,
@@ -330,5 +332,26 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     summary: 'r.suggestionReason',
     href: "'/events/' || r.keptEventId || '?tab=related#stop-merge-' || r.id",
     target: { eventId: 'r.keptEventId' },
+  },
+  // owner D24, page 53 Ask 53.2: a validated rate import waits for another manager approver
+  {
+    kind: 'rate-import',
+    label: 'Rate import',
+    entity: RateImport,
+    roles: PROFILE_APPROVERS,
+    pending: "r.state = 'awaiting_approval'",
+    author: 'r.importedBy',
+    title: "concat(initcap(r.kind::text), ' ', r.externalId)",
+    summary:
+      "concat('Revision ', r.revision, ' · ', coalesce(r.counts->>'rows', '0'), ' lines read')",
+    state: "'awaiting_approval'",
+    // an import has revisions, not versions: no expected version on its commands
+    version: 'NULL::int',
+    href: "'/planning/profiles/import?importId=' || r.id",
+    resource: 'rate-imports',
+    commandId: 'r.id',
+    actions: ['approve', 'return'],
+    ownReason:
+      'You imported this file; another manager approver approves or returns it.',
   },
 ];

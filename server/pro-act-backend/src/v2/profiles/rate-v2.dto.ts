@@ -226,3 +226,12 @@ export class RateImportCreateDto {
   @MaxLength(MAX_CSV_LENGTH)
   csv?: string;
 }
+
+/** Body of POST /rate-imports/{id}/return (owner D24, page 53 Ask 53.2): why the import goes back. */
+export class RateImportReturnDto {
+  @ApiProperty({ maxLength: 1000, description: 'Why the import is returned' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason: string;
+}

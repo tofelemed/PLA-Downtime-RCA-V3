@@ -80,4 +80,15 @@ export class RateImport extends TenantScopedEntity {
 
   @Column({ name: 'finished_at', type: 'timestamptz', nullable: true })
   finishedAt: Date | null;
+
+  /** the manager approver who approved or returned the import (owner D24, page 53 Ask 53.2) */
+  @Column({ name: 'decided_by', type: 'uuid', nullable: true })
+  decidedBy: string | null;
+
+  @Column({ name: 'decided_at', type: 'timestamptz', nullable: true })
+  decidedAt: Date | null;
+
+  /** why the import was returned; required on return */
+  @Column({ name: 'return_reason', type: 'text', nullable: true })
+  returnReason: string | null;
 }

@@ -1,6 +1,7 @@
 import { formatDec, toDec } from '../../domain/actuals/decimal';
 import { versionSelfApproved } from '../../domain/approvals/self-decision';
 import { ImportRowError } from '../../domain/profiles/rate-import-rows';
+import { versionInForce } from '../../domain/profiles/version-in-force';
 import { formatRate, ratePerSecond } from '../../domain/profiles/rate-math';
 import {
   LegacyProfileValues,
@@ -25,6 +26,8 @@ export interface VersionFields {
   approvedAt: string | null;
   /** item 1.3: approved by its own author — a SuperAdmin self-approval (owner decision 2026-10-16) */
   selfDecided: boolean;
+  /** the approved version whose validity contains now (X-4, page 53 Ask 53.1); at most one per family */
+  inForce: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -82,6 +85,11 @@ export interface RateImportV2View {
   importedBy: string | null;
   createdAt: string;
   finishedAt: string | null;
+  /** who approved or returned the import and when (owner D24, page 53 Ask 53.2); null while it waits */
+  decidedBy: string | null;
+  decidedAt: string | null;
+  /** the reason a returned import was sent back */
+  returnReason: string | null;
 }
 
 export interface ProfileResolutionV2View {
@@ -122,6 +130,7 @@ export function versionFields(row: {
     approvedBy: row.approvedBy,
     approvedAt: iso(row.approvedAt),
     selfDecided: versionSelfApproved(row),
+    inForce: versionInForce(row, new Date()),
     rowVersion: row.rowVersion,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -187,6 +196,9 @@ export function toRateImportView(job: RateImport): RateImportV2View {
     importedBy: job.importedBy,
     createdAt: job.createdAt.toISOString(),
     finishedAt: iso(job.finishedAt),
+    decidedBy: job.decidedBy ?? null,
+    decidedAt: iso(job.decidedAt ?? null),
+    returnReason: job.returnReason ?? null,
   };
 }
 
