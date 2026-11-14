@@ -5,7 +5,13 @@ import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
+import { Clock } from '../../common/clock/clock';
 import { scopedQuery } from '../../common/query/scoped-query';
+import {
+  feedStatusOf,
+  FeedStatusView,
+  subscribeJobOf,
+} from '../../intake/adapters/mqtt/host/feed-status';
 import { IngestionException } from '../../intake/entities/ingestion-exception.entity';
 import { IngestionJobTransition } from '../../intake/entities/ingestion-job-transition.entity';
 import { IngestionJob } from '../../intake/entities/ingestion-job.entity';
@@ -20,7 +26,7 @@ import { IngestionExceptionListQueryDto } from './ingestion-exception-v2.dto';
 import { IngestionJobListQueryDto } from './ingestion-job-v2.dto';
 import { REPLAY_ROLES } from './intake-roles';
 import {
-  ConnectionV2View,
+  ConnectionListItemV2View,
   IngestionExceptionDetailV2View,
   IngestionExceptionV2View,
   IngestionJobV2View,
@@ -49,12 +55,13 @@ export class IntakeQueriesV2Service {
     @InjectRepository(IngestionException)
     private readonly exceptions: Repository<IngestionException>,
     @InjectRepository(ReplayRun) private readonly runs: Repository<ReplayRun>,
+    private readonly clock: Clock,
   ) {}
 
   async listConnections(
     context: RequestContext,
     query: ConnectionListQueryDto,
-  ): Promise<ListResponse<ConnectionV2View>> {
+  ): Promise<ListResponse<ConnectionListItemV2View>> {
     const qb = scopedQuery(this.connections, 'c', { context });
     if (query.sourceType)
       qb.andWhere('c.sourceType = :type', { type: query.sourceType });
@@ -66,9 +73,41 @@ export class IntakeQueriesV2Service {
       cursor: query.cursor,
       limit: query.limit,
     });
-    return listResponse(page.items.map(toConnectionView), page.nextCursor, {
+    const feeds = await this.feedsOf(context, page.items);
+    const items = page.items.map((connection) => ({
+      ...toConnectionView(connection),
+      feed: feeds.get(connection.id) ?? null,
+    }));
+    return listResponse(items, page.nextCursor, {
       tenantId: requireTenantId(context),
     });
+  }
+
+  /**
+   * The feed status of each MQTT connection of a page (page 56 B1): their subscribe jobs in one query per page,
+   * never one per row; other source types have no feed.
+   */
+  private async feedsOf(
+    context: RequestContext,
+    connections: readonly IntegrationConnection[],
+  ): Promise<Map<string, FeedStatusView>> {
+    const ids = connections
+      .filter((connection) => connection.sourceType === 'mqtt')
+      .map((connection) => connection.id);
+    if (ids.length === 0) return new Map();
+    const jobs = await scopedQuery(this.jobs, 'j', { context })
+      .select(['j.id', 'j.connectionId', 'j.state', 'j.leaseExpiry'])
+      .addSelect(['j.health', 'j.scope', 'j.createdAt'])
+      .andWhere('j.connectionId IN (:...ids)', { ids })
+      .andWhere(`j.scope ->> 'mode' = 'subscribe'`)
+      .getMany();
+    const now = this.clock.now().getTime();
+    return new Map(
+      ids.map((id) => {
+        const own = jobs.filter((job) => job.connectionId === id);
+        return [id, feedStatusOf(subscribeJobOf(own), now)];
+      }),
+    );
   }
 
   async listJobs(

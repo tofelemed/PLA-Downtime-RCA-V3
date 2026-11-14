@@ -1,3 +1,4 @@
+import { FeedStatusView } from '../../intake/adapters/mqtt/host/feed-status';
 import { effectiveClientId } from '../../intake/adapters/mqtt/mqtt-config';
 import { IngestionException } from '../../intake/entities/ingestion-exception.entity';
 import { IngestionJobTransition } from '../../intake/entities/ingestion-job-transition.entity';
@@ -41,6 +42,14 @@ export function toConnectionView(connection: IntegrationConnection) {
   };
 }
 export type ConnectionV2View = ReturnType<typeof toConnectionView>;
+
+/**
+ * A row of the connection list (page 56 B1): the connection and whether its MQTT feed is receiving, from its
+ * subscribe job's state and last heartbeat health; null for sources that have no subscription (PI and others).
+ */
+export type ConnectionListItemV2View = ConnectionV2View & {
+  feed: FeedStatusView | null;
+};
 
 export function toJobView(job: IngestionJob) {
   return {

@@ -48,6 +48,7 @@ import {
 import { IntakeQueriesV2Service } from './intake-queries-v2.service';
 import { INTEGRATION_WRITERS, REPLAY_ROLES } from './intake-roles';
 import {
+  ConnectionListItemV2View,
   ConnectionV2View,
   IngestionJobV2View,
   toConnectionView,
@@ -76,12 +77,15 @@ export class ConnectionsV2Controller {
     summary:
       'List connections of the caller tenant (redacted: `hasSecret` only)',
     description:
-      'Keyset pages on (createdAt, id); inactive ones with includeInactive=true.',
+      'Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries ' +
+      '`feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state ' +
+      'and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, ' +
+      'stopped, failed, created, no_job); null for other source types.',
   })
   list(
     @Ctx() ctx: RequestContext,
     @Query() query: ConnectionListQueryDto,
-  ): Promise<ListResponse<ConnectionV2View>> {
+  ): Promise<ListResponse<ConnectionListItemV2View>> {
     return this.queries.listConnections(ctx, query);
   }
 

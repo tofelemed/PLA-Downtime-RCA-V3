@@ -1,0 +1,85 @@
+import { IngestionJobState } from '../../../entities/ingestion-job.entity';
+
+/** Whether an MQTT connection's feed is receiving (page 56 B1): one status of its subscribe job. */
+export type FeedStatus =
+  | 'no_job'
+  | 'connected'
+  | 'disconnected'
+  | 'parked'
+  | 'persist_failed'
+  | 'no_lease'
+  | 'paused'
+  | 'draining'
+  | 'stopped'
+  | 'failed'
+  | 'created';
+
+export interface FeedStatusView {
+  status: FeedStatus;
+  label: string;
+}
+
+/** The parts of an `ingestion_jobs` row the feed status reads. */
+export interface FeedJob {
+  state: IngestionJobState;
+  leaseExpiry: Date | null;
+  health: Record<string, unknown> | null;
+  scope: Record<string, unknown>;
+  createdAt: Date;
+}
+
+const view = (status: FeedStatus, label: string): FeedStatusView => ({
+  status,
+  label,
+});
+
+/** Statuses read from the job state alone, before its health. */
+const BY_STATE: Partial<Record<IngestionJobState, FeedStatusView>> = {
+  failed: view('failed', 'Failed'),
+  paused: view('paused', 'Paused (broker queues in the persistent session)'),
+  stopped: view('stopped', 'Stopped (broker session dropped)'),
+  created: view('created', 'Created, not started'),
+};
+
+function healthStatus(
+  job: FeedJob,
+  health: Record<string, unknown>,
+  now: number,
+): FeedStatusView {
+  if (typeof health.parkedReason === 'string')
+    return view('parked', 'Parked: duplicate feed');
+  const failed = health.persistFailed;
+  if (typeof failed === 'object' && failed !== null)
+    return view('persist_failed', 'Receiving but cannot persist');
+  if (job.leaseExpiry !== null && new Date(job.leaseExpiry).getTime() < now)
+    return view('no_lease', 'No live lease (waiting for the data intake)');
+  if (health.connected !== true) return view('disconnected', 'Disconnected');
+  if (job.state === 'draining')
+    return view('draining', 'Draining (finishing in flight, then stops)');
+  return view('connected', 'Connected');
+}
+
+/**
+ * The feed status from the subscribe job and its last heartbeat health, with the rules of the console's
+ * `subscriptionStatus` (design §8 "health must not lie"): Connected only from a client that reports a connection
+ * under a live lease; a park, a persist failure, an expired lease and a disconnect each say so.
+ */
+export function feedStatusOf(job: FeedJob | null, now: number): FeedStatusView {
+  if (!job) return view('no_job', 'No subscription yet');
+  const byState = BY_STATE[job.state];
+  if (byState) return byState;
+  return healthStatus(job, job.health ?? {}, now);
+}
+
+/** The connection's subscription job: the non-stopped `scope.mode = subscribe` job, else its newest stopped one. */
+export function subscribeJobOf<T extends FeedJob>(
+  jobs: readonly T[],
+): T | null {
+  const subscriptions = jobs.filter((job) => job.scope?.mode === 'subscribe');
+  const live = subscriptions.find((job) => job.state !== 'stopped');
+  if (live) return live;
+  const newest = [...subscriptions].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  return newest[0] ?? null;
+}
