@@ -39,14 +39,55 @@ export interface ActionBaseline {
   computedAt?: string;
   /** CA2: acceptance criteria frozen when the verification was planned */
   criteria?: EffectivenessCriteria;
+  /** the latest proposal and its decision: waiting, approved or rejected */
   correction?: BaselineCorrection | null;
+  /**
+   * Owner, 14 Nov 2026: the approved correction in force, kept apart while a newer proposal waits or after a
+   * newer one is rejected; only approving a newer one replaces it. Absent on rows stored before (their approved
+   * `correction` is the one in force).
+   */
+  approvedCorrection?: BaselineCorrection | null;
 }
 
-/** The approved corrected value, else null (a pending or rejected proposal never counts). */
-export function approvedCorrection(baseline: ActionBaseline): string | null {
+/**
+ * The approved correction in force, else null: the one kept apart, else (rows stored before 14 Nov 2026) an
+ * approved latest proposal. A pending or rejected proposal never counts.
+ */
+export function correctionInForce(
+  baseline: ActionBaseline,
+): BaselineCorrection | null {
+  if (baseline.approvedCorrection?.status === 'approved') {
+    return baseline.approvedCorrection;
+  }
   return baseline.correction?.status === 'approved'
-    ? baseline.correction.value
+    ? baseline.correction
     : null;
+}
+
+/** The value of the approved correction in force, else null. */
+export function approvedCorrection(baseline: ActionBaseline): string | null {
+  return correctionInForce(baseline)?.value ?? null;
+}
+
+/** Owner, 14 Nov 2026: the baseline a stored verdict or realized difference was worked out from. */
+export interface BaselineUsed {
+  source: 'counted' | 'corrected';
+  /** the baseline value used: the counted metric or the approved corrected value (decimal string) */
+  value: string;
+  /** when the correction used was approved (ISO); null for the counted value */
+  correctionApprovedAt: string | null;
+}
+
+/** The record of one baseline value: corrected when an approved correction supplied it, else counted. */
+export function baselineUsedOf(
+  value: Dec,
+  correction: Pick<BaselineCorrection, 'decidedAt'> | null,
+): BaselineUsed {
+  return {
+    source: correction ? 'corrected' : 'counted',
+    value: formatDec(value),
+    correctionApprovedAt: correction?.decidedAt ?? null,
+  };
 }
 
 /** What the verification job observed in the action's verification window. */
@@ -70,6 +111,8 @@ export interface RealizedResult {
   difference: string;
   /** always set by `realizedDifference`; absent on results stored before 13 Nov 2026 (scaled by calendar days) */
   basis?: RealizedBasis;
+  /** always set by `realizedDifference`; absent on results stored before 14 Nov 2026 */
+  baselineUsed?: BaselineUsed;
 }
 
 /** Whole days of a half-open window, at least a fraction of a day (never zero). */
@@ -135,9 +178,10 @@ function scaleOf(
 
 /**
  * RCA03 realized difference: the baseline scaled to the verification window (by run hours, else by calendar
- * days: `scaleOf`) minus what was observed. The baseline is the approved correction when there is one, else
- * the counted value, as in the verdict (CA3; owner, 13 Nov 2026). Kept apart from the person's claimed
- * avoided loss and from the approved historical loss of the ledger; the three are never added or netted.
+ * days: `scaleOf`) minus what was observed. The baseline is the approved correction in force when there is
+ * one, else the counted value, as in the verdict (CA3; owner, 13 Nov 2026), and the result records which
+ * (owner, 14 Nov 2026). Kept apart from the person's claimed avoided loss and from the approved historical
+ * loss of the ledger; the three are never added or netted.
  */
 export function realizedDifference(
   baseline: ActionBaseline,
@@ -146,8 +190,10 @@ export function realizedDifference(
 ): RealizedResult {
   const { scale, basis } = scaleOf(baseline, post, postExposure);
   // read as `effectivenessOf` reads `correctedBaseline`: an empty value keeps the counted one
-  const value = approvedCorrection(baseline) || baseline.value;
-  const expected = new Dec(value).mul(scale);
+  const inForce = correctionInForce(baseline);
+  const correction = inForce?.value ? inForce : null;
+  const value = new Dec(correction?.value ?? baseline.value);
+  const expected = value.mul(scale);
   const observed =
     baseline.metric === 'recurrences'
       ? new Dec(post.recurrences)
@@ -158,5 +204,6 @@ export function realizedDifference(
     observed: formatDec(observed),
     difference: formatDec(expected.minus(observed)),
     basis,
+    baselineUsed: baselineUsedOf(value, correction),
   };
 }

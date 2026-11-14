@@ -5,6 +5,7 @@
 import type {
   RcaActionBaseline,
   RcaActionType,
+  RcaBaselineUsed,
   RcaCompletionAttachment,
   RcaEffectivenessResult,
   RcaEffectivenessVerdict,
@@ -309,6 +310,8 @@ export interface RealizedView {
   difference: string;
   /** absent on results stored before 13 Nov 2026, which were scaled by calendar days */
   basis?: RealizedBasis;
+  /** the baseline expected came from, counted or the approved correction (absent on results stored before 14 Nov 2026) */
+  baselineUsed?: RcaBaselineUsed;
 }
 
 /** What the verification job observed after the action (exposure and effectiveness since CA2). */
@@ -345,6 +348,8 @@ export interface RcaActionView {
   selfDecided?: boolean;
   /** item 1.3: the baseline correction was decided by its proposer (SuperAdmin only) */
   baselineCorrectionSelfDecided?: boolean;
+  /** owner, 14 Nov 2026: the approved correction in force (`baseline.approvedCorrection`) was decided by its proposer */
+  approvedCorrectionSelfDecided?: boolean;
   verificationWindowStart: string | null;
   verificationWindowEnd: string | null;
   /** CA4: how the completion is verified (null = not stated) */

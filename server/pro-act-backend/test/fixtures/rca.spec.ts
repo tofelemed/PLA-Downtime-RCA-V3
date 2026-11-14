@@ -276,6 +276,11 @@ describe('RCA03 realized difference', () => {
       observed: '1800',
       difference: '1800',
       basis: 'calendar_days',
+      baselineUsed: {
+        source: 'counted',
+        value: '7200',
+        correctionApprovedAt: null,
+      },
     });
   });
 });

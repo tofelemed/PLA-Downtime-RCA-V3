@@ -132,6 +132,8 @@ export class RcaActionsV2Controller {
       'Verify now (the worker also does it hourly once the window has ended)',
     description:
       'Requires `Idempotency-Key` and `If-Match`. 409 VERIFICATION_WINDOW_OPEN / VERIFICATION_NOT_PLANNED.' +
+      ' The verdict and the realized difference read the approved baseline correction in force (else the counted' +
+      ' baseline) and each records the baseline it used (`baselineUsed`).' +
       ' 409 CASE_CLOSED on a closed investigation (reopen it first).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -152,6 +154,8 @@ export class RcaActionsV2Controller {
       'Propose a correction of the computed baseline, with its reason (SME CA3)',
     description:
       'Requires `If-Match`. The counted baseline is kept; the correction counts once someone else approves it. ' +
+      'An approved correction stays in force (`baseline.approvedCorrection`), with the results worked out from it, ' +
+      'until this one is approved. ' +
       '409 BASELINE_NOT_COMPUTED for a baseline typed before CA3 or without a verification plan.' +
       ' 409 CASE_CLOSED on a closed investigation (reopen it first).',
   })
@@ -173,7 +177,8 @@ export class RcaActionsV2Controller {
     description:
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
       'Requires `If-Match`. Manager approver other than the proposer (403 SEPARATION_OF_DUTIES); 409 ' +
-      'NO_PENDING_CORRECTION. Approving clears the verification result so the action is evaluated again.' +
+      'NO_PENDING_CORRECTION. Approving puts the correction in force in place of the approved one and clears the ' +
+      'verification result so the action is evaluated again; rejecting leaves the approved correction in force.' +
       ' 409 CASE_CLOSED on a closed investigation (reopen it first).',
   })
   @ApiHeader({ name: 'If-Match', required: true })

@@ -9,6 +9,7 @@ import { BaselineCorrection } from './baseline-correction';
 import { ExposureCoverage } from './exposure-coverage';
 import { plural } from '@/features/ux-kit/format/plural';
 import { criteriaSourceText } from '../model/rca-labels';
+import { hasCorrection, resultsBaselineText } from '../model/baseline-in-force';
 
 /** `policyVersion`: the version the server names for the thresholds (frozen with them, else in force then). */
 function Criteria({ baseline, policyVersion }: { baseline: RcaActionBaseline; policyVersion: number | undefined }) {
@@ -46,6 +47,17 @@ function Counted({ baseline }: { baseline: RcaActionBaseline }) {
   );
 }
 
+/** Which baseline the verdict and the realized difference were worked out from, once a correction exists (owner, 14 Nov 2026). */
+function ResultsBaseline({ action, baseline }: { action: RcaActionView; baseline: RcaActionBaseline }) {
+  const text = hasCorrection(baseline) ? resultsBaselineText(action.postAction) : null;
+  if (!text) return null;
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="results-baseline">
+      {text}
+    </p>
+  );
+}
+
 /**
  * The baseline the server counted (CA3: same assets and failure mode over run time), the acceptance
  * criteria frozen with it and the correction workflow. No browser-typed baseline exists any more.
@@ -60,6 +72,7 @@ export function ActionBaseline({ action }: { action: RcaActionView }) {
       </p>
       <Criteria baseline={baseline} policyVersion={action.baselinePolicyVersion ?? undefined} />
       <BaselineCorrection action={action} baseline={baseline} />
+      <ResultsBaseline action={action} baseline={baseline} />
     </div>
   );
 }

@@ -179,7 +179,10 @@ escalated to the team lead after 7 days overdue.
 
 Verification status: `not_planned`, `pending`, `due`, `evaluated` (`model/rca-labels.ts`). Baseline:
 computed by the server from history (typed value refused, 422 `BASELINE_DECLARED`); a correction is
-proposed and decided by a `manager_approver` who did not propose it. Criteria frozen when planned
+proposed and decided by a `manager_approver` who did not propose it. An approved correction stays in force
+(`baseline.approvedCorrection`) until a newer proposal is approved: the newer one waits beside it as `correction`,
+and rejecting it leaves the approved one (owner 14 Nov 2026, `domain/rca/baseline-correction.ts`). The action row
+lists it as "(approved, in force)" and says which baseline the results were worked out from. Criteria frozen when planned
 (`RCA_RULES_DEFAULT.effectiveness`): reduction ≥ 50 %, ≥ 720 run hours after the action, zero repeats
 for class `major`, coverage ≥ 0.95, baseline lookback 90 days, review 90 days, plus the policy version.
 
@@ -218,7 +221,9 @@ the same exposure as the verdict; difference = expected − observed; `basis` sa
 - Baseline value: the approved correction when there is one (`approvedCorrection`), else the counted
   value, as in the verdict (owner 13 Nov 2026, "Corrected in both"); a pending or rejected proposal never
   counts. Approving a correction clears the stored result, so the next sweep evaluates both figures again.
-  The result does not name which baseline it used (the verdict does not either).
+  Since 14 Nov 2026 the verdict and the realized difference each record the baseline they used
+  (`baselineUsed`: `counted` / `corrected`, the value and the correction's approval time); the Outcome card says
+  "Expected from the approved baseline correction." Results stored before carry no record.
 
 Recurrence watch (DECISIONS 2026-10-20 Tier 2 2.2, `domain/rca/recurrence-watch.ts`): closed cases with
 a verified action, 180 days; fires `reevaluate` when the same-mode rate beats the frozen baseline; never

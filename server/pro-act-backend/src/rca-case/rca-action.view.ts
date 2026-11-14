@@ -1,6 +1,9 @@
 import { isSelfDecision } from '../domain/approvals/self-decision';
 import { EffectivenessVerdict } from '../domain/rca/effectiveness';
-import { ActionBaseline } from '../domain/rca/rca-verification';
+import {
+  ActionBaseline,
+  correctionInForce,
+} from '../domain/rca/rca-verification';
 import {
   CompletionAttachment,
   RcaAction,
@@ -39,6 +42,8 @@ export interface RcaActionV2View {
   selfDecided: boolean;
   /** item 1.3: the baseline correction was decided by its proposer (SuperAdmin only) */
   baselineCorrectionSelfDecided: boolean;
+  /** owner 14 Nov 2026: the approved correction in force (`baseline.approvedCorrection`) was decided by its proposer */
+  approvedCorrectionSelfDecided: boolean;
   verificationWindowStart: string | null;
   verificationWindowEnd: string | null;
   /** CA4: how the completion is verified (null = not stated) */
@@ -74,6 +79,12 @@ export interface RcaActionV2View {
 }
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
+
+/** A SuperAdmin decided the approved correction in force they proposed themselves (item 1.3). */
+function inForceSelfDecided(baseline: ActionBaseline | null): boolean {
+  const inForce = baseline ? correctionInForce(baseline) : null;
+  return isSelfDecision(inForce?.decidedBy, [inForce?.proposedBy]);
+}
 
 export function verificationStatusOf(
   action: RcaAction,
@@ -111,6 +122,7 @@ export function toActionView(
       action.baseline?.correction?.decidedBy,
       [action.baseline?.correction?.proposedBy],
     ),
+    approvedCorrectionSelfDecided: inForceSelfDecided(action.baseline),
     verificationWindowStart: iso(action.verificationWindowStart),
     verificationWindowEnd: iso(action.verificationWindowEnd),
     verificationMethod: action.verificationMethod ?? null,

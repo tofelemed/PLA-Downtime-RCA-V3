@@ -116,7 +116,22 @@ export interface RcaActionBaseline {
   declared: boolean;
   window?: RcaExposureWindow;
   criteria?: RcaEffectivenessCriteria;
+  /** the latest proposal and its decision: waiting, approved or rejected */
   correction?: RcaBaselineCorrection | null;
+  /**
+   * owner, 14 Nov 2026: the approved correction in force, kept while a newer proposal waits or after it is rejected;
+   * absent on rows stored before (their approved `correction` is the one in force)
+   */
+  approvedCorrection?: RcaBaselineCorrection | null;
+}
+
+/** Owner, 14 Nov 2026: the baseline a stored verdict or realized difference was worked out from. */
+export interface RcaBaselineUsed {
+  source: 'counted' | 'corrected';
+  /** decimal string: the counted metric or the approved corrected value */
+  value: string;
+  /** when the correction used was approved; null for the counted value */
+  correctionApprovedAt: string | null;
 }
 
 export interface RcaEffectivenessResult {
@@ -129,6 +144,8 @@ export interface RcaEffectivenessResult {
   reasons: string[];
   /** owner, 18 Oct 2026 (absent on verdicts stored before) */
   coverage?: RcaEffectivenessCoverage;
+  /** owner, 14 Nov 2026 (absent on verdicts stored before) */
+  baselineUsed?: RcaBaselineUsed;
 }
 
 export interface RcaCompletionAttachment {

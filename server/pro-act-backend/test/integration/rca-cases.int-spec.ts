@@ -287,6 +287,11 @@ describe('RCA cases, links and actions (plan 3.9)', () => {
         observed: '0',
         difference: '0',
         basis: 'calendar_days',
+        baselineUsed: {
+          source: 'counted',
+          value: '0',
+          correctionApprovedAt: null,
+        },
       });
       expect(view.verdict).toBe('insufficient_evidence');
       const outcome = (await env.get(`rcas/${caseId}/outcome`).expect(200))

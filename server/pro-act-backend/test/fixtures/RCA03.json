@@ -10,7 +10,7 @@
     "post": { "windowDays": 15, "recurrences": 1, "observedLossSeconds": "1800" }
   },
   "expected": {
-    "realized": { "metric": "recurrences", "expected": "3", "observed": "1", "difference": "2", "basis": "calendar_days" },
+    "realized": { "metric": "recurrences", "expected": "3", "observed": "1", "difference": "2", "basis": "calendar_days", "baselineUsed": { "source": "counted", "value": "6", "correctionApprovedAt": null } },
     "claimedStaysSeparate": true
   },
   "status": "authored"

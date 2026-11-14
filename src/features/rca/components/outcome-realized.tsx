@@ -7,6 +7,7 @@ import { RCA_VERDICT_TONES } from '@/features/ux-kit/labels/status-tones';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
+import { EXPECTED_FROM_CORRECTION } from '../model/baseline-in-force';
 import { RealizedFigure } from './realized-figure';
 
 type RealizedRow = RcaOutcomeView['realized'][number];
@@ -35,6 +36,11 @@ function RealizedItem({ row }: { row: RealizedRow }) {
           (expected <MetricValue metric={row.metric} value={row.expected} />, observed <MetricValue metric={row.metric} value={row.observed} />)
         </span>
       </p>
+      {row.baselineUsed?.source === 'corrected' && (
+        <p className="text-xs text-muted-foreground" data-testid="realized-baseline">
+          {EXPECTED_FROM_CORRECTION}
+        </p>
+      )}
       {row.verdict && <VerdictBadge verdict={row.verdict} />}
     </li>
   );

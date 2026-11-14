@@ -7,6 +7,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { assertRevision } from '../common/concurrency/revision';
 import { RequestContext } from '../common/context/request-context';
+import { withDecision, withProposal } from '../domain/rca/baseline-correction';
 import { RcaAction } from '../rca/entities/rca-action.entity';
 import {
   RcaBaselineCorrectionDto,
@@ -22,8 +23,10 @@ type Target = { id: string; expectedRowVersion: number };
 /**
  * CA3 baseline corrections: the computed baseline is kept; a writer proposes a corrected value with its
  * reason (e.g. a duplicate record), and someone other than the proposer — a manager approver — approves
- * or rejects it. An approved correction replaces the counted value in the verdict, and the action is
- * evaluated again; the original count and the explanation stay on the action.
+ * or rejects it. An approved correction replaces the counted value in the verdict and the realized
+ * difference, and the action is evaluated again; the original count and the explanation stay on the action.
+ * Owner, 14 Nov 2026: the approved correction stays in force (and the results worked out from it stay)
+ * while a newer proposal waits or after it is rejected; only approving the newer one replaces it.
  */
 @Injectable()
 export class RcaBaselineCorrectionsService {
@@ -58,19 +61,12 @@ export class RcaBaselineCorrectionsService {
             'only a baseline computed from history can be corrected; plan the verification first',
         });
       }
-      action.baseline = {
-        ...action.baseline,
-        correction: {
-          value: body.value,
-          reason: body.reason.trim(),
-          status: 'pending',
-          proposedBy: scope.userId,
-          proposedAt: now.toISOString(),
-          decidedBy: null,
-          decidedAt: null,
-          note: null,
-        },
-      };
+      action.baseline = withProposal(action.baseline, {
+        value: body.value,
+        reason: body.reason.trim(),
+        proposedBy: scope.userId,
+        at: now,
+      });
       const saved = await manager.getRepository(RcaAction).save(action);
       await recordRcaAudit(manager, scope, [
         childAudit(
@@ -117,16 +113,13 @@ export class RcaBaselineCorrectionsService {
             'a baseline correction is decided by someone other than its proposer',
         });
       }
-      action.baseline = {
-        ...action.baseline,
-        correction: {
-          ...correction,
-          status: body.approve ? 'approved' : 'rejected',
-          decidedBy: scope.userId,
-          decidedAt: now.toISOString(),
-          note: body.note?.trim() || null,
-        },
-      };
+      action.baseline = withDecision(action.baseline, {
+        approve: body.approve,
+        decidedBy: scope.userId,
+        note: body.note?.trim() || null,
+        at: now,
+      });
+      // a new correction in force: evaluate again; a rejection leaves the results of the one in force
       if (body.approve) action.postAction = null;
       const saved = await manager.getRepository(RcaAction).save(action);
       await recordRcaAudit(manager, scope, [

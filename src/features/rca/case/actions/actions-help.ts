@@ -40,7 +40,10 @@ export function actionsHelp(): CardHelpContent {
         text: 'Effective when the same-mode rate per 1,000 run hours falls by at least the required share over at least the minimum run hours; with a high consequence any repeat counts as not effective. Not enough evidence yet while the run hours or the state-data coverage fall short. Run time is known state time; time without state data never counts. The reasons are shown as recorded.',
       },
       { heading: 'Realized', text: `What was observed in the verification window against what the baseline expected: fewer or more recurrences (or less or more downtime) than expected, or as expected. ${REALIZED_SCALING}` },
-      { heading: 'Baseline correction', text: 'Proposed with a reason by a reliability engineer or manager approver, and decided by a manager approver who did not propose it. SuperAdmin may approve their own correction.' },
+      {
+        heading: 'Baseline correction',
+        text: 'Proposed with a reason by a reliability engineer or manager approver, and decided by a manager approver who did not propose it. SuperAdmin may approve their own correction. An approved correction stays in force until a newer one is approved: while a newer one waits, or after it is rejected, the verdict and the realized difference keep using it. Each result says which baseline it was worked out from.',
+      },
     ],
   };
 }

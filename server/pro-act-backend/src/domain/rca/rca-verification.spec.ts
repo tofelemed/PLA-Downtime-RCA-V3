@@ -3,11 +3,18 @@ import {
   ActionBaseline,
   BaselineCorrection,
   BaselineMetric,
+  BaselineUsed,
   PostActionObservation,
   realizedDifference,
 } from './rca-verification';
 
 const HOURS = (n: number) => String(n * 3600);
+/** The record of a result worked out from the counted baseline value (owner, 14 Nov 2026). */
+const COUNTED = (value: string): BaselineUsed => ({
+  source: 'counted',
+  value,
+  correctionApprovedAt: null,
+});
 
 /** A 30-day history window counted by the server (CA3) with its run-time exposure in seconds. */
 const history = (exposureSeconds: string): ExposureWindow => ({
@@ -52,6 +59,7 @@ describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
       observed: '1',
       difference: '2',
       basis: 'run_hours',
+      baselineUsed: COUNTED('6'),
     });
   });
 
@@ -81,6 +89,7 @@ describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
       observed: '1800',
       difference: '0',
       basis: 'run_hours',
+      baselineUsed: COUNTED('7200'),
     });
   });
 
@@ -106,6 +115,7 @@ describe('realizedDifference: run-hour exposure (owner, 13 Nov 2026)', () => {
       observed: '0',
       difference: '0.00818356',
       basis: 'run_hours',
+      baselineUsed: COUNTED('1'),
     });
   });
 });
@@ -118,6 +128,7 @@ describe('realizedDifference: known zero run time expects nothing (controller ru
       observed: '1',
       difference: '-1',
       basis: 'run_hours',
+      baselineUsed: COUNTED('6'),
     });
   });
 
@@ -147,6 +158,7 @@ describe('realizedDifference: known zero run time expects nothing (controller ru
       observed: '1800',
       difference: '-1800',
       basis: 'run_hours',
+      baselineUsed: COUNTED('7200'),
     });
   });
 
@@ -193,6 +205,11 @@ describe('realizedDifference: the approved corrected baseline, like the verdict 
       observed: '1',
       difference: '1',
       basis: 'run_hours',
+      baselineUsed: {
+        source: 'corrected',
+        value: '4',
+        correctionApprovedAt: '2027-02-02T00:00:00.000Z',
+      },
     });
   });
 
@@ -243,8 +260,53 @@ describe('realizedDifference: the approved corrected baseline, like the verdict 
           POST,
           ran(300),
         ),
-      ).toMatchObject({ expected: '3', difference: '2' });
+      ).toMatchObject({
+        expected: '3',
+        difference: '2',
+        baselineUsed: COUNTED('6'),
+      });
     }
+  });
+});
+
+describe('realizedDifference: an approved correction stays in force until replaced (owner, 14 Nov 2026)', () => {
+  /** Approved 4 is in force; a newer proposal of 2 is pending or was rejected. */
+  const keptBeside = (status: 'pending' | 'rejected'): ActionBaseline => ({
+    ...corrected(baseline(600), '2', status),
+    approvedCorrection: corrected(baseline(600), '4', 'approved').correction,
+  });
+
+  it('a newer proposal waiting for a decision leaves the approved 4 in force, and the result records it', () => {
+    expect(realizedDifference(keptBeside('pending'), POST, ran(300))).toEqual({
+      metric: 'recurrences',
+      expected: '2',
+      observed: '1',
+      difference: '1',
+      basis: 'run_hours',
+      baselineUsed: {
+        source: 'corrected',
+        value: '4',
+        correctionApprovedAt: '2027-02-02T00:00:00.000Z',
+      },
+    });
+  });
+
+  it('a rejected newer proposal leaves the approved 4 in force', () => {
+    expect(
+      realizedDifference(keptBeside('rejected'), POST, ran(300)),
+    ).toMatchObject({
+      expected: '2',
+      baselineUsed: { source: 'corrected', value: '4' },
+    });
+  });
+
+  it('a row stored before 14 Nov 2026 reads its approved `correction` as the one in force', () => {
+    const legacy = corrected(baseline(600), '4', 'approved');
+    expect(legacy.approvedCorrection).toBeUndefined();
+    expect(realizedDifference(legacy, POST, ran(300))).toMatchObject({
+      expected: '2',
+      baselineUsed: { source: 'corrected', value: '4' },
+    });
   });
 });
 
@@ -255,6 +317,7 @@ describe('realizedDifference: calendar days as the fallback', () => {
     observed: '1',
     difference: '2',
     basis: 'calendar_days',
+    baselineUsed: COUNTED('6'),
   };
 
   it('a baseline typed before CA3 has no run-time exposure: scaled by days', () => {
@@ -320,6 +383,7 @@ describe('realizedDifference: calendar days as the fallback', () => {
       observed: '3',
       difference: '0.85714286',
       basis: 'calendar_days',
+      baselineUsed: COUNTED('3'),
     });
   });
 });

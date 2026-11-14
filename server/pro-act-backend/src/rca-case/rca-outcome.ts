@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec } from '../domain/actuals/decimal';
 import { EffectivenessVerdict } from '../domain/rca/effectiveness';
-import { RealizedBasis } from '../domain/rca/rca-verification';
+import { BaselineUsed, RealizedBasis } from '../domain/rca/rca-verification';
 import { RcaAction } from '../rca/entities/rca-action.entity';
 import { approvedImpact, ApprovedImpact } from './approved-impact';
 import { approvedImpactAsApproved } from './approved-snapshot-view';
@@ -23,6 +23,8 @@ export interface RcaOutcomeV2View {
     difference: string;
     /** how expected was scaled: run hours, else calendar days (absent on results stored before 13 Nov 2026) */
     basis?: RealizedBasis;
+    /** the baseline expected came from: counted, or the approved correction in force (absent on results stored before 14 Nov 2026) */
+    baselineUsed?: BaselineUsed;
     /** CA2 verdict (null for baselines typed before CA3) */
     verdict: EffectivenessVerdict | null;
   }>;

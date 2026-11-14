@@ -66,6 +66,44 @@ describe('effectivenessOf (SME CA2 / CA3)', () => {
     expect(result.reduction).toBe('0.3333');
   });
 
+  it('owner 14 Nov 2026: the verdict records the approved correction it used, with its approval time', () => {
+    const result = effectivenessOf({
+      metric: 'recurrences',
+      baseline: window(4, 800),
+      correctedBaseline: '3',
+      correctionApprovedAt: '2027-02-02T00:00:00.000Z',
+      post: window(2, 800),
+      criteria: CRITERIA,
+    });
+    expect(result.baselineUsed).toEqual({
+      source: 'corrected',
+      value: '3',
+      correctionApprovedAt: '2027-02-02T00:00:00.000Z',
+    });
+  });
+
+  it('owner 14 Nov 2026: without a correction the verdict records the counted value of its metric', () => {
+    const counted = (metric: 'recurrences' | 'downtime_seconds') =>
+      effectivenessOf({
+        metric,
+        baseline: window(4, 800, '5400'),
+        correctedBaseline: null,
+        correctionApprovedAt: '2027-02-02T00:00:00.000Z',
+        post: window(2, 800),
+        criteria: CRITERIA,
+      }).baselineUsed;
+    expect(counted('recurrences')).toEqual({
+      source: 'counted',
+      value: '4',
+      correctionApprovedAt: null,
+    });
+    expect(counted('downtime_seconds')).toEqual({
+      source: 'counted',
+      value: '5400',
+      correctionApprovedAt: null,
+    });
+  });
+
   it('too little run time after the action is insufficient evidence', () => {
     const result = effectivenessOf({
       metric: 'recurrences',

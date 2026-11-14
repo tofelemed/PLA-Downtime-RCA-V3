@@ -16,16 +16,24 @@ import { selfDecisionKindOf } from '@/features/ux-kit/self-decision-kind';
 import { RcaErrorAlert } from '../components/rca-error-alert';
 import { useRcaApprover } from '../use-rca-approver';
 import { useOptionalCaseWorkspace } from '../case/case-context';
+import { keptCorrectionOf } from '../model/baseline-in-force';
 import { useCanWriteRca } from './use-can-write-rca';
 
 const MIN_REASON = 10;
-const CORRECTION_INFO = 'A manager approver approves it before it counts. SuperAdmin may approve their own correction.';
+const CORRECTION_INFO =
+  'A manager approver approves it before it counts; until then an approved correction stays in force. SuperAdmin may approve their own correction.';
 
-function CorrectionState({ correction, selfDecided }: { correction: RcaBaselineCorrection; selfDecided?: boolean }) {
+/** An approved correction is the one in force (owner, 14 Nov 2026: it stays in force until a newer one is approved). */
+function statusText(correction: RcaBaselineCorrection): string {
+  const label = labelOf(RCA_CORRECTION_STATUS_LABELS, correction.status).toLowerCase();
+  return correction.status === 'approved' ? `${label}, in force` : label;
+}
+
+function CorrectionState({ correction, selfDecided, testId = 'baseline-correction' }: { correction: RcaBaselineCorrection; selfDecided?: boolean; testId?: string }) {
   const users = useUserNames();
   return (
-    <p className="text-xs" data-testid="baseline-correction">
-      Correction to {correction.value} ({labelOf(RCA_CORRECTION_STATUS_LABELS, correction.status).toLowerCase()}): {correction.reason}
+    <p className="text-xs" data-testid={testId}>
+      Correction to {correction.value} ({statusText(correction)}): {correction.reason}
       {correction.proposedBy ? ` · proposed by ${users.nameOf(correction.proposedBy)}` : ''}
       {correction.decidedBy ? ` · decided by ${users.nameOf(correction.decidedBy)}` : ''}
       {correction.note ? ` · ${correction.note}` : ''}{' '}
@@ -92,7 +100,17 @@ function DecideButtons({ action }: { action: RcaActionView }) {
   );
 }
 
-/** CA3: the counted baseline is corrected only by a proposal (with a reason) that someone else approves. */
+/** The approved correction in force, listed apart while a newer proposal waits or after it was rejected. */
+function KeptCorrection({ action, baseline }: { action: RcaActionView; baseline: RcaActionBaseline }) {
+  const kept = keptCorrectionOf(baseline);
+  if (!kept) return null;
+  return <CorrectionState correction={kept} selfDecided={action.approvedCorrectionSelfDecided} testId="baseline-correction-in-force" />;
+}
+
+/**
+ * CA3: the counted baseline is corrected only by a proposal (with a reason) that someone else approves. The approved
+ * correction in force is listed first while a newer proposal waits or after it was rejected (owner, 14 Nov 2026).
+ */
 export function BaselineCorrection({ action, baseline }: { action: RcaActionView; baseline: RcaActionBaseline }) {
   const { isSuperAdmin } = useCapabilities();
   const canWriteRca = useCanWriteRca();
@@ -104,6 +122,7 @@ export function BaselineCorrection({ action, baseline }: { action: RcaActionView
   const canDecide = !frozen && pending && approver && (isSuperAdmin || correction?.proposedBy !== session?.user.id);
   return (
     <div className="space-y-1">
+      <KeptCorrection action={action} baseline={baseline} />
       {correction && <CorrectionState correction={correction} selfDecided={action.baselineCorrectionSelfDecided} />}
       {canDecide && <DecideButtons action={action} />}
       {canWriteRca && !pending && !baseline.declared && <ProposeForm action={action} />}

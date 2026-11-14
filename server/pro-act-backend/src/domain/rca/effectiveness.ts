@@ -1,7 +1,11 @@
 import { Dec, formatDec } from '../actuals/decimal';
 import { ExposureBasis } from './exposure-basis';
 import { DEFAULT_MINIMUM_COVERAGE } from './rca-policy-rules';
-import { BaselineMetric } from './rca-verification';
+import {
+  BaselineMetric,
+  BaselineUsed,
+  baselineUsedOf,
+} from './rca-verification';
 
 export const EFFECTIVENESS_VERDICTS = [
   'effective',
@@ -63,6 +67,8 @@ export interface EffectivenessResult {
   reasons: string[];
   /** owner, 18 Oct 2026: the coverage of both windows and the minimum (absent on verdicts stored before) */
   coverage?: EffectivenessCoverage;
+  /** owner, 14 Nov 2026: the baseline value the rate came from, counted or corrected (absent on verdicts stored before) */
+  baselineUsed?: BaselineUsed;
 }
 
 const HOUR = 3600;
@@ -189,8 +195,8 @@ function verdictOf(
 
 /**
  * CA2 verdict of an action: the same-mode rate per run hour after the action against the baseline rate
- * (the approved correction when there is one, CA3). Insufficient evidence for a unit without a state
- * mapping, below the frozen minimum coverage or exposure, or without history; not effective when a high-consequence mode repeats or the reduction is
+ * (the approved correction when there is one, CA3; recorded in `baselineUsed`, owner 14 Nov 2026).
+ * Insufficient evidence for a unit without a state mapping, below the frozen minimum coverage or exposure, or without history; not effective when a high-consequence mode repeats or the reduction is
  * below the frozen target; effective otherwise. Zero repeats give a 95 % lower MTBF bound, never "infinite".
  */
 export function effectivenessOf(input: {
@@ -198,9 +204,14 @@ export function effectivenessOf(input: {
   baseline: ExposureWindow;
   /** approved corrected baseline value (incidents or seconds over the same exposure), else null */
   correctedBaseline: string | null;
+  /** when that correction was approved (ISO), recorded with the verdict */
+  correctionApprovedAt?: string | null;
   post: ExposureWindow;
   criteria: EffectivenessCriteria;
 }): EffectivenessResult {
+  const correction = input.correctedBaseline
+    ? { decidedAt: input.correctionApprovedAt ?? null }
+    : null;
   const baselineValue = input.correctedBaseline
     ? new Dec(input.correctedBaseline)
     : metricValue(input.baseline, input.metric);
@@ -242,6 +253,7 @@ export function effectivenessOf(input: {
       input.post,
       input.criteria.minimumCoverage ?? DEFAULT_MINIMUM_COVERAGE,
     ),
+    baselineUsed: baselineUsedOf(baselineValue, correction),
   };
 }
 
