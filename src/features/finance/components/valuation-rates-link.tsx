@@ -1,21 +1,19 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { ActionIcon } from '@/lib/icons';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 /**
- * QA L22: valuation rates (margins, costs, price differences) are versions of each production profile, so
- * Valuation links to them beside the page title; users who cannot open Profiles & rates get no link.
+ * QA L22, page 55 Ask 55.4: valuation rates (margins, costs, price differences) stay versions of each production
+ * profile, so Valuation links to them at the end of its tab row (a flat link with the exit glyph); users who cannot
+ * open Profiles & rates get no link.
  */
 export function ValuationRatesLink() {
   const { canViewAnalysis } = useCapabilities();
   if (!canViewAnalysis) return null;
   return (
-    <Button asChild size="sm" variant="outline" className="whitespace-nowrap" data-testid="valuation-rates-link">
-      <Link to="/setup/profiles" title="Margins, costs and price differences are kept on each production profile">
-        <ActionIcon.view className="h-4 w-4" aria-hidden="true" />
-        Profile valuation rates
-      </Link>
-    </Button>
+    <Link to="/setup/profiles" title="Margins, costs and price differences are kept on each production profile" className="whitespace-nowrap text-sm font-medium text-primary hover:underline" data-testid="valuation-rates-link">
+      Profile valuation rates
+      <ExitGlyph />
+    </Link>
   );
 }

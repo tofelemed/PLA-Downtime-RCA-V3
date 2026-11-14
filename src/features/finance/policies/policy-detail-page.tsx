@@ -17,6 +17,7 @@ import { policyNoteText } from '@/features/ux-kit/format/built-in-default';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { ActionIcon } from '@/lib/icons';
+import { hiddenPolicySettings, type PolicySetting } from '../model/policy-settings';
 import { currenciesLabel, policyStatus } from '../model/policy-status';
 import { PolicyPerson } from '../components/policy-person';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
@@ -78,6 +79,30 @@ function PolicyFacts({ policy }: { policy: ValuationPolicyView }) {
   );
 }
 
+/** The settings the approver signs that were not shown (owner D24, page 55 Ask 55.2), in their groups. */
+function MoreSettings({ policy }: { policy: ValuationPolicyView }) {
+  const impacts = useCodeList('impact-codes', { includeRetired: true });
+  const groups = hiddenPolicySettings(policy.body, impacts.items);
+  const group = (title: string, settings: PolicySetting[]) => (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {settings.map((setting) => (
+          <Fact key={setting.label} label={setting.label}>
+            {setting.text}
+          </Fact>
+        ))}
+      </dl>
+    </div>
+  );
+  return (
+    <div className="space-y-4" data-testid="policy-more-settings">
+      {group('Exchange rates', groups.rates)}
+      {group('Economic view', groups.economic)}
+    </div>
+  );
+}
+
 function PolicyView({ policy }: { policy: ValuationPolicyView & WithRevaluation }) {
   const navigate = useNavigate();
   const { canMaintainValuation } = useCapabilities();
@@ -107,6 +132,7 @@ function PolicyView({ policy }: { policy: ValuationPolicyView & WithRevaluation 
       <RevaluationQueued revaluation={policy.revaluation} />
       <Section title="Settings">
         <PolicyFacts policy={policy} />
+        <MoreSettings policy={policy} />
       </Section>
     </div>
   );

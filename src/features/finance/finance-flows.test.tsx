@@ -74,11 +74,12 @@ describe('finance — exchange rates and valuation policy commands', () => {
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '585000.1234567891' } });
     fireEvent.change(screen.getByLabelText('Valid from date'), { target: { value: '2026-10-01' } });
     fireEvent.change(screen.getByLabelText('Valid from time'), { target: { value: '06:00' } });
+    fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
     fireEvent.click(screen.getByTestId('fx-save'));
     await waitFor(() => expect(screen.getByTestId('field-error-rate').textContent).toMatch(/at most 10 decimals/));
     expect(posts()[0].url.pathname).toMatch(/\/v2\/fx-rates$/);
     expect(posts()[0].headers.get('Idempotency-Key')).toBeTruthy();
-    expect(posts()[0].body).toEqual({ rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '585000.1234567891', effectiveFrom: '2026-10-01T02:30:00.000Z', effectiveTo: null, source: null, provisional: false });
+    expect(posts()[0].body).toEqual({ rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '585000.1234567891', effectiveFrom: '2026-10-01T02:30:00.000Z', effectiveTo: null, source: 'CBI fixing', provisional: false });
   });
 
   it('SME V7: a provisional rate needs an end date before it is sent, then goes out flagged; the table says Provisional', async () => {
@@ -87,6 +88,7 @@ describe('finance — exchange rates and valuation policy commands', () => {
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
     fireEvent.change(screen.getByLabelText('Valid from date'), { target: { value: '2026-10-01' } });
     fireEvent.change(screen.getByLabelText('Valid from time'), { target: { value: '00:00' } });
+    fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
     fireEvent.click(screen.getByTestId('fx-provisional'));
     fireEvent.click(screen.getByTestId('fx-save'));
     await waitFor(() => expect(screen.getByTestId('field-error-effectiveTo').textContent).toMatch(/provisional rate needs an end date/));

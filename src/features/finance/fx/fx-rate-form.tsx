@@ -72,7 +72,7 @@ export function FxRateForm({ timezone, onSaved, onCancel }: FxRateFormProps) {
         <Checkbox id="fxProvisional" checked={values.provisional} onCheckedChange={(on) => set('provisional', on === true)} data-testid="fx-provisional" />
         <Label htmlFor="fxProvisional">Provisional rate (only for dates without an approved final rate; needs an end date)</Label>
       </div>
-      <FinanceField id="fxSource" label="Source (optional)" error={fieldError('source')}>
+      <FinanceField id="fxSource" label="Source" hint="The market or fixing the rate comes from." error={fieldError('source')}>
         <Input id="fxSource" value={values.source} placeholder="e.g. CBI official fixing, treasury, exchange market" onChange={(e) => set('source', e.target.value)} />
       </FinanceField>
       <div className="flex justify-end gap-2">

@@ -81,6 +81,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     fireEvent.click(screen.getByTestId('fx-new'));
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
     setDateTime('Valid from', '2026-10-01', '00:00');
+    if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
     fireEvent.click(screen.getByTestId('fx-save'));
     const result = await screen.findByTestId('save-result-dialog');
     expect(screen.queryByTestId('fx-form')).toBeNull();
@@ -100,6 +101,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     fireEvent.click(screen.getByTestId('fx-new'));
     fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
     setDateTime('Valid from', '2026-10-01', '00:00');
+    if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
     fireEvent.click(screen.getByTestId('fx-save'));
     const alert = await screen.findByTestId('save-failure-alert');
     expect(within(screen.getByTestId('fx-form')).getByTestId('save-failure-alert')).toBe(alert);
@@ -191,6 +193,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     await screen.findByRole('option', { name: 'HD-1 · HDPE film' });
     fireEvent.change(screen.getByLabelText('Product'), { target: { value: 'prod-1' } });
     setDateTime('Valid from', '2026-10-01', '00:00');
+    if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
     fireEvent.change(screen.getByLabelText('Evidence'), { target: { value: 'orders' } });
     fireEvent.click(screen.getByTestId('demand-save'));
     const result = await screen.findByTestId('save-result-dialog');

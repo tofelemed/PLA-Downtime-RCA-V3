@@ -61,6 +61,8 @@ export interface ValuationPolicyView {
   approvedAt: string | null;
   /** item 1.3: server-derived SuperAdmin self-decision (owner decision 2026-10-16); absent from older servers */
   selfDecided?: boolean;
+  /** the server's mark on the approved version whose validity contains now (X-4, page 55 Ask 55.1) */
+  inForce?: boolean;
   effectiveFrom: string;
   effectiveTo: string | null;
   /** the stored body, unchanged (v1 may carry the `XXX` placeholder) */

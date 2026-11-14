@@ -7,7 +7,7 @@ import { policyCreateBody, policyFormOf, validatePolicyForm } from './model/poli
 import { anyApproved, authorshipOf, policyStatus } from './model/policy-status';
 
 
-const fx = (patch: Partial<FxFormValues>): FxFormValues => ({ ...emptyFxForm(), rate: '500000', effectiveFrom: '2026-10-01T02:30:00.000Z', ...patch });
+const fx = (patch: Partial<FxFormValues>): FxFormValues => ({ ...emptyFxForm(), rate: '500000', effectiveFrom: '2026-10-01T02:30:00.000Z', source: 'CBI fixing', ...patch });
 
 const policy = (patch: Partial<ValuationPolicyView>): ValuationPolicyView => ({
   id: 'p2', version: 2, approved: false, approvedBy: null, approvedAt: null, effectiveFrom: '1970-01-01T00:00:00.000Z', effectiveTo: null,
@@ -44,6 +44,8 @@ describe('FX rate form (mirrors the 422 fieldErrors of POST /fx-rates)', () => {
     expect(validateFxForm(fx({ effectiveFrom: null }))).toEqual({ effectiveFrom: 'Enter the date and time it starts.' });
     expect(validateFxForm(fx({ effectiveTo: '2026-10-01T02:30:00.000Z' }))).toEqual({ effectiveTo: 'The end must be after the start.' });
     expect(validateFxForm(fx({ source: 'x'.repeat(256) })).source).toMatch(/255/);
+    // page 55 Ask 55.3: a new draft names its source
+    expect(validateFxForm(fx({ source: '  ' })).source).toBe('Name the source of this rate.');
   });
 });
 

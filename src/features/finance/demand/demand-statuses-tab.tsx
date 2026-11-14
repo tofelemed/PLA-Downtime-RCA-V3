@@ -1,3 +1,4 @@
+import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { useDemandStatuses } from '@/api/v2/queries/demand-statuses';
 import type { DemandStatusView } from '@/api/v2/types/valuation';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
@@ -30,7 +31,13 @@ export function DemandStatusesTab() {
     { id: 'status', header: 'Demand', cell: (s) => labelOf(DEMAND_STATUS_LABELS, s.status) },
     { id: 'valid', header: 'Valid', nowrap: true, cell: (s) => dates.validity(s.effectiveFrom, s.effectiveTo) },
     { id: 'evidence', header: 'Evidence', cell: (s) => s.evidence },
-    { id: 'state', header: 'State', nowrap: true, cell: (s) => <VersionStateBadge state={s.state} /> },
+    { id: 'state', header: 'State', nowrap: true, cell: (s) => (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <VersionStateBadge state={s.state} />
+          {s.inForce === true && <InForceBadge />}
+        </span>
+      ),
+    },
     { id: 'actions', header: 'Actions', nowrap: true, cell: (s) => <DemandActions status={s} /> },
   ];
   return (

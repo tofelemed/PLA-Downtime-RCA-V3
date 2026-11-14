@@ -19,7 +19,7 @@ function NotApprovedBanner() {
       <StatusIcon.warning className="h-4 w-4" aria-hidden="true" />
       <AlertTitle>No approved valuation policy — losses stay unvalued</AlertTitle>
       <AlertDescription>
-        Nothing is valued until a manager approver with access to the whole plant, who did not write the version, approves a version that
+        Nothing is valued until a finance approver with access to the whole plant, who did not write the version, approves a version that
         lists the reporting currencies (IRR and USD).
       </AlertDescription>
     </Alert>

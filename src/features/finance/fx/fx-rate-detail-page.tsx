@@ -48,7 +48,7 @@ function RatePage({ rate }: { rate: FxRateView & WithRevaluation }) {
           </Fact>
           <Fact label="Valid">{dates.validity(rate.effectiveFrom, rate.effectiveTo)}</Fact>
           <Fact label="Rate table">{labelOf(FX_RATE_TYPE_LABELS, rate.rateType)}</Fact>
-          <Fact label="Source">{rate.source ?? '—'}</Fact>
+          <Fact label="Source">{rate.source ?? 'Not stated'}</Fact>
           {rate.approvedAt && (
             <Fact label="Approved">
               {dates.dateTime(rate.approvedAt)}

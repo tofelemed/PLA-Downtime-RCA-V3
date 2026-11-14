@@ -47,7 +47,9 @@ export function validateFxForm(values: FxFormValues): FieldErrors {
   else if (values.toCurrency === values.fromCurrency) errors.toCurrency = 'Choose a currency different from the first one.';
   const rate = rateError(values.rate);
   if (rate) errors.rate = rate;
-  if (values.source.trim().length > SOURCE_MAX) errors.source = `Use at most ${SOURCE_MAX} characters.`;
+  // owner D24, page 55 Ask 55.3: a new draft names where its rate comes from (the server requires it too)
+  if (!values.source.trim()) errors.source = 'Name the source of this rate.';
+  else if (values.source.trim().length > SOURCE_MAX) errors.source = `Use at most ${SOURCE_MAX} characters.`;
   if (values.provisional && !values.effectiveTo && !errors.effectiveTo) errors.effectiveTo = 'A provisional rate needs an end date.';
   return errors;
 }
@@ -60,7 +62,7 @@ export function fxCreateBody(values: FxFormValues): FxRateCreateBody {
     rate: values.rate as string,
     effectiveFrom: values.effectiveFrom as string,
     effectiveTo: values.effectiveTo,
-    source: values.source.trim() || null,
+    source: values.source.trim(),
     provisional: values.provisional,
   };
 }

@@ -6,7 +6,6 @@ import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { FinanceAreaTabs } from './components/finance-area-tabs';
 import { FinanceHeaderActions } from './finance-header-actions';
 import { RecalculationNotice } from './components/recalculation-notice';
-import { ValuationRatesLink } from './components/valuation-rates-link';
 import { DemandStatusesTab } from './demand/demand-statuses-tab';
 import { FxRatesTab } from './fx/fx-rates-tab';
 import { PoliciesTab } from './policies/policies-tab';
@@ -19,16 +18,7 @@ function FinanceScreen() {
   return (
     <Page width="wide">
       <div className="space-y-6" data-testid="finance">
-        <PageHeader
-          title={pageNameOf('/finance')}
-          titleAside={<RecalculationNotice />}
-          actions={
-            <>
-              <ValuationRatesLink />
-              <FinanceHeaderActions tab={tab} />
-            </>
-          }
-        />
+        <PageHeader eyebrow="Configuration" title={pageNameOf('/finance')} titleAside={<RecalculationNotice />} actions={<FinanceHeaderActions tab={tab} />} />
         <FinanceAreaTabs current={tab} />
         {tab === 'policies' && <PoliciesTab />}
         {tab === 'fx' && <FxRatesTab />}

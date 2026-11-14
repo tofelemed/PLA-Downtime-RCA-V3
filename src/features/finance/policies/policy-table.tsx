@@ -1,3 +1,4 @@
+import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
@@ -34,9 +35,12 @@ export function PolicyTable({ policies, pager, status }: PolicyTableProps) {
       header: 'Status',
       nowrap: true,
       cell: (policy) => (
-        <Badge variant={policy.approved ? 'default' : 'outline'} data-testid="policy-status">
-          {POLICY_STATUS_LABELS[policyStatus(policy)]}
-        </Badge>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <Badge variant={policy.approved ? 'default' : 'outline'} data-testid="policy-status">
+            {POLICY_STATUS_LABELS[policyStatus(policy)]}
+          </Badge>
+          {policy.inForce === true && <InForceBadge />}
+        </span>
       ),
     },
     { id: 'currencies', header: 'Reporting currencies', cell: currenciesLabel },

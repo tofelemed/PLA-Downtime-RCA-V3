@@ -1,3 +1,4 @@
+import { ValuationRatesLink } from './valuation-rates-link';
 import { AreaTabs, type AreaTab } from '@/features/ux-kit/page-layout';
 import { DEMAND_PATH, FX_PATH } from '../model/finance-save-results';
 
@@ -15,5 +16,5 @@ const TABS: readonly AreaTab[] = [
  * exchange-rate pages (DECISIONS 2026-10-22).
  */
 export function FinanceAreaTabs({ current }: { current: FinanceAreaTab }) {
-  return <AreaTabs tabs={TABS} current={current} />;
+  return <AreaTabs tabs={TABS} current={current} end={<ValuationRatesLink />} />;
 }

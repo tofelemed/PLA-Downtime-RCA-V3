@@ -1,3 +1,4 @@
+import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { useNavigate } from 'react-router-dom';
 import type { FxRateView } from '@/api/v2/types/valuation';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
@@ -35,7 +36,7 @@ export function FxRateTable({ rates, pager, status, empty }: FxRateTableProps) {
     { id: 'version', header: 'Version', nowrap: true, cell: (rate) => `Version ${rate.version}` },
     { id: 'rate', header: 'Rate', align: 'right', nowrap: true, cell: (rate) => <span className="font-mono text-xs" data-testid="fx-rate">{fxRateText(rate, digits)}</span> },
     { id: 'valid', header: 'Valid', nowrap: true, cell: (rate) => dates.validity(rate.effectiveFrom, rate.effectiveTo) },
-    { id: 'source', header: 'Source', cell: (rate) => rate.source ?? '—' },
+    { id: 'source', header: 'Source', cell: (rate) => rate.source ?? 'Not stated' },
     {
       id: 'state',
       header: 'State',
@@ -43,6 +44,7 @@ export function FxRateTable({ rates, pager, status, empty }: FxRateTableProps) {
       cell: (rate) => (
         <span className="flex gap-1">
           <VersionStateBadge state={rate.state} />
+          {rate.inForce === true && <InForceBadge />}
           <ProvisionalRateBadge provisional={rate.provisional} />
         </span>
       ),

@@ -42,8 +42,21 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
     <div className="space-y-1" data-testid="demand-actions">
       <div className="flex flex-wrap gap-2">
         {status.state === 'draft' && (
-          <ApproveButton access={access} size="sm" onClick={() => void run('approve').catch(() => undefined)} disabled={transition.isPending} data-testid="demand-approve">
-            Approve
+          <ApproveButton
+            access={access}
+            size="sm"
+            onClick={() => void run('approve').catch(() => undefined)}
+            disabled={transition.isPending}
+            data-testid="demand-approve"
+            confirm={{
+              title: `Approve demand status version ${status.version}?`,
+              description: 'The economic view uses it from its start. Approving queues a revaluation of the periods it covers; approved periods get a change proposal, never an overwrite.',
+              confirmLabel: 'Approve demand status',
+              onConfirm: () => run('approve'),
+              body: transition.error ? <FinanceRefusalAlert error={transition.error} /> : undefined,
+            }}
+          >
+            Approve…
           </ApproveButton>
         )}
         <Button size="sm" variant="ghost" onClick={() => onRetireOpenChange(true)} disabled={transition.isPending} data-testid="demand-retire">

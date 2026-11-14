@@ -58,7 +58,7 @@ describe('Valuation cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no description or zone line; the revaluation note is an ⓘ beside the title; the profile valuation-rates link is beside it', async () => {
+  it('no description or zone line; the revaluation note is an ⓘ beside the title; the profile valuation-rates link ends the tab row (page 55 Ask 55.4)', async () => {
     open('/finance');
     await screen.findByTestId('policy-row');
     expect(screen.queryByText(/Times in/)).toBeNull();
@@ -66,7 +66,7 @@ describe('Valuation cleanup', () => {
     expect(screen.queryByText(/are kept on each production profile:/)).toBeNull();
     const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
     expect(within(header).getByTestId('recalculation-notice')).toBeInTheDocument();
-    expect(within(header).getByTestId('valuation-rates-link')).toHaveAttribute('href', '/setup/profiles');
+    expect(within(screen.getByTestId('area-tabs-row')).getByTestId('valuation-rates-link')).toHaveAttribute('href', '/setup/profiles');
     expect(within(header).getByTestId('policy-new')).toBeInTheDocument();
   });
 

@@ -9,8 +9,8 @@ import { FormDialog } from '@/features/plans-profiles-calendars/components/form-
 import { fxDraftResult } from '../model/finance-save-results';
 import { FxRateForm } from './fx-rate-form';
 
-const FX_INFO =
-  'A finance approver other than you approves the draft before valuation uses it. The rate table is the conversion basis (name the market or fixing under Source); the rate applies up to, not including, Valid until. A provisional rate is only for dates without an approved final rate: values it converts are marked provisional and revalued when the final rate is approved; it needs an end date.';
+/** One description line under the title (page 52 C10, page 55 ruling 14); the rest is in the Exchange rates help. */
+const FX_INFO = 'A finance approver other than you approves the draft before valuation uses it.';
 
 /** "Add exchange rate draft": the form in a dialog; a saved draft closes it and opens the result dialog. */
 export function AddFxRate() {
