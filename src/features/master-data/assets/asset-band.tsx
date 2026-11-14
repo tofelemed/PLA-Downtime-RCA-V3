@@ -1,10 +1,9 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
-import { hasLeaveHost, requestLeave } from '@/features/ux-kit/leave-confirmation';
-import { DEFAULT_UNSAVED_MESSAGE } from '@/features/ux-kit/use-unsaved-changes-guard';
 import type { MasterAssetView } from '../api/master-data-types';
 import { RecordStatusBadge } from '../components/record-status-badge';
+import { mayLeave } from '../hooks/may-leave';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { useAssetLookup } from '../reliability/shared/use-asset-lookup';
 
@@ -28,12 +27,6 @@ const assetLabel = (asset: Pick<MasterAssetView, 'code' | 'name'>) => `${asset.c
 function fieldText(asset: MasterAssetView | null, failed: boolean): string {
   if (asset) return assetLabel(asset);
   return failed ? 'Asset not loaded' : 'Loading asset…';
-}
-
-/** The app's unsaved-changes question (its dialog, else the browser's) before the band opens another asset. */
-async function mayLeave(dirty: boolean): Promise<boolean> {
-  if (!dirty) return true;
-  return hasLeaveHost() ? requestLeave(DEFAULT_UNSAVED_MESSAGE) : window.confirm(DEFAULT_UNSAVED_MESSAGE);
 }
 
 /** The plant's active assets as the band field's options; choosing one opens its page with the same `back`. */

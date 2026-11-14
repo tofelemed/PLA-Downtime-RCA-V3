@@ -130,14 +130,16 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     expect(within(screen.getByRole('group', { name: 'Criticality' })).getByText('High')).toBeTruthy();
   });
 
-  it('product: the organization-wide note and the availability rule are behind ⓘ; "Available to:" stays', async () => {
+  // page 49 rulings 6, 8: availability is the band's badge; the shared-product warning a visible line for writers
+  it('product: the organization-wide line shows for writers; availability is the band badge, "Available to:" leaves the form', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     show(<ProductDetailPage />, '/master-data/products/p1', '/master-data/products/:productId');
-    await screen.findByRole('heading', { level: 1, name: 'HDPE grade A' });
-    expect(screen.queryByText('Changes apply to every plant of the organization.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Details' })).toBeTruthy();
-    expect(screen.getByText('Available to:')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'About Available to' })).toBeTruthy();
+    await screen.findByRole('heading', { level: 2, name: 'Details' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeTruthy();
+    expect(screen.getByText('Changes apply to every plant of Own organization.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Details' })).toBeTruthy();
+    expect(screen.queryByText('Available to:')).toBeNull();
+    expect(within(screen.getByRole('group', { name: 'Product' })).getByText('All plants of the organization')).toBeTruthy();
   });
 
   it('asset: read-only, a retired unit is still named', async () => {

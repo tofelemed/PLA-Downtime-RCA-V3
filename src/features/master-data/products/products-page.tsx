@@ -1,65 +1,47 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { PRODUCT_AVAILABILITY_LABELS } from '@/features/ux-kit/labels';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import type { MasterProductView } from '../api/master-data-types';
 import { PRODUCTS } from '../api/record-resource';
 import { usePrefetchRecord, useRecordPage } from '../api/use-record-queries';
-import { ListToolbar } from '../components/list-toolbar';
+import { ListBand } from '../components/list-band';
 import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordListCard } from '../components/record-list-card';
-import { RecordLink } from '../components/record-link';
-import { RecordStatusBadge } from '../components/record-status-badge';
 import { listQueryOf, useListFilters } from '../hooks/use-list-filters';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
+import { productColumns } from './product-columns';
+import { productListHelp } from './product-help';
 
-/** Status only when the list mixes active and retired products (otherwise it repeats the filter on every row). */
-function useColumns(showStatus: boolean): DataTableColumn<MasterProductView>[] {
-  const prefetch = usePrefetchRecord(PRODUCTS);
-  return [
-    { id: 'code', header: 'Code', cell: (product) => product.code, nowrap: true },
-    {
-      id: 'name',
-      header: 'Name',
-      cell: (product) => (
-        <RecordLink to={`/master-data/products/${product.id}`} onPrefetch={() => prefetch(product.id)}>
-          {product.name}
-        </RecordLink>
-      ),
-    },
-    { id: 'uom', header: 'Unit of measure', cell: (product) => product.uom ?? '—', nowrap: true },
-    {
-      id: 'availability',
-      header: 'Available to',
-      cell: (product) => <Badge variant="outline" className="whitespace-nowrap">{PRODUCT_AVAILABILITY_LABELS[product.availability]}</Badge>,
-    },
-    ...(showStatus ? [{ id: 'status', header: 'Status', nowrap: true, cell: (product: MasterProductView) => <RecordStatusBadge retired={!product.isActive} /> }] : []),
-  ];
-}
-
-const PRODUCTS_INFO = "Products belong to the organization and are shared by its plants, unless kept to one plant. Production profiles and plans use the plant's own products.";
-
-/** `/master-data/products`: products shared by the organization plus those kept to this plant. */
-export function ProductsPage() {
-  const navigate = useNavigate();
-  const { filters, update } = useListFilters();
-  const canWrite = useMasterDataWriter();
-  const products = useRecordPage<MasterProductView>(PRODUCTS, { ...listQueryOf(filters), includeOrganization: true });
-  const columns = useColumns(filters.status === 'all');
-  const addProduct = canWrite ? (
+function AddProduct() {
+  return (
     <Button asChild>
       <Link to="/master-data/products/new">
         <ActionIcon.add aria-hidden="true" className="mr-2 h-4 w-4" />
         Add product
       </Link>
     </Button>
-  ) : undefined;
+  );
+}
+
+/**
+ * `/master-data/products` (page 49): the band (search, status, sort; in the URL), then one framed card with "Add product"
+ * and the organization's shared products plus this plant's own, 20 per keyset page. Master-data administrators and the
+ * server's master-data writers (manager approvers, Ask 47.2) open it.
+ */
+export function ProductsPage() {
+  const navigate = useNavigate();
+  const { filters, update } = useListFilters();
+  const canWrite = useMasterDataWriter();
+  const products = useRecordPage<MasterProductView>(PRODUCTS, { ...listQueryOf(filters), includeOrganization: true });
+  const prefetch = usePrefetchRecord(PRODUCTS);
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const columns = productColumns({ showStatus: filters.status === 'all', wide, prefetch });
   return (
-    <MasterDataLayout title="Products" actions={addProduct}>
-      <RecordListCard title="Products" info={PRODUCTS_INFO} testId="products-card">
-        <ListToolbar filters={filters} onChange={update} searchLabel="Search products" compact />
+    <MasterDataLayout title="Products" eyebrow="Configuration" alsoAllowed={canWrite}>
+      <ListBand label="Products scope" filters={filters} onChange={update} searchLabel="Search products" />
+      <Section framed titleHidden title="Products" actions={canWrite ? <AddProduct /> : undefined} help={productListHelp()} attributes={{ 'data-testid': 'products-card' }}>
         <DataTable
           caption="Products"
           columns={columns}
@@ -71,7 +53,7 @@ export function ProductsPage() {
           status={products.status}
           empty={{ title: 'No products', text: filters.q ? 'No product matches the search.' : 'No product with this status yet.' }}
         />
-      </RecordListCard>
+      </Section>
     </MasterDataLayout>
   );
 }

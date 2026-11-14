@@ -2,7 +2,8 @@ import { StackedCell, type DataTableColumn, type StackedLine } from '@/features/
 import type { MasterAssetView } from '../api/master-data-types';
 import { RecordLink } from '../components/record-link';
 import { RecordStatusBadge } from '../components/record-status-badge';
-import { CriticalityBadge, NotSet } from './asset-cells';
+import { NotSet } from '../components/not-set';
+import { CriticalityBadge } from './asset-cells';
 
 type Column = DataTableColumn<MasterAssetView>;
 

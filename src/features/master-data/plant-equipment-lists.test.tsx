@@ -96,14 +96,16 @@ describe('Plant & equipment lists', () => {
     expect(screen.getByRole('link', { name: /Add asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
   });
 
-  it('products: the sharing rule moves behind the card ⓘ; availability badges do not wrap', async () => {
+  // page 49 rulings 2–4: the sharing rule is in the card's one help, the search in the band, availability a neutral badge
+  it('products: the sharing rule is in the card help; availability badges are neutral and do not wrap', async () => {
     show(<ProductsPage />, '/master-data/products');
     const badge = await screen.findByText('This plant only');
     expect(badge).toHaveClass('whitespace-nowrap');
+    expect(badge).toHaveAttribute('data-tone', 'neutral');
     expect(screen.queryByText(/Products belong to the organization/)).toBeNull();
     const card = screen.getByTestId('products-card');
-    expect(within(card).getByRole('button', { name: 'About Products' })).toBeTruthy();
-    compactSearch(within(card).getByRole('searchbox', { name: 'Search products' }));
+    expect(within(card).getByRole('button', { name: 'About this card: Products' })).toBeTruthy();
+    compactSearch(within(screen.getByRole('group', { name: 'Products scope' })).getByRole('searchbox', { name: 'Search products' }));
     expect(screen.getByRole('link', { name: /Add product/ })).toHaveAttribute('href', '/master-data/products/new');
   });
 });

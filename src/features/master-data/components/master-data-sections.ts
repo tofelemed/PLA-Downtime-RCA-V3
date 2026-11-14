@@ -30,7 +30,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data/units', group: 'equipment', label: 'Production units', text: 'Production units and lines', visible: managers },
   // X-2 / Ask 47.2 (owner D24): the server's master-data writers (manager approvers) open and edit assets too
   { to: '/master-data/assets', group: 'equipment', label: 'Assets', text: 'Equipment and instruments', visible: (c) => c.canManageMasterData || c.canWriteCodes },
-  { to: '/master-data/products', group: 'equipment', label: 'Products', text: 'Products of the plant', visible: managers },
+  // X-2 / Ask 47.2: manager approvers open and edit products too (page 49)
+  { to: '/master-data/products', group: 'equipment', label: 'Products', text: 'Products of the plant', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   // X-2 / Ask 47.2: manager approvers open the hierarchy too (page 48)
   { to: '/master-data/hierarchy', group: 'equipment', label: 'Plant hierarchy', text: 'Organization, plants, units and assets', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   // the page admits every operations reader (QA L1: the tab bar lists every page the user can open)

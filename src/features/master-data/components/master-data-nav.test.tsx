@@ -86,10 +86,10 @@ describe('master-data links by capability', () => {
   });
 
   // X-2 / Ask 47.2 (owner D24): the server lets manager approvers write assets and the hierarchy; units stay with the master-data admins
-  it('a manager approver sees Assets, Plant hierarchy and Plant flow in the Plant & equipment row', () => {
+  it('a manager approver sees Assets, Products, Plant hierarchy and Plant flow in the Plant & equipment row', () => {
     actAs('manager_approver');
     wrap(<MasterDataNav />, '/master-data/assets');
-    expect(linkNames()).toEqual(['Assets', 'Plant hierarchy', 'Plant flow']);
+    expect(linkNames()).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Plant flow']);
   });
 
   // X-2 / Ask 48.3 (owner D24): period writers read the routes and record buffer levels
@@ -105,7 +105,7 @@ describe('master-data links by capability', () => {
     wrap(<MasterDataOverviewPage />);
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too
-    expect(pages).toEqual(['Assets', 'Plant hierarchy', 'Codes & rules', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
+    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 
