@@ -43,17 +43,19 @@ describe('Plant & equipment lists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('units: no description, the list in a card with Search, Status and Sort h-9 in one row, Add unit kept', async () => {
+  // page 45: the filters in the page's band (36 px band controls), the list in the framed card "Unit list" with Add unit
+  it('units: no description, Search, Status and Sort h-9 in the band, the list in a card with Add unit', async () => {
     show(<UnitsPage />, '/master-data/units');
     await screen.findByText('Extruder 1');
     expect(screen.queryByText('Lines and units of the selected plant.')).toBeNull();
     const card = screen.getByTestId('units-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Units' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { level: 2, name: 'Unit list' })).toBeTruthy();
     expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
-    compactSearch(within(card).getByRole('searchbox', { name: 'Search units' }));
-    expect(within(card).getByRole('combobox', { name: 'Status' })).toHaveClass('h-9');
-    expect(within(card).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-9');
-    expect(screen.getByRole('link', { name: /Add unit/ })).toHaveAttribute('href', '/master-data/units/new');
+    const band = screen.getByRole('group', { name: 'Units scope' });
+    compactSearch(within(band).getByRole('searchbox', { name: 'Search units' }));
+    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-9');
+    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-9');
+    expect(within(card).getByRole('link', { name: /Add unit/ })).toHaveAttribute('href', '/master-data/units/new');
   });
 
   it('units: Status is a column only when active and retired units are listed together', async () => {

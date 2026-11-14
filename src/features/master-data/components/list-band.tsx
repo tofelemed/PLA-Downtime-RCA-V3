@@ -20,10 +20,21 @@ export interface ListBandProps {
   leading?: { content: ReactNode; summary: string };
   /** opt-in: the band's far end, the page's exits and actions */
   end?: ReactNode;
+  /**
+   * opt-in: the list's own status words and the Status field's width (page 45: "Active units", `sm:w-56`); default the
+   * shared words ("Active", "Retired", "Active and retired") at `sm:w-48`
+   */
+  status?: ListBandStatus;
   testId?: string;
 }
 
+export interface ListBandStatus {
+  labels: Readonly<Record<RecordStatusFilter, string>>;
+  widthClass?: string;
+}
+
 const STATUSES = Object.keys(RECORD_STATUS_FILTER_LABELS) as RecordStatusFilter[];
+const SHARED_STATUS: ListBandStatus = { labels: RECORD_STATUS_FILTER_LABELS, widthClass: 'sm:w-48' };
 
 /**
  * The filter band of a master-data list (pages 43–63 C-2), on the `PageBand` rules: the search, Status and Sort with no
@@ -31,10 +42,10 @@ const STATUSES = Object.keys(RECORD_STATUS_FILTER_LABELS) as RecordStatusFilter[
  * of the page. Below 640 px it folds into one button reading what it is set to. Every choice lives in the URL
  * (`useListFilters`); the server filters.
  */
-export function ListBand({ label, filters, onChange, searchLabel, sortLabels = MASTER_DATA_SORT_LABELS, leading, end, testId }: ListBandProps) {
+export function ListBand({ label, filters, onChange, searchLabel, sortLabels = MASTER_DATA_SORT_LABELS, leading, end, testId, status = SHARED_STATUS }: ListBandProps) {
   const sorts = Object.keys(sortLabels) as MasterDataSort[];
   return (
-    <PageBand label={label} summary={listBandSummary(filters, sortLabels, leading?.summary)} end={end} testId={testId}>
+    <PageBand label={label} summary={listBandSummary(filters, sortLabels, leading?.summary, status.labels)} end={end} testId={testId}>
       {leading?.content}
       <DebouncedSearchInput className="max-w-none sm:w-72 [&_input]:h-9" label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
       <BandSelect<RecordStatusFilter>
@@ -42,9 +53,9 @@ export function ListBand({ label, filters, onChange, searchLabel, sortLabels = M
         label="Status"
         value={filters.status}
         options={STATUSES}
-        labelOf={(status) => RECORD_STATUS_FILTER_LABELS[status]}
-        onChange={(status) => onChange({ status })}
-        widthClass="sm:w-48"
+        labelOf={(value) => status.labels[value]}
+        onChange={(value) => onChange({ status: value })}
+        widthClass={status.widthClass ?? SHARED_STATUS.widthClass}
       />
       <BandSelect<MasterDataSort> id="md-sort" label="Sort" value={filters.sort} options={sorts} labelOf={(sort) => sortLabels[sort] ?? sort} onChange={(sort) => onChange({ sort })} widthClass="sm:w-44" />
     </PageBand>

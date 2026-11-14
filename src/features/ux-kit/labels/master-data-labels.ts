@@ -5,6 +5,13 @@ export const RECORD_STATUS_FILTER_LABELS: Readonly<Record<'active' | 'retired' |
   all: 'Active and retired',
 };
 
+/** The units list's status choices, named by what they list (page 45 ruling 3); the other lists keep the short words. */
+export const UNIT_STATUS_FILTER_LABELS: Readonly<Record<'active' | 'retired' | 'all', string>> = {
+  active: 'Active units',
+  retired: 'Retired units',
+  all: 'Active and retired units',
+};
+
 export const PRODUCT_AVAILABILITY_LABELS: Readonly<Record<'organization' | 'plant', string>> = {
   organization: 'All plants of the organization',
   plant: 'This plant only',
