@@ -12,7 +12,8 @@ export interface TasksFilterBarProps {
   onChange: (patch: Partial<TasksFilterValues>) => void;
 }
 
-function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (on: boolean) => void }) {
+/** A band switch with its words (page 27 ruling 3); page 41's "Only what I can decide" reuses it. */
+export function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="flex h-9 items-center gap-2">
       <Switch id={id} checked={checked} onCheckedChange={onChange} />

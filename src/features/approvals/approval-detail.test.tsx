@@ -105,7 +105,8 @@ afterEach(() => vi.unstubAllGlobals());
 async function decide(action: string, reason?: string) {
   fireEvent.click(await screen.findByRole('button', { name: action }));
   const dialog = await screen.findByRole('alertdialog');
-  await within(dialog).findByText('Current record details');
+  // page 41 A8: the dialog shows no record view on this page; the record read still guards the decision
+  await waitFor(() => expect(within(dialog).queryByText('Reading the record…')).toBeNull());
   if (reason) fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: reason } });
   fireEvent.click(within(dialog).getByRole('button', { name: action }));
 }

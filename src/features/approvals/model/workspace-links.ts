@@ -1,0 +1,54 @@
+import type { ApprovalItem } from '@/api/v2/types/approvals';
+
+/** The record's own page, named by its destination (page 41 ruling 11), one name per workflow. */
+export const WORKSPACE_LABELS: Readonly<Record<string, string>> = {
+  profile: 'Profile',
+  rate: 'Profile',
+  'valuation-rate': 'Profile',
+  'transition-standard': 'Transition standards',
+  'unit-stream': 'Unit streams',
+  'flow-route': 'Plant flow',
+  'unit-impact-rule': 'Unit impact rules',
+  plan: 'Plan',
+  'fx-rate': 'Exchange rate',
+  'valuation-policy': 'Valuation policy',
+  'demand-status': 'Demand statuses',
+  'source-authority': 'Source priority',
+  'loss-accounting': 'Loss accounting',
+  'source-status': 'Source status rules',
+  adjustment: 'Period actuals',
+  disposition: 'Period actuals',
+  'uncertainty-budget': 'Measurement uncertainty',
+  rule: 'Rule',
+  'period-review': 'Review & close',
+  'finance-posting': 'Review & close',
+  'change-proposal': 'Period history',
+  'rca-closure': 'Investigation',
+  'month-materiality': 'Month close',
+  'month-finance': 'Month close',
+  'month-lock': 'Month close',
+  'stop-merge': 'Event',
+};
+
+/** The server's fallback addresses when a record has no page of its own yet (no plan for the period, no profile). */
+const FALLBACK_LABELS: Readonly<Record<string, string>> = {
+  '/my-queue': 'My work',
+  '/planning': 'Planning',
+  '/planning?tab=profiles': 'Profiles',
+};
+
+export interface WorkspaceLink {
+  label: string;
+  href: string;
+}
+
+/**
+ * Where a record's own page is (the server's `reviewHref`, anchor kept) and its name. None when the server's link is
+ * the approval page itself (loss accounting), so no link leads back to where the reader already is.
+ */
+export function workspaceLinkOf(item: Pick<ApprovalItem, 'kind' | 'reviewHref'>): WorkspaceLink | null {
+  const href = item.reviewHref;
+  if (!href || href.startsWith('/approvals/')) return null;
+  const label = FALLBACK_LABELS[href] ?? WORKSPACE_LABELS[item.kind] ?? 'Record';
+  return { label, href };
+}
