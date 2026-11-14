@@ -110,6 +110,7 @@ import { ProfileResolutionService } from '../profiles/profile-resolution.service
 import { ProfilesModule } from '../profiles/profiles.module';
 import { ProfilesService } from '../profiles/profiles.service';
 import { RateImportsService } from '../profiles/rate-imports.service';
+import { RateImportDecisionsService } from '../profiles/rate-import-decisions.service';
 import { RatesService } from '../profiles/rates.service';
 import { ValuationRatesService } from '../profiles/valuation-rates.service';
 import { TransitionStandardsService } from '../profiles/transition-standards.service';
@@ -292,6 +293,7 @@ class CalendarModuleStub {}
     { provide: TransitionStandardsService, useValue: {} },
     { provide: ProfileResolutionService, useValue: {} },
     { provide: RateImportsService, useValue: {} },
+    { provide: RateImportDecisionsService, useValue: {} },
   ],
   exports: [
     ProfilesService,
@@ -300,6 +302,7 @@ class CalendarModuleStub {}
     TransitionStandardsService,
     ProfileResolutionService,
     RateImportsService,
+    RateImportDecisionsService,
   ],
 })
 class ProfilesModuleStub {}
