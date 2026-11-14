@@ -1,5 +1,6 @@
 import type { RateImportView } from '@/api/v2/types/profiles';
 import type { SaveLink, SaveResult } from '@/features/ux-kit/save-result';
+import { importCountsText } from '../model/rate-import';
 
 const KIND_LABELS: Record<string, string> = { budget: 'Budget', forecast: 'Forecast', mpc: 'MPC' };
 
@@ -25,9 +26,8 @@ export function rateImportResult({ view, count, next, onAddAnother, listPath = '
   return {
     title: `${count(inserted)} ${plural(inserted, 'rate version', 'rate versions')} imported`,
     recordLabel: `${KIND_LABELS[view.kind] ?? view.kind} ${view.externalId}, revision ${view.revision}`,
-    message: counts
-      ? `${count(counts.rows ?? 0)} lines read · ${count(inserted)} imported · ${count(counts.retired ?? 0)} earlier ${plural(counts.retired ?? 0, 'version', 'versions')} retired.`
-      : undefined,
+    // one wording with the status card: only the non-zero parts (page 53 ruling 18)
+    message: counts ? `${importCountsText(counts, count)}.` : undefined,
     listPath,
     listLabel: 'Profiles & rates',
     onAddAnother,

@@ -78,15 +78,18 @@ describe('Profiles & rates cleanup', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('list: the rates note is an ⓘ beside the title; Import rates and New profile beside the title; a titled card without zone suffixes', async () => {
+  it('list (page 53): eyebrow header; Import rates, New profile and the help in the Profiles card head; no zone suffixes', async () => {
     open('/setup/profiles');
     await screen.findByTestId('profile-row');
     expect(screen.queryByText(/Rates are entered in/)).toBeNull();
-    expect(screen.getByTestId('decision-banner')).toHaveAttribute('data-decision', 'valuation');
+    expect(screen.queryByTestId('decision-banner')).toBeNull();
     const header = screen.getByRole('heading', { level: 1 }).closest('header');
-    expect(header?.querySelector('[data-testid="profile-new"]')).toBeTruthy();
-    expect(header?.querySelector('[data-testid="rate-import"]')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Production profiles' })).toBeInTheDocument();
+    expect(header?.querySelector('[data-testid="profile-new"]')).toBeNull();
+    const card = screen.getByRole('heading', { level: 2, name: 'Profiles' }).closest('section') as HTMLElement;
+    expect(card.querySelector('[data-testid="profile-new"]')).toBeTruthy();
+    expect(card.querySelector('[data-testid="rate-import"]')).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'About this card: Profiles' })).toBeInTheDocument();
+    expect(screen.getByTestId('profiles-foot')).toHaveTextContent('Next: Grade transitions');
     expect(screen.getByTestId('profiles-tab').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(screen.getByLabelText('Unit')).toHaveClass('h-9');
   });
@@ -96,7 +99,7 @@ describe('Profiles & rates cleanup', () => {
     expect(await screen.findByText('No unit chosen')).toBeInTheDocument();
     expect(screen.queryByTestId('transition-standard-new')).toBeNull();
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'u1' } });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Grade-transition standards' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Transition standards' })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('transition-standard-new'));
     await expectFormDialog('Add transition standard', 'Add draft standard', /another manager approves it/);
   });
@@ -120,9 +123,9 @@ describe('Profiles & rates cleanup', () => {
     await screen.findByTestId('rate-row');
     expect(screen.getByTestId('profile-detail').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     fireEvent.click(screen.getByTestId('rate-add'));
-    await expectFormDialog('Add rate version', 'Add draft rate', /another manager approves it/);
+    await expectFormDialog('Add rate version', 'Add draft rate', /another manager approver approves it/);
     fireEvent.click(screen.getByTestId('valuation-rate-add'));
-    await expectFormDialog('Add valuation rate', 'Add draft valuation rate', /another person approves it/);
+    await expectFormDialog('Add valuation rate', 'Add draft valuation rate', /a finance approver other than you approves it/);
     fireEvent.click(within(screen.getByTestId('rate-row')).getByRole('button', { name: 'Retire' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Retire this rate version?' });
     expect(within(confirm).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Retire rate version']);
@@ -138,8 +141,9 @@ describe('Profiles & rates cleanup', () => {
     open('/planning/profiles/import');
     await screen.findByRole('heading', { level: 1, name: 'Import rates' });
     expect(screen.queryByText(/Budget, forecast or MPC rates from a CSV file/)).toBeNull();
-    expect(screen.queryByText(/is a correction/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About the rate file' })).toBeInTheDocument();
+    // page 53 ruling 18: the file rules are in the Rate file card's help; the approval note stays visible
+    expect(screen.getByRole('button', { name: 'About this card: Rate file' })).toBeInTheDocument();
+    expect(screen.getByTestId('import-note')).toBeInTheDocument();
     expect(screen.getByTestId('rate-import-submit')).toBeInTheDocument();
   });
 });

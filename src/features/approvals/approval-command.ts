@@ -14,6 +14,8 @@ function bodyPolicy(resource: string): { actions: ApprovalAction[]; body: Comman
   if (resource === 'production-plans') return { actions: ['approve', 'return'], body: planBody };
   if (resource === 'valuation-policies') return { actions: ['approve'], body: () => ({}) };
   if (resource === 'rules') return { actions: ['activate', 'retire'], body: withReason };
+  // owner D24, page 53 Ask 53.2: a rate import is approved (empty body) or returned with its reason
+  if (resource === 'rate-imports') return { actions: ['approve', 'return'], body: withReason };
   return null;
 }
 /** Commands retain each workflow's API body, optimistic concurrency and audit path. */

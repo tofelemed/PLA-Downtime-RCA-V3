@@ -5,10 +5,11 @@ import { FIELD_CLASS } from '@/features/pla-analytics/components/filter-classes'
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { CAPACITY_MODEL_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { PlantTime } from '@/features/ux-kit/plant-time';
-import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
+import { Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { NativeSelect } from '../components/native-select';
-import { TableCard } from '../components/table-card';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { VersionCell } from '../components/version-cell';
+import { profilesHelp } from '../model/profiles-help';
+import { ProfilesHeaderActions } from './profiles-header-actions';
 import { usePagedProfiles } from '../hooks/use-profile-reads';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { useSearchParam, useUnitParam } from '../hooks/use-unit-param';
@@ -18,7 +19,7 @@ function columnsOf(refs: PlanningRefs): DataTableColumn<ProfileView>[] {
   return [
     {
       id: 'key',
-      header: 'Unit × product',
+      header: 'Profile',
       cell: (p) => (
         <span className="font-medium" data-testid="profile-row" data-profile-id={p.id}>
           {refs.unitName(p.unitId)} × {refs.productName(p.productId)}
@@ -26,7 +27,7 @@ function columnsOf(refs: PlanningRefs): DataTableColumn<ProfileView>[] {
       ),
     },
     { id: 'mode', header: 'Operating mode', cell: (p) => operatingModeLabel(p.operatingMode) },
-    { id: 'version', header: 'Version', nowrap: true, cell: (p) => `Version ${p.version}` },
+    { id: 'version', header: 'Version', cell: (p) => <VersionCell version={p} timezone={refs.timezone} /> },
     { id: 'capacity', header: 'Capacity model', cell: (p) => labelOf(CAPACITY_MODEL_LABELS, p.capacityModel) },
     {
       id: 'effective',
@@ -38,7 +39,6 @@ function columnsOf(refs: PlanningRefs): DataTableColumn<ProfileView>[] {
         </span>
       ),
     },
-    { id: 'state', header: 'State', nowrap: true, cell: (p) => <VersionStateBadge state={p.state} /> },
   ];
 }
 
@@ -46,7 +46,7 @@ function columnsOf(refs: PlanningRefs): DataTableColumn<ProfileView>[] {
  * Production profiles: what a unit can make of a product, with effective-dated rates and valuation rates.
  * 20 per page; a row opens the profile at `/planning/profiles/:profileId`. The unit and product filters are in
  * the URL and every sub-page link carries this address (`?back=`), so Back returns to the list as it was.
- * "Import rates" and "New profile" are beside the page title (`ProfilesHeaderActions`).
+ * "Import rates" and "New profile" and the help are in the card's head (page 53 rulings 4, 6).
  */
 export function ProfilesTab() {
   const refs = usePlanningRefs();
@@ -67,7 +67,7 @@ export function ProfilesTab() {
           <NativeSelect id="profileProductFilter" value={productId} options={refs.productOptions} placeholder="All products" onChange={setProductId} />
         </div>
       </div>
-      <TableCard title="Production profiles">
+      <Section framed title="Profiles" titleHidden actions={<ProfilesHeaderActions tab="profiles" />} help={profilesHelp()}>
         <DataTable
           caption="Production profiles"
           columns={columnsOf(refs)}
@@ -79,7 +79,7 @@ export function ProfilesTab() {
           onRowClick={(p) => navigate(withReturnTo(`/planning/profiles/${p.id}`, here))}
           rowLabel={(p) => `Open profile ${refs.unitName(p.unitId)} × ${refs.productName(p.productId)}`}
         />
-      </TableCard>
+      </Section>
     </div>
   );
 }

@@ -9,8 +9,10 @@ import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { ChooseUnitEmpty } from '../components/choose-unit-empty';
 import { NativeSelect } from '../components/native-select';
-import { TableCard } from '../components/table-card';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { Section } from '@/features/ux-kit/page-layout';
+import { ProfilesHeaderActions } from '../profiles/profiles-header-actions';
+import { streamsHelp } from '../model/profiles-help';
+import { VersionCell } from '../components/version-cell';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { percentOfShare } from '../model/stream-form';
 import { VersionActions } from '../profiles/version-actions';
@@ -20,10 +22,11 @@ import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { infiniteListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
 import { useUnitParam } from '../hooks/use-unit-param';
 
-function columnsOf(refs: PlanningRefs): DataTableColumn<UnitStreamView>[] {
-  return [
+/** The Actions column only for those who can act on it (page 53 ruling 9). */
+function columnsOf(refs: PlanningRefs, withActions: boolean): DataTableColumn<UnitStreamView>[] {
+  const columns: DataTableColumn<UnitStreamView>[] = [
     { id: 'code', header: 'Stream', cell: (s) => <span className="font-medium" data-testid="unit-stream-row">{s.code} · {s.name}</span> },
-    { id: 'version', header: 'Version', nowrap: true, cell: (s) => `Version ${s.version}` },
+    { id: 'version', header: 'Version', cell: (s) => <VersionCell version={s} timezone={refs.timezone} /> },
     { id: 'share', header: "Share of the unit's rate", align: 'right', nowrap: true, cell: (s) => <LocalizedNumber text={`${percentOfShare(s.capacityShare)} %`} /> },
     {
       id: 'effective',
@@ -35,12 +38,17 @@ function columnsOf(refs: PlanningRefs): DataTableColumn<UnitStreamView>[] {
         </span>
       ),
     },
-    { id: 'state', header: 'State', nowrap: true, cell: (s) => <VersionStateBadge state={s.state} /> },
-    { id: 'actions', header: 'Actions', nowrap: true, cell: (s) => <VersionActions resource="unit-streams" id={s.id} state={s.state} timezone={refs.timezone} authorId={s.createdBy} /> },
   ];
+  if (!withActions) return columns;
+  const actions: DataTableColumn<UnitStreamView> = {
+    id: 'actions',
+    header: 'Actions',
+    nowrap: true,
+    cell: (s) => <VersionActions resource="unit-streams" id={s.id} state={s.state} timezone={refs.timezone} authorId={s.createdBy} confirmApprove version={s.version} />,
+  };
+  return [...columns, actions];
 }
 
-const STREAMS_INFO = "Parallel trains or lines with their share of the unit's rate. With runs recorded, each product gets the capacity of the stream time it ran.";
 
 /**
  * Streams of a unit (SME E6 / LA-10): parallel trains or lines with their share of the unit's rate, and
@@ -48,7 +56,7 @@ const STREAMS_INFO = "Parallel trains or lines with their share of the unit's ra
  * (concurrent products are never counted twice); without, the unit is one stream as before.
  */
 export function UnitStreamsTab() {
-  const { canWritePeriods } = useCapabilities();
+  const { canWritePeriods, canApproveProfiles } = useCapabilities();
   const refs = usePlanningRefs();
   // a deep link names the unit of the linked row (`?unitId=…#…`); the choice stays in the URL
   const [unitId, setUnitId] = useUnitParam();
@@ -72,10 +80,10 @@ export function UnitStreamsTab() {
       {unitId ? (
         <>
           <FocusedListNotice anchor={anchor} what="streams" />
-          <TableCard title="Streams" info={STREAMS_INFO}>
+          <Section framed title="Streams" titleHidden actions={<ProfilesHeaderActions tab="streams" />} help={streamsHelp()}>
             <DataTable
               caption="Unit streams"
-              columns={columnsOf(refs)}
+              columns={columnsOf(refs, canApproveProfiles)}
               rows={streams.rows}
               getRowKey={(s) => s.id}
               getRowAnchor={(s) => `unit-stream-${s.id}`}
@@ -83,7 +91,7 @@ export function UnitStreamsTab() {
               status={streams.status}
               empty={{ title: 'No streams', text: 'No streams: the unit is one stream and every product slice uses the whole period.' }}
             />
-          </TableCard>
+          </Section>
           <StreamRunsPanel unitId={unitId} refs={refs} streamOptions={streamOptions} canWrite={canWritePeriods} />
         </>
       ) : (

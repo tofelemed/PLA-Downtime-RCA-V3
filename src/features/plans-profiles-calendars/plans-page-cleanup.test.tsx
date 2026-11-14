@@ -49,7 +49,7 @@ describe('Plans page cleanup', () => {
     expect(screen.getByLabelText('Current version')).toBeTruthy();
   });
 
-  it('the profiles view of the shared page has no description or scope line', async () => {
+  it('the profiles view of the shared page has no description or scope line (page 53: only the eyebrow and title)', async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={['/setup/profiles']}>
@@ -61,7 +61,8 @@ describe('Plans page cleanup', () => {
     expect(screen.queryByTestId('scope-header')).toBeNull();
     expect(screen.queryByText(/Versioned production plans/)).toBeNull();
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading.parentElement?.querySelector('p')).toBeNull();
+    // the one line above the title is the eyebrow; no description under it
+    expect([...(heading.parentElement?.querySelectorAll('p') ?? [])].map((p) => p.textContent)).toEqual(['Configuration']);
   });
 
   it('puts New plan in the head of the titled Plan list card (page 33 ruling 5)', async () => {

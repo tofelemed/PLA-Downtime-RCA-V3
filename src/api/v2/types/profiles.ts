@@ -37,6 +37,8 @@ export interface VersionFields {
   approvedAt: string | null;
   /** item 1.3: server-derived SuperAdmin self-decision (owner decision 2026-10-16); absent from older servers */
   selfDecided?: boolean;
+  /** the server's mark on the approved version whose validity contains now (X-4, page 53 Ask 53.1) */
+  inForce?: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -126,6 +128,11 @@ export interface RateImportView {
   importedBy: string | null;
   createdAt: string;
   finishedAt: string | null;
+  /** who approved or returned the import and when (owner D24, page 53 Ask 53.2); absent before the approval step */
+  decidedBy?: string | null;
+  decidedAt?: string | null;
+  /** why a returned import was sent back */
+  returnReason?: string | null;
 }
 
 /** `details.conflicts[]` of 409 VERSION_OVERLAP. */

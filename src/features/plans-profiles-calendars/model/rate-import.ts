@@ -18,3 +18,34 @@ export function importBlockedReason(inputs: RateImportInputs, sent: RateImportIn
   if (sent && sameInputs(inputs, sent)) return 'This file was sent. Change the file or its reference to import again.';
   return null;
 }
+
+/** The counts a rate import reports (`counts`). */
+export interface ImportCounts {
+  rows?: number;
+  inserted?: number;
+  retired?: number;
+  errors?: number;
+}
+
+/**
+ * "42 lines read · 40 imported · 2 earlier versions retired" (page 53 ruling 18): the server's counts in words, only the
+ * non-zero parts after the lines read; refused lines are listed in their own table.
+ */
+export function importCountsText(counts: ImportCounts, number: (value: number) => string): string {
+  const parts = [`${number(counts.rows ?? 0)} ${counts.rows === 1 ? 'line' : 'lines'} read`];
+  if (counts.inserted) parts.push(`${number(counts.inserted)} imported`);
+  if (counts.retired) parts.push(`${number(counts.retired)} earlier ${counts.retired === 1 ? 'version' : 'versions'} retired`);
+  if (counts.errors) parts.push(`${number(counts.errors)} refused`);
+  return parts.join(' · ');
+}
+
+/** A rate import's state in words and its tone (page 53 ruling 18; owner D24, Ask 53.2). */
+export const IMPORT_STATES: Readonly<Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }>> = {
+  queued: { label: 'Waiting', tone: 'neutral' },
+  running: { label: 'Running', tone: 'info' },
+  awaiting_approval: { label: 'Waiting for approval', tone: 'warning' },
+  completed: { label: 'Completed', tone: 'success' },
+  partial: { label: 'Completed with refused lines', tone: 'warning' },
+  returned: { label: 'Returned', tone: 'neutral' },
+  failed: { label: 'Failed', tone: 'danger' },
+};

@@ -60,9 +60,10 @@ const planningRoutes: readonly AppRoute[] = [
   { path: '/planning/plans/:planId/versions/new', element: <NewPlanVersion />, preload: NewPlanVersion.preload, ...PLANS_GATE },
   { path: '/planning/plans/:planId/versions/:version/edit', element: <EditPlanVersion />, preload: EditPlanVersion.preload, ...PLANS_GATE },
   { path: '/planning/profiles/new', element: <NewProfile />, preload: NewProfile.preload, requires: 'canWriteProfiles', gateTitle: 'Profile editing' },
-  { path: '/planning/profiles/import', element: <RateImport />, preload: RateImport.preload },
+  // page 53 rulings 17, 18: the import and edit addresses are gated like the server's rights (who may act is unchanged)
+  { path: '/planning/profiles/import', element: <RateImport />, preload: RateImport.preload, requires: 'canApproveProfiles', gateTitle: 'Rate import' },
   { path: '/planning/profiles/:profileId', element: <ProfilePage />, preload: ProfilePage.preload },
-  { path: '/planning/profiles/:profileId/edit', element: <EditProfile />, preload: EditProfile.preload },
+  { path: '/planning/profiles/:profileId/edit', element: <EditProfile />, preload: EditProfile.preload, requires: 'canWriteProfiles', gateTitle: 'Profile editing' },
   { path: '/planning/calendars/new', element: <NewCalendarVersion />, preload: NewCalendarVersion.preload, requires: 'canWriteCalendars', gateTitle: 'Calendar editing' },
   { path: '/planning/calendars/:versionId', element: <CalendarVersion />, preload: CalendarVersion.preload },
   { path: '/planning/calendars/:versionId/edit', element: <CalendarVersion />, preload: CalendarVersion.preload },

@@ -4,12 +4,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { DecisionInfo } from './components/decision-info';
-import { decisionNoteOf } from './model/decision-notes';
-import { ProfilesHeaderActions } from './profiles/profiles-header-actions';
 import { ProfilesAreaTabs } from './components/profiles-area-tabs';
 import { useUnitParam } from './hooks/use-unit-param';
-import type { ProfilesAreaTab } from './model/profiles-area';
+import { profilesTabPath, type ProfilesAreaTab } from './model/profiles-area';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { pageNameOf } from '@/features/auth/navigation-items';
 
 const PlansTab = lazy(() => import('./plans/plans-tab').then((m) => ({ default: m.PlansTab })));
@@ -40,6 +38,18 @@ const VIEWS = {
 
 export type PlanningView = keyof typeof VIEWS;
 
+/** The foot strip of each Profiles & rates tab but the last (page 53 ruling 2). */
+const NEXT_TAB: Partial<Record<TabValue, { tab: ProfilesAreaTab; label: string }>> = {
+  profiles: { tab: 'transitions', label: 'Grade transitions' },
+  transitions: { tab: 'streams', label: 'Streams' },
+};
+
+function ProfilesFoot({ tab, unitId }: { tab: TabValue; unitId: string }) {
+  const next = NEXT_TAB[tab];
+  if (!next) return null;
+  return <PageFootStrip next={{ to: profilesTabPath(next.tab, unitId), label: next.label }} testId="profiles-foot" />;
+}
+
 /** The page a tab lives on (old `/planning?tab=calendars` links are sent there). */
 function viewOfTab(tab: string | null): PlanningView | null {
   const found = (Object.keys(VIEWS) as PlanningView[]).find((view) => (VIEWS[view].tabs as readonly string[]).includes(tab ?? ''));
@@ -47,15 +57,11 @@ function viewOfTab(tab: string | null): PlanningView | null {
 }
 
 /**
- * The plans view's header is the eyebrow and the title (page 33 ruling 1; "New plan" sits in the Plan list card), and so
- * is Calendars & crews' (page 52 ruling 1: "New calendar version" sits in the Calendar versions card). Profiles & rates
- * keeps its title, ⓘ note and header buttons until its own pass (page 53).
+ * Every view's header is the eyebrow and the title: plans (page 33 ruling 1; "New plan" sits in the Plan list card),
+ * Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling 1), whose buttons sit in their cards.
  */
-function ViewHeader({ view, tab, title }: { view: PlanningView; tab: TabValue; title: string }) {
-  if (view === 'plans') return <PageHeader eyebrow="Daily operations" title={title} />;
-  if (view === 'calendars') return <PageHeader eyebrow="Configuration" title={title} />;
-  const note = decisionNoteOf(tab);
-  return <PageHeader title={title} titleAside={note ? <DecisionInfo note={note} /> : undefined} actions={<ProfilesHeaderActions tab={tab as ProfilesAreaTab} />} />;
+function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
+  return <PageHeader eyebrow={view === 'plans' ? 'Daily operations' : 'Configuration'} title={title} />;
 }
 
 /**
@@ -84,13 +90,14 @@ export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
   return (
     <Page width="wide">
       <div data-testid="planning-page" className="space-y-6">
-        <ViewHeader view={view} tab={tab} title={page.title} />
+        <ViewHeader view={view} title={page.title} />
         {view === 'profiles' && <ProfilesAreaTabs current={tab as ProfilesAreaTab} unitId={unitId} />}
         <div data-testid={`panel-${active.value}`}>
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <active.Component />
           </Suspense>
         </div>
+        {view === 'profiles' && <ProfilesFoot tab={tab} unitId={unitId} />}
       </div>
     </Page>
   );

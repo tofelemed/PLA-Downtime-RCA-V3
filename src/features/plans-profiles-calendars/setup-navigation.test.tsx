@@ -25,7 +25,6 @@ vi.mock('./hooks/use-profile-reads', async (original) => ({
 }));
 
 const { ProfilesTab } = await import('./profiles/profiles-tab');
-const { ProfilesHeaderActions } = await import('./profiles/profiles-header-actions');
 const { ProfilePage } = await import('./profiles/profile-page');
 const { CalendarsTab } = await import('./calendars/calendars-tab');
 const { NewCalendarVersionPage } = await import('./calendars/calendar-editor-page');
@@ -60,7 +59,8 @@ describe('Setup sub-pages keep the list context', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('profiles: the unit and product filters are in the URL and the sub-page links carry the list address', () => {
-    wrap(<><ProfilesHeaderActions tab="profiles" /><ProfilesTab /></>, '/setup/profiles?unitId=u1', '/setup/profiles');
+    // page 53 ruling 4: "New profile" is in the Profiles card head
+    wrap(<ProfilesTab />, '/setup/profiles?unitId=u1', '/setup/profiles');
     expect((screen.getByLabelText('Unit') as HTMLSelectElement).value).toBe('u1');
     fireEvent.change(screen.getByLabelText('Product'), { target: { value: 'p1' } });
     expect(screen.getByTestId('where')).toHaveTextContent('/setup/profiles?unitId=u1&productId=p1');
@@ -69,16 +69,17 @@ describe('Setup sub-pages keep the list context', () => {
 
   it('profile page: "Back to Profiles & rates" returns to the filtered list; the area tab row stays, Profiles & rates highlighted', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/setup/profiles?unitId=u1&productId=p1')}`, '/planning/profiles/:profileId');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
-    expect(screen.getByTestId('page-back')).toHaveTextContent('Back to Profiles & rates');
+    // page 53 ruling 11: "All profiles" at the band's end; the tab row highlights "Profiles"
+    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles?unitId=u1&productId=p1');
+    expect(screen.getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
     const row = screen.getByRole('navigation', { name: 'Pages of this setup area' });
-    expect(within(row).getByRole('link', { current: 'page' })).toHaveTextContent('Profiles & rates');
+    expect(within(row).getByRole('link', { current: 'page' })).toHaveTextContent('Profiles');
     expect(within(row).getByRole('link', { name: 'Streams' })).toHaveAttribute('href', '/setup/profiles?tab=streams&unitId=u1');
   });
 
   it('profile page without a list address goes back to the list; a foreign address is ignored', () => {
     wrap(<ProfilePage />, `/planning/profiles/pr9?${back('/admin')}`, '/planning/profiles/:profileId');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/setup/profiles');
+    expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles');
   });
 
   it('calendars: the unit is in the URL; a new version returns to the same unit on Back and Cancel', () => {

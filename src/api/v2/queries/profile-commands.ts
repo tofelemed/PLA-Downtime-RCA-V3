@@ -2,7 +2,7 @@ import { v2Request } from '../client';
 import { ifMatchOf } from '../etag-cache';
 import type { BodyOf } from '../schema-types';
 import type { JobAccepted } from '../types/envelopes';
-import type { ProfileView, RateView, TransitionStandardView, ValuationRateView } from '../types/profiles';
+import type { ProfileView, RateImportView, RateView, TransitionStandardView, ValuationRateView } from '../types/profiles';
 import { v2 } from '../v2';
 import type { ChangeNotice } from './invalidation';
 import { useV2Command } from './use-v2-command';
@@ -89,5 +89,25 @@ export function useVersionTransition() {
 export function useCreateRateImport() {
   return useBaselineCommand<RateImportBody, JobAccepted>(async (body, idempotencyKey) =>
     (await v2.post<JobAccepted, '/api/v2/rate-imports'>('/api/v2/rate-imports', { body, idempotencyKey })).data,
+  );
+}
+
+/** A manager approver's decision on a rate import waiting for approval (owner D24, page 53 Ask 53.2). */
+export interface RateImportDecisionInput {
+  importId: string;
+  decision: 'approve' | 'return';
+  /** required to return */
+  reason?: string;
+}
+
+/** `POST /rate-imports/{id}/approve` (rows stored) or `…/return` with its reason (nothing stored). */
+export function useDecideRateImport() {
+  return useBaselineCommand<RateImportDecisionInput, RateImportView>(async (input, idempotencyKey) =>
+    (await v2Request<RateImportView>({
+      method: 'POST',
+      path: `/rate-imports/${input.importId}/${input.decision}`,
+      body: input.decision === 'return' ? { reason: input.reason?.trim() ?? '' } : {},
+      idempotencyKey,
+    })).data,
   );
 }

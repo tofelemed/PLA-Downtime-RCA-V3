@@ -130,7 +130,9 @@ export function validateValuationForm(values: ValuationFormValues, timezone: str
     if (values.value && !(Number(values.value) > 0 && Number(values.value) <= 1)) errors.value = 'Enter a yield above 0 and at most 1';
     return errors;
   }
-  if (!CURRENCY.test(values.currency)) errors.currency = 'Use a three-letter currency code, e.g. USD';
+  // page 53 Ask 53.3: nothing is preselected, so an empty currency is asked for in words
+  if (!values.currency) errors.currency = 'Choose the currency of this value.';
+  else if (!CURRENCY.test(values.currency)) errors.currency = 'Use a three-letter currency code, e.g. USD';
   return errors;
 }
 

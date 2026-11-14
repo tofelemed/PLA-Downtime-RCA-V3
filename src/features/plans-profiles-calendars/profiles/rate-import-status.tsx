@@ -3,9 +3,12 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { ERROR_MESSAGES, isHumanMessage } from '@/features/ux-kit/errors';
 import { humanize } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { IMPORT_STATES, importCountsText } from '../model/rate-import';
+import { RateImportDecision } from './rate-import-decision';
 
-const STATE_LABELS: Record<string, string> = { queued: 'Waiting', running: 'Running', completed: 'Completed', failed: 'Failed', partial: 'Completed with refused lines' };
 const KIND_LABELS: Record<string, string> = { budget: 'Budget', forecast: 'Forecast', mpc: 'MPC' };
 
 interface ReportLine {
@@ -22,23 +25,41 @@ const COLUMNS: DataTableColumn<ReportLine>[] = [
   { id: 'problem', header: 'Problem', cell: problemOf },
 ];
 
-/** Live status of an accepted import: state, counts and the server's per-line report (20 lines per page). */
-export function RateImportStatus({ importId }: { importId: string }) {
+function StateBadge({ state }: { state: string }) {
+  const known = IMPORT_STATES[state] ?? { label: humanize(state), tone: 'neutral' as const };
+  return (
+    <StatusBadge tone={known.tone} icon={toneIcon(known.tone)} data-testid="rate-import-state">
+      {known.label}
+    </StatusBadge>
+  );
+}
+
+/**
+ * The Import status card (page 53 ruling 18; owner D24, Ask 53.2): the state as a status badge, the document and
+ * revision, the counts in words (non-zero parts only), a return's reason, the second person's Approve… / Return…
+ * while the import waits for approval, and the refused lines (20 per page).
+ */
+export function RateImportStatus({ importId, timezone }: { importId: string; timezone: string }) {
   const { number } = useNumberFormat();
   const job = useRateImportJob(importId);
   const view = job.data;
   return (
-    <Section title="Import status">
+    <Section framed title="Import status">
       {!view ? (
         <p className="text-sm" role="status">
-          Import accepted — waiting for the worker…
+          Import accepted: waiting to start…
         </p>
       ) : (
-        <div className="space-y-2 text-sm" data-testid="rate-import-status" data-state={view.state}>
-          <p role="status">
-            {KIND_LABELS[view.kind] ?? humanize(view.kind)} {view.externalId}, revision {view.revision}: <strong>{STATE_LABELS[view.state] ?? humanize(view.state)}</strong>
+        <div className="space-y-3 text-sm" data-testid="rate-import-status" data-state={view.state}>
+          <p role="status" className="flex flex-wrap items-center gap-2">
+            <StateBadge state={view.state} />
+            <span>
+              {KIND_LABELS[view.kind] ?? humanize(view.kind)} {view.externalId}, revision {view.revision}
+            </span>
           </p>
-          {view.counts && <p className="text-xs">{Object.entries(view.counts).map(([key, count]) => `${humanize(key)}: ${number(count)}`).join(' · ')}</p>}
+          {view.counts && <p data-testid="rate-import-counts">{importCountsText(view.counts, (value) => number(value))}</p>}
+          {view.state === 'returned' && view.returnReason && <p data-testid="rate-import-return-reason">Returned: {view.returnReason}</p>}
+          <RateImportDecision view={view} timezone={timezone} onDecided={() => void job.refetch()} />
           {view.report.length > 0 && <DataTable caption="Refused lines" columns={COLUMNS} rows={view.report} getRowKey={(r) => `${r.line}-${r.code}`} density="compact" />}
         </div>
       )}

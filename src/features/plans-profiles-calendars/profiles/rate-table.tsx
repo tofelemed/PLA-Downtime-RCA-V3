@@ -15,8 +15,8 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { ActionIcon } from '@/lib/icons';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { FormDialog } from '../components/form-dialog';
+import { VersionCell } from '../components/version-cell';
 import { SETUP_LOOK } from '../model/setup-look';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { RateForm } from './rate-form';
 import { VersionActions } from './version-actions';
 
@@ -37,12 +37,15 @@ const rowMarker = (r: RateView, children: ReactNode) => (
   </div>
 );
 
-/** Without approve rights the Actions column would stay empty (QA planning): it is left out, and the row marker moves to State. */
+/**
+ * Without approve rights the Actions column would stay empty (QA planning): it is left out, and the row marker moves to
+ * the Version cell, which holds the state, "Imported" and "In force" (page 53 ruling 5, X-4).
+ */
 function columnsOf(profile: ProfileView, timezone: string, withActions: boolean): DataTableColumn<RateView>[] {
   const uom = profile.quantityUom;
   const columns: DataTableColumn<RateView>[] = [
     { id: 'kind', header: 'Kind', cell: (r) => labelOf(RATE_KIND_LABELS, r.rateKind) },
-    { id: 'version', header: 'Version', nowrap: true, cell: (r) => `Version ${r.version}${r.source === 'import' ? ' · imported' : ''}` },
+    { id: 'version', header: 'Version', cell: (r) => <VersionCell version={r} timezone={timezone} marker={withActions ? undefined : (cell) => rowMarker(r, cell)} /> },
     { id: 'rate', header: 'Rate', align: 'right', nowrap: true, cell: (r) => <Quantity value={r.rate} uom={uom ? `${uom}/${r.timebase}` : null} /> },
     { id: 'perSecond', header: 'Per second', align: 'right', nowrap: true, cell: (r) => <Quantity value={r.ratePerSecond} uom={uom ? `${uom}/s` : null} fractionDigits={8} /> },
     {
@@ -55,7 +58,6 @@ function columnsOf(profile: ProfileView, timezone: string, withActions: boolean)
         </span>
       ),
     },
-    { id: 'state', header: 'State', cell: (r) => (withActions ? <VersionStateBadge state={r.state} /> : rowMarker(r, <VersionStateBadge state={r.state} />)) },
   ];
   if (!withActions) return columns;
   return [
@@ -63,7 +65,7 @@ function columnsOf(profile: ProfileView, timezone: string, withActions: boolean)
     {
       id: 'actions',
       header: 'Actions',
-      cell: (r) => rowMarker(r, <VersionActions resource="rates" id={r.id} state={r.state} timezone={timezone} testId="rate-actions" authorId={r.createdBy} />),
+      cell: (r) => rowMarker(r, <VersionActions resource="rates" id={r.id} state={r.state} timezone={timezone} testId="rate-actions" authorId={r.createdBy} confirmApprove version={r.version} />),
     },
   ];
 }
@@ -81,7 +83,7 @@ export function RateTable({ profile, timezone }: RateTableProps) {
   const items = byKind(flattenPages(rates.data?.pages));
   useSeekAnchor(anchor, infiniteListState(rates));
   const add = canWriteProfiles && (
-    <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setAdding(true)} data-testid="rate-add">
+    <Button size="sm" className="whitespace-nowrap" onClick={() => setAdding(true)} data-testid="rate-add">
       <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
       Add rate version
     </Button>
@@ -91,7 +93,7 @@ export function RateTable({ profile, timezone }: RateTableProps) {
       <Section title="Rates" actions={add || undefined} className="rounded-lg border bg-card p-4">
         <div className="space-y-3" data-testid="rate-table">
           <FocusedListNotice anchor={anchor} what="rate versions" />
-          <FormDialog open={adding} onOpenChange={setAdding} title="Add rate version" info="A draft rate version of this profile; another manager approves it." testId="rate-dialog">
+          <FormDialog open={adding} onOpenChange={setAdding} title="Add rate version" info="A draft rate version of this profile; another manager approver approves it." testId="rate-dialog">
             <RateForm profileId={profile.id} timebase={profile.rateTimebase} uom={profile.quantityUom} timezone={timezone} onDone={() => setAdding(false)} />
           </FormDialog>
           <DataTable

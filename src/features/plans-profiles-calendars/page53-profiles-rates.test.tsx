@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { actAs } from '@/test/acting-user';
+import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-a' }));
+vi.mock('./hooks/use-planning-refs', () => ({
+  usePlanningRefs: () => ({
+    timezone: 'Asia/Tehran',
+    timezoneIsFallback: false,
+    unitOptions: [{ value: 'u1', label: 'HDPE Extruder 1' }],
+    productOptions: [{ value: 'p1', label: 'HDPE grade A (A)' }],
+    siteOptions: [],
+    defaultSiteId: 's1',
+    unitName: () => 'HDPE Extruder 1',
+    productName: () => 'HDPE grade A',
+    loading: false,
+  }),
+}));
+vi.mock('@/features/ux-kit/labels/use-user-names', async (original) => ({
+  ...(await original<typeof import('@/features/ux-kit/labels/use-user-names')>()),
+  useUserNames: () => ({ nameOf: (id: string | null | undefined) => ({ 'user-bahram': 'Bahram', 'user-reza': 'Reza' })[id ?? ''] ?? 'Former user' }),
+}));
+
+const { ProfilePage } = await import('./profiles/profile-page');
+const { RateImportPage } = await import('./profiles/rate-import-page');
+const { validateValuationForm } = await import('./model/profile-form');
+const { importCountsText } = await import('./model/rate-import');
+const { PLANNING_ROUTES } = await import('@/app/routes/production-planning');
+
+/** Test data only: the grade A profile of HDPE-TRAIN as the proposal describes it (names illustrative). */
+const PEOPLE = { createdBy: 'user-bahram', approvedBy: 'user-reza', approvedAt: '2026-10-18T12:29:00.000Z' };
+const PROFILE = {
+  id: 'p1', unitId: 'u1', productId: 'p1', operatingMode: 'normal', quantityUom: 't', rateTimebase: 'h', capacityModel: 'single_stream', version: 1, state: 'approved',
+  effectiveFrom: '2026-10-17T02:30:00.000Z', effectiveTo: null, rowVersion: 1, legacy: null, inForce: true, selfDecided: false, ...PEOPLE,
+};
+const RATES = [
+  { id: 'r1', profileId: 'p1', rateKind: 'sustained', version: 1, rate: '28', ratePerSecond: '0.00777778', timebase: 'h', source: 'manual', state: 'approved', effectiveFrom: '2026-10-17T02:30:00.000Z', effectiveTo: null, inForce: true, ...PEOPLE },
+  { id: 'r3', profileId: 'p1', rateKind: 'planning', version: 3, rate: '27', ratePerSecond: '0.0075', timebase: 'h', source: 'import', state: 'draft', effectiveFrom: '2026-11-01T02:30:00.000Z', effectiveTo: null, createdBy: 'user-bahram', approvedBy: null, approvedAt: null },
+];
+
+function open(at: string, path: string, element: JSX.Element) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path={path} element={element} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('page 53 — Profiles & rates (owner D24)', () => {
+  let calls: V2Call[];
+  let job: Record<string, unknown>;
+  beforeEach(() => {
+    actAs('manager_approver', 'user-reza');
+    job = { id: 'imp-1', kind: 'forecast', externalId: 'FC-2026-11', revision: 2, fileRef: null, state: 'awaiting_approval', counts: { rows: 42, inserted: 0, retired: 0, errors: 0 }, report: [], importedBy: 'user-bahram', createdAt: '', finishedAt: null };
+    calls = stubV2Fetch((call) => {
+      const path = call.url.pathname;
+      if (call.method === 'POST' && path.endsWith('/approve')) return jsonResponse(200, path.includes('rate-imports') ? { ...job, state: 'completed' } : RATES[1]);
+      if (call.method === 'POST' && path.endsWith('/return')) return jsonResponse(200, { ...job, state: 'returned', returnReason: call.body?.reason });
+      if (path.endsWith('/profiles/p1')) return jsonResponse(200, PROFILE);
+      if (path.endsWith('/profiles/p1/rates')) return jsonResponse(200, listPage(RATES));
+      if (path.endsWith('/rate-imports/imp-1')) return jsonResponse(200, job);
+      return undefined;
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('profile page: eyebrow, "Version 1" with Approved and In force, who drafted and approved and when (X-4, Ask 53.1)', async () => {
+    open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Profile' });
+    expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeTruthy();
+    const card = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
+    expect(card.id).toBe('profile-version');
+    expect(within(card).getByTestId('in-force')).toBeTruthy();
+    expect(within(card).getByTestId('profile-people')).toHaveTextContent('Drafted by Bahram · Approved by Reza · 18 Oct 2026 15:59');
+    expect(within(card).getByTestId('profile-facts')).toHaveTextContent('17 Oct 2026 06:00 – open-ended');
+    expect(screen.getByTestId('profile-list-exit')).toHaveTextContent('All profiles');
+  });
+
+  it('rates: the version cell carries the state, "Imported" and "In force", the people in its title; no State column', async () => {
+    open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
+    const table = await screen.findByTestId('rate-table');
+    await waitFor(() => expect(within(table).getAllByTestId('version-cell')).toHaveLength(2));
+    const [sustained, planning] = within(table).getAllByTestId('version-cell');
+    expect(within(sustained).getByTestId('in-force')).toBeTruthy();
+    expect(sustained).toHaveAttribute('title', 'Drafted by Bahram · Approved by Reza · 18 Oct 2026 15:59');
+    expect(within(planning).getByTestId('imported')).toHaveTextContent('Imported');
+    expect(within(table).queryByRole('columnheader', { name: 'State' })).toBeNull();
+  });
+
+  it('approve asks first: "Approve rate version 3?" with the supersede choice inside; confirming posts the unchanged body', async () => {
+    open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
+    const table = await screen.findByTestId('rate-table');
+    fireEvent.click(await within(table).findByTestId('approve-version'));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Approve rate version 3?' });
+    expect(within(dialog).getByTestId('supersede')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve rate version' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/rates/r3/approve'))).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ supersede: false });
+  });
+
+  it('valuation currency (Ask 53.3): nothing preselected; an empty currency is refused in words; the rework yield needs none', () => {
+    const base = { basis: 'contribution_margin' as const, value: '150', currency: '', effectiveFrom: '2026-11-01T06:00', effectiveTo: '' };
+    expect(validateValuationForm(base, 'Asia/Tehran').currency).toBe('Choose the currency of this value.');
+    expect(validateValuationForm({ ...base, currency: 'USD' }, 'Asia/Tehran').currency).toBeUndefined();
+    expect(validateValuationForm({ ...base, basis: 'rework_yield' as const, value: '0.8' }, 'Asia/Tehran').currency).toBeUndefined();
+  });
+
+  it('import page: eyebrow, the note above Import, the card "Rate file" with its own labels', async () => {
+    open('/planning/profiles/import', '/planning/profiles/import', <RateImportPage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Import rates' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Rate file' })).toBeTruthy();
+    expect(screen.getByTestId('import-note')).toHaveTextContent('The imported rates wait for another manager approver');
+    for (const label of [/^Kind/, /^Document reference/, /^CSV file/, /^Or paste the lines/]) expect(screen.getByLabelText(label)).toBeTruthy();
+  });
+
+  it('import status (Ask 53.2): "Waiting for approval"; another manager approver approves; returning needs a reason', async () => {
+    open('/planning/profiles/import?importId=imp-1', '/planning/profiles/import', <RateImportPage />);
+    expect(await screen.findByTestId('rate-import-state')).toHaveTextContent('Waiting for approval');
+    expect(screen.getByTestId('rate-import-counts')).toHaveTextContent('42 lines read');
+    fireEvent.click(screen.getByRole('button', { name: 'Return…' }));
+    const back = await screen.findByRole('alertdialog', { name: 'Return this rate import?' });
+    expect(within(back).getByRole('button', { name: 'Return import' })).toBeDisabled();
+    fireEvent.change(within(back).getByLabelText('Reason'), { target: { value: 'Wrong month' } });
+    fireEvent.click(within(back).getByRole('button', { name: 'Return import' }));
+    await waitFor(() => expect(calls.find((c) => c.url.pathname.endsWith('/rate-imports/imp-1/return'))?.body).toEqual({ reason: 'Wrong month' }));
+  });
+
+  it('the importer reads why there is no decision for them', async () => {
+    actAs('manager_approver', 'user-bahram');
+    open('/planning/profiles/import?importId=imp-1', '/planning/profiles/import', <RateImportPage />);
+    expect(await screen.findByTestId('own-import')).toHaveTextContent('You imported this file: another manager approver approves or returns it.');
+    expect(screen.queryByTestId('rate-import-approve')).toBeNull();
+  });
+
+  it('counts in words, zeros left out; the import and edit addresses are gated', () => {
+    expect(importCountsText({ rows: 42, inserted: 40, retired: 2, errors: 0 }, String)).toBe('42 lines read · 40 imported · 2 earlier versions retired');
+    expect(importCountsText({ rows: 3, inserted: 3, retired: 0, errors: 0 }, String)).toBe('3 lines read · 3 imported');
+    const route = (path: string) => PLANNING_ROUTES.find((r) => r.path === path);
+    expect(route('/planning/profiles/import')).toMatchObject({ requires: 'canApproveProfiles', gateTitle: 'Rate import', gateEyebrow: 'Configuration' });
+    expect(route('/planning/profiles/:profileId/edit')).toMatchObject({ requires: 'canWriteProfiles', gateTitle: 'Profile editing' });
+  });
+});

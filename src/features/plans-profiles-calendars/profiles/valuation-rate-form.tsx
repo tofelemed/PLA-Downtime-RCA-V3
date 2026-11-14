@@ -44,7 +44,8 @@ export interface ValuationRateFormProps {
 
 /** A new draft valuation rate: toast and close on success (small inline add), red alert at the top on a refusal. */
 export function ValuationRateForm({ profileId, uom, timezone, onDone }: ValuationRateFormProps) {
-  const [values, setValues] = useState<ValuationFormValues>({ basis: 'contribution_margin', value: null, currency: 'IRR', effectiveFrom: '', effectiveTo: '' });
+  // page 53 Ask 53.3: no preselected currency; a value is saved only in the currency the user chose
+  const [values, setValues] = useState<ValuationFormValues>({ basis: 'contribution_margin', value: null, currency: '', effectiveFrom: '', effectiveTo: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const create = useCreateValuationRate();
   const feedback = useSaveFeedback();
@@ -75,8 +76,8 @@ export function ValuationRateForm({ profileId, uom, timezone, onDone }: Valuatio
             A ratio, no currency. Used only where a rework lot has no recorded recovery.
           </p>
         ) : (
-          <FormField id="currency" label="Currency" error={fieldError('currency')}>
-            <NativeSelect size="form" id="currency" value={values.currency} options={CURRENCIES} onChange={(v) => set('currency', v)} />
+          <FormField id="currency" label="Currency" required error={fieldError('currency')}>
+            <NativeSelect size="form" id="currency" value={values.currency} options={CURRENCIES} placeholder="Choose a currency" onChange={(v) => set('currency', v)} />
           </FormField>
         )}
       </div>
