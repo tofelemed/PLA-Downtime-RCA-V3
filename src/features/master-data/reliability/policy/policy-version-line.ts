@@ -8,14 +8,18 @@ export interface PolicyVersionFacts {
   effectiveFrom: string;
 }
 
-const sinceLine = (iso: string, dateTime: (iso: string) => string): string =>
-  effectiveFromText(iso, (value) => `in force since ${dateTime(value ?? '')}`);
+/** The scope a version serves (page 51 P3b): its own unit, the plant, or the plant for a unit without its own version. */
+export function policyScopeText(view: Pick<PolicyVersionFacts, 'unitId'>, asked: string): string {
+  if (view.unitId) return 'this unit';
+  return asked ? 'plant-wide (this unit has no override of its own)' : 'plant-wide';
+}
 
 /**
- * "Version 3 · plant-wide (the unit has no override) · in force since …": which oee_policy version applies
- * to the chosen scope (`asked` = the unit chosen, '' = the plant).
+ * "Version 3 · plant-wide (this unit has no override of its own) · in force since 12 Nov 07:54", or "… · Built-in default
+ * (from the start)": which policy version applies to the chosen scope (`asked` = the unit chosen, '' = the plant), in one
+ * format for every scope.
  */
 export function policyVersionLine(view: PolicyVersionFacts, asked: string, format: Pick<MetricFormat, 'number'> & { dateTime: (iso: string) => string }): string {
-  const scope = view.unitId ? 'this unit' : asked ? 'plant-wide (the unit has no override)' : 'plant-wide';
-  return `Version ${format.number(view.version)} · ${scope} · ${sinceLine(view.effectiveFrom, format.dateTime)}`;
+  const since = effectiveFromText(view.effectiveFrom, (value) => `in force since ${format.dateTime(value ?? '')}`);
+  return `Version ${format.number(view.version)} · ${policyScopeText(view, asked)} · ${since}`;
 }

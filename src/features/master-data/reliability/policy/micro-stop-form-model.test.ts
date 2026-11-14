@@ -12,8 +12,8 @@ const CURRENT: MicroStopPolicyView = {
 describe('micro-stop form (SME D6)', () => {
   it('starts from the settings in force and sends the unit, the class map and trip codes', () => {
     const draft = microStopDraftOf(CURRENT);
-    expect(draft).toEqual({ microStopSeconds: '60', classes: [{ assetClass: 'Bagger', seconds: '120' }], tripCodes: 'ELEC-MTR', notes: '' });
-    const body = microStopBodyOf('u1', { ...draft, classes: [...draft.classes, { assetClass: ' Conveyor ', seconds: '0' }], tripCodes: 'ELEC-MTR, PROC-MELT\nELEC-MTR' });
+    expect(draft).toEqual({ microStopSeconds: '60', classes: [{ assetClass: 'Bagger', seconds: '120' }], tripCodes: ['ELEC-MTR'], notes: '' });
+    const body = microStopBodyOf('u1', { ...draft, classes: [...draft.classes, { assetClass: ' Conveyor ', seconds: '0' }], tripCodes: ['ELEC-MTR', ' PROC-MELT ', 'ELEC-MTR', ''] });
     expect(body).toEqual({ unitId: 'u1', microStopSeconds: 60, microStopSecondsByAssetClass: { Bagger: 120, Conveyor: 0 }, tripReasonCodes: ['ELEC-MTR', 'PROC-MELT'] });
     expect(microStopBodyOf('', { ...draft, notes: ' pilot ' })).not.toHaveProperty('unitId');
     expect(tripCodesOf(' , ')).toEqual([]);
@@ -29,7 +29,7 @@ describe('micro-stop form (SME D6)', () => {
 
   it('says whose version applies: the unit, or the plant when the unit has no override', () => {
     const format = { number: String, dateTime: (iso: string) => iso.slice(0, 10) };
-    expect(policyVersionLine(CURRENT, 'u1', format)).toBe('Version 2 · plant-wide (the unit has no override) · in force since 2026-10-14');
+    expect(policyVersionLine(CURRENT, 'u1', format)).toBe('Version 2 · plant-wide (this unit has no override of its own) · in force since 2026-10-14');
     expect(policyVersionLine(CURRENT, '', format)).toBe('Version 2 · plant-wide · in force since 2026-10-14');
     expect(policyVersionLine({ ...CURRENT, unitId: 'u1' }, 'u1', format)).toMatch(/^Version 2 · this unit/);
   });

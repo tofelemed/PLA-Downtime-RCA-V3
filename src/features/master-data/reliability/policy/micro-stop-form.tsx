@@ -6,10 +6,12 @@ import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap
 import { backdateBodyOf, backdateErrors, EMPTY_BACKDATE, type BackdateErrors } from '@/features/policy-backdate/backdate-model';
 import { CommissioningBackdateFields } from '@/features/policy-backdate/commissioning-backdate-fields';
 import { PLANT_WIDE_POLICY_MESSAGES } from '@/features/ux-kit/errors';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { SaveFailureAlert } from '@/features/ux-kit/save-result';
 import { TextField } from '../../components/text-field';
 import { ClassThresholdsEditor } from './class-thresholds-editor';
 import { microStopBodyOf, microStopDraftOf, microStopErrors, type MicroStopDraft, type MicroStopErrors } from './micro-stop-form-model';
+import { TripReasonsEditor } from './trip-reasons-editor';
 import type { PolicySaveFeedback } from './use-policy-save-feedback';
 
 export interface MicroStopFormProps {
@@ -45,11 +47,26 @@ export function MicroStopForm({ unitId, current, saving, onCancel }: MicroStopFo
     <form noValidate className="max-w-2xl space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <SaveFailureAlert error={failure} context={PLANT_WIDE_POLICY_MESSAGES} />
       <BackdateOverlapList error={failure} />
-      <TextField id="micro-seconds" label="Micro-stop threshold (s)" value={draft.microStopSeconds} onChange={(v) => set({ microStopSeconds: v })} error={errors.microStopSeconds} hint="Shorter stops stay in running time and reduce performance." required />
-      <ClassThresholdsEditor rows={draft.classes} onChange={(classes) => set({ classes })} error={errors.classes} />
-      <TextField id="micro-trips" label="Trip reason codes" value={draft.tripCodes} onChange={(v) => set({ tripCodes: v })} hint="Comma separated. A process trip is always an availability event, never a micro-stop." multiline />
-      <TextField id="micro-notes" label="Notes" value={draft.notes} onChange={(v) => set({ notes: v })} maxLength={1000} />
-      <CommissioningBackdateFields idPrefix="micro" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="record" />
+      {/* titled parts, 40 px controls (page 51 ruling 14) */}
+      <FormPart title="Thresholds">
+        <TextField id="micro-seconds" label="Micro-stop threshold (s)" value={draft.microStopSeconds} onChange={(v) => set({ microStopSeconds: v })} error={errors.microStopSeconds} hint="Shorter stops stay in running time and reduce performance." required />
+        <div className="sm:col-span-2">
+          <ClassThresholdsEditor rows={draft.classes} onChange={(classes) => set({ classes })} error={errors.classes} />
+        </div>
+      </FormPart>
+      <FormPart title="Trip reasons">
+        <TripReasonsEditor codes={draft.tripCodes} onChange={(tripCodes) => set({ tripCodes })} disabled={record.isPending} />
+      </FormPart>
+      <FormPart title="Notes">
+        <div className="sm:col-span-2">
+          <TextField id="micro-notes" label="Notes" value={draft.notes} onChange={(v) => set({ notes: v })} maxLength={1000} />
+        </div>
+      </FormPart>
+      <FormPart title="Commissioning">
+        <div className="sm:col-span-2">
+          <CommissioningBackdateFields idPrefix="micro" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="record" />
+        </div>
+      </FormPart>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={record.isPending}>{backdate.effectiveFrom ? 'Record new version (backdated)' : 'Record new version (effective now)'}</Button>

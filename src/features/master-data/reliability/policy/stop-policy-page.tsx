@@ -1,38 +1,30 @@
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useSearchParams } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { MasterDataLayout } from '../../components/master-data-layout';
-import { UnitSelect } from '../../components/unit-select';
+import { UnitBandField } from '../../components/unit-band-field';
 import { useReliabilityFormat } from '../shared/use-reliability-format';
-import { DerivedStopPreviewSection } from './derived-stop-preview-section';
 import { MicroStopSection } from './micro-stop-section';
+import { PolicyVersionStrip } from './policy-version-strip';
 import { StopEngineSection } from './stop-engine-section';
 import { TransitionAllowanceControl } from './transition-allowance-control';
 
 /**
- * `/master-data/stop-policy`: the plant's or a unit's loss-accounting policy settings that are written as
- * new approved `oee_policy` versions — stop-engine settings, micro-stop thresholds and trip reasons (SME D6)
- * and the grade-change allowance (engine 2.5.6). Each section shows the version in force; manager approvers
- * record a new version from the section's "Record new version" (a side panel), others read them.
+ * `/master-data/stop-policy`: the plant's or a unit's loss-accounting policy settings that are written as new approved
+ * policy versions — stop-engine settings, micro-stop thresholds and trip reasons (SME D6) and the grade-change allowance
+ * (engine 2.5.6). Page 51: the band holds the scope, the strip states the version in force once, three framed cards
+ * with one help each; manager approvers record a new version from a card, every analysis role reads (Ask 51.2).
  */
 export function StopPolicyPage() {
-  const { canWriteOeePolicy } = useCapabilities();
-  const { timezone } = usePlantTimezone();
+  const { canWriteOeePolicy, canViewAnalysis } = useCapabilities();
   const format = useReliabilityFormat();
   const [params, setParams] = useSearchParams();
   const unitId = params.get('unitId') ?? '';
   const choose = (next: string) => setParams(next ? { unitId: next } : {}, { replace: true });
   return (
-    <MasterDataLayout
-      title="Stop and plan policy"
-      alsoAllowed={canWriteOeePolicy}
-    >
-      <div className="w-72">
-        <UnitSelect compact id="policy-scope" label="Applies to" value={unitId} onChange={choose} allowAll allLabel="The whole plant" />
-      </div>
-      {!canWriteOeePolicy && <p className="text-sm text-muted-foreground">Only manager approvers record new versions.</p>}
+    <MasterDataLayout title="Stop and plan policy" eyebrow="Configuration" alsoAllowed={canWriteOeePolicy || canViewAnalysis}>
+      <UnitBandField bandLabel="Policy scope" label="Applies to" allLabel="Whole plant" value={unitId} onChange={choose} testId="policy-band" />
+      <PolicyVersionStrip key={`strip-${unitId}`} unitId={unitId} format={format} canWrite={canWriteOeePolicy} />
       <StopEngineSection key={unitId} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
-      <DerivedStopPreviewSection key={`preview-${unitId}`} unitId={unitId} timezone={timezone} />
       <MicroStopSection key={`micro-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
       <TransitionAllowanceControl key={`allowance-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
     </MasterDataLayout>

@@ -9,8 +9,8 @@ export interface ClassThreshold {
 export interface MicroStopDraft {
   microStopSeconds: string;
   classes: ClassThreshold[];
-  /** trip reason codes, comma or line separated */
-  tripCodes: string;
+  /** trip reason codes, one per picker row (page 51 Ask 51.7); the stored value stays the code */
+  tripCodes: string[];
   notes: string;
 }
 
@@ -21,7 +21,7 @@ export function microStopDraftOf(current: MicroStopPolicyView | undefined): Micr
   return {
     microStopSeconds: current ? String(current.microStopSeconds) : '',
     classes: Object.entries(current?.microStopSecondsByAssetClass ?? {}).map(([assetClass, seconds]) => ({ assetClass, seconds: String(seconds) })),
-    tripCodes: (current?.tripReasonCodes ?? []).join(', '),
+    tripCodes: [...(current?.tripReasonCodes ?? [])],
     notes: '',
   };
 }
@@ -53,7 +53,7 @@ export function microStopBodyOf(unitId: string, draft: MicroStopDraft): MicroSto
     ...(unitId ? { unitId } : {}),
     microStopSeconds: Number(draft.microStopSeconds),
     microStopSecondsByAssetClass: Object.fromEntries(draft.classes.map((c) => [c.assetClass.trim(), Number(c.seconds)])),
-    tripReasonCodes: tripCodesOf(draft.tripCodes),
+    tripReasonCodes: [...new Set(draft.tripCodes.map((code) => code.trim()).filter(Boolean))],
     ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
   };
 }

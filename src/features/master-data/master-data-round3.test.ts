@@ -14,6 +14,7 @@ import { WORK_ORDER_CSV_COLUMNS } from './reliability/work-orders/work-order-imp
 const format: ReliabilityFormat = {
   timezone: 'Asia/Tehran',
   dateTime: (iso) => iso ?? '',
+  shortDateTime: (iso) => iso ?? '',
   number: (value) => String(value),
   percent: (value, digits) => `${value.toFixed(digits)} %`,
   duration: (seconds) => `${seconds} s`,
@@ -42,8 +43,8 @@ describe('master data QA round 3 (2026-10-19 re-test)', () => {
   });
 
   it('L10: an empty threshold gets its own inline message', () => {
-    expect(microStopErrors({ microStopSeconds: '', classes: [], tripCodes: '', notes: '' }).microStopSeconds).toBe('Enter the threshold in whole seconds (0 to 86400)');
-    expect(microStopErrors({ microStopSeconds: '-5', classes: [], tripCodes: '', notes: '' }).microStopSeconds).toBe('Whole seconds from 0 to 86400');
+    expect(microStopErrors({ microStopSeconds: '', classes: [], tripCodes: [], notes: '' }).microStopSeconds).toBe('Enter the threshold in whole seconds (0 to 86400)');
+    expect(microStopErrors({ microStopSeconds: '-5', classes: [], tripCodes: [], notes: '' }).microStopSeconds).toBe('Whole seconds from 0 to 86400');
   });
 
   it('L11: the coverage window is read from the address when it is an ordered pair of instants', () => {

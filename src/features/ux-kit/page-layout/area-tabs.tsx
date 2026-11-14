@@ -21,6 +21,11 @@ export interface AreaTabsProps {
    * the row and the link then share one bottom rule
    */
   end?: ReactNode;
+  /**
+   * opt-in (page 51 S2): show the row even with one tab — on a refusal page the one page of the area the reader may
+   * open is the way on
+   */
+  showSingle?: boolean;
 }
 
 /**
@@ -29,9 +34,9 @@ export interface AreaTabsProps {
  * current tab brought into view, on the list pages and on their record / form sub-pages alike. Nothing when the area
  * has a single page.
  */
-export function AreaTabs({ tabs, current, end }: AreaTabsProps) {
+export function AreaTabs({ tabs, current, end, showSingle = false }: AreaTabsProps) {
   const ref = useSelectedInView<HTMLElement>(current ?? '');
-  if (tabs.length < 2) return null;
+  if (tabs.length < (showSingle ? 1 : 2)) return null;
   const nav = (
     <nav ref={ref} aria-label="Pages of this setup area" className={cn(TAB_ROW_CLASSES.nav, end && 'min-w-0 flex-1 border-b-0')}>
       <ul className={TAB_ROW_CLASSES.list}>

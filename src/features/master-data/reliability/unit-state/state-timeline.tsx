@@ -42,7 +42,7 @@ export function StateTimeline({ segments, from, to, format }: StateTimelineProps
             key={`${s.start}-${s.state}`}
             className={STATE_CLASS[s.state] ?? 'bg-muted'}
             style={{ width: `${span > 0 ? ((msOf(s.end) - msOf(s.start)) / span) * 100 : 0}%` }}
-            title={`${labelOf(s)}: ${format.dateTime(s.start)} – ${format.dateTime(s.end)}`}
+            title={`${labelOf(s)}: ${format.shortDateTime(s.start)} – ${format.shortDateTime(s.end)}`}
           />
         ))}
       </div>

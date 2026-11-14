@@ -61,16 +61,16 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     });
     actAs('manager_approver');
     renderPage();
-    const micro = await screen.findByTestId('micro-stop-current');
-    expect(micro).toHaveTextContent('Version 1 · plant-wide · Built-in default (from the start)');
-    expect(micro).toHaveTextContent('Built-in default; change it by recording a new version.');
-    expect(await screen.findByTestId('transition-allowance')).toHaveTextContent('Built-in default (from the start)');
-    expect(await screen.findByTestId('stop-engine-current')).toHaveTextContent('Version 1 (plant-wide) · Built-in default (from the start)');
+    // page 51 ruling 8: the version is said once, in the strip; the seed note's sentence goes
+    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('Version 1 · plant-wide · Built-in default (from the start)');
+    expect(screen.queryByText(/Built-in default; change it by recording a new version\./)).toBeNull();
+    await screen.findByTestId('transition-allowance');
+    await screen.findByTestId('stop-engine-current');
     expect(document.body).not.toHaveTextContent('1970');
     expect(document.body).not.toHaveTextContent('D04');
   });
 
-  it('QA M4: a role without master-data access gets the standard "No access" page with the page title', () => {
+  it('QA M4: a role without analysis access (an operator, page 51 Ask 51.2) gets the standard "No access" page with the page title', () => {
     actAs('operator');
     renderPage();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
@@ -83,7 +83,8 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     const calls = stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();
-    expect(await screen.findByTestId('micro-stop-current')).toHaveTextContent('Version 4 · plant-wide · in force since');
+    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('Version 4 · plant-wide · in force since');
+    expect(await screen.findByTestId('micro-stop-current')).toHaveTextContent('ELEC-MTR');
     expect(screen.getByTestId('micro-stop-current')).toHaveTextContent('ELEC-MTR');
     // the form is closed until asked for
     expect(screen.queryByLabelText(/Micro-stop threshold/)).toBeNull();
@@ -113,9 +114,9 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     const form = await screen.findByTestId('transition-allowance-form');
     expect(within(form).getByText('Plans already allow for standard grade changes')).toBeInTheDocument();
     expect(within(form).getByText('Count the allowance against the plan')).toBeInTheDocument();
-    // what saving does is behind the panel title's ⓘ (configuration cleanup 24 Oct 2026)
+    // what saving does is in the card help (page 51 ruling 17): no title ⓘ on the panel
     expect(within(form).queryByText(/Periods already calculated keep the version/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About new versions' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About new versions' })).toBeNull();
     const record = screen.getByRole('button', { name: 'Record (effective from now)' });
     expect(record).toBeDisabled();
     fireEvent.click(screen.getByLabelText(/Count the allowance against the plan/));
@@ -147,14 +148,14 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     });
     actAs('SuperAdmin');
     renderPage();
-    expect(await screen.findByTestId('stop-engine-current')).toHaveTextContent('Version 4');
+    await screen.findByTestId('stop-engine-current');
     openEditor('Stop-engine settings');
     const debounce = await screen.findByLabelText('Stop debounce (seconds)');
     fireEvent.change(debounce, { target: { value: '-1' } });
     const save = screen.getByRole('button', { name: 'Record stop-engine settings (effective from now)' });
     expect(save).toBeDisabled();
     fireEvent.change(debounce, { target: { value: '8' } });
-    fireEvent.change(screen.getByLabelText('Change notes'), { target: { value: 'faster debounce' } });
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'faster debounce' } });
     fireEvent.click(save);
     const dialog = await screen.findByTestId('save-result-dialog');
     expect(within(dialog).getByText('Stop-engine settings version 5 recorded')).toBeInTheDocument();
@@ -163,9 +164,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     expect(within(dialog).queryByRole('link', { name: 'Back to Stop and plan policy' })).toBeNull();
     expect(within(dialog).getByRole('link', { name: /^Next: / })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ deriveFromState: true, debounceSeconds: 8, restartConfirmSeconds: 10, duplicateToleranceSeconds: 120, autoMergeDuplicates: true, incidentWindowSeconds: 120, notes: 'faster debounce' });
-    // the panel closes; the summary shows the version just recorded, and the next panel starts from its values
-    await waitFor(() => expect(screen.getByTestId('stop-engine-current')).toHaveTextContent('Version 5'));
-    expect(screen.getByTestId('stop-engine-current')).toHaveTextContent('faster debounce');
+    // the panel closes and the next panel starts from the values just recorded (the version is in the strip, ruling 8)
     await waitFor(() => expect(screen.queryByLabelText('Stop debounce (seconds)')).toBeNull());
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('save-result-dialog')).toBeNull());
@@ -211,47 +210,47 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     actAs('master_data_admin');
     renderPage();
     expect(await screen.findByTestId('transition-allowance')).toBeInTheDocument();
-    expect(screen.getByText('Only manager approvers record new versions.')).toBeInTheDocument();
+    expect(await screen.findByText('· Manager approvers record new versions.')).toBeInTheDocument();
     expect(await screen.findByTestId('stop-engine-current')).toBeInTheDocument();
     expect(screen.getByTestId('micro-stop-current')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Record/ })).toBeNull();
     // the preview is a tool for everyone, once a unit is chosen
-    expect(screen.getByRole('button', { name: 'Preview derived stops' })).toBeDisabled();
+    expect(screen.getByTestId('preview-derived-stops')).toBeDisabled();
   });
 });
 
-// Configuration cleanup (24 Oct 2026): cards with ⓘ instead of descriptions; side panels with Cancel then the primary action
+// Configuration cleanup (24 Oct 2026) → page 51: framed cards with one help each; side panels with Cancel then the primary action
 describe('Stop and plan policy cleanup', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     actAs('SuperAdmin');
   });
 
-  it('has no header description; every section is a card titled h2 with its ⓘ', async () => {
+  it('has no header description; three framed cards titled h2 with one help each; the preview folds into Stop-engine settings', async () => {
     stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();
     await screen.findByTestId('stop-engine-current');
     expect(screen.queryByText(/Settings that decide how short stops/)).toBeNull();
     expect(screen.queryByText('Existing derived events keep their recorded settings.')).toBeNull();
-    for (const title of ['Stop-engine settings', 'State engine preview', 'Micro-stops and trips']) {
+    for (const title of ['Stop-engine settings', 'Micro-stops and trips', 'Grade-change allowance']) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: `About ${title}` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     }
-    expect(screen.getByRole('heading', { level: 2, name: 'Grade-change allowance' })).toBeInTheDocument();
-    expect(screen.getByTestId('state-engine-preview')).toHaveTextContent('Choose a unit above to preview its state engine.');
+    expect(screen.queryByRole('heading', { name: 'State engine preview' })).toBeNull();
+    expect(screen.getByText('Choose a unit first.')).toBeInTheDocument();
   });
 
-  it('the grade-change choice in force keeps its title; its explanation is behind an ⓘ', async () => {
+  it('the grade-change choice in force keeps its title; its explanation is in the card help, not beside the value', async () => {
     stubV2Fetch(reply);
     renderPage();
     const summary = await screen.findByTestId('transition-allowance');
     expect(summary).toHaveTextContent('Plans already allow for standard grade changes');
     expect(summary).not.toHaveTextContent('The plan target already leaves time');
-    expect(within(summary).getByRole('button', { name: 'About this choice' })).toBeInTheDocument();
+    expect(within(summary).queryByRole('button')).toBeNull();
   });
 
-  it.each(['Stop-engine settings', 'Micro-stops and trips', 'Grade-change allowance'])('%s: the side panel has an ⓘ, Cancel before the primary action, Cancel and Esc close it', async (section) => {
+  it.each(['Stop-engine settings', 'Micro-stops and trips', 'Grade-change allowance'])('%s: the side panel has no ⓘ, Cancel before the primary action, Cancel and Esc close it', async (section) => {
     stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();
@@ -259,7 +258,7 @@ describe('Stop and plan policy cleanup', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: `Record new version of ${section}` })).toBeInTheDocument());
     openEditor(section);
     const panel = await screen.findByRole('dialog', { name: `${section}: new version` });
-    expect(within(panel).getByRole('button', { name: 'About new versions' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'About new versions' })).toBeNull();
     expect(within(panel).queryByText('Saving records a new version. Periods already calculated keep the version they used.')).toBeNull();
     const names = within(panel).getAllByRole('button').map((button) => button.textContent?.trim() ?? '');
     const primary = names.findIndex((name) => name.startsWith('Record'));
@@ -279,7 +278,7 @@ describe('State engine preview panel', () => {
     actAs('SuperAdmin');
   });
 
-  it('opens for a chosen unit with its ⓘ and typed dates, and closes on Esc', async () => {
+  it('opens for a chosen unit with typed dates (no ⓘ: its sentence is in the card help), and closes on Esc', async () => {
     stubV2Fetch(reply);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -288,14 +287,14 @@ describe('State engine preview panel', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const open = screen.getByRole('button', { name: 'Preview derived stops' });
+    const open = await screen.findByTestId('preview-derived-stops');
     expect(open).toBeEnabled();
     fireEvent.click(open);
-    const panel = await screen.findByRole('dialog', { name: 'State engine preview' });
-    expect(within(panel).getByRole('button', { name: 'About the state engine preview' })).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', { name: 'Preview derived stops' });
+    expect(within(panel).queryByRole('button', { name: 'About the state engine preview' })).toBeNull();
     expect(panel.querySelector('input[type=date]')).toBeNull();
     expect(within(panel).getByRole('button', { name: 'Preview derived stops and slowdowns' })).toBeInTheDocument();
     fireEvent.keyDown(panel, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'State engine preview' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Preview derived stops' })).toBeNull());
   });
 });

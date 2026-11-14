@@ -16,4 +16,6 @@ export interface UnitImpactRuleView extends VersionFields {
   standbyAssetId: string | null;
   takeoverSeconds: number;
   reason: string;
+  /** an approved version whose validity holds now (owner D24, X-4) */
+  inForce?: boolean;
 }

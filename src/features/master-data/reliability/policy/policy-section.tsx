@@ -1,50 +1,45 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { RcaCard } from '@/features/rca/components/rca-card';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
+import { Section } from '@/features/ux-kit/page-layout';
 import { ActionIcon } from '@/lib/icons';
 import type { PolicyEditor } from './use-policy-editor';
 
-/** What saving a policy version does, behind the ⓘ of its side panel. */
-export const NEW_VERSION_INFO = 'Saving records a new version. Periods already calculated keep the version they used.';
-
 export interface PolicySectionProps {
   title: string;
-  /** what the section means, behind the ⓘ next to its title */
-  info?: ReactNode;
+  /** the card's one help (page 51 ruling 5) */
+  help: CardHelpContent;
   editor: PolicyEditor;
   /** the form of a new version; null hides "Record new version" (a reader, or the version in force still loading) */
   form: ReactNode;
+  /** opt-in: actions before "Record new version" (the stop-engine preview, ruling 11) */
+  actions?: ReactNode;
   /** the read-only summary of the version in force */
   children: ReactNode;
 }
 
 /**
- * One card of Stop and plan policy (plans/SETUP_UX_FIXES.md Phase 4): the version in force as a summary,
- * "Record new version" at the right of the title opening the form in a side panel, and the result dialog.
+ * One card of Stop and plan policy (page 51 rulings 5, 13, 17): a framed card with the version in force as a summary,
+ * "Record new version" (outline) in its head, its one help last; the form opens in a side panel without a title ⓘ (the
+ * sentence is in the help and the result dialog).
  */
-export function PolicySection({ title, info, editor, form, children }: PolicySectionProps) {
-  const action = form ? (
-    <Button type="button" size="sm" variant="outline" aria-label={`Record new version of ${title}`} onClick={() => editor.setOpen(true)}>
+export function PolicySection({ title, help, editor, form, actions, children }: PolicySectionProps) {
+  const record = form ? (
+    <Button type="button" variant="outline" aria-label={`Record new version of ${title}`} onClick={() => editor.setOpen(true)}>
       <ActionIcon.edit className="h-4 w-4" aria-hidden="true" />
       Record new version
     </Button>
   ) : null;
   return (
-    <RcaCard title={title} info={info} actions={action}>
+    <Section framed title={title} help={help} actions={actions || record ? <>{actions}{record}</> : undefined}>
       {children}
       {form && (
-        <EditorSheet
-          open={editor.isOpen}
-          onOpenChange={editor.setOpen}
-          title={`${title}: new version`}
-          titleAside={<KpiInfo label="new versions" text={NEW_VERSION_INFO} />}
-        >
+        <EditorSheet open={editor.isOpen} onOpenChange={editor.setOpen} title={`${title}: new version`}>
           <div>{form}</div>
         </EditorSheet>
       )}
       {editor.saving.feedback.dialog}
-    </RcaCard>
+    </Section>
   );
 }

@@ -4,22 +4,20 @@ import { useUnitStateMappingsPage } from '@/api/v2/queries/reliability-unit-stat
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { RcaCard } from '@/features/rca/components/rca-card';
+import { Section } from '@/features/ux-kit/page-layout';
 import { OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { ActionIcon } from '@/lib/icons';
 import { MasterDataLayout } from '../../components/master-data-layout';
-import { UnitSelect } from '../../components/unit-select';
+import { UnitBandField } from '../../components/unit-band-field';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
 import { useReliabilityFormat, type ReliabilityFormat } from '../shared/use-reliability-format';
 import { CoveragePanel } from './coverage-panel';
 import { MappingEditor } from './mapping-editor';
 import { mappingSaveResult } from './mapping-save-result';
 import { MappingVersionsTable } from './mapping-versions-table';
+import { mappingVersionsHelp } from './unit-state-help';
 
-const MAPPING_INFO = "How the unit's state signal becomes running, stopped or unknown time; each version keeps its own rules and staleness.";
-const NEW_VERSION_TEXT = 'Physical state only: schedule status comes from the calendar, causes from events. The version in force ends when the new one starts.';
 
 function UnitStateSections({ unitId, canWrite, format }: { unitId: string; canWrite: boolean; format: ReliabilityFormat }) {
   const versions = useUnitStateMappingsPage(unitId);
@@ -33,19 +31,19 @@ function UnitStateSections({ unitId, canWrite, format }: { unitId: string; canWr
     setEditing(open);
   };
   const action = canWrite ? (
-    <Button type="button" size="sm" onClick={() => setOpen(true)}>
+    <Button type="button" onClick={() => setOpen(true)}>
       <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
       New mapping version
     </Button>
   ) : null;
   return (
     <>
-      <RcaCard title="Mapping versions" info={MAPPING_INFO} actions={action} testId="mapping-versions">
-        <MappingVersionsTable page={versions} format={format} />
-      </RcaCard>
+      <Section framed title="Mapping versions" help={mappingVersionsHelp()} actions={action ?? undefined} attributes={{ 'data-testid': 'mapping-versions' }}>
+        <MappingVersionsTable unitId={unitId} page={versions} format={format} />
+      </Section>
       <CoveragePanel unitId={unitId} format={format} />
       {canWrite && (
-        <EditorSheet open={editing} onOpenChange={setOpen} title="New mapping version" titleAside={<KpiInfo label="new mapping versions" text={NEW_VERSION_TEXT} />}>
+        <EditorSheet open={editing} onOpenChange={setOpen} title="New mapping version">
           <MappingEditor
             key={current?.id ?? 'first'}
             unitId={unitId}
@@ -69,16 +67,14 @@ function UnitStateSections({ unitId, canWrite, format }: { unitId: string; canWr
  * version opens in a side panel from "New mapping version".
  */
 export function UnitStatePage() {
-  const { canWriteStateMappings } = useCapabilities();
+  const { canWriteStateMappings, canViewAnalysis } = useCapabilities();
   const format = useReliabilityFormat();
   const [params, setParams] = useSearchParams();
   const unitId = params.get('unitId') ?? '';
   const choose = (next: string) => setParams(next ? { unitId: next } : {}, { replace: true });
   return (
-    <MasterDataLayout title="Unit state" alsoAllowed={canWriteStateMappings}>
-      <div className="w-72">
-        <UnitSelect compact id="unit-state-unit" label="Unit" value={unitId} onChange={choose} />
-      </div>
+    <MasterDataLayout title="Unit state" eyebrow="Configuration" alsoAllowed={canWriteStateMappings || canViewAnalysis}>
+      <UnitBandField bandLabel="Unit state scope" label="Unit" value={unitId} onChange={choose} testId="unit-state-band" />
       {unitId ? (
         <UnitStateSections key={unitId} unitId={unitId} canWrite={canWriteStateMappings} format={format} />
       ) : (

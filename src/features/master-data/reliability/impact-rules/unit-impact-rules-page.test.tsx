@@ -58,7 +58,7 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
     renderPage();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     expect(await within(table).findByText('Partial: 50 % of the rate')).toBeInTheDocument();
-    expect(within(table).getByText(/P-101B — Spare feed pump \(within 60 s\)/)).toBeInTheDocument();
+    expect(within(table).getByText(/P-101B — Spare feed pump · within/)).toBeInTheDocument();
     expect(screen.queryByTestId('impact-rule-form')).toBeNull();
     fireEvent.click(screen.getByTestId('impact-rule-new'));
     const dialog = await screen.findByRole('dialog');
@@ -154,19 +154,19 @@ describe('Unit impact rules cleanup', () => {
     const card = await screen.findByTestId('impact-rules-card');
     expect(screen.queryByText(/How a stop of one piece of equipment affects its unit/)).toBeNull();
     expect(within(card).getByRole('heading', { level: 2, name: 'Rules' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About Rules' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Rules' })).toBeInTheDocument();
     await within(card).findByText('Partial: 50 % of the rate');
     expect(card).not.toHaveTextContent(/Asia\/|\+0\d:\d\d|UTC/);
   });
 
-  it('Add unit impact rule: ⓘ instead of a description, Unit focused, Cancel before Add draft rule, Esc closes', async () => {
+  it('Add unit impact rule: no ⓘ (its sentence is in the card help), Unit focused, Cancel before Add draft rule, Esc closes', async () => {
     stubV2Fetch(reply);
     actAs('reliability_engineer');
     renderPage();
     fireEvent.click(await screen.findByTestId('impact-rule-new'));
     const dialog = await screen.findByTestId('impact-rule-dialog');
     expect(within(dialog).queryByText('A draft applies after another manager approves it.')).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About new impact rules' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'About new impact rules' })).toBeNull();
     await waitFor(() => expect(within(dialog).getByLabelText('Unit')).toHaveFocus());
     const names = within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Add draft rule'));

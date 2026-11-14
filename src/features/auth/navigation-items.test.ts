@@ -124,8 +124,9 @@ describe('navigation items by capability', () => {
   it('a master_data_admin (legacy Analyst) gains the setup pages it administers', () => {
     const charlotte: RoleSubject = { ...legacyUser('Analyst'), scopes: [{ tenantId: HOME, role: 'production_engineer' }, { tenantId: HOME, role: 'master_data_admin' }] };
     const gained = menuFor(charlotte).filter((name) => !menuFor(legacyUser('Analyst')).includes(name));
-    // page 48 Ask 48.3: the production engineer already reaches Plant & equipment (Plant flow, buffer levels)
-    expect(gained).toEqual(['Work-order operations', 'Production rules', 'RCA library']);
+    // page 48 Ask 48.3: the production engineer already reaches Plant & equipment (Plant flow, buffer levels);
+    // page 51 Ask 51.2: an analysis role already reads Production rules, so only the pages it administers are gained
+    expect(gained).toEqual(['Work-order operations', 'RCA library']);
   });
 
   it('an integration_admin (legacy Engineer) gains no Integration item: the section is SuperAdmin-only (owner 18 Oct 2026)', () => {
@@ -133,7 +134,8 @@ describe('navigation items by capability', () => {
     // no Integration item; it writes unit-state mappings and work orders, so those Setup / Reliability pages
     // (21 Oct 2026)
     const gained = menuFor(elena).filter((name) => !menuFor(legacyUser('Engineer')).includes(name));
-    expect(gained).toEqual(['Work-order operations', 'Production rules']);
+    // page 51 Ask 51.2: the production engineer already reads Production rules
+    expect(gained).toEqual(['Work-order operations']);
   });
 
   it('only SuperAdmin sees the Integration section; production accounting reaches Source Priority / Status Rules by route only', () => {
@@ -152,7 +154,8 @@ describe('navigation items by capability', () => {
   it('each setup page group is listed for whoever may open one of its pages (21 Oct 2026)', () => {
     const roleSets = [['master_data_admin'], ['manager_approver'], ['reliability_engineer'], ['operator'], ['viewer']];
     const listed = (name: string) => roleSets.map((roles) => visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON).some((item) => item.name === name));
-    expect(listed('Production rules')).toEqual([true, true, true, true, false]);
+    // page 51 Ask 51.2: every analysis role reads Production rules (the viewer too)
+    expect(listed('Production rules')).toEqual([true, true, true, true, true]);
     expect(listed('Work-order operations')).toEqual([true, true, true, false, false]);
     expect(listed('RCA library')).toEqual([true, false, false, false, false]);
     expect(listed('Codes & failures')).toEqual([true, true, true, true, true]);
@@ -328,8 +331,12 @@ describe('navigation sections', () => {
 describe('sidebar entry targets', () => {
   const hrefOf = (roles: string[], name: string) => visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON).find((item) => item.name === name)?.href;
 
-  it.each([['reliability_engineer'], ['operator']])('%s: Production rules opens Standby equipment, the first rules page it may open', (role) => {
-    expect(hrefOf([role], 'Production rules')).toBe('/master-data/standby-equipment');
+  it('an operator: Production rules opens Standby equipment, the first rules page it may open', () => {
+    expect(hrefOf(['operator'], 'Production rules')).toBe('/master-data/standby-equipment');
+  });
+
+  it('a reliability engineer reads Production rules (page 51 Ask 51.2), so the entry opens Stop and plan policy', () => {
+    expect(hrefOf(['reliability_engineer'], 'Production rules')).toBe('/master-data/stop-policy');
   });
 
   it('a manager approver: Production rules opens Stop and plan policy; Plant & equipment opens Assets (units stay closed to him)', () => {

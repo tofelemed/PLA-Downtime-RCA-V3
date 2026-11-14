@@ -58,7 +58,7 @@ describe('Unit state page (SME D1 / D2)', () => {
     actAs('SuperAdmin');
   });
 
-  it('shows the versions and the coverage with provisional availability bounds; gaps stay unknown', async () => {
+  it('shows the versions and the coverage with scheduled availability bounds (no Provisional badge, page 51); gaps stay unknown', async () => {
     stubV2Fetch(reply);
     actAs('integration_admin');
     renderPage();
@@ -66,7 +66,8 @@ describe('Unit state page (SME D1 / D2)', () => {
     await waitFor(() => expect(within(versions).getByText('RUN → Running')).toBeInTheDocument());
     const facts = await screen.findByTestId('coverage-facts');
     expect(facts).toHaveTextContent('between 75.0 % and 87.5 %');
-    expect(within(facts).getByText('Provisional')).toBeInTheDocument();
+    expect(within(facts).queryByText('Provisional')).toBeNull();
+    expect(facts).toHaveTextContent('Scheduled availability');
     expect(facts).toHaveTextContent('87.5 %');
     expect(screen.getByRole('img', { name: 'State timeline of the window' }).children).toHaveLength(3);
     expect(screen.getByText(/Unknown \(no data, stale, bad quality, unmapped\)/)).toBeInTheDocument();
@@ -96,7 +97,7 @@ describe('Unit state page (SME D1 / D2)', () => {
     fireEvent.change(screen.getByLabelText('State 2'), { target: { value: 'internal_stop' } });
     fireEvent.change(screen.getByLabelText(/Expected interval/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Record new version' }));
-    expect(await screen.findByText('The server refused the mapping')).toBeInTheDocument();
+    expect(await screen.findByText('The mapping was not recorded')).toBeInTheDocument();
     expect(screen.getByTestId('save-failure-alert')).toHaveFocus();
     expect(screen.getByLabelText(/Expected interval/)).toHaveValue('5');
     expect(screen.getByRole('dialog', { name: 'New mapping version' })).toBeInTheDocument();
@@ -167,25 +168,26 @@ describe('Unit state cleanup', () => {
     expect(within(screen.getByTestId('unit-state-choose')).getByText('Choose a unit to see its state mapping and coverage.')).toBeInTheDocument();
   });
 
-  it('with a unit: the versions and coverage are cards with ⓘ; the window is typed dates', async () => {
+  it('with a unit: the versions and coverage are framed cards with one help each; the window is typed dates', async () => {
     stubV2Fetch(reply);
     renderPage();
     await screen.findByRole('table', { name: 'State mapping versions' });
     for (const title of ['Mapping versions', 'Coverage']) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: `About ${title}` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     }
     expect(screen.getByTestId('coverage-window').querySelector('input[type=date]')).toBeNull();
   });
 
-  it('New mapping version: ⓘ instead of a description, Cancel before Record new version, Cancel and Esc close it', async () => {
+  it('New mapping version: no ⓘ (its sentence is in the card help), Cancel before Record new version, Cancel and Esc close it', async () => {
     stubV2Fetch(reply);
     renderPage();
     await openEditor();
     const panel = screen.getByRole('dialog', { name: 'New mapping version' });
     expect(within(panel).queryByText(/Physical state only/)).toBeNull();
-    expect(within(panel).getByRole('button', { name: 'About new mapping versions' })).toBeInTheDocument();
-    expect(within(panel).queryByText(/A value not listed here counts as unknown time/)).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'About new mapping versions' })).toBeNull();
+    // page 51 ruling 27: the state-rules sentence is the part's hint now, not an ⓘ
+    expect(within(panel).getByText('A value not listed here counts as unknown time, never as running or stopped.')).toBeInTheDocument();
     const names = within(panel).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Record new version'));
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }));

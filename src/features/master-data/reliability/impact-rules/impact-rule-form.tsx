@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCreateUnitImpactRule } from '@/api/v2/queries/unit-impact-rules';
@@ -53,10 +54,11 @@ export function ImpactRuleForm({ unitOptions, initialUnitId = '', timezone, resu
   };
 
   return (
-    <div className="space-y-2" data-testid="impact-rule-form">
+    <div className="space-y-4" data-testid="impact-rule-form">
       {feedback.alert}
       <ImpactRuleConflicts error={feedback.failure} timezone={timezone} />
-      <div className="grid gap-2 sm:grid-cols-3">
+      {/* titled parts in aligned columns, 40 px controls (page 51 ruling 14) */}
+      <FormPart title="Rule">
         <FormField id="impactUnit" label="Unit" error={fieldError('unitId')}>
           <NativeSelect size="form" id="impactUnit" value={values.unitId} options={unitOptions} placeholder="Choose…" onChange={(v) => set('unitId', v)} />
         </FormField>
@@ -71,20 +73,24 @@ export function ImpactRuleForm({ unitOptions, initialUnitId = '', timezone, resu
             <Input id="impactPercent" inputMode="decimal" value={values.percent} placeholder="50" onChange={(e) => set('percent', e.target.value)} />
           </FormField>
         )}
+      </FormPart>
+      <FormPart title="Standby">
         <FormField id="impactStandby" label="Standby that takes over (optional)" error={fieldError('standbyAssetId')}>
           <NativeSelect size="form" id="impactStandby" value={values.standbyAssetId} options={standbyOptions} placeholder="No standby" onChange={(v) => set('standbyAssetId', v)} />
         </FormField>
         <FormField id="impactTakeover" label="Takeover window (s)" error={fieldError('takeoverSeconds')}>
           <Input id="impactTakeover" inputMode="numeric" value={values.takeoverSeconds} onChange={(e) => set('takeoverSeconds', e.target.value)} />
         </FormField>
-      </div>
-      <FormField id="impactReason" label="Why" error={fieldError('reason')}>
-        <Input id="impactReason" value={values.reason} placeholder="One of two feed trains" onChange={(e) => set('reason', e.target.value)} />
-      </FormField>
-      <div className="grid gap-2 sm:grid-cols-2">
+      </FormPart>
+      <FormPart title="Why">
+        <FormField id="impactReason" label="Why" error={fieldError('reason')} className="sm:col-span-2">
+          <Input id="impactReason" value={values.reason} placeholder="One of two feed trains" onChange={(e) => set('reason', e.target.value)} />
+        </FormField>
+      </FormPart>
+      <FormPart title="Validity">
         <PlantDateTimeField id="impactFrom" label="Effective from" value={values.effectiveFrom} timezone={timezone} error={fieldError('effectiveFrom')} onChange={(v) => set('effectiveFrom', v)} />
         <PlantDateTimeField id="impactTo" label="Effective to (optional)" value={values.effectiveTo} timezone={timezone} error={fieldError('effectiveTo')} onChange={(v) => set('effectiveTo', v)} />
-      </div>
+      </FormPart>
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>
           Cancel

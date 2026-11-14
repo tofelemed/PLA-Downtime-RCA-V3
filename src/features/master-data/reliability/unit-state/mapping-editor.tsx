@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { useRecordUnitStateMapping, useUnitStateSignals } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
 import { Button } from '@/components/ui/button';
@@ -20,13 +21,16 @@ interface FieldsProps {
 function StalenessFields({ draft, errors, set }: FieldsProps) {
   return (
     <fieldset className="grid gap-3 sm:grid-cols-3">
-      <legend className="mb-1 text-sm font-medium">Staleness</legend>
+      <legend className="sr-only">Staleness</legend>
       <TextField id="map-interval" label="Expected interval (s)" value={draft.expectedIntervalSeconds} onChange={(v) => set({ expectedIntervalSeconds: v })} error={errors.expectedIntervalSeconds} required />
       <TextField id="map-jitter" label="Known jitter (s)" value={draft.jitterSeconds} onChange={(v) => set({ jitterSeconds: v })} error={errors.jitterSeconds} />
-      <TextField id="map-stale" label="Stale after (intervals)" value={draft.staleAfterIntervals} onChange={(v) => set({ staleAfterIntervals: v })} error={errors.staleAfterIntervals} hint="Pilot: 3 intervals + jitter" />
+      <TextField id="map-stale" label="Stale after (intervals)" value={draft.staleAfterIntervals} onChange={(v) => set({ staleAfterIntervals: v })} error={errors.staleAfterIntervals} hint="Starting value: 3 intervals + jitter" />
       <div className="flex items-center gap-2 sm:col-span-3">
-        <input id="map-heartbeat" type="checkbox" className="h-4 w-4" checked={draft.isHeartbeat} onChange={(e) => set({ isHeartbeat: e.target.checked })} />
-        <Label htmlFor="map-heartbeat">Heartbeat source (a quiet signal means lost communication). Off for exception-based sources.</Label>
+        <input id="map-heartbeat" type="checkbox" className="h-4 w-4" checked={draft.isHeartbeat} aria-describedby="map-heartbeat-hint" onChange={(e) => set({ isHeartbeat: e.target.checked })} />
+        <span className="space-y-0.5">
+          <Label htmlFor="map-heartbeat">Heartbeat source</Label>
+          <span id="map-heartbeat-hint" className="block text-xs text-muted-foreground">A quiet signal means lost communication. Off for exception-based sources.</span>
+        </span>
       </div>
     </fieldset>
   );
@@ -82,13 +86,37 @@ export function MappingEditor({ unitId, current, timezone, feedback, resultOf, o
   const fields = { draft, errors: shown, set };
   return (
     <form noValidate className="max-w-3xl space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <SaveFailureAlert error={feedback.failure} title="The server refused the mapping" />
-      <SignalField unitId={unitId} {...fields} />
-      <StateRulesEditor rules={draft.rules} error={shown.rules} onAdd={() => setDraft(withRule)} onRemove={(i) => setDraft((d) => withoutRule(d, i))} onChange={(i, c) => setDraft((d) => withRuleChange(d, i, c))} />
-      <AnalogFields analog={draft.analog} errors={shown.analog} onChange={(analog) => set({ analog })} />
-      <StalenessFields {...fields} />
-      <DateTimeInput label="Effective from (empty = now)" value={draft.effectiveFrom} timeZone={timezone} onChange={(v) => set({ effectiveFrom: v })} />
-      <TextField id="map-notes" label="Notes" value={draft.notes} onChange={(v) => set({ notes: v })} multiline maxLength={1000} />
+      <SaveFailureAlert error={feedback.failure} title="The mapping was not recorded" />
+      {/* titled parts, 40 px controls (page 51 ruling 14) */}
+      <FormPart title="Signal">
+        <div className="sm:col-span-2">
+          <SignalField unitId={unitId} {...fields} />
+        </div>
+      </FormPart>
+      <FormPart title="Signal value → state" hint="A value not listed here counts as unknown time, never as running or stopped.">
+        <div className="sm:col-span-2">
+          <StateRulesEditor rules={draft.rules} error={shown.rules} onAdd={() => setDraft(withRule)} onRemove={(i) => setDraft((d) => withoutRule(d, i))} onChange={(i, c) => setDraft((d) => withRuleChange(d, i, c))} />
+        </div>
+      </FormPart>
+      <FormPart title="Analog signal">
+        <div className="sm:col-span-2">
+          <AnalogFields analog={draft.analog} errors={shown.analog} onChange={(analog) => set({ analog })} />
+        </div>
+      </FormPart>
+      <FormPart title="Staleness">
+        <div className="sm:col-span-2">
+          <StalenessFields {...fields} />
+        </div>
+      </FormPart>
+      <FormPart title="When and why">
+        <div className="space-y-1">
+          <DateTimeInput label="Effective from" value={draft.effectiveFrom} timeZone={timezone} onChange={(v) => set({ effectiveFrom: v })} />
+          <p className="text-xs text-muted-foreground">Empty: now</p>
+        </div>
+        <div className="sm:col-span-2">
+          <TextField id="map-notes" label="Notes" value={draft.notes} onChange={(v) => set({ notes: v })} multiline maxLength={1000} />
+        </div>
+      </FormPart>
       <div className="flex justify-end gap-2">
         {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
         <Button type="submit" disabled={record.isPending}>Record new version</Button>

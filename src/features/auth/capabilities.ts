@@ -262,8 +262,9 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     // page 48 Ask 48.3: period writers open Plant flow (buffer levels), so the entry lists for them too
     canReachPlantEquipment: canManageMasterData || writes.canWriteProfiles || writes.canWritePeriods,
     canReachCodesSetup: held.length > 0 || canManageMasterData || writes.canValidateFailures,
+    // every analysis role reads Production rules, read-only (page 51 Ask 51.2, owner D24)
     canReachProductionRules:
-      canManageMasterData || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules || writes.canWriteStateMappings,
+      canManageMasterData || canViewAnalysis || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules || writes.canWriteStateMappings,
     canReachWorkOrders: canManageMasterData || writes.canWriteWorkOrders,
     canUseIntegrationConsole: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'integration_admin']),
     canReachIntegration: isSuperAdmin,

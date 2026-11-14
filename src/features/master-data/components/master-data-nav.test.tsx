@@ -73,10 +73,10 @@ describe('master-data links by capability', () => {
     expect(screen.queryByRole('navigation', LINKS)).toBeNull();
   });
 
-  it('a reliability engineer sees the pages it writes and the failure dictionary it reads (re-test N9)', () => {
+  it('a reliability engineer sees the pages it writes and, as an analysis role, the Production rules it reads (page 51 Ask 51.2)', () => {
     actAs('reliability_engineer');
     wrap(<MasterDataNav />, '/master-data/standby-equipment');
-    expect(linkNames()).toEqual(['Standby equipment', 'Unit impact rules']);
+    expect(linkNames()).toEqual(['Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Unit state']);
   });
 
   it('a manager approver sees the failure dictionary tab (page 50 Ask 50.1)', () => {
@@ -121,8 +121,9 @@ describe('master-data links by capability', () => {
     actAs('production_engineer');
     wrap(<MasterDataOverviewPage />);
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
-    // page 48 Ask 48.3: production engineers record buffer levels, so Plant flow opens for them too
-    expect(pages).toEqual(['Codes & rules', 'Plant flow']);
+    // page 48 Ask 48.3: production engineers record buffer levels, so Plant flow opens for them too;
+    // page 51 Ask 51.2: analysis roles read Production rules
+    expect(pages).toEqual(['Codes & rules', 'Plant flow', 'Stop and plan policy', 'Unit impact rules', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 });

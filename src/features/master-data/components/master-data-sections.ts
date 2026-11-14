@@ -52,7 +52,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
     to: '/master-data/stop-policy', group: 'rules',
     label: 'Stop and plan policy',
     text: 'Micro-stop thresholds, trip reasons and the grade-change allowance',
-    visible: (c) => c.canManageMasterData || c.canWriteOeePolicy,
+    // every analysis role reads it, read-only (page 51 Ask 51.2, owner D24)
+    visible: (c) => c.canManageMasterData || c.canWriteOeePolicy || c.canViewAnalysis,
   },
   {
     to: '/master-data/standby-equipment', group: 'rules',
@@ -64,7 +65,7 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
     to: '/master-data/unit-impact-rules', group: 'rules',
     label: 'Unit impact rules',
     text: 'How a stop of one asset affects its unit, and which standby takes over',
-    visible: (c) => c.canManageMasterData || c.canWriteUnitImpactRules,
+    visible: (c) => c.canManageMasterData || c.canWriteUnitImpactRules || c.canViewAnalysis,
   },
   {
     to: '/master-data/work-orders', group: 'work-orders',
@@ -76,7 +77,7 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
     to: '/master-data/unit-state', group: 'rules',
     label: 'Unit state',
     text: 'State signal mappings, staleness and coverage',
-    visible: (c) => c.canManageMasterData || c.canWriteStateMappings,
+    visible: (c) => c.canManageMasterData || c.canWriteStateMappings || c.canViewAnalysis,
   },
 ];
 
