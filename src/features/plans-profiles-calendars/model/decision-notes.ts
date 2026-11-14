@@ -11,12 +11,7 @@ const NOTES: Readonly<Record<string, DecisionNote>> = {
     label: 'rates and valuation',
     text: 'Rates are entered in USD or IRR. Losses are valued only after finance approves a valuation policy. Plans need approved rates: there is no default rate.',
   },
-  calendars: {
-    id: 'calendar',
-    label: 'the plant calendar',
-    text: 'Create and publish the plant calendar here. A holiday with “Reduced hours” is flagged in the preview but does not shorten the shifts yet.',
-  },
 };
 
-/** The note of a tab, or null (Plans and the other Profiles tabs have none). */
+/** The note of a tab, or null (Plans, Calendars & crews (page 52: its words are in the card helps) and the other Profiles tabs have none). */
 export const decisionNoteOf = (tab: string): DecisionNote | null => NOTES[tab] ?? null;

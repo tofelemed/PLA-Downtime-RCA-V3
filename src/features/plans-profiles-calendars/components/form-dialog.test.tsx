@@ -22,6 +22,17 @@ describe('Setup dialog at 40 px', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveClass('h-10');
   });
 
+  it('says its info as one description line under the title, not behind an ⓘ (page 52 C10)', () => {
+    render(
+      <FormDialog open onOpenChange={vi.fn()} title="Add crew" info="Crews only label shifts; they never change shift times." testId="dialog">
+        <Input aria-label="Crew name" />
+      </FormDialog>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Add crew' });
+    expect(dialog).toHaveAccessibleDescription('Crews only label shifts; they never change shift times.');
+    expect(within(dialog).queryByRole('button', { name: /About/ })).toBeNull();
+  });
+
   it('the form buttons are the default 40 px size', () => {
     render(<FormButtons label="Add draft rate" onSave={vi.fn()} onCancel={vi.fn()} />);
     for (const name of ['Cancel', 'Add draft rate']) {

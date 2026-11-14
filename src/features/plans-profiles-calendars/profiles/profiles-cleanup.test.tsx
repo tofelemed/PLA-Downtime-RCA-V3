@@ -52,11 +52,11 @@ function open(at: string) {
 
 const footerLabels = (dialog: HTMLElement) => within(within(dialog).getByTestId('form-buttons')).getAllByRole('button').map((b) => b.textContent);
 
-/** The entry dialog contract: ⓘ instead of a description, first field focused, Cancel then the primary, Esc closes. */
-async function expectFormDialog(name: string, primary: string, gone: RegExp) {
+/** The entry dialog contract: one description line under the title (page 52 C10), first field focused, Cancel then the primary, Esc closes. */
+async function expectFormDialog(name: string, primary: string, info: RegExp) {
   const dialog = await screen.findByRole('dialog', { name });
-  expect(within(dialog).queryByText(gone)).toBeNull();
-  expect(within(dialog).getByRole('button', { name: 'About this entry' })).toBeInTheDocument();
+  expect(dialog).toHaveAccessibleDescription(info);
+  expect(within(dialog).queryByRole('button', { name: 'About this entry' })).toBeNull();
   await waitFor(() => expect(dialog.contains(document.activeElement) && document.activeElement?.tagName).toMatch(/INPUT|SELECT|TEXTAREA/));
   expect(footerLabels(dialog)).toEqual(['Cancel', primary]);
   fireEvent.keyDown(dialog, { key: 'Escape' });

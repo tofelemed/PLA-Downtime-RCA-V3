@@ -22,6 +22,7 @@ const REFS = {
   loading: false,
 };
 vi.mock('../hooks/use-planning-refs', () => ({ usePlanningRefs: () => REFS }));
+vi.mock('../hooks/use-plant-week-start', () => ({ usePlantWeekStart: () => 'saturday' }));
 // the plant's today (never a UTC date) is where an empty date's calendar opens
 const { plantTodayMock } = vi.hoisted(() => ({ plantTodayMock: vi.fn((tz: string) => (tz === 'Asia/Tehran' ? '2031-03-15' : '2031-07-01')) }));
 vi.mock('@/lib/dates/zoned-time', async (original) => ({ ...(await original<typeof import('@/lib/dates/zoned-time')>()), plantToday: plantTodayMock }));
@@ -29,10 +30,6 @@ vi.mock('@/lib/dates/zoned-time', async (original) => ({ ...(await original<type
 const { PlanningPage } = await import('../planning-page');
 const { NewCalendarVersionPage } = await import('./calendar-editor-page');
 
-const VERSION = {
-  id: 'cal-1', version: 1, state: 'published', siteId: 's1', unitId: null, timezone: 'Asia/Tehran', operationalDayStart: '06:00', effectiveFrom: '2026-10-17',
-  effectiveTo: null, shiftTemplates: [{ name: 'A', startLocal: '06:00', endLocal: '18:00', daysOfWeek: [] }], workingIntervals: [], holidays: [], exclusions: [], rowVersion: 1,
-};
 const CREW = { id: 'crew-1', siteId: 's1', name: 'Crew A', rowVersion: 1, createdAt: '' };
 
 function open(at = '/setup/calendars') {
@@ -48,6 +45,7 @@ function open(at = '/setup/calendars') {
   );
 }
 
+/** The dialogs' Cancel and primary buttons, in order. */
 const footerLabels = (dialog: HTMLElement) => within(within(dialog).getByTestId('form-buttons')).getAllByRole('button').map((b) => b.textContent);
 
 describe('Calendars & crews cleanup', () => {
@@ -57,53 +55,32 @@ describe('Calendars & crews cleanup', () => {
     crews = [CREW];
     stubV2Fetch((call) => {
       if (call.method !== 'GET') return undefined;
-      if (call.url.pathname.endsWith('/calendar-versions')) return jsonResponse(200, listPage([VERSION]));
       if (call.url.pathname.endsWith('/crews')) return jsonResponse(200, listPage(crews));
       return undefined;
     });
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('says the calendar note behind an ⓘ beside the title, not in a banner; New calendar version is beside the title', async () => {
-    open();
-    await screen.findByTestId('calendar-version-row');
-    expect(screen.queryByText(/Create and publish the plant calendar here/)).toBeNull();
-    expect(screen.getByTestId('decision-banner')).toHaveAttribute('data-decision', 'calendar');
-    expect(within(screen.getByTestId('decision-banner')).getByRole('button', { name: /About/ })).toBeInTheDocument();
-    const header = screen.getByRole('heading', { level: 1 }).closest('header');
-    expect(header?.querySelector('[data-testid="calendar-new"]')).toBeTruthy();
-  });
-
-  it('versions sit in a titled card without the scope hint or a repeated "Applies to" column; data kept', async () => {
-    open();
-    await screen.findByTestId('calendar-version-row');
-    expect(screen.queryByText(/newest published version in force wins/)).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'Calendar versions' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Applies to' })).toBeNull();
-    for (const name of ['Version', 'Time zone', 'Effective from', 'Effective to', 'Shifts', 'State']) expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    expect(screen.getByLabelText('Calendar of')).toHaveClass('h-9');
-  });
-
-  it('crews: a card with a centred empty state until a crew is chosen; no crews says so', async () => {
-    open();
+  it('crews: the Rotations card shows a centred empty state until a crew is chosen; its help is the card help (page 52)', async () => {
+    open('/setup/calendars?view=crews');
     expect(await screen.findByText('No crew chosen')).toBeInTheDocument();
     expect(screen.getByTestId('crew-empty')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Crews and rotations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Rotations' })).toBeInTheDocument();
   });
 
   it('crews: without any crew the card says so', async () => {
     crews = [];
-    open();
+    open('/setup/calendars?view=crews');
     expect(await screen.findByText('No crews')).toBeInTheDocument();
   });
 
-  it('Add crew: title with ⓘ (no description), name focused, missing name under the field, Cancel then Add crew, Esc closes', async () => {
-    open();
+  it('Add crew: one description line under the title (C10), name focused, missing name under the field, Cancel then Add crew, Esc closes', async () => {
+    open('/setup/calendars?view=crews');
     await screen.findByText('No crew chosen');
     fireEvent.click(screen.getByTestId('crew-add'));
     const dialog = await screen.findByRole('dialog', { name: 'Add crew' });
-    expect(within(dialog).queryByText(/only label shift instances/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About this entry' })).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription('Crews only label shifts; they never change shift times.');
+    expect(within(dialog).queryByRole('button', { name: 'About this entry' })).toBeNull();
     // one button whose name contains the title (e2e finds the primary by a substring of its name)
     expect(within(dialog).getAllByRole('button').filter((b) => /add crew/i.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))).toHaveLength(1);
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/Crew name/)));
@@ -115,12 +92,13 @@ describe('Calendars & crews cleanup', () => {
   });
 
   it('Add rotation: typed plant-format dates (40 px, calendar button; pages 43–63 C-2), each missing field said under it, Cancel then Add rotation', async () => {
-    open();
+    open('/setup/calendars?view=crews');
     await screen.findByText('No crew chosen');
     await waitFor(() => expect(screen.getByTestId('rotation-add')).not.toBeDisabled());
     fireEvent.click(screen.getByTestId('rotation-add'));
     const dialog = await screen.findByRole('dialog', { name: 'Add rotation' });
-    expect(within(dialog).queryByText(/re-assigns the crew/)).toBeNull();
+    expect(dialog).toHaveAccessibleDescription('A cycle of shift names from cycle day 1; “-” is a day off.');
+    expect(within(dialog).getByText('Shift names separated by commas; “-” is a day off.')).toBeInTheDocument();
     const anchor = within(dialog).getByLabelText(/^Cycle day 1/);
     expect(anchor).toHaveAttribute('type', 'text');
     expect(anchor).toHaveClass('h-10');
@@ -133,16 +111,17 @@ describe('Calendars & crews cleanup', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('new calendar version: effective dates are typed in the plant format (h-9); the preview waits in a centred empty state', async () => {
+  it('new calendar version: effective dates are typed in the plant format at 40 px (page 52 C14); the preview waits', async () => {
     open('/planning/calendars/new');
-    const from = await screen.findByLabelText(/^Effective from \(operational date\)/);
+    const from = await screen.findByLabelText(/^Effective from/);
     expect(from).toHaveAttribute('type', 'text');
-    expect(from).toHaveClass('h-9');
+    expect(from).toHaveClass('h-10');
+    expect(from).not.toHaveClass('h-9');
     expect(screen.getByTestId('preview-empty')).toHaveTextContent('No preview yet');
   });
 
   it('rotation dialog: both empty dates open the calendar on the plant today', async () => {
-    open();
+    open('/setup/calendars?view=crews');
     await screen.findByText('No crew chosen');
     await waitFor(() => expect(screen.getByTestId('rotation-add')).not.toBeDisabled());
     fireEvent.click(screen.getByTestId('rotation-add'));
@@ -157,12 +136,12 @@ describe('Calendars & crews cleanup', () => {
 
   it('editor: Effective from opens on the plant today in the calendar zone; Effective to on the chosen from date', async () => {
     open('/planning/calendars/new');
-    await screen.findByLabelText(/^Effective from \(operational date\)/);
+    await screen.findByLabelText(/^Effective from/);
     fireEvent.click(screen.getByRole('button', { name: /^Open calendar for Effective from/ }));
     expect(await screen.findByRole('grid', { name: 'March 2031' })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('grid', { name: 'March 2031' }), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
-    const from = screen.getByLabelText(/^Effective from \(operational date\)/);
+    const from = screen.getByLabelText(/^Effective from/);
     fireEvent.change(from, { target: { value: '2030-05-20' } });
     fireEvent.blur(from);
     fireEvent.click(screen.getByRole('button', { name: /^Open calendar for Effective to/ }));

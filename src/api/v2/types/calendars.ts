@@ -65,9 +65,21 @@ export interface CalendarVersionView {
   publishedBy: string | null;
   publishedAt: string | null;
   republishReason: string | null;
+  /** who drafted the version (pages 43–63 X-4); null for system or legacy rows */
+  createdBy?: string | null;
+  /** the server's mark on the version that governs its calendar today (page 52 Ask 52.1) */
+  inForce?: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** The units of a site that run on their own calendar today (page 52 Ask 52.2). */
+export interface OwnCalendarUnitsView {
+  siteId: string;
+  /** the site's production day the answer is for */
+  asOfDate: string;
+  unitIds: string[];
 }
 
 /** A stored or previewed shift instance. */

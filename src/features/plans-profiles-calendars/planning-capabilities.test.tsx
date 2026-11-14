@@ -104,10 +104,10 @@ describe('planning screens show only the controls the role can use (owner decisi
 
   it('canWriteCalendars: crews are added by master-data admins, not by engineers', () => {
     actAs('master_data_admin');
-    wrap(<CrewRotationEditor siteId="s1" timezone="UTC" />);
+    wrap(<CrewRotationEditor />);
     expect(screen.getByTestId('crew-add')).toBeTruthy();
     actAs('production_engineer');
-    wrap(<CrewRotationEditor siteId="s1" timezone="UTC" />);
+    wrap(<CrewRotationEditor />);
     expect(screen.getAllByTestId('crew-add')).toHaveLength(1);
   });
 

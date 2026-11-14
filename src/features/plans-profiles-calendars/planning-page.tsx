@@ -6,7 +6,6 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { DecisionInfo } from './components/decision-info';
 import { decisionNoteOf } from './model/decision-notes';
-import { CalendarsHeaderActions } from './calendars/calendars-header-actions';
 import { ProfilesHeaderActions } from './profiles/profiles-header-actions';
 import { ProfilesAreaTabs } from './components/profiles-area-tabs';
 import { useUnitParam } from './hooks/use-unit-param';
@@ -17,14 +16,14 @@ const PlansTab = lazy(() => import('./plans/plans-tab').then((m) => ({ default: 
 const ProfilesTab = lazy(() => import('./profiles/profiles-tab').then((m) => ({ default: m.ProfilesTab })));
 const TransitionStandardsTab = lazy(() => import('./profiles/transition-standards-tab').then((m) => ({ default: m.TransitionStandardsTab })));
 const UnitStreamsTab = lazy(() => import('./streams/unit-streams-tab').then((m) => ({ default: m.UnitStreamsTab })));
-const CalendarsTab = lazy(() => import('./calendars/calendars-tab').then((m) => ({ default: m.CalendarsTab })));
+const CalendarsView = lazy(() => import('./calendars/calendars-view').then((m) => ({ default: m.CalendarsView })));
 
 const TABS = [
   { value: 'plans', label: 'Plans', Component: PlansTab },
   { value: 'profiles', label: 'Profiles & rates', Component: ProfilesTab },
   { value: 'transitions', label: 'Grade transitions', Component: TransitionStandardsTab },
   { value: 'streams', label: 'Streams', Component: UnitStreamsTab },
-  { value: 'calendars', label: 'Calendars & crews', Component: CalendarsTab },
+  { value: 'calendars', label: 'Calendars & crews', Component: CalendarsView },
 ] as const;
 
 type TabValue = (typeof TABS)[number]['value'];
@@ -47,20 +46,16 @@ function viewOfTab(tab: string | null): PlanningView | null {
   return found ?? null;
 }
 
-/** The Setup pages' add / import buttons and the Read-only note, at the right of the title (Ask 33.1: as they are). */
-function HeaderActions({ view, tab }: { view: Exclude<PlanningView, 'plans'>; tab: TabValue }) {
-  if (view === 'calendars') return <CalendarsHeaderActions />;
-  return <ProfilesHeaderActions tab={tab as ProfilesAreaTab} />;
-}
-
 /**
- * The plans view's header is the eyebrow and the title (page 33 ruling 1; "New plan" sits in the Plan list card); the
- * Setup views keep their title, ⓘ note and header buttons until the Configuration pass (Ask 33.1).
+ * The plans view's header is the eyebrow and the title (page 33 ruling 1; "New plan" sits in the Plan list card), and so
+ * is Calendars & crews' (page 52 ruling 1: "New calendar version" sits in the Calendar versions card). Profiles & rates
+ * keeps its title, ⓘ note and header buttons until its own pass (page 53).
  */
 function ViewHeader({ view, tab, title }: { view: PlanningView; tab: TabValue; title: string }) {
   if (view === 'plans') return <PageHeader eyebrow="Daily operations" title={title} />;
+  if (view === 'calendars') return <PageHeader eyebrow="Configuration" title={title} />;
   const note = decisionNoteOf(tab);
-  return <PageHeader title={title} titleAside={note ? <DecisionInfo note={note} /> : undefined} actions={<HeaderActions view={view} tab={tab} />} />;
+  return <PageHeader title={title} titleAside={note ? <DecisionInfo note={note} /> : undefined} actions={<ProfilesHeaderActions tab={tab as ProfilesAreaTab} />} />;
 }
 
 /**

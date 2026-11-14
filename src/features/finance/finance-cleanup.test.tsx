@@ -92,9 +92,9 @@ describe('Valuation cleanup', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Exchange rates' })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('fx-new'));
     const dialog = await screen.findByRole('dialog', { name: 'New exchange rate draft' });
-    expect(within(dialog).queryByText(/approves the draft before valuation uses it/)).toBeNull();
-    expect(within(dialog).queryByText(/Which conversion basis/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About this entry' })).toBeInTheDocument();
+    // page 52 C10: the dialog's info is one description line under the title, not an ⓘ
+    expect(dialog).toHaveAccessibleDescription(/approves the draft before valuation uses it/);
+    expect(within(dialog).queryByRole('button', { name: 'About this entry' })).toBeNull();
     expect(within(dialog).queryByText(/Asia\/Tehran/)).toBeNull();
     expect(within(dialog).getByLabelText('Valid from date')).not.toHaveClass('h-9');
     expect(within(dialog).getByLabelText('Valid from time')).not.toHaveClass('h-9');
@@ -110,8 +110,8 @@ describe('Valuation cleanup', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Demand statuses' })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('demand-new'));
     const dialog = await screen.findByRole('dialog', { name: 'New demand status draft' });
-    expect(within(dialog).queryByText(/approves it before the economic view uses it/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About this entry' })).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(/approves it before the economic view uses it/);
+    expect(within(dialog).queryByRole('button', { name: 'About this entry' })).toBeNull();
     expect(footerLabels(dialog)).toEqual(['Cancel', 'Save draft']);
   });
 

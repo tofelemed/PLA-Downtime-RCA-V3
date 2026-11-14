@@ -80,3 +80,6 @@ export function useCalendarEditor(version: CalendarVersionView | null, seed: Cal
     candidate,
   };
 }
+
+/** One calendar editor's state and commands, shared by the Details, Preview and Publish cards of a draft (page 52). */
+export type CalendarEditorState = ReturnType<typeof useCalendarEditor>;

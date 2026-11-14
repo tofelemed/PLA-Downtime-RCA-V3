@@ -93,7 +93,8 @@ describe('QA planning re-test (19 Oct)', () => {
       '/planning/calendars/cal-1/edit',
     );
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning/calendars/cal-1'), { timeout: 5000 });
-    expect(await screen.findByTestId('calendar-cancel', {}, { timeout: 5000 })).toHaveTextContent('Back to calendars');
+    // page 52 ruling 15: the published version's one way back is "All calendars" at the band's end
+    expect(await screen.findByTestId('calendar-list-exit', {}, { timeout: 5000 })).toHaveTextContent('All calendars');
   });
 
   it('rate table: no empty Actions column for a reader; approvers keep it', async () => {

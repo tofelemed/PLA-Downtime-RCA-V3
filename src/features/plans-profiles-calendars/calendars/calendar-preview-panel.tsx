@@ -1,96 +1,108 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCalendarPreview } from '@/api/v2/queries/calendars';
 import type { CalendarPreviewView } from '@/api/v2/types/calendars';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { Section } from '@/features/ux-kit/page-layout';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { StatusIcon } from '@/lib/icons';
+import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { formatShortDate } from '@/lib/dates/short-date';
+import { useCalendarPreference } from '@/lib/dates';
 import { FormField } from '../components/form-field';
 import { NativeSelect, type Option } from '../components/native-select';
 import { RefusalNotice } from '../components/refusal-notice';
 import type { PreviewCandidate } from '../hooks/use-calendar-editor';
-import { isDstWarning, previewBlockedReason, warningText } from '../model/calendar-preview';
+import { shiftCountText } from '../model/calendar-dates';
+import { previewHelp } from '../model/calendar-help';
+import { isDstWarning, previewBlockedReason, previewChangesText, previewOffset, warningText } from '../model/calendar-preview';
 import { CalendarPreviewTable } from './calendar-preview-table';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 
 export interface CalendarPreviewPanelProps {
-  candidate: PreviewCandidate | null;
-  /** increments when the editor asks for a preview (a user click — never on render) */
-  request: number;
+  /** the stored version, or the unsaved edits when there are any (`editor.candidate()`); null when the edits are invalid */
+  candidate: () => PreviewCandidate | null;
   unitOptions: Option[];
   defaultUnitId: string;
   timezone: string;
 }
 
-function PreviewResult({ view }: { view: CalendarPreviewView }) {
+/** "Scheduled 3.0 d over 9 shifts (Asia/Tehran, +03:30) · No change from what is stored" — every figure the server's. */
+function ResultLine({ view }: { view: CalendarPreviewView }) {
   const { number } = useNumberFormat();
-  const pref = useCalendarPreference();
-  const dstWarnings = view.warnings.filter(isDstWarning);
-  const Icon = StatusIcon.warning;
+  const offset = previewOffset(view);
   return (
-    <div className="space-y-2">
-      <p className="text-sm" data-testid="preview-scheduled" data-seconds={view.scheduledSeconds}>
-        Scheduled time ({view.timezone}): <DurationText seconds={view.scheduledSeconds} /> · {number(view.instances.length)} shifts · compared with what is stored: {number(view.diff.added.length)} added,{' '}
-        {number(view.diff.removed.length)} removed, {number(view.diff.changed.length)} changed, {number(view.diff.unchangedCount)} unchanged
-      </p>
-      {dstWarnings.length > 0 && (
-        <ul className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm" data-testid="dst-warnings" role="status">
-          {dstWarnings.map((warning) => (
-            <li key={`${warning.code}-${warning.localDate}-${warning.shiftName}`} className="flex items-center gap-2" data-testid="dst-warning" data-code={warning.code}>
-              <Icon className="h-4 w-4 text-warning" aria-hidden="true" />
-              {formatOperationalDate(warning.localDate, pref)} {warning.shiftName ?? ''}: {warningText(warning)}
-            </li>
-          ))}
-        </ul>
-      )}
-      <CalendarPreviewTable preview={view} />
-    </div>
+    <p className="text-sm" data-testid="preview-scheduled" data-seconds={view.scheduledSeconds}>
+      Scheduled <DurationText seconds={view.scheduledSeconds} /> over {shiftCountText(view.instances.length)} ({view.timezone}
+      {offset ? `, ${offset}` : ''}) · {previewChangesText(view.diff, (n) => number(n))}
+    </p>
   );
 }
 
-/** Server preview for one unit and up to 62 operational dates: shifts, clock-change warnings, differences. */
-export function CalendarPreviewPanel({ candidate, request, unitOptions, defaultUnitId, timezone }: CalendarPreviewPanelProps) {
+/** One warning note listing the server's warnings, clock changes first (ruling 20). */
+function PreviewWarnings({ view }: { view: CalendarPreviewView }) {
+  const pref = useCalendarPreference();
+  if (view.warnings.length === 0) return null;
+  const ordered = [...view.warnings.filter(isDstWarning), ...view.warnings.filter((w) => !isDstWarning(w))];
+  return (
+    <WarningNote lead="Check before publishing:" as="div" testId={ordered.some(isDstWarning) ? 'dst-warnings' : 'preview-warnings'}>
+      <ul className="space-y-1">
+        {ordered.map((warning) => (
+          <li key={`${warning.code}-${warning.localDate}-${warning.shiftName}`} data-testid={isDstWarning(warning) ? 'dst-warning' : 'preview-warning'} data-code={warning.code}>
+            {formatShortDate(warning.localDate, pref)}
+            {warning.shiftName ? ` ${warning.shiftName}` : ''}: {warningText(warning)}
+          </li>
+        ))}
+      </ul>
+    </WarningNote>
+  );
+}
+
+/**
+ * The Preview card (page 52 ruling 20): Unit · First production day · Last production day · "Preview", which runs the
+ * server preview of the stored version or of the unsaved edits for up to 62 production days (a click, never on render);
+ * the result line, one warning note and the shifts. Nothing is stored.
+ */
+export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, timezone }: CalendarPreviewPanelProps) {
   const [unitId, setUnitId] = useState(defaultUnitId);
   const [localFrom, setLocalFrom] = useState('');
   const [localTo, setLocalTo] = useState('');
   const preview = useCalendarPreview();
-  const ready = Boolean(candidate && unitId && localFrom && localTo);
   const reasonId = useId();
-  const blocked = previewBlockedReason({ candidate: Boolean(candidate), unitId, localFrom, localTo });
+  const blocked = previewBlockedReason({ unitId, localFrom, localTo });
   const run = () => {
-    if (candidate && ready) preview.submit({ unitId, localFrom, localTo, ...candidate }).catch(() => undefined);
+    const chosen = candidate();
+    if (chosen && !blocked) preview.submit({ unitId, localFrom, localTo, ...chosen }).catch(() => undefined);
   };
-  useEffect(() => {
-    if (request > 0) run();
-    // a new editor request (click) runs the preview with the current inputs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request]);
-  const title = candidate?.candidateVersionId ? 'Preview of the stored version' : candidate ? 'Preview of the unsaved edits' : 'Preview';
   return (
-    <Section title={title}>
+    <Section framed title="Preview" help={previewHelp()}>
       <div className="space-y-3" data-testid="calendar-preview">
-        <div className="grid items-end gap-2 sm:grid-cols-4">
+        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <FormField id="previewUnit" label="Unit">
-            <NativeSelect id="previewUnit" value={unitId} options={unitOptions} placeholder="Choose a unit" onChange={setUnitId} />
+            <NativeSelect size="form" id="previewUnit" value={unitId} options={unitOptions} placeholder="Choose a unit" onChange={setUnitId} />
           </FormField>
-          <DateInput id="previewFrom" label="First operational date" compact value={localFrom} onChange={setLocalFrom} />
-          <DateInput id="previewTo" label="Last operational date" compact value={localTo} onChange={setLocalTo} />
-          <Button size="sm" onClick={run} disabled={!ready || preview.isPending} aria-describedby={blocked ? reasonId : undefined} data-testid="calendar-preview-submit">
-            Run preview
-          </Button>
+          <DateInput id="previewFrom" label="First production day" value={localFrom} onChange={setLocalFrom} />
+          <DateInput id="previewTo" label="Last production day" value={localTo} onChange={setLocalTo} />
+          {/* the old second step's test id stays on a wrapper of the one button (existing end-to-end specs) */}
+          <span className="inline-flex" data-testid="calendar-preview-submit">
+            <Button variant="outline" onClick={run} disabled={Boolean(blocked) || preview.isPending} aria-describedby={blocked ? reasonId : undefined} data-testid="calendar-preview-run">
+              Preview
+            </Button>
+          </span>
         </div>
         <DisabledReason id={reasonId} reason={blocked} />
-        {!candidate && (
-          <div className="py-6" data-testid="preview-empty">
-            <EmptyMessage empty={{ title: 'No preview yet', text: 'Choose “Preview” to check this version or your unsaved edits.' }} />
-          </div>
-        )}
         <RefusalNotice error={preview.error} timezone={timezone} />
-        {preview.data && <PreviewResult view={preview.data} />}
+        {preview.data ? (
+          <div className="space-y-2">
+            <ResultLine view={preview.data} />
+            <PreviewWarnings view={preview.data} />
+            <CalendarPreviewTable preview={preview.data} />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground" data-testid="preview-empty">
+            No preview yet: choose the days and Preview.
+          </p>
+        )}
       </div>
     </Section>
   );

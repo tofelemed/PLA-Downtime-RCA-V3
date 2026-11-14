@@ -1,6 +1,7 @@
 import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
 import type { CalendarCreateBody, CalendarPatchBody } from '@/api/v2/queries/calendars';
 import type { CalendarDefinition, CalendarVersionView, ExclusionKind, Holiday, ShiftTemplate } from '@/api/v2/types/calendars';
+import { DAYS_REQUIRED } from './calendar-days';
 import type { FieldErrors } from './profile-form';
 
 /**
@@ -13,7 +14,7 @@ export interface TemplateRow {
   name: string;
   startLocal: string;
   endLocal: string;
-  /** ISO weekdays as text, e.g. "1,2,3,4,5"; empty = every day */
+  /** ISO weekdays as text, e.g. "1,2,3,4,5"; empty = every day; "-" = "Every day" off with no day chosen */
   days: string;
 }
 
@@ -75,7 +76,7 @@ function templateErrors(templates: readonly TemplateRow[]): FieldErrors {
     if (!t.name.trim()) errors[`shiftTemplates.${i}.name`] = 'Enter a name';
     if (!LOCAL_TIME.test(t.startLocal)) errors[`shiftTemplates.${i}.startLocal`] = 'Use a time like 06:00';
     if (!LOCAL_TIME.test(t.endLocal)) errors[`shiftTemplates.${i}.endLocal`] = 'Use a time like 06:00';
-    if (t.days && !DAYS.test(t.days)) errors[`shiftTemplates.${i}.daysOfWeek`] = 'Use weekdays 1–7 (Monday = 1), separated by commas';
+    if (t.days && !DAYS.test(t.days)) errors[`shiftTemplates.${i}.daysOfWeek`] = DAYS_REQUIRED;
   });
   return errors;
 }

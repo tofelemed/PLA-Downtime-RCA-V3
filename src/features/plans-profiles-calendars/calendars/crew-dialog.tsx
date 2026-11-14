@@ -14,7 +14,7 @@ export interface CrewDialogProps {
   onClose: (crewId?: string) => void;
 }
 
-const INFO = 'Crews only label shift instances; they never change shift bounds or scheduled time.';
+const INFO = 'Crews only label shifts; they never change shift times.';
 
 /**
  * "Add crew" dialog: a missing name is said under the field; a toast and the dialog closes on success (the new

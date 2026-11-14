@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import type { CalendarVersionView as Version } from '@/api/v2/types/calendars';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { InForceBadge } from '@/features/ux-kit/in-force-badge';
+import { PersonName } from '@/features/ux-kit/labels/person-name';
+import { Section } from '@/features/ux-kit/page-layout';
+import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { useCalendarPreference } from '@/lib/dates';
+import { formatShortDateTime } from '@/lib/dates/short-date';
+import { effectiveFullText } from '../model/calendar-dates';
+import { versionCardHelp } from '../model/calendar-help';
+import { HolidaysCard, ShiftsCard } from './calendar-version-tables';
+
+export interface CalendarVersionViewProps {
+  version: Version;
+  /** the plant zone: the publish time reads on the plant clock */
+  plantZone: string;
+  weekStart: string | null | undefined;
+  onNewFrom: (version: Version) => void;
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{term}</dt>
+      <dd className="text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/** "Drafted by Bahram · Published by Reza · 28 Oct 2026 10:05" (X-4, Ask 52.1); the drafter only when the server sends it. */
+function PublishedLine({ version, plantZone }: { version: Version; plantZone: string }) {
+  const pref = useCalendarPreference();
+  const parts: ReactNode[] = [];
+  if (version.createdBy) parts.push(<span key="drafted">Drafted by <PersonName id={version.createdBy} /></span>);
+  if (version.publishedBy) parts.push(<span key="published">Published by <PersonName id={version.publishedBy} /></span>);
+  if (version.publishedAt) parts.push(<span key="at">{formatShortDateTime(version.publishedAt, { ...pref, timeZone: plantZone }, true)}</span>);
+  if (parts.length === 0) return null;
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="published-line">
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && ' · '}
+          {part}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** The version card (ruling 16): who and when, the readers' line on a draft, and the facts with the year. */
+function VersionCard({ version, plantZone, onNewFrom }: Omit<CalendarVersionViewProps, 'weekStart'>) {
+  const { canWriteCalendars } = useCapabilities();
+  const pref = useCalendarPreference();
+  const published = version.state === 'published';
+  const action = published && canWriteCalendars && (
+    <Button size="sm" onClick={() => onNewFrom(version)} data-testid="calendar-new-from">
+      New version from this
+    </Button>
+  );
+  return (
+    <Section
+      framed
+      title={`Version ${version.version}`}
+      titleAside={
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <VersionStateBadge state={version.state} />
+          {version.inForce === true && <InForceBadge />}
+        </span>
+      }
+      actions={action || undefined}
+      help={versionCardHelp()}
+    >
+      <div className="space-y-3">
+        <PublishedLine version={version} plantZone={plantZone} />
+        {!published && (
+          <p className="text-sm text-muted-foreground" data-testid="calendar-view-only">
+            Your roles in this plant do not include calendar editing: you can view and preview this version.
+          </p>
+        )}
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3" data-testid={published ? 'calendar-immutable' : 'calendar-facts'}>
+          <Fact term="Time zone">{version.timezone}</Fact>
+          <Fact term="Production day starts">{version.operationalDayStart}</Fact>
+          <Fact term="Effective">{effectiveFullText({ from: version.effectiveFrom, to: version.effectiveTo }, pref)}</Fact>
+        </dl>
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * A published version, or any version a reader opens (page 52 ruling 16): read-only cards, never disabled inputs —
+ * "Version n" with its facts, "Shifts", and "Holidays and exclusions".
+ */
+export function CalendarVersionView({ version, plantZone, weekStart, onNewFrom }: CalendarVersionViewProps) {
+  return (
+    <div className="space-y-6">
+      <VersionCard version={version} plantZone={plantZone} onNewFrom={onNewFrom} />
+      <ShiftsCard version={version} weekStart={weekStart} />
+      <HolidaysCard version={version} />
+    </div>
+  );
+}

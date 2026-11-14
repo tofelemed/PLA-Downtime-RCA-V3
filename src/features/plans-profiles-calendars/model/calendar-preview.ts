@@ -1,4 +1,4 @@
-import type { CalendarWarning, ShiftInstancePreview } from '@/api/v2/types/calendars';
+import type { CalendarPreviewView, CalendarWarning, ShiftInstancePreview } from '@/api/v2/types/calendars';
 import { humanize } from '@/features/ux-kit/labels';
 
 /**
@@ -49,17 +49,41 @@ export function warningText(warning: CalendarWarning): string {
 }
 
 export interface PreviewInputs {
-  /** "Preview" above was chosen (the stored version or the unsaved edits) */
-  candidate: boolean;
   unitId: string;
   localFrom: string;
   localTo: string;
 }
 
-/** Why "Run preview" is unavailable, the first missing input first; null when it can run. */
+/** Why "Preview" is unavailable, the first missing input first; null when it can run (page 52 ruling 20). */
 export function previewBlockedReason(inputs: PreviewInputs): string | null {
-  if (!inputs.candidate) return 'Choose “Preview” above first.';
   if (!inputs.unitId) return 'Choose a unit first.';
-  if (!inputs.localFrom || !inputs.localTo) return 'Enter the first and last operational dates.';
+  if (!inputs.localFrom || !inputs.localTo) return 'Enter the first and last production days.';
   return null;
+}
+
+/** Whether a UTC offset changes inside the preview (a clock change): then the table gets the offset column. */
+export function offsetsDiffer(view: Pick<CalendarPreviewView, 'instances'>): boolean {
+  const first = view.instances[0];
+  if (!first) return false;
+  return view.instances.some((i) => i.utcOffsetStart !== first.utcOffsetStart || i.utcOffsetEnd !== first.utcOffsetStart);
+}
+
+/** The one offset of a preview whose offsets never change ("+03:30"), said once in the result line; null otherwise. */
+export function previewOffset(view: Pick<CalendarPreviewView, 'instances'>): string | null {
+  const first = view.instances[0];
+  return first && !offsetsDiffer(view) ? offsetLabel(first.utcOffsetStart) : null;
+}
+
+/**
+ * The differences from what is stored, only the non-zero ones ("3 added · 1 changed"), or "No change from what is
+ * stored" (brief word rule; page 52 ruling 20). The counts are the server's.
+ */
+export function previewChangesText(diff: CalendarPreviewView['diff'], count: (value: number) => string): string {
+  const parts = [
+    [diff.added.length, 'added'],
+    [diff.removed.length, 'removed'],
+    [diff.changed.length, 'changed'],
+  ] as const;
+  const shown = parts.filter(([n]) => n > 0).map(([n, word]) => `${count(n)} ${word}`);
+  return shown.length > 0 ? shown.join(' · ') : 'No change from what is stored';
 }

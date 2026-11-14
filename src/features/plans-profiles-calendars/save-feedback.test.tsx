@@ -209,7 +209,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
       if (call.path.endsWith('/crews')) return json(200, { items: [{ id: 'crew-1', siteId: 's1', name: 'Crew A', rowVersion: 1, createdAt: '' }], nextCursor: null });
       return json(200, EMPTY);
     };
-    wrap(<CrewRotationEditor siteId="s1" timezone="Asia/Tehran" />);
+    wrap(<CrewRotationEditor />);
     expect(screen.queryByLabelText(/^Crew name/)).toBeNull();
     fireEvent.click(screen.getByTestId('crew-add'));
     const crewDialog = await screen.findByRole('dialog', { name: 'Add crew' });
@@ -225,7 +225,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     const rotationDialog = await screen.findByRole('dialog', { name: 'Add rotation' });
     expect((within(rotationDialog).getByLabelText(/^Crew/) as HTMLSelectElement).value).toBe('crew-1');
     const submit = within(rotationDialog).getByRole('button', { name: 'Add rotation' });
-    fireEvent.change(within(rotationDialog).getByLabelText(/^Cycle \(shift names/), { target: { value: 'A,A,B,B' } });
+    fireEvent.change(within(rotationDialog).getByLabelText(/^Shift cycle/), { target: { value: 'A,A,B,B' } });
     typeDate(within(rotationDialog).getByLabelText(/^Cycle day 1/), '2026-10-01');
     typeDate(within(rotationDialog).getByLabelText(/^Effective from/), '2026-10-01');
     fireEvent.click(submit);
@@ -239,18 +239,18 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
       if (call.path.endsWith('/crews')) return json(200, { items: [{ id: 'crew-1', siteId: 's1', name: 'Crew A', rowVersion: 1, createdAt: '' }], nextCursor: null });
       return json(200, EMPTY);
     };
-    wrap(<CrewRotationEditor siteId="s1" timezone="Asia/Tehran" />);
+    wrap(<CrewRotationEditor />);
     await waitFor(() => expect(screen.getByTestId('rotation-add').hasAttribute('disabled')).toBe(false));
     fireEvent.click(screen.getByTestId('rotation-add'));
     const dialog = await screen.findByRole('dialog', { name: 'Add rotation' });
     fireEvent.change(within(dialog).getByLabelText(/^Crew/), { target: { value: 'crew-1' } });
-    fireEvent.change(within(dialog).getByLabelText(/^Cycle \(shift names/), { target: { value: 'A,B' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Shift cycle/), { target: { value: 'A,B' } });
     typeDate(within(dialog).getByLabelText(/^Cycle day 1/), '2026-10-01');
     typeDate(within(dialog).getByLabelText(/^Effective from/), '2026-10-01');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add rotation' }));
     const alert = await within(dialog).findByTestId('save-failure-alert');
     expect(within(dialog).getByTestId('rotation-form').firstElementChild).toBe(alert);
-    expect((within(dialog).getByLabelText(/^Cycle \(shift names/) as HTMLInputElement).value).toBe('A,B');
+    expect((within(dialog).getByLabelText(/^Shift cycle/) as HTMLInputElement).value).toBe('A,B');
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -287,13 +287,17 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const dayStart = await screen.findByLabelText(/^Operational day starts at/, {}, { timeout: 5000 });
+    const dayStart = await screen.findByLabelText(/^Production day starts at/, {}, { timeout: 5000 });
     fireEvent.change(dayStart, { target: { value: '07:00' } });
     fireEvent.click(screen.getByTestId('calendar-save'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Calendar draft saved' }));
     expect(screen.getByTestId('calendar-save').hasAttribute('disabled')).toBe(true);
 
-    fireEvent.click(await screen.findByTestId('calendar-publish'));
+    // page 52 ruling 21: publishing asks first
+    await waitFor(() => expect(screen.getByTestId('calendar-publish').hasAttribute('disabled')).toBe(false));
+    fireEvent.click(screen.getByTestId('calendar-publish'));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Publish calendar version 3?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Publish version' }));
     const dialog = await screen.findByRole('dialog', { name: 'Calendar published' }, { timeout: 5000 });
     expect(within(dialog).getByText('Published: 12 shifts generated.')).toBeTruthy();
     expect(within(dialog).getByRole('link', { name: 'Back to calendars' }).getAttribute('href')).toBe('/setup/calendars');

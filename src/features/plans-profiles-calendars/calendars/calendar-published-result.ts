@@ -3,7 +3,7 @@ import type { SaveLink, SaveResult } from '@/features/ux-kit/save-result';
 
 export interface CalendarPublishedInput {
   result: CalendarPublishView;
-  /** "Site calendar" / "Unit override · Extruder 1" */
+  /** "Site calendar" / "HDPE Extruder 1 · own calendar" */
   scopeLabel: string;
   /** the plant's number format for counts */
   count: (value: number) => string;

@@ -87,7 +87,7 @@ describe('calendar draft (CAL01)', () => {
     expect(validateCalendarDraft(broken)).toEqual({
       'shiftTemplates.0.name': 'Enter a name',
       'shiftTemplates.0.startLocal': 'Use a time like 06:00',
-      'shiftTemplates.0.daysOfWeek': 'Use weekdays 1–7 (Monday = 1), separated by commas',
+      'shiftTemplates.0.daysOfWeek': 'Choose at least one day, or Every day.',
     });
     const withExclusion = { ...draft, templates: [{ ...draft.templates[0], days: '1, 2' }], exclusions: [{ from: '2026-10-12T10:00', to: '2026-10-12T11:00', reason: 'screw change', kind: 'planned_shutdown' as const }] };
     expect(calendarCreateBody(withExclusion, { unitId: 'u1' })).toMatchObject({

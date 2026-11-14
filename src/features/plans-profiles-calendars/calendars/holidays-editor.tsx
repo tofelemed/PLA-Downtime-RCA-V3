@@ -9,7 +9,8 @@ import type { FieldErrors } from '../model/profile-form';
 export interface HolidaysEditorProps {
   rows: Holiday[];
   errors: FieldErrors;
-  readOnly: boolean;
+  /** a stored published version opens as read-only cards (page 52 ruling 16); kept for the editor's own tests */
+  readOnly?: boolean;
   onChange: (rows: Holiday[]) => void;
 }
 
@@ -40,27 +41,29 @@ function WorkingWindowRow({ at, value, readOnly, onChange, onRemove }: WorkingWi
 }
 
 /**
- * Holidays per operational date. "No production" takes the day out of scheduled time; "Reduced hours" requires explicit local working windows; the server applies the exclusions.
+ * The Holidays part of a draft (page 52 ruling 18): per production day Date · Name · Treatment · Remove at 40 px. "No
+ * production" takes the day out of scheduled time; "Reduced hours" keeps only its working windows, listed under it
+ * below a rule.
  */
-export function HolidaysEditor({ rows, errors, readOnly, onChange }: HolidaysEditorProps) {
+export function HolidaysEditor({ rows, errors, readOnly = false, onChange }: HolidaysEditorProps) {
   const update = (index: number, patch: Partial<Holiday>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
-    <fieldset className="space-y-2" data-testid="holidays">
-      <legend className="text-sm font-medium">Holidays</legend>
+    <div className="space-y-3 sm:col-span-2" data-testid="holidays">
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">No holidays.</p>}
       {rows.map((row, index) => (
-        <div key={index} className="space-y-1">
-          <div className="grid grid-cols-[10rem_minmax(0,1fr)_9rem_auto] gap-2">
+        <div key={index} className="space-y-2">
+          <div className="grid items-start gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_11rem_auto]">
             <DateInput label={`Date of holiday ${index + 1}`} hideLabel value={row.date} disabled={readOnly} onChange={(date) => update(index, { date })} />
             <Input aria-label={`Name of holiday ${index + 1}`} value={row.name} disabled={readOnly} onChange={(e) => update(index, { name: e.target.value })} />
-            <NativeSelect id={`holiday-${index}-treatment`} ariaLabel={`Treatment of holiday ${index + 1}`} value={row.treatment} options={TREATMENTS} disabled={readOnly} onChange={(v) => update(index, { treatment: v as HolidayTreatment })} />
+            <NativeSelect size="form" id={`holiday-${index}-treatment`} ariaLabel={`Treatment of holiday ${index + 1}`} value={row.treatment} options={TREATMENTS} disabled={readOnly} onChange={(v) => update(index, { treatment: v as HolidayTreatment })} />
             {!readOnly && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+              <Button type="button" variant="ghost" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
                 Remove
               </Button>
             )}
           </div>
-          {row.treatment === 'reduced' && <div className="space-y-2 rounded border p-3">
-            <p className="text-xs text-muted-foreground">Working windows on this operational date, in calendar local time. Time outside these windows is excluded. An end at or before its start continues into the next day.</p>
+          {row.treatment === 'reduced' && <div className="space-y-2 border-t pt-2 sm:ms-4">
+            <p className="text-xs text-muted-foreground">Working windows on this production day, on the calendar’s clock; time outside them leaves the schedule. An end at or before its start is on the next day.</p>
             {(row.workingIntervals ?? []).map((window, wi) => (
               <WorkingWindowRow
                 key={wi}
@@ -71,7 +74,7 @@ export function HolidaysEditor({ rows, errors, readOnly, onChange }: HolidaysEdi
                 onRemove={() => update(index, { workingIntervals: row.workingIntervals?.filter((_, j) => j !== wi) })}
               />
             ))}
-            {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => update(index, { workingIntervals: [...(row.workingIntervals ?? []), { startLocal: '', endLocal: '' }] })}>Add working window</Button>}
+            {!readOnly && <Button type="button" variant="outline" onClick={() => update(index, { workingIntervals: [...(row.workingIntervals ?? []), { startLocal: '', endLocal: '' }] })}>Add working window</Button>}
             {errors[`holidays.${index}.workingIntervals`] && <p className="text-xs text-destructive">{errors[`holidays.${index}.workingIntervals`]}</p>}
           </div>}
           {[errors[`holidays.${index}.date`], errors[`holidays.${index}.name`]].filter(Boolean).map((message) => (
@@ -82,10 +85,10 @@ export function HolidaysEditor({ rows, errors, readOnly, onChange }: HolidaysEdi
         </div>
       ))}
       {!readOnly && (
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, { date: '', name: '', treatment: 'excluded' }])}>
+        <Button type="button" variant="outline" onClick={() => onChange([...rows, { date: '', name: '', treatment: 'excluded' }])}>
           Add holiday
         </Button>
       )}
-    </fieldset>
+    </div>
   );
 }

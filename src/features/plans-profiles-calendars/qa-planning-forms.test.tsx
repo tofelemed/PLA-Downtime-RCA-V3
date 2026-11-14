@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
+import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import { actAs } from '@/test/acting-user';
 
@@ -13,6 +14,8 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { PlanForm } = await import('./plans/plan-form');
 const { ProfileEditor } = await import('./profiles/profile-editor');
 const { CalendarEditor } = await import('./calendars/calendar-editor');
+const { CalendarVersionView } = await import('./calendars/calendar-version-view');
+const { useCalendarEditor } = await import('./hooks/use-calendar-editor');
 const { StreamRunsPanel } = await import('./streams/stream-runs-panel');
 const { RateImportPage } = await import('./profiles/rate-import-page');
 const { useUnitParam } = await import('./hooks/use-unit-param');
@@ -148,32 +151,37 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 
-  it('the calendar editor has a Cancel, required markers and a guard; a non-writer gets a view-only notice', () => {
+  it('the calendar editor has a Cancel, required markers and a guard; a reader of a draft gets a view-only notice', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const props = { version: null, seed: newCalendarDraft('Asia/Tehran'), scope: { siteId: 's1' }, displayTimezone: 'Asia/Tehran', onSaved: vi.fn(), onNewFrom: vi.fn(), onPreview: vi.fn(), cancelTo: '/setup/calendars' };
-    const first = wrap(<CalendarEditor {...props} />);
-    expect(screen.getByLabelText(/^Operational day starts at/).getAttribute('aria-required')).toBe('true');
+    const seed = newCalendarDraft('Asia/Tehran');
+    function Editor() {
+      const editor = useCalendarEditor(null, seed, { siteId: 's1' });
+      return <CalendarEditor editor={editor} version={null} plantZone="Asia/Tehran" weekStart="saturday" onSaved={vi.fn()} cancelTo="/setup/calendars" />;
+    }
+    const first = wrap(<Editor />);
+    expect(screen.getByLabelText(/^Production day starts at/).getAttribute('aria-required')).toBe('true');
     fireEvent.click(screen.getByTestId('calendar-cancel'));
     expect(confirm).not.toHaveBeenCalled();
     first.unmount();
-    wrap(<CalendarEditor {...props} />);
-    fireEvent.change(screen.getByLabelText(/^Operational day starts at/), { target: { value: '07:00' } });
+    wrap(<Editor />);
+    fireEvent.change(screen.getByLabelText(/^Production day starts at/), { target: { value: '07:00' } });
     fireEvent.click(screen.getByTestId('calendar-cancel'));
     expect(confirm).toHaveBeenCalled();
     actAs('Operator');
-    wrap(<CalendarEditor {...props} />);
+    const draft = { id: 'd1', siteId: 's1', unitId: null, version: 3, state: 'draft', timezone: 'Asia/Tehran', operationalDayStart: '06:00', shiftTemplates: [], workingIntervals: [], holidays: [], exclusions: [], effectiveFrom: '2026-10-28', effectiveTo: null, publishedBy: null, publishedAt: null, republishReason: null, rowVersion: 1, createdAt: '', updatedAt: '' } satisfies CalendarVersionView;
+    wrap(<CalendarVersionView version={draft} plantZone="Asia/Tehran" weekStart="saturday" onNewFrom={vi.fn()} />);
     expect(screen.getByTestId('calendar-view-only')).toBeTruthy();
   });
 
-  it('disabled buttons say why: Record run, Run preview, Import (QA planning)', () => {
+  it('disabled buttons say why: Record run, Preview, Import (QA planning)', () => {
     wrap(<StreamRunsPanel unitId="u1" refs={REFS} streamOptions={[]} canWrite />);
     const record = screen.getByRole('button', { name: /Record run/ });
     expect(record.hasAttribute('disabled')).toBe(true);
     expect(document.getElementById(record.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/Add a stream first/);
-    expect(previewBlockedReason({ candidate: true, unitId: '', localFrom: '', localTo: '' })).toBe('Choose a unit first.');
-    expect(previewBlockedReason({ candidate: false, unitId: 'u1', localFrom: 'a', localTo: 'b' })).toMatch(/Preview/);
-    expect(previewBlockedReason({ candidate: true, unitId: 'u1', localFrom: '2026-11-01', localTo: '' })).toMatch(/operational dates/);
-    expect(previewBlockedReason({ candidate: true, unitId: 'u1', localFrom: '2026-11-01', localTo: '2026-11-02' })).toBeNull();
+    // page 52 ruling 20: one Preview button, no separate first step
+    expect(previewBlockedReason({ unitId: '', localFrom: '', localTo: '' })).toBe('Choose a unit first.');
+    expect(previewBlockedReason({ unitId: 'u1', localFrom: '2026-11-01', localTo: '' })).toBe('Enter the first and last production days.');
+    expect(previewBlockedReason({ unitId: 'u1', localFrom: '2026-11-01', localTo: '2026-11-02' })).toBeNull();
     expect(importBlockedReason({ externalId: 'BUD-1', csv: '' })).toBe('Choose a file first (or paste its lines).');
     expect(importBlockedReason({ externalId: '', csv: 'x' })).toBe('Enter the document reference first.');
     expect(importBlockedReason({ externalId: 'BUD-1', csv: 'x' })).toBeNull();

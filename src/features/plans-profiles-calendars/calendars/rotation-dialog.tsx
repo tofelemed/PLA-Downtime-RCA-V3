@@ -21,7 +21,8 @@ export interface RotationDialogProps {
   onClose: (crewId?: string) => void;
 }
 
-const INFO = 'A cycle of shift names from day 1 (“-” = a day off); the server re-assigns the crew’s future shift instances.';
+const INFO = 'A cycle of shift names from cycle day 1; “-” is a day off.';
+const CYCLE_HINT = 'Shift names separated by commas; “-” is a day off.';
 
 /**
  * "Add rotation" dialog: missing fields are said under each field on Add; a toast and the dialog closes on
@@ -53,7 +54,7 @@ export function RotationDialog({ crewOptions, crewId: chosen, timezone, onClose 
         <FormField id="rotationCrew" label="Crew" required error={errors.crewId}>
           <NativeSelect size="form" id="rotationCrew" value={values.crewId} options={crewOptions} placeholder="Choose a crew" onChange={(crewId) => set({ crewId })} />
         </FormField>
-        <FormField id="rotationCycle" label="Cycle (shift names, “-” = off)" required error={errors.cycle}>
+        <FormField id="rotationCycle" label="Shift cycle" required hint={CYCLE_HINT} error={errors.cycle}>
           <Input id="rotationCycle" value={values.cycle} placeholder="A,A,B,B,C,C,-,-" onChange={(e) => set({ cycle: e.target.value })} />
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">

@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { v2Request } from '../client';
 import { ifMatchOf } from '../etag-cache';
 import type { BodyOf } from '../schema-types';
 import type {
@@ -7,9 +9,12 @@ import type {
   CrewRotationCreatedView,
   CrewRotationView,
   CrewView,
+  OwnCalendarUnitsView,
 } from '../types/calendars';
 import { v2 } from '../v2';
 import type { ChangeNotice } from './invalidation';
+import { v2Keys } from './query-keys';
+import { STALE_TIME } from './stale-times';
 import { usePagedQuery } from './use-paged-query';
 import { useV2Command } from './use-v2-command';
 import { useV2InfiniteList } from './use-v2-list';
@@ -50,6 +55,18 @@ export function useCalendarVersionPage(filters: CalendarFilters, enabled = true)
     query,
     key: { filters: { kind: 'calendar-versions', ...query } },
     enabled,
+  });
+}
+
+/** The units of a site on their own calendar today (page 52 Ask 52.2); no request without a site. */
+export function useOwnCalendarUnits(siteId: string | null | undefined) {
+  const tenantId = useV2TenantId();
+  return useQuery({
+    queryKey: v2Keys.list(tenantId ?? '-', 'calendars', { filters: { kind: 'own-calendar-units', siteId: siteId ?? null } }),
+    enabled: Boolean(tenantId && siteId),
+    staleTime: STALE_TIME.calendars,
+    queryFn: async ({ signal }) =>
+      (await v2Request<OwnCalendarUnitsView>({ method: 'GET', path: '/calendar-versions/own-calendar-units', query: { siteId: siteId as string }, signal })).data,
   });
 }
 

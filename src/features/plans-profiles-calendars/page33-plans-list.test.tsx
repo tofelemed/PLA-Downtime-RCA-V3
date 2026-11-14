@@ -191,12 +191,13 @@ describe('page 33 — Plans list', () => {
     await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/planning/plans/p1?back=%2Fplanning%3Fstate%3Dapproved'));
   });
 
-  it('the Setup views stay as they are (Ask 33.1)', async () => {
+  it('the Setup views do not take the plans view (Ask 33.1); Calendars & crews has its own header (page 52)', async () => {
     open('/setup/calendars', 'calendars');
     const heading = await screen.findByRole('heading', { level: 1 });
-    expect(heading.textContent).not.toBe('Plans');
+    expect(heading.textContent).toBe('Calendars & crews');
     expect(screen.queryByText('Daily operations')).toBeNull();
+    expect(screen.getByText('Configuration')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Plans scope' })).toBeNull();
-    expect(screen.getByTestId('decision-banner')).toBeTruthy();
+    expect(screen.queryByTestId('decision-banner')).toBeNull();
   });
 });
