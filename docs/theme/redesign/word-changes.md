@@ -1397,3 +1397,439 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Tolerance line, the plant's default version | "none (zero) · plant-wide version 1 since 1 Jan 1970 03:30" | "none (zero) · plant-wide version 1" |
 | "Use as tolerance…" on the adopted budget | enabled, no reason | disabled; beside it "This budget is already the unit's tolerance." |
 | Refusal (omid) | "Measurement uncertainty" / "No access" | "Daily operations" eyebrow above "Measurement uncertainty" / "No access" |
+
+## Page 43 — Setup guide (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Guide header | h1 + ⓘ, no eyebrow | eyebrow "Configuration" + "Equipment setup guide" |
+| Unit selector | label "Production unit (optional)", first option "No unit selected" | unlabelled (named "Production unit"), first option "No unit chosen" |
+| Guide toolbar | "Expand all" / "Collapse all" | — (one phase per view) |
+| Phase headings | "Phase n: <title>" | view row "<title>" |
+| Foot strip | — | "Next: <phase> →" |
+| Step link | "Go to <page> ›" (primary) | "<page> ↗" (outline; accessible name "Go to <page>") |
+| Disabled step | "Your role cannot open this page; ask a permitted user to do this step." | "Your role cannot open this page." (the rest in the help) |
+| Optional tag | bordered "Optional" | neutral badge "Optional" |
+| Step check | "Check:" | "Check:" (bold, primary text colour) |
+| Step 11 | "Measurement source keys equal payload signal" | "Measurement source keys equal the signal named in the message" |
+| Step 15 | "Broker CONNACK and a valid pasted packet do not prove …" | "A broker connection and a valid pasted packet do not prove …" |
+| Step 18 | "A completed backend calculation …" | "A completed calculation …" |
+| Step 18 | "SuperAdmin may perform all roles personally" | "A super administrator may perform every role personally" |
+| Step badge name | "Automatic check status" | "Readiness check" |
+| Readiness card title | "Automatic readiness checks" | "Readiness checks" |
+| Readiness card | "Open Pending approvals" (every role) | band end "Pending approvals ↗" (roles that reach it) |
+| Product select | label "Product grade", "Choose a product to check rates and output" | unlabelled (named "Product grade"), "Choose a product grade" |
+| Window | "Readiness window (whole production days, maximum 31)" | "Window" (screen readers), dates shown |
+| Window error | alert "Select an ordered window of at most 31 days." | under the field "Choose an ordered window of at most 31 whole days." |
+| Refresh disabled | no reason | "Choose a valid window first." |
+| Readiness line | "Passed n · Missing n · Needs attention n · Not checked n · Optional n" | non-zero parts only, "Missing n · Needs attention n · Not checked n · Passed n · Optional n" |
+| Readiness time | "Last checked: <long date and time>" | "As of 14 Nov 10:42" |
+| Check list | disclosure "Readiness checks and next actions" | always open, no title |
+| Coverage | "Coverage: 98.5 %" | "Coverage 98.5 %" |
+| Check link | "Go to <page>" | "<page> ↗" (accessible name "Go to <page>") |
+| `/master-data` | "Master data" overview page | redirect to the guide; card "Plant records", tiles with "List ↗" |
+| Help titles | — | "About the setup steps", "About readiness checks", "About plant records" |
+| Steps help (connection) | — | "The plant feed is published to the broker by the data engineering team. Traverse Forge subscribes to it and does not publish to the broker." |
+
+## Page 44 — Organizations & plants (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | h1 "Organizations & plants" | eyebrow "Configuration" + "Organizations & plants" |
+| Card heads | ⓘ "Companies that own plants." / `PLANTS_INFO` / sites ⓘ | one help each: "About organizations", "About plants", "About sites" |
+| Plants help | "managed in Setup › Plant & equipment; people in Users" | "managed under Configuration › Plant & equipment; people under Administration › User management" |
+| Plants help | — | "Settings of the selected plant: Plant settings ↗" |
+| Sites help | — | "Time zone and day start are set when the site is added; afterwards only the name changes. To change them, add a new site and move the units to it." |
+| Sites card | count "1" | — |
+| Plants table | "—" (no organization name) | "Not recorded" |
+| Phone rows | — | "Asia/Tehran · Gregorian · Week starts Saturday"; "Asia/Tehran · Day starts 06:00 · 2 units" |
+| Site dialog | title ⓘ "Leave time zone and day start empty to use the plant's." | description line, same words |
+| Site dialog | title ⓘ "Units on this site keep it; only the name changes." | description line, same words |
+| Site dialog, Day start | ⓘ "When the production day starts (HH:MM), e.g. 06:00." | hint, same words |
+| Site dialog, busy | "Add site" / "Rename site" with a spinner | "Adding…" / "Renaming…" with a spinner |
+| Add plant, week | "Automatic (Saturday for Asia/Tehran, otherwise Monday)"; hint "Weekly trends and reports group the days from it; it can be changed later in Plant settings." | "Automatic"; hint "Automatic: Saturday for Asia/Tehran, otherwise Monday. Weekly trends and reports group the days from it; it can be changed later in Plant settings." |
+| Add plant | section "Details" | card "Details" with parts "Plant" and "Reporting week" |
+| Forms | "Back to Organizations & plants" + breadcrumb | — (eyebrow "Configuration") |
+| Edit code | grey read-only input | monospace text, hint kept |
+| Form help | — | "About plants" / "About organizations" (fields; after saving on the create forms) |
+
+## Page 45 — Units list (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb "Plant & equipment › Production units" + "Add unit" | eyebrow "Configuration" + "Production units" |
+| Card | "Units" | "Unit list" (with "Add unit" and "About this card: Unit list") |
+| Filters | labels "Search", "Status", "Sort" over the controls | unlabelled (screen-reader names kept) in the band "Units scope" |
+| Status options | "Active", "Retired", "Active and retired" | "Active units", "Retired units", "Active and retired units" |
+| Unit of measure, empty | "—" | "Not set" |
+| Description, empty | "—" | "No description" |
+| Site | — | column "Site", "HDPE plant (default)" (several sites only); phone "Site: North yard" |
+| Empty texts | "This plant has no units with this status yet." | "No units in this plant yet." / "No retired units." (search text unchanged) |
+| Foot | — | "Next: Assets →" |
+| Help | — | "About production units" |
+
+## Page 46 — Unit page and form (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Unit page header | breadcrumb + "Back to Production units" + h1 "HDPE Extruder 1" + badge + "Retire unit" | eyebrow "Configuration" + "Production unit"; band with the selector, badge, "Retire unit", "Production units ↗" |
+| Browser tab | "HDPE Extruder 1 · <app>" | "HDPE Extruder 1 · Production unit · <app>" |
+| Refusal | "do not include HDPE Extruder 1." | "do not include Production unit." |
+| Edit form | "Plant: Marun › HDPE plant" | — |
+| New unit, Plant | ⓘ "The record is created in this plant, the one selected in the header." | hint "The unit is created in this plant, the one selected in the header." |
+| Code (edit) | "Unique in this plant, e.g. EXT-LINE-3." | "Unique in this plant, e.g. EXT-LINE-3. Rate import files name the unit by this code." |
+| Site | ⓘ "The site sets the unit's time zone and production day start. Sites are managed under Setup › Organizations & plants." | hint "Asia/Tehran · production day starts 06:00"; the sentence in the help with "Configuration › Organizations & plants" |
+| Legacy values | ⓘ "Kept from the previous version; calculations do not use them. Rates and ideal times come from production profiles." | hint inside "Calculations do not use them; rates and ideal times come from production profiles." (the full sentence in the help) |
+| Save while busy | "Save changes" / "Create" | "Saving…" / "Creating…" |
+| Assets card | "—" (type, criticality) | "Not set"; criticality as a neutral badge |
+| Custom attributes | folded section, value "—" | framed card, "Not set", help "About custom attributes" |
+| Data source mappings | folded, ⓘ "… A SuperAdmin edits the rules in the integration console.", "Open integration console" | framed, help "… A super administrator edits the rules on the Connectivity page.", "Connectivity ↗" |
+| Both empty | two closed sections | "No custom attributes are defined for units, and no data source rule points at this unit." (+ "Connectivity ↗") |
+| Helps | — | "About production units", "About the assets of this unit", "About custom attributes", "About data source mappings" |
+
+## Page 47 — Assets and standby equipment (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header (5 routes) | breadcrumb "Plant & equipment › Assets" / "Production rules › Standby equipment" | eyebrow "Configuration" + title |
+| Asset page | h1 = asset name, "Back to Assets" | h1 "Asset", the name in the band field, "Assets ↗" at the band's end |
+| Asset browser tab | "Configuration · Main drive and gearbox" style | "EXT1-Main — Main drive and gearbox · Asset" |
+| List filters | labels "Unit", "Search", "Status", "Sort" | unlabelled band controls |
+| Empty type / criticality | "—" | "Not set" ("Criticality not set" on phones) |
+| Criticality choices | High · Medium · Low (new: Medium) | Critical · High · Medium · Low (new: Not set) |
+| Plant on an existing record | "Plant: Marun › HDPE plant" | field "Plant" reading "Marun › HDPE plant" |
+| Mappings link | "Open integration console" | "Connectivity ↗" |
+| Mappings help | ⓘ "… A SuperAdmin edits the rules in the integration console." | help "… An administrator edits the rules on Connectivity." |
+| Mapping state | "Active" secondary badge | "Active" info badge with glyph |
+| Standby | three cards and a window row | Registrations · Measures views; the window in the band |
+| MTBF without failure | "No failures — exposure 50 hours" | "No failures in the window" + Running time column |
+| Standby dates | "2026-10-12 06:30" | "12 Oct 06:30" |
+| Running log entry end | "—" | "Still running" |
+| Log reference absent | "—" | "Not recorded" |
+| Log Stop column | (none) | "Open ↗" / "Not linked" |
+| Retire (standby) | "Retire" | "Retire" named "Retire standby duty of <asset>" |
+| Register label | "Standby from (empty = now)" | "Standby from", hint "Leave empty to start now." |
+| Register (disabled) | no reason | "Choose an asset first."; "Registering…" while it runs |
+| Import page | "Back to Standby equipment" | eyebrow; Cancel returns |
+
+## Page 48 — Plant structure (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb "Plant & equipment › …" | eyebrow "Configuration" |
+| Hierarchy search | "Search" label, placeholder "Search units and assets…" | unlabelled, "Search units and assets" |
+| Hierarchy rows | "Open" button | the name is the link |
+| Hierarchy errors | "Could not load the units. Try again" / "The search could not be completed. Try again." | "The units could not be loaded." / "The search could not be completed." + Retry |
+| Effective | "26 Nov 02:30 → open-ended" | "From 26 Nov 02:30" |
+| Usable / draw on a buffered route without a value | "—" | "Not set" (direct routes: empty) |
+| Retired route | badge + "Retired — kept as history" | badge only |
+| Draft route (approver) | Approve + "Supersede the approved predecessor" + Retire | "Review and decide ↗" |
+| Level source | "manual" | "Manual" |
+| Level buffer | "unit100 → unit200" | "Demo: segregated off-grade silo S-120 · unit100 → unit200" |
+| Add route | ⓘ "A draft route; another user approves it …" | line "Saved as a draft: a manager approver other than you approves it before stops propagate along it." |
+| Add route / Record level (busy) | "Add draft route" / "Record level" | "Adding…" / "Recording…" |
+
+## Page 49 — Products (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb, "Products" | eyebrow "Configuration", "Products" |
+| Product page | h1 = product name, "Back to Products" | h1 "Product", the name in the band field, "Products ↗" |
+| Unit of measure (empty) | "—" | "Not set" |
+| Available to (product page) | text line "Available to: …" with ⓘ | band badge |
+| Organization product | "Plant: Marun › HDPE plant", ⓘ "Changes apply to every plant of the organization." | "Organization: Marun (all plants)", line "Changes apply to every plant of Marun." |
+| Standard cost (unconfirmed) | editable, also on Create | read-only, folded under "Legacy values"; not on Create |
+| Create: Available to | preselected "All plants of the organization" | none; "Choose who can use the product." |
+| List filters | labels "Search", "Status", "Sort" | unlabelled band controls |
+
+## Page 50 — Codes & failures (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb "Codes & failures › Codes & rules", "New code" | eyebrow "Configuration", title; "New code" in the library card |
+| Filters | "Library", "Search", "Show retired" labelled | band: "Reason codes", "Search codes", "Show retired" switch |
+| Rules card | "Rules" + ⓘ; Draft waiting column | "Rule list" + help; "Draft waiting" badge in State |
+| Rule kinds | "Default coding", "Status derivation", "RCA recommendation", "Validation" | "Coding default", "Status label (display)", "RCA trigger hint", "Validation flag" |
+| Rule kinds nothing applies | — | "Not applied yet" |
+| Classes | "Unknown", "Idle (not counted)", "Not an OEE loss" | "Not classified", "Idle", "No OEE impact" |
+| Code page | h1 "ELEC-TRIP — Electrical trip", description line, header actions | title "Reason code", code band, "New sub-code" in the Details card, "Retire code…" at its foot |
+| Valuation | "Valued: 2 valuation rate versions", "Cost on code: 120/h (no valuation rate)", grey "Not valued" | "Valued by 2 valuation rate versions", "Cost on the code only: 120.00 per hour (no valuation rate)", warning "Not valued" |
+| Effect card | collapsed; "… in your scope …" | open; "… in your units …" + "Open these events ↗" |
+| Rule page | h1 = rule name; "Activate draft…", "Retire…" in the header | title "Rule", rule band; "Activate draft…" in the card head; "Retire rule…" at its foot |
+| Restore | "Roll back to this version…" | "Restore…" with "Why (optional)" |
+| Rule versions | Reason "—" | "Not stated"; "Drafted by · Activated by" |
+| Validation | "Checking with the server…", "Valid: 3 of at most 20 conditions.", "Not valid yet — see the marked rows." | "Checking…", "Valid · 3 of at most 20 conditions", "Not valid yet: see the marked rows" |
+| Asset value | "record id" | asset picked by name |
+| Dates | "2026-10-17", "2026-10-12 06:30 – ongoing" | "17 Oct", "Since 12 Oct 06:30" |
+| Dictionary | "—" | "Not applicable" / "Not set" |
+| Entry form | "Pending / unknown choice" | "Pending (failure not known yet)"; "Enter the code and the name first." |
+| Import refusal | "Only master-data administrators import the failure dictionary." | "Master-data administrators and manager approvers import the failure dictionary." |
+| Empty rule list | "No rules yet / No rules yet." | authors "Draft a rule with New rule; it applies after a second person activates it.", readers "No rules in this plant yet." |
+| Empty codes (readers) | "Create the first code of this library." | "No codes in this library yet." |
+
+## Page 51 — Production rules (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Headers | breadcrumb "Production rules › …" | eyebrow "Configuration" |
+| Scope fields | labels "Applies to" ("The whole plant"), "Unit" | unlabelled "Whole plant", "All units", "Choose a unit" in the band |
+| Policy version | "In force · Version 1 (plant-wide) · …" on three cards | one strip "Version 1 · plant-wide · Built-in default (from the start)" |
+| Unit without override | "plant-wide (the unit has no override)" | "plant-wide (this unit has no override of its own)" |
+| Backdate | — | "Backdated to 1 Nov 06:00 · <reason>" |
+| Seed note | "Built-in default; change it by recording a new version." | — (the strip says it) |
+| Readers | "Only manager approvers record new versions." | "· Manager approvers record new versions." |
+| Preview | card "State engine preview", "Choose a unit above to preview its state engine." | "Preview derived stops" in Stop-engine settings, "Choose a unit first."; table "Derived stops and slowdowns" |
+| Stop-engine check | "Enter whole seconds between 0 and 86400." | "Whole seconds from 0 to 86400" on the field; "Correct the marked fields first." |
+| Notes label | "Change notes" | "Notes" |
+| Grade-change Record | disabled, no reason | "Choose the other option first." |
+| Trip reasons | "TRIP-01, XTRP"; typed "Trip reason codes" | "TRIP-01 · Extruder trip", "XTRP · Not in the code library"; pickers with "Add a trip reason" |
+| Standby | "P-101B — Spare feed pump (within 60 s)", "—" | "P-101B — Spare feed pump · within 1 min", "No standby" |
+| Effective | "2026-10-17 06:00 → open-ended" | "From 17 Oct 06:00" |
+| Rule state | badge | badge + "In force" + "Version 1 · drafted by … · approved by …, 17 Oct 10:12" |
+| Mapping refusal | "The server refused the mapping" | "The mapping was not recorded" |
+| Mapping notes | "—" | "Not stated" |
+| Stale hint | "Pilot: 3 intervals + jitter" | "Starting value: 3 intervals + jitter" |
+| Heartbeat | "Heartbeat source (a quiet signal means lost communication). Off for exception-based sources." | "Heartbeat source" + hint |
+| Effective from | "Effective from (empty = now)" | "Effective from" + "Empty: now" |
+| Coverage | "Availability" + "Provisional", "Known-data coverage", "Scheduled" | "Scheduled availability", "Data covers … of the scheduled time", "Scheduled time" |
+| Coverage window | "Window (whole production days, at most 31)" | "Window" + "Whole production days, at most 31" |
+| Help | ⓘ toggletips | "About this card: <title>" |
+
+## Page 52 — Calendars & crews (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| List header | "Calendars & crews" + ⓘ + "New calendar version" | eyebrow "Configuration", title "Calendars & crews"; the button in the card |
+| Scope | "Calendar of" · "Site (default)" | band select "Site calendar" (accessible name "Calendar of") |
+| Versions | Version · Time zone · Effective from · Effective to · Shifts · State | Version · Effective · Shifts (Time zone only when it differs) |
+| Version cell | "Version 1" + state column | "Version 1" + state + "In force" |
+| Effective | "2026-10-17" / "open-ended" | "17 Oct – open-ended" |
+| Shifts | "3" | "3 shifts" |
+| Empty site | "No calendar versions" | "No site calendar version yet: shifts cannot be generated until one is published." |
+| Empty unit | "No calendar versions for this calendar yet." | "<unit> has no calendar of its own: the site calendar applies." |
+| Site view | — | "Own calendar: <unit> ↗" / "Every unit uses the site calendar." |
+| Crews card | "Crews and rotations" + ⓘ | view "Crews", card "Rotations" with help "About crews and rotations" |
+| Rotation table | From · To · Cycle day 1 · Shift cycle ("A,B,C") | Effective · Cycle day 1 · Shift cycle ("A, B, C"; "off") |
+| Add crew dialog | ⓘ "Crews only label shift instances; they never change shift bounds or scheduled time." | description "Crews only label shifts; they never change shift times." |
+| Add rotation dialog | ⓘ "A cycle of shift names from day 1 (“-” = a day off); the server re-assigns…" · label "Cycle (shift names, “-” = off)" | description "A cycle of shift names from cycle day 1; “-” is a day off." · label "Shift cycle" · hint "Shift names separated by commas; “-” is a day off." |
+| Version page header | "Back to Calendars & crews", breadcrumb, "Calendar version 2", "Unit override · HDPE Extruder 1" | eyebrow "Configuration", "Calendar version" / "Edit draft"; band "HDPE Extruder 1 · own calendar" |
+| Exits | "Back to Calendars & crews", "Back to calendars" | "All calendars ↗" |
+| Published version | disabled inputs; "Published versions cannot be changed; changes are a new version." | cards; the sentence in the version help; "Drafted by … · Published by … · 28 Oct 2026 10:05" |
+| Calendar field | "Operational day starts at" | "Production day starts at" (hint "Start of each production day, on the calendar’s clock") |
+| Dates | "Effective from (operational date)", "Effective to (exclusive, optional)" | "Effective from", "Effective to" (hint "The calendar stops before this production day.") |
+| Shifts | "Shift templates" · "Start (local)" · "End (local)" · "Weekdays 1–7, Monday = 1 (empty = every day)" · "Crosses midnight (24 h)." | "Shifts" · Start · End · "Every day" or day toggles · "Next day" / "Next day (24 h)" |
+| Weekday error | "Use weekdays 1–7 (Monday = 1), separated by commas" | "Choose at least one day, or Every day." |
+| Exclusions | legend "Schedule exclusions (on the calendar's clock, Asia/Tehran)" | part "Exclusions", hint "On the calendar’s clock (Asia/Tehran)." |
+| Reduced hours | "Working windows on this operational date, in calendar local time. Time outside these windows is excluded. …" | "Working windows on this production day, on the calendar’s clock; time outside them leaves the schedule. An end at or before its start is on the next day." |
+| Buttons | Preview · Save draft · Publish · New version from this · Back to calendars / Cancel | Details: Save draft · Cancel; Preview card: Preview; Publish card: Publish…; version card: New version from this |
+| Save draft | disabled, no reason | "Nothing to save yet." |
+| Publish | disabled with a hover `title` "Save the draft first"; no confirmation | "Save the draft first: publishing uses the stored draft." / "You drafted this version: another calendar writer publishes it (separation of duties)."; "Publish calendar version 3?" · "Version 3 becomes the calendar of HDPE Extruder 1 from 28 Oct. Shifts are generated up to 90 days ahead; past days keep their shifts. A published version never changes." · "Publish version" |
+| Preview | "Preview of the stored version" + "Run preview"; "First/Last operational date"; "Choose “Preview” above first." | "Preview" (one button); "First/Last production day"; "Enter the first and last production days." |
+| Preview result | "Scheduled time (Asia/Tehran): 3 d · 9 shifts · compared with what is stored: 0 added, 0 removed, 0 changed, 9 unchanged" | "Scheduled 3.0 d over 9 shifts (Asia/Tehran, +03:30) · No change from what is stored" (non-zero parts only) |
+| Preview table | Operational date · … · UTC offset · … · "Excluded (Planned shutdown: …)" | Production day · … (UTC offset only when it changes) · "Excluded: Planned shutdown, …" |
+| Preview empty | "No preview yet / Choose “Preview” to check this version or your unsaved edits." | "No preview yet: choose the days and Preview." |
+| Calendar note | "Create and publish the plant calendar here. A holiday with “Reduced hours” is flagged in the preview but does not shorten the shifts yet." | removed; the help says "A “Reduced hours” holiday keeps only the working windows entered for it. …" |
+| Publish result | "Calendar version 2 · Unit override · HDPE Extruder 1" | "Calendar version 2 · HDPE Extruder 1 · own calendar" |
+
+## Page 53 — Profiles & rates (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Profiles & rates" + ⓘ + buttons | eyebrow "Configuration", title "Profiles & rates"; buttons in the cards |
+| Tab row | "Profiles & rates · Grade transitions · Streams" | "Profiles · Grade transitions · Streams" |
+| List | Unit × product · … · Version · … · State | Profile · … · Version (state, In force) · … |
+| Transitions | Catalyst family · Operating mode · "any" | Applies to · "Any catalyst · Normal" |
+| Transitions | "time share" · "—" | "Time share" · "Not stated" |
+| Profile header | "HDPE Extruder 1 × HDPE grade A", "Back to Profiles & rates" | eyebrow "Configuration", "Profile"; band; "All profiles ↗" |
+| Profile card | "Profile version" · "Rates in t per hour · … · approved …" | "Version 1" · "Drafted by … · Approved by … · 18 Oct 2026 15:59" · facts Quantity unit, Rate timebase, Capacity model, Effective |
+| Rates | "Version 1 · imported" | "Version 1" + "Imported" badge |
+| Approve | "Approve" + "Supersede the approved predecessor" | "Approve…" → "Approve rate version 3?", "End the approved version it overlaps at this version's start" |
+| Valuation currency | IRR preselected | "Choose a currency"; "Choose the currency of this value." |
+| Dialog lines | "…another manager approves it." / "…another person approves it." | "…another manager approver approves it." / "…a finance approver other than you approves it." |
+| Import | "File" + ⓘ · "CSV" | "Rate file" + help · "CSV file" · "Or paste the lines" |
+| Import note | — | "The imported rates wait for another manager approver: they are stored, and replace the earlier revision of the same document, only once approved." |
+| Import status | "Import accepted — waiting for the worker…" · "Rows: 42 · Inserted: 40 · Retired: 2 · Errors: 0" · bold state | "Import accepted: waiting to start…" · "42 lines read · 40 imported · 2 earlier versions retired" · state badge ("Waiting for approval", "Returned", …) |
+| Import decision | — | "Approve…" → "Approve this rate import?" / "Return…" → "Return this rate import?" (Reason); "You imported this file: another manager approver approves or returns it." |
+
+## Page 54 — RCA library (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "RCA library › RCA templates" + h1 + Export / Import / Add | eyebrow "Configuration" + title; the buttons in the card head |
+| Filters | "Search", "Status", "Sort" labels | unlabelled band; phone summary |
+| Help | ⓘ "About Templates" / "Causes" / "Checklists" / "Logic tree" | "About this card: …" |
+| Checklists help | — | "No investigation reads them yet: …" |
+| Cause retire | "RCAs that named it keep it; …" | "Investigations that named it keep it; …" |
+| Template import | "skipped (invalid or already used code)" | "skipped (invalid or already used name)" |
+| New pages | "Create RCA template", "Create verification checklist" | "New RCA template", "New verification checklist" |
+| Record pages | h1 = the record's name, back link, header Retire | title "RCA template" / "Verification checklist", Retire in the Details card |
+| Absence | "—" | "Not set", "Not stated", "None", "No items" |
+| Checklist | "Badge colour" picker and a color dot | "Badge color" disabled, "Colors come from the Traverse design system." |
+| Move dialog | ⓘ "Its sub-items move with it." | hint "Its sub-causes move with it." / "Its sub-nodes move with it."; "Choose another place first." |
+| Dialog codes | ⓘ "Causes are grouped by category; codes are unique." | hint "Unique in the cause library." / "Unique in this template." |
+| Logic tree | — | node description and "Note: …" under the name |
+| Retired record | read-only without a word | "Retired templates cannot be changed; restore it to change it." |
+| Empty lists | "No RCA template with this status yet.", "The cause library is empty for this status." | "No active template yet.", "No retired template.", "No template in this plant yet.", "No template matches the search." (and for causes, checklists) |
+| Reader's empty tree | "The tree is empty. Add a top-level node to start." | "No nodes in this template." |
+
+## Page 55 — Valuation (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Valuation" + ⓘ + link + button | eyebrow "Configuration" + "Valuation" + ⓘ + button |
+| Valuation rates link | outline button "Profile valuation rates" (eye icon) beside the title | flat link "Profile valuation rates ↗" at the end of the tab row |
+| No-policy alert | "…until a manager approver with access to the whole plant…" | "…until a finance approver with access to the whole plant…" |
+| Exchange-rate dialog | long ⓘ text (approval, rate table, provisional rule) | one line "A finance approver other than you approves the draft before valuation uses it." |
+| Source field | "Source (optional)" | "Source" (required; hint "The market or fixing the rate comes from."; "Name the source of this rate.") |
+| Source cell / fact | "—" | "Not stated" |
+| Policy page | — | groups "Exchange rates" (Average-rate limit) and "Economic view" (Quality impact codes · Quality loss without a mapped code · Manual downtime lines) |
+| Demand approve | "Approve" (one click) | "Approve…" → "Approve demand status version 2?" · "Approve demand status" |
+| Version rows | state only | state + "In force" |
+
+## Page 56 — Connectivity (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Connectivity" + "New connection" | eyebrow "Integration", title "Connectivity"; "New connection" in the card head |
+| Connection header | name + endpoint line + badges + actions | title "Connection"; band with selector, facts, state; Edit, Deactivate, exits at its end |
+| Tab | "Payload profile" | "Message profile" |
+| Tab | "Production loss events" | "Production loss events ↗" at the band end |
+| Facts | "(since the worker started)" | "(since the data intake last restarted)" |
+| Age | "ahead of the server clock" | "ahead of the Traverse Forge clock" |
+| Signal page / button | "Define signal" | "New signal" |
+| Disclosure | "Raw payload (credential-like keys redacted)" | "Raw message (credential-like keys redacted)" |
+| Help | "… or publish source data again." | "… or ask the data engineering team to publish the data again." |
+| Credential | "None" / "No credential" | "Not stored" / "Credential not stored" |
+| Quarantine filters | "Any connection" / "Any problem" / "Any state" | "All connections" / "All problems" / "All states" |
+| Match filter | "Any match" | "All match kinds" |
+| Subscription status | "No live lease (waiting for a worker)" | "No live lease (waiting for the data intake)" |
+| No subscription | "The worker creates the subscribe job within 10 s of an active connection." | "The subscription starts within 10 s of activating the connection." |
+| Problems | "Payload is not a JSON object" / "Payload too large" | "Message is not a JSON object" / "Message too large" |
+| Suggestions | maxMessageBytes / maxFutureSkewSeconds / maxPastSeconds, "fix the publisher", "the gateway must re-publish" | Max message size / Max future skew / Max age; "ask the data engineering team …" |
+| Version | "v3", "v1 (current)", "Config v1" | "Version 3", "Version 1 · current", "Settings version 1" |
+| Job | "Job: running" | "Job running" (neutral) |
+| Restart | "restart pending (config v2, running v1)" | "Restart pending (settings version 2, running version 1)" |
+| Refusals | "… needs an integration administrator or manager approver." | "Only a SuperAdmin changes connections." / "Only a SuperAdmin defines signals." |
+| Feeds note | "Read only: changing the feeds needs the integration administrator role." | "Read only: only a SuperAdmin changes the feeds." |
+| Sample card | "Validate MQTT sample", "Payload JSON" | "Validate a sample message", "Message JSON" |
+| Hints | "Stored encrypted on the server", "the server's egress allowlist", "Larger payloads … too_large" | "Stored encrypted; never shown again", "the Traverse Forge egress allowlist", "Larger messages … \"Message too large\"" |
+| Diagnostics | "each as the server reported it", "Server keep-alive" | "each as the source answered", "Broker keep-alive" |
+| Reason field | "Reason (audited, required)" | "Reason" (required) + hint "Kept in the audit trail." |
+| Unit of measure, empty | "—" | "Not set" |
+
+## Page 57 — Source status rules (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "‹ Connectivity", "Source status rules" ⓘ, "New source" | eyebrow "Integration", title; "New source" in the card head |
+| State | "Draft — waiting for the source owner" + "In force" | one badge: "Waiting for the source owner" / "In force" / "Approved, not yet in force" / "Ended" / "Retired" |
+| Rules | "AUTHORIZED → released" | "Released: AUTHORIZED" |
+| Interval | "From 1 Jan 2026 03:30 (open-ended)" | "From 1 Jan 03:30 · no end" |
+| Decision | "… approved by X on 2 Jan 03:30" | "… approved by X · 2 Jan 03:30" |
+| Source title | "import (API and file imports)" | "API and file imports (import)" |
+| Author's draft | "You drafted this version; another source owner approves it." | "Approve version 2" disabled, "You authored this: another approver must approve it (separation of duties)." beside it |
+| Draft | — | "Retire…", "Retire version 2 of lims?", "It never applies. The version in force stays as it is. Your reason is kept with the version.", "Retire version" |
+| Retired | — | "Retired by Sara · 14 Nov 10:20: <reason>" |
+| Form hint | "`import` = API and file imports of production reports" | "Use import for API and file imports of production reports." |
+| Form | "Released (authorised final record)" checkbox | the same words on a switch; "A version needs at least one status." beside the disabled Remove |
+
+## Page 58 — Source priority (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "‹ Connectivity", "Source priority" ⓘ, "New version" | eyebrow "Integration", title; "New version" in the card head; "Connectivity ↗" at the band end (SuperAdmin) |
+| Unit | label "Unit" over a select | the band's unit search field |
+| Cards | "In force now" + "Versions of this unit and of the whole plant" | one card "Versions" opening with "Applies to HDPE Extruder 1: version 1 of this unit, since 17 Oct 05:30" |
+| Badge | solid "In force" beside the scope pill; "Approved" | one state badge ("In force", "Approved, not yet in force", "Ended", …); scope neutral |
+| Plant-wide in force | "In force" | "In force" + "Not used for HDPE Extruder 1: this unit has its own version." |
+| Source class | "(calibrated primary)" | "— Calibrated primary totalizer" |
+| Boundary | — | "Boundary: reactor_outlet · A lower rank stands in when the better one is missing or stale" |
+| Decision | "Drafted by X on 2026-10-18 15:59 · approved by Y" | "Drafted by X · 18 Oct 15:59 · approved by Y · 18 Oct 16:20 · from version 1" |
+| Declared unit | — | "Declared unit: period accounting takes the actual the OT system declares. …" |
+| Editor hint | "The slice boundary the ranked sources stand for" | "The boundary the ranked sources stand for" |
+| Editor | disabled Move / Remove without reason | "Already first.", "Already last.", "A version needs at least one source.", "At most 10 sources." |
+| Author's draft | tooltip only | "You authored this: another approver must approve it (separation of duties)." beside Approve and Reject… |
+| Truncation | — | "The 100 newest versions are listed." |
+
+## Page 59 — Enhanced historian (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Enhanced historian" + "Export CSV" | eyebrow "Integration", title; "Export CSV" at the band end, "Choose a signal first." when disabled |
+| Signals | label "Signal", select, "Add to trend", chips | band field "Choose signals" / "2 signals", tick boxes, "At most 5 signals per trend." |
+| Period | labels "From", "To" (and the "Period" legend) | unlabelled dates (accessible names kept) |
+| Times | "2026-11-13 10:05" | "13 Nov 10:05:12" |
+| Empty text | "… Integration administrators define them on a connection under Connectivity." | "… A SuperAdmin defines them on a connection under Connectivity." |
+| Chart | flat step across missing samples | line breaks at gaps; tooltip "No samples 10:05 – 11:30" (Ask 59.2) |
+| Samples | "Samples of" label above a select | unlabelled "Samples of" select in the card head |
+
+## Page 60 — User management (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| User management header | h1 only | eyebrow "Administration" + h1 |
+| Tabs | Users · Permissions · Delegations (pills) | Users · Delegations (route tabs) + "Next: Delegations →" |
+| List card | "Users" + ⓘ | "User list" + "About this card: User list" |
+| Role filter | "All roles" + sign-in types | "All plant roles" + plant roles |
+| Filter labels | "Search users by name or e-mail", "Role", "Status" above the controls | none (placeholders and options) |
+| User page header | breadcrumb "Users › Reza", description "Manager (approver) · HDPE plant", badge | eyebrow + "Reza"; band with "Choose a user", badges, "User management ↗" |
+| Sign-in type hint | "Counts as a plant role only while … managed under Access." | "Gives the user a plant role in the home plant while no other role is granted there." (full text in the help) |
+| Sign-in type save | none | "Change the sign-in type of Reza?" · "It also replaces the plant role it gave in HDPE plant. The change is recorded in the audit log." · "Change sign-in type" |
+| Access › Granted by | "—" | "Not recorded" |
+| Access › Granted on | "2026-10-18 15:59" | "18 Oct 15:59" |
+| Access › lock | "Comes from the user’s role; change the role instead" / "You cannot change your own access" | "Given by the sign-in type" / "Your own access" (full sentence on hover) |
+| Delete confirm | "…removed for good. Deactivate instead if the history should keep a name." | "…removed for good. Their entries in the audit log will then read “Unknown user”. Deactivate instead if the history should keep a name." |
+| Permissions tab | "What <name> reaches in this plant", "Per-user permission overrides are not stored", "Open user and access" | card "Pages reached" on the user page; the note's facts in its help |
+| Status badge | Active success, no glyph | Active info + glyph |
+
+## Page 61 — Approval delegations (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header (holder) | h1 "Approval delegations" | eyebrow "Administration" + h1 |
+| Card | "Approval delegations" + count + ⓘ | "Delegation list" + "About this card: Delegation list" |
+| Filter | label "Show" + filled / outline buttons | band segmented control (group "Show") |
+| Where | "One unit" | the unit's name ("unit100") |
+| When | "2026-11-12 02:30 – 2026-11-26 02:30" | "12 Nov 02:30 – 26 Nov 02:30" |
+| Status | "In force" filled primary | "In force" success badge with glyph |
+| Reason cell | the reason only | + "Recorded by Jonas Weber · 11 Nov 09:12" (+ "Revoked by Reza · 13 Nov 10:42: Back early") |
+| New delegation | one grid, ⓘ, Role default "Manager (approver)" | parts Who · What · When · Why, help button, Role = only the delegator's own roles; "Choose who hands over first."; "The only delegable role you hold here." |
+| Delegate (disabled) | no reason | "Fill in every field first." / "A delegation lasts at most 90 days." / "Until must be after From." / "The delegation would already be over." |
+| Help | ⓘ text | "About approval delegations" with Rules, What it does, Ending early, Who sees the list ("…so keep reasons short and factual.") |
+
+## Page 62 — Admin panel and settings (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Admin panel header | h1 + "User management" button | eyebrow "Administration" + h1 |
+| Tabs | Custom attributes · Branding · Status automation · Plant settings | Plant settings · Custom attributes · Branding (+ "Next: …") |
+| Sidebar description | "Branding, custom attributes and plant settings" | "Plant settings, custom attributes and branding" |
+| Settings cards | ⓘ, reason paragraph on read-only cards | "About this card: …"; "Read only" badge |
+| Disabled Save | no reason | "No change to save." |
+| Week hints | "Iranian week, Saturday to Friday (weekend Thursday–Friday)", "ISO 8601 week, Monday to Sunday" | "Iranian week: Saturday to Friday, weekend Thursday and Friday", "ISO 8601 week: Monday to Sunday" |
+| Loss accounting | one-line summary | facts + "Version 2 · in force since 27 Oct 00:00" |
+| Version badges | In force (filled) / Proposed / Approved / Rejected | In force (success) / Waiting for approval (warning) / Approved / Rejected (neutral) |
+| Version line | "Drafted by X on 2026-10-27 00:00" | "Drafted by X · 27 Oct 00:00" |
+| Plant card | "—" | "Not set"; "Organizations & plants ↗" |
+| Custom attributes | card "Custom attributes", label "Level", outline Add | band (combobox "Hierarchy level"), card "Attribute list", primary Add; "In use" info / "Hidden" neutral |
+| Attribute page | breadcrumb, header Delete, cards Field / Rules, "—" | eyebrow, band, one card in parts Field · Value · Rules, Delete at the end, "Not set" |
+| Branding | three "Colours come from…" hints, head buttons | parts with the reason once, Save at the foot, Reset apart |
+| Loss accounting approval link | none | "Plant settings ↗" |
+
+## Page 63 — Audit log (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | h1 + Export CSV | eyebrow "Administration" + h1; Export at the band's end |
+| Views | tabs Entries · Work summary | view row + "Next: Work summary →" |
+| Filters | labels "Search actions, records and details", "Action", "Record" | band without labels; switch "Include sign-ins and views" |
+| Default list | every entry | changes (sign-ins, sign-outs, views behind the switch) |
+| Activity | "Activity 2206" + ⓘ ("UTC days") | "2,206 entries in this period"; help "plant days" |
+| Entries card | h2 "Entries" | sr-only heading; help (30 days, 10,000 rows, histories, append-only) |
+| Action badge | outline badge | neutral badge |
+| Record cell | "Task" | "Task ↗" link where the record has a page |
+| Summary absent | "—" | "Not recorded" |
+| Entry page | title "Created · Task", back link | title "Audit entry", band "Audit log ↗" + record link, card "Entry" with help |
+| Work summary counts | "In Progress: 2" badges, "—" | "In progress 2 · Open 1", "None" |
+| Work summary cards | ⓘ, count beside the title | one help each; "Tasks ↗" / "RCA analysis ↗"; "N entries in this period" |
+| Export button | tooltip "At most 10,000 rows; times in UTC" | no tooltip (in the help) |

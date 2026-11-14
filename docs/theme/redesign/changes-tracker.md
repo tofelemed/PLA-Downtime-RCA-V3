@@ -1290,3 +1290,135 @@ Built by an implementer agent (commit bc2c8b9d).
 - **14 Nov 2026 — Page 42 Approval detail (`/approvals/:kind/:id`), commits `a7c2894a` (backend) and `ea6b6be1`.** Eyebrow "Overview" and the record's title in sentence case; an object band (workflow, record line, unit, state; the record's own page ↗ and "Pending approvals ↗" to the inbox as left); "What changes" framed with one help, the basis line in words, a neutral "Changed" badge, short plant dates, one digit count, "Not set"; "Your decision" framed with one help: the request line, the request's own words, one separation-of-duties line by case (SuperAdmin's own request in warning), one primary and the destructive decisions apart; the Request section and the record dump gone (Ask 42.2); after a decision the inbox as left (Ask 42.3); a decided record reads as a read-only Decision card from the new decided read (Ask 42.1, backend: additive `outcome` on the item read, OpenAPI updated); "No longer pending" inside the page frame. Owner D22.
 
 - **14 Nov 2026 — Page 42 Approval detail, fix round 2 (UI review 42.2–42.4).** `7d20a1f6`: "to be decided by" for a pending record and the person for a decided one; the What changes head in the shared look; stored words in sentence case through `ChangeValue`. New findings 42.6–42.9 (closure detail) open for fix round 3.
+
+## Page 43 — Setup guide (14 Nov 2026; merged as 9c4a2716)
+
+14 Nov 2026, page 43 Setup guide (`redesign/rest-setup`, `3ef343e8`): eyebrow header; band "Guide scope" (unit selector, readiness filters on line 2, Pending approvals for inbox roles, phone summary); `/master-data` redirects to the guide and its counts become the "Plant records" card (Ask 43.1); framed "Readiness checks" with non-zero line, "As of" and an always-open list; six phases as a view row with a foot strip; one steps card with one help; outlined page links, flat related links, short disabled reason; four step phrases without code or role names; `DateRangeInput` opt-in caller error.
+
+## Page 44 — Organizations & plants (14 Nov 2026; merged as 37db90e3)
+
+14 Nov 2026, page 44 Organizations & plants (`redesign/rest-setup`, `c03af11d`): eyebrow header and refusals; three framed cards with one help each, no count; codes monospace; "Not recorded"; stacked phone rows with every action; Plants help with today's menu words and "Plant settings ↗" (Ask 44.1 (a)); Sites help says set-once (Ask 44.2 (a)); site dialog with a description line, 40 px, zone suggestions, day start hint and busy words; create forms in one "Details" card with titled parts, "Automatic" week, unsaved-changes guard; edit code as monospace text; bare `/admin/organizations` → `/setup/plants`.
+
+## Page 45 — Units list (14 Nov 2026; merged as ad12ee78)
+
+14 Nov 2026, page 45 Units list (`redesign/rest-setup`, `c85fb7c1`): eyebrow header; `ListBand` "Units scope" with unit status words; framed card "Unit list" with "Add unit" and one help; monospace codes, "Not set" / "No description", truncated description with its whole text on hover; Site column on multi-site plants (Ask 45.1); stacked phone rows; rows open the unit with `?back=`; exact empty texts; "Next: Assets →"; opt-in `ListBand status` and `ReadOnlyHint readOnly`.
+
+## Page 46 — Unit page and form (14 Nov 2026; merged as 644d12f0)
+
+14 Nov 2026, page 46 Unit page and form (`redesign/rest-setup`, `38890000`): eyebrow header "Production unit" and tab "<unit> · Production unit"; band with the unit selector, status, Retire / Restore and the way back; one framed Details card with parts Plant (new) / Unit / Legacy values and one help; Code import hint (Ask 46.1 (a)); Site hint with zone and day start (Ask 46.2 (a)); framed assets card with neutral criticality and stacked rows; custom attributes and data source mappings framed and open by default (opt-in `collapsible`), "Connectivity ↗", one note when both are empty; opt-in `tabTitle`, `ActingPlantField hint`, `LegacyValues hint`, `FormActions busyWords`.
+
+## Page 47 — Assets and standby equipment (14 Nov 2026; merged as 33eac11a, bb875afe)
+
+14 Nov 2026, page 47 Assets and standby equipment (`redesign/rest-assets`, `bc9a7092`): eyebrow headers; the asset list band (unit field, search, status, sort) and one framed card; criticality neutral, "Not set" for absence, stacked rows; the asset page's object band and framed Details card in titled parts with no default written on save; framed folded custom attributes and mappings (opt-in); Critical added and new assets unrated (47.1); manager approvers open Assets (47.2 / X-2); sidebar entries open the first page the reader may open (47.4 / X-1); Standby in Registrations · Measures views with the window in the band and URL, Running time column, "Log ↓" drill and Stop column (47.3), short plant dates, outcome badges, the register dialog at 40 px with its reason.
+
+## Page 48 — Plant structure (14 Nov 2026; merged as 0cac4895)
+
+14 Nov 2026, page 48 Plant structure (`redesign/rest-assets`, `482d443a`): eyebrow headers; the hierarchy band and framed card; names as links; neutral "Selected plant"; rows that wrap on phones; errors with Retry. Plant flow: framed Routes and Buffer levels cards; route notes, levels and yield (48.1); drafts decided on the approval page (48.2); 40 px dialogs in titled parts with required marks and the draft line; the level's unit prefilled from its buffer. Period writers open Plant flow and see Plant & equipment (48.3); manager approvers open the hierarchy (47.2).
+
+## Page 49 — Products (14 Nov 2026; merged as b4257b6a)
+
+14 Nov 2026, page 49 Products (`redesign/rest-assets`, `97d974d3`): eyebrow headers; the list band and one framed card with its help; availability as neutral badges; "Not set" for a missing unit; stacked rows; the product page's object band (field, status, availability, "Products ↗"); the Details card in titled parts at 40 px; organization products name the organization and say changes reach every plant; the legacy standard cost read-only and folded, no longer sent (49.1); Create with no preselected availability (49.2); manager approvers open Products (47.2).
+
+## Page 50 — Codes & failures (14 Nov 2026; merged as 61edbc91 (backend), d40bd408)
+
+14 Nov 2026, page 50 Codes & failures (`redesign/rest-codes`, `a9a2b247`, `4f8e71bd`, `2beb350c`): eyebrow headers, bands, framed cards with one help, foot strips; code and rule object pages with bands and view rows; who made each version and the server's in-force mark (X-4); optional "Why" on Activate and Restore; "Not applied yet" on two rule kinds; one word per class and rule kind; failure dictionary written by master-data writers on both sides (reliability engineers read).
+
+## Page 51 — Production rules (14 Nov 2026; merged as 37e88607 (backend), d4c36794)
+
+14 Nov 2026, page 51 Production rules (`redesign/rest-codes`, `95433755`, `2176d7b2`): eyebrow headers; unit scope band; framed cards with one help each; the policy version once in a strip with its backdate; the preview inside Stop-engine settings with class and share; trip reasons from the reason-code picker; impact rules show who drafted and approved, the server's in-force mark and the approve confirmation; unit state shows signal, analog bands and staleness; analysis roles read the three pages; a master-data refusal keeps the area's tab row.
+
+## Page 52 — Calendars & crews (14 Nov 2026; merged as a1b0bb95 (backend), 39a90ecb)
+
+14 Nov 2026, page 52 Calendars & crews (`redesign/rest-plans`, `06a31858`, `e568ff47`, `b695eda7`):
+- the list takes the eyebrow, two views (Calendar versions · Crews), a band per view, one card per view with its help, short dates, "In force", stacked rows on a phone and empty texts that say what applies;
+- the site view names the units on their own calendar (new server read, Ask 52.2);
+- the version page shows a published version as cards with who drafted and who published (Ask 52.1), a draft as one Details card at 40 px with day toggles in the plant week order, one Preview button and a Publish card that asks first;
+- the drafter of a calendar version cannot publish it, SuperAdmin excepted (server check and the disabled reason; owner D24 "Second person for both", Ask 52.3);
+- `FormDialog` info is a description line (also on the page 53 and 55 dialogs).
+
+## Page 53 — Profiles & rates (14 Nov 2026; merged as 823646f6 (backend), 06b4894d, 1c07c122)
+
+14 Nov 2026, page 53 Profiles & rates (`redesign/rest-plans`, `b4a6aef9`, `05fe4d84`, `c604a8dc`, `46f6981c`): eyebrow header, "Profiles" tab and foot strips, buttons and helps in the cards; one Version cell with "Imported", "In force" and who drafted and approved (Ask 53.1, server `inForce`); approve asks first on all five tables; valuation currency chosen, never preselected (Ask 53.3); rate imports wait for another manager approver who approves or returns them, a new Pending approvals kind (owner D24, Ask 53.2; backend workflow and migrations).
+
+## Page 54 — RCA library (14 Nov 2026; merged as f669a4a3)
+
+14 Nov 2026, page 54 RCA library (`redesign/rest-codes`, `a4d5bfdb`): eyebrow headers; list bands; framed cards with their actions and one help each; record pages with framed Details and Logic tree / Items; RCA writers open the library and master-data writers change it (Ask 54.1); checklists said to be unused by investigations (54.2); no checklist colors and no color sent (54.3); node descriptions and notes shown (54.4).
+
+## Page 55 — Valuation (14 Nov 2026; merged as 903b7273 (backend), 17334e80)
+
+15 Nov 2026, page 55 Valuation (`redesign/rest-plans`, `ae33ce51`, `32e3b0ad`, `11aa1976`): eyebrow header; the profile valuation-rates link ends the tab row (Ask 55.4); every stored policy setting on the policy page (Ask 55.2); exchange-rate source required on new drafts, server and form (Ask 55.3, contract change); "In force" on policy, exchange-rate and demand rows from the server (Ask 55.1); the alert names the finance approver; demand approval asks first.
+
+## Page 56 — Connectivity (14 Nov 2026; merged as d9e21ba4 (backend), 0554d28f)
+
+14 Nov 2026, page 56 Connectivity (`redesign/rest-integration`: `7bea8790`, `8deb96d6`, `8eacba21`):
+- **Backend:** `GET /v2/connections` items carry `feed { status, label } | null`, from one jobs query per page.
+- **Pages:**
+  - eyebrow "Integration" and a title on every route;
+  - tabs as links with the foot strip, and bands with unlabelled selects;
+  - a Feed column;
+  - the connection band, with MQTT tabs in work order and the Production loss events link at the band end;
+  - report cards with one help each, badges from one map, short plant dates and stacked phone rows;
+  - counters as tiles with two drills;
+  - the quarantined item as an object page, with disabled reasons;
+  - forms in titled parts at 40 px, with the guard;
+  - words without "server", "payload", "worker" or code names, and republishing sent to the data engineering team.
+- **Shared:** `IntegrationCard` (local) is framed with help, and `ToneBadge` has glyphs.
+
+## Page 57 — Source status rules (14 Nov 2026; merged as 7da54009 (backend), 0c13c875)
+
+14 Nov 2026, page 57 Source status rules (`41a6d893`, `474b5c71`, `da550996`):
+- **Backend:** `POST /v2/source-status-mappings/:id/retire`, the migration `1794681634056-SourceStatusMappingRetire` (three nullable columns) and the retired fields on the view.
+- **Page:**
+  - eyebrow and title;
+  - one card with the sources as parts;
+  - one state badge (shared `approvalVersionStateOf`);
+  - Released / Not released facts and short dates;
+  - Approve with its separation-of-duties reason, and Retire with a reason;
+  - the inbox highlight;
+  - the draft dialog in titled parts at 40 px with the guard.
+
+## Page 58 — Source priority (14 Nov 2026; merged as 39a821a4)
+
+14 Nov 2026, page 58 Source priority (`e3f8d6f0`):
+- eyebrow and title;
+- the unit band (shared `UnitBand`, moved to ux-kit) with the SuperAdmin exit;
+- the declared note;
+- one Versions card with the "Applies to" line;
+- one state badge and a neutral scope;
+- "Not used for" on an overridden plant-wide version;
+- every audit fact (boundary, step-down, adjustments, decision times, basis version);
+- class labels;
+- the separation-of-duties reason beside Approve and Reject…;
+- the inbox highlight and the truncation line;
+- the editor sheet in titled parts with switches, 40 px, reasons, and the guard on every close (opt-in `EditorSheet.confirmClose`).
+
+## Page 59 — Enhanced historian (14 Nov 2026; merged as 29b632cf)
+
+14 Nov 2026, page 59 Enhanced historian (`b070f068`):
+- the eyebrow and title;
+- the Trend scope band, with a multi signals field capped at five with its reason (opt-in `ObjectSearchSelect.max`), unlabelled dates, the export at the band end with its reason, and a phone fold;
+- the 31-day danger border and alert;
+- two report cards, each with one help;
+- "Samples of" in the card head;
+- times with seconds in the short plant form;
+- a stacked phone table;
+- a per-series error with Retry;
+- the line breaks at gaps longer than the signal bridges (display only);
+- the SuperAdmin empty text;
+- the sideways scroll at 390 removed.
+
+## Page 60 — User management (14 Nov 2026; merged as 236de1f2 (backend), 73917bad)
+
+14 Nov 2026, page 60 User management (`redesign/rest-admin`, `9d6012b7`, `3652c1b6`, `5678aa45`): eyebrow header; route tabs Users · Delegations with the foot strip; band "Users scope"; Role filter on plant roles (backend `plantRoles`, Ask 60.2); "User list" card with help; stacked rows; Active info; Permissions tab replaced by "Pages reached" on the user page (Ask 60.1); user band with search and exit; Details in parts at 40 px; sign-in type change confirmed (Ask 60.3); Access short dates, "Not recorded", short lock words; Delete apart with the "Unknown user" warning (Ask 60.4, keep delete, warn); `?back=` return.
+
+## Page 61 — Approval delegations (14 Nov 2026; merged as 858b94db)
+
+14 Nov 2026, page 61 Approval delegations (`redesign/rest-admin`): eyebrow header; band with the In force · All segmented control in the URL; "Delegation list" card with help; unit names, short ranges, `InForceBadge`; recorder and revoke lines (Ask 61.1); plant-wide list with the short-and-factual help (Ask 61.2); stacked phone rows; keyset pages of 20; New delegation in titled parts at 40 px with plant-format dates, only the delegator's own roles (no Manager default), the interval rules before sending and the disabled reason.
+
+## Page 62 — Admin panel and settings (14 Nov 2026; merged as 2aed49fa (backend), 9e83bf12)
+
+14 Nov 2026, page 62 Admin panel (`redesign/rest-admin`, `0f108f89`, `c6fed59f`): `canReachAdminPanel` (drafters, approvers, master-data administrators); eyebrow header; route tabs Plant settings · Custom attributes · Branding with the foot strip; Status automation removed (redirect to the rules); four settings cards with help, Read only badge, Save reason; loss accounting facts, proposed version open, shared version badges, the sheet in parts; Plant card "Not set" and the link to Organizations & plants; Custom attributes band and card; attribute page band and parts; branding parts; loss accounting approvals link Plant settings (backend).
+
+## Page 63 — Audit log (14 Nov 2026; merged as 0fef85b9 (backend), aedf6788)
+
+14 Nov 2026, page 63 Audit log (`redesign/rest-admin`, `eea2be91`, `616feb45`): request log append-only (v1 PUT / DELETE retired, e2e ADM-06b); eyebrow header; view row with the foot strip; band "Audit scope" with the sign-ins switch; changes first (Ask 63.2); Activity total in words, help in plant days; titleless entries card with help; neutral action badge, record links (Ask 63.1), "Not recorded", full summary on hover; stacked phone rows; `?back=`; entry page band and card; work summary label words, "None", list exits.
