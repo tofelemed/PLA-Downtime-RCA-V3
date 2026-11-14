@@ -124,7 +124,10 @@ export interface StatusSlaPolicyView {
 export interface ReconciliationStatusView {
   asOf: string;
   sla: StatusSlaPolicyView;
+  /** the periods the month close counts (an approved plan or a declared target covers them, owner D21); every count is of these */
   periods: number;
+  /** periods of the scope no approved plan or declared target covers: not counted (owner D22, page 39 Ask 3) */
+  uncoveredPeriods?: number;
   workflow: Array<{ state: GridWorkflowState; periods: number }>;
   residual: Array<{ state: ResidualState; periods: number }>;
   ages: Array<{ key: string; label: string; periods: number }>;

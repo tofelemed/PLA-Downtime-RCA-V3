@@ -1,4 +1,5 @@
 import { EntityManager, In, Repository } from 'typeorm';
+import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { ReconciliationSlaService } from '../../close/reconciliation-sla.service';
 import { slaPeriodsCte, SqlParams } from '../../close/sla-sql';
 import { PolicyInForce } from '../../close/workflow-policies.service';
@@ -63,11 +64,16 @@ interface SummarySqlRow {
   escalation_level: number;
   on_hold: boolean;
   rejection_escalated: boolean;
+  covered: boolean;
   periods: number;
   run_ids: string[] | null;
 }
 
-/** Periods per workflow state, age bucket, overdue flag, escalation level and waits in one GROUP BY. */
+/**
+ * Periods per workflow state, age bucket, overdue flag, escalation level, waits and coverage in one GROUP BY. Coverage
+ * is the month close rule (owner D21, `closeCoveredSql`): the report counts the periods My work, Month close and the
+ * reminders count, and says how many others the scope holds (owner D22, page 39 Ask 3).
+ */
 export async function statusSummary(
   manager: EntityManager,
   input: StatusReportInput,
@@ -79,11 +85,12 @@ export async function statusSummary(
   const rows: SummarySqlRow[] = await manager.query(
     `${cte}
      SELECT s."workflow", ${AGE_KEY_SQL} AS "age_key", s."overdue", s."escalation_level", s."on_hold",
-            s."rejection_escalated", count(*)::int AS "periods",
+            s."rejection_escalated", s."covered", count(*)::int AS "periods",
             array_agg(DISTINCT s."run_id") FILTER (WHERE s."run_id" IS NOT NULL) AS "run_ids"
-       FROM (SELECT x.*, floor(extract(epoch FROM (${asOf}::timestamptz - x."utc_end")))::bigint AS "period_age_s"
+       FROM (SELECT x.*, floor(extract(epoch FROM (${asOf}::timestamptz - x."utc_end")))::bigint AS "period_age_s",
+                    ${closeCoveredSql('x')} AS "covered"
                FROM s x) s
-      GROUP BY 1, 2, 3, 4, 5, 6`,
+      GROUP BY 1, 2, 3, 4, 5, 6, 7`,
     params.values,
   );
   return rows.map((r) => ({
@@ -93,12 +100,13 @@ export async function statusSummary(
     escalationLevel: r.escalation_level,
     onHold: r.on_hold,
     rejectionEscalated: r.rejection_escalated,
+    covered: r.covered,
     periods: r.periods,
     runIds: r.run_ids ?? [],
   }));
 }
 
-/** Ids of the most overdue periods (earliest due first, then start and id), at most `OVERDUE_LIST_LIMIT`. */
+/** Ids of the most overdue covered periods (earliest due first, then start and id), at most `OVERDUE_LIST_LIMIT`. */
 async function overdueIds(
   manager: EntityManager,
   input: StatusReportInput,
@@ -108,7 +116,7 @@ async function overdueIds(
   const cte = scopeCte(input, params);
   const rows: Array<{ id: string }> = await manager.query(
     `${cte}
-     SELECT s."id" FROM s WHERE s."overdue"
+     SELECT s."id" FROM s WHERE s."overdue" AND ${closeCoveredSql('s')}
       ORDER BY s."due" ASC, s."utc_start" ASC, s."id" ASC LIMIT ${OVERDUE_LIST_LIMIT}`,
     params.values,
   );
@@ -173,8 +181,8 @@ export async function overduePeriods(
 }
 
 /**
- * Residual state counts of the current revisions: the plan 2.8 arithmetic over saved decisions is domain
- * code, so it runs over keyset pages of the scope (`foldScopeStates`), keeping only the counts.
+ * Residual state counts of the current revisions of the covered periods: the plan 2.8 arithmetic over saved decisions
+ * is domain code, so it runs over keyset pages of the scope (`foldScopeStates`), keeping only the counts.
  */
 export async function residualCounts(
   periods: Repository<ProductionPeriod>,
@@ -191,6 +199,7 @@ export async function residualCounts(
       policies,
       // residual states come from the reconciliation alone
       actuals: false,
+      coveredOnly: true,
     },
     (states) => {
       for (const state of states) {

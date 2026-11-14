@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { RequestContext } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
@@ -24,6 +25,8 @@ export interface ScopeFoldInput {
   policies: AccountingPoliciesService;
   /** false: the visitor never reads `state.actuals`, so they are not loaded */
   actuals?: boolean;
+  /** opt-in: only the periods the month close counts (owner D21 coverage, `closeCoveredSql`); the status report's residual counts */
+  coveredOnly?: boolean;
 }
 
 /** True when a page shows an open (not approved) revision: its figures are provisional. */
@@ -44,6 +47,7 @@ function scopePage(
       from: scope.from,
       to: scope.to,
     });
+  if (input.coveredOnly) query.andWhere(closeCoveredSql('p'));
   if (after) {
     query.andWhere(
       '(p.utcStart > :afterStart OR (p.utcStart = :afterStart AND p.id > :afterId))',

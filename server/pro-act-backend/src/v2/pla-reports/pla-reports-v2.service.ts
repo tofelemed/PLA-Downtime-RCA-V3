@@ -38,6 +38,7 @@ import {
   ScopeWaterfallQueryDto,
 } from './pla-reports.dto';
 import {
+  coveredRows,
   ReconciliationStatusView,
   StatusSummaryRow,
   statusView,
@@ -151,7 +152,10 @@ export class PlaReportsV2Service {
     return this.envelope(scope, trendView(acc, groupBy), provisional);
   }
 
-  /** Counts by workflow state, age and overdue in SQL; residual counts paged; the 50 oldest overdue listed. */
+  /**
+   * Counts by workflow state, age and overdue in SQL over the periods the month close covers (owner D21, D22: the
+   * others counted once); residual counts paged; the 50 oldest overdue listed.
+   */
   async reconciliationStatus(
     context: RequestContext,
     query: ReconciliationStatusQueryDto,
@@ -165,17 +169,18 @@ export class PlaReportsV2Service {
     );
     const input = { context, scope, asOf, sla };
     const summary = await statusSummary(this.periods.manager, input);
+    const counted = coveredRows(summary);
     const [residual, overdue] = await Promise.all([
-      summary.some((row) => row.runIds.length > 0)
+      counted.some((row) => row.runIds.length > 0)
         ? residualCounts(this.periods, input, this.policies)
-        : new Map([['not_computable' as const, total(summary)]]),
+        : new Map([['not_computable' as const, total(counted)]]),
       overduePeriods(this.periods, input, {
         policies: this.policies,
         slas: this.slas,
       }),
     ]);
     const data = statusView({ ...input, summary, residual, overdue });
-    const open = summary.some(
+    const open = counted.some(
       (row) => row.workflow !== 'none' && row.workflow !== 'approved',
     );
     return this.envelope(scope, data, open);

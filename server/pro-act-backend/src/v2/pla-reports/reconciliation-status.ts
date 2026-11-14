@@ -52,7 +52,10 @@ export interface StatusSlaPolicyView {
 export interface ReconciliationStatusView {
   asOf: string;
   sla: StatusSlaPolicyView;
+  /** periods the month close counts (owner D21 coverage); every count below is of these periods only (owner D22) */
   periods: number;
+  /** periods of the scope that no approved plan or declared target covers: not counted (owner D22, page 39 Ask 3) */
+  uncoveredPeriods: number;
   /** periods per workflow state of the current revision (none = never calculated) */
   workflow: Array<{ state: GridWorkflowState; periods: number }>;
   /** plan-ledger residual state of the current revision (not_computable when unknown) */
@@ -96,6 +99,8 @@ export interface StatusSummaryRow {
   escalationLevel: number;
   onHold: boolean;
   rejectionEscalated: boolean;
+  /** the month close coverage rule (owner D21): an approved plan or a declared target covers the period */
+  covered: boolean;
   periods: number;
   runIds: string[];
 }
@@ -138,13 +143,18 @@ export function overdueView(
   };
 }
 
+/** The summary rows the report counts: the periods the month close covers (owner D21, D22). */
+export const coveredRows = (rows: readonly StatusSummaryRow[]) =>
+  rows.filter((row) => row.covered);
+
 const sumWhere = (
   rows: readonly StatusSummaryRow[],
   match: (row: StatusSummaryRow) => boolean,
 ) => rows.filter(match).reduce((n, row) => n + row.periods, 0);
 
 /**
- * Reconciliation status of a scope (plan 3.6, AN02) from its SQL summary: workflow state of each period's
+ * Reconciliation status of a scope (plan 3.6, AN02) from its SQL summary, over the periods the month close covers
+ * (owner D21, D22; the others counted once as `uncoveredPeriods`): workflow state of each period's
  * current revision (the Plan Dashboard grid's rule), the age of every period not approved since its end,
  * the overdue count and escalations by the `reconciliation_sla` policy (SME R3: past the due time of the
  * current stage, never while waiting for data) and the most overdue periods; the residual state counts
@@ -157,12 +167,13 @@ export function statusView(input: {
   residual: ReadonlyMap<ResidualState, number>;
   overdue: OverduePeriodView[];
 }): ReconciliationStatusView {
-  const rows = input.summary;
+  const rows = coveredRows(input.summary);
   const open = rows.filter((r) => r.workflow !== 'approved');
   return {
     asOf: input.asOf.toISOString(),
     sla: slaPolicyView(input.sla),
     periods: sumWhere(rows, () => true),
+    uncoveredPeriods: sumWhere(input.summary, (r) => !r.covered),
     workflow: WORKFLOW.map((state) => ({
       state,
       periods: sumWhere(rows, (r) => r.workflow === state),

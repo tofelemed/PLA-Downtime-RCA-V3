@@ -155,4 +155,35 @@ describe('month close counts a declared unit’s periods by their declared targe
     expect(notified.has(declared)).toBe(true);
     for (const id of withoutTarget) expect(notified.has(id)).toBe(false);
   });
+
+  it('the reconciliation status report counts the same periods and names the others once (owner D22, page 39 Ask 3)', async () => {
+    const units = [env.world.unitA1, env.world.unitA3]
+      .map((id) => `unitIds=${id}`)
+      .join('&');
+    const window = `from=${encodeURIComponent('2027-02-28T00:00:00Z')}&to=${encodeURIComponent('2027-03-03T00:00:00Z')}`;
+    const asOf = encodeURIComponent('2027-03-10T00:00:00Z');
+    const res = await env
+      .get(`reports/reconciliation-status?${units}&${window}&asOf=${asOf}`)
+      .expect(200);
+    const status = (res.body as { data: StatusBody }).data;
+    // unit A1: three planned periods (P-0); unit A3: one period with a declared target, two without (not counted)
+    expect(status.periods).toBe(4);
+    expect(status.uncoveredPeriods).toBe(2);
+    expect(status.overdueCount).toBe(4);
+    const listed = status.overdue.map((p) => p.periodId);
+    expect(listed).toContain(declared);
+    for (const id of withoutTarget) expect(listed).not.toContain(id);
+    const counted = status.workflow.reduce((n, w) => n + w.periods, 0);
+    expect(counted).toBe(4);
+    expect(status.residual.reduce((n, r) => n + r.periods, 0)).toBe(4);
+  });
 });
+
+interface StatusBody {
+  periods: number;
+  uncoveredPeriods: number;
+  overdueCount: number;
+  overdue: Array<{ periodId: string }>;
+  workflow: Array<{ state: string; periods: number }>;
+  residual: Array<{ state: string; periods: number }>;
+}
