@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { APPROVAL_KINDS } from '../approval-kinds';
+import { changesHelp, DECISION_EFFECTS, decisionHelp } from './detail-help';
+
+const textOf = (help: ReturnType<typeof decisionHelp>) =>
+  help.sections.map((section) => [section.heading, String(section.text ?? ''), ...(section.terms ?? []).map((term) => `${term.term} ${String(term.text)}`)].join(' ')).join(' ');
+const NO_CODES = /server|\bkind\b|manager_approver|production_accountant|finance_approver|quality_approver/i;
+
+describe('decisionHelp (page 42 rulings 14, 18)', () => {
+  it('says what the decision does for each of the 26 workflows', () => {
+    for (const [kind] of APPROVAL_KINDS) {
+      expect(DECISION_EFFECTS[kind], kind).toBeTruthy();
+      expect(decisionHelp(kind).sections.find((section) => section.heading === 'What your decision does')?.text).toBe(DECISION_EFFECTS[kind]);
+    }
+  });
+
+  it('has its parts in order, under the page’s own name', () => {
+    const help = decisionHelp('flow-route');
+    expect(help.eyebrow).toBe('Approval');
+    expect(help.title).toBe('About your decision');
+    expect(help.sections.map((section) => section.heading)).toEqual(['Who decides', 'Separation of duties', 'What your decision does', 'After deciding']);
+  });
+
+  it('month lock has no requester rule and no self-decision sentence', () => {
+    const text = textOf(decisionHelp('month-lock'));
+    expect(text).toContain('no requester rule');
+    expect(text).not.toMatch(/cannot decide|cannot approve|Self-approved/);
+  });
+
+  it('names no server, kind or role code', () => {
+    for (const [kind] of APPROVAL_KINDS) expect(textOf(decisionHelp(kind))).not.toMatch(NO_CODES);
+    expect(textOf(changesHelp('diff'))).not.toMatch(NO_CODES);
+  });
+});
+
+describe('changesHelp', () => {
+  it('says what the table is read against, and the value rules', () => {
+    const help = changesHelp('diff');
+    expect(help.title).toBe('About what changes');
+    expect(help.sections.map((section) => section.heading)).toEqual(['What it shows', 'The version it replaces', 'Changed', 'Values']);
+    expect(textOf(help)).toContain('Not set');
+    expect(textOf(changesHelp('full'))).toContain('no approved version before it');
+  });
+});

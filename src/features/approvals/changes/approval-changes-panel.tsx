@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { ApprovalChangeField, ApprovalChanges, ApprovalItem } from '@/api/v2/types/approvals';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { entriesInCurrency } from '@/features/display-currency/money-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { Section } from '@/features/ux-kit/page-layout';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { changesHelp } from '../model/detail-help';
 import { ChangeValue } from './change-value';
 import { useApprovalChanges } from './use-approval-changes';
 
@@ -17,26 +19,30 @@ function inDisplayCurrency(fields: readonly ApprovalChangeField[], currency: str
   return fields.filter((field) => !field.group || shown.has(field));
 }
 
+/** A changed row keeps its weight and carries the neutral "Changed" badge; the state is in the badge, not a tint. */
 function Row({ field, view }: { field: ApprovalChangeField; view: ApprovalChanges }) {
   const twoSided = view.mode !== 'full';
   return (
-    <tr className={field.changed ? 'bg-primary/5 font-medium' : undefined} data-testid="approval-change-row" data-changed={field.changed}>
+    <tr className={field.changed ? 'border-t font-medium' : 'border-t'} data-testid="approval-change-row" data-changed={field.changed}>
       <th scope="row" className="px-2 py-1.5 text-left align-top font-normal">
         {field.label}
-        {field.changed && <Badge variant="outline" className="ml-2">Changed</Badge>}
+        {field.changed && <StatusBadge tone="neutral" className="ml-2">Changed</StatusBadge>}
       </th>
-      {twoSided && <td className="px-2 py-1.5 align-top"><ChangeValue field={field} value={field.before} /></td>}
-      <td className="px-2 py-1.5 align-top"><ChangeValue field={field} value={field.after} /></td>
+      {twoSided && <td className="break-words px-2 py-1.5 align-top"><ChangeValue field={field} value={field.before} /></td>}
+      <td className="break-words px-2 py-1.5 align-top"><ChangeValue field={field} value={field.after} /></td>
     </tr>
   );
 }
 
-function intro(view: ApprovalChanges, changedCount: number): string {
-  if (view.mode === 'full') return 'This record has no approved predecessor: everything below is new and needs your approval.';
-  if (view.mode === 'compare') return `${view.afterLabel} next to the ${view.beforeLabel?.toLowerCase() ?? 'other record'}.`;
-  return changedCount === 0
-    ? 'No field differs from the approved version (only the version itself is new).'
-    : `${changedCount} field${changedCount === 1 ? '' : 's'} differ from the ${view.beforeLabel?.toLowerCase() ?? 'approved version'}.`;
+const lower = (label: string | null, fallback: string) => (label ? label.charAt(0).toLowerCase() + label.slice(1) : fallback);
+
+/** The comparison basis in one line (page 42 ruling 5). */
+function basisLine(view: Pick<ApprovalChanges, 'mode' | 'beforeLabel' | 'afterLabel'>, changedCount: number): string {
+  const before = lower(view.beforeLabel, 'approved version');
+  if (view.mode === 'full') return 'New record: no approved version before it, so every field needs your approval.';
+  if (view.mode === 'compare') return `${view.afterLabel} beside the ${before}.`;
+  if (changedCount === 0) return `No field changes against the ${before}: only the version is new.`;
+  return `Against the ${before}: ${changedCount} field${changedCount === 1 ? ' changes' : 's change'}.`;
 }
 
 function ChangesTable({ view }: { view: ApprovalChanges }) {
@@ -48,10 +54,10 @@ function ChangesTable({ view }: { view: ApprovalChanges }) {
   const rows = hideUnchanged ? changed : fields;
   return (
     <div className="space-y-2" data-testid="approval-changes" data-mode={view.mode}>
-      <p className="text-sm text-muted-foreground">{intro(view, changed.length)}</p>
+      <p className="text-sm text-muted-foreground">{basisLine(view, changed.length)}</p>
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <caption className="sr-only">What needs approval, field by field</caption>
+        <table className="w-full table-fixed text-sm">
+          <caption className="sr-only">What changes, field by field</caption>
           <thead>
             <tr className="text-xs text-muted-foreground">
               <th scope="col" className="px-2 py-1.5 text-left font-normal">Field</th>
@@ -71,12 +77,24 @@ function ChangesTable({ view }: { view: ApprovalChanges }) {
   );
 }
 
-/** "Exactly the value needing approval": the pending fields against the approved / effective predecessor. */
+/** What changes, bare (page 41's quick decision dialog, Ask 42.2): the request's fields against the version it replaces. */
 export function ApprovalChangesPanel({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
       {query.data && <ChangesTable view={query.data} />}
     </DataState>
+  );
+}
+
+/** The approval page's "What changes" card (page 42 rulings 4, 5), with its help. */
+export function ApprovalChangesCard({ item }: { item: ApprovalItem }) {
+  const query = useApprovalChanges(item);
+  return (
+    <Section framed title="What changes" help={changesHelp(query.data?.mode)}>
+      <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
+        {query.data && <ChangesTable view={query.data} />}
+      </DataState>
+    </Section>
   );
 }
