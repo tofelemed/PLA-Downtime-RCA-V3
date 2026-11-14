@@ -25,7 +25,7 @@ export function periodsHelp(): CardHelpContent {
           { term: 'Date · Unit', text: 'The period’s operational date and unit' },
           { term: 'Shift', text: 'The shift; “Day” for a period accounted per day. Left out when every row has the same shift' },
           { term: 'Status', text: 'The latest revision: Not calculated, Draft, In review, or In review (inputs changed)' },
-          { term: 'Period', text: '“Open period” opens its page; “No approved plan covers this period · Plans” when no plan links it' },
+          { term: 'Period', text: '“Open period” opens its page; “This unit has no plan to open the period from · Plans” when its unit has no plan' },
         ],
       },
       { heading: 'Where the work is', text: '“My work” lists the periods you can prepare or review.' },

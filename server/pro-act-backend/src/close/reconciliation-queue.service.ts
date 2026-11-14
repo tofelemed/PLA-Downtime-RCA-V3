@@ -11,6 +11,7 @@ import { ReconciliationSlaPolicy } from '../domain/close/sla-policy';
 import { CursorCodec, invalidCursor } from '../v2/common/cursor-codec';
 import { PERIOD_WRITERS, REVISION_APPROVERS } from '../v2/periods/period-roles';
 import { closeCoveredSql } from './plan-coverage-sql';
+import { periodPlanIdSql } from './period-plan-sql';
 import { slaPeriodsCte, SqlParams } from './sla-sql';
 import { WorkflowPoliciesService } from './workflow-policies.service';
 
@@ -23,6 +24,7 @@ export interface QueueRow {
   id: string;
   unit_id: string;
   unit_name: string | null;
+  /** the plan the period page opens under (`periodPlanIdSql`); null when the unit has no plan */
   plan_id: string | null;
   local_date: string;
   shift_name: string | null;
@@ -76,8 +78,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * "My queue" (SME R3 / R6): the ended, not approved periods of the last `QUEUE_WINDOW_DAYS` the caller can
  * act on — to prepare (draft or never reconciled), to review (submitted by someone else), or escalated to
- * one of their roles — earliest due first; periods no approved plan covers wait for a plan instead
- * (owner decision 2026-10-19) (keyset on due time and id), with the SLA columns computed in SQL.
+ * one of their roles — earliest due first; periods no approved plan or declared target covers wait instead
+ * (owner decision 2026-10-19, D21) (keyset on due time and id), with the SLA columns computed in SQL. Each row
+ * carries the plan its period page opens under, a declared period's included (UI review 36.1).
  */
 @Injectable()
 export class ReconciliationQueueService {
@@ -109,10 +112,9 @@ export class ReconciliationQueueService {
     const rows: QueueRow[] = await this.dataSource.query(
       `${cte}, t AS (SELECT s.*, ${task} AS "task" FROM s
                       WHERE s."workflow" <> 'approved' AND s."day_end" <= ${asOfParam}::timestamptz)
-       SELECT t.*, u."name" AS "unit_name", pv."plan_id"::text AS "plan_id",
+       SELECT t.*, u."name" AS "unit_name", ${periodPlanIdSql('t')} AS "plan_id",
               to_char(t."local_date", 'YYYY-MM-DD') AS "local_date"
          FROM t LEFT JOIN "units" u ON u."id" = t."unit_id"
-         LEFT JOIN "plan_versions" pv ON pv."id" = t."selected_plan_version_id"
         WHERE t."task" IS NOT NULL ${after}
         ORDER BY t."due" ASC, t."id" ASC LIMIT ${query.limit + 1}`,
       params.values,

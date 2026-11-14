@@ -1,6 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { AdjustmentTotal, MATERIAL_KINDS } from '../domain/close/materiality';
 import { closeCoveredSql } from './plan-coverage-sql';
+import { periodPlanIdSql } from './period-plan-sql';
 
 /** How many open items a month close view lists (the counts are always complete). */
 export const PREREQUISITE_LIST_LIMIT = 50;
@@ -13,7 +14,7 @@ export interface PendingPeriod {
   shiftName: string | null;
   /** latest revision's lifecycle (`none` = never reconciled; `stale` = in review with changed inputs) */
   workflow: string;
-  /** the plan the period belongs to (for a link to the period page), when its slices were resolved */
+  /** the plan the period page opens under (`periodPlanIdSql`, a declared period's included); null when the unit has no plan */
   planId: string | null;
 }
 
@@ -23,7 +24,7 @@ export interface OpenProposal {
   unitId: string;
   localDate: string;
   trigger: string;
-  /** the plan the period belongs to (for a link to the period page), when selected */
+  /** the plan the period page opens under (`periodPlanIdSql`); null when the unit has no plan */
   planId: string | null;
   /** SME R4: a manual correction's reason (null for a system proposal) */
   manualReason: string | null;
@@ -65,7 +66,7 @@ export interface MonthDates {
  * Uses IDX_production_periods_tenant_date and UQ_accounting_revisions_period_revision.
  */
 const MONTH_PERIODS = `WITH m AS (
-  SELECT p."id", p."unit_id", p."local_date", p."shift_name", p."utc_start", p."selected_plan_version_id",
+  SELECT p."id", p."tenant_id", p."unit_id", p."local_date", p."shift_name", p."utc_start", p."selected_plan_version_id",
          CASE WHEN r."lifecycle" IS NULL THEN 'none'
               WHEN r."lifecycle" = 'in_review' AND r."is_stale" THEN 'stale'
               ELSE r."lifecycle"::text END AS "workflow"
@@ -102,9 +103,8 @@ async function pendingPeriods(
   const rows: Array<Record<string, string | null>> = await manager.query(
     `${MONTH_PERIODS}
      SELECT m."id", m."unit_id", u."name" AS "unit_name", to_char(m."local_date", 'YYYY-MM-DD') AS "local_date",
-            m."shift_name", m."workflow", pv."plan_id"::text AS "plan_id"
+            m."shift_name", m."workflow", ${periodPlanIdSql('m')} AS "plan_id"
        FROM m LEFT JOIN "units" u ON u."id" = m."unit_id"
-       LEFT JOIN "plan_versions" pv ON pv."id" = m."selected_plan_version_id"
       WHERE m."workflow" <> 'approved'
       ORDER BY m."local_date", m."utc_start", m."id" LIMIT ${PREREQUISITE_LIST_LIMIT}`,
     paramsOf(month),
@@ -141,7 +141,7 @@ async function openProposals(
     ? await manager.query(
         `SELECT cp."id", cp."period_id", cp."unit_id", to_char(p."local_date", 'YYYY-MM-DD') AS "local_date",
                 cp."trigger"::text AS "trigger", cp."created_at",
-                (SELECT pv."plan_id"::text FROM "plan_versions" pv WHERE pv."id" = p."selected_plan_version_id") AS "plan_id",
+                ${periodPlanIdSql('p')} AS "plan_id",
                 cp."detail" -> 'manual' ->> 'reason' AS "manual_reason"
            ${OPEN_PROPOSALS} ORDER BY cp."created_at", cp."id" LIMIT ${PREREQUISITE_LIST_LIMIT}`,
         paramsOf(month),

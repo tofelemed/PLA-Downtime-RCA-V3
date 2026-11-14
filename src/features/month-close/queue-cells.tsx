@@ -3,7 +3,7 @@ import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { OverdueBadge, SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
-import { NoPlanLink } from './components/no-plan-notice';
+import { NO_UNIT_PLAN_TEXT, NoPlanLink } from './components/no-plan-notice';
 import { queuePeriodHref, queueTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
 
@@ -19,14 +19,14 @@ export function QueueTaskBadge({ row }: { row: Row }) {
   );
 }
 
-/** The Period (ruling 8): the link to the period (its click does not bubble), or the text and why it has no target. */
+/** The Period (ruling 8): the link to the period (its click does not bubble), or the text and why it has no target (36.1). */
 export function QueuePeriodLink({ row, text }: { row: Row; text: string }) {
   const href = queuePeriodHref(row);
   if (!href) {
     return (
       <span className="inline-grid gap-0.5">
         <span>{text}</span>
-        <NoPlanLink />
+        <NoPlanLink text={NO_UNIT_PLAN_TEXT} />
       </span>
     );
   }

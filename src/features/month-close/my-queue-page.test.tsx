@@ -26,11 +26,11 @@ describe('My work page (UX audit §5.7)', () => {
     expect(calls.every((call) => call.url.pathname.endsWith('/reconciliation-queue'))).toBe(true);
   });
 
-  it('QA P-0: a row without its plan says no approved plan covers it and leads to Plans, not a dead end', async () => {
+  it('UI review 36.1: a row whose unit has no plan to open the period from says so and leads to Plans, not a dead end', async () => {
     stubMyWork({ queue: [{ ...QUEUE[0], planId: null }] });
     renderMyWork();
     const table = await screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
-    expect(within(table).getByTestId('no-plan')).toHaveTextContent('No approved plan covers this period');
+    expect(within(table).getByTestId('no-plan')).toHaveTextContent('This unit has no plan to open the period from');
     expect(within(table).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
   });
 

@@ -50,7 +50,7 @@ export interface QueueItemV2View {
   periodId: string;
   unitId: string;
   unitName: string | null;
-  /** plan of the period's plan version (Plan Dashboard deep link), null without a plan */
+  /** the plan the period page opens under: its plan version's plan, else a plan of its unit (a declared period); null when the unit has no plan */
   planId: string | null;
   localDate: string;
   shiftName: string | null;

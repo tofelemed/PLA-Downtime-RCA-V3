@@ -116,7 +116,7 @@ describe('page 37 — list tabs', () => {
     renderClose('?month=1405-07&section=proposals'); const card = await screen.findByTestId('open-proposals');
     expect(within(card).getByRole('heading', { name: 'Open change proposals' })).toBeInTheDocument();
     expect(within(card).getByText('System proposal')).toBeInTheDocument();
-    expect(within(card).getByTestId('no-plan')).toBeInTheDocument();
+    expect(within(card).getByTestId('no-plan')).toHaveTextContent(/^This unit has no plan to open the period from · Plans$/);
     expect(within(card).getByRole('cell', { name: '25 Oct 11:30' })).toBeInTheDocument();
   });
 

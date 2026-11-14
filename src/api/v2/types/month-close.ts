@@ -19,7 +19,7 @@ export interface PendingPeriodView {
   localDate: string;
   shiftName: string | null;
   workflow: string;
-  /** the period's plan, for a link to the period page (absent from older servers) */
+  /** the plan the period page opens under, its unit's plan for a declared period (UI review 37.2); null when the unit has no plan, absent from older servers */
   planId?: string | null;
 }
 
@@ -46,7 +46,7 @@ export interface OpenProposalView {
   unitId: string;
   localDate: string;
   trigger: string;
-  /** the period's plan (link to the period page), null when none is selected */
+  /** the plan the period page opens under, its unit's plan for a declared period (UI review 37.2); null when the unit has no plan */
   planId: string | null;
   /** SME R4: a manual correction's reason (null for a system proposal) */
   manualReason: string | null;

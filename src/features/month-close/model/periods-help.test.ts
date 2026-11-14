@@ -24,6 +24,10 @@ describe('Periods help (page 36 ruling 11)', () => {
     expect(help.sections[2].terms?.map((term) => term.term)).toEqual(['Prepare and submit', 'Review and approve', 'Escalated to …']);
     expect(String(help.sections[5].text)).toContain('Review & close');
     expect(String(help.sections[5].text)).toContain('Reconciliation');
+    // UI review 36.1: a period opens under its unit's plan; the declared target counts it (owner D21)
+    expect(String(help.sections[5].text)).toContain('This unit has no plan to open the period from');
+    expect(String(help.sections[4].text)).toContain('an approved plan or declared target');
+    expect(String(help.sections[4].text)).not.toContain('a period no plan covers');
     expect(String(help.sections[6].text)).toContain('Pending approvals');
     expect(String(help.sections[6].text)).toContain('Event Hub');
   });

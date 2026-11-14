@@ -74,8 +74,8 @@ describe('month-close contracts retained during section restructuring', () => {
     await userEvent.click(sectionLink('Periods'));
     const pending = await screen.findByTestId('pending-periods');
     expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('table a[href^="/plans/"]')).toBeNull();
-    // a row without its plan (an older server) says so and leads to Plans, never to an invented period link
-    expect(within(pending).getAllByTestId('no-plan')[0]).toHaveTextContent('No approved plan covers this period');
+    // a row whose unit has no plan to open the period from says so and leads to Plans, never to an invented period link (37.2)
+    expect(within(pending).getAllByTestId('no-plan')[0]).toHaveTextContent('This unit has no plan to open the period from');
     expect(screen.getByText('The first 50 of 70 are listed.')).toBeVisible();
     expect(within(pending).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
     await userEvent.click(sectionLink('Days'));

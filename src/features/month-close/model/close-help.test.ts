@@ -40,6 +40,12 @@ describe('month close card helps (page 37 ruling 23)', () => {
     expect(text(exceptionsHelp())).toContain('Fix each one on the screen its link opens.');
   });
 
+  it('UI review 37.2: a period row opens under its unit’s plan; the help names the row of a unit without a plan', () => {
+    const period = periodsHelp().sections[1].terms?.find((term) => term.term === 'Period');
+    expect(period?.text).toBe('“Open period” opens its page; “This unit has no plan to open the period from · Plans” when its unit has no plan');
+    expect(text(periodsHelp())).not.toContain('No approved plan covers this period');
+  });
+
   it('names the policy’s materiality reviewers and the sizes summed', () => {
     expect(text(materialityHelp(view))).toContain('Production accountant');
     expect(text(materialityHelp(view))).toContain('signs ignored');

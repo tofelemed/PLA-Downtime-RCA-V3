@@ -40,11 +40,11 @@ export function periodsHelp({ asOf }: { asOf: string | null }): CardHelpContent 
       },
       {
         heading: 'Which periods',
-        text: 'Ended and not approved, from the last two months (62 production days), in your units, covered by an approved plan; a period no plan covers waits for one. Period writers prepare, revision approvers review other people’s submissions, and escalations reach the roles the plant’s reconciliation policy names.',
+        text: 'Ended and not approved, from the last two months (62 production days), in your units, covered by an approved plan or declared target; a period with neither waits for one. Period writers prepare, revision approvers review other people’s submissions, and escalations reach the roles the plant’s reconciliation policy names.',
       },
       {
         heading: 'Where a row leads',
-        text: 'A submitted period opens on Review & close (approval, stop coding, deadlines); a period still to prepare opens on Reconciliation.',
+        text: 'A submitted period opens on Review & close (approval, stop coding, deadlines); a period still to prepare opens on Reconciliation. A period opens under its unit’s plan; “This unit has no plan to open the period from” leads to Plans instead.',
       },
       { heading: 'Elsewhere', text: 'Pending approvals holds period reviews among the decisions on other records. Stops to code or verify are in Event Hub.' },
       { heading: 'Data basis', text: asOf ? `${BASIS} As of ${asOf}.` : BASIS },

@@ -10,6 +10,13 @@ import { uncoveredHelp } from '../model/close-list-help';
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
 
+/**
+ * UI review 36.1 / 37.2: a My work or month close row opens its period under the plan the server names (its plan
+ * version's, else its unit's plan, so a declared period opens too); without one, the unit has no plan at all. The row
+ * is still counted, by an approved plan or a declared target, so it never says an approved plan is missing.
+ */
+export const NO_UNIT_PLAN_TEXT = 'This unit has no plan to open the period from';
+
 export interface NoPlanLinkProps {
   text?: string;
   /** opt-in: take the surrounding text's size and colour (inside a warning note, page 13 ruling 11) */
