@@ -79,7 +79,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     title: 'h.name',
     summary: "concat(r.basis, ' · ', r.validFrom, ' – ', r.validTo)",
     state: 'r.approvalState',
-    href: "'/planning/plans/' || r.planId || '#plan-version-' || r.version",
+    href: "'/planning/plans/' || r.planId || '?version=' || r.version",
     target: { planId: 'r.planId' },
     resource: 'production-plans',
     commandId: 'r.planId',
@@ -264,6 +264,8 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     pending: `r.status = '${CLOSURE_REVIEW}'`,
     unit: 'r.unitId',
     author: 'r.closureRequestedBy',
+    // UI review 42.6: the request is the closure request, not the investigation's creation
+    createdAt: 'COALESCE(r.closureRequestedAt, r.createdAt)',
     // CA1: everyone who took part in the investigation, as the closure refuses them (403 SEPARATION_OF_DUTIES)
     requesters: (user) => caseParticipantSql('r', user),
     ownReason: CLOSURE_INDEPENDENCE_REASON,

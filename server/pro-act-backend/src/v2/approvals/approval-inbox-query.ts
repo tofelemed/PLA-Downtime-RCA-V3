@@ -62,6 +62,9 @@ type InboxQuery = SelectQueryBuilder<ObjectLiteral>;
 /** Whom the decision must be independent of: the requester rule of the step, else the record's author. */
 const requesterOf = (definition: ApprovalDefinition) =>
   definition.requester ?? definition.author ?? 'r.createdBy';
+/** When the request was made: the item's time, its order and its cursor read the same value (UI review 42.6). */
+const requestedAtOf = (definition: ApprovalDefinition) =>
+  definition.createdAt ?? 'r.createdAt';
 /** The reader in a step's multi-person requester rule (`requesters`). */
 const READER = ':inboxUserId::uuid';
 /** The single requester, and whether the reader is one of the requesters when the step has that rule. */
@@ -88,7 +91,7 @@ function selectRow(
     `${definition.title} AS "title"`,
     `left(coalesce((${definition.summary})::text, ''), 2000) AS "summary"`,
     `${definition.state ?? 'r.state'} AS "state"`,
-    `to_char(r.createdAt AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "at"`,
+    `to_char(${requestedAtOf(definition)} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "at"`,
     `${definition.unit ?? 'NULL::uuid'} AS "unitId"`,
     'u.name AS "unitName"',
     `${author} AS "authorId"`,
@@ -207,9 +210,10 @@ export async function queryInboxRows(
     qb.andWhere('r.id = :recordId', { recordId: page.recordId });
   selectRow(qb, context, definition);
   if (page.outcome) selectOutcome(qb, page.outcome);
+  const requestedAt = requestedAtOf(definition);
   if (page.cursor)
     qb.andWhere(
-      '(r.createdAt, r.id, :kind) > (:at::timestamptz, :id::uuid, :cursorKind)',
+      `(${requestedAt}, r.id, :kind) > (:at::timestamptz, :id::uuid, :cursorKind)`,
       {
         kind: definition.kind,
         at: page.cursor.at,
@@ -218,7 +222,7 @@ export async function queryInboxRows(
       },
     );
   return qb
-    .orderBy('r.createdAt', 'ASC')
+    .orderBy(requestedAt, 'ASC')
     .addOrderBy('r.id', 'ASC')
     .limit(page.query.limit + 1)
     .getRawMany<InboxRow>();

@@ -120,7 +120,11 @@ export class ApprovalItemView {
   @ApiProperty() title: string;
   @ApiProperty() summary: string;
   @ApiProperty() state: string;
-  @ApiProperty() createdAt: string;
+  @ApiProperty({
+    description:
+      'When the request was made: the record’s creation, or for an RCA closure when the closure was requested',
+  })
+  createdAt: string;
   @ApiProperty({ nullable: true, type: String }) unitId: string | null;
   @ApiProperty({ nullable: true, type: String }) unitName: string | null;
   @ApiProperty({ nullable: true, type: String }) authorId: string | null;

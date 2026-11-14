@@ -37,6 +37,8 @@ export interface ApprovalDefinition {
   author?: string;
   state?: string;
   version?: string;
+  /** SQL of when the request was made, the item's `createdAt`, its order and its cursor (default: the record's `r.createdAt`) */
+  createdAt?: string;
   title: string;
   summary: string;
   href: string;
