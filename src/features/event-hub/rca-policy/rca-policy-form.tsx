@@ -99,7 +99,8 @@ export function RcaPolicyForm({ current, scope, guard, onSaved }: RcaPolicyFormP
           <OverrideFields draft={form.draft} set={form.set} errors={form.errors} />
         </FormPart>
         <RcaPolicyRulesFields draft={form.rules} set={form.setRule} errors={form.ruleErrors} />
-        <FormPart title="Why this change">
+        {/* UI review 32.7: the field's label says "Why this change (optional)"; its part keeps the rule, not the title (as page 35) */}
+        <FormPart>
           <FormField id="rca-notes" label="Why this change (optional)" className="sm:col-span-2">
             <Textarea id="rca-notes" maxLength={2000} value={form.draft.notes} onChange={(e) => form.set('notes', e.target.value)} />
           </FormField>

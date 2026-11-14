@@ -92,7 +92,7 @@ export function OverrideFields({ draft, set, errors }: TriggerFieldsProps) {
   return (
     <>
       <TextField id="rca-critical" label="Critical asset criticalities" hint="Comma-separated asset criticality values, e.g. Critical." value={draft.criticalities} numeric={false} onChange={(v) => set('criticalities', v)} />
-      <TextField id="rca-critical-factor" label="Thresholds of critical assets ×" hint="0.5 halves the duration, quantity and bad-actor thresholds." value={draft.criticalFactor} error={errors.criticalFactor} onChange={(v) => set('criticalFactor', v)} />
+      <TextField id="rca-critical-factor" label="Critical-asset threshold factor" hint="0.5 halves the duration, quantity and bad-actor thresholds." value={draft.criticalFactor} error={errors.criticalFactor} onChange={(v) => set('criticalFactor', v)} />
       <TextField id="rca-cost" label="Money limit (approved value, optional)" hint="Empty = no cost trigger; finance sets the amount." value={draft.costThreshold} error={errors.costThreshold} onChange={(v) => set('costThreshold', v)} />
       <Choice id="rca-cost-currency" label="Money limit currency" value={draft.costCurrency} options={CURRENCY_OPTIONS} error={errors.costCurrency} onChange={(v) => set('costCurrency', v)} />
     </>

@@ -203,7 +203,13 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     expect(card).toHaveTextContent('A version for the whole plant. It applies from the moment you save, to new and running events; earlier recommendations stay as they were.');
     expect(within(card).getByRole('button', { name: 'About this card: New version' })).toBeInTheDocument();
     const parts = within(card).getAllByRole('group').filter((group) => group.tagName === 'FIELDSET');
-    expect(parts.map((part) => part.querySelector('legend')?.textContent)).toEqual(['Triggers', 'Critical assets and money limit', 'Effectiveness', 'FMEA and 5-Why', 'Methods per consequence class', 'Why this change']);
+    // UI review 32.7: "Why this change" once, as the field's label with "(optional)"; its part keeps the rule, not the title
+    expect(parts.map((part) => part.querySelector('legend')?.textContent)).toEqual(['Triggers', 'Critical assets and money limit', 'Effectiveness', 'FMEA and 5-Why', 'Methods per consequence class']);
+    expect(within(card).getAllByText(/Why this change/)).toHaveLength(1);
+    expect(within(card).getByLabelText('Why this change (optional)').tagName).toBe('TEXTAREA');
+    // UI review 32.8: the factor is named in words, no label ends in a lone "×"
+    expect(within(card).getByLabelText('Critical-asset threshold factor')).toHaveAccessibleDescription('0.5 halves the duration, quantity and bad-actor thresholds.');
+    for (const label of card.querySelectorAll('label')) expect(label.textContent?.trim()).not.toMatch(/×$/);
     for (const select of card.querySelectorAll('select')) expect(select).toHaveClass('h-10');
     expect(within(card).getByLabelText('Critical asset criticalities')).not.toHaveAttribute('inputmode');
     const badActor = within(card).getByLabelText('Bad-actor trigger: same-mode unplanned downtime (hours)');
