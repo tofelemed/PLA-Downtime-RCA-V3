@@ -4,12 +4,12 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { ActionIcon } from '@/lib/icons';
-import type { ProfilesAreaTab } from '../model/profiles-area';
-import { AddUnitStream } from '../streams/add-unit-stream';
-import { AddTransitionStandard } from './add-transition-standard';
 
-/** "Import rates" (approvers) and "New profile" (writers); the links carry this address (`?back=`). */
-function ProfileActions() {
+/**
+ * The Profiles card head (page 53 rulings 4, P8): "Import rates" (outline, profile approvers), "New profile" (primary,
+ * profile writers) or the Read-only hint; the links carry this address (`?back=`). Each other card holds its own add.
+ */
+export function ProfileActions() {
   const { canWriteProfiles, canApproveProfiles } = useCapabilities();
   const here = useCurrentAddress();
   return (
@@ -30,19 +30,7 @@ function ProfileActions() {
           </Link>
         </Button>
       )}
-    </>
-  );
-}
-
-const ADD: Record<ProfilesAreaTab, () => JSX.Element | null> = { profiles: ProfileActions, transitions: AddTransitionStandard, streams: AddUnitStream };
-
-/** Right of the Profiles & rates title: the active tab's add / import actions, the Read-only note for viewers. */
-export function ProfilesHeaderActions({ tab }: { tab: ProfilesAreaTab }) {
-  const Add = ADD[tab];
-  return (
-    <>
       <ReadOnlyHint />
-      <Add />
     </>
   );
 }

@@ -7,12 +7,9 @@ import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useProfile } from '../hooks/use-profile-reads';
 import { useProfilesBack } from '../hooks/use-profiles-back';
 import { ProfileEditor } from './profile-editor';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { NotDraftNotice, ProfileFormBand } from './profile-form-band';
 
-const NEW_INFO =
-  'Saved as a draft; a manager approver approves it. The quantity unit (e.g. t) is the unit of every rate of this profile; shared or independent streams matter only when products run at the same time.';
-
-/** `/planning/profiles/new`: a new draft profile version; Back and Cancel return to the list as it was left. */
+/** `/planning/profiles/new` (page 53 ruling 16): eyebrow and "New profile"; Cancel returns to the list as it was left. */
 export function NewProfilePage() {
   const refs = usePlanningRefs();
   const navigate = useNavigate();
@@ -20,14 +17,18 @@ export function NewProfilePage() {
   const back = useProfilesBack();
   return (
     <Page>
-      <PageHeader title="New profile version" titleAside={<KpiInfo label="New profile version" text={NEW_INFO} />} back={back} />
+      <PageHeader eyebrow="Configuration" title="New profile" breadcrumbs={false} />
       <ProfilesAreaTabs current="profiles" unitId={back.unitId} />
       <ProfileEditor profile={null} refs={refs} cancelTo={back.to} onSaved={(saved) => navigate(`/planning/profiles/${saved.id}${search}`)} />
     </Page>
   );
 }
 
-/** `/planning/profiles/:profileId/edit`: edit a draft profile version (the list address stays in `?back=`). */
+/**
+ * `/planning/profiles/:profileId/edit` (page 53 rulings 16, 17): eyebrow and "Edit draft", the read-only band, then the
+ * Details form for a draft, or the notice in place of the form for a version that is not a draft ("Profile ↗" at the
+ * band's end). The list address stays in `?back=`.
+ */
 export function EditProfilePage() {
   const { profileId = null } = useParams();
   const { search } = useLocation();
@@ -38,14 +39,22 @@ export function EditProfilePage() {
   const back = profileId ? `/planning/profiles/${profileId}${search}` : list.to;
   const state = dataStateOf(profile);
   const shown = profile.data;
+  const draft = shown?.state === 'draft';
   return (
     <Page>
-      <PageHeader title={shown ? `Edit draft profile version ${shown.version}` : 'Edit draft profile'} back={{ to: back, label: 'Profile' }} />
+      <PageHeader eyebrow="Configuration" title="Edit draft" breadcrumbs={false} />
       <ProfilesAreaTabs current="profiles" unitId={list.unitId} />
       {state === 'ready' && shown ? (
-        <ProfileEditor key={`${shown.id}-${shown.rowVersion}`} profile={shown} refs={refs} cancelTo={back} onSaved={(saved) => navigate(`/planning/profiles/${saved.id}${search}`)} />
+        <>
+          <ProfileFormBand profile={shown} refs={refs} exitTo={draft ? null : back} />
+          {draft ? (
+            <ProfileEditor key={`${shown.id}-${shown.rowVersion}`} profile={shown} refs={refs} cancelTo={back} onSaved={(saved) => navigate(`/planning/profiles/${saved.id}${search}`)} />
+          ) : (
+            <NotDraftNotice profile={shown} />
+          )}
+        </>
       ) : (
-        <DataState state={state} error={profile.error} />
+        <DataState state={state} error={profile.error} onRetry={() => void profile.refetch()} />
       )}
     </Page>
   );

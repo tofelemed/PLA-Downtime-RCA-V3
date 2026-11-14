@@ -6,12 +6,14 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { useCalendarPreference } from '@/lib/dates';
 import { formatShortDateTime } from '@/lib/dates/short-date';
+import { StatusIcon } from '@/lib/icons';
 import { usePeopleLine } from '../hooks/use-people-line';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
+import { profileVersionHelp } from '../model/profile-page-help';
+import { ProfileHeadActions, ProfileRetireFoot } from './profile-version-actions';
 import { RateTable } from './rate-table';
 import { ValuationRateTable } from './valuation-rate-table';
-import { VersionActions } from './version-actions';
 
 export interface ProfileDetailProps {
   profile: ProfileView;
@@ -19,14 +21,20 @@ export interface ProfileDetailProps {
   onEdit: () => void;
 }
 
-/** Capacity / cycle time from the old master data kept on a seeded draft: review values, never a rate. */
+const INFO_NOTE = 'flex items-start gap-2 rounded-md border-l-[3px] border-status-info-fg bg-status-info-bg px-3 py-2 text-sm text-status-info-fg';
+
+/** Capacity / cycle time from the old master data kept on a seeded draft: review values, never a rate (an info note, ruling 12). */
 function LegacyValues({ profile }: { profile: ProfileView }) {
   const legacy = profile.legacy;
   if (!legacy || (legacy.capacity === null && legacy.idealCycleTime === null)) return null;
+  const capacity = legacy.capacity === null ? 'not recorded' : `${legacy.capacity} ${legacy.capacityUom ?? ''}`.trim();
+  const cycle = legacy.idealCycleTime === null ? 'not recorded' : `${legacy.idealCycleTime} s`;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="legacy-values">
-      Earlier master-data values, for review only: capacity {legacy.capacity === null ? 'not recorded' : `${legacy.capacity} ${legacy.capacityUom ?? ''}`.trim()} · ideal cycle
-      time {legacy.idealCycleTime === null ? 'not recorded' : `${legacy.idealCycleTime} s`}. Enter and approve a sustained rate instead.
+    <p role="note" className={INFO_NOTE} data-testid="legacy-values">
+      <StatusIcon.info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>
+        Earlier master-data values, for review only: capacity {capacity} · ideal cycle time {cycle}. Enter and approve a sustained rate instead.
+      </span>
     </p>
   );
 }
@@ -66,7 +74,21 @@ function PeopleLine({ profile, tz }: { profile: ProfileView; tz: string }) {
   );
 }
 
-/** One profile version: key, quantity unit and timebase, validity, approval, rates and valuation rates. */
+/** The version's state, and "In force" from the server's mark, beside the card title. */
+function VersionBadges({ profile }: { profile: ProfileView }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <VersionStateBadge state={profile.state} />
+      {profile.inForce === true && <InForceBadge />}
+    </span>
+  );
+}
+
+/**
+ * One profile version (page 53 rulings 12–14): the framed card "Version n" — badges beside the title, "Edit draft" and
+ * "Approve…" in its head with the help, who drafted and approved it, the facts, the earlier values, "Retire…" apart at
+ * its foot — then the rate and valuation rate cards.
+ */
 export function ProfileDetail({ profile, refs, onEdit }: ProfileDetailProps) {
   const tz = refs.timezone;
   return (
@@ -75,18 +97,15 @@ export function ProfileDetail({ profile, refs, onEdit }: ProfileDetailProps) {
         framed
         id="profile-version"
         title={`Version ${profile.version}`}
-        titleAside={
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <VersionStateBadge state={profile.state} />
-            {profile.inForce === true && <InForceBadge />}
-          </span>
-        }
+        titleAside={<VersionBadges profile={profile} />}
+        actions={<ProfileHeadActions profile={profile} timezone={tz} onEdit={onEdit} />}
+        help={profileVersionHelp()}
       >
         <div className="space-y-3">
           <PeopleLine profile={profile} tz={tz} />
           <Facts profile={profile} tz={tz} />
           <LegacyValues profile={profile} />
-          <VersionActions resource="profiles" id={profile.id} state={profile.state} timezone={tz} onEdit={onEdit} testId="profile-actions" authorId={profile.createdBy} confirmApprove version={profile.version} />
+          <ProfileRetireFoot profile={profile} timezone={tz} />
         </div>
       </Section>
       <RateTable profile={profile} timezone={tz} />

@@ -94,14 +94,14 @@ describe('Profiles & rates cleanup', () => {
     expect(screen.getByLabelText('Unit')).toHaveClass('h-9');
   });
 
-  it('grade transitions: a centred empty state until a unit is chosen; Add transition standard beside the title opens its dialog', async () => {
+  it('grade transitions: a centred empty state until a unit is chosen; Add transition standard in the card head opens its dialog', async () => {
     open('/setup/profiles?tab=transitions');
     expect(await screen.findByText('No unit chosen')).toBeInTheDocument();
-    expect(screen.queryByTestId('transition-standard-new')).toBeNull();
+    expect(screen.getByTestId('transition-standard-new')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'u1' } });
     expect(await screen.findByRole('heading', { level: 2, name: 'Transition standards' })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('transition-standard-new'));
-    await expectFormDialog('Add transition standard', 'Add draft standard', /another manager approves it/);
+    await expectFormDialog('Add transition standard', 'Add draft standard', /another manager approver approves it/);
   });
 
   it('streams: Streams and Stream runs cards; Add stream and Record run dialogs follow the dialog rules', async () => {
@@ -111,7 +111,7 @@ describe('Profiles & rates cleanup', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Stream runs' })).toBeInTheDocument();
     expect(screen.getByTestId('unit-streams-tab').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     fireEvent.click(screen.getByTestId('unit-stream-new'));
-    await expectFormDialog('Add stream', 'Add draft stream', /another manager approves it/);
+    await expectFormDialog('Add stream', 'Add draft stream', /another manager approver approves it/);
     await waitFor(() => expect(screen.getByRole('button', { name: /Record run/ })).not.toBeDisabled());
     fireEvent.click(screen.getByRole('button', { name: /Record run/ }));
     await expectFormDialog('Record stream run', 'Record run', /the lot it made/);
@@ -131,12 +131,13 @@ describe('Profiles & rates cleanup', () => {
     expect(within(confirm).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Retire rate version']);
   });
 
-  it('new profile and rate import pages: no description lines or field hints; the notes are behind an ⓘ', async () => {
+  it('new profile and rate import pages: no description lines; the notes are in the card helps', async () => {
     const { unmount } = open('/planning/profiles/new');
-    await screen.findByRole('heading', { level: 1, name: 'New profile version' });
+    await screen.findByRole('heading', { level: 1, name: 'New profile' });
+    // page 53 ruling 16: the old ⓘ note is in the Details card's help
     expect(screen.queryByText(/a manager approver approves it/)).toBeNull();
-    expect(screen.queryByText(/Unit of every rate of this profile/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About New profile version' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About New profile version' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
     unmount();
     open('/planning/profiles/import');
     await screen.findByRole('heading', { level: 1, name: 'Import rates' });

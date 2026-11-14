@@ -1,28 +1,29 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { ActionIcon } from '@/lib/icons';
 import { FormDialog } from '../components/form-dialog';
+import { UnitAddButton } from '../components/unit-add-button';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
 import { useUnitParam } from '../hooks/use-unit-param';
 import { UnitStreamForm } from './unit-stream-form';
 
-/** "Add stream" beside the page title, for the unit chosen in `?unitId=` (profile writers only). */
+/**
+ * "Add stream" in the card head, for the unit chosen in `?unitId=` (profile writers only); disabled with "Choose a unit
+ * first." while none is chosen (page 53 ruling 8).
+ */
 export function AddUnitStream() {
   const { canWriteProfiles } = useCapabilities();
   const refs = usePlanningRefs();
   const [unitId] = useUnitParam();
   const [adding, setAdding] = useState(false);
-  if (!canWriteProfiles || !unitId) return null;
+  if (!canWriteProfiles) return null;
   return (
     <>
-      <Button size="sm" className="whitespace-nowrap" onClick={() => setAdding(true)} data-testid="unit-stream-new">
-        <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
-        Add stream
-      </Button>
-      <FormDialog open={adding} onOpenChange={setAdding} title="Add stream" info="A draft stream of this unit; another manager approves it." testId="unit-stream-dialog">
-        <UnitStreamForm unitId={unitId} timezone={refs.timezone} onDone={() => setAdding(false)} />
-      </FormDialog>
+      <UnitAddButton label="Add stream" testId="unit-stream-new" unitId={unitId} onClick={() => setAdding(true)} />
+      {unitId && (
+        <FormDialog open={adding} onOpenChange={setAdding} title="Add stream" info="A draft stream of this unit; another manager approver approves it." testId="unit-stream-dialog">
+          <UnitStreamForm unitId={unitId} timezone={refs.timezone} onDone={() => setAdding(false)} />
+        </FormDialog>
+      )}
     </>
   );
 }

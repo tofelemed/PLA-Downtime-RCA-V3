@@ -1,15 +1,10 @@
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useVersionTransition, type VersionResource } from '@/api/v2/queries/profile-commands';
+import type { VersionResource } from '@/api/v2/queries/profile-commands';
 import type { VersionState } from '@/api/v2/types/profiles';
-import { approvalAccess } from '@/features/auth/approval-gate';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { useSaveFeedback, type SaveFeedback } from '@/features/ux-kit/save-result';
 import { SaveRefusalAlert } from '../components/save-refusal-alert';
-import { transitionToast, VERSION_NOUN } from './version-actions-model';
+import { useVersionCommands, useVersionRights } from './use-version-commands';
 import { ReviewAndDecideLink, VersionApprove } from './version-approve';
+import { RetireButton } from './version-retire';
 
 export interface VersionActionsProps {
   resource: VersionResource;
@@ -30,68 +25,6 @@ export interface VersionActionsProps {
   confirmApprove?: boolean;
   /** the version number, named in the approve confirmation's title */
   version?: number;
-}
-
-interface RetireButtonProps {
-  resource: VersionResource;
-  disabled: boolean;
-  feedback: SaveFeedback;
-  timezone: string;
-  onOpen: () => void;
-  onConfirm: () => Promise<unknown>;
-}
-
-/** Retire behind a confirmation; a refusal shows inside the dialog, which stays open. */
-function RetireButton({ resource, disabled, feedback, timezone, onOpen, onConfirm }: RetireButtonProps) {
-  return (
-    <ConfirmDialog
-      trigger={
-        <Button size="sm" variant="ghost" disabled={disabled}>
-          Retire
-        </Button>
-      }
-      title={`Retire this ${VERSION_NOUN[resource]}?`}
-      description="It stays in the history and in the figures already calculated with it, but new plans and calculations cannot use it. This cannot be undone."
-      confirmLabel={`Retire ${VERSION_NOUN[resource]}`}
-      destructive
-      onOpenChange={(open) => open && onOpen()}
-      onConfirm={onConfirm}
-    >
-      <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
-    </ConfirmDialog>
-  );
-}
-
-/** Who may do what on this version: writers edit drafts, approvers approve and retire (finance's own for valuation rates). */
-function useVersionRights(resource: VersionResource, authorId: string | null | undefined) {
-  const capabilities = useCapabilities();
-  // SME V1: valuation rates (margins, costs) are finance's; profiles and rates stay master data
-  const finance = resource === 'valuation-rates';
-  const canWrite = finance ? capabilities.canMaintainValuation : capabilities.canWriteProfiles;
-  const canApprove = finance ? capabilities.canApproveValuation : capabilities.canApproveProfiles;
-  const access = approvalAccess(canApprove, authorId, useCurrentUserId(), capabilities.isSuperAdmin);
-  return { canWrite, canApprove, access };
-}
-
-/** The transition commands of one version, each with its own refusal (approve, retire) and the supersede choice. */
-function useVersionCommands(resource: VersionResource, id: string) {
-  const transition = useVersionTransition();
-  const approveFeedback = useSaveFeedback();
-  const retireFeedback = useSaveFeedback();
-  const [supersede, setSupersede] = useState(false);
-  const run = (action: 'approve' | 'retire') => transition.submit({ resource, id, action, supersede });
-  return {
-    busy: transition.isPending,
-    approveFeedback,
-    retireFeedback,
-    supersede: { checked: supersede, onChange: setSupersede },
-    approve: () => approveFeedback.run(() => run('approve'), transitionToast(resource, 'approve')),
-    retire: () => retireFeedback.run(() => run('retire'), transitionToast(resource, 'retire')),
-    clearRefusals: () => {
-      approveFeedback.clearFailure();
-      retireFeedback.clearFailure();
-    },
-  };
 }
 
 /**

@@ -1,16 +1,17 @@
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useStreamRuns } from '@/api/v2/queries/plant-model';
-import type { StreamRunView } from '@/api/v2/types/plant-model';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { useOperationTimes } from '@/features/master-data/reliability/work-orders/work-order-times';
+import { DataTable } from '@/features/ux-kit/data-table';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { PlantTime } from '@/features/ux-kit/plant-time';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import { FormDialog } from '../components/form-dialog';
-import { TableCard } from '../components/table-card';
 import type { Option } from '../components/native-select';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
-import { EndRunAction } from './end-run-action';
+import { runsHelp } from '../model/profile-page-help';
+import { streamRunColumns } from './stream-run-columns';
 import { StreamRunForm } from './stream-run-form';
 
 export interface StreamRunsPanelProps {
@@ -20,55 +21,47 @@ export interface StreamRunsPanelProps {
   canWrite: boolean;
 }
 
-function columnsOf(refs: PlanningRefs, canWrite: boolean): DataTableColumn<StreamRunView>[] {
-  return [
-    { id: 'stream', header: 'Stream', nowrap: true, cell: (r) => <span className="font-medium" data-testid="stream-run-row">{r.streamCode}</span> },
-    { id: 'product', header: 'Product', cell: (r) => refs.productName(r.productId) },
-    { id: 'lot', header: 'Lot', nowrap: true, cell: (r) => r.lotCode ?? '—' },
-    { id: 'start', header: 'Start', nowrap: true, cell: (r) => <PlantTime iso={r.startTime} tz={refs.timezone} withDate withZone={false} /> },
-    {
-      id: 'end',
-      header: 'End',
-      nowrap: true,
-      cell: (r) => (r.endTime ? <PlantTime iso={r.endTime} tz={refs.timezone} withDate withZone={false} /> : canWrite ? <EndRunAction runId={r.id} timezone={refs.timezone} /> : 'running'),
-    },
-  ];
+const NO_STREAM = 'Add a stream first: a run says which stream ran the product.';
+
+/** "Record run" (primary, period writers), disabled with its reason after it while the unit has no approved stream. */
+function RecordRun({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  const reasonId = useId();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button size="sm" className="whitespace-nowrap" onClick={onClick} disabled={disabled} aria-describedby={disabled ? reasonId : undefined}>
+        <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
+        Record run
+      </Button>
+      <DisabledReason id={reasonId} reason={disabled ? NO_STREAM : null} />
+    </span>
+  );
 }
 
-const RUNS_INFO = 'Output measured with a lot code keeps the grade of its run; a stream’s capacity goes to the product it ran.';
-
 /**
- * Which product each stream ran and the lot it made (SME E6). Output measured with a lot code keeps the
- * grade of its run; a stream's capacity goes to the product it ran — both computed by the server.
+ * Which product each stream ran and the lot it made (SME E6), in the framed card "Stream runs" (page 53 ruling 8).
+ * Output measured with a lot code keeps the grade of its run; a stream's capacity goes to the product it ran — both
+ * computed by the server. Below 640 px the rows stack (ruling 25).
  */
 export function StreamRunsPanel({ unitId, refs, streamOptions, canWrite }: StreamRunsPanelProps) {
   const [adding, setAdding] = useState(false);
   const runs = useStreamRuns(unitId);
-  const reasonId = useId();
-  const noStream = streamOptions.length === 0;
-  const record = canWrite && (
-    <div className="flex flex-col items-end gap-1">
-      <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setAdding(true)} disabled={noStream} aria-describedby={noStream ? reasonId : undefined}>
-        <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
-        Record run
-      </Button>
-      <DisabledReason id={reasonId} reason={noStream ? 'Add a stream first: a run says which stream ran the product.' : null} />
-    </div>
-  );
+  const times = useOperationTimes(refs.timezone);
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const record = canWrite ? <RecordRun disabled={streamOptions.length === 0} onClick={() => setAdding(true)} /> : undefined;
   return (
-    <TableCard title="Stream runs" info={RUNS_INFO} actions={record || undefined} testId="stream-runs-panel">
+    <Section framed title="Stream runs" actions={record} help={runsHelp()} attributes={{ 'data-testid': 'stream-runs-panel' }}>
       <FormDialog open={adding} onOpenChange={setAdding} title="Record stream run" info="Which product a stream ran, and the lot it made." testId="stream-run-dialog">
         <StreamRunForm unitId={unitId} streamOptions={streamOptions} productOptions={refs.productOptions} timezone={refs.timezone} onDone={() => setAdding(false)} />
       </FormDialog>
       <DataTable
         caption="Stream runs"
-        columns={columnsOf(refs, canWrite)}
+        columns={streamRunColumns({ refs, times, canWrite, wide })}
         rows={runs.rows}
         getRowKey={(r) => r.id}
         pager={runs.pager}
         status={runs.status}
         empty={{ title: 'No stream runs', text: 'No stream runs: the unit is accounted as one stream over each whole period.' }}
       />
-    </TableCard>
+    </Section>
   );
 }
