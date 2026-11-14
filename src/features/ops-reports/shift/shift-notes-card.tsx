@@ -70,7 +70,7 @@ export function ShiftNotesCard(props: ShiftNotesCardProps) {
           <li key={note.id} className="rounded-md border p-2 text-sm" data-testid="shift-note">
             <p className="whitespace-pre-wrap">{note.body}</p>
             <p className="text-xs text-muted-foreground">
-              {note.authorName ?? 'Unknown author'} · {units.get(note.unitId) ?? ''} · {formatDateTime(note.createdAt, { timeZone: props.timeZone, ...pref })}
+              {note.authorName ?? 'Author not recorded'} · {units.get(note.unitId) ?? ''} · {formatDateTime(note.createdAt, { timeZone: props.timeZone, ...pref })}
             </p>
           </li>
         ))}

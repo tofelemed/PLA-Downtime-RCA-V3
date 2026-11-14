@@ -8,7 +8,6 @@ import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
-import { useReportChrome } from '../components/use-report-chrome';
 import { statusQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { statusCardHelp } from '../model/reconciliation-help';
 import { OverdueCard } from './overdue-card';
@@ -20,22 +19,20 @@ interface StatusTexts {
   onPla: boolean;
   help?: CardHelpContent;
   note?: string;
-  info?: string;
 }
 
 /**
- * Reports: the counts sentence as the ⓘ (until its own phase, ruling 18). PLA page (snapshot context): the card's help
- * (owner D10, ruling 17); the title is read by screen readers only and the period count is on the first row (ruling 3).
+ * PLA page and Reports (snapshot context, page 40 ruling 24): the card's help (owner D10, ruling 17); the title is read
+ * by screen readers only and the period count is on the first row (ruling 3). Elsewhere the counts sentence as a note.
  */
 function useStatusTexts(data: ReconciliationStatusView | undefined): StatusTexts {
   const { number } = useNumberFormat();
-  const report = useReportChrome();
   const onPla = useContext(AnalysisSnapshotContext) !== null;
   if (!data) return { onPla };
   if (onPla) return { onPla, help: statusCardHelp(data, number) };
   const limits = `not submitted ${number(data.sla.submitWithinHours)} h or not approved ${number(data.sla.approveWithinHours)} h after the production day ended (time waiting for data not counted)`;
   const note = `${number(data.periods)} periods · overdue = ${limits} · ${number(data.waitingForData)} waiting for data · ${number(data.rejectionEscalated)} escalated after repeated rejections.`;
-  return { onPla, note, info: report ? note : undefined };
+  return { onPla, note };
 }
 
 function StatusRows({ data, onPla }: { data: ReconciliationStatusView; onPla: boolean }) {
@@ -55,13 +52,14 @@ function StatusRows({ data, onPla }: { data: ReconciliationStatusView; onPla: bo
  * Reconciliation status and age (AN02): periods per workflow and residual state of their current revision and the age
  * of the periods not approved since they ended — the server's counts; a non-zero workflow or Unaccounted count opens
  * the cross-plan list of its periods (UX D-6). The counts leave no period out, so no incomplete note (ruling 4). The
- * overdue periods are their own card (ruling 5). Shared with the Reports "Reconciliation" view (ruling 18).
+ * overdue periods are their own card (ruling 5). Shared with the Reports "Reconciliation" view, in page 6's look there
+ * too (page 40 ruling 24).
  */
 export function ReconciliationTab({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useReconciliationStatus(statusQuery(scope), env.timezone);
   const data = query.data?.data;
-  const { onPla, help, note, info } = useStatusTexts(data);
+  const { onPla, help, note } = useStatusTexts(data);
   return (
     <div className="space-y-4">
       <AnalyticsCard
@@ -73,7 +71,6 @@ export function ReconciliationTab({ scope }: { scope: AnalyticsScope }) {
         isEmpty={data?.periods === 0}
         emptyText="No production periods in this scope."
         note={note}
-        info={info}
         help={help}
         titleHidden={onPla}
         sharedNote={onPla}

@@ -45,7 +45,7 @@ function HandoverBody({ response, timeZone }: { response: AnalyticsResponse<Shif
       <Section title="Events of the shift" testId="handover-events">
         <EventStatusRows rows={data.eventStatus} />
         <HandoverEventsTable events={data.events} timeZone={timeZone} />
-        {data.eventsTruncated && <p className="text-xs text-muted-foreground">Showing the first 100 events; the Event Hub lists all of them.</p>}
+        {data.eventsTruncated && <p className="text-xs text-muted-foreground">The first 100 events of the shift; the Event Hub lists all of them.</p>}
       </Section>
       <ShiftNotesCard localDate={data.localDate} shiftName={data.shiftName} instances={data.instances} notes={data.notes} timeZone={timeZone} />
     </div>

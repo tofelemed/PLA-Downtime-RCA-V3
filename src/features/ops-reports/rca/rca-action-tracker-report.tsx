@@ -11,18 +11,29 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { ReportExportBar } from '../components/report-export-bar';
+import { statusLabel } from '@/features/rca/model/rca-labels';
+import { RCA_LIST_LINKS } from '@/features/pla-analytics/dashboard/dashboard-links';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 const AGE_LABELS: Readonly<Record<string, string>> = { '0-30': 'Up to 30 days', '31-60': '31–60 days', '61-90': '61–90 days', '90+': 'Over 90 days' };
 const DUE_LABELS: Readonly<Record<string, string>> = { overdue: 'Overdue', due_7_days: 'Due within 7 days', later: 'Due later', no_due_date: 'No due date' };
 
-function Counts({ title, counts, labels, testId }: { title: string; counts: readonly CountView[]; labels?: Readonly<Record<string, string>>; testId: string }) {
+interface CountsProps {
+  title: string;
+  counts: readonly CountView[];
+  /** a key in words (age buckets, due groups, the RCA status words) */
+  labelOf?: (key: string) => string;
+  testId: string;
+}
+
+function Counts({ title, counts, labelOf, testId }: CountsProps) {
   return (
     <div data-testid={testId}>
       <p className="mb-1 text-sm font-medium">{title}</p>
       <ul className="space-y-0.5 text-sm">
         {counts.map((c) => (
           <li key={c.key} className="flex justify-between gap-4">
-            <span>{labels?.[c.key] ?? c.key}</span>
+            <span>{labelOf ? labelOf(c.key) : c.key}</span>
             <NumberText value={c.count} />
           </li>
         ))}
@@ -31,23 +42,34 @@ function Counts({ title, counts, labels, testId }: { title: string; counts: read
   );
 }
 
-function Figure({ label, children, testId }: { label: string; children: ReactNode; testId: string }) {
+function Figure({ label, children, testId, to }: { label: string; children: ReactNode; testId: string; to?: string }) {
   return (
     <div data-testid={testId}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-xl font-semibold">{children}</p>
+      {to && (
+        // the count opens its RCA list (page 40 ruling 15)
+        <Link to={to} className="text-sm text-primary hover:underline" aria-label={`${label}: open the list`}>
+          List
+          <ExitGlyph />
+        </Link>
+      )}
     </div>
   );
 }
+
+const ageOf = (key: string) => AGE_LABELS[key] ?? key;
+const dueOf = (key: string) => DUE_LABELS[key] ?? key;
 
 /** Nothing open and nothing closed on these dates: the report has no data (the server's counts, read as they are). */
 const isEmptyTracker = (data: RcaActionTrackerView) =>
   data.openCases.total === 0 && data.openActions.total === 0 && data.closedActions.done === 0 && data.closedCases.closed === 0;
 
 /**
- * RCA action tracker (R10, continuous-improvement lead, plant manager): the open RCA cases and actions by
- * age, status and due date as of now, and for the chosen dates the actions done on time and the cases
- * closed — the follow-through of root-cause work. Claimed and realised savings: the cause portfolio.
+ * RCA action tracker (R10, continuous-improvement lead, plant manager): the open investigations and actions by
+ * age, status and due date as of now, and for the chosen dates the actions done on time and the investigations
+ * closed — the follow-through of root-cause work. Claimed and realised savings: the cause portfolio. Investigation
+ * words as the GLOSSARY (page 40 ruling 28); the counts open their RCA lists (ruling 15).
  */
 export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
@@ -56,20 +78,20 @@ export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
   return (
     <div className="space-y-4">
       <ReportExportBar kind="rca" query={scopeBase(scope)} timezone={env.timezone} />
-      <DataState state={dataStateOf(query, { isEmpty: data !== undefined && isEmptyTracker(data) })} error={query.error} onRetry={() => void query.refetch()}>
+      <DataState state={dataStateOf(query, { isEmpty: data !== undefined && isEmptyTracker(data) })} error={query.error} onRetry={() => void query.refetch()} detail="No open investigations or actions, and none closed on these dates.">
         {data && (
           <div className="grid gap-4 lg:grid-cols-2" data-testid="rca-action-tracker">
             <ReportCard title="Open now">
               <div className="grid grid-cols-3 gap-2">
-                <Figure label="Open cases" testId="rca-open-cases"><NumberText value={data.openCases.total} /></Figure>
-                <Figure label="Cases past target date" testId="rca-overdue-cases"><NumberText value={data.openCases.overdue} /></Figure>
+                <Figure label="Open investigations" testId="rca-open-cases" to={RCA_LIST_LINKS.open}><NumberText value={data.openCases.total} /></Figure>
+                <Figure label="Investigations past target date" testId="rca-overdue-cases" to={RCA_LIST_LINKS.overdue}><NumberText value={data.openCases.overdue} /></Figure>
                 <Figure label="Open actions" testId="rca-open-actions"><NumberText value={data.openActions.total} /></Figure>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Counts title="Cases by age" counts={data.openCases.byAge} labels={AGE_LABELS} testId="rca-cases-age" />
-                <Counts title="Cases by status" counts={data.openCases.byStatus} testId="rca-cases-status" />
-                <Counts title="Actions by due date" counts={data.openActions.byDue} labels={DUE_LABELS} testId="rca-actions-due" />
-                <Counts title="Actions by age" counts={data.openActions.byAge} labels={AGE_LABELS} testId="rca-actions-age" />
+                <Counts title="Investigations by age" counts={data.openCases.byAge} labelOf={ageOf} testId="rca-cases-age" />
+                <Counts title="Investigations by status" counts={data.openCases.byStatus} labelOf={statusLabel} testId="rca-cases-status" />
+                <Counts title="Actions by due date" counts={data.openActions.byDue} labelOf={dueOf} testId="rca-actions-due" />
+                <Counts title="Actions by age" counts={data.openActions.byAge} labelOf={ageOf} testId="rca-actions-age" />
               </div>
             </ReportCard>
             <ReportCard title="Closed on these dates">
@@ -78,8 +100,10 @@ export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
                 <Figure label="Done on time (of those with a due date)" testId="rca-on-time">
                   <LocalizedNumber text={shareText(data.closedActions.onTimeRate)} />
                 </Figure>
-                <Figure label="Cases closed" testId="rca-cases-closed"><NumberText value={data.closedCases.closed} /></Figure>
-                <Figure label="Mean days to close" testId="rca-days-to-close"><NumberText value={data.closedCases.meanDaysToClose} fractionDigits={1} /></Figure>
+                <Figure label="Investigations closed" testId="rca-cases-closed"><NumberText value={data.closedCases.closed} /></Figure>
+                <Figure label="Mean days to close" testId="rca-days-to-close">
+                  {data.closedCases.closed === 0 ? <span className="text-sm font-normal text-muted-foreground">No investigation closed on these dates</span> : <NumberText value={data.closedCases.meanDaysToClose} fractionDigits={1} />}
+                </Figure>
               </div>
               <p className="text-xs text-muted-foreground">
                 Late actions: <NumberText value={data.closedActions.late} /> of <NumberText value={data.closedActions.withDueDate} /> with a due date. Savings claimed and realised are in the{' '}

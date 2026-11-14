@@ -13,6 +13,8 @@ import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
 import { useCalendarPreference } from '@/lib/dates';
 import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { ReportExportBar } from '../components/report-export-bar';
+import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
+import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
 
 const seconds = (view: KpiAggregateView) => (view.value === null ? '—' : <DurationText seconds={view.value} />);
 
@@ -21,20 +23,30 @@ function RateLossTrend({ scope }: { scope: AnalyticsScope }) {
   const pref = useCalendarPreference();
   const query = useRateLoss(scopeBase(scope), env.timezone);
   const data = query.data?.data;
-  const columns: Array<DataTableColumn<RateLossMonthView>> = [
+  // the Performance column stands on the sustained rate: it leaves on a declared plant (owner D22, page 40 Ask 1)
+  const { declared } = useDeclaredCapacity();
+  const all: Array<DataTableColumn<RateLossMonthView>> = [
     { id: 'month', header: 'Month', cell: (m) => <span data-testid="rate-loss-month">{monthLabelOf(m.month, pref.calendar, pref.digits)}<ProvisionalMark when={anyProvisional([m.equivalentDowntime, m.performance])} /></span> },
     { id: 'equivalent', header: 'Equivalent downtime', align: 'right', nowrap: true, cell: (m) => seconds(m.equivalentDowntime) },
     { id: 'performance', header: 'Performance', align: 'right', nowrap: true, cell: (m) => <LocalizedNumber text={kpiText(m.performance, pref.digits)} /> },
   ];
+  const columns = declared ? all.filter((column) => column.id !== 'performance') : all;
   return (
     <AnalyticsCard title="Running below rate, by month" testId="rate-loss-trend" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods on these dates." info="Equivalent downtime: the rate lost by slowdowns as time at the reference rate." provisionalRows>
       {data && (
         <div className="space-y-2">
           <DataTable caption="Running below rate, by month" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />
           <p className="text-sm font-medium" data-testid="rate-loss-total">
-            Total: {seconds(data.total.equivalentDowntime)} equivalent downtime · performance <LocalizedNumber text={kpiText(data.total.performance, pref.digits)} />
+            Total: {seconds(data.total.equivalentDowntime)} equivalent downtime
+            {!declared && (
+              <>
+                {' · performance '}
+                <LocalizedNumber text={kpiText(data.total.performance, pref.digits)} />
+              </>
+            )}
             <ProvisionalMark when={anyProvisional([data.total.equivalentDowntime, data.total.performance])} />
           </p>
+          {declared && <CapacityUnavailableNote columns="Performance" />}
         </div>
       )}
     </AnalyticsCard>

@@ -7,7 +7,7 @@ import { EVENT_TYPE_LABELS } from '../model/labels';
 const COLUMNS: Array<DataTableColumn<EventStatusRowView>> = [
   { id: 'type', header: 'Events', cell: (row) => <span data-testid="event-status-row" data-type={row.physicalType}>{EVENT_TYPE_LABELS[row.physicalType] ?? row.physicalType}</span> },
   { id: 'events', header: 'Total', align: 'right', cell: (row) => <NumberText value={row.events} /> },
-  { id: 'open', header: 'Still running', align: 'right', cell: (row) => <NumberText value={row.open} /> },
+  { id: 'open', header: 'Ongoing', align: 'right', cell: (row) => <NumberText value={row.open} /> },
   { id: 'uncoded', header: 'Not coded', align: 'right', cell: (row) => <NumberText value={row.uncoded} /> },
   { id: 'verified', header: 'Verified', align: 'right', cell: (row) => <NumberText value={row.verified} /> },
   { id: 'seconds', header: 'Duration', align: 'right', nowrap: true, cell: (row) => <DurationText seconds={row.seconds} /> },

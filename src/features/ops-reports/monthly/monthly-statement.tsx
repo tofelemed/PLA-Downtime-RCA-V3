@@ -17,13 +17,16 @@ import { ReportExportBar } from '../components/report-export-bar';
 import { monthWindow } from '../model/month-window';
 import { MonthStatusCard } from './month-status-card';
 import { RestatementsCard } from './restatements-card';
+import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
 
 function StatementBody({ view, scope }: { view: MonthCloseView; scope: AnalyticsScope }) {
   const { canViewMoney } = useCapabilities();
+  // a declared plant computes no capacity: the waterfall reads the plan ledger, as PLA overview (owner D22, page 40 Ask 1)
+  const { declared, loading } = useDeclaredCapacity();
   return (
     <div className="space-y-4">
       <MonthStatusCard view={view} />
-      <WaterfallTab scope={{ ...scope, ledger: 'capacity' }} />
+      {!loading && <WaterfallTab scope={{ ...scope, ledger: declared ? 'plan' : 'capacity' }} />}
       <LossBreakdownCards scope={scope} groupBy="kind" title="Losses by category" testId="statement-categories" />
       <LossBreakdownCards scope={scope} groupBy="reason" limit={10} title="Top 10 losses" testId="statement-reasons" />
       {canViewMoney && <LossValueCard scope={{ ...scope, ledger: 'plan' }} />}

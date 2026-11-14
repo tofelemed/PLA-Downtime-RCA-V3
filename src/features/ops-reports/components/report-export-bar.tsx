@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadReportExport, useCreateReportExport, type ReportExportFormat } from '@/api/v2/queries/report-exports';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { labelOf } from '@/features/ux-kit/labels';
 import { saveBlob } from '@/features/ux-kit/save-blob';
 import { EXPORT_STATE_LABELS } from '@/features/pla-analytics/model/display';
 import { ActionIcon } from '@/lib/icons';
+import { useReportExportChannel } from './report-export-channel';
 
 export interface ReportExportBarProps {
   /** the Reports page view key */
@@ -40,12 +41,30 @@ function ExportJobStatus({ jobId, format, onDownload }: { jobId: string; format:
 }
 
 /**
- * PDF and Excel export of an operating report (owner 2026-10-20): the server renders the same figures as the
- * page — a designed PDF with the Marun logo, or a workbook with a sheet per table — in the background;
- * the server stamps provisional figures in the file. Money is printed in the user's display currency. The
- * buttons sit on the right, like a card's actions.
+ * PDF and Excel export of an operating report (owner 2026-10-20): the report renders the same figures as the
+ * page — a designed PDF with the Marun logo, or a workbook with a sheet per table — in the background, with
+ * provisional figures stamped in the file. Money is printed in the user's display currency. On Reports the report
+ * publishes it and the band's far end draws it (page 40 ruling 17); elsewhere the buttons sit on the right.
  */
-export function ReportExportBar({ kind, query, formats = ['pdf', 'xlsx'], timezone }: ReportExportBarProps) {
+export function ReportExportBar(props: ReportExportBarProps) {
+  const channel = useReportExportChannel();
+  const publish = channel?.publish;
+  const { kind, query, formats, timezone } = props;
+  const queryKey = JSON.stringify(query);
+  const formatKey = (formats ?? []).join(',');
+  useEffect(() => {
+    if (!publish) return undefined;
+    publish({ kind, query, formats, timezone });
+    return () => publish(null);
+    // the query is compared by value: a report builds a new object on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publish, kind, queryKey, formatKey, timezone]);
+  if (channel) return null;
+  return <ReportExportButtons {...props} />;
+}
+
+/** The export buttons, the job states and Download, and the failure alert (drawn in the band on Reports). */
+export function ReportExportButtons({ kind, query, formats = ['pdf', 'xlsx'], timezone }: ReportExportBarProps) {
   const { currency } = useDisplayCurrency();
   const exporter = useCreateReportExport();
   const [jobs, setJobs] = useState<Partial<Record<ReportExportFormat, string>>>({});

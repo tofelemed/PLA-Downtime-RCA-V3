@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
+vi.mock('@/features/pla-analytics/reports/use-declared-capacity', () => ({ useDeclaredCapacity: () => ({ declared: false, loading: false }) }));
 
 const kpi = (metric: string, value: string, quality = 'ok'): KpiAggregateView => ({ metric, numerator: null, denominator: null, value, unit: 'ratio', quality, reason: null, rows: 1, missing: 0 });
 /** server order: A, P, Q, OEE */

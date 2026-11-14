@@ -6,6 +6,7 @@ import type { MonthlyScorecardView, RcaActionTrackerView, ReliabilityTrendView }
 import type { KpiAggregateView } from '@/api/v2/types/reports';
 import { ReportChrome } from '@/features/pla-analytics/components/report-chrome';
 import { parseScope } from '@/features/pla-analytics/model/analytics-scope';
+vi.mock('@/features/pla-analytics/reports/use-declared-capacity', () => ({ useDeclaredCapacity: () => ({ declared: false, loading: false }) }));
 
 const kpi = (metric: string, value: string, quality = 'ok'): KpiAggregateView => ({ metric, numerator: null, denominator: null, value, unit: 'ratio', quality, reason: null, rows: 1, missing: 0 });
 const oee = (quality: string) => [kpi('availability', '0.9', quality), kpi('performance', '0.95', quality), kpi('quality', '0.98', quality), kpi('oee', '0.84', quality)];

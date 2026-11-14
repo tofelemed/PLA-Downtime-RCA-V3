@@ -9,6 +9,8 @@ export interface LedgerApprovedTogglesProps {
   approvedOnly: boolean;
   showLedger: boolean;
   showApproved: boolean;
+  /** opt-in (Reports, page 40): the revision select's test id; "pla-approved" by default */
+  revisionTestId?: string;
   onChange: (patch: { ledger?: LedgerKind; approvedOnly?: boolean }) => void;
 }
 
@@ -18,7 +20,7 @@ export interface LedgerApprovedTogglesProps {
  * draft — the Reports page's Revision select), the last controls of the PLA band. Named by their options; the
  * labels are for screen readers (owner page pattern, 11 Nov 2026).
  */
-export function LedgerApprovedToggles({ ledger, approvedOnly, showLedger, showApproved, onChange }: LedgerApprovedTogglesProps) {
+export function LedgerApprovedToggles({ ledger, approvedOnly, showLedger, showApproved, onChange, revisionTestId = 'pla-approved' }: LedgerApprovedTogglesProps) {
   if (!showLedger && !showApproved) return null;
   return (
     <>
@@ -38,7 +40,7 @@ export function LedgerApprovedToggles({ ledger, approvedOnly, showLedger, showAp
       {showApproved && (
         <div className={FIELD_CLASS}>
           <Label htmlFor="pla-revision" className="sr-only">Revision</Label>
-          <select id="pla-revision" data-testid="pla-approved" className={SELECT_CLASS} value={approvedOnly ? 'approved' : 'shown'} onChange={(e) => onChange({ approvedOnly: e.target.value === 'approved' })}>
+          <select id="pla-revision" data-testid={revisionTestId} className={SELECT_CLASS} value={approvedOnly ? 'approved' : 'shown'} onChange={(e) => onChange({ approvedOnly: e.target.value === 'approved' })}>
             <option value="approved">{REVISION_OPTIONS.approved}</option>
             <option value="shown">{REVISION_OPTIONS.shown}</option>
           </select>

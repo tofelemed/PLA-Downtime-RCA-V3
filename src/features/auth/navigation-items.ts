@@ -51,7 +51,8 @@ function sidebarLabel(page: { key: string; label: string }, overviewLabel: strin
  */
 export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'Dashboard', href: '/dashboard', icon: EntityIcon.dashboard, section: 'overview', capability: 'canViewOperations', description: 'Key figures of the selected plant' },
-  { name: 'Reports', href: '/reports', icon: EntityIcon.report, section: 'overview', capability: 'canViewAnalysis', description: 'OEE, loss, downtime and reconciliation reports' },
+  // owner D22 (page 40 Ask 3): operators reach Reports for the Shift handover, their only report (the page limits them)
+  { name: 'Reports', href: '/reports', icon: EntityIcon.report, section: 'overview', capability: 'canViewOperations', description: 'OEE, loss, downtime and reconciliation reports' },
   { name: 'Pending approvals', href: '/approvals', icon: EntityIcon.approvals, section: 'overview', capability: 'canReachApprovals', description: 'Pending records for your approval roles in the selected plant' },
   { name: 'Event Hub', href: '/events', icon: EntityIcon.event, section: 'production', capability: 'canViewOperations', description: 'Stops and production events' },
   {

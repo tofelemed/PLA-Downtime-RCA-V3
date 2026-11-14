@@ -15,21 +15,26 @@ import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
 import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { twelveMonthWindow } from '../model/month-to-date';
 import { ReportExportBar } from '../components/report-export-bar';
+import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
+import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
+
+/** The scorecard columns that stand on capacity: they leave on a declared plant (owner D22, page 40 Ask 1). */
+const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', 'utilisation', 'lossShare']);
 
 /** The money lost in the display currency (never another one, never converted), or why there is none. */
 function moneyText(month: ScorecardMonthView, currency: string, digits: DigitSystem): string {
   const value = month.lossValue.find((v) => v.currency === currency);
-  if (!value) return month.lossValue.length ? `Not reported in ${currency}` : '—';
+  if (!value) return month.lossValue.length ? `Not reported in ${currency}` : 'Not valued';
   return value.amount === null ? 'Not fully valued' : formatCurrencyAmount(value.amount, currency, digits);
 }
 
-function useColumns(): Array<DataTableColumn<ScorecardMonthView>> {
+function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView>> {
   const { calendar, digits } = useCalendarPreference();
   const { currency } = useDisplayCurrency();
   const { canViewMoney } = useCapabilities();
   const kpi = (metric: string) => (m: ScorecardMonthView) => <LocalizedNumber text={kpiText(findKpi(m.oee, metric), digits)} />;
   const output = (field: 'utilisation' | 'lossShare' | 'planAttainment') => (m: ScorecardMonthView) => <LocalizedNumber text={m.output.length === 1 ? shareText(m.output[0][field], digits) : m.output.length ? 'Several units of measure' : '—'} />;
-  return [
+  const columns: Array<DataTableColumn<ScorecardMonthView>> = [
     { id: 'month', header: 'Month', nowrap: true, cell: (m) => <span data-testid="scorecard-month">{monthLabelOf(m.month, calendar, digits)}<ProvisionalMark when={anyProvisional(m.oee)} /></span> },
     { id: 'oee', header: 'OEE', align: 'right', cell: kpi('oee') },
     { id: 'availability', header: 'Availability', align: 'right', cell: kpi('availability') },
@@ -40,6 +45,7 @@ function useColumns(): Array<DataTableColumn<ScorecardMonthView>> {
     { id: 'attainment', header: 'Plan attainment', align: 'right', cell: output('planAttainment') },
     ...(canViewMoney ? [{ id: 'money', header: 'Loss value', align: 'right' as const, nowrap: true, cell: (m: ScorecardMonthView) => moneyText(m, currency, digits) }] : []),
   ];
+  return declared ? columns.filter((column) => !CAPACITY_COLUMNS.has(column.id)) : columns;
 }
 
 /**
@@ -49,7 +55,8 @@ function useColumns(): Array<DataTableColumn<ScorecardMonthView>> {
  */
 export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
   const env = useEventHubEnv();
-  const columns = useColumns();
+  const { declared } = useDeclaredCapacity();
+  const columns = useColumns(declared);
   const { calendar } = useCalendarPreference();
   const span = twelveMonthWindow(scope, { dayStart, timeZone: env.timezone, calendar });
   const months = span ? { ...scope, ...span, windowLabel: '12 months' } : null;
@@ -60,6 +67,7 @@ export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsSc
       <ReportExportBar kind="scorecard" query={months ? scopeBase(months) : null} timezone={env.timezone} />
       <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." provisionalRows>
         {data && <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />}
+        {data && declared && <CapacityUnavailableNote columns="OEE, Availability, Performance, Quality, Utilisation and Capacity lost" />}
       </AnalyticsCard>
       {months && <LossBreakdownCards scope={months} groupBy="reason" limit={3} title="Top 3 loss themes, twelve months" testId="scorecard-themes" />}
     </div>

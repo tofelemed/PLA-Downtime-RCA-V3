@@ -1,8 +1,10 @@
 import type { MonthCloseView, PersonRef } from '@/api/v2/types/month-close';
-import { Badge } from '@/components/ui/badge';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { CLOSE_STATE_LABELS } from '@/features/month-close/model/close-labels';
 import { resolvedActorText } from '@/features/ux-kit/labels';
+import { MONTH_CLOSE_STATE_TONES } from '@/features/ux-kit/labels/status-tones';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 
@@ -15,7 +17,7 @@ function SignOff({ label, who, at, timezone }: { label: string; who: PersonRef |
           {resolvedActorText(who.id, who.name)} · <PlantTime iso={at} tz={timezone} withDate />
         </>
       ) : (
-        <span className="text-muted-foreground">not yet</span>
+        <span className="text-muted-foreground">Not yet</span>
       )}
     </li>
   );
@@ -35,16 +37,24 @@ function Count({ label, value, of }: { label: string; value: number; of?: number
   );
 }
 
-/** Certification of the month (R3): close state, sign-offs and what still stands between it and the lock. */
+/**
+ * Certification of the month (R3): close state as the month-close status badge (page 40 ruling 12), sign-offs and what
+ * still stands between it and the lock. The counts are the month close view's (D21 coverage, ruling 25).
+ */
 export function MonthStatusCard({ view }: { view: MonthCloseView }) {
   const { prerequisites: p, signOffs: s } = view;
   const tz = view.deadlines.timezone;
+  const tone = toneOf(MONTH_CLOSE_STATE_TONES, view.state);
   return (
     <ReportCard
       title="Certification"
       testId="statement-status"
       attributes={{ 'data-state': view.state }}
-      badge={<Badge variant={view.state === 'locked' ? 'default' : 'secondary'}>{CLOSE_STATE_LABELS[view.state]}</Badge>}
+      badge={
+        <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="statement-state">
+          {CLOSE_STATE_LABELS[view.state]}
+        </StatusBadge>
+      }
     >
       <div className="grid gap-4 text-sm md:grid-cols-2">
         <ul className="space-y-1">

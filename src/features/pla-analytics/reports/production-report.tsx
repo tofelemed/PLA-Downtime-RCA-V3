@@ -1,6 +1,6 @@
 import { useDowntimeReport, useOeeReport } from '@/api/v2/queries/reports';
 import type { DowntimeReportView } from '@/api/v2/types/reports';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
@@ -11,12 +11,15 @@ import { OeeGroupTable } from '../components/oee-group-table';
 import { oeeQuery, scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import { shareText } from '../model/display';
 import { reportText } from '../model/report-text';
+import { windowCrossesYear } from '../model/reconciliation-card';
+import { DeclaredUnavailable } from '../components/declared-unavailable';
+import { ReportCard } from '../components/report-card';
+import { useDeclaredCapacity } from './use-declared-capacity';
 
-/**
- * OEE per plant date (operational policy): one row per day the periods start on, 20 per page. The card carries
- * the shown units and calculation runs (`data-unit-ids`, `data-run-ids`) for the end-to-end tests (T24).
- */
-export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
+const OEE_DAY_INFO = 'Operational OEE with its availability, performance and quality per plant date the periods start on.';
+
+/** OEE per plant date of a computed plant: the server's rows, dates in the short plant form (page 40 ruling 10). */
+function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const query = useOeeReport(oeeQuery(scope, 'day', 'operational'), env.timezone);
@@ -31,11 +34,28 @@ export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.groups.length === 0}
       emptyText="No periods start on these dates."
+      info={OEE_DAY_INFO}
       attributes={attributes}
       provisionalRows
     >
-      {data && <OeeGroupTable report={data} groupTitle="Plant date" caption={`${reportText(data.label)} by day`} labelOf={(key) => formatOperationalDate(key, pref)} testId="report-oee-days" />}
+      {data && <OeeGroupTable report={data} groupTitle="Plant date" caption={`${reportText(data.label)} by day`} labelOf={(key) => formatShortDate(key, pref, windowCrossesYear(scope))} testId="report-oee-days" />}
     </AnalyticsCard>
+  );
+}
+
+/**
+ * OEE per plant date (operational policy): one row per day the periods start on, 20 per page. The card carries
+ * the shown units and calculation runs (`data-unit-ids`, `data-run-ids`) for the end-to-end tests (T24). On a declared
+ * plant page 5's not-available line and no OEE request (owner D22, page 40 Ask 1); none while the mode is not known.
+ */
+export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
+  const capacity = useDeclaredCapacity();
+  if (capacity.loading) return null;
+  if (!capacity.declared) return <OeeDayTable scope={scope} />;
+  return (
+    <ReportCard title="OEE" testId="report-oee">
+      <DeclaredUnavailable />
+    </ReportCard>
   );
 }
 
@@ -56,13 +76,15 @@ const DOWNTIME_COLUMNS: Array<DataTableColumn<Group>> = [
   { id: 'periods', header: 'Periods', align: 'right', cell: (group) => <NumberText value={group.periods} /> },
 ];
 
+const DOWNTIME_INFO = 'Stopped time per reason over the chosen periods, largest first, with its share and the number of periods it appears in. "Not coded" collects the stops without a reason.';
+
 /** Downtime by reason: the 2.7 report's allocated seconds per reason in server order (Pareto), 20 per page. */
 export function DowntimeReasonCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useDowntimeReport({ ...scopeBase(scope), groupBy: 'reason' }, env.timezone);
   const data = query.data?.data;
   return (
-    <AnalyticsCard title="Downtime by reason" testId="report-downtime" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data?.groups.length === 0} emptyText="No downtime in these periods.">
+    <AnalyticsCard title="Downtime by reason" testId="report-downtime" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data?.groups.length === 0} emptyText="No downtime in these periods." info={DOWNTIME_INFO}>
       {data && <DataTable caption="Downtime by reason" columns={DOWNTIME_COLUMNS} rows={data.groups} getRowKey={(group) => group.key ?? '-'} density="compact" />}
     </AnalyticsCard>
   );

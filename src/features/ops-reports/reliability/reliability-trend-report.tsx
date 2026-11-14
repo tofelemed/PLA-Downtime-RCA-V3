@@ -1,7 +1,8 @@
 import { useReliabilityTrend } from '@/api/v2/queries/ops-reports';
 import type { ReliabilitySeriesView } from '@/api/v2/types/ops-reports';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
@@ -16,8 +17,8 @@ type Metric = 'mtbf' | 'meanDowntimeToRestore' | 'mttr';
 
 const METRICS: ReadonlyArray<{ key: Metric; label: string }> = [
   { key: 'mtbf', label: 'MTBF' },
-  { key: 'meanDowntimeToRestore', label: 'Mean time to restore' },
-  { key: 'mttr', label: 'MTTR (repair evidence)' },
+  { key: 'meanDowntimeToRestore', label: 'Mean time to restore production' },
+  { key: 'mttr', label: 'Mean active repair time (MTTR)' },
 ];
 
 function Figure({ view }: { view: KpiAggregateView | undefined }) {
@@ -39,7 +40,11 @@ function useColumns(months: readonly string[], metric: Metric, labelOf: (s: Reli
       cell: (s) => (
         <span data-testid="reliability-series" data-falling={s.fallingMtbf}>
           {labelOf(s)}
-          {metric === 'mtbf' && s.fallingMtbf && <Badge variant="destructive" className="ml-2">MTBF falling</Badge>}
+          {metric === 'mtbf' && s.fallingMtbf && (
+            <StatusBadge tone="warning" icon={toneIcon('warning')} className="ml-2" data-testid="reliability-falling">
+              MTBF falling
+            </StatusBadge>
+          )}
         </span>
       ),
     },

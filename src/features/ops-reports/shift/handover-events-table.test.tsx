@@ -26,16 +26,19 @@ const base: HandoverEventView = {
 };
 
 describe('Shift handover (R2)', () => {
-  it('names the grades of a transition and marks a running, uncoded stop', () => {
+  it('names the grades of a transition and marks an ongoing, uncoded stop (page 40 rulings 11, 12)', () => {
     const events: HandoverEventView[] = [
       { ...base, id: 'e1', open: true, end: null, seconds: null },
       { ...base, id: 'e2', physicalType: 'grade_transition', codingState: 'coded', fromProduct: 'HD5218', toProduct: 'EX3', verified: true },
     ];
     render(<HandoverEventsTable events={events} timeZone="Asia/Tehran" />);
-    expect(screen.getAllByTestId('handover-event')[0]).toHaveTextContent('07:00 – running');
+    expect(screen.getAllByTestId('handover-event')[0]).toHaveTextContent('07:00 – ongoing');
+    expect(screen.getByText('Ongoing')).toBeInTheDocument();
     expect(screen.getByText('HD5218 → EX3')).toBeInTheDocument();
-    expect(screen.getByText('Not coded')).toBeInTheDocument();
-    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.getAllByText('Not coded').map((node) => node.closest('[data-tone]')?.getAttribute('data-tone'))).toContain('warning');
+    expect(screen.getByText('Verified').closest('[data-tone]')).toHaveAttribute('data-tone', 'success');
+    expect(screen.getAllByText('No asset recorded').length).toBeGreaterThan(0);
+    expect(screen.queryByText('No reason yet')).toBeNull();
   });
 
   it('lists the notes and offers no form to a role that records no events', () => {

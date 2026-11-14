@@ -29,7 +29,12 @@ export const REPORT_TYPES: readonly ReportType[] = [
   { key: 'management', label: 'Management', views: ['scorecard', 'exports'] },
 ];
 
-export const DEFAULT_VIEW = 'production';
+/** Reports opens on Daily production (owner D22, page 40 Ask 2); links that name a report keep it. */
+export const DEFAULT_VIEW = 'daily';
+
+/** The one report of a reader without analysis roles (owner D22, page 40 Ask 3): the shift handover, no money. */
+export const OPERATOR_VIEW = 'shift';
+const OPERATOR_TYPES: readonly ReportType[] = [{ key: 'downtime', label: 'Downtime', views: [OPERATOR_VIEW] }];
 
 /** The `?view=` value when it names a report, else the default (old links keep their report). */
 export function viewOf(value: string | null): string {
@@ -50,3 +55,22 @@ export function reportsOfType(type: ReportType): ReportEntry[] {
 export function firstViewOf(typeKey: string): string {
   return (REPORT_TYPES.find((type) => type.key === typeKey) ?? typeOfView(DEFAULT_VIEW)).views[0];
 }
+
+/** The report types a reader may open: every type for analysis roles, the Shift handover alone otherwise (Ask 3). */
+export function reportTypesFor(canViewAnalysis: boolean): readonly ReportType[] {
+  return canViewAnalysis ? REPORT_TYPES : OPERATOR_TYPES;
+}
+
+/** The report the page opens for this reader when the URL names none. */
+export const defaultViewFor = (canViewAnalysis: boolean) => (canViewAnalysis ? DEFAULT_VIEW : OPERATOR_VIEW);
+
+/** The next report of the same type for the foot strip (page 40 ruling 5); null after its last report. */
+export function nextReportOf(view: string, types: readonly ReportType[] = REPORT_TYPES): ReportEntry | null {
+  const type = types.find((entry) => entry.views.includes(view));
+  if (!type) return null;
+  const next = type.views[type.views.indexOf(view) + 1];
+  return next ? { key: next, label: LABELS[next] } : null;
+}
+
+/** A report's name ("Daily production"). */
+export const reportLabelOf = (view: string) => LABELS[view] ?? view;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useChronicSporadic } from '@/api/v2/queries/ops-reports';
 import type { ChronicRowView, Quadrant } from '@/api/v2/types/ops-reports';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { Label } from '@/components/ui/label';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
@@ -27,9 +27,16 @@ const COLUMNS: Array<DataTableColumn<ChronicRowView>> = [
   {
     id: 'quadrant',
     header: 'Pattern',
-    cell: (r) => (r.quadrant ? <Badge variant={r.quadrant === 'major' ? 'destructive' : 'secondary'} title={QUADRANT_LABELS[r.quadrant].advice}>{QUADRANT_LABELS[r.quadrant].label}</Badge> : '—'),
+    // a classification, not a state: one neutral badge; the advice is in the card's help (page 40 ruling 12)
+    cell: (r) => (r.quadrant ? <StatusBadge tone="neutral" data-testid="chronic-pattern">{QUADRANT_LABELS[r.quadrant].label}</StatusBadge> : 'Not classified'),
   },
 ];
+
+/** Each pattern and what to do about it, in the card's help (page 40 ruling 8, R7). */
+const PATTERN_HELP = {
+  eyebrow: 'Reports',
+  sections: [{ heading: 'Patterns', terms: Object.values(QUADRANT_LABELS).map((entry) => ({ term: entry.label, text: `${entry.advice.charAt(0).toUpperCase()}${entry.advice.slice(1)}.` })) }],
+};
 
 /** Where the patterns are cut (the card's ⓘ): the medians of the chosen dates. */
 function mediansNote(stops: string | null, mean: string | null) {
@@ -63,7 +70,7 @@ export function ChronicSporadicReport({ scope }: { scope: AnalyticsScope }) {
     </div>
   );
   return (
-    <AnalyticsCard title="Chronic and sporadic losses" testId="chronic-sporadic" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.rows.length === 0} emptyText="No unplanned stops on these dates." actions={controls} info={data && mediansNote(data.medianStops, data.medianMeanSeconds)}>
+    <AnalyticsCard title="Chronic and sporadic losses" testId="chronic-sporadic" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.rows.length === 0} emptyText="No unplanned stops on these dates." actions={controls} info={data && mediansNote(data.medianStops, data.medianMeanSeconds)} help={PATTERN_HELP}>
       {data && (
         <div className="space-y-2">
           <DataTable caption="Chronic and sporadic losses" columns={COLUMNS} rows={data.rows} getRowKey={(r) => r.key ?? '-'} density="compact" />
