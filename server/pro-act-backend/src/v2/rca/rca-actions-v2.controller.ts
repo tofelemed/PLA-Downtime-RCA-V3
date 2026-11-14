@@ -65,7 +65,8 @@ export class RcaActionsV2Controller {
       'Actions across the cases of your scope, due date first (F-7 "My actions")',
     description:
       'Each row carries its case (id, title, status, unit). Filters: mine=true (you own them), ownerId, ' +
-      'status (repeat), overdue (open or in progress past the due date, as in GET /v2/rcas/summary), rcaId, ' +
+      'status (repeat), overdue (open or in progress past the due date, as in GET /v2/rcas/summary), ' +
+      'effectiveness=pending (waiting for the effectiveness result, as in GET /v2/rcas/summary), rcaId, ' +
       'unitId, from/to on the due date. Keyset pages; actions without a due date come last.',
   })
   listAll(

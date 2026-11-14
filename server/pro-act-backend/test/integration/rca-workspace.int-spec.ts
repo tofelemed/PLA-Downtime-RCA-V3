@@ -327,6 +327,18 @@ describe('RCA workspace (analysis tools, evidence files, case commands)', () => 
       expect(summary.open).toBeGreaterThanOrEqual(1);
       expect(summary.overdueActions).toBeGreaterThanOrEqual(1);
       expect(summary.effectivenessPending).toBeGreaterThanOrEqual(1);
+      // owner D22 (page 39 Ask 4): the list filter holds exactly the actions the summary counts
+      const pending = (
+        await env.get('rca-actions?effectiveness=pending&limit=100').expect(200)
+      ).body as { items: Array<{ title: string }> };
+      expect(pending.items).toHaveLength(summary.effectivenessPending);
+      expect(pending.items.map((item) => item.title)).toContain(
+        'Awaiting effectiveness',
+      );
+      expect(pending.items.map((item) => item.title)).not.toContain(
+        'Overdue action',
+      );
+      await env.get('rca-actions?effectiveness=done').expect(422);
       const tenantB = (await env.get('rcas/summary', env.adminB).expect(200))
         .body as { total: number; overdueActions: number };
       expect(tenantB).toMatchObject({ total: 0, overdueActions: 0 });

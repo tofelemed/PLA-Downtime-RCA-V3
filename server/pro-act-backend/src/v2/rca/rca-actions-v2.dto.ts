@@ -24,6 +24,10 @@ import {
   toBooleanParam,
 } from '../../common/dto/query-param.transformers';
 import {
+  ACTION_EFFECTIVENESS_FILTERS,
+  ActionEffectivenessFilter,
+} from '../../rca-case/action-effectiveness';
+import {
   BASELINE_METRICS,
   BaselineMetric,
 } from '../../domain/rca/rca-verification';
@@ -322,6 +326,16 @@ export class RcaActionV2ListQueryDto extends ListQueryDto {
   @Transform(toBooleanParam)
   @IsBoolean()
   overdue?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ACTION_EFFECTIVENESS_FILTERS,
+    description:
+      'pending = waiting for the effectiveness result: baseline set, no post-action result, verification window end set, ' +
+      'not cancelled (the effectivenessPending count of GET /v2/rcas/summary)',
+  })
+  @IsOptional()
+  @IsIn(ACTION_EFFECTIVENESS_FILTERS)
+  effectiveness?: ActionEffectivenessFilter;
 
   @ApiPropertyOptional({ description: 'Actions of this case' })
   @IsOptional()

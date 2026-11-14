@@ -5241,7 +5241,7 @@ export interface paths {
         };
         /**
          * Actions across the cases of your scope, due date first (F-7 "My actions")
-         * @description Each row carries its case (id, title, status, unit). Filters: mine=true (you own them), ownerId, status (repeat), overdue (open or in progress past the due date, as in GET /v2/rcas/summary), rcaId, unitId, from/to on the due date. Keyset pages; actions without a due date come last.
+         * @description Each row carries its case (id, title, status, unit). Filters: mine=true (you own them), ownerId, status (repeat), overdue (open or in progress past the due date, as in GET /v2/rcas/summary), effectiveness=pending (waiting for the effectiveness result, as in GET /v2/rcas/summary), rcaId, unitId, from/to on the due date. Keyset pages; actions without a due date come last.
          */
         get: operations["RcaActionsV2Controller_listAll_v2"];
         put?: never;
@@ -19309,6 +19309,8 @@ export interface operations {
                 status?: ("open" | "in_progress" | "done" | "cancelled")[];
                 /** @description true = open or in progress with the due date passed (the overdue count of GET /v2/rcas/summary); false = the others */
                 overdue?: boolean;
+                /** @description pending = waiting for the effectiveness result: baseline set, no post-action result, verification window end set, not cancelled (the effectivenessPending count of GET /v2/rcas/summary) */
+                effectiveness?: "pending";
                 /** @description Actions of this case */
                 rcaId?: string;
                 /** @description Actions of cases of this unit */

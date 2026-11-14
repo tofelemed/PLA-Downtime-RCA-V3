@@ -1,6 +1,7 @@
 import { isUuid } from '../production-event/revisions/revision-actor';
 import { CursorCodec, invalidCursor } from '../v2/common/cursor-codec';
 import { RcaActionV2ListQueryDto } from '../v2/rca/rca-actions-v2.dto';
+import { actionEffectivenessPendingSql } from './action-effectiveness';
 import { actionOverdueSql } from './action-overdue';
 import { RcaActionV2View } from './rca-action.view';
 import { RcaScope } from './rca-scope';
@@ -32,7 +33,8 @@ const TIMESTAMP =
 /**
  * Filters of `GET /v2/rca-actions` (F-7) inside the caller's scope: the units of a unit-limited grant
  * (through the case), `mine` (the signed-in user; nothing for a caller without a user id), owner,
- * statuses, overdue (`actionOverdueSql`), case, unit and a half-open due-date window (`from`/`to`).
+ * statuses, overdue (`actionOverdueSql`), waiting for the effectiveness result (`actionEffectivenessPendingSql`, owner
+ * D22), case, unit and a half-open due-date window (`from`/`to`).
  */
 export function actionQueueConditions(
   query: RcaActionV2ListQueryDto,
@@ -50,6 +52,8 @@ export function actionQueueConditions(
     add('a.status::text = ANY(:statuses::text[])', { statuses: query.status });
   if (query.overdue !== undefined)
     add(query.overdue ? actionOverdueSql('a') : `NOT ${actionOverdueSql('a')}`);
+  if (query.effectiveness === 'pending')
+    add(actionEffectivenessPendingSql('a'));
   if (query.rcaId) add('a.rcaId = :rcaId', { rcaId: query.rcaId });
   if (query.unitId) add('rca.unitId = :unitId', { unitId: query.unitId });
   if (query.from) add('a.dueDate >= :dueFrom', { dueFrom: query.from });

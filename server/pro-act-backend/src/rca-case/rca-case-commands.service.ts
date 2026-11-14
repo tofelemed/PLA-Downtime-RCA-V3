@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { assertRevision } from '../common/concurrency/revision';
 import { RequestContext } from '../common/context/request-context';
 import { RCA } from '../rca/rca.entity';
+import { actionEffectivenessPendingSql } from './action-effectiveness';
 import { actionOverdueSql } from './action-overdue';
 import { caseAudit, recordRcaAudit } from './rca-audit';
 import { writeJson } from './rca-case-json';
@@ -102,8 +103,7 @@ export class RcaCaseCommandsService {
     const [row]: Array<{ overdue: number; pending: number }> =
       await this.dataSource.query(
         `SELECT count(*) FILTER (WHERE ${actionOverdueSql('a')})::int AS overdue,
-                count(*) FILTER (WHERE a.baseline IS NOT NULL AND a.post_action IS NULL
-                                   AND a.verification_window_end IS NOT NULL AND a.status::text <> 'cancelled')::int AS pending
+                count(*) FILTER (WHERE ${actionEffectivenessPendingSql('a')})::int AS pending
            FROM "rca_actions" a JOIN "rcas" rca ON rca.id = a.rca_id
           WHERE rca.tenant_id = $1 AND ($2::uuid[] IS NULL OR rca.unit_id = ANY($2::uuid[]))`,
         [tenantId, units],
