@@ -11,7 +11,7 @@ describe('shift handover readers (owner D22, page 40 Ask 3)', () => {
   const rolesOf = (target: object, method: string): unknown =>
     Reflect.getMetadata(
       ROLES_KEY,
-      (target as Record<string, unknown>)[method],
+      (target as Record<string, object>)[method],
     ) ?? Reflect.getMetadata(ROLES_KEY, target.constructor);
 
   it('GET /v2/reports/shift-handover names no role: every reader of the unit, operators included', () => {
