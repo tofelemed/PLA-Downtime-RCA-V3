@@ -1,7 +1,6 @@
 import { useRef, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { focusFirstField } from '@/features/ux-kit/focus-first-field';
 import { CAUSE_CATEGORY_LABELS } from '@/features/ux-kit/labels';
 import type { CauseCategory, RcaCauseView } from '../api/master-data-types';
@@ -71,14 +70,11 @@ export function CauseDialog({ cause, parent, onClose }: CauseDialogProps) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(event) => focusFirstField(body.current, event)}>
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
-            <DialogTitle>{cause ? `Edit ${cause.name}` : parent ? `Add a sub-cause to ${parent.name}` : 'Add cause'}</DialogTitle>
-            <KpiInfo label="causes" text="Causes are grouped by category; codes are unique." />
-          </div>
+          <DialogTitle>{cause ? `Edit ${cause.name}` : parent ? `Add a sub-cause to ${parent.name}` : 'Add cause'}</DialogTitle>
         </DialogHeader>
         <form ref={body} onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
           {editor.alert}
-          <TextField id="cause-code" label="Code" value={draft.code} onChange={(code) => patch({ code })} error={errors.code} required />
+          <TextField id="cause-code" label="Code" value={draft.code} onChange={(code) => patch({ code })} error={errors.code} hint="Unique in the cause library." required />
           <TextField id="cause-name" label="Name" value={draft.name} onChange={(name) => patch({ name })} error={errors.name} required />
           <ChoiceField id="cause-category" label="Category" value={draft.category} onChange={(category) => patch({ category: category as CauseCategory })} options={CATEGORY_OPTIONS} />
           <TextField id="cause-description" label="Description" value={draft.description} onChange={(description) => patch({ description })} multiline />

@@ -157,7 +157,8 @@ describe('navigation items by capability', () => {
     // page 51 Ask 51.2: every analysis role reads Production rules (the viewer too)
     expect(listed('Production rules')).toEqual([true, true, true, true, true]);
     expect(listed('Work-order operations')).toEqual([true, true, true, false, false]);
-    expect(listed('RCA library')).toEqual([true, false, false, false, false]);
+    // page 54 Ask 54.1: RCA writers (manager approvers, reliability engineers) open the RCA library
+    expect(listed('RCA library')).toEqual([true, true, true, false, false]);
     expect(listed('Codes & failures')).toEqual([true, true, true, true, true]);
     for (const roles of roleSets) {
       const c = capabilitiesOf(roles);

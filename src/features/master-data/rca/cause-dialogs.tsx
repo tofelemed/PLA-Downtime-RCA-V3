@@ -23,6 +23,7 @@ function CauseMoveDialog({ cause, onClose }: { cause: RcaCauseView; onClose: () 
   };
   return (
     <MoveNodeDialog
+      hint="Its sub-causes move with it."
       name={cause.name}
       currentParentId={cause.parentId}
       targets={all.items.filter((entry) => entry.id !== cause.id).map((entry) => ({ id: entry.id, label: `${entry.code} — ${entry.name}` }))}
@@ -49,7 +50,7 @@ function CauseRetireDialog({ cause, onClose }: { cause: RcaCauseView; onClose: (
       open
       onOpenChange={(open) => !open && onClose()}
       title={`Retire ${cause.name}?`}
-      description="RCAs that named it keep it; it can no longer be picked. A cause with active sub-causes cannot be retired."
+      description="Investigations that named it keep it; it can no longer be picked. A cause with active sub-causes cannot be retired."
       confirmLabel="Retire cause"
       destructive
       onConfirm={run}

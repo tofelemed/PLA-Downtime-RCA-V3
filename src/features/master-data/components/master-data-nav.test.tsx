@@ -111,8 +111,8 @@ describe('master-data links by capability', () => {
     wrap(<MasterDataOverviewPage />);
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too;
-    // page 50 Ask 50.1: they write the failure dictionary, so they open it
-    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'Failure dictionary', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
+    // page 50 Ask 50.1: they write the failure dictionary; page 54 Ask 54.1: RCA writers open the RCA library
+    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'RCA templates', 'Cause library', 'Verification checklists', 'Failure dictionary', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 

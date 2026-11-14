@@ -10,10 +10,12 @@ export interface ImportExportButtonsProps {
   onExport: () => Promise<void>;
   /** omitted for read-only users */
   onImport?: (file: File) => Promise<{ created: number; skipped: number }>;
+  /** opt-in (page 54 ruling 22): why an entry was skipped; default "invalid or already used code" */
+  skipReason?: string;
 }
 
 /** Export to / import from a JSON file, with a toast that says what happened. */
-export function ImportExportButtons({ what, onExport, onImport }: ImportExportButtonsProps) {
+export function ImportExportButtons({ what, onExport, onImport, skipReason = 'invalid or already used code' }: ImportExportButtonsProps) {
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function ImportExportButtons({ what, onExport, onImport }: ImportExportBu
     if (!file || !onImport) return;
     void run(async () => {
       const result = await onImport(file);
-      return `Imported ${result.created} ${what}${result.skipped ? `; ${result.skipped} skipped (invalid or already used code)` : ''}`;
+      return `Imported ${result.created} ${what}${result.skipped ? `; ${result.skipped} skipped (${skipReason})` : ''}`;
     });
     if (input.current) input.current.value = '';
   };

@@ -37,6 +37,11 @@ export interface Capabilities {
   canReachCodesSetup: boolean;
   /** Setup → Production rules (stop and plan policy, unit impact rules, standby equipment, unit state) */
   canReachProductionRules: boolean;
+  /**
+   * RCA library (page 54 Ask 54.1, owner D24): master-data administrators and RCA writers open it; manager approvers and
+   * master-data administrators change it (the server's master-data writers), reliability engineers read it
+   */
+  canReachRcaLibrary: boolean;
   /** Reliability → Work-order operations */
   canReachWorkOrders: boolean;
   canUseIntegrationConsole: boolean;
@@ -182,7 +187,7 @@ const READ_ONLY_ROLES: ReadonlySet<string> = new Set(ServerRoles.READ_ONLY_ROLES
 const holdsAny = (roles: readonly string[], wanted: readonly string[]): boolean =>
   roles.some((role) => wanted.includes(role));
 
-type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
+type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
 
 /** The v2 write capabilities; a read-only plant gets none (the server's WriteAccessGuard runs first). */
 function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteCapabilities {
@@ -266,6 +271,7 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     canReachProductionRules:
       canManageMasterData || canViewAnalysis || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules || writes.canWriteStateMappings,
     canReachWorkOrders: canManageMasterData || writes.canWriteWorkOrders,
+    canReachRcaLibrary: canManageMasterData || writes.canWriteRca,
     canUseIntegrationConsole: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'integration_admin']),
     canReachIntegration: isSuperAdmin,
     canReviewSourcePriority: isSuperAdmin || writes.canApproveSourceAuthority,

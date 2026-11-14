@@ -43,7 +43,7 @@ export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: No
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <TextField id="node-name" label="Name" value={fields.name} onChange={(name) => setFields({ ...fields, name })} error={errors.name} required />
-          <TextField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} required />
+          <TextField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} hint="Unique in this template." required />
           <ChoiceField
             id="node-category"
             label="Category"

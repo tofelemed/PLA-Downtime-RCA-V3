@@ -36,9 +36,10 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data/hierarchy', group: 'equipment', label: 'Plant hierarchy', text: 'Organization, plants, units and assets', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   // the page admits every operations reader (QA L1: the tab bar lists every page the user can open)
   { to: '/master-data/codes-rules', group: 'codes', label: 'Codes & rules', text: 'Code libraries, reason codes and automatic rules', visible: (c) => c.canViewOperations || c.canManageMasterData },
-  { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: managers },
-  { to: '/master-data/rca/causes', group: 'rca', label: 'Cause library', text: 'Causes by category', visible: managers },
-  { to: '/master-data/rca/checklists', group: 'rca', label: 'Verification checklists', text: 'Checks that confirm a fix worked', visible: managers },
+  // RCA writers open the library too (page 54 Ask 54.1, owner D24)
+  { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: (c) => c.canReachRcaLibrary },
+  { to: '/master-data/rca/causes', group: 'rca', label: 'Cause library', text: 'Causes by category', visible: (c) => c.canReachRcaLibrary },
+  { to: '/master-data/rca/checklists', group: 'rca', label: 'Verification checklists', text: 'Checks that confirm a fix worked', visible: (c) => c.canReachRcaLibrary },
   // read by reliability engineers, written by master-data writers incl. manager approvers (page 50 Ask 50.1, owner D24)
   { to: '/master-data/failure-dictionary', group: 'codes', label: 'Failure dictionary', text: 'ISO 14224-aligned failure codes', visible: (c) => c.canManageMasterData || c.canValidateFailures || c.canWriteCodes },
   {

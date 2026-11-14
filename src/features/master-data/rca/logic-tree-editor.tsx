@@ -42,7 +42,7 @@ export function LogicTreeEditor({ tree, onChange, editable }: LogicTreeEditorPro
   return (
     <div className="space-y-3">
       {tree.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The tree is empty. Add a top-level node to start.</p>
+        <p className="text-sm text-muted-foreground">{editable ? 'The tree is empty. Add a top-level node to start.' : 'No nodes in this template.'}</p>
       ) : (
         <ul aria-label="Logic tree" className="rounded-md border p-2">
           {tree.map((node) => (
@@ -76,6 +76,7 @@ export function LogicTreeEditor({ tree, onChange, editable }: LogicTreeEditorPro
       )}
       {pending?.kind === 'move' && (
         <MoveNodeDialog
+          hint="Its sub-nodes move with it."
           name={pending.node.name}
           currentParentId={parentIdOf(tree, pending.node.id)}
           targets={flatten(tree)

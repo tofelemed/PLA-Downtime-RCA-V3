@@ -47,7 +47,7 @@ const show = (node: JSX.Element, path = '/', route = '*') =>
 
 const buttonNames = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
 
-// Configuration cleanup (24 Oct 2026): RCA library — no header descriptions, labelled h-9 filters, report cards with ⓘ
+// Configuration cleanup (24 Oct 2026) → page 54: no header descriptions, the list band, framed cards with one help each
 describe('RCA library lists', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -55,27 +55,27 @@ describe('RCA library lists', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('RCA templates: no description, a labelled h-9 filter row, the Templates card with ⓘ and its own empty text', async () => {
+  it('RCA templates: no description, the band (unlabelled, h-9), the Templates card with its help, actions and own empty text', async () => {
     stubV2Fetch(() => undefined);
     show(<RcaTemplatesPage />, '/master-data/rca/templates');
     expect(screen.queryByText('Logic trees and verification checklists an RCA can start from.')).toBeNull();
-    expect(screen.getByText('Search')).toBeInTheDocument();
+    expect(screen.queryByText('Search', { selector: 'label' })).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
     expect(screen.getByLabelText('Status')).toHaveClass('h-9');
     expect(screen.getByLabelText('Sort')).toHaveClass('h-9');
     const card = screen.getByTestId('rca-templates');
     expect(within(card).getByRole('heading', { level: 2, name: 'Templates' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About Templates' })).toBeInTheDocument();
-    expect(await within(card).findByText('No RCA template with this status yet.')).toBeInTheDocument();
-    const header = screen.getByRole('banner');
-    for (const name of ['Export', 'Import', 'Add template']) expect(within(header).getByRole(name === 'Add template' ? 'link' : 'button', { name })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Templates' })).toBeInTheDocument();
+    expect(await within(card).findByText('No active template yet.')).toBeInTheDocument();
+    for (const name of ['Export', 'Import', 'Add template']) expect(within(card).getByRole(name === 'Add template' ? 'link' : 'button', { name })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Export' })).toBeNull();
   });
 
-  it('Cause library and Verification checklists: no descriptions; cards with ⓘ and own empty messages', async () => {
+  it('Cause library and Verification checklists: no descriptions; framed cards with one help and own empty messages', async () => {
     const causes = show(<RcaCausesPage />, '/master-data/rca/causes');
     expect(screen.queryByText('Causes RCAs pick from, by category and as a tree.')).toBeNull();
-    expect(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'About Causes' })).toBeInTheDocument();
-    expect(await screen.findByText('The cause library is empty for this status.')).toBeInTheDocument();
+    expect(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'About this card: Causes' })).toBeInTheDocument();
+    expect(await screen.findByText('No active cause yet.')).toBeInTheDocument();
     causes.unmount();
     show(<ChecklistsPage />, '/master-data/rca/checklists');
     expect(screen.queryByText(/Checks that confirm an RCA's fix worked/)).toBeNull();
@@ -90,14 +90,16 @@ describe('RCA library details that cannot be changed (retired records)', () => {
     actAs('SuperAdmin');
   });
 
-  it('a retired template reads as text; the logic tree explanation is behind an ⓘ', async () => {
+  it('a retired template reads as text with the lock line; the logic tree explanation is in its card help', async () => {
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
     const facts = await screen.findByTestId('template-facts');
     expect(within(facts).getByText('Equipment failure')).toBeInTheDocument();
     expect(await within(facts).findByText('Bearing checks')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText('Possible causes, from the failure down to root causes.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Logic tree' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Logic tree' })).toBeInTheDocument();
+    expect(screen.getByText('Retired templates cannot be changed; restore it to change it.')).toBeInTheDocument();
+    expect(within(facts).queryByText('Name')).toBeNull();
   });
 
   it('a retired checklist reads as text with its numbered items', async () => {
@@ -122,12 +124,12 @@ describe('RCA library dialogs', () => {
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
-  it('Add cause: ⓘ instead of a description, Code focused, 40 px fields (pages 43–63 C-2), Cancel then Create, Esc closes', async () => {
+  it('Add cause: no ⓘ, the Code hint, Code focused, 40 px fields, Cancel then Create, Esc closes (page 54)', async () => {
     show(<RcaCausesPage />, '/master-data/rca/causes');
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add cause' }));
+    fireEvent.click(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'Add cause' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cause' });
-    expect(within(dialog).queryByText('Causes are grouped by category; codes are unique.')).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About causes' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'About causes' })).toBeNull();
+    expect(within(dialog).getByText('Unique in the cause library.')).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
     expect(dialog.querySelector('form')?.className).not.toContain('h-9');
     expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
@@ -156,14 +158,16 @@ describe('RCA library dialogs', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add top-level node' })).toBeNull());
   });
 
-  it('Move: ⓘ instead of a description, the parent choice focused and h-9, Cancel then Move', async () => {
+  it('Move: the hint instead of an ⓘ, the parent choice focused at 40 px, Move disabled with its reason, Cancel then Move', async () => {
     const onClose = vi.fn();
-    render(<MoveNodeDialog name="Seal failure" targets={[]} currentParentId={null} onMove={() => undefined} onClose={onClose} />);
+    render(<MoveNodeDialog name="Seal failure" hint="Its sub-causes move with it." targets={[]} currentParentId={null} onMove={() => undefined} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Move Seal failure' });
-    expect(within(dialog).queryByText('Its sub-items move with it.')).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About moving' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Its sub-causes move with it.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'About moving' })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole('combobox')).toHaveFocus());
-    expect(within(dialog).getByRole('combobox')).toHaveClass('h-9');
+    expect(within(dialog).getByRole('combobox')).not.toHaveClass('h-9');
+    expect(within(dialog).getByRole('button', { name: 'Move' })).toBeDisabled();
+    expect(within(dialog).getByText('Choose another place first.')).toBeInTheDocument();
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Move'));
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -196,13 +200,13 @@ describe('RCA library confirmations', () => {
 
   it('Retire template (lifecycle) asks first and closes on Esc; a retired template offers Restore without a confirm', async () => {
     const active = show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t2', '/master-data/rca/templates/:templateId');
-    fireEvent.click(await within(screen.getByRole('banner')).findByRole('button', { name: 'Retire template' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retire template' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Retire Pump failure?' });
     expect(dialog).toHaveTextContent('new investigations can no longer start from it');
     await escCloses(dialog);
     active.unmount();
     show(<RcaTemplateDetailPage />, '/master-data/rca/templates/t1', '/master-data/rca/templates/:templateId');
-    expect(await within(screen.getByRole('banner')).findByRole('button', { name: 'Restore template' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Restore template' })).toBeInTheDocument();
   });
 
   it('Delete node: from the node menu, Cancel before Delete node, Esc closes', async () => {

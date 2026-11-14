@@ -6,9 +6,10 @@ export interface Fact {
 }
 
 /** Label / value pairs of a record for readers (values as text, never disabled inputs). */
-export function FactsList({ facts, testId }: { facts: readonly Fact[]; testId: string }) {
+/** `framed` false (opt-in, page 54): inside a framed card the list has no frame of its own (no nested frames). */
+export function FactsList({ facts, testId, framed = true }: { facts: readonly Fact[]; testId: string; framed?: boolean }) {
   return (
-    <dl className="grid max-w-3xl gap-x-4 gap-y-1 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[12rem_1fr]" data-testid={testId}>
+    <dl className={`grid max-w-3xl gap-x-4 gap-y-1 text-sm sm:grid-cols-[12rem_1fr] ${framed ? 'rounded-lg border bg-card p-4' : ''}`} data-testid={testId}>
       {facts.map((fact) => (
         <Fragment key={fact.label}>
           <dt className="text-muted-foreground">{fact.label}</dt>

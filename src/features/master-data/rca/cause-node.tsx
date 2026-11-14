@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { UiIcon } from '@/lib/icons';
 import type { RcaCauseView, RecordStatusFilter } from '../api/master-data-types';
 import { RCA_CAUSES } from '../api/record-resource';
@@ -39,7 +39,7 @@ export function CauseNode({ cause, depth, status, canWrite, onAction }: CauseNod
   const expandable = cause.activeChildren > 0 || status !== 'active';
   return (
     <li>
-      <div className="flex min-h-9 items-center gap-2 rounded hover:bg-muted/50" style={{ paddingLeft: depth * 20 }}>
+      <div className="flex min-h-9 flex-wrap items-center gap-2 rounded hover:bg-muted/50" style={{ paddingLeft: depth * 20 }}>
         {expandable ? (
           <button
             type="button"
@@ -53,9 +53,10 @@ export function CauseNode({ cause, depth, status, canWrite, onAction }: CauseNod
         ) : (
           <span className="w-6" aria-hidden />
         )}
-        <span className="text-xs text-muted-foreground">{cause.code}</span>
-        <span className="min-w-0 truncate text-sm font-medium">{cause.name}</span>
-        {cause.category && <Badge variant="outline" className="text-xs">{cause.category}</Badge>}
+        {/* code in mono, the category one neutral badge (page 54 rulings 9, 10); the name wraps on a phone */}
+        <span className="font-mono text-xs text-muted-foreground">{cause.code}</span>
+        <span className="min-w-0 text-sm font-medium sm:truncate">{cause.name}</span>
+        {cause.category && <StatusBadge tone="neutral">{cause.category}</StatusBadge>}
         {!cause.isActive && <RecordStatusBadge retired />}
         {canWrite && (
           <span className="ml-auto">

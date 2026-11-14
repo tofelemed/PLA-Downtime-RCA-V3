@@ -1,6 +1,5 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -12,17 +11,28 @@ import { LifecycleActions } from '../components/lifecycle-actions';
 import { MasterDataLayout } from '../components/master-data-layout';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { TextField } from '../components/text-field';
-import { useMasterDataWriter } from '../hooks/use-master-data-writer';
+import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import { ChecklistPicker } from './checklist-picker';
 import { LogicTreeEditor } from './logic-tree-editor';
 import { TemplateFacts } from './template-facts';
+import { logicTreeHelp, templateDetailsHelp } from './rca-library-help';
+import { useRcaLibraryAccess } from './use-rca-library-access';
 import { templateBodyOf, templateChangeOf, templateDraftOf, validateTemplate, type TemplateBody, type TemplateDraft } from './template-form-model';
 
 const BACK = { to: '/master-data/rca/templates', label: 'RCA templates' };
+const TITLE = 'RCA template';
 
-function TemplateEditor({ template }: { template: RcaTemplateView | null }) {
-  const canWrite = useMasterDataWriter();
+interface TemplateEditorProps {
+  template: RcaTemplateView | null;
+  canWrite: boolean;
+  /** the Details card's head: the status badge and Retire / Restore */
+  detailsHead?: ReactNode;
+}
+
+/** One form in two framed cards, Details and Logic tree, with one foot (page 54 rulings 12–16). */
+function TemplateEditor({ template, canWrite, detailsHead }: TemplateEditorProps) {
+  const back = useRecordBack(BACK, []);
   const readOnly = !canWrite || template?.isActive === false;
   const editor = useRecordEditor<TemplateDraft, RcaTemplateView, TemplateBody, Partial<TemplateBody>>({
     source: RCA_TEMPLATES,
@@ -43,14 +53,15 @@ function TemplateEditor({ template }: { template: RcaTemplateView | null }) {
   return (
     <form onSubmit={submit} className="space-y-6" noValidate aria-label={template ? 'Edit RCA template' : 'Create RCA template'}>
       {editor.alert}
-      <Section title="Details">
+      <Section framed title="Details" help={templateDetailsHelp()} actions={detailsHead}>
+        {template && !template.isActive && <p className="text-sm text-muted-foreground">Retired templates cannot be changed; restore it to change it.</p>}
         {readOnly && template ? <TemplateFacts template={template} /> : <TemplateFields editor={editor} />}
       </Section>
-      <Section title="Logic tree" titleAside={<KpiInfo label="Logic tree" text="Possible causes, from the failure down to root causes." />}>
+      <Section framed title="Logic tree" help={logicTreeHelp()}>
         <LogicTreeEditor tree={draft.logicTree} onChange={(logicTree) => patch({ logicTree })} editable={!readOnly} />
         {errors.logicTree && <p className="text-sm text-destructive">{errors.logicTree}</p>}
       </Section>
-      {!readOnly && <FormActions isNew={template === null} saving={editor.saving} dirty={editor.dirty} cancelTo={BACK.to} />}
+      {!readOnly && <FormActions isNew={template === null} saving={editor.saving} dirty={editor.dirty} cancelTo={back.to} />}
       {editor.dialog}
     </form>
   );
@@ -75,27 +86,30 @@ function TemplateFields({ editor }: { editor: TemplateEditorState }) {
   );
 }
 
-/** `/master-data/rca/templates/new` and `/master-data/rca/templates/:templateId`. */
+/**
+ * `/master-data/rca/templates/new` and `/master-data/rca/templates/:templateId` (page 54): the eyebrow and the title, no
+ * back link (the tab row and Cancel lead back); RCA writers open it, master-data writers change it (Ask 54.1).
+ */
 export function RcaTemplateDetailPage() {
   const { templateId } = useParams<{ templateId: string }>();
-  const canWrite = useMasterDataWriter();
+  const { alsoAllowed, canWrite } = useRcaLibraryAccess();
   const query = useRecordDetail<RcaTemplateView>(RCA_TEMPLATES, templateId ?? null);
   const template = query.data ?? null;
   if (!templateId) {
     return (
-      <MasterDataLayout title="Create RCA template" back={BACK}>
-        <TemplateEditor template={null} />
+      <MasterDataLayout title="New RCA template" eyebrow="Configuration" alsoAllowed={alsoAllowed}>
+        <TemplateEditor template={null} canWrite={canWrite} />
       </MasterDataLayout>
     );
   }
   if (!template) {
     return (
-      <MasterDataLayout title="RCA template" back={BACK}>
+      <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed}>
         {query.isError ? <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : <DataState state="loading" />}
       </MasterDataLayout>
     );
   }
-  const actions = canWrite ? (
+  const lifecycle = canWrite ? (
     <LifecycleActions
       source={RCA_TEMPLATES}
       id={template.id}
@@ -105,9 +119,15 @@ export function RcaTemplateDetailPage() {
       retireNote="Investigations that used it keep it; new investigations can no longer start from it."
     />
   ) : undefined;
+  const head = (
+    <>
+      <RecordStatusBadge retired={!template.isActive} />
+      {lifecycle}
+    </>
+  );
   return (
-    <MasterDataLayout title={template.name} description={<RecordStatusBadge retired={!template.isActive} />} back={BACK} actions={actions}>
-      <TemplateEditor template={template} />
+    <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed} documentTitle={`${template.name} · ${TITLE}`}>
+      <TemplateEditor key={template.id} template={template} canWrite={canWrite} detailsHead={head} />
     </MasterDataLayout>
   );
 }

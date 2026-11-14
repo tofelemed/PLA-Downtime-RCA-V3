@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { ActionIcon, UiIcon } from '@/lib/icons';
@@ -14,6 +14,17 @@ export interface LogicTreeRowProps {
   onAction: (node: LogicTreeNode, action: NodeAction) => void;
 }
 
+/** A node's description and older-format note, read-only under its name (page 54 Ask 54.4, owner D24). */
+function NodeDetail({ node, depth }: { node: LogicTreeNode; depth: number }) {
+  if (!node.description && !node.note) return null;
+  return (
+    <div className="space-y-0.5 pb-1 text-xs text-muted-foreground" style={{ paddingLeft: depth * 20 + 32 }} data-testid="node-detail">
+      {node.description && <p>{node.description}</p>}
+      {node.note && <p>Note: {node.note}</p>}
+    </div>
+  );
+}
+
 /** One logic-tree node (with its sub-nodes): disclosure, name, code, category and a keyboard-operable menu. */
 export function LogicTreeRow({ node, depth, editable, onAction }: LogicTreeRowProps) {
   const [expanded, setExpanded] = useState(depth === 0);
@@ -21,7 +32,7 @@ export function LogicTreeRow({ node, depth, editable, onAction }: LogicTreeRowPr
   const Chevron = expanded ? UiIcon.chevronDown : UiIcon.chevronRight;
   return (
     <li>
-      <div className="flex min-h-9 items-center gap-2 rounded hover:bg-muted/50" style={{ paddingLeft: depth * 20 }}>
+      <div className="flex min-h-9 flex-wrap items-center gap-2 rounded hover:bg-muted/50" style={{ paddingLeft: depth * 20 }}>
         {children.length > 0 ? (
           <button
             type="button"
@@ -35,11 +46,10 @@ export function LogicTreeRow({ node, depth, editable, onAction }: LogicTreeRowPr
         ) : (
           <span className="w-6" aria-hidden />
         )}
-        <span className="min-w-0 truncate text-sm font-medium">{node.name}</span>
-        <span className="text-xs text-muted-foreground">{node.code}</span>
-        <Badge variant="outline" className="text-xs">
-          {node.category}
-        </Badge>
+        {/* the name wraps on a phone; code in mono; the category one neutral badge (page 54 rulings 9, 10) */}
+        <span className="min-w-0 text-sm font-medium sm:truncate">{node.name}</span>
+        <span className="font-mono text-xs text-muted-foreground">{node.code}</span>
+        <StatusBadge tone="neutral">{node.category}</StatusBadge>
         {editable && (
           <span className="ml-auto flex items-center">
             <IconButton icon={ActionIcon.add} label={`Add a sub-node to ${node.name}`} onClick={() => onAction(node, 'addChild')} />
@@ -61,6 +71,7 @@ export function LogicTreeRow({ node, depth, editable, onAction }: LogicTreeRowPr
           </span>
         )}
       </div>
+      <NodeDetail node={node} depth={depth} />
       {expanded && children.length > 0 && (
         <ul>
           {children.map((child) => (

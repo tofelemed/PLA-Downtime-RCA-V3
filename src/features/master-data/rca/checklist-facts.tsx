@@ -1,9 +1,8 @@
 import type { VerificationChecklistView } from '../api/master-data-types';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { ColorSwatch } from './color-swatch';
 import { FactsList } from './facts-list';
 
-/** A checklist's details for readers and retired checklists: the fields and its numbered items as text. */
+/** A checklist's details for readers and retired checklists (page 54): the fields and its numbered items as text; the name is the band's and the title's, the color is not shown (Ask 54.3). */
 export function ChecklistFacts({ checklist }: { checklist: VerificationChecklistView }) {
   const { number } = useNumberFormat();
   const items = checklist.items.length ? (
@@ -15,16 +14,16 @@ export function ChecklistFacts({ checklist }: { checklist: VerificationChecklist
       ))}
     </ol>
   ) : (
-    '—'
+    'No items'
   );
   return (
     <FactsList
       testId="checklist-facts"
+      framed={false}
       facts={[
-        { label: 'Name', value: checklist.name },
-        { label: 'Code', value: checklist.code },
-        { label: 'Description', value: checklist.description || '—' },
-        { label: 'Badge colour', value: <span className="inline-flex items-center gap-2"><ColorSwatch color={checklist.color} />{checklist.color ?? '—'}</span> },
+        { label: 'Code', value: <span className="font-mono">{checklist.code}</span> },
+        { label: 'Description', value: checklist.description || 'Not stated' },
+        { label: 'Badge color', value: 'Not shown: colors come from the Traverse design system.' },
         { label: 'Items', value: items },
       ]}
     />

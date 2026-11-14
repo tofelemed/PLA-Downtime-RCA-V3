@@ -32,7 +32,8 @@ export function ChecklistItemsEditor({ items, onChange, disabled }: ChecklistIte
   };
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium">Items</legend>
+      {/* the Items card names the list (page 54 ruling 15): the legend is for screen readers */}
+      <legend className="sr-only">Items</legend>
       {items.length === 0 && <p className="text-sm text-muted-foreground">No items yet.</p>}
       <ol className="space-y-2">
         {items.map((item, index) => (
