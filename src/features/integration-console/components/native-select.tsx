@@ -14,15 +14,20 @@ export interface NativeSelectProps {
   ariaLabel?: string;
   /** opt-in `form`: the 40 px height of a form's inputs (pages 43–63 C-2); default `band`, 36 px */
   size?: 'band' | 'form';
+  /** opt-in: the hint or error lines that describe the select (wired by the kit `FormField`, page 61) */
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 }
 
 /** Plain `<select>` styled like the inputs (keyboard and tablet friendly). */
-export function NativeSelect({ id, value, onChange, options, placeholder, disabled, testId, ariaLabel, size = 'band' }: NativeSelectProps) {
+export function NativeSelect({ id, value, onChange, options, placeholder, disabled, testId, ariaLabel, size = 'band', ...aria }: NativeSelectProps) {
   return (
     <select
       id={id}
       data-testid={testId}
       aria-label={ariaLabel}
+      aria-describedby={aria['aria-describedby']}
+      aria-invalid={aria['aria-invalid']}
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}

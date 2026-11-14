@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { CardHelp, type CardHelpContent } from '@/features/ux-kit/card-help';
 import { cn } from '@/lib/utils';
 
 /** Dialog widths: md 560 px for short forms, lg 720 px for multi-field forms. */
@@ -16,6 +17,8 @@ export interface AdminDialogProps {
   title: string;
   /** what the dialog is for, behind an ⓘ next to the title (no paragraphs in the body) */
   info?: ReactNode;
+  /** opt-in (page 61 ruling 8): the dialog's one help button after the title instead of the ⓘ */
+  help?: CardHelpContent;
   size?: keyof typeof SIZE_CLASS;
   /** Cancel, then the primary action, on the right */
   footer: ReactNode;
@@ -27,7 +30,7 @@ export interface AdminDialogProps {
  * The form dialog of the administration pages: sentence-case title with an optional ⓘ, labelled fields; the
  * first field gets focus on open, Esc closes.
  */
-export function AdminDialog({ open, onOpenChange, trigger, title, info, size = 'md', footer, testId, children }: AdminDialogProps) {
+export function AdminDialog({ open, onOpenChange, trigger, title, info, help, size = 'md', footer, testId, children }: AdminDialogProps) {
   const body = useRef<HTMLDivElement>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -47,6 +50,7 @@ export function AdminDialog({ open, onOpenChange, trigger, title, info, size = '
           <div className="flex items-center gap-1.5">
             <DialogTitle>{title}</DialogTitle>
             {info && <KpiInfo label={title} text={info} />}
+            {help && <CardHelp cardTitle={title} content={help} />}
           </div>
         </DialogHeader>
         <div ref={body} className="space-y-4">

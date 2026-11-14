@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RoleDelegationView } from '@/api/v2/types/role-delegations';
 import { actAs } from '@/test/acting-user';
@@ -38,7 +39,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 
 /** SME R1 / R6: who holds an approval role for whom; holders delegate their own role, the parties may revoke. */
 describe('delegations page (SME R1 / R6)', () => {
-  const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>);
+  const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
 
   beforeEach(() => {
     vi.stubGlobal(
@@ -78,7 +79,7 @@ describe('delegations page (SME R1 / R6)', () => {
 });
 
 describe('Approval delegations cleanup (25 Oct 2026)', () => {
-  const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>);
+  const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ items: [DELEGATION], nextCursor: null, asOf: '2026-10-15T00:00:00.000Z', scope: { tenantId: 'tenant-a' } })));
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -88,13 +89,13 @@ describe('Approval delegations cleanup (25 Oct 2026)', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('the description sits behind ⓘ; the list is a card with its count, the Show filter and times without a zone', async () => {
+  it('the description sits behind the card help; the list is a card without a count, the Show band and short times (page 61)', async () => {
     actAs('manager_approver', 'manager');
     wrap(<DelegationsPage />);
     await waitFor(() => expect(screen.getByText('Reza Deputy')).toBeTruthy());
     expect(screen.queryByText(/Hand an approval role to a delegate/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Approval delegations' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Approval delegations', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Delegation list' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Delegation list', level: 2 })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Show' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'In force', pressed: true })).toBeTruthy();
     expect(screen.queryByText(/Asia\/Tehran|\+03:30/)).toBeNull();
@@ -163,7 +164,7 @@ describe('New delegation by a role holder (security: delegator is the current us
     }));
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
     actAs('manager_approver', 'manager');
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><DelegationsPage /></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><DelegationsPage /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(await screen.findByTestId('delegation-new'));
     const dialog = await screen.findByRole('dialog', { name: 'New delegation' });
     await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Reza Deputy' })).toBeTruthy());
@@ -173,8 +174,8 @@ describe('New delegation by a role holder (security: delegator is the current us
   it('submits a POST whose delegatorId is the signed-in role holder', async () => {
     const { dialog, posted } = await openNewDelegation();
     fireEvent.change(within(dialog).getByTestId('delegation-delegate'), { target: { value: 'deputy' } });
-    fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2026-10-20' } });
-    fireEvent.change(within(dialog).getByLabelText('Until (at most 90 days) date'), { target: { value: '2026-10-25' } });
+    fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2099-10-20' } });
+    fireEvent.change(within(dialog).getByLabelText('Until (at most 90 days) date'), { target: { value: '2099-10-25' } });
     fireEvent.change(within(dialog).getByTestId('delegation-reason'), { target: { value: 'annual leave' } });
     fireEvent.click(within(dialog).getByTestId('delegation-save'));
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -186,17 +187,17 @@ describe('New delegation by a role holder (security: delegator is the current us
     const save = within(dialog).getByTestId('delegation-save');
     fireEvent.change(within(dialog).getByTestId('delegation-delegate'), { target: { value: 'deputy' } });
     fireEvent.change(within(dialog).getByTestId('delegation-reason'), { target: { value: 'annual leave' } });
-    fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2026-10-20' } });
+    fireEvent.change(within(dialog).getByLabelText('From date'), { target: { value: '2099-10-20' } });
     const until = within(dialog).getByLabelText('Until (at most 90 days) date');
     until.focus();
-    fireEvent.change(until, { target: { value: '2026-10-2' } });
+    fireEvent.change(until, { target: { value: '2099-10-2' } });
     expect(save).toBeDisabled();
-    fireEvent.change(until, { target: { value: '2026-10-25' } });
+    fireEvent.change(until, { target: { value: '2099-10-25' } });
     expect(until).toHaveFocus();
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]).toMatchObject({ validFrom: '2026-10-19T20:30:00.000Z', validUntil: '2026-10-24T20:30:00.000Z' });
+    expect(posted[0]).toMatchObject({ validFrom: '2099-10-19T20:30:00.000Z', validUntil: '2099-10-24T20:30:00.000Z' });
   });
 });
 
