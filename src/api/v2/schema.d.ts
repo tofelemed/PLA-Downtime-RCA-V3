@@ -19765,6 +19765,8 @@ export interface operations {
                 view?: "current" | "approved";
                 /** @description Plan-ledger residual state of the shown revision (repeat for several). The state is computed per period, so a filtered page examines at most 2,000 periods: it may hold fewer than `limit` rows while `nextCursor` is set — keep paging until `nextCursor` is null. */
                 residualStates?: ("not_computable" | "balanced" | "within_tolerance" | "unaccounted" | "over_accounted" | "overproduction" | "conflict")[];
+                /** @description Only the periods the month close and the work lists count: covered by an approved plan or, on a unit that declares its losses, by its declared target (owner D21). The Dashboard’s reconciliation drills send it, so the list holds the periods their tile counts. */
+                coveredOnly?: boolean;
             };
             header?: never;
             path?: never;

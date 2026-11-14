@@ -44,7 +44,8 @@ const DECLARED_POLICY = {
  * (`/plans/<plan>/periods/<period>`, as HDPE-TRAIN's declared days open under their unit's plan). A planned period
  * keeps its own plan, and a period whose unit has no plan stays without one. The SLA notifications, the Pending
  * approvals period records and the month close Exceptions tab take the plan from the same rule (Daily operations and
- * Overview reviews, 14 Nov). Test data only.
+ * Overview reviews, 14 Nov). The period list of a Dashboard reconciliation drill counts the same periods (39.2). Test
+ * data only.
  */
 describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2)', () => {
   const env = new ReconciliationWorld();
@@ -144,6 +145,28 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     expect(await planOf(declared)).toBe(unitPlan);
     await env.materialize([env.world.unitA2]);
     expect(await planOf(await env.periodId(env.world.unitA2, A))).toBeNull();
+  });
+
+  it('Dashboard drill (39.2): coveredOnly lists the periods the month close counts, the declared one included', async () => {
+    await env.materialize([env.world.unitA2]);
+    const uncovered = await env.periodId(env.world.unitA2, A);
+    const units = [env.world.unitA1, env.world.unitA2, env.world.unitA3]
+      .map((id) => `unitIds=${id}`)
+      .join('&');
+    const window = `from=${encodeURIComponent(A)}&to=${encodeURIComponent(B)}&${units}&limit=100`;
+    const ids = async (query: string) =>
+      (
+        (await env.get(`period-summaries?${query}`).expect(200)).body as {
+          items: Array<{ periodId: string }>;
+        }
+      ).items.map((item) => item.periodId);
+    const every = await ids(window);
+    const covered = await ids(`${window}&coveredOnly=true`);
+    expect(every).toEqual(
+      expect.arrayContaining([env.periodA1, declared, uncovered]),
+    );
+    expect(covered).toEqual(expect.arrayContaining([env.periodA1, declared]));
+    expect(covered).not.toContain(uncovered);
   });
 
   it('month close Periods (37.2): the declared period’s row carries its unit’s plan; planned rows keep theirs', async () => {

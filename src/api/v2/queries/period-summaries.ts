@@ -15,6 +15,8 @@ export interface PeriodSummaryListQuery {
   residualStates?: ResidualState[];
   view?: RevisionSelector;
   sort?: 'utcStart' | '-utcStart';
+  /** only the periods the month close counts (approved plan or declared target, owner D21): the Dashboard's tile drills */
+  coveredOnly?: boolean;
 }
 
 /** Server pages fetched automatically per "fill" before the list waits for "Show more". */
@@ -53,6 +55,7 @@ function cleanQuery(query: PeriodSummaryListQuery): QueryParams {
   if (query.residualStates?.length) params.residualStates = query.residualStates;
   if (query.view) params.view = query.view;
   if (query.sort) params.sort = query.sort;
+  if (query.coveredOnly) params.coveredOnly = true;
   return params as QueryParams;
 }
 

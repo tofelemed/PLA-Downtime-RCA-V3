@@ -48,6 +48,15 @@ describe('PeriodSummaryQueryDto (UX D-5 / D-6 options)', () => {
     );
   });
 
+  it('reads coveredOnly as a query-string boolean (UI review 39.2)', async () => {
+    expect((await parse({ coveredOnly: 'true' })).coveredOnly).toBe(true);
+    expect((await parse({ coveredOnly: 'false' })).coveredOnly).toBe(false);
+    expect((await parse({})).coveredOnly).toBeUndefined();
+    expect(await rejectedFields({ coveredOnly: 'maybe' })).toContain(
+      'coveredOnly',
+    );
+  });
+
   it('still refuses undeclared parameters such as planId', async () => {
     await expect(parse({ planId: 'x' })).rejects.toBeInstanceOf(
       ValidationFailedException,

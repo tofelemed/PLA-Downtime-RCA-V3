@@ -4,11 +4,15 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsOptional,
   IsUUID,
 } from 'class-validator';
-import { toArrayParam } from '../../common/dto/query-param.transformers';
+import {
+  toArrayParam,
+  toBooleanParam,
+} from '../../common/dto/query-param.transformers';
 import { ListQueryDto } from '../common/list-query.dto';
 import type { ResidualState } from './period-summary.view';
 
@@ -94,6 +98,18 @@ export class PeriodSummaryQueryDto extends ListQueryDto {
   @ArrayMaxSize(RESIDUAL_STATES.length)
   @IsIn(RESIDUAL_STATES, { each: true })
   residualStates?: ResidualState[];
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Only the periods the month close and the work lists count: covered by an approved plan or, on a unit that ' +
+      'declares its losses, by its declared target (owner D21). The Dashboard’s reconciliation drills send it, so the ' +
+      'list holds the periods their tile counts.',
+  })
+  @IsOptional()
+  @Transform(toBooleanParam)
+  @IsBoolean()
+  coveredOnly?: boolean;
 }
 
 /** `GET /reports/waterfall`: one ledger of 1–31 periods that close to actual (plan 3.5). */

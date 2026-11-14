@@ -18704,6 +18704,16 @@
                 ]
               }
             }
+          },
+          {
+            "name": "coveredOnly",
+            "required": false,
+            "in": "query",
+            "description": "Only the periods the month close and the work lists count: covered by an approved plan or, on a unit that declares its losses, by its declared target (owner D21). The Dashboard’s reconciliation drills send it, so the list holds the periods their tile counts.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

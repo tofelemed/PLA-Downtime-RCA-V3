@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository, SelectQueryBuilder } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
-import { applyOverlapWindow } from '../../common/query/overlap-window';
 import { scopedQuery } from '../../common/query/scoped-query';
 import { ReconciliationSlaService } from '../../close/reconciliation-sla.service';
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
@@ -21,30 +20,16 @@ import {
   PeriodSummaryQueryDto,
   WaterfallQueryDto,
 } from './period-overview.dto';
-import {
-  loadPeriodStates,
-  PeriodState,
-  RevisionSelector,
-} from './period-states';
+import { loadPeriodStates, PeriodState } from './period-states';
 import {
   PeriodSummaryV2View,
   toPeriodSummaryView,
 } from './period-summary.view';
 import { WaterfallV2View, waterfallOf } from './waterfall.view';
+import { applySummaryFilters } from './period-summary-filters';
 import { summaryPage } from './period-summary-page';
 import { planIdOf, planIdsOfVersions } from '../periods/period-plan-ids';
 import { toPeriodSlaView } from '../close/period-sla.view';
-
-/** Shown revision's workflow state in SQL (the same rule as `pickRevision` / `workflowOf`). */
-function workflowStateSql(selector: RevisionSelector): string {
-  const filter =
-    selector === 'approved'
-      ? `r."lifecycle" = 'approved'`
-      : `r."lifecycle" <> 'cancelled'`;
-  return `COALESCE((SELECT CASE WHEN r."lifecycle" = 'in_review' AND r."is_stale" THEN 'stale' ELSE r."lifecycle"::text END
-      FROM "accounting_revisions" r WHERE r."period_id" = p."id" AND ${filter}
-      ORDER BY r."revision" DESC LIMIT 1), 'none')`;
-}
 
 /**
  * Reads of the Plan Dashboard (plan 3.5): the period grid — per period the plan-ledger figures of the
@@ -76,7 +61,7 @@ export class PeriodOverviewService {
           context,
           unitProperty: 'unitId',
         });
-        applyFilters(qb, query, selector);
+        applySummaryFilters(qb, query, selector);
         return qb;
       },
       direction: query.sort === '-utcStart' ? 'DESC' : 'ASC',
@@ -177,30 +162,5 @@ export class PeriodOverviewService {
       tenantId: requireTenantId(context),
       ...(units ? { unitIds: units } : {}),
     };
-  }
-}
-
-function applyFilters(
-  qb: SelectQueryBuilder<ProductionPeriod>,
-  query: PeriodSummaryQueryDto,
-  selector: RevisionSelector,
-): void {
-  applyOverlapWindow(
-    qb,
-    { alias: 'p', start: 'utcStart', end: 'utcEnd' },
-    query.from,
-    query.to,
-  );
-  if (query.unitIds?.length)
-    qb.andWhere('p.unitId IN (:...unitIds)', { unitIds: query.unitIds });
-  if (query.workflowState?.length) {
-    qb.andWhere(`${workflowStateSql(selector)} IN (:...workflowStates)`, {
-      workflowStates: query.workflowState,
-    });
-  }
-  // every residual state but not_computable needs a calculated revision: skip periods without one in SQL
-  const residual = query.residualStates;
-  if (residual?.length && !residual.includes('not_computable')) {
-    qb.andWhere(`${workflowStateSql(selector)} <> 'none'`);
   }
 }
