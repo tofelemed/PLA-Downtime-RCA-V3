@@ -1,3 +1,4 @@
+import { isInForceAt } from '../../code-library/version-in-force';
 import { UnitImpactRule } from '../../plant-model/entities/unit-impact-rule.entity';
 import {
   decimalText,
@@ -15,6 +16,8 @@ export interface UnitImpactRuleV2View extends VersionFields {
   standbyAssetId: string | null;
   takeoverSeconds: number;
   reason: string;
+  /** an approved version whose validity holds now (owner D24, X-4): the rule that applies to the asset's stops today */
+  inForce: boolean;
 }
 
 export function toUnitImpactRuleView(
@@ -29,6 +32,9 @@ export function toUnitImpactRuleView(
     standbyAssetId: row.standbyAssetId,
     takeoverSeconds: row.takeoverSeconds,
     reason: row.reason,
+    inForce:
+      row.state === 'approved' &&
+      isInForceAt(row.effectiveFrom, row.effectiveTo, new Date()),
     ...versionFields(row),
   };
 }
