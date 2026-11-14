@@ -74,16 +74,16 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 26. Work-order operations. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 27. Tasks. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 28. Task form (new / edit). Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
-- [ ] 29. Event Hub list
-- [ ] 30. Event page `/events/:eventId`
-- [ ] 31. Event form (new / edit)
-- [ ] 32. RCA trigger policy `/events/rca-triggers`
-- [ ] 33. Plans list
-- [ ] 34. Plan page `/planning/plans/:planId`
-- [ ] 35. Plan form (new / new version / edit version)
-- [ ] 36. My work
-- [ ] 37. Month close
-- [ ] 38. Measurement uncertainty
+- [x] 29. Event Hub list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 30. Event page `/events/:eventId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 31. Event form (new / edit). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 32. RCA trigger policy `/events/rca-triggers`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 33. Plans list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 34. Plan page `/planning/plans/:planId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 35. Plan form (new / new version / edit version). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 36. My work. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 37. Month close. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 38. Measurement uncertainty. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [ ] 39. Dashboard
 - [ ] 40. Reports
 - [ ] 41. Pending approvals

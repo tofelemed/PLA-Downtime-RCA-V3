@@ -915,3 +915,211 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Evidence package (page 20 and "Show package") | "1 approved line. Approved plan lines of the latest approved revision of each period …" | "1 approved line."; the help adds "Its value follows the valuation rule in force when the periods were approved; draft and in-review figures are never included." |
 | Page 20 event line | "Main drive and gearbox ·1 h" | "Main drive and gearbox · 1 h" |
 | Workspace card helps, eyebrow | "Asset reliability" / "Investigation" / none | "Investigation" |
+
+## Page 29 — Event Hub list (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Event Hub" + Export CSV, RCA trigger settings, New event | eyebrow "Daily operations", title "Event Hub" |
+| Filters | labels "Window", "Ongoing or ended"; "Units: All", "Type: All", "Reason: All" | band: "All units", "Last 30 days", "All kinds", "All reasons", "Ongoing and ended" |
+| More filters | "Event family: All", "Schedule: All", … "State: Ongoing, Ended" | "All event families", "All classes", "All assets", "All coding states", "Verified or not", "All investigation states", "Ongoing, Ended", "All origins", "All severities" |
+| Window shift options | "2026-11-12 A · 2026-11-12 06:00" | "12 Nov · Shift A · 06:00" |
+| Figure | "Downtime" + muted "Provisional"; "Incomplete data" box | "Window figures": "Total downtime" + badge "Provisional"; note "Total downtime is incomplete: only calculated periods are counted." |
+| Declared count | "Production loss to code" | "Production loss days to code"; "Stops to code" on computed plants |
+| Current stops | "Current stops (0)" / "Current stops (2)" | "Current stops: none open." / "Current stops" |
+| Selection | "0 selected"; Merge tooltip "Select two or more events of the same unit to merge them." | nothing until a tick; "Tick events to merge or code them."; "Merge: tick two or more events of the same unit." (line and tooltip) |
+| Column | "Type"; "Planned", "Actual", "Lost" | "Kind"; "Declared loss (t)" |
+| Production-loss Duration | "2026-10-30" | "Production day" |
+| Uncoded | "—", "Uncoded", "Not coded" | "Not coded" |
+| Reason without code | "—" | "No reason" |
+| Empty | "No event matches the filters in this window." always | "No events in this window." without filters |
+| Read-only | "Events: read-only for your role" | "Read only" (reason on hover and focus) |
+| RCA trigger settings | ghost button with settings icon | flat link "RCA trigger settings ↗" |
+
+## Page 30 — Event page (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb + "Downtime · HDPE Extruder 1" + "Derived · revision 6" + five commands | eyebrow "Daily operations", title "Event" |
+| Band | none | "Stop · 17 Oct 08:00–09:00" · "HDPE Extruder 1 · Main drive and gearbox · 1 h" · "View accounting ↗" · "Event Hub ↗" |
+| Accounting links | "View accounting", "Open the day's accounting statement", "Open the period in the Accounting statement" | "View accounting ↗" once |
+| Chips | "Ended · Coded · … · Verified by Shirin" | strip "Coded · Verified · Investigation completed · Accounting: approved" |
+| Summary | "Summary"; "From State engine" ×3; "—" | card "Event"; "start, end and asset come from it"; "Not set", "Not recorded", "No description", "Not coded" |
+| Declared | "Planned / Actual / Shortfall" | "Declared loss 25.00 t · planned 240.00 t · actual 215.00 t" |
+| Retract | "Retract" (header) | "Retract this stop" / "Retract this event" (card foot) |
+| Read only | (nothing) | "Read only" / "Replaced: read only" with reasons |
+| Verification | "Coding: verified by Shirin, 2026-10-18 16:42" | "Coded by Omid, 17 Oct 08:20" · "Coding verified by Shirin, 18 Oct 16:42" |
+| RCA | "Open the linked investigation"; "No data / Nothing matches the current scope and filters." | the investigation's title ↗; "No investigation linked."; "No similar past investigation found." |
+| Attributed | "2026-10-17 · Shift A" "Approved" "revision 3"; "Availability: 28 t"; truncation text "(server limit)" | "17 Oct · Shift A" "Approved · revision 3"; "Availability 28.00 t"; "Not every period is listed: only the earliest periods are listed; this event touched more." |
+| Tabs | "Values · History · Source conflicts (0) · Evidence · Repair · Duplicates & repeats · Periods" | "Values · Source conflicts · Evidence · History · Repair · Duplicates & repeats"; Periods card "Periods this event touches" |
+| Values | "— —" rows; "Event kind", "Event type"; amber field text | "Not recorded: …" line; "Kind", "Event family"; badges "Changed by Omid", "Differs from the source" |
+| Source conflicts | "Keep my value" / "Accept source"; "No review items." | "Keep the manual value" / "Accept the source value"; "In use: … · From the source: …"; "No source conflicts." |
+| Evidence | "Show raw payload (for support)"; "(in the raw payload below)" | "Show the message as received (for support)"; "(in the message below)" |
+| Repair | "Active repair ⓘ", "0 s", "3 active of 3", "Open in work-order operations" | "Active repair", "None recorded", "3 of 3 counted as active repair", "Work-order operations ↗" |
+| Duplicates | "still open" | "Ongoing" |
+| Foot | none | "Revision 6 · Next: Source conflicts →" |
+
+## Page 31 — Event form (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb, description "Times on the plant clock; the server validates …" | eyebrow "Daily operations" + title |
+| Edit title | "… Stop from 2026-10-17 08:00" | "… Stop from 17 Oct 08:00" |
+| Frame | bare grid, three framed fieldsets | report card "Details" with titled parts and "About this card: Details" |
+| Source | banner "This stop comes from … Already overridden: …"; hint "From PI (Asset)" | badge "State engine", head line; "From PI" / "Already overridden · source PI" on the field |
+| Duration | "Current duration (server): 1 h" | "Stored duration: 1 h" |
+| Source interval | "… belong to the source and cannot be changed here. Correct them in the source system." | "… belong to the source; correct them in the source system." |
+| Zone | "Plant time (Asia/Tehran)" under each time | "Plant clock (Asia/Tehran)" once |
+| Empty choices | "— none —", "— default —" + hint, "Stops the unit" for empty | "— not coded —", "— from the reason code —", "— not stated (counts as stopping the unit) —" |
+| Failure options | "GEARBOX — Gearbox", "… (pending)" twice | "GEARBOX · Gearbox" |
+| Quantity | "Unit" | "Quantity unit" |
+| Slowdown hint | "… The server attributes it within the computed performance loss." | "… It is attributed within the computed performance loss." |
+| Notices | "The event changed on the server since you started …" | "This event changed since you started; saving asks you to review the differences." |
+| Conflict | "the server now holds revision", "Server now", "Mine", "—" | "it is now at revision", "Stored now", "Yours", "Not stated" |
+| Save, nothing changed | silent | "Nothing has changed, so there is nothing to save. A reason for the change is saved only with a change." |
+| Leave | silent | "This event is not saved yet. …" / "Leave, keep the draft" |
+| Verified stop | not shown | "Coding verified by …" / "Failure detail validated by …" |
+| Impacted periods | "Impacted periods" heading, "2026-10-17 · Shift A" | part "Impacted periods", "17 Oct · Shift A", the approved / in-review note, "Choose the unit and the start …" |
+| Split Remove | disabled, no reason; "7.500 t" | "A split needs at least two reasons."; "7.50 t" |
+| Gate | no eyebrow, no way back | eyebrow "Daily operations", "Event Hub" |
+| Foot | Discard · Keep draft and close (ghost) · Save | Save · Keep draft and close (outline) · Discard (far end) |
+
+## Page 32 — RCA trigger policy (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Page 32 header | breadcrumb "Event Hub › RCA trigger settings", description "When a stop or failure calls for … Codes & rules." | eyebrow "Daily operations" + "RCA trigger settings"; the description moved to "About RCA triggers" |
+| Page 32 scope | label "Applies to" + select | band select named "Applies to" by its options, "Event Hub ↗" |
+| Page 32 layout | "In force now" · "New version" · collapsed "Version history" | views In force · New version · Version history + "Next: … →" |
+| Page 32 triggers | "unplanned stops from 2 h · approved lost quantity from 1.0 % of the daily plan · 3 incidents … in 30 days · 8 h same-mode downtime in 90 days · no money limit" | rows: Long unplanned stop "An unplanned stop of 2 h or longer"; Large lost quantity "Approved lost quantity of one stop from 1.0 % of the unit’s daily plan"; Same failure repeating "3 incidents of the same asset and failure mode within 30 days"; Bad-actor trigger "8 h of same-mode unplanned downtime on one asset within 90 days"; High valued loss "Off" (money roles only) |
+| Page 32 critical/safety | "assets with criticality critical: production thresholds × 0.50 · always triggers on Safety, Critical" | Critical assets "Criticality critical: the stop, quantity and bad-actor limits × 0.50"; Safety or critical consequence "Always, on an event marked Safety or Critical" |
+| Page 32 off triggers | "no duration trigger", "no lost-quantity trigger", "no cumulative trigger", "no money limit" | "Off" |
+| Page 32 inherited | "2 (plant-wide; this unit has no own version)" | badge "Plant-wide" + "Version 2 of the whole plant · this unit has no own version" |
+| Page 32 version line | "Version" 2 · "In force since" 2026-10-18 19:48 | "Version 2 · in force since 18 Oct 19:48" |
+| Page 32 rules | run-on Effectiveness / FMEA ("9 priority rules") / 5-Why / Methods sentences | rows "Baseline 90 days before the action · at least 600 run hours after · 50 % fewer … · a verdict needs 95 % state-data coverage · review after 90 days" + "Any repeat is not effective for: Major"; "RPN · an action from RPN 100 or severity 9+" + priority table; "5 levels as guidance, at least 1 · evidence on every level · not accepted alone: …"; methods table |
+| Page 32 read-only | "Manager approvers change these settings; you can read them." | "… · Manager approvers change these settings." in the Triggers head |
+| Page 32 form | section description "Takes effect immediately for new and running events; earlier recommendations stay as they were." | head line "A version for the whole plant. It applies from the moment you save, to new and running events; earlier recommendations stay as they were." (unit: "A version for <unit> only; the plant-wide version stays for the other units. …") |
+| Page 32 bad-actor field | "Bad actor: same-mode downtime (hours)", "Summed small stops of one asset and mode; empty = off.", "Rolling window of the bad-actor sum." | "Bad-actor trigger: same-mode unplanned downtime (hours)", "Unplanned downtime of one asset and failure mode, summed back over the window from each stop; empty = off.", "The bad-actor trigger’s window, counted back from each stop." |
+| Page 32 methods | "One group per line, methods separated by commas; … Type each method as its key: Logic tree = logic_tree, …"; "<Class>: method groups" textareas; "Accepting the investigation needs at least this many members." ×4 | part hint "Each group needs at least one of its methods. Accepting an investigation needs at least this many members; leave Critical’s fields empty to use the default."; "Group n" toggles by name, "Add a group", "Remove group", "A class needs at least one group." |
+| Page 32 validation | two percent messages; Save disabled silently | per-field messages: "Enter a whole number of minutes, 0 or more", "Enter a whole number of 1 or more", "Enter a share above 0, up to 100 %", "Enter hours above 0 and whole days of 1 or more, or leave both empty", "Enter a factor above 0, up to 1", "Choose the money limit’s currency", "Enter an amount, or leave it empty", "Enter a whole number, 0 or more", "Enter a whole number from 1 to 10"; "Correct the marked fields first." |
+| Page 32 saved | "Saved: the new version applies from now." | In force with "Version 3 saved; it applies from now." |
+| Page 32 history | "2026-10-18 19:48", "—", one run-on Triggers sentence | "18 Oct 19:48", "Not stated", one line per trigger ("Long unplanned stop: 2 h"); a row opens "Version 1 · built-in default – 18 Oct 19:48" |
+| Event Hub link | manager approvers only | every role in the plant (page 29 places it on its band) |
+| Page 21 help, Bad-actor trigger | "it recommends an investigation and never opens one" | "it recommends an investigation, or opens a Draft one when the RCA trigger settings say so" |
+| Page 21 help, Figures › Bad-actor trigger | "against the policy’s limit (halved for a critical asset)" | "against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset)" |
+| Page 21 trigger cell | "(critical asset: limit halved)" | "(critical-asset limit)" |
+| Recommendations (pages 18, 30, event panel, dismiss dialog) | "Downtime adding up on one asset · RCA policy v2" | "Bad-actor trigger · RCA policy v2" |
+
+## Page 33 — Plans list (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Plans" + "New plan" | eyebrow "Daily operations", title "Plans"; "New plan" in the Plan list card |
+| Filters | labels "Unit", "Current version" above | unlabelled in the band ("All units", "All version states") |
+| State filter | "Any state" … "Superseded" | "All version states"; no "Superseded" |
+| Card | "Production plans" | "Plan list" (caption "Plans") |
+| Columns | Version · State | Current version (+ "Version n in force") |
+| Window | "2026-10-17 06:00 → 2026-10-18 06:00" | "17 Oct 06:00 – 18 Oct 06:00" |
+| Empty | "No versioned plans match these filters." | "No plans in this plant yet." / "No plan matches these filters." |
+| Order | oldest first | newest first |
+
+## Page 34 — Plan page (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb, plan name, "HDPE Extruder 1 · version 1", "Period accounting" | eyebrow "Daily operations", title "Plan"; band: plan, unit, version, badge, "Period accounting ↗", "All plans ↗" |
+| Version | "Header target: 672.00 t" | "Plan target 672.00 t" in a facts list |
+| Version | "This version is approved: its periods are frozen. Changes need a new version." | in the help ("Approved and superseded versions never change…") |
+| Products | "Product slices", "Active", "Slice target", "Header target" (cell), "Products run" | "Products", "Campaign", "Product target", "Plan target" (cell); "Products run" only when rows differ |
+| Dates | "2026-10-17 06:00 (+03:30 Asia/Tehran)" | "17 Oct 06:00" |
+| Periods | "Periods not generated yet — approval needs generated periods." | "Not generated yet: approval needs generated periods." |
+| Preview | "Σ 672 t = header" (solid fill) | "Σ 672.00 t = plan target" (status badge) |
+| Preview warning | "Shift outside every product slice" | "Shift outside every product’s campaign" |
+| Approval | inline "Approval reason (optional)"; "The approved version becomes the plan of record for its periods." | the field in the dialog; "Version 2 becomes the plan of record for its periods. Version 1 is superseded. Reconciled periods in its window get a plan change proposal to review on their period page." |
+| Approve disabled | tooltip only | visible "You authored this: …" / "Generate the periods first: approval needs them." |
+| Edit draft (submitted) | enabled | disabled, "Submitted for approval: an approver returns it to draft before it changes." |
+| Review | "Submitted for approval by Leila on 2026-10-16 11:20 (+03:30 …)." | "Submitted for approval by Leila · 16 Oct 11:20"; "Draft: not submitted yet." |
+| History | "—"; "header 672" | "Not approved", "None", "Not stated"; "plan target 672.00"; "Open" / "Shown" |
+| Generation | "waiting for the worker…" | "waiting to start…" |
+
+## Page 35 — Plan form (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb, "Create new version · <plan>" / "Edit draft version 1 · <plan>", description "Saved as draft version 1. …" | eyebrow "Daily operations", "New version" / "Edit draft" / "New plan"; the read-only band names the plan |
+| Fields | "Header target", "Window end (exclusive)", "Product of slice 1", "Weight (explicit-weight distribution)", "Slice target (replaces the header target)", "Campaign start of slice 1" | "Plan target", "Window end" + hint, "Product" under "Product 1", "Weight" + hint, "Product target" + hint, "Campaign start" + "Empty: the whole window." |
+| Plan target hint | "Generated from schedule × planning rate" / "Quantity in the profile unit" | "Calculated from the schedule and the planning rate" / "Quantity in the product profile unit" |
+| Basis option | "Quantity — header target distributed" | "Quantity — plan target distributed" |
+| Distribution option | "Explicit slice weights" | "Explicit product weights" |
+| Products | "Product slices", boxed, "Remove slice 1", "Add slice" | "Products", ruled, "Remove product 1" (+ reason), "Add product" |
+| Manual | long paragraph; "Product slice"; "Slice 1" | "Exact shift starts on the published calendar; shifts not listed get zero."; "Product"; "Product 1 · HDPE grade A" |
+| Copy | closed section, first 200 plans, "Only the most recent plans are listed." | first part, search over every plan; "Choose a plan to copy first." |
+| Validation | "Add at least one product slice", "Choose a product slice", "A quantity plan needs a header target (or a target on every slice)" | "Add at least one product", "Choose a product", "A quantity plan needs a plan target (or a target on every product)" |
+| Non-writers | enabled form | "Your role in this plant can view plans but not change them. Production engineers and manager approvers create and change plans." |
+| Wrong address | editable form | notice with the right link |
+| Edit | change reason opened empty | the stored reason (required on version 2+) |
+| Buttons | disabled while saving | "Saving…" / "Creating…" |
+
+## Page 36 — My work (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "My work" | eyebrow "Daily operations", title "My work" |
+| Tabs | boxed segmented control | the shared tab row (links) |
+| Periods cards | "Overdue (20)", "Due today (n)", "Later (n)" cards; ⓘ "About the queue" | one card; headings "Overdue" (badge), "Due today", "Later"; "?" "About this card: Periods waiting for you" |
+| Periods table captions | "My reconciliation queue: <group>" | "Periods waiting for you: <group>" |
+| Periods columns | To do · Period · Due · Status · Open | To do · Period · Due |
+| Escalated row | "Escalated to you" + "Escalated to Manager (approver)" | "Escalated to Manager (approver)" |
+| Period | "unit200 · 2026-10-13 · Morning" | "unit200 · 13 Oct · Morning" (link) |
+| Due | "2026-10-14 14:30 (+00:00 UTC)"; "paused" | "14 Oct 14:30" ("Due 14 Oct 14:30" on a stacked row); "Waiting for data" badge only |
+| Review row opens | Reconciliation | Review & close |
+| Periods head | none | "Pending approvals ↗" |
+| Periods help | ⓘ one sentence | "About periods waiting for you" (8 parts, "As of 13 Nov 10:42") |
+| RCA actions | label "Status" in the card; "All RCA actions"; Owner column | band select; "All my RCA actions ↗"; no Owner |
+| RCA actions help (My work and operator `/rca`) | parts What it shows · Status | + "Where a row leads" ("To its investigation’s Recommendations & actions."); eyebrow "My work" on My work |
+| Tasks | "All my tasks" | "All my tasks ↗"; help "About my open tasks" |
+| Empty lists | "No data for these dates · Try other dates or units" | "No open RCA actions." / "No done RCA actions." / "No open or in-progress task is assigned to you." |
+| First tab | Periods for every analysis role | RCA actions for readers without a period role |
+| Foot strip | none | "Next: RCA actions →" / "Next: Tasks →" |
+
+## Page 37 — Month close (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Month close" + month navigation | eyebrow "Daily operations", title "Month close"; the month in the band |
+| Steppers | "← Mehr 1405" left, "Azar 1405 →" right | month field, ‹ newer ("Newer month: …"), › older ("Older month: …") |
+| Tabs | boxed tabs | the shared tab row of links |
+| Overview cards | "Status and deadlines", "Sign-offs", count boxes, dashed note | "Prerequisites", "Close status", "Sign-offs", one help button each |
+| Disabled reason | "Month not ended yet." (twice) | "The month ends 22 Nov 06:00." (once) |
+| Days without a plan | information box on three tabs, "30 production days have no approved plan." | "Not in this close: 27 production days have no approved plan, so their periods are not counted above." on Overview; card "Days without an approved plan" on Days |
+| Periods tile caption | (empty when no period counted) | "No period has an approved plan" (when days are left out and none counted) |
+| Periods empty | "Every period of the month is approved." | the same when nothing is left out; else "No period of this month has an approved plan, so none is counted here." / "Every period with an approved plan is approved." |
+| Days empty | "Every production day is certified (30)." | "Every production day is certified." / "No production day of this month has an approved plan, so none is counted here." / "Every production day with an approved plan is certified." |
+| Periods | "Periods (3 not approved)", "All 3 shown.", "Open My work", Shift "—" | "Periods not approved", "The first 50 of 70 are listed." only when capped, "My work ↗", Shift "Day" |
+| Proposals | "Proposals (0 open)", "—", "No plan link available" | "Open change proposals", "System proposal", "No approved plan covers this period · Plans ↗" |
+| Exceptions workflow | "Not started", "In review (stale)" | "Not calculated", "In review (inputs changed)" |
+| History | "History (2)", sentence list, "No month-close actions recorded." | table When · Step · By · Comment or reason, "No close step recorded for this month." |
+| Sign-offs | "not yet"; two-sentence locked note | "Not yet"; "Locked: approved periods change only through a correction proposal, marked after close."; closing note "A correction can be proposed now; it is decided after the month is locked or reopened." |
+| Materiality | "Above the materiality threshold: 12.500000 t adjusted (threshold 10 t)." | "Adjusted this month: 3.20 t" and "12.50 t adjusted, threshold 10.00 t" |
+| Missing periods | "13 expected periods do not exist yet:" (closers only) | warning note "Expected periods missing: 13 expected periods do not exist yet:" (every reader) |
+| Confirmations | — | Close quantities and Lock add "27 production days have no approved plan and are not part of this close." when days are left out |
+| Dates | "2026-11-24", "2026-11-22 06:00" | "24 Nov", "22 Nov 06:00"; History "25 Oct 2026 11:30" |
+
+## Page 38 — Measurement uncertainty (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Measurement uncertainty" + "New budget" | eyebrow "Daily operations", title; "New budget" in the card head |
+| Unit | label "Unit" over a select | the band's unit field, kept in the address |
+| Card | "Uncertainty budgets ⓘ 1" | "Uncertainty budgets" with one help button |
+| Tolerance | (not shown) | "Tolerance in force: absolute 1.000 t · from pellet_outlet · version 3 since 14 Oct 06:00" / "none (zero)" / "5 % · not from a budget · plant-wide version 2 since …"; badge "Adopted as tolerance" |
+| State | "In force" (filled), "Approved" for an ended budget | status badges "Waiting for approval", "In force", "Approved, not yet in force", "Ended", "Rejected" |
+| Result | "Combined standard uncertainty u_c", "Coverage factor k", "Expanded uncertainty U = k·u_c" | "Combined standard uncertainty (u_c)", "Coverage factor (k)", "Expanded uncertainty (U = k·u_c)" |
+| Components | Component (kind) · \|c·u\| · Share of variance, "—" | Component · Kind · Standard uncertainty u (t) · Sensitivity c · Contribution \|c·u\| (t) · Share of variance, "Not available"; "Correlated: A and B, r = 0.50" |
+| Evidence | "Calibration: … · <evidence> · review due 2027-02-10 02:30" | "Calibration: … · Further evidence: … · Review due 10 Feb 2027" |
+| Decision | "Proposed by X · approved by Y: reason" | "Proposed by X · 13 Oct 09:10 · approved by Y · 13 Oct 11:02: reason" |
+| Empty | "Its reconciliation tolerance stays at zero until a budget is approved and adopted." | "An approved budget becomes the unit's absolute tolerance only when someone adopts it." |
+| Reject / Use as tolerance | disabled or missing without a reason | hidden when not yours to decide; disabled with "You authored this: another approver must approve it (separation of duties)." / "You wrote this budget: someone else adopts it as the tolerance." / "The review date has passed: review the budget before using it as the tolerance." |
+| Adoption confirmation | — | "Note (optional)" |
+| Form | "Unit"; legends "Components (standard uncertainty, one standard deviation, in t)", "Correlations (optional; components are independent unless stated)" | "Unit of measure"; parts Boundary · Components (hint "Standard uncertainty is one standard deviation, in t") · Correlations (optional) (hint "Components are independent unless stated") · Result · Evidence and dates; "A budget needs at least one component."; "Add a second component first." |
+| Dates | "2026-10-13 02:30" | "13 Oct 02:30"; the year outside the current plant year |

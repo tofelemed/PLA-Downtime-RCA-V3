@@ -1166,3 +1166,89 @@ Built by an implementer agent (commit bc2c8b9d).
   - run the e2e specs listed per page;
   - decide the realized-difference exposure basis (DECISIONS 13 Nov) and the "any member changes any task" rule;
   - pass on the backend items in `rca-decisions.md` and the reviews.
+
+## Page 29 — Event Hub list (14 Nov 2026; merged as fb4aee6a)
+
+`2026-11-13 · Page 29 Event Hub list · fa215338 (redesign/do-events)` — band "Event Hub scope" (units, window, custom range; Export CSV and RCA trigger settings ↗ at the far end; line 2 filters; phone summary), "Window figures" (Total downtime, Provisional badge, one note, in-page drills, to-code tile per basis — Ask 3), "Current stops" framed card, stops only (Ask 1; shared with page 13), Events card (toolbar with reason, New event / Read only, one help), Kind, one Declared loss (t) column, "Production day", "Not coded" everywhere (Ask 2), "No reason", hub chips without Ended/Coded, stacked rows below 640 px, empty text by narrowing. Shared: `CurrentStopsPanel`, `EventStateCell` variant, `MultiCheckSelect` opt-ins, `StopReasonCell`, page 14 stacked builder, `CODING_STATE_LABELS`.
+
+## Page 30 — Event page (14 Nov 2026; merged as 785f1a84)
+
+`2026-11-13 · Page 30 Event page · 9cb57fa8 (redesign/do-events)` — header eyebrow + "Event"; band (event once, View accounting ↗, main exit by opener; Ask 1); pinned state strip (coding, verification unknown/verified, investigation, accounting, replaced, conflicts link); report cards Event, Coding verification ("Coded by …", Ask 3), Investigation (title link, similar list), Attributed losses, Periods this event touches (Ask 2), Day accounting; ViewRow "Event details" with six views in work order and titleless view cards; Values "Not recorded" line, no source column on manual events; conflicts with both values (Ask 4); foot strip "Revision n · Next"; `event-header-card.tsx` deleted (Ask 5). Shared: `useShortForms` → ux-kit, `BandReadOnlyField`, ViewRow opt-ins, ViewAccountingLink `band`, VerificationChip `strip`, neutral similar-match badges, `periodLabel` short.
+
+## Page 31 — Event form (14 Nov 2026; merged as 200f7bf6)
+
+`2026-11-13 · Page 31 Event form · fa4c174b (redesign/do-events)` — header eyebrow + short edit title; one report card "Details" (source badge + override rule in the head, one help, notices as lines, titled parts in the stop / other-kind order, 40 px selects, shared field wiring, plant clock once, stored duration, source rows); empty choices "— not coded —" / "— from the reason code —" / "— not stated …"; "Already overridden"; failure options "CODE · Name"; "Quantity unit"; verification lines (Ask 3); Impacted periods part with the approved / in-review note (Ask 2); refusal alert, nothing-to-save line, foot order; draft leave prompt via the shared dialog's opt-in words (Ask 1); conflict words; split Remove reason and two-decimal tonnes; route gates with eyebrow and Event Hub link. Shared: leave dialog opt-in words, `ReasonCodeSelect` empty word, split section, `SourceOwnedField`, `ImpactedPeriodsList` note.
+
+## Page 32 — RCA trigger policy, and the page 21 follow-up (14 Nov 2026; merged as aa754f8f, c1cd3592)
+
+**Page 32, RCA trigger policy (`/events/rca-triggers`), 14 Nov 2026, D21.**
+
+- Header: the eyebrow and the title.
+- Scope band with the "Event Hub ↗" exit.
+- Views In force · New version · Version history, with the foot strip.
+- In force: two report cards with helps. Each rule has its own row under its recommendation name, a switched-off rule reads "Off", and the money row is for money roles only. The Plant-wide badge marks a unit without a version of its own. The read-only line sits in the head.
+- Ask 2: the 5-Why minimum, the zero-repeat classes and the FMEA priority table are shown.
+- New version: one card with its scope line and titled parts. Selects are 40 px. Each field has its own message, and Save says why it is disabled. The shared leave prompt covers the views, links and the band scope. After saving, In force shows "Version n saved".
+- Ask 4: a method picker by name.
+- History: short dates, "Not stated", stacked rows on phones. Ask 3: a row opens its version in full.
+- Ask 1: the trigger settings link for every role.
+- Commits `83f905ca`; page 21 follow-up `74c32fb1`. The follow-up makes the help follow the policy, gives the bad-actor rule one name ("Bad-actor trigger") on recommendations, and changes the critical-asset limit wording in the page 21 cell.
+
+## Page 21 follow-up
+
+- **Help follows the policy** (`src/features/rca/bad-actors/bad-actor-help.ts`):
+  - the "Bad-actor trigger" part now reads "it recommends an investigation, or opens a Draft one when the RCA trigger settings say so";
+  - the Figures term reads "against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset)". This matches page 32's "multiplied by the factor" and quotes no value that a manager can change.
+  - Test: `bad-actor-help.test.ts` "page 32 follow-up: …" (contains the new words, not "never opens one", not "halved").
+- **The same fact on screen:** page 21's trigger cell said "(critical asset: limit halved)" and now reads "(critical-asset limit)". The limit shown is already scaled by the server.
+  - This adaptation goes beyond the help; I made it because the cell was wrong for any factor other than 0.50.
+  - Test: `page21-bad-actors.test.tsx`.
+- **One name:** `TRIGGER_LABELS.cumulative` is now "Bad-actor trigger", the name used on page 21 and on the policy page. It reaches every recommendation badge, the Recommended list and the dismiss dialog.
+  - Page 32 dropped its sub-line ("Recommendations name it …") and the help clause that explained the second name.
+  - `.claude/Skills/rca-sme/references/app-model.md` (line 112) follows.
+  - Tests: `rca-model.test.ts` ("Bad-actor trigger · RCA policy v2"); page 32 T1, T2 and T4 assert there is no "Downtime adding up".
+- **Not changed:** prefilled investigation titles "Bad actor: <asset>" (`bad-actor-model.ts`, `downtime-analysis/model/start-rca-context.ts`). They call the asset a bad actor; they do not name the rule.
+
+## Page 33 — Plans list (14 Nov 2026; merged as 884d5307 (backend), c6aef662)
+
+2026-11-14 · Page 33 Plans list (`/planning`) · built on `redesign/do-plans` (`7a20c329` backend, `23efc9aa` page): eyebrow header; band "Plans scope" (unit, version state, URL, phone sheet); Plan list card with New plan / Read-only hint and help; one Current version column with "Version n in force" (new `inForceVersion`); short window; Periods ↗; stacked rows; empty texts by filters; "Superseded" dropped; list newest first (backend); gate eyebrow; rows and New plan hand `back`. Shared: `PlantTimeRange short` (opt-in). Owner D21 (Asks 33.1–33.3 Recommended).
+
+## Page 34 — Plan page (14 Nov 2026; merged as 81e76ed0 (backend, migration), 20f6fa37)
+
+2026-11-14 · Page 34 Plan page (`/planning/plans/:planId`) · built on `redesign/do-plans` (`7a3806ea` backend + migration `PlanVersionApprovalReason`, `33e285b8` page): eyebrow header; object band with page 9's plan selector (opt-in target), version select (`?version=`), exits; Version card (head line with author, scenario, version in force; facts; Products); Periods card (one primary, status-badge Σ, one warning note, stacked preview); Approval card (review state, disabled reasons beside Approve, reason in the dialog, what approval does); Version history card (absence words, Open/Shown, approval-reason column); declared-unit note; Retry/404. Backend: approval reason kept apart from the change reason. Owner D21 (Asks 34.1–34.4 Recommended).
+
+## Page 35 — Plan form (14 Nov 2026; merged as 84cd4d1d)
+
+2026-11-14 · Page 35 Plan form (new plan, new version, edit draft) · built on `redesign/do-plans` (`57421e79`): eyebrow headers; read-only band in version modes; one Details card with help and titled parts (copy via page 9's plan search, Plan, Window, Targets, Products with per-product fieldsets, Manual shift targets, Change reason); 40 px selects; hints instead of label explanations; "Plan target", no "slice"; refusal for non-writers; notices on approved / submitted / already-open addresses; generated-draft warning; stored change reason kept and required on version 2+; Cancel to `back`; Saving… / Creating…. Shared: `NativeSelect size="form"`, `PlantDateTimeField hint`, planning label words. Owner D21 (Asks 35.1–35.3 Recommended).
+
+## Page 36 — My work (14 Nov 2026; merged as ed2971ea)
+
+**Page 36, My work (`/my-queue`), 13 Nov 2026 (D21), branch `redesign/do-mywork`, commit `35a62b1a`.** Header eyebrow "Daily operations". Tabs become the shared tab row as links; the reader's first tab is a bare `/my-queue`, and readers without a period role open on RCA actions (Ask 1). Foot strip "Next: …". Periods: one framed card "Periods waiting for you" (title for screen readers) with "Pending approvals ↗" (Ask 3) and one help (8 parts, as-of time); groups Overdue (the warning badge, once) / Due today / Later without counts; columns To do · Period · Due; the To do names the escalation's role and Due does not repeat it; Period "unit200 · 13 Oct · Morning" is the link; a submitted period opens Review & close (Ask 2); short plant dates without the zone per row; "paused" gone; stacked rows below 640 px; the pager inside the card. RCA actions: one shared body with the operator's `/rca` (band with Status in `?status=`, titleless card, "All my RCA actions ↗", no Owner, help eyebrow "My work" + "Where a row leads"). Tasks: framed "My open tasks" with "All my tasks ↗" and "About my open tasks". Own empty texts everywhere. Shared: `SlaBadges` opt-in `omitEscalation`; `myActionsHelp` opt-in eyebrow + "Where a row leads" (operator `/rca` too); `MyRcaActionsBody` new; `task-help` new export. Left without callers (kept): `my-work-card.tsx`, `my-work-look.ts`, `owner-status-filter.tsx`, `MyRcaActionsList.statusFilter`. No backend change. Ask 4: no new tab.
+
+## Page 37 — Month close (14 Nov 2026; merged as 19dc7483 (backend), 4a20a076)
+
+`2026-11-13` · Page 37 Month close (`/month-close`) · branch `redesign/do-close`, commits `c078c5a7` (backend) and `8ba87704` (page).
+- **Backend D21:** the month close coverage rule counts a declared unit's periods with a declared target. It applies to month prerequisites, days without a plan, My work, SLA reminders and escalations; reports are unchanged. On HDPE-TRAIN Aban 1405: 0 → 3 periods checked, 30 → 27 days left out.
+- **Page:**
+  - band with the month field (Ask 2) and ‹ / ›;
+  - the section tab row of links and the foot strip;
+  - Prerequisites, Close status, Materiality (adjustment totals, Ask 3) and Sign-offs with one primary and the destructive row;
+  - one help per card;
+  - shared badges in the lists, History as a table, stacked rows on phones;
+  - what the close leaves out, said on the page and in the Close quantities and Lock confirmations (Ask 1).
+- **Shared:** `CloseActions` (approval page inline step), `StepConfirm` opt-ins, `PlantMonthInput` opt-in `calendar`, `MONTH_CLOSE_STATE_TONES`.
+
+## Page 38 — Measurement uncertainty (14 Nov 2026; merged as 0595fd3b (backend), c880e81b)
+
+`2026-11-13` · Page 38 Measurement uncertainty (`/measurement-uncertainty`) · branch `redesign/do-close`, commits `733ed2c7` (backend) and `65b36c69` (page).
+- **Backend D21:** `GET /v2/uncertainty-budgets/tolerance-in-force?unitId=`, the unit's tolerance in force and the budget it came from. Read only, additive; OpenAPI snapshot and `schema.d.ts` refreshed.
+- **Page:**
+  - the unit band in the address;
+  - one card with the tolerance line (Ask 2) and the "Adopted as tolerance" badge;
+  - budgets as blocks with status badges ("Ended");
+  - the whole record: u, c, correlations and decision times (Ask 1);
+  - one access rule with visible reasons;
+  - the adoption note (Ask 3);
+  - the new budget as a framed card in titled parts, with the unsaved-changes guard;
+  - stacked component rows on phones.
+- **Shared:** `ApproveButton` opt-in `reasonId`, `BUDGET_STATE_TONES`.
