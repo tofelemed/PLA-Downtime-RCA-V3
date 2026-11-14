@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { formatDateTime, isCalendarSystem, isDigitSystem, type CalendarPreference } from '@/lib/dates';
 import { useSaveDisplaySettings } from './use-tenant-display-settings';
-import { READ_ONLY_REASON } from './week-start-choices';
+import { NO_CHANGE_REASON } from './week-start-choices';
 
 interface Choice<T extends string> {
   value: T;
@@ -51,7 +52,7 @@ function Preview({ timeZone, value }: { timeZone: string; value: CalendarPrefere
   );
 }
 
-/** The saved setting as text, for users who may not change it. */
+/** The saved setting as text, for users who may not change it (why: in the card's help, page 62 ruling 5). */
 function ReadOnlyDisplay({ saved, timeZone }: { saved: CalendarPreference; timeZone: string }) {
   const label = <T extends string>(choices: ReadonlyArray<Choice<T>>, value: T) => choices.find((c) => c.value === value)?.label ?? value;
   return (
@@ -63,7 +64,6 @@ function ReadOnlyDisplay({ saved, timeZone }: { saved: CalendarPreference; timeZ
         <dd>{label(DIGITS, saved.digits)}</dd>
       </dl>
       <Preview timeZone={timeZone} value={saved} />
-      <p className="text-muted-foreground">{READ_ONLY_REASON}</p>
     </div>
   );
 }
@@ -74,11 +74,12 @@ export interface CalendarSettingsFormProps {
   canEdit: boolean;
 }
 
-/** Calendar system and digits of the plant, with a live preview; saving needs `canManagePlantSettings`. */
+/** Calendar system and digits of the plant, with a live preview; saving needs `canManagePlantSettings`; a disabled Save says why (ruling 6). */
 export function CalendarSettingsForm({ saved, timeZone, canEdit }: CalendarSettingsFormProps) {
   const [draft, setDraft] = useState<CalendarPreference>(saved);
   useEffect(() => setDraft(saved), [saved]);
   const save = useSaveDisplaySettings();
+  const reasonId = useId();
   if (!canEdit) return <ReadOnlyDisplay saved={saved} timeZone={timeZone} />;
   const dirty = draft.calendar !== saved.calendar || draft.digits !== saved.digits;
   const submit = () =>
@@ -91,9 +92,10 @@ export function CalendarSettingsForm({ saved, timeZone, canEdit }: CalendarSetti
         onChange={(value) => isDigitSystem(value) && setDraft((d) => ({ ...d, digits: value }))} />
       <Preview timeZone={timeZone} value={draft} />
       {save.isError && <FriendlyErrorAlert error={save.error} />}
-      <div className="flex gap-2">
-        <Button variant="outline" className="h-9" onClick={() => setDraft(saved)} disabled={!dirty || save.isPending}>Discard changes</Button>
-        <Button className="h-9" onClick={submit} disabled={!dirty || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={submit} disabled={!dirty || save.isPending} aria-describedby={dirty ? undefined : reasonId}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+        <Button variant="outline" onClick={() => setDraft(saved)} disabled={!dirty || save.isPending}>Discard changes</Button>
+        <DisabledReason id={reasonId} reason={dirty ? null : NO_CHANGE_REASON} />
       </div>
     </div>
   );

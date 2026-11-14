@@ -80,6 +80,11 @@ export interface Capabilities {
    */
   canReachSetupGuide: boolean;
   canUseAdminPanel: boolean;
+  /**
+   * Page 62 (owner D24, Asks 62.1 and 62.5): who may open the Admin panel: its users, loss accounting drafters and
+   * approvers (Plant settings), master-data administrators (Custom attributes). Each tab and card keeps its own rule.
+   */
+  canReachAdminPanel: boolean;
   canViewAuditLogs: boolean;
   /** approve plans, profiles, rules and RCAs */
   canApprove: boolean;
@@ -187,7 +192,7 @@ const READ_ONLY_ROLES: ReadonlySet<string> = new Set(ServerRoles.READ_ONLY_ROLES
 const holdsAny = (roles: readonly string[], wanted: readonly string[]): boolean =>
   roles.some((role) => wanted.includes(role));
 
-type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
+type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
 
 /** The v2 write capabilities; a read-only plant gets none (the server's WriteAccessGuard runs first). */
 function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteCapabilities {
@@ -243,6 +248,12 @@ function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteC
   };
 }
 
+/** Page 62 (owner D24): the Admin panel's readers — its users, loss accounting drafters and approvers, master-data administrators. */
+function reachesAdminPanel(held: readonly string[], writes: WriteCapabilities, canManageMasterData: boolean): boolean {
+  if (holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']) || canManageMasterData) return true;
+  return writes.canManagePlantSettings || writes.canEditLossAccounting || writes.canApproveLossAccounting;
+}
+
 export function capabilitiesOf(roles: readonly string[]): Capabilities {
   const held = [...roles];
   const readOnly = !held.some((role) => !READ_ONLY_ROLES.has(role));
@@ -283,6 +294,7 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     canReachApprovals: !readOnly && ServerRoles.satisfiesAnyRole(held, ServerRoles.APPROVAL_DECIDERS),
     canReachSetupGuide: canViewAnalysis || canManageMasterData,
     canUseAdminPanel: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']) || writes.canManagePlantSettings,
+    canReachAdminPanel: reachesAdminPanel(held, writes, canManageMasterData),
     // the server's GET /audit-logs roles (read in the acting plant only)
     canViewAuditLogs: ServerRoles.satisfiesAnyRole(held, ServerRoles.AUDIT_READERS),
     canApprove: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'Manager', 'manager_approver']),

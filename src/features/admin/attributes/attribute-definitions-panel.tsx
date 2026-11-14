@@ -1,77 +1,105 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAttributeDefinitionsPage } from '@/api/v2/queries/administration-config';
 import { ATTRIBUTE_ENTITY_TYPES, type AttributeDefinitionView, type AttributeEntityType } from '@/api/v2/types/administration';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { PageBand } from '@/features/ux-kit/band';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { ATTRIBUTE_DATA_TYPE_LABELS, ATTRIBUTE_ENTITY_LABELS, ATTRIBUTE_SCOPE_LABELS, labelOf } from '@/features/ux-kit/labels';
-import { Label } from '@/components/ui/label';
-import { FIELD_CLASS } from '@/features/pla-analytics/components/filter-classes';
+import { Section } from '@/features/ux-kit/page-layout';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon, UiIcon } from '@/lib/icons';
-import { AdminCard } from '../shared/admin-card';
 import { FilterSelect } from '../shared/filter-select';
 import { useUrlFilters } from '../shared/use-url-filters';
+import { attributesHelp } from './attributes-help';
 
 const LEVEL_OPTIONS = ATTRIBUTE_ENTITY_TYPES.map((value) => ({ value, label: ATTRIBUTE_ENTITY_LABELS[value] }));
 const DEFAULTS = { level: 'Unit' } as const;
 
-const COLUMNS: ReadonlyArray<DataTableColumn<AttributeDefinitionView>> = [
+const typeOf = (definition: AttributeDefinitionView) => labelOf(ATTRIBUTE_DATA_TYPE_LABELS, definition.dataType);
+const requiredOf = (definition: AttributeDefinitionView) => (definition.isRequired ? 'Required' : 'Optional');
+const scopeOf = (definition: AttributeDefinitionView) => labelOf(ATTRIBUTE_SCOPE_LABELS, definition.scope);
+
+/** In use is the info tone with its glyph, Hidden neutral (design system §13 rule 5, page 62 ruling 11). */
+function stateBadge(definition: AttributeDefinitionView) {
+  const tone = definition.isActive ? 'info' : 'neutral';
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)}>
+      {definition.isActive ? 'In use' : 'Hidden'}
+    </StatusBadge>
+  );
+}
+
+const WIDE_COLUMNS: ReadonlyArray<DataTableColumn<AttributeDefinitionView>> = [
   { id: 'name', header: 'Attribute', cell: (definition) => definition.displayName },
-  { id: 'type', header: 'Type', cell: (definition) => labelOf(ATTRIBUTE_DATA_TYPE_LABELS, definition.dataType), nowrap: true },
-  { id: 'required', header: 'Required', cell: (definition) => (definition.isRequired ? 'Required' : 'Optional'), nowrap: true },
-  { id: 'scope', header: 'Applies to', cell: (definition) => labelOf(ATTRIBUTE_SCOPE_LABELS, definition.scope), nowrap: true },
-  {
-    id: 'state',
-    header: 'State',
-    cell: (definition) => <Badge variant={definition.isActive ? 'secondary' : 'outline'} className="whitespace-nowrap">{definition.isActive ? 'In use' : 'Hidden'}</Badge>,
-    nowrap: true,
-  },
+  { id: 'type', header: 'Type', cell: typeOf, nowrap: true },
+  { id: 'required', header: 'Required', cell: requiredOf, nowrap: true },
+  { id: 'scope', header: 'Applies to', cell: scopeOf, nowrap: true },
+  { id: 'state', header: 'State', cell: stateBadge, nowrap: true },
   { id: 'open', header: <span className="sr-only">Open</span>, headerLabel: 'Open', cell: () => <UiIcon.next aria-hidden="true" className="h-4 w-4 text-muted-foreground" />, width: '2.5rem' },
 ];
 
+/** One attribute on a phone: name and state; type · required; applies to (ruling 11). */
+const NARROW_COLUMNS: ReadonlyArray<DataTableColumn<AttributeDefinitionView>> = [
+  {
+    id: 'attribute',
+    header: 'Attribute',
+    cell: (definition) => (
+      <StackedCell
+        testId="attribute-stacked-row"
+        lines={[
+          { parts: [definition.displayName], badge: stateBadge(definition), tone: 'strong' },
+          { parts: [typeOf(definition), requiredOf(definition)] },
+          { parts: [scopeOf(definition)], tone: 'muted' },
+        ]}
+      />
+    ),
+  },
+];
+
+function AddAttribute({ level }: { level: AttributeEntityType }) {
+  return (
+    <Button asChild>
+      <Link to={`/admin/attributes/new?level=${encodeURIComponent(level)}`}>
+        <ActionIcon.add aria-hidden="true" />
+        Add attribute
+      </Link>
+    </Button>
+  );
+}
+
 /**
- * Custom attribute definitions of one hierarchy level, in display order (Admin panel → Custom attributes).
- * Master data links here (`/admin?tab=attributes&level=Unit`) to manage the fields of a level.
+ * Custom attribute definitions of one hierarchy level, in display order (Admin panel › Custom attributes, page 62
+ * ruling 11): the level in the band, the list in one card. Master data links here (`/admin?tab=attributes&level=Unit`).
  */
 export function AttributeDefinitionsPanel() {
   const navigate = useNavigate();
   const { canManageMasterData } = useCapabilities();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const [values, setValues] = useUrlFilters(DEFAULTS);
   const level = values.level as AttributeEntityType;
   const definitions = useAttributeDefinitionsPage(level);
   return (
-    <AdminCard
-      title="Custom attributes"
-      info="Extra fields of organizations, plants, units and assets, filled in Master data."
-      testId="custom-attributes"
-      actions={
-        canManageMasterData && (
-          <Button asChild variant="outline" className="h-9">
-            <Link to={`/admin/attributes/new?level=${encodeURIComponent(level)}`}>
-              <ActionIcon.add aria-hidden="true" />
-              Add attribute
-            </Link>
-          </Button>
-        )
-      }
-    >
-      <div className={FIELD_CLASS}>
-        <Label htmlFor="attributes-level">Level</Label>
-        <FilterSelect id="attributes-level" label="Hierarchy level" className="h-9" value={level} options={LEVEL_OPTIONS} onChange={(next) => setValues({ level: next })} />
-      </div>
-      <DataTable
-        caption={`Custom attributes of ${labelOf(ATTRIBUTE_ENTITY_LABELS, level).toLowerCase()}`}
-        columns={COLUMNS}
-        rows={definitions.rows}
-        getRowKey={(definition) => definition.id}
-        pager={definitions.pager}
-        status={definitions.status}
-        density="compact"
-        empty={{ title: 'No custom attributes', text: 'This level has no extra fields yet.' }}
-        onRowClick={(definition) => navigate(`/admin/attributes/${definition.id}`)}
-        rowLabel={(definition) => `Open attribute ${definition.displayName}`}
-      />
-    </AdminCard>
+    <>
+      <PageBand label="Custom attributes scope" testId="attributes-band">
+        <FilterSelect label="Hierarchy level" className="h-9 sm:w-44" value={level} options={LEVEL_OPTIONS} onChange={(next) => setValues({ level: next })} />
+      </PageBand>
+      <Section framed title="Attribute list" actions={canManageMasterData ? <AddAttribute level={level} /> : undefined} help={attributesHelp()} attributes={{ 'data-testid': 'custom-attributes' }}>
+        <DataTable
+          caption={`Custom attributes of ${labelOf(ATTRIBUTE_ENTITY_LABELS, level).toLowerCase()}`}
+          columns={wide ? WIDE_COLUMNS : NARROW_COLUMNS}
+          rows={definitions.rows}
+          getRowKey={(definition) => definition.id}
+          pager={definitions.pager}
+          status={definitions.status}
+          density="compact"
+          empty={{ title: 'No custom attributes', text: 'This level has no extra fields yet.' }}
+          onRowClick={(definition) => navigate(`/admin/attributes/${definition.id}`)}
+          rowLabel={(definition) => `Open attribute ${definition.displayName}`}
+        />
+      </Section>
+    </>
   );
 }

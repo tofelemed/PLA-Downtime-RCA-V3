@@ -79,12 +79,32 @@ export function lossAccountingBody(values: LossAccountingFormValues, base: LossA
   };
 }
 
+const BASIS_WORDS: Readonly<Record<LossBasis, string>> = {
+  computed: 'computed from measurements and stops',
+  declared: 'declared by the OT production loss event',
+};
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "Daily accounting from 00:00" or "Shift accounting". */
+export function periodLabel(policy: Pick<LossAccountingPolicyView, 'grain' | 'dayStart'>): string {
+  return policy.grain === 'day' ? `Daily accounting from ${policy.dayStart}` : 'Shift accounting';
+}
+
+/** "Declared by the OT production loss event" or "Computed from measurements and stops". */
+export function basisLabel(policy: Pick<LossAccountingPolicyView, 'lossBasis'>): string {
+  return capitalized(BASIS_WORDS[policy.lossBasis]);
+}
+
+/** "OT planned figure" or "Traverse Forge plan". */
+export function targetLabel(policy: Pick<LossAccountingPolicyView, 'targetSource'>): string {
+  return policy.targetSource === 'declared' ? 'OT planned figure' : 'Traverse Forge plan';
+}
+
 /** One line for a version, e.g. "Daily accounting from 00:00 · declared by the OT production loss event · target: OT planned figure · unit: Extruder1". */
 export function lossAccountingSummary(policy: LossAccountingPolicyView, unitName?: string, productName?: string): string {
-  const period = policy.grain === 'day' ? `Daily accounting from ${policy.dayStart}` : 'Shift accounting';
-  if (policy.lossBasis !== 'declared') return `${period} · computed from measurements and stops`;
-  const target = policy.targetSource === 'declared' ? 'OT planned figure' : 'Traverse Forge plan';
-  const parts = [period, 'declared by the OT production loss event', `target: ${target}`];
+  const period = periodLabel(policy);
+  if (policy.lossBasis !== 'declared') return `${period} · ${BASIS_WORDS.computed}`;
+  const parts = [period, BASIS_WORDS.declared, `target: ${targetLabel(policy)}`];
   if (unitName) parts.push(`unit: ${unitName}`);
   if (productName) parts.push(`product: ${productName}`);
   return parts.join(' · ');

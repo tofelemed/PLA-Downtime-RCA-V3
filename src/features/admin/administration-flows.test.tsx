@@ -130,13 +130,13 @@ describe('administration screens on v2', () => {
     expect(screen.getByRole('link', { name: /New task/ })).toBeTruthy();
   });
 
-  it('groups plant settings with the related administration sections (no dashboard settings, FE-02) and hides branding from plant administrators', async () => {
+  it('orders the Admin panel tabs Plant settings · Custom attributes · Branding, branding for super administrators only (page 62)', async () => {
     wrap(<AdminPage />, '/admin');
-    expect((await screen.findAllByRole('tab')).map((tab) => tab.textContent)).toEqual(['Custom attributes', 'Branding', 'Status automation', 'Plant settings']);
-    // organizations and plants moved to Setup › Organizations & plants (22 Oct 2026)
+    const tabNames = () => within(screen.getByRole('navigation', { name: 'Admin panel' })).getAllByRole('link').map((link) => link.textContent);
+    await waitFor(() => expect(tabNames()).toEqual(['Plant settings', 'Custom attributes', 'Branding']));
     actAs('TenantAdmin');
     wrap(<AdminPage />, '/admin?tab=branding');
-    await waitFor(() => expect(screen.getAllByRole('tablist').at(-1)?.querySelectorAll('[role="tab"]').length).toBe(3));
+    await waitFor(() => expect(screen.getAllByRole('navigation', { name: 'Admin panel' }).at(-1)?.querySelectorAll('a').length).toBe(2));
   });
 
   it('lets OrgAdmin reach plant administration while retaining global and server row guards', async () => {
@@ -149,8 +149,8 @@ describe('administration screens on v2', () => {
     expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: 'Add plant' })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
     expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: 'Add plant' })).toBeNull();
     wrap(<AdminPage />, '/admin?tab=branding');
-    expect(await screen.findByRole('tab', { name: 'Custom attributes' })).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: 'Branding' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Custom attributes' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
     expect(calls.some((call) => call.url.pathname === '/api/v2/branding')).toBe(false);
   });
 

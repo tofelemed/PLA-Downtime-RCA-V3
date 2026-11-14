@@ -1,89 +1,85 @@
 import { lazy, Suspense } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { StatusAutomationCard } from './automation/status-automation-card';
+import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
+import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { activeAdminTab, adminTabHref, nextAdminTab, visibleAdminTabs, type AdminTab, type AdminTabSpec } from './model/admin-tabs';
 import { PageGate } from './shared/page-gate';
 
 const AttributeDefinitionsPanel = lazy(() => import('./attributes/attribute-definitions-panel').then((m) => ({ default: m.AttributeDefinitionsPanel })));
 const PlantSettings = lazy(() => import('@/features/settings/settings-page').then((m) => ({ default: m.SettingsPage })));
 const BrandingSection = lazy(() => import('./branding/branding-section').then((m) => ({ default: m.BrandingSection })));
 
-type AdminTab = 'attributes' | 'branding' | 'automation' | 'settings';
-
-interface TabSpec {
-  value: AdminTab;
-  label: string;
-  /** shown to super administrators only (application-wide settings) */
-  superAdminOnly?: boolean;
-  settingsOnly?: boolean;
-}
-
-const TABS: readonly TabSpec[] = [
-  { value: 'attributes', label: 'Custom attributes' },
-  { value: 'branding', label: 'Branding', superAdminOnly: true },
-  { value: 'automation', label: 'Status automation' },
-  { value: 'settings', label: 'Plant settings', settingsOnly: true },
-];
+/** Old `?tab=` addresses (page 62 ruling 15): plants moved to Setup (22 Oct 2026), status automation to the rules (Ask 62.3). */
+const MOVED_TABS: Readonly<Record<string, string>> = {
+  plants: '/setup/plants',
+  automation: '/master-data/codes-rules?tab=rules',
+};
 
 function TabBody({ tab }: { tab: AdminTab }) {
   if (tab === 'settings') return <PlantSettings embedded />;
   if (tab === 'attributes') return <AttributeDefinitionsPanel />;
-  if (tab === 'branding') return <BrandingSection />;
-  return <StatusAutomationCard />;
+  return <BrandingSection />;
+}
+
+/** The Admin panel's tabs as links in the shared tab look; none when the reader has one tab (ruling 2). */
+function AdminTabRow({ tabs, current, level }: { tabs: readonly AdminTabSpec[]; current: AdminTab; level: string | null }) {
+  const ref = useSelectedInView<HTMLElement>(current);
+  if (tabs.length < 2) return null;
+  return (
+    <nav ref={ref} aria-label="Admin panel" className={TAB_ROW_CLASSES.nav}>
+      <ul className={TAB_ROW_CLASSES.list}>
+        {tabs.map(({ key, label }) => (
+          <li key={key} className={TAB_ROW_CLASSES.item}>
+            <Link to={adminTabHref(key, level)} aria-current={key === current ? 'page' : undefined} className={tabLinkClass(key === current)}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 /**
- * Admin panel (owner requirement "v2 only"): related sections, the active one in the URL (`?tab=`). Users moved
- * to Users (`/users`), units and assets to Master data, organizations and plants to Setup (`/setup/plants`, 22 Oct
- * 2026: old `?tab=plants` links redirect there); branding is application-wide (super administrators).
+ * Admin panel (page 62): Plant settings · Custom attributes · Branding, each for its readers, the active one in the URL
+ * (`?tab=`). Users are in User management, organizations and plants in Organizations & plants (`/setup/plants`).
  */
 export function AdminPage() {
-  const { canUseAdminPanel, canViewOperations } = useCapabilities();
+  const { canReachAdminPanel } = useCapabilities();
   const [params] = useSearchParams();
-  const mayReadSettings = params.get('tab') === 'settings' && canViewOperations;
-  if (params.get('tab') === 'plants') return <Navigate replace to="/setup/plants" />;
+  const moved = MOVED_TABS[params.get('tab') ?? ''];
+  if (moved) return <Navigate replace to={moved} />;
   return (
-    <PageGate title={pageNameOf('/admin')} allowed={canUseAdminPanel || mayReadSettings} deniedText="You don't have permission to access the admin panel.">
+    <PageGate title={pageNameOf('/admin')} allowed={canReachAdminPanel} deniedText="You don't have permission to access the admin panel." eyebrow="Administration">
       <AdminScreen />
     </PageGate>
   );
 }
 
 function AdminScreen() {
-  const { isSuperAdmin, canAdministerTenant, canViewOperations, canUseUserManagement } = useCapabilities();
-  const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((tab) => tab.settingsOnly ? canViewOperations : tab.superAdminOnly ? isSuperAdmin : canAdministerTenant);
-  const requested = params.get('tab');
-  const active = tabs.find((tab) => tab.value === requested)?.value ?? tabs[0]?.value ?? 'settings';
-  const select = (value: string) =>
-    setParams((current) => {
-      const next = new URLSearchParams();
-      next.set('tab', value);
-      if (value === 'attributes' && current.get('level')) next.set('level', current.get('level') as string);
-      return next;
-    });
+  const capabilities = useCapabilities();
+  const [params] = useSearchParams();
+  const tabs = visibleAdminTabs(capabilities);
+  const active = activeAdminTab(params.get('tab'), tabs);
+  const next = active ? nextAdminTab(active.key, tabs) : undefined;
+  const level = params.get('level');
   return (
     <Page width="wide">
-      <PageHeader title={pageNameOf('/admin')} actions={canUseUserManagement && <Button asChild variant="outline" className="h-9"><Link to="/users">User management</Link></Button>} />
-      <Tabs value={active} onValueChange={select}>
-        <TabsList className="h-auto flex-wrap justify-start">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={active} className="mt-5 space-y-4">
-          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-            <TabBody tab={active} />
-          </Suspense>
-        </TabsContent>
-      </Tabs>
+      <PageHeader eyebrow="Administration" title={pageNameOf('/admin')} />
+      {active && <AdminTabRow tabs={tabs} current={active.key} level={level} />}
+      {active && (
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <div className="space-y-4">
+            <TabBody tab={active.key} />
+          </div>
+        </Suspense>
+      )}
+      {next && <PageFootStrip next={{ to: adminTabHref(next.key, level), label: next.label }} />}
     </Page>
   );
 }

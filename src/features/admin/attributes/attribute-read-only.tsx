@@ -1,7 +1,8 @@
 import { ATTRIBUTE_DATA_TYPE_LABELS, ATTRIBUTE_ENTITY_LABELS, labelOf } from '@/features/ux-kit/labels';
 import type { AttributeFormValues } from './attribute-form-model';
 
-const orDash = (value: string) => (value.trim() === '' ? '—' : value);
+/** An empty fact reads "Not set" (absence word, page 62 ruling 14). */
+const orDash = (value: string) => (value.trim() === '' ? 'Not set' : value);
 
 /** The rule lines of a type that has rules (text length / pattern, number limits, choices). */
 function ruleFacts(values: AttributeFormValues): Array<[string, string]> {

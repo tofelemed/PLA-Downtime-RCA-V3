@@ -95,6 +95,15 @@ describe('Setup › Organizations & plants (owner 22 Oct 2026)', () => {
   });
 });
 
+describe('Admin panel routes (page 62, owner D24)', () => {
+  it('the panel and the attribute pages open for every Admin panel reader; the attribute refusal is titled "Custom attribute"', () => {
+    const gates = Object.fromEntries(withMenuGates(ADMINISTRATION_ROUTES).map((r) => [r.path, [r.requires, r.gateTitle]]));
+    expect(gates['/admin']).toEqual(['canReachAdminPanel', 'Admin panel']);
+    for (const path of ['/admin/attributes/new', '/admin/attributes/:attributeId']) expect(gates[path], path).toEqual(['canReachAdminPanel', 'Custom attribute']);
+    expect(gates['/settings']?.[0]).toBe('canReachAdminPanel');
+  });
+});
+
 describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
   it('every page is SuperAdmin-only except the two maker-checker review pages', () => {
     const gates = Object.fromEntries(withMenuGates(INTEGRATION_ROUTES).map((r) => [r.path, r.requires]));

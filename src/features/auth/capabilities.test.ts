@@ -107,7 +107,7 @@ describe('capabilitiesOf', () => {
   });
 
   describe('v2 write capabilities mirror the server role sets', () => {
-    type WriteKey = Exclude<CapabilityKey, 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canManageMasterData' | 'canReachMasterData' | 'canUseIntegrationConsole' | 'canAdministerTenant' | 'canUseAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
+    type WriteKey = Exclude<CapabilityKey, 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canManageMasterData' | 'canReachMasterData' | 'canUseIntegrationConsole' | 'canAdministerTenant' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
     const PINS: ReadonlyArray<[WriteKey, readonly string[]]> = [
       ['canWritePlans', Roles.PLAN_WRITERS],
       ['canApprovePlans', Roles.PLAN_APPROVERS],
@@ -208,6 +208,15 @@ describe('capabilitiesOf', () => {
       expect(sara.canWriteTasks).toBe(true);
       expect(sara.canApproveRevisions).toBe(true);
     });
+  });
+
+  it('canReachAdminPanel: administrators, plant settings writers, loss accounting drafters and approvers, master-data administrators (page 62 Asks 62.1, 62.5)', () => {
+    for (const role of ['SuperAdmin', 'TenantAdmin', 'manager_approver', 'production_accountant', 'integration_admin', 'master_data_admin']) {
+      expect(capabilitiesOf([role]).canReachAdminPanel, role).toBe(true);
+    }
+    for (const role of ['production_engineer', 'reliability_engineer', 'quality_approver', 'operator', 'viewer']) {
+      expect(capabilitiesOf([role]).canReachAdminPanel, role).toBe(false);
+    }
   });
 
   it('money is hidden from operators only (owner 19 Oct 2026, QA audit)', () => {

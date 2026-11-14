@@ -14,7 +14,7 @@ export const WORKSPACE_LABELS: Readonly<Record<string, string>> = {
   'valuation-policy': 'Valuation policy',
   'demand-status': 'Demand statuses',
   'source-authority': 'Source priority',
-  'loss-accounting': 'Loss accounting',
+  'loss-accounting': 'Plant settings',
   'source-status': 'Source status rules',
   adjustment: 'Period actuals',
   disposition: 'Period actuals',

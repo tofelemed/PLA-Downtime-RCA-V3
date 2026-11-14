@@ -5,7 +5,7 @@ import type { AttributeDefinitionView } from '@/api/v2/types/administration';
 import { AttributeFormPage } from './attribute-form-page';
 
 const mock = vi.hoisted(() => ({ definition: undefined as AttributeDefinitionView | undefined }));
-vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canUseAdminPanel: true, canManageMasterData: true }) }));
+vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canReachAdminPanel: true, canManageMasterData: true }) }));
 vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'plant-1' }));
 vi.mock('@/api/v2/queries/administration-config', () => ({
   useAttributeDefinition: () => ({ data: mock.definition }),
@@ -44,7 +44,6 @@ describe('attribute return navigation', () => {
 
   it.each(['Asset', 'Organization', 'Tenant', 'Unit'])('returns a new %s attribute to its original level', (level) => {
     open(`/admin/attributes/new?level=${level}`);
-    expect(screen.getByRole('link', { name: 'Admin panel' }).getAttribute('href')).toBe(`/admin?tab=attributes&level=${level}`);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByTestId('destination').textContent).toBe(`/admin?tab=attributes&level=${level}`);
   });
@@ -57,7 +56,8 @@ describe('attribute return navigation', () => {
       createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
     };
     open('/admin/attributes/attribute-1');
-    fireEvent.click(screen.getByRole('link', { name: 'Admin panel' }));
+    // page 62 ruling 14: the band's "Custom attributes ↗" exit replaces the breadcrumb
+    fireEvent.click(screen.getByRole('link', { name: /Custom attributes/ }));
     expect(screen.getByTestId('destination').textContent).toBe('/admin?tab=attributes&level=Asset');
   });
 

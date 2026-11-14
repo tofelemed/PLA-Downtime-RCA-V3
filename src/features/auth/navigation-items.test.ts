@@ -125,8 +125,9 @@ describe('navigation items by capability', () => {
     const charlotte: RoleSubject = { ...legacyUser('Analyst'), scopes: [{ tenantId: HOME, role: 'production_engineer' }, { tenantId: HOME, role: 'master_data_admin' }] };
     const gained = menuFor(charlotte).filter((name) => !menuFor(legacyUser('Analyst')).includes(name));
     // page 48 Ask 48.3: the production engineer already reaches Plant & equipment (Plant flow, buffer levels);
-    // page 51 Ask 51.2: an analysis role already reads Production rules, so only the pages it administers are gained
-    expect(gained).toEqual(['Work-order operations', 'RCA library']);
+    // page 51 Ask 51.2: an analysis role already reads Production rules, so only the pages it administers are gained;
+    // page 62 Ask 62.5 (owner D24): the Admin panel's Custom attributes tab too
+    expect(gained).toEqual(['Work-order operations', 'RCA library', 'Admin panel']);
   });
 
   it('an integration_admin (legacy Engineer) gains no Integration item: the section is SuperAdmin-only (owner 18 Oct 2026)', () => {
@@ -134,8 +135,9 @@ describe('navigation items by capability', () => {
     // no Integration item; it writes unit-state mappings and work orders, so those Setup / Reliability pages
     // (21 Oct 2026)
     const gained = menuFor(elena).filter((name) => !menuFor(legacyUser('Engineer')).includes(name));
-    // page 51 Ask 51.2: the production engineer already reads Production rules
-    expect(gained).toEqual(['Work-order operations']);
+    // page 51 Ask 51.2: the production engineer already reads Production rules;
+    // page 62 Ask 62.1 (owner D24): a loss accounting drafter reaches the Admin panel's Plant settings
+    expect(gained).toEqual(['Work-order operations', 'Admin panel']);
   });
 
   it('only SuperAdmin sees the Integration section; production accounting reaches Source Priority / Status Rules by route only', () => {
@@ -172,7 +174,7 @@ describe('navigation items by capability', () => {
     ['User management', 'canUseUserManagement'],
     ['Approval delegations', 'canReachDelegationsOnly'],
     ['Enhanced historian', 'canReachIntegration'],
-    ['Admin panel', 'canUseAdminPanel'],
+    ['Admin panel', 'canReachAdminPanel'],
     ['Organizations & plants', 'canAdministerTenant'],
     ['Audit log', 'canViewAuditLogs'],
   ] as const)('%s is listed exactly when its page gate (%s) admits the user', (name, gate) => {

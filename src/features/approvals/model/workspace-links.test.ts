@@ -21,6 +21,8 @@ describe('workspaceLinkOf (page 41 ruling 11)', () => {
 
   it('has no link when the server’s link is the approval page itself', () => {
     expect(workspaceLinkOf({ kind: 'loss-accounting', reviewHref: '/approvals/loss-accounting/x' })).toBeNull();
+    // page 62 Ask 62.2 (owner D24): the server now links the Loss accounting card of Plant settings
+    expect(workspaceLinkOf({ kind: 'loss-accounting', reviewHref: '/admin?tab=settings#loss-accounting' })).toEqual({ label: 'Plant settings', href: '/admin?tab=settings#loss-accounting' });
   });
 
   it('names My work for a period without its plan', () => {

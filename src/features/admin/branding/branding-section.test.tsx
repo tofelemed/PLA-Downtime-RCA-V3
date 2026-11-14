@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as renderPlain, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 const view = {
   appName: 'Traverse Forge',
@@ -23,6 +25,8 @@ vi.mock('../shared/use-command-feedback', () => ({
 }));
 
 const { BrandingSection } = await import('./branding-section');
+/** The form's unsaved-changes guard needs the router (page 62 ruling 13). */
+const render = (node: ReactElement) => renderPlain(<MemoryRouter>{node}</MemoryRouter>);
 
 describe('branding form (settings audit, 21 Oct 2026)', () => {
   it('saves a cleared subtitle as empty instead of bringing the default back', () => {

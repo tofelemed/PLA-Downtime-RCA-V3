@@ -1,5 +1,8 @@
 import type { AttributeDataType, AttributeDefinitionInput, AttributeDefinitionView, AttributeEntityType } from '@/api/v2/types/administration';
 
+/** The list of a level's attributes, where the attribute page returns to (page 62 ruling 14). */
+export const attributesListOf = (level: string): string => `/admin?tab=attributes&level=${encodeURIComponent(level)}`;
+
 /** The attribute form as typed (numbers as text so a field can be left empty). */
 export interface AttributeFormValues {
   entityType: AttributeEntityType;

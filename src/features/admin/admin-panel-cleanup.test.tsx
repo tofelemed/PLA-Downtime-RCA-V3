@@ -58,24 +58,24 @@ afterEach(() => {
 });
 
 describe('Admin panel cleanup (25 Oct 2026)', () => {
-  it('has no page description; custom attributes are a card with ⓘ, a labelled h-9 Level filter and Add attribute', async () => {
-    wrap(<AdminPage />, '/admin');
+  it('has no page description; custom attributes: the band level, the list card with its help and Add attribute (page 62)', async () => {
+    wrap(<AdminPage />, '/admin?tab=attributes');
     expect(await screen.findByText('Room')).toBeTruthy();
     expect(screen.queryByText(/Custom attributes, branding, status automation and plant settings/)).toBeNull();
     expect(screen.queryByText(/Extra fields of organizations, plants, units and assets/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Custom attributes' })).toBeTruthy();
-    expect(screen.getByText('Level', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Attribute list' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Hierarchy level' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Add attribute/ })).toHaveAttribute('href', '/admin/attributes/new?level=Unit');
-    expect(screen.getByRole('link', { name: 'User management' })).toHaveAttribute('href', '/users');
+    expect(screen.queryByRole('link', { name: 'User management' })).toBeNull();
   });
 
-  it('branding: hints behind ⓘ, fields kept; the Reset confirm opens and Esc closes it', async () => {
+  it('branding: hints in the help, fields kept; the Reset confirm opens and Esc closes it', async () => {
     wrap(<AdminPage />, '/admin?tab=branding');
     expect(await screen.findByLabelText(/Subtitle/)).toHaveValue('Loss accounting');
     expect(screen.queryByText('Leave empty for none.')).toBeNull();
     expect(screen.queryByText(/Shown when there is no logo/)).toBeNull();
     expect(screen.queryByText('Buttons, links and the logo frame use it.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Branding' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Branding' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Reset the branding?' });
     expect(within(confirm).getByRole('button', { name: 'Reset branding' })).toBeTruthy();
@@ -83,26 +83,33 @@ describe('Admin panel cleanup (25 Oct 2026)', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('status automation: one card, the explanation behind ⓘ, the link to the rules', async () => {
-    wrap(<AdminPage />, '/admin?tab=automation');
-    const card = await screen.findByTestId('status-rules-moved');
-    expect(within(card).queryByText(/are no longer written as code/)).toBeNull();
-    expect(within(card).getByRole('link', { name: 'Open the rules' })).toHaveAttribute('href', '/master-data/codes-rules?tab=rules');
+  it('status automation: the tab is gone, its address opens Codes & failures › Rules (page 62 Ask 62.3)', async () => {
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/admin?tab=automation']}>
+          <Routes>
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/master-data/codes-rules" element={<p>Rules page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Rules page')).toBeTruthy();
   });
 
-  it('plant settings: cards with ⓘ, no "Settings of" line, preview without the zone suffix', async () => {
+  it('plant settings: cards with their help, no "Settings of" line, preview without the zone suffix', async () => {
     wrap(<AdminPage />, '/admin?tab=settings');
     expect(await screen.findByTestId('save-week-start')).toBeTruthy();
     expect(screen.queryByText(/Settings of HDPE plant/)).toBeNull();
     expect(screen.queryByText(/Applies to every screen and PDF export/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Date and number display' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Date and number display' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('radio', { name: /Saturday/ })).toBeChecked());
     expect(screen.getByTestId('calendar-preview').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(screen.getByTestId('plant-timezone')).toHaveTextContent('Asia/Tehran');
   });
 
-  it('plant settings read-only (viewer of operations): values as text, no disabled radios, no Save', async () => {
-    actAs('Engineer');
+  it('plant settings read-only (production accountant, page 62 Ask 62.1): values as text, no disabled radios, no Save', async () => {
+    actAs('production_accountant');
     wrap(<AdminPage />, '/admin?tab=settings');
     expect(await screen.findByTestId('calendar-settings-read-only')).toHaveTextContent('Gregorian');
     await waitFor(() => expect(screen.getByTestId('week-start-value')).toHaveTextContent('Saturday'));
@@ -110,7 +117,7 @@ describe('Admin panel cleanup (25 Oct 2026)', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
-  it('attribute page: cards; Delete attribute confirm opens; a read-only user sees the values as text', async () => {
+  it('attribute page: one card; Delete attribute confirm opens; a read-only user sees the values as text', async () => {
     const first = wrap(<AttributeFormPage />, '/admin/attributes/a1', '/admin/attributes/:attributeId');
     expect(await screen.findByRole('heading', { name: 'Field', level: 2 })).toBeTruthy();
     expect(screen.queryByText('What a value must look like.')).toBeNull();

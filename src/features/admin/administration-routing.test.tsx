@@ -51,18 +51,21 @@ describe('moved administration pages', () => {
     actAs('manager_approver'); show('/settings?unitId=u1#display');
     expect(await screen.findByRole('group', { name: 'Calendar system' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/admin?unitId=u1&tab=settings#display');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Plant settings']);
-    expect(screen.queryByRole('tab', { name: 'Branding' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Plants & organizations' })).toBeNull();
+    // page 62 ruling 2: one tab, no tab row
+    expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(2);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
-  it('a reader keeps the read-only Settings deep link, with no new administration write access', async () => {
-    actAs('viewer'); show('/settings');
+  it('a production accountant reads Plant settings through the Settings deep link, display and week read only (page 62 Ask 62.1)', async () => {
+    actAs('production_accountant'); show('/settings');
     // read-only users see the values as text, not disabled radios (cleanup 25 Oct 2026)
     expect(await screen.findByTestId('calendar-settings-read-only')).toHaveTextContent('Calendar system');
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Plants & organizations' })).toBeNull();
+  });
+  it('a viewer is refused the Admin panel (page 62 Ask 62.1 (a): no read-only Plant settings for every member)', async () => {
+    actAs('viewer'); show('/settings');
+    expect(await screen.findByText("You don't have permission to access the admin panel.")).toBeInTheDocument();
   });
 });

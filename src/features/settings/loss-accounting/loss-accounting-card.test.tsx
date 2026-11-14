@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { LossAccountingInForceView, LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
 import { actAs } from '@/test/acting-user';
@@ -40,7 +41,9 @@ describe('Plant settings: Loss accounting card', () => {
   const renderCard = () =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-        <LossAccountingCard />
+        <MemoryRouter>
+          <LossAccountingCard />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -68,10 +71,12 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('shows the version in force in plain words with the unit name; a reader has no Change… button', async () => {
+  it('shows the version in force as facts in plain words with the unit name; a reader has no Change… button (page 62 ruling 7)', async () => {
     actAs('viewer', 'viewer-1');
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Daily accounting from 00:00 · declared by the OT production loss event · target: OT planned figure · unit: Extruder1'));
+    const facts = await screen.findByTestId('loss-in-force');
+    for (const text of ['Daily accounting from 00:00', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
+    await waitFor(() => expect(facts).toHaveTextContent('Extruder1'));
     expect(screen.queryByTestId('loss-change')).toBeNull();
   });
 
@@ -79,7 +84,7 @@ describe('Plant settings: Loss accounting card', () => {
     current = inForce({ ...DECLARED, accountingProductId: PRODUCT_ID });
     actAs('viewer', 'viewer-1');
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('unit: Extruder1 · product: HDPE film'));
+    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('HDPE film'));
   });
 
   it('the identity tolerance accepts a value above 0', async () => {
@@ -94,11 +99,13 @@ describe('Plant settings: Loss accounting card', () => {
     expect((tolerance as HTMLInputElement).validity.valid).toBe(true);
   });
 
-  it('shows a computed shift policy in one line', async () => {
+  it('shows a computed shift policy as its two facts', async () => {
     current = inForce(COMPUTED);
     actAs('viewer', 'viewer-1');
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting · computed from measurements and stops'));
+    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting'));
+    expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Computed from measurements and stops');
+    expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Target');
   });
 
   it('X25: Day start is the 24-hour HH:MM entry; "0530" goes out as 05:30', async () => {
@@ -159,13 +166,12 @@ describe('Plant settings: Loss accounting card', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ backdateReason: 'unit in service since start-up' });
   });
 
-  it('an approver sees the proposed draft with Approve and Reject…; rejecting needs a reason', async () => {
+  it('an approver sees the proposed draft open with Approve and Reject…; rejecting needs a reason (page 62 ruling 7)', async () => {
     actAs('manager_approver', 'checker-1');
     renderCard();
     expect(screen.queryByTestId('loss-change')).toBeNull();
-    fireEvent.click(await screen.findByTestId('loss-versions-toggle'));
-    const version = await screen.findByTestId('loss-version');
-    expect(version).toHaveTextContent('Proposed');
+    const version = within(await screen.findByTestId('loss-proposed')).getByTestId('loss-version');
+    expect(version).toHaveTextContent('Waiting for approval');
     fireEvent.click(within(version).getByTestId('loss-reject'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('button', { name: 'Reject version' })).toBeDisabled();
@@ -178,8 +184,7 @@ describe('Plant settings: Loss accounting card', () => {
     refuseDecision = true;
     actAs('manager_approver', 'checker-1');
     renderCard();
-    fireEvent.click(await screen.findByTestId('loss-versions-toggle'));
-    fireEvent.click(await screen.findByTestId('loss-approve'));
+    fireEvent.click(within(await screen.findByTestId('loss-proposed')).getByTestId('loss-approve'));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.url.pathname).toMatch(/\/v2\/loss-accounting\/versions\/v2\/approve$/));
     expect(await screen.findByText("The decision was not saved")).toBeInTheDocument();
   });
@@ -187,14 +192,11 @@ describe('Plant settings: Loss accounting card', () => {
   it('the author sees approval disabled (separation of duties); a writer who cannot approve sees no decision', async () => {
     actAs('production_accountant', 'author-1');
     const view = renderCard();
-    fireEvent.click(await screen.findByTestId('loss-versions-toggle'));
-    await screen.findByTestId('loss-version');
-    expect(screen.getByTestId('sod-disabled')).toBeInTheDocument();
+    expect(within(await screen.findByTestId('loss-proposed')).getByTestId('sod-disabled')).toBeInTheDocument();
     view.unmount();
     actAs('integration_admin', 'integration-1');
     renderCard();
-    fireEvent.click(await screen.findByTestId('loss-versions-toggle'));
-    await screen.findByTestId('loss-version');
+    await screen.findByTestId('loss-proposed');
     expect(screen.queryByTestId('loss-approve')).toBeNull();
   });
 });

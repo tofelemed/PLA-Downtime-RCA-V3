@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAttributeDefinition, useCreateAttribute, useDeleteAttribute, useUpdateAttribute } from '@/api/v2/queries/administration-config';
@@ -8,27 +8,24 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { ATTRIBUTE_SCOPE_LABELS, labelOf } from '@/features/ux-kit/labels';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { ActionIcon, StatusIcon } from '@/lib/icons';
-import { AdminCard } from '../shared/admin-card';
 import { PageGate } from '../shared/page-gate';
 import { useCommandFeedback } from '../shared/use-command-feedback';
-import { AttributeMainFields, AttributeRuleFields, type AttributeFieldsProps } from './attribute-fields';
+import { AttributeBand } from './attribute-band';
+import { AttributeFormParts } from './attribute-fields';
 import { AttributeReadOnly } from './attribute-read-only';
-import { attributeFormOf, type AttributeFormValues, emptyAttributeForm, toAttributeInput, validateAttributeForm } from './attribute-form-model';
+import { attributeFormOf, attributesListOf, type AttributeFormValues, emptyAttributeForm, toAttributeInput, validateAttributeForm } from './attribute-form-model';
+import { attributeHelp } from './attributes-help';
 
-const BACK = { to: '/admin?tab=attributes', label: 'Admin panel' };
-const backForLevel = (level: string) => ({ ...BACK, to: `${BACK.to}&level=${encodeURIComponent(level)}` });
-/** Types with rules of their own (text length / pattern, number limits, choices). */
-const RULED_TYPES: ReadonlySet<string> = new Set(['string', 'number', 'select']);
+const EYEBROW = 'Administration';
 
-/** `/admin/attributes/new?level=Unit` and `/admin/attributes/:attributeId` (was the 13-field dialog). */
+/** `/admin/attributes/new?level=Unit` and `/admin/attributes/:attributeId` (page 62 ruling 14). */
 export function AttributeFormPage() {
-  const { canUseAdminPanel, canManageMasterData } = useCapabilities();
+  const { canReachAdminPanel } = useCapabilities();
   const { attributeId } = useParams();
   return (
-    <PageGate title="Custom attribute" allowed={canUseAdminPanel || canManageMasterData} deniedText="You don't have permission to manage custom attributes.">
+    <PageGate title="Custom attribute" allowed={canReachAdminPanel} deniedText="You don't have permission to manage custom attributes." eyebrow={EYEBROW}>
       {attributeId ? <EditAttribute id={attributeId} /> : <NewAttribute />}
     </PageGate>
   );
@@ -48,21 +45,13 @@ function EditAttribute({ id }: { id: string }) {
   if (!definition.data) {
     return (
       <Page>
-        <PageHeader title="Custom attribute" back={BACK} />
+        <PageHeader eyebrow={EYEBROW} title="Custom attribute" breadcrumbs={false} />
         <DataState state={dataStateOf(definition)} error={definition.error} onRetry={() => void definition.refetch()} />
       </Page>
     );
   }
   const view = definition.data;
-  return (
-    <AttributeEditor
-      key={view.updatedAt}
-      mode="edit"
-      view={view}
-      initial={attributeFormOf(view)}
-      save={(values) => update.submit({ id, body: toAttributeInput(values, 'edit') })}
-    />
-  );
+  return <AttributeEditor key={view.updatedAt} mode="edit" view={view} initial={attributeFormOf(view)} save={(values) => update.submit({ id, body: toAttributeInput(values, 'edit') })} />;
 }
 
 interface EditorProps {
@@ -72,17 +61,14 @@ interface EditorProps {
   save: (values: AttributeFormValues) => Promise<unknown>;
 }
 
-function AttributeEditor({ mode, view, initial, save }: EditorProps) {
+/** Validation, the busy state and the return to the list at the level. */
+function useAttributeSubmit({ mode, initial, save }: Omit<EditorProps, 'view'>) {
   const navigate = useNavigate();
-  const back = backForLevel(initial.entityType);
-  const { canManageMasterData } = useCapabilities();
   const feedback = useCommandFeedback();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ReturnType<typeof validateAttributeForm>>({});
   const [busy, setBusy] = useState(false);
-  const readOnly = !canManageMasterData || (view !== undefined && !view.editable);
   const set = (patch: Partial<AttributeFormValues>) => setValues((current) => ({ ...current, ...patch }));
-  useUnsavedChangesGuard(hasUnsavedChanges(values, initial, [readOnly, busy]));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const found = validateAttributeForm(values, mode);
@@ -91,74 +77,59 @@ function AttributeEditor({ mode, view, initial, save }: EditorProps) {
     setBusy(true);
     try {
       await feedback(() => save(values), mode === 'create' ? 'Attribute created' : 'Attribute saved');
-      navigate(`/admin?tab=attributes&level=${encodeURIComponent(values.entityType)}`);
+      navigate(attributesListOf(values.entityType));
     } catch {
       setBusy(false);
     }
   };
-  const fieldProps = { values, errors, mode, readOnly, set };
+  return { values, errors, busy, set, submit };
+}
+
+/** Who may change the attribute: master-data writers, and a shared definition only by a super administrator (server's `editable`). */
+function editRights(view: AttributeDefinitionView | undefined, canManageMasterData: boolean) {
+  const editable = canManageMasterData && (view === undefined || view.editable);
+  return { readOnly: !editable, mayDelete: editable && view !== undefined };
+}
+
+function AttributeEditor({ mode, view, initial, save }: EditorProps) {
+  const navigate = useNavigate();
+  const { canManageMasterData } = useCapabilities();
+  const form = useAttributeSubmit({ mode, initial, save });
+  const { readOnly, mayDelete } = editRights(view, canManageMasterData);
+  useUnsavedChangesGuard(hasUnsavedChanges(form.values, initial, [readOnly, form.busy]));
   return (
     <Page>
-      <AttributeHeader view={view} back={back} mayDelete={canManageMasterData} />
-      {readOnly ? (
-        <AdminCard title="Field">
-          <AttributeReadOnly values={values} />
-        </AdminCard>
-      ) : (
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <AttributeCards fieldProps={fieldProps} />
-          <FormButtons busy={busy} submitLabel={mode === 'create' ? 'Create attribute' : 'Save changes'} onCancel={() => navigate(back.to)} />
-        </form>
-      )}
+      <PageHeader eyebrow={EYEBROW} title={view ? view.displayName : 'Add custom attribute'} breadcrumbs={false} />
+      {view && <AttributeBand view={view} />}
+      <Section framed title="Field" help={attributeHelp()}>
+        {readOnly ? (
+          <AttributeReadOnly values={form.values} />
+        ) : (
+          <form onSubmit={(event) => void form.submit(event)} noValidate className="space-y-4">
+            <AttributeFormParts values={form.values} errors={form.errors} mode={mode} set={form.set} />
+            <FormFoot busy={form.busy} submitLabel={mode === 'create' ? 'Create attribute' : 'Save changes'} onCancel={() => navigate(attributesListOf(initial.entityType))} remove={mayDelete && view ? <DeleteAttribute view={view} /> : null} />
+          </form>
+        )}
+      </Section>
     </Page>
   );
 }
 
-/** Title (name, or "Add custom attribute"), where it applies, Delete, and why a shared attribute is read-only. */
-function AttributeHeader({ view, back, mayDelete }: { view?: AttributeDefinitionView; back: { to: string; label: string }; mayDelete: boolean }) {
-  if (!view) return <PageHeader title="Add custom attribute" back={back} />;
+/** Create / Save (primary) and Cancel at the start, Delete apart at the form's end (page 28, ruling 14). */
+function FormFoot({ busy, submitLabel, onCancel, remove }: { busy: boolean; submitLabel: string; onCancel: () => void; remove: ReactNode }) {
   return (
-    <>
-      <PageHeader
-        title={view.displayName}
-        back={back}
-        description={`Applies to: ${labelOf(ATTRIBUTE_SCOPE_LABELS, view.scope)}`}
-        actions={view.editable && mayDelete && <DeleteAttribute view={view} />}
-      />
-      {!view.editable && <p className="text-sm text-muted-foreground">This attribute is shared with other plants; only a super administrator can change it.</p>}
-    </>
-  );
-}
-
-function FormButtons({ busy, submitLabel, onCancel }: { busy: boolean; submitLabel: string; onCancel: () => void }) {
-  return (
-    <div className="flex gap-2">
-      <Button type="button" variant="outline" className="h-9" onClick={onCancel} disabled={busy}>Cancel</Button>
-      <Button type="submit" className="h-9" disabled={busy} aria-busy={busy || undefined}>
-        {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
-        {submitLabel}
-      </Button>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
+          {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
+          {submitLabel}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+      </div>
+      {remove}
     </div>
-  );
-}
-
-/** The editable form: the field card, and the rules card for types that have rules. */
-function AttributeCards({ fieldProps }: { fieldProps: AttributeFieldsProps }) {
-  return (
-    <>
-      <AdminCard title="Field">
-        <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
-          <AttributeMainFields {...fieldProps} />
-        </div>
-      </AdminCard>
-      {RULED_TYPES.has(fieldProps.values.dataType) && (
-        <AdminCard title="Rules" info="What a value must look like.">
-          <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
-            <AttributeRuleFields {...fieldProps} />
-          </div>
-        </AdminCard>
-      )}
-    </>
   );
 }
 
@@ -168,14 +139,19 @@ function DeleteAttribute({ view }: { view: AttributeDefinitionView }) {
   const feedback = useCommandFeedback();
   return (
     <ConfirmDialog
-      trigger={<Button variant="destructive" className="h-9"><ActionIcon.delete aria-hidden="true" />Delete attribute</Button>}
+      trigger={
+        <Button type="button" variant="destructive">
+          <ActionIcon.delete aria-hidden="true" />
+          Delete attribute
+        </Button>
+      }
       title={`Delete ${view.displayName}?`}
       description="Every value entered for this attribute is deleted too. This cannot be undone; switch it off (not in use) to keep the values."
       confirmLabel="Delete attribute"
       destructive
       onConfirm={async () => {
         await feedback(() => remove.submit(view.id), 'Attribute deleted');
-        navigate(backForLevel(view.entityType).to);
+        navigate(attributesListOf(view.entityType));
       }}
     />
   );

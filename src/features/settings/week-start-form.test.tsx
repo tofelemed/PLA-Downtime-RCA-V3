@@ -7,17 +7,19 @@ describe('WeekStartForm (DT-10)', () => {
     const onSave = vi.fn();
     render(<WeekStartForm saved="monday" canEdit pending={false} error={null} onSave={onSave} />);
     expect(screen.getByTestId('save-week-start')).toBeDisabled();
+    expect(screen.getByText('No change to save.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Saturday/ })).toHaveAccessibleDescription('(Iranian week: Saturday to Friday, weekend Thursday and Friday)');
     fireEvent.click(screen.getByRole('radio', { name: /Saturday/ }));
     fireEvent.click(screen.getByTestId('save-week-start'));
     expect(onSave).toHaveBeenCalledWith('saturday');
   });
 
-  it('read-only users see the setting as text (no disabled radios) and why they cannot change it', () => {
+  it('read-only users see the setting as text (no disabled radios); why is in the card help (page 62 ruling 5)', () => {
     render(<WeekStartForm saved="saturday" canEdit={false} pending={false} error={null} onSave={vi.fn()} />);
     expect(screen.getByTestId('week-start-value')).toHaveTextContent('First day of the week: Saturday');
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByTestId('save-week-start')).toBeNull();
-    expect(screen.getByText(/Only a plant administrator/)).toBeInTheDocument();
+    expect(screen.queryByText(/Only a plant administrator/)).toBeNull();
   });
 
   it('offers all seven days (owner 21 Oct 2026) and saves the one chosen', () => {

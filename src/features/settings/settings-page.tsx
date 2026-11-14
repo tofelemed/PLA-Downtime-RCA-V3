@@ -1,12 +1,18 @@
 import { useMemo } from 'react';
-import { AdminCard } from '@/features/admin/shared/admin-card';
+import { Link } from 'react-router-dom';
+import { useLossAccountingInForce } from '@/api/v2/queries/loss-accounting';
 import { SectionPage } from '@/features/admin/shared/section-page';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { LossAccountingCard, LOSS_ACCOUNTING_INFO } from './loss-accounting/loss-accounting-card';
+import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
+import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
 import { calendarPreferenceOf, useActingTenant, useSaveWeekStart } from './use-tenant-display-settings';
 import { WeekStartForm } from './week-start-form';
 
@@ -15,17 +21,15 @@ const ZONE_SOURCE: Record<string, string> = {
   tenant: 'from the plant record',
   'utc-fallback': 'no plant timezone is configured; times show in UTC',
 };
-const DISPLAY_INFO = 'Applies to every screen and PDF export of this plant, for every user. CSV exports keep ISO dates.';
-const WEEK_INFO = "Weekly trends and reports group the plant's days from this weekday on. Which days are worked is set by the shift calendar.";
-const PLANT_INFO = "The time zone is set on the plant's sites and calendars.";
+const PLANTS_PAGE = '/setup/plants';
 
 function PlantFacts({ organization, code, zone }: { organization?: string | null; code?: string | null; zone: ReturnType<typeof usePlantTimezone> }) {
   return (
     <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
       <dt className="text-muted-foreground">Organization</dt>
-      <dd>{organization ?? '—'}</dd>
+      <dd>{organization || 'Not set'}</dd>
       <dt className="text-muted-foreground">Code</dt>
-      <dd>{code ?? '—'}</dd>
+      <dd>{code || 'Not set'}</dd>
       <dt className="text-muted-foreground">Time zone</dt>
       <dd data-testid="plant-timezone">
         <span className="font-medium">{zone.timezone}</span> <span className="text-muted-foreground">({ZONE_SOURCE[zone.source]})</span>
@@ -34,13 +38,29 @@ function PlantFacts({ organization, code, zone }: { organization?: string | null
   );
 }
 
+/** "Read only" in the card head when the reader may not change it; the reason is in the card's help (ruling 5). */
+const readOnlyBadge = (canEdit: boolean) => (canEdit ? undefined : <StatusBadge tone="neutral">Read only</StatusBadge>);
+
+/** Organizations & plants ↗ for readers who may open it (page 62 ruling 10, X-3: two pages, linked both ways). */
+function PlantsLink() {
+  const canReach = useCrumbReach();
+  if (!canReach(PLANTS_PAGE)) return null;
+  return (
+    <Link to={PLANTS_PAGE} className="text-sm font-medium text-action-primary hover:underline">
+      Organizations &amp; plants
+      <ExitGlyph />
+    </Link>
+  );
+}
+
 /**
- * Plant settings (replaces the old "coming soon" placeholder): how dates and numbers are shown for the
- * selected plant, and its reporting week (DT-10). The timezone is shown read-only (it is set on the plant's sites and calendars).
+ * Plant settings (page 62 ruling 3): four cards — date and number display, the reporting week, loss accounting and the
+ * plant — each with its one help. The time zone is shown read-only (it is set on the plant's sites and calendars).
  */
 export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const tenant = useActingTenant();
   const zone = usePlantTimezone();
+  const inForce = useLossAccountingInForce();
   const { canManagePlantSettings } = useCapabilities();
   const calendar = tenant.data?.calendarSystem;
   const digits = tenant.data?.digits;
@@ -48,25 +68,24 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const state = dataStateOf(tenant);
   const saveWeek = useSaveWeekStart();
   const retry = () => void tenant.refetch();
-
   return (
     <SectionPage embedded={embedded} title="Plant settings">
-      <AdminCard title="Date and number display" info={DISPLAY_INFO} testId="plant-display-settings">
+      <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <CalendarSettingsForm saved={saved} timeZone={zone.timezone} canEdit={canManagePlantSettings} />
         </DataState>
-      </AdminCard>
-      <AdminCard title="Reporting week" info={WEEK_INFO} testId="plant-week-start">
+      </Section>
+      <Section framed title="Reporting week" titleAside={readOnlyBadge(canManagePlantSettings)} help={weekHelp()} attributes={{ 'data-testid': 'plant-week-start' }}>
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <WeekStartForm saved={tenant.data?.weekStart ?? ''} canEdit={canManagePlantSettings} pending={saveWeek.isPending} error={saveWeek.error} onSave={(weekStart) => saveWeek.mutate(weekStart)} />
         </DataState>
-      </AdminCard>
-      <AdminCard title="Loss accounting" info={LOSS_ACCOUNTING_INFO} testId="plant-loss-accounting">
+      </Section>
+      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp(inForce.data?.policy)} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
         <LossAccountingCard />
-      </AdminCard>
-      <AdminCard title="Plant" info={PLANT_INFO}>
+      </Section>
+      <Section framed title="Plant" actions={<PlantsLink />} help={plantHelp()}>
         <PlantFacts organization={tenant.data?.organizationName} code={tenant.data?.code} zone={zone} />
-      </AdminCard>
+      </Section>
     </SectionPage>
   );
 }
