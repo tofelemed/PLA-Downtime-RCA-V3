@@ -100,9 +100,9 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(validatePlanForm(values, 'Asia/Tehran', false)).toEqual({});
   });
 
-  it('Create new version: reason required, unit locked, then a confirmation before the POST (P-3)', async () => {
+  it('Create new version: reason required, unit kept (no Unit field, page 35 UI review 35.4), then a confirmation before the POST (P-3)', async () => {
     wrap(<PlanForm mode={{ kind: 'new-version', plan: PLAN, version: APPROVED }} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
-    expect((screen.getByLabelText(/^Unit/) as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByLabelText(/^Unit/)).toBeNull();
     expect(screen.getByLabelText(/^Change reason/).getAttribute('aria-required')).toBe('true');
     fireEvent.click(screen.getByTestId('plan-save'));
     expect(await screen.findByTestId('field-error-changeReason')).toBeTruthy();

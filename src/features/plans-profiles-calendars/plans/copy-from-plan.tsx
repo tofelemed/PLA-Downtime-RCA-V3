@@ -37,6 +37,7 @@ export function CopyFromPlan({ onCopy }: CopyFromPlanProps) {
           selected={planId ? [planId] : []}
           onChange={(next) => setPlanId(next[0] ?? '')}
           widthClass="w-full"
+          size="form"
           testId="planCopySource"
         />
       </div>

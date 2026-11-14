@@ -79,7 +79,11 @@ describe('page 35 — plan form', () => {
     open('/planning/plans/new');
     const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
     expect(within(form).getByRole('heading', { level: 2, name: 'Details' })).toBeTruthy();
-    expect(legends(form)).toEqual(['Start from an existing plan', 'Plan', 'Window', 'Targets', 'Products', 'Change reason']);
+    expect(legends(form)).toEqual(['Start from an existing plan', 'Plan', 'Window', 'Targets', 'Products']);
+    // 35.3: "Change reason" once, as the field label (with its marker and hint); its part keeps the rule, not the title
+    expect(within(form).getByLabelText(/^Change reason/)).toBeTruthy();
+    expect(within(form).getAllByText(/^Change reason/)).toHaveLength(1);
+    expect(within(form).getByTestId('plan-change-reason')).toHaveClass('border-t');
     for (const select of form.querySelectorAll('select')) expect(select.className).toMatch(/\bh-10\b/);
     expect(within(form).getByText('The window ends just before this time.')).toBeTruthy();
     expect(within(form).getByLabelText(/^Plan target/)).toBeTruthy();
@@ -96,9 +100,18 @@ describe('page 35 — plan form', () => {
   it('products: a remove that says why with one product; "Add product" adds a second', async () => {
     open('/planning/plans/new');
     const products = await screen.findByTestId('slices', undefined, { timeout: 15000 });
-    expect(within(products).getByRole('group', { name: 'Product 1' })).toBeTruthy();
-    expect(within(products).getByRole('button', { name: 'Remove product 1' })).toBeDisabled();
-    expect(within(products).getByText('A plan needs at least one product.')).toBeTruthy();
+    const group = within(products).getByRole('group', { name: 'Product 1' });
+    const remove = within(products).getByRole('button', { name: 'Remove product 1' });
+    const why = within(products).getByText('A plan needs at least one product.');
+    expect(remove).toBeDisabled();
+    // 35.2: one order in the form, the button then its reason (as in "Start from an existing plan"); on a phone the
+    // reason wraps under the button, kept clear of the legend by the legend's right margin
+    expect(remove.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(why.parentElement).toBe(remove.parentElement);
+    expect(why.parentElement).toHaveClass('flex-wrap', 'justify-end');
+    expect(group.querySelector('legend')).toHaveClass('float-left', 'mr-3');
+    const copy = within(screen.getByTestId('plan-copy'));
+    expect(copy.getByTestId('plan-copy-apply').compareDocumentPosition(copy.getByText('Choose a plan to copy first.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(within(products).getByRole('button', { name: 'Add product' }));
     expect(within(products).getByRole('group', { name: 'Product 2' })).toBeTruthy();
     expect(within(products).getByRole('button', { name: 'Remove product 1' })).not.toBeDisabled();
@@ -118,6 +131,9 @@ describe('page 35 — plan form', () => {
     expect(apply).toBeDisabled();
     expect(within(copy).getByText('Choose a plan to copy first.')).toBeTruthy();
     const field = within(copy).getByRole('combobox', { name: 'Plan to copy' });
+    // 35.1: the plan search is a 40 px form field, level with "Copy into this plan" and the fields below
+    expect(field.parentElement).toHaveClass('h-10');
+    expect(field.parentElement).not.toHaveClass('h-9');
     fireEvent.click(within(copy).getByRole('button', { name: 'Open the plan to copy list' }));
     await within(copy).findByRole('option', { name: /Extruder1/ });
     // using the field loads the remaining pages (page 9's plan search)
@@ -128,6 +144,28 @@ describe('page 35 — plan form', () => {
     expect((screen.getByLabelText(/^Plan target/) as HTMLInputElement).value).toBe('500');
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(/^Distribution/) as HTMLSelectElement).value).toBe('equal');
+  });
+
+  it('new version: the band alone names the unit, no Unit field and no "Plan" part; the unit is still sent; an edit draft keeps its Unit (35.4)', async () => {
+    const hang = () => new Promise<Response>(() => undefined) as unknown as Response;
+    calls = stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? hang() : undefined));
+    const first = open('/planning/plans/p1/versions/new');
+    const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
+    expect(legends(form)).toEqual(['Window', 'Targets', 'Products']);
+    expect(within(form).queryByLabelText(/^Unit/)).toBeNull();
+    expect(form.textContent).not.toContain('A new version keeps the unit of the plan');
+    await waitFor(() => expect(screen.getByTestId('plan-form-band').textContent).toContain('HDPE Extruder 1'));
+    fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: 'New rate' } });
+    fireEvent.click(screen.getByTestId('plan-save'));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Create version' }));
+    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ unitId: 'u1', changeReason: 'New rate' }));
+    first.unmount();
+    const draft = { ...DRAFT2, periodsGeneratedAt: null };
+    stubPlanWorld({ plan: plan(draft), versions: [V1, draft] });
+    open('/planning/plans/p1/versions/2/edit');
+    const unit = (await screen.findByLabelText(/^Unit/, undefined, { timeout: 15000 })) as HTMLSelectElement;
+    expect(unit).not.toBeDisabled();
+    expect(legends(screen.getByTestId('plan-form'))).toEqual(['Plan', 'Window', 'Targets', 'Products']);
   });
 
   it('non-writer: the refusal on every route, no form; version modes keep "Plan" at the band end', async () => {

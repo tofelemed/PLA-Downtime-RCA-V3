@@ -28,30 +28,34 @@ interface ProductEditorProps extends Omit<SlicesEditorProps, 'rows' | 'onChange'
 
 const LAST_PRODUCT_REASON = 'A plan needs at least one product.';
 
-/** "Remove product 1" at the sub-heading's end; with one product left it is disabled and says why (ruling 7). */
+/**
+ * "Remove product 1" at the sub-heading's end; with one product left it is disabled and says why (ruling 7). The form's
+ * one order (UI review 35.2): the button, then its reason, which wraps under the button on a phone.
+ */
 function RemoveProduct({ n, canRemove, remove }: { n: number; canRemove: boolean; remove: () => void }) {
   const reasonId = useId();
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <DisabledReason id={reasonId} reason={canRemove ? null : LAST_PRODUCT_REASON} />
+    <div className="flex flex-wrap items-center justify-end gap-x-2">
       <Button type="button" size="sm" variant="ghost" disabled={!canRemove} aria-describedby={canRemove ? undefined : reasonId} onClick={remove}>
         <ActionIcon.remove className="h-4 w-4" aria-hidden="true" />
         Remove product {n}
       </Button>
-    </span>
+      <DisabledReason id={reasonId} reason={canRemove ? null : LAST_PRODUCT_REASON} />
+    </div>
   );
 }
 
-/** One product as a `fieldset` named "Product 1": Product · Product target; Campaign start · Campaign end; Weight. */
+/**
+ * One product as a `fieldset` named "Product 1": Product · Product target; Campaign start · Campaign end; Weight. The
+ * floated legend keeps a right margin, so the remove button and its reason never run into it (UI review 35.2).
+ */
 function ProductEditor({ row, index, productOptions, errors, timezone, canRemove, update, remove }: ProductEditorProps) {
   const n = index + 1;
   const key = (field: string) => `slices.${index}.${field}`;
   return (
     <fieldset className="min-w-0 border-t pt-3 first:border-t-0 first:pt-0 sm:col-span-2" data-testid="slice-row">
-      <legend className="float-left text-sm font-medium leading-9">Product {n}</legend>
-      <div className="flex justify-end">
-        <RemoveProduct n={n} canRemove={canRemove} remove={remove} />
-      </div>
+      <legend className="float-left mr-3 text-sm font-medium leading-9">Product {n}</legend>
+      <RemoveProduct n={n} canRemove={canRemove} remove={remove} />
       <div className="clear-both grid gap-3 pt-2 sm:grid-cols-2">
         <FormField id={`slice-${index}-product`} label="Product" error={errors[key('productId')]} required>
           <NativeSelect id={`slice-${index}-product`} size="form" value={row.productId} options={productOptions} placeholder="Choose a product" invalid={!!errors[key('productId')]} onChange={(v) => update({ productId: v })} />

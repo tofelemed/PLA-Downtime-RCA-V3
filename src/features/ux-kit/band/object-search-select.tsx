@@ -27,6 +27,11 @@ export interface ObjectSearchSelectProps {
    * S4): instead of `w-80`, still never wider than the band
    */
   widthClass?: string;
+  /**
+   * opt-in `form`: the 40 px height of the form controls beside it (page 35's plan copy field, UI review 35.1), as
+   * `NativeSelect size="form"`; default `band`, the 36 px band control
+   */
+  size?: 'band' | 'form';
   /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
   openOnFocus?: boolean;
   options: readonly ObjectSearchOption[];
@@ -61,7 +66,7 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
   return (
     <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
       {/* one object's name (a plan) needs more room than a summary ("2 units"); it narrows with a narrow band */}
-      <div className={cn(FIELD_CLASS, fieldWidth(single, props.widthClass))}>
+      <div className={cn(FIELD_CLASS, props.size === 'form' ? 'h-10' : 'h-9', fieldWidth(single, props.widthClass))}>
         <ActionIcon.search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           role="combobox"
@@ -94,7 +99,7 @@ function fieldWidth(single: boolean, widthClass: string | undefined): string {
 }
 
 const FIELD_CLASS =
-  'flex h-9 items-center rounded-md border border-input bg-background focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-[var(--traverse-focus)]';
+  'flex items-center rounded-md border border-input bg-background focus-within:outline focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-[var(--traverse-focus)]';
 
 /** What the field shows: "All units", one name, "2 units"; in single mode the chosen object's own name when given. */
 function fieldText({ options, allLabel = '', manyLabel = () => '', selectedLabel }: ObjectSearchSelectProps, draft: readonly string[], single: boolean): string {

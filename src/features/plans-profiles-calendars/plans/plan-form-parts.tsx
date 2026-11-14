@@ -20,12 +20,19 @@ interface PartProps {
   refs: PlanningRefs;
 }
 
-/** "Plan": Name and Scenario when the plan is created (the band names them otherwise, ruling 2), and the Unit. */
+/**
+ * "Plan": Name and Scenario when the plan is created, and the Unit, editable on a new plan and a draft. A new version
+ * keeps the plan's unit, name and scenario, so the part leaves its form and the read-only band names them (ruling 2;
+ * UI review 35.4, refining ruling 9). The unit stays in the form values and the payload.
+ */
 export function PlanPart({ form, mode, refs }: PartProps) {
+  if (mode.kind === 'new-version') return null;
+  return <PlanFields form={form} creating={mode.kind === 'create'} refs={refs} />;
+}
+
+function PlanFields({ form, creating, refs }: { form: Form; creating: boolean; refs: PlanningRefs }) {
   const scenarios = flattenPages(usePlanScenarios().data?.pages).map((s) => ({ value: s.id, label: scenarioLabel(s) }));
   const { values, set, errors } = form;
-  const creating = mode.kind === 'create';
-  const newVersion = mode.kind === 'new-version';
   return (
     <FormPart title="Plan">
       {creating && (
@@ -33,8 +40,8 @@ export function PlanPart({ form, mode, refs }: PartProps) {
           <Input id="planName" value={values.name} onChange={(e) => set('name', e.target.value)} />
         </FormField>
       )}
-      <FormField id="planUnit" label="Unit" error={errors.unitId} required={!newVersion} hint={newVersion ? 'A new version keeps the unit of the plan' : undefined}>
-        <NativeSelect id="planUnit" size="form" value={values.unitId} options={refs.unitOptions} placeholder="Choose a unit" disabled={newVersion} invalid={!!errors.unitId} onChange={(v) => set('unitId', v)} />
+      <FormField id="planUnit" label="Unit" error={errors.unitId} required>
+        <NativeSelect id="planUnit" size="form" value={values.unitId} options={refs.unitOptions} placeholder="Choose a unit" invalid={!!errors.unitId} onChange={(v) => set('unitId', v)} />
       </FormField>
       {creating && (
         <FormField id="planScenario" label="Scenario" error={errors.scenarioId} hint="Default: the accounting baseline">
@@ -75,11 +82,14 @@ export function TargetsPart({ form }: { form: Form }) {
   );
 }
 
-/** "Change reason": required on a new version and on the drafts of version 2 and later (QA P-3, Ask 35.3). */
+/**
+ * The change reason: required on a new version and on the drafts of version 2 and later (QA P-3, Ask 35.3). Its part
+ * keeps the rule but no title, since the field's label says "Change reason" with its marker and hint (UI review 35.3).
+ */
 export function ChangeReasonPart({ form, required }: { form: Form; required: boolean }) {
   const { values, set, errors } = form;
   return (
-    <FormPart title="Change reason">
+    <FormPart testId="plan-change-reason">
       <FormField id="changeReason" label="Change reason" error={errors.changeReason} required={required} hint={required ? 'Why this version changes the approved plan' : undefined} className="sm:col-span-2">
         <Input id="changeReason" value={values.changeReason} onChange={(e) => set('changeReason', e.target.value)} />
       </FormField>
