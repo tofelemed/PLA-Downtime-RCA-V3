@@ -1,4 +1,5 @@
 import type { ProductionEventView } from '@/api/v2/types/events';
+import { sourceNameText } from '@/features/ux-kit/labels/event-labels';
 
 /** The interval of a non-manual event: PATCH refuses it (409 SOURCE_OWNED), so the form shows it read only. */
 export const SOURCE_INTERVAL_FIELDS: readonly string[] = ['startTime', 'endTime', 'durationSeconds'];
@@ -28,16 +29,16 @@ export interface SourceOwnership {
 
 /**
  * Marun E2E 1.5: the data source of an event (never its cause origin, which is the unit / asset "Origin"):
- * the source in words beside how it was recorded ("State engine · Derived"); a manual event says so.
+ * the source in words beside how it was recorded ("Unit state · Derived", UI review 30.16); a manual event says so.
  */
 export function eventSourceText(event: Pick<ProductionEventView, 'source' | 'sourceKind'>, kindLabel: string): string {
-  const source = event.source?.trim();
+  const source = sourceNameText(event.source);
   return event.sourceKind === 'manual' || !source ? kindLabel : `${source} · ${kindLabel}`;
 }
 
-/** Where a source event comes from, in words. */
+/** Where a source event comes from, in words (the stored name in screen words, `sourceNameText`). */
 export function sourceNameOf(event: Pick<ProductionEventView, 'source'>): string {
-  return event.source?.trim() || 'the source system';
+  return sourceNameText(event.source) ?? 'the source system';
 }
 
 /**

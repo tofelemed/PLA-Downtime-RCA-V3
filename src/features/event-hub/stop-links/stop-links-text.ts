@@ -2,7 +2,7 @@ import type { StopReconciliationView } from '@/api/v2/types/stop-events';
 
 /** Who recorded a stop, in plain words. */
 export const SOURCE_KIND_LABELS: Readonly<Record<string, string>> = {
-  derived: 'State engine',
+  derived: 'Unit state',
   source: 'Source system (PI / MQTT)',
   imported: 'Import',
   manual: 'Manual entry',

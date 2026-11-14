@@ -83,6 +83,21 @@ export const SOURCE_KIND_LABELS: Readonly<Record<SourceKind, string>> = {
   imported: 'Imported',
 };
 
+/**
+ * Stored source names in screen words (labels map at display only, design system §13 rule 17): the derived-stop writer
+ * stores "State engine", which reads as what derives the stop, the unit state (UI review 30.16: no "engine" on screen).
+ */
+export const SOURCE_NAME_LABELS: Readonly<Record<string, string>> = {
+  'State engine': 'Unit state',
+};
+
+/** An event's stored source name as people read it; other names (PI, MQTT, a connector) as stored; null for none. */
+export function sourceNameText(source: string | null | undefined): string | null {
+  const name = source?.trim();
+  if (!name) return null;
+  return SOURCE_NAME_LABELS[name] ?? name;
+}
+
 export const REVISION_KIND_LABELS: Readonly<Record<RevisionKind, string>> = {
   source: 'Source update',
   user: 'User change',

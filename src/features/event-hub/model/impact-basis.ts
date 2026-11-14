@@ -1,9 +1,11 @@
+import { sourceNameText } from '@/features/ux-kit/labels/event-labels';
+
 /** What decided a stop's stored impact (plan 1.10 `impactBasis`), with the event facts its wording needs. */
 export interface ImpactBasisFacts {
   /** `stated`, `default`, `unit_rule` or `standby_takeover`; '' = none (create, older server) */
   basis: string;
   sourceKind: string | null;
-  /** the source in words ("State engine", "PI") */
+  /** the stored source name ("State engine", "PI"); a connected source is named in screen words (`sourceNameText`) */
   source: string | null;
   /** the stop's asset as "name (code)" (`assetLabel`); null = a unit-level stop */
   assetName: string | null;
@@ -11,8 +13,8 @@ export interface ImpactBasisFacts {
 
 /**
  * Marun E2E 1.5: the impact's basis in words, from the stored basis (never from the source label alone):
- * the approved unit impact rule, a standby takeover, a person's statement, or the source / state engine
- * default. null = a manual stop on the default (nothing to say).
+ * the approved unit impact rule, a standby takeover, a person's statement, or the default of the source or of the unit
+ * state. null = a manual stop on the default (nothing to say).
  */
 export function impactBasisText(facts: ImpactBasisFacts): string | null {
   switch (facts.basis) {
@@ -30,8 +32,9 @@ export function impactBasisText(facts: ImpactBasisFacts): string | null {
 }
 
 function defaultText(facts: ImpactBasisFacts): string | null {
-  const source = facts.source?.trim() || null;
-  if (facts.sourceKind === 'derived') return `Derived from the unit state by ${source ?? 'the state engine'}`;
+  // a derived stop's source is the unit state itself: no "by State engine" (UI review 30.16)
+  if (facts.sourceKind === 'derived') return 'Derived from the unit state';
+  const source = sourceNameText(facts.source);
   if (facts.sourceKind === 'source' || facts.sourceKind === 'imported') return `From ${source ?? 'the source system'}`;
   return null;
 }

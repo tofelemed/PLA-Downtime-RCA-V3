@@ -70,7 +70,7 @@ describe('duplicates and repeats of a stop (DT-04, SME D5)', () => {
     const suggested = pair('suggested', { suggestionReason: 'cause_conflict', conflicts: ['reasonCodeId'] });
     const { unmount } = show(<DuplicatesSection pairs={[suggested]} eventId="manual" canDecide />);
     expect(screen.getByTestId('duplicate-pair')).toHaveTextContent('the causes differ');
-    expect(screen.getByText(/Kept stop:/)).toHaveTextContent('State engine');
+    expect(screen.getByText(/Kept stop:/)).toHaveTextContent('Unit state');
     expect(screen.getByTestId('duplicate-accept')).toBeInTheDocument();
     expect(screen.getByTestId('duplicate-reject')).toBeInTheDocument();
     unmount();

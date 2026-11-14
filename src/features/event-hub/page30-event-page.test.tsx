@@ -155,7 +155,7 @@ describe('page 30: cards', () => {
     const head = within(event).getByTestId('section-head');
     const parts = [within(head).getByRole('button', { name: 'Edit / code' }), within(head).getByRole('button', { name: 'Split' }), within(head).getByRole('button', { name: 'About this card: Event' })];
     expect(follows(parts[0], parts[1]) && follows(parts[1], parts[2])).toBe(true);
-    expect(within(event).getByTestId('event-source')).toHaveTextContent('State engine · Derived · start, end and asset come from it');
+    expect(within(event).getByTestId('event-source')).toHaveTextContent('Unit state · Derived · start, end and asset come from it');
     expect(within(event).getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(within(event).getByTestId('failure-severity')).toHaveTextContent('Critical');
     const terms = within(event).getAllByRole('term').map((term) => term.textContent);
@@ -334,7 +334,7 @@ describe('page 30: detail views', () => {
   it('history: the baseline coding names its absent reason in words and leaves no empty part (fix round 2, 30.15)', () => {
     openEvent(GEARBOX, { search: '?tab=history' });
     const baseline = screen.getByText('Coding 1').closest('li') as HTMLElement;
-    expect(baseline).toHaveTextContent(/^Coding 1 · Not coded · Unplanned \/ Availability · by System \(State engine\) · 17 Oct 08:00$/);
+    expect(baseline).toHaveTextContent(/^Coding 1 · Not coded · Unplanned \/ Availability · by System \(unit state\) · 17 Oct 08:00$/);
     expect(baseline.textContent).not.toContain('—');
   });
 

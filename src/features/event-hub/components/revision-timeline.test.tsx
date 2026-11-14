@@ -38,7 +38,7 @@ describe('event history actors (owner finding 1)', () => {
     expect(screen.getByText(/classification set manually/)).toBeInTheDocument();
   });
 
-  it('reads "System (state engine)" for engine revisions and coding, from the server actor source', () => {
+  it('reads "System (unit state)" for the unit-state writer’s revisions and coding, from the server actor source (UI review 30.16)', () => {
     const history: ProductionEventHistoryView = {
       revisions: [
         revision({ revision: 1, kind: 'source', actorKind: 'system', actorSource: 'state-engine' }),
@@ -49,11 +49,11 @@ describe('event history actors (owner finding 1)', () => {
       relations: [],
     };
     render(<RevisionTimeline history={history} sourceName="State engine" />);
-    expect(screen.getAllByTestId('revision-actor').map((n) => n.textContent)).toEqual(['the system', 'System (state engine)']);
+    expect(screen.getAllByTestId('revision-actor').map((n) => n.textContent)).toEqual(['the system', 'System (unit state)']);
     // QA L18: the service names the change, never "System change by System (data repair)"
     expect(document.body.textContent).toContain('Revision 2 · Data repair by the system');
     expect(document.body.textContent).not.toContain('System change by System');
-    expect(screen.getAllByTestId('coding-actor').map((n) => n.textContent)).toEqual(['System (state engine)']);
+    expect(screen.getAllByTestId('coding-actor').map((n) => n.textContent)).toEqual(['System (unit state)']);
     expect(document.body.textContent).not.toMatch(/by System ·/);
   });
 });
@@ -91,7 +91,7 @@ describe('coding history parts (UI review 30.15)', () => {
     };
     render(<RevisionTimeline history={history} />);
     const line = screen.getByText('Coding 1').closest('li') as HTMLElement;
-    expect(line).toHaveTextContent(/^Coding 1 · Not coded · Availability · by System \(state engine\) · 18 Oct 10:00$/);
+    expect(line).toHaveTextContent(/^Coding 1 · Not coded · Availability · by System \(unit state\) · 18 Oct 10:00$/);
     expect(line.textContent).not.toMatch(/—|\/ ·|· ·/);
   });
 });

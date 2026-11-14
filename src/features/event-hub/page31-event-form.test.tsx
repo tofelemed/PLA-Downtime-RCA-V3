@@ -153,14 +153,14 @@ describe('page 31: edit', () => {
     expect(stored).toHaveTextContent(/^1 h$/);
     expect(interval).not.toHaveTextContent('Stored duration:');
     expect(card()).not.toHaveTextContent(/server/i);
-    expect(screen.getByTestId('form-source-badge')).toHaveTextContent('State engine');
+    expect(screen.getByTestId('form-source-badge')).toHaveTextContent('Unit state');
     expect(screen.getByTestId('form-source-line')).toHaveTextContent('Changes to source fields are recorded as overrides of the source value.');
     expect(screen.queryByTestId('source-override-banner')).toBeNull();
     const hints = screen.getAllByTestId('source-owned-hint').map((hint) => hint.textContent);
-    expect(hints).toContain('From State engineOverride…');
-    expect(hints).toContain('Already overridden · source State engineOverride…');
+    expect(hints).toContain('From Unit stateOverride…');
+    expect(hints).toContain('Already overridden · source Unit stateOverride…');
     // fix round 31.2: the failure group's hint names its overridden field
-    expect(within(screen.getByTestId('failure-fields')).getByTestId('source-owned-hint')).toHaveTextContent(/^Already overridden · source State engine \(Failure mode\)Override…$/);
+    expect(within(screen.getByTestId('failure-fields')).getByTestId('source-owned-hint')).toHaveTextContent(/^Already overridden · source Unit state \(Failure mode\)Override…$/);
     expect((document.getElementById('scheduleClass') as HTMLSelectElement).options[0].text).not.toBe('— from the reason code —');
     expect(within(screen.getByTestId('part-coding')).getByTestId('coding-verified-line')).toHaveTextContent('Coding verified by Reza, 17 Oct 10:05 · changing the coding, class, impact, origin or times clears the verification');
     expect(within(screen.getByTestId('failure-fields')).getByTestId('failure-validated-line')).toHaveTextContent('Failure detail validated by Farid, 17 Oct 11:20 · changing it clears the validation');

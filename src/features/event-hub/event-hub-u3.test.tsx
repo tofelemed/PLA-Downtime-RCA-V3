@@ -361,7 +361,7 @@ describe('E-5 fields the source owns', () => {
     wrap(<Form event={{ ...STOP, sourceKind: 'derived', source: 'State engine', classification, sourceOwnedFields: [...STOP.sourceOwnedFields, 'impactMode'] }} />);
     const impact = screen.getByTestId('source-owned-impactMode');
     expect(impact).toHaveTextContent('From the approved impact rule for');
-    expect(impact).not.toHaveTextContent('From State engine');
+    expect(impact).not.toHaveTextContent('From Unit state');
     expect(screen.getByLabelText('OEE component')).toHaveValue('availability');
   });
 

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Checkbox } from '@/components/ui/checkbox';
 import { unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { labelOf, PHYSICAL_TYPE_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
+import { labelOf, PHYSICAL_TYPE_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS, sourceNameText } from '@/features/ux-kit/labels';
 import { DurationSortHeader, StartSortHeader, type EventSortControl } from './event-sort-headers';
 import { sameName } from '../model/name-repeats';
 import { DeclaredLossCell } from './declared-columns';
@@ -136,11 +136,11 @@ export function kindCell(event: ProductionEventView, withSource = false) {
   );
 }
 
-/** Where the event came from: the source's name ("MQTT", "PI"), else its kind in short words. */
+/** Where the event came from: the source's name in screen words ("MQTT", "PI", "Unit state"), else its kind in short words. */
 export function originCell(event: ProductionEventView) {
   return (
     <span title={labelOf(SOURCE_KIND_LABELS, event.sourceKind)} data-testid="event-origin">
-      {(event.sourceKind !== 'manual' && event.source?.trim()) || ORIGIN_SHORT[event.sourceKind] || labelOf(SOURCE_KIND_LABELS, event.sourceKind)}
+      {(event.sourceKind !== 'manual' && sourceNameText(event.source)) || ORIGIN_SHORT[event.sourceKind] || labelOf(SOURCE_KIND_LABELS, event.sourceKind)}
     </span>
   );
 }

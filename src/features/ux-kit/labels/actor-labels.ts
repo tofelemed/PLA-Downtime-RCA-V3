@@ -1,6 +1,6 @@
 import { humanize } from './humanize';
 
-/** Shown for the state engine, recalculation jobs, connectors and other automatic actors. */
+/** Shown for the unit-state stop writer, recalculation jobs, connectors and other automatic actors. */
 export const SYSTEM_ACTOR = 'System';
 
 /** Automatic services and sources as people read them (the "System (…)" suffix). */
@@ -8,8 +8,9 @@ export const SERVICE_LABELS: Readonly<Record<string, string>> = {
   'accounting-worker': 'accounting recalculation',
   'actuals-worker': 'actuals recalculation',
   worker: 'background job',
-  'state-engine': 'state engine',
-  state_engine: 'state engine',
+  'state-engine': 'unit state',
+  state_engine: 'unit state',
+  'State engine': 'unit state',
   connector: 'integration source',
   'stop-reconciliation': 'stop reconciliation',
   'unit-impact': 'unit impact rule',
@@ -31,7 +32,7 @@ export interface ActorRef {
   source?: string | null;
 }
 
-/** "System" with the source in brackets when known, e.g. "System (state engine)". */
+/** "System" with the source in brackets when known, e.g. "System (unit state)" (UI review 30.16: no "engine" on screen). */
 export function systemActorText(source?: string | null): string {
   if (!source) return SYSTEM_ACTOR;
   const label = source in SERVICE_LABELS ? SERVICE_LABELS[source] : humanize(source);

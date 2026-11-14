@@ -17,7 +17,7 @@ describe('actor wording (owner finding 1)', () => {
     expect(actorText({ kind: 'connector', id: null, source: 'PI AF Extruder 1' }, nameOf)).toBe('System (PI AF extruder 1)');
     expect(actorText({ kind: 'connector', id: null }, nameOf)).toBe('System (integration source)');
     expect(actorText({ id: null, source: 'accounting-worker' }, nameOf)).toBe('System (accounting recalculation)');
-    expect(systemActorText('state-engine')).toBe('System (state engine)');
+    expect(systemActorText('state-engine')).toBe('System (unit state)');
   });
 
   it('server-resolved pairs: name, else "Former user" for a user id, else System', () => {

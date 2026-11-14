@@ -12,7 +12,7 @@ describe('impactBasisText (Marun E2E 1.5)', () => {
   it('states a person’s value, a standby takeover and the state-engine default distinctly', () => {
     expect(impactBasisText({ ...facts, basis: 'stated' })).toBe('Stated by a person');
     expect(impactBasisText({ ...facts, basis: 'standby_takeover' })).toContain('standby took over');
-    expect(impactBasisText({ ...facts, basis: 'default' })).toBe('Derived from the unit state by State engine');
+    expect(impactBasisText({ ...facts, basis: 'default' })).toBe('Derived from the unit state');
     expect(impactBasisText({ ...facts, basis: 'default', sourceKind: 'source', source: 'PI' })).toBe('From PI');
   });
 
