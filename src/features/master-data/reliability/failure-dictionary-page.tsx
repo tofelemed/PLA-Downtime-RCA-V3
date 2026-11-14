@@ -2,40 +2,23 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useDictionaryClasses, useFailureDictionaryPage, useRetireDictionaryEntry } from '@/api/v2/queries/failure-dictionary';
-import { DICTIONARY_KIND_LABELS, type FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
-import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
+import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
 import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
-import { RcaCard } from '@/features/rca/components/rca-card';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { Section } from '@/features/ux-kit/page-layout';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import { MasterDataLayout } from '../components/master-data-layout';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
+import { DictionaryBand } from './dictionary-band';
+import { dictionaryColumns } from './dictionary-columns';
 import { DictionaryEntryForm } from './dictionary-entry-form';
-import { dictionaryEntryName } from './dictionary-entry-name';
-import { DictionaryFilters } from './dictionary-filters';
+import { dictionaryHelp } from './dictionary-help';
 import { useDictionaryFilters } from './use-dictionary-filters';
-
-/** What the dictionary is, behind the ⓘ of its card. */
-const DICTIONARY_INFO = "Failure codes (ISO 14224) that maintenance uses to describe a stop's technical failure. A retired entry is no longer offered; recorded stops keep it.";
-
-type DateText = (iso: string | null | undefined) => string;
-
-function columnsOf(canWrite: boolean, onRetire: (entry: FailureDictionaryEntryView) => void, date: DateText): DataTableColumn<FailureDictionaryEntryView>[] {
-  return [
-    { id: 'kind', header: 'List', cell: (e) => DICTIONARY_KIND_LABELS[e.kind], nowrap: true },
-    { id: 'class', header: 'Equipment class', cell: (e) => (e.kind === 'equipment_class' ? '—' : e.equipmentClass || 'Every class') },
-    { id: 'code', header: 'Code', cell: (e) => e.code, nowrap: true },
-    { id: 'name', header: 'Name', cell: dictionaryEntryName },
-    { id: 'detail', header: 'Asset types / category', cell: (e) => (e.assetTypes.length ? e.assetTypes.join(', ') : (e.category ?? '—')) },
-    { id: 'from', header: 'In force since', cell: (e) => date(e.effectiveFrom), nowrap: true },
-    ...(canWrite
-      ? [{ id: 'actions', header: '', headerLabel: 'Actions', align: 'right' as const, cell: (e: FailureDictionaryEntryView) => <Button size="sm" variant="ghost" className="whitespace-nowrap" onClick={() => onRetire(e)}>Retire</Button> }]
-      : []),
-  ];
-}
 
 /**
  * "Retire <code>?": a retired entry is no longer offered on new stops; recorded stops keep it. Success → toast;
@@ -63,8 +46,8 @@ function RetireEntryDialog({ entry, onClose }: { entry: FailureDictionaryEntryVi
   );
 }
 
-/** Header actions (SETUP_UX_FIXES Phase 4): Import CSV opens the import sub-page, Add entry a dialog. */
-function HeaderActions({ onAdd }: { onAdd: () => void }) {
+/** The card head's actions (page 50 ruling 7): "Import CSV" opens the import sub-page, "Add entry" (primary) a dialog. */
+function CardActions({ onAdd }: { onAdd: () => void }) {
   return (
     <>
       <Button asChild variant="outline" data-testid="dictionary-import-open">
@@ -78,7 +61,8 @@ function HeaderActions({ onAdd }: { onAdd: () => void }) {
 /**
  * `/master-data/failure-dictionary`: the plant's ISO 14224-aligned failure dictionary (SME D11) — equipment
  * classes, their maintainable items and failure modes, and the mechanism, cause and detection lists. Event
- * failure fields pick from it; without entries they stay free text.
+ * failure fields pick from it; without entries they stay free text. Page 50: master-data writers write it (manager
+ * approvers included, Ask 50.1), reliability engineers read it; the band, then one framed card with its help.
  */
 export function FailureDictionaryPage() {
   const filterState = useDictionaryFilters();
@@ -87,22 +71,18 @@ export function FailureDictionaryPage() {
   const classes = useDictionaryClasses();
   const filtered = Boolean(filters.q || filters.kind || filters.equipmentClass);
   const canWrite = useMasterDataWriter();
-  // QA re-test N9: reliability engineers read the dictionary (they validate failure detail); writes stay master data
-  const { canValidateFailures } = useCapabilities();
+  const { canValidateFailures, canWriteCodes } = useCapabilities();
   const dates = usePlantDates();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const [retiring, setRetiring] = useState<FailureDictionaryEntryView | null>(null);
   const adding = useAddDialog();
   return (
-    <MasterDataLayout
-      title="Failure dictionary"
-      alsoAllowed={canValidateFailures}
-      actions={canWrite ? <HeaderActions onAdd={adding.open} /> : undefined}
-    >
-      <DictionaryFilters state={filterState} classes={classes} />
-      <RcaCard title="Entries in force" info={DICTIONARY_INFO} testId="dictionary-card">
+    <MasterDataLayout title="Failure dictionary" eyebrow="Configuration" alsoAllowed={canValidateFailures || canWriteCodes}>
+      <DictionaryBand state={filterState} classes={classes} />
+      <Section framed title="Entries in force" help={dictionaryHelp()} actions={canWrite ? <CardActions onAdd={adding.open} /> : undefined} attributes={{ 'data-testid': 'dictionary-card' }}>
         <DataTable
           caption="Failure dictionary entries"
-          columns={columnsOf(canWrite, setRetiring, dates.date)}
+          columns={dictionaryColumns({ canWrite, onRetire: setRetiring, shortDate: dates.shortDate }, wide)}
           rows={entries.rows}
           getRowKey={(e) => e.id}
           pager={entries.pager}
@@ -113,15 +93,9 @@ export function FailureDictionaryPage() {
               : { title: 'No dictionary yet', text: 'No entries yet. Failure fields stay free text until the plant imports its codes.' }
           }
         />
-      </RcaCard>
+      </Section>
       <RetireEntryDialog entry={retiring} onClose={() => setRetiring(null)} />
-      <AddDialog
-        open={adding.isOpen}
-        onOpenChange={adding.setOpen}
-        title="Add dictionary entry"
-        wide
-        testId="dictionary-entry-dialog"
-      >
+      <AddDialog open={adding.isOpen} onOpenChange={adding.setOpen} title="Add dictionary entry" wide testId="dictionary-entry-dialog">
         <DictionaryEntryForm classes={classes} onAdded={adding.close} onCancel={adding.close} />
       </AddDialog>
     </MasterDataLayout>

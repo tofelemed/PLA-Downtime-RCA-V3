@@ -37,9 +37,12 @@ describe('failure dictionary import page (SETUP_UX_FIXES Phase 4)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('has the header with a way back to the dictionary, the expected columns and a template', () => {
+  it('has the eyebrow and the title, no back link (the tab row leads back), the expected columns and a template (page 50)', () => {
     show();
-    expect(screen.getByRole('heading', { level: 1, name: 'Import failure dictionary' })).toBeInTheDocument();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByText('Configuration')).toBeInTheDocument();
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Import failure dictionary' })).toBeInTheDocument();
+    expect(screen.queryByTestId('page-back')).toBeNull();
     const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(links).toContain('/master-data/failure-dictionary');
     expect(screen.getByText('kind,equipmentClass,code,name,description,category,assetTypes,isPending')).toBeInTheDocument();
@@ -82,9 +85,16 @@ describe('failure dictionary import page (SETUP_UX_FIXES Phase 4)', () => {
     expect(screen.queryByTestId('save-result-dialog')).toBeNull();
   });
 
-  it('a role that reads but does not write the dictionary gets no import form', () => {
+  it('a role that reads but does not write the dictionary gets no import form, with the writers named (Ask 50.1)', () => {
     actAs('reliability_engineer');
     show();
     expect(screen.queryByLabelText('Or paste the rows')).toBeNull();
+    expect(screen.getByText('Master-data administrators and manager approvers import the failure dictionary.')).toBeInTheDocument();
+  });
+
+  it('a manager approver imports (Ask 50.1)', () => {
+    actAs('manager_approver');
+    show();
+    expect(screen.getByLabelText('Or paste the rows')).toBeInTheDocument();
   });
 });

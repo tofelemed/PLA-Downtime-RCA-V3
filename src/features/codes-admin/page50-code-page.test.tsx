@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { CodeDetailView, CodeMappingPreviewView, CodeMappingRuleView, CodeVersionView } from '@/api/v2/types/codes-admin';
+import { actAs } from '@/test/acting-user';
+import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+vi.mock('@/features/ux-kit/labels/use-user-names', () => ({
+  useUserNames: () => ({ nameOf: (id: string | null) => (id === 'bahram' ? 'Bahram' : id === 'reza' ? 'Reza' : 'Former user') }),
+}));
+
+const { CodeDetailPage } = await import('./codes/code-detail-page');
+
+const show = (path: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/master-data/codes-rules/:library/:codeId" element={<CodeDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+const ELEC: CodeDetailView = {
+  id: 'elec', library: 'reason', code: 'ELEC-TRIP', name: 'Electrical trip', description: null, parentId: 'electrical', path: 'electrical.elec', level: 1, version: 2,
+  rowVersion: 2, effectiveFrom: '2026-10-12T03:00:00Z', effectiveTo: null, active: true, category: 'Electrical',
+  defaults: { oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: null },
+};
+const ELECTRICAL: CodeDetailView = { ...ELEC, id: 'electrical', code: 'ELEC', name: 'Electrical', parentId: null, path: 'electrical', level: 0 };
+const IMPACT: CodeDetailView = { ...ELEC, id: 'imp', library: 'impact', code: 'IC009', name: 'Unvalued impact', parentId: null, costPerHour: null, defaults: undefined };
+
+const VERSIONS: CodeVersionView[] = [
+  { version: 1, code: 'ELEC-TRIP', name: 'Electrical trip', parentId: 'electrical', snapshot: { name: 'Trip' }, effectiveFrom: '2026-10-12T03:00:00Z', effectiveTo: '2026-11-02T05:45:00Z', createdBy: 'gone', inForce: false },
+  { version: 2, code: 'ELEC-TRIP', name: 'Electrical trip', parentId: 'electrical', snapshot: { name: 'Electrical trip' }, effectiveFrom: '2026-11-02T05:45:00Z', effectiveTo: null, createdBy: 'bahram', inForce: true },
+];
+
+const MAPPING: CodeMappingRuleView = {
+  id: 'm1', ruleKind: 'reason_to_schedule_class', sourceCodeId: 'elec', targetValue: 'unplanned', targetCodeId: null, version: 2,
+  effectiveFrom: '2026-11-01T00:00:00Z', effectiveTo: null, createdAt: '2026-11-01T00:00:00Z', createdBy: 'reza', inForce: true,
+};
+
+const PREVIEW: CodeMappingPreviewView = {
+  codeId: 'elec', from: '2026-10-15T00:00:00Z', to: '2026-11-14T00:00:00Z', proposed: {}, events: 34,
+  current: { scheduleClass: { unplanned: 31, null: 3 }, oeeComponent: { availability: 34 } }, wouldDiffer: { scheduleClass: 0, oeeComponent: 0 },
+};
+
+let reply: (call: V2Call) => Response | undefined;
+
+function answer(call: V2Call): Response | undefined {
+  const path = call.url.pathname;
+  if (path.endsWith('/reason-codes/elec')) return jsonResponse(200, ELEC);
+  if (path.endsWith('/impact-codes/imp')) return jsonResponse(200, IMPACT);
+  if (path.endsWith('/reason-codes/elec/versions')) return jsonResponse(200, VERSIONS);
+  if (path.endsWith('/reason-codes/elec/mapping-preview')) return jsonResponse(200, PREVIEW);
+  if (path.endsWith('/code-mapping-rules')) return jsonResponse(200, listPage([MAPPING]));
+  if (path.endsWith('/reason-codes')) return jsonResponse(200, listPage([ELECTRICAL, ELEC]));
+  return undefined;
+}
+
+// Page 50 (owner D24): the code page — header and band, views, titled parts, Move for writers only, who made a version
+describe('page 50 · code page', () => {
+  beforeEach(() => {
+    actAs('SuperAdmin');
+    reply = answer;
+    stubV2Fetch((call) => reply(call));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('header and band: "Reason code" under the eyebrow; the code band with its status, version and the way back', async () => {
+    show('/master-data/codes-rules/reason-codes/elec');
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByText('Configuration')).toBeInTheDocument();
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Reason code' })).toBeInTheDocument();
+    const band = await screen.findByTestId('code-band');
+    expect(within(band).getByRole('combobox', { name: 'Code' })).toHaveAttribute('placeholder', 'ELEC-TRIP — Electrical trip');
+    expect(within(band).getByText('Active')).toBeInTheDocument();
+    expect(within(band).getByText('Version 2')).toBeInTheDocument();
+    const back = within(band).getByRole('link', { name: 'Code libraries' });
+    expect(back).toHaveAttribute('href', '/master-data/codes-rules?library=reason-codes');
+    expect(back.querySelector('[data-exit-glyph]')).not.toBeNull();
+    await waitFor(() => expect(document.title).toMatch(/^ELEC-TRIP · Reason code/));
+  });
+
+  it('views: Details · Default mappings · Versions, a foot strip to the next view', async () => {
+    show('/master-data/codes-rules/reason-codes/elec');
+    const views = await screen.findByRole('navigation', { name: 'Views of this code' });
+    expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['Details', 'Default mappings', 'Versions']);
+    expect(within(screen.getByTestId('code-foot')).getByRole('link', { name: /Next: Default mappings/ })).toBeInTheDocument();
+  });
+
+  it('details: titled parts, the default-mapping line, "Not classified" and "No OEE impact", 40 px controls', async () => {
+    show('/master-data/codes-rules/reason-codes/elec');
+    const card = await screen.findByTestId('code-details');
+    const legends = within(card).getAllByRole('group').map((group) => group.querySelector('legend')?.textContent);
+    expect(legends).toEqual(expect.arrayContaining(['Code', 'Classification defaults', 'Position in the tree']));
+    expect(within(card).getByText(/A default mapping in force replaces a value set here/)).toBeInTheDocument();
+    const schedule = within(card).getByTestId('code-schedule');
+    expect(within(schedule).getByRole('option', { name: 'Not classified' })).toBeInTheDocument();
+    expect(within(schedule).queryByRole('option', { name: 'Unknown' })).toBeNull();
+    expect(within(within(card).getByTestId('code-oee')).getByRole('option', { name: 'No OEE impact' })).toBeInTheDocument();
+    expect(schedule).toHaveClass('h-10');
+    expect(within(card).getByLabelText('Name')).toHaveClass('h-10');
+  });
+
+  it('retire apart: "Retire code…" at the foot, not in the head; "Save as version 3" the one primary', async () => {
+    show('/master-data/codes-rules/reason-codes/elec');
+    const card = await screen.findByTestId('code-details');
+    const head = within(card).getByTestId('section-head');
+    expect(within(head).queryByTestId('code-retire')).toBeNull();
+    const foot = within(card).getByTestId('code-editor-foot');
+    expect(within(foot).getByTestId('code-retire')).toHaveTextContent('Retire code…');
+    expect(within(foot).getByTestId('code-save')).toHaveTextContent('Save as version 3');
+  });
+
+  it('move for writers only: a reader reads "Under Electrical" with no Move control; a manager approver gets it', async () => {
+    actAs('production_accountant');
+    const reader = show('/master-data/codes-rules/reason-codes/elec');
+    expect(await screen.findByText('Under Electrical')).toBeInTheDocument();
+    expect(screen.queryByTestId('code-move')).toBeNull();
+    expect(screen.queryByTestId('code-move-submit')).toBeNull();
+    reader.unmount();
+    actAs('manager_approver');
+    show('/master-data/codes-rules/reason-codes/elec');
+    expect(await screen.findByTestId('code-move')).toBeInTheDocument();
+    expect(screen.getByTestId('code-move-submit')).toBeInTheDocument();
+  });
+
+  it('effect: an open card whose count opens the events of the last 30 days for this reason', async () => {
+    show('/master-data/codes-rules/reason-codes/elec?tab=mappings');
+    const card = await screen.findByTestId('mapping-preview-card');
+    expect(within(card).queryByRole('button', { name: 'Effect on the last 30 days' })).toBeNull();
+    const link = await within(card).findByRole('link', { name: 'Open these events' });
+    const url = new URL(link.getAttribute('href') ?? '', 'http://app');
+    expect(url.pathname).toBe('/events');
+    expect(url.searchParams.get('reasons')).toBe('elec');
+    expect(url.searchParams.get('from')).toBe(PREVIEW.from);
+  });
+
+  it('who: the mapping history and the version history name who saved each version, with the server\'s "In force"', async () => {
+    const mappings = show('/master-data/codes-rules/reason-codes/elec?tab=mappings');
+    const history = await screen.findByRole('table', { name: 'Default mapping history' });
+    expect(await within(history).findByText('Reza')).toBeInTheDocument();
+    expect(within(history).getByTestId('in-force')).toBeInTheDocument();
+    mappings.unmount();
+    show('/master-data/codes-rules/reason-codes/elec?tab=versions');
+    const versions = await screen.findByRole('table', { name: 'Versions of ELEC-TRIP' });
+    expect(within(versions).getByRole('columnheader', { name: 'By' })).toBeInTheDocument();
+    expect(await within(versions).findByText('Bahram')).toBeInTheDocument();
+    expect(within(versions).getByText('Former user')).toBeInTheDocument();
+    expect(within(versions).getAllByTestId('in-force')).toHaveLength(1);
+  });
+
+  it('valuation: an impact code with no rate and no cost reads the warning "Not valued"; an operator gets no Valuation part', async () => {
+    reply = (call) => (call.url.pathname.includes('valuation') ? jsonResponse(200, listPage([])) : answer(call));
+    const admin = show('/master-data/codes-rules/impact-codes/imp');
+    const badge = await screen.findByTestId('valuation-link');
+    expect(badge).toHaveTextContent('Not valued');
+    expect(badge).toHaveAttribute('data-tone', 'warning');
+    admin.unmount();
+    actAs('operator');
+    show('/master-data/codes-rules/impact-codes/imp');
+    await screen.findByTestId('code-details');
+    expect(screen.queryByTestId('code-part-valuation')).toBeNull();
+  });
+});

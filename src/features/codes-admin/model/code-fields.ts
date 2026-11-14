@@ -76,5 +76,10 @@ export function changeBodyOf(spec: LibrarySpec, form: CodeForm): CodeChangeBody 
   return body;
 }
 
-/** The one empty state of a code library, tree or flat table (QA L6). */
+/** The one empty state of a code library, tree or flat table (QA L6), for a code writer. */
 export const CODE_LIBRARY_EMPTY = { title: 'No codes yet', text: 'Create the first code of this library.' } as const;
+
+/** A library's empty words follow the reader (page 50 ruling 14): only a code writer is asked to create one. */
+export function codeLibraryEmpty(writer: boolean): { title: string; text: string } {
+  return writer ? CODE_LIBRARY_EMPTY : { title: 'No codes yet', text: 'No codes in this library yet.' };
+}

@@ -4,8 +4,9 @@ import type { CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { ListPager } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
-import { CODE_LIBRARY_EMPTY } from '../model/code-fields';
+import { EmptyMessage, OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { CODE_LIBRARY_EMPTY, codeLibraryEmpty } from '../model/code-fields';
 import { CodeTreeNode, type CodeTreeContext } from './code-tree-node';
 
 export interface CodeTreeProps {
@@ -18,6 +19,7 @@ export interface CodeTreeProps {
  * loaded when a node is opened. Never the whole tenant's tree at once (search finds deep codes).
  */
 export function CodeTree({ library, includeRetired }: CodeTreeProps) {
+  const { canWriteCodes } = useCapabilities();
   const roots = useCodeRoots(library, true, includeRetired);
   const seedCode = useSeedCode();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -36,7 +38,7 @@ export function CodeTree({ library, includeRetired }: CodeTreeProps) {
   if (state === 'ready' && roots.rows.length === 0) {
     return (
       <div className="rounded-md border p-6" data-testid="code-tree-empty">
-        <EmptyMessage empty={CODE_LIBRARY_EMPTY} />
+        {canWriteCodes ? <EmptyMessage empty={CODE_LIBRARY_EMPTY} /> : <OwnEmptyMessage text={codeLibraryEmpty(false).text} />}
       </div>
     );
   }

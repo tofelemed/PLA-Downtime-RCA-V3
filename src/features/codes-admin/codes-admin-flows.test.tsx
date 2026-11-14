@@ -13,8 +13,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { RuleEditor } = await import('./rules/rule-editor');
 const { CodeRetireAction } = await import('./codes/code-retire-action');
-const { CodeHeaderActions } = await import('./codes/code-header-actions');
-const { CodeEditor } = await import('./codes/code-editor');
+const { CodeDetailsCard } = await import('./codes/code-details-card');
 const { CodeTree } = await import('./codes/code-tree');
 const { CodeSearchResults } = await import('./codes/code-search-results');
 const { RuleDetail } = await import('./rules/rule-detail');
@@ -166,12 +165,8 @@ describe('codes & rules flows (plan 3.8)', () => {
       draft: { definition: { when: { all: [] }, then: [] }, authorId: 'author-1', updatedAt: null }, appliedBy: 'v2 create', rowVersion: 1, createdAt: '', createdBy: 'author-1', retiredAt: null,
     };
     const ruleDetail = (userId: string) => wrap(<RuleDetail rule={RULE} schema={SCHEMA} currentUserId={userId} />);
-    const codeScreen = () => (
-      <>
-        <CodeHeaderActions library="reason-codes" code={CODE} />
-        <CodeEditor library="reason-codes" code={CODE} />
-      </>
-    );
+    // page 50: "New sub-code" in the Details card head, Retire at the editor's foot
+    const codeScreen = () => <CodeDetailsCard library="reason-codes" code={CODE} />;
 
     it('canWriteCodes: a master-data admin retires, adds sub-codes and saves; an engineer sees none of it', () => {
       reply = () => json(200, list([]));
@@ -211,12 +206,14 @@ describe('codes & rules flows (plan 3.8)', () => {
       expect(calls.some((call) => call.url.pathname.endsWith('/retire'))).toBe(false);
     });
 
-    it('the draft author who can approve gets Activate disabled with the separation-of-duties tooltip', () => {
+    it('the draft author who can approve gets Activate disabled with the separation-of-duties reason beside it (page 50)', () => {
       reply = () => json(200, list([]));
       actAs('Manager', 'author-1');
       ruleDetail('author-1');
-      expect((screen.getByTestId('rule-activate') as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByTestId('sod-disabled').getAttribute('title')).toMatch(/separation of duties/);
+      const activate = screen.getByTestId('rule-activate') as HTMLButtonElement;
+      expect(activate.disabled).toBe(true);
+      const reason = document.getElementById(activate.getAttribute('aria-describedby') ?? '');
+      expect(reason).toHaveTextContent('You authored this: another approver must approve it (separation of duties).');
     });
 
     it('canAuthorRules: an operator sees no save button on the builder', () => {

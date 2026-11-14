@@ -1,27 +1,24 @@
 import { useRulesSchema } from '@/api/v2/queries/rules';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useCurrentUserId } from '@/features/auth/use-current-user-id';
+import { MasterDataLayout } from '@/features/master-data/components/master-data-layout';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { MasterDataNav } from '@/features/master-data/components/master-data-nav';
-import { RULES_LIST_PATH } from '../model/codes-save-result';
-import { RuleEditor } from './rule-editor';
-import { RULES_INFO } from './rules-panel';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { RuleDefinitionCard } from './rule-definition-card';
 
-/** `/master-data/codes-rules/rules/new`: the builder for a new rule draft; saving ends in the result dialog. */
+/**
+ * `/master-data/codes-rules/rules/new` (page 50 ruling 30): the title "New rule" and no band (nothing exists yet); the
+ * builder card, its ⓘ sentence in the card help; saving ends in the result dialog, Cancel returns to the list.
+ */
 export function RuleNewPage() {
+  const { canViewOperations } = useCapabilities();
   const schema = useRulesSchema();
+  const currentUserId = useCurrentUserId();
   return (
-    <Page>
-      <PageHeader
-        title="New rule"
-        back={{ to: RULES_LIST_PATH, label: 'Rules' }}
-        titleAside={<KpiInfo label="new rules" text={RULES_INFO} />}
-      />
-      <MasterDataNav />
+    <MasterDataLayout title="New rule" eyebrow="Configuration" alsoAllowed={canViewOperations}>
       <DataState state={dataStateOf(schema)} error={schema.error} onRetry={() => void schema.refetch()}>
-        {schema.data && <RuleEditor schema={schema.data} rule={null} />}
+        {schema.data && <RuleDefinitionCard schema={schema.data} rule={null} currentUserId={currentUserId} />}
       </DataState>
-    </Page>
+    </MasterDataLayout>
   );
 }

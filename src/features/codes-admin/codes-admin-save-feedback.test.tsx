@@ -17,7 +17,7 @@ const { CodeCreateDialog } = await import('./codes/code-create-dialog');
 const { CodeEditor } = await import('./codes/code-editor');
 const { CodeRetireAction } = await import('./codes/code-retire-action');
 const { RuleEditor } = await import('./rules/rule-editor');
-const { RuleActions } = await import('./rules/rule-actions');
+const { RuleActivateAction } = await import('./rules/rule-actions');
 
 const CODE: CodeDetailView = {
   id: 'r1', library: 'reason', code: 'MECH', name: 'Mechanical', description: null, parentId: null, path: 'r1', level: 0, version: 1, rowVersion: 1,
@@ -156,7 +156,8 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
       if (!call.url.pathname.endsWith('/activate')) return undefined;
       return refuse ? jsonResponse(409, errorBody('RULE_NO_DRAFT', 'no draft')) : jsonResponse(200, { ...RULE, state: 'active', activeVersion: 1 });
     };
-    wrap(<RuleActions rule={RULE} currentUserId="u2" />);
+    const calls = stubV2Fetch((call) => reply(call));
+    wrap(<RuleActivateAction rule={RULE} currentUserId="u2" />);
     fireEvent.click(screen.getByTestId('rule-activate'));
     fireEvent.click(await screen.findByRole('button', { name: 'Activate rule' }));
     const alert = await within(screen.getByRole('alertdialog')).findByTestId('save-failure-alert');
@@ -165,5 +166,7 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     refuse = false;
     fireEvent.click(screen.getByRole('button', { name: 'Activate rule' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: '“Long stops” activated' }));
+    // page 50 Ask 50.3: the optional "Why" left empty sends no reason
+    expect(calls.filter((call) => call.url.pathname.endsWith('/activate')).at(-1)?.body).toEqual({});
   });
 });

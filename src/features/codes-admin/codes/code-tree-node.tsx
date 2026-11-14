@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useCodeChildren } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FAILURE_GROUP_KIND_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { DataState } from '@/features/ux-kit/data-state';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { UiIcon } from '@/lib/icons';
 import { canHaveChildren } from '../model/code-tree';
@@ -78,8 +78,9 @@ export function CodeTreeNode({ code, depth, tree }: NodeProps) {
         >
           <span className="font-mono">{code.code}</span> <span className="text-muted-foreground">{code.name}</span>
         </Link>
-        {code.groupKind && <Badge variant="outline">{labelOf(FAILURE_GROUP_KIND_LABELS, code.groupKind)}</Badge>}
-        {!code.active && <Badge variant="secondary">Retired</Badge>}
+        {/* the failure level is a classification (one neutral badge); "Retired" the neutral status (page 50 ruling 10) */}
+        {code.groupKind && <StatusBadge tone="neutral">{labelOf(FAILURE_GROUP_KIND_LABELS, code.groupKind)}</StatusBadge>}
+        {!code.active && <StatusBadge tone="neutral">Retired</StatusBadge>}
       </div>
       {open && <CodeTreeChildren code={code} depth={depth} tree={tree} />}
     </li>

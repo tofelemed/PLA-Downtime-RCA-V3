@@ -26,29 +26,33 @@ const show = (node: JSX.Element, path = '/master-data/codes-rules') =>
 
 const header = () => screen.getByRole('banner');
 
-// SETUP_UX_FIXES Phase 4: the add action of a table page sits in the page header, the form in a dialog
+/** The mapping preview the open "Effect" card reads (page 50 ruling 21). */
+const PREVIEW = { codeId: 'reason-1', from: '2026-10-15T00:00:00Z', to: '2026-11-14T00:00:00Z', proposed: {}, events: 0, current: { scheduleClass: {}, oeeComponent: {} }, wouldDiffer: { scheduleClass: 0, oeeComponent: 0 } };
+const previewOr = (call: V2Call, other: Response | undefined) => (call.url.pathname.endsWith('/mapping-preview') ? jsonResponse(200, PREVIEW) : other);
+
+// SETUP_UX_FIXES Phase 4 → page 50 ruling 7: the add action of a list sits in its card head, the form in a dialog
 describe('Codes & rules add actions', () => {
   let reply: (call: V2Call) => Response | undefined;
   beforeEach(() => {
     actAs('SuperAdmin');
     toast.mockReset();
-    reply = () => undefined;
+    reply = (call) => previewOr(call, undefined);
     stubV2Fetch((call) => reply(call));
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('"New code" is in the header on Code libraries and opens the create dialog', async () => {
+  it('"New code" is in the library card on Code libraries and opens the create dialog', async () => {
     show(<CodesAdminPage />);
-    fireEvent.click(within(header()).getByTestId('code-new'));
+    expect(within(header()).queryByTestId('code-new')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('code-library-card')).getByTestId('code-new'));
     expect(await screen.findByTestId('code-create-dialog')).toBeInTheDocument();
-    expect(within(screen.getByTestId('codes-admin')).queryByTestId('code-new')).toBeNull();
   });
 
-  it('"New rule" is in the header on the Rules tab, "New code" is not', () => {
+  it('"New rule" is in the rule list card on the Rules tab, "New code" is not', () => {
     show(<CodesAdminPage />, '/master-data/codes-rules?tab=rules');
-    expect(within(header()).getByTestId('rule-new')).toBeInTheDocument();
+    expect(within(header()).queryByTestId('rule-new')).toBeNull();
+    expect(within(screen.getByTestId('rules-card')).getByTestId('rule-new')).toBeInTheDocument();
     expect(screen.queryByTestId('code-new')).toBeNull();
-    expect(within(screen.getByTestId('codes-admin')).queryByTestId('rule-new')).toBeNull();
   });
 
   it('a viewer gets the Read-only hint and neither add action', () => {
@@ -59,7 +63,7 @@ describe('Codes & rules add actions', () => {
   });
 
   it('"Add mapping" opens the form in a dialog; a saved version closes it with a toast', async () => {
-    reply = (call) => (call.method === 'POST' ? jsonResponse(201, { id: 'm1' }) : undefined);
+    reply = (call) => (call.method === 'POST' ? jsonResponse(201, { id: 'm1' }) : previewOr(call, undefined));
     show(<CodeMappingsTab reasonId="reason-1" active />);
     expect(screen.queryByTestId('mr-kind')).toBeNull();
     fireEvent.click(screen.getByTestId('mapping-new'));
@@ -72,7 +76,7 @@ describe('Codes & rules add actions', () => {
   });
 
   it('a refused mapping is the red alert inside the dialog, which stays open', async () => {
-    reply = (call) => (call.method === 'POST' ? jsonResponse(409, errorBody('CONFLICT', 'Already the default')) : undefined);
+    reply = (call) => (call.method === 'POST' ? jsonResponse(409, errorBody('CONFLICT', 'Already the default')) : previewOr(call, undefined));
     show(<CodeMappingsTab reasonId="reason-1" active />);
     fireEvent.click(screen.getByTestId('mapping-new'));
     const dialog = await screen.findByTestId('mapping-dialog');

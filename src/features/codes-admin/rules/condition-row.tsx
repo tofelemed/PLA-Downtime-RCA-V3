@@ -25,6 +25,7 @@ export function ConditionRowEditor({ row, schema, references, errors, disabled, 
     <div className="space-y-1" data-testid="rule-condition" data-row={row.key} data-invalid={errors.length > 0}>
       <fieldset disabled={disabled} className="grid gap-2 sm:grid-cols-[1fr_1fr_1.5fr_auto]">
         <NativeSelect
+          size="form"
           id={`${row.key}-field`}
           testId="rule-field"
           ariaLabel="Field"
@@ -34,6 +35,7 @@ export function ConditionRowEditor({ row, schema, references, errors, disabled, 
           options={schema.fields.map((entry) => ({ value: entry.name, label: entry.label }))}
         />
         <NativeSelect
+          size="form"
           id={`${row.key}-op`}
           testId="rule-op"
           ariaLabel="Operator"

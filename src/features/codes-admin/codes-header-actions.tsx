@@ -8,8 +8,8 @@ import { CodeCreateDialog } from './codes/code-create-dialog';
 import { useUrlParam } from './hooks/use-url-param';
 import { LIBRARY_PATHS } from './model/code-fields';
 
-/** "New code" in the chosen library (`?library=`), its create dialog mounted while open. */
-function NewCodeButton() {
+/** "New code" in the chosen library (`?library=`), its create dialog mounted while open; the library card's head. */
+export function NewCodeButton() {
   const [library] = useUrlParam<CodeLibraryPath>('library', LIBRARY_PATHS, 'reason-codes');
   const [creating, setCreating] = useState(false);
   return (
@@ -23,7 +23,8 @@ function NewCodeButton() {
   );
 }
 
-function NewRuleButton() {
+/** "New rule": the rule list card's head (page 50 ruling 7). */
+export function NewRuleButton() {
   const navigate = useNavigate();
   return (
     <Button onClick={() => navigate('/master-data/codes-rules/rules/new')} data-testid="rule-new">
@@ -34,8 +35,8 @@ function NewRuleButton() {
 }
 
 /**
- * The add action of the active Codes & rules tab, in the page header (SETUP_UX_FIXES Phase 4): "New code"
- * for writers of codes, "New rule" for rule authors. The header's Read-only hint covers everyone else.
+ * The add action of the active Codes & rules tab for the page header (SETUP_UX_FIXES Phase 4). No caller since page 50
+ * moved both buttons into their list cards (ruling 7); kept for the clean-up after the section (owner's go).
  */
 export function CodesHeaderActions({ tab }: { tab: 'codes' | 'rules' }) {
   const { canWriteCodes, canAuthorRules } = useCapabilities();

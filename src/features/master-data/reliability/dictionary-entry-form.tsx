@@ -6,6 +6,10 @@ import { useCreateDictionaryEntry } from '@/api/v2/queries/failure-dictionary';
 import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/failure-dictionary';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+
+/** Why "Add entry" is disabled while the code or the name is empty (page 50 ruling 31). */
+const ADD_REASON = 'Enter the code and the name first.';
 
 const KINDS = Object.keys(DICTIONARY_KIND_LABELS) as DictionaryKind[];
 const CLASS_BOUND = new Set<DictionaryKind>(['maintainable_item', 'failure_mode']);
@@ -38,7 +42,8 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const command = useCreateDictionaryEntry();
   const feedback = useSaveFeedback();
-  const ready = Boolean(draft.code.trim() && draft.name.trim()) && !command.isPending;
+  const filled = Boolean(draft.code.trim() && draft.name.trim());
+  const ready = filled && !command.isPending;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const submit = async (another = false) => {
     try {
@@ -90,12 +95,13 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
       </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" checked={draft.isPending} onChange={(e) => set('isPending', e.target.checked)} />
-        Pending / unknown choice
+        Pending (failure not known yet)
       </label>
-      <div className="flex items-end justify-end gap-2 sm:col-span-2">
-        {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
-        {onAdded && <Button type="button" variant="outline" disabled={!ready} onClick={() => void submit(true)}>Save and add another</Button>}
-        <Button type="submit" disabled={!ready}>Add entry</Button>
+      <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
+        <DisabledReason id="entry-add-reason" reason={filled ? null : ADD_REASON} />
+        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+        {onAdded && <Button type="button" variant="outline" disabled={!ready} aria-describedby={filled ? undefined : 'entry-add-reason'} onClick={() => void submit(true)}>Save and add another</Button>}
+        <Button type="submit" disabled={!ready} aria-describedby={filled ? undefined : 'entry-add-reason'}>Add entry</Button>
       </div>
     </form>
   );

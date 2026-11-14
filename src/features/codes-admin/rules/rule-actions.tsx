@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useActivateRule, useRetireRule } from '@/api/v2/queries/rules';
 import type { RuleView } from '@/api/v2/types/rules';
 import { Button } from '@/components/ui/button';
-import { approvalAccess } from '@/features/auth/approval-gate';
+import { approvalAccess, SEPARATION_OF_DUTIES_HINT } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ApproveButton } from '@/features/ux-kit/approve-button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { WhyField } from '../components/why-field';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 
 /**
@@ -22,41 +24,57 @@ function useConfirm() {
   return { open, setOpen, onOpenChange, run: feedback.run, alert: feedback.alert };
 }
 
+const SOD_REASON_ID = 'rule-activate-reason';
+
 /**
- * Activate the waiting draft and retire the rule, each after a confirmation. Activation is a second
- * person's act (403 SEPARATION_OF_DUTIES for the draft author): the author sees it disabled with the
- * reason; roles that can never approve do not see either action.
+ * "Activate draft…" in the definition card's head (page 50 ruling 27): a second person's act (403 SEPARATION_OF_DUTIES
+ * for the draft's author, who sees it disabled with the reason beside it); roles that can never approve see nothing.
+ * The confirmation asks an optional "Why", kept in the history (Ask 50.3).
  */
-export function RuleActions({ rule, currentUserId }: { rule: RuleView; currentUserId: string | null }) {
+export function RuleActivateAction({ rule, currentUserId }: { rule: RuleView; currentUserId: string | null }) {
   const { canApproveRules, isSuperAdmin } = useCapabilities();
   const activate = useActivateRule();
-  const retire = useRetireRule();
   const activation = useConfirm();
-  const retirement = useConfirm();
-  if (rule.state === 'retired') return null;
-  const access = approvalAccess(canApproveRules, rule.draft?.authorId, currentUserId, isSuperAdmin);
+  const [why, setWhy] = useState('');
+  if (rule.state === 'retired' || !rule.draft) return null;
+  const access = approvalAccess(canApproveRules, rule.draft.authorId, currentUserId, isSuperAdmin);
+  const onOpenChange = (next: boolean) => {
+    activation.onOpenChange(next);
+    if (!next) setWhy('');
+  };
+  const reason = why.trim();
   return (
-    <>
-      {rule.draft && (
-        <ApproveButton access={access} onClick={() => activation.setOpen(true)} data-testid="rule-activate">
-          Activate draft…
-        </ApproveButton>
-      )}
-      {canApproveRules && (
-        <Button variant="destructive" onClick={() => retirement.setOpen(true)} data-testid="rule-retire">
-          Retire…
-        </Button>
-      )}
+    <div className="flex flex-wrap items-center gap-2">
+      <ApproveButton variant="outline" access={access} reasonId={SOD_REASON_ID} onClick={() => activation.setOpen(true)} data-testid="rule-activate">
+        Activate draft…
+      </ApproveButton>
+      {access === 'own' && <DisabledReason id={SOD_REASON_ID} reason={SEPARATION_OF_DUTIES_HINT} />}
       <ConfirmDialog
         open={activation.open}
-        onOpenChange={activation.onOpenChange}
+        onOpenChange={onOpenChange}
         title={`Activate the draft of “${rule.name}”?`}
         description="The draft becomes the version in force for new events from now on. Earlier versions stay and can be restored."
         confirmLabel="Activate rule"
-        onConfirm={() => activation.run(() => activate.submit({ rule }), `“${rule.name}” activated`)}
+        onConfirm={() => activation.run(() => activate.submit({ rule, ...(reason ? { reason } : {}) }), `“${rule.name}” activated`)}
       >
+        <WhyField value={why} onChange={setWhy} />
         {activation.alert}
       </ConfirmDialog>
+    </div>
+  );
+}
+
+/** "Retire rule…" apart at the definition card's foot (ruling 27), for rule approvers; a retired rule stays retired. */
+export function RuleRetireAction({ rule }: { rule: RuleView }) {
+  const { canApproveRules } = useCapabilities();
+  const retire = useRetireRule();
+  const retirement = useConfirm();
+  if (rule.state === 'retired' || !canApproveRules) return null;
+  return (
+    <>
+      <Button variant="destructive" onClick={() => retirement.setOpen(true)} data-testid="rule-retire">
+        Retire rule…
+      </Button>
       <ConfirmDialog
         open={retirement.open}
         onOpenChange={retirement.onOpenChange}

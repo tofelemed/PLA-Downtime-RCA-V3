@@ -39,7 +39,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: managers },
   { to: '/master-data/rca/causes', group: 'rca', label: 'Cause library', text: 'Causes by category', visible: managers },
   { to: '/master-data/rca/checklists', group: 'rca', label: 'Verification checklists', text: 'Checks that confirm a fix worked', visible: managers },
-  { to: '/master-data/failure-dictionary', group: 'codes', label: 'Failure dictionary', text: 'ISO 14224-aligned failure codes', visible: (c) => c.canManageMasterData || c.canValidateFailures },
+  // read by reliability engineers, written by master-data writers incl. manager approvers (page 50 Ask 50.1, owner D24)
+  { to: '/master-data/failure-dictionary', group: 'codes', label: 'Failure dictionary', text: 'ISO 14224-aligned failure codes', visible: (c) => c.canManageMasterData || c.canValidateFailures || c.canWriteCodes },
   {
     to: '/master-data/plant-flow', group: 'equipment',
     label: 'Plant flow',

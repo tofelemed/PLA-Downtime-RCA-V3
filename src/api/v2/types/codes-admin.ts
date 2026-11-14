@@ -33,6 +33,8 @@ export interface CodeVersionView {
   effectiveFrom: string;
   effectiveTo: string | null;
   createdBy: string | null;
+  /** the version whose validity holds now (owner D24, X-4); none for a retired code */
+  inForce: boolean;
 }
 
 /** `GET /{library}/{id}/references` and `details.references` of 409 CODE_HAS_CHILDREN. */
@@ -73,4 +75,8 @@ export interface CodeMappingRuleView {
   effectiveFrom: string;
   effectiveTo: string | null;
   createdAt: string;
+  /** who saved the version (owner D24, X-4); null for seeded rows */
+  createdBy: string | null;
+  /** the version of its mapping that applies now: the highest started version, not ended (X-4) */
+  inForce: boolean;
 }

@@ -15,6 +15,8 @@ export interface VersionEntry {
   effectiveFrom: string;
   effectiveTo: string | null;
   createdBy: string | null;
+  /** the server's mark for the version whose validity holds now (X-4); never worked out here */
+  inForce: boolean;
   /** fields that differ from the previous version (all fields for version 1) */
   changes: SnapshotChange[];
 }
@@ -57,6 +59,7 @@ export function versionTimeline(versions: readonly CodeVersionView[]): VersionEn
       effectiveFrom: entry.effectiveFrom,
       effectiveTo: entry.effectiveTo,
       createdBy: entry.createdBy,
+      inForce: entry.inForce,
       changes: snapshotChanges(index === 0 ? null : ordered[index - 1].snapshot, entry.snapshot),
     }))
     .reverse();

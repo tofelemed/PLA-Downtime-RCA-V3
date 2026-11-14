@@ -38,7 +38,7 @@ export function ConditionsSection({ list, state, schema, references, errors, dis
           onRemove={() => state.removeCondition(list, row.key)}
         />
       ))}
-      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => state.addCondition(list)} data-testid={`add-condition-${list}`}>
+      <Button type="button" variant="outline" disabled={disabled} onClick={() => state.addCondition(list)} data-testid={`add-condition-${list}`}>
         Add condition
       </Button>
     </section>
@@ -66,12 +66,12 @@ export function ActionsSection({ state, schema, references, errors, disabled }: 
       ))}
       <div className="flex gap-2">
         {spec && spec.sets.length > 0 && (
-          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => state.addAction('set')}>
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => state.addAction('set')}>
             Add “set”
           </Button>
         )}
         {spec?.flags && (
-          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => state.addAction('flag')}>
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => state.addAction('flag')}>
             Add flag
           </Button>
         )}

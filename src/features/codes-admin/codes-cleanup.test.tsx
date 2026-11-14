@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { CodeDetailView } from '@/api/v2/types/codes-admin';
 import type { RuleView } from '@/api/v2/types/rules';
 import { actAs } from '@/test/acting-user';
-import { stubV2Fetch } from '@/test/v2-fetch';
+import { jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -14,9 +14,9 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { CodesAdminPage } = await import('./codes-admin-page');
 const { RuleNewPage } = await import('./rules/rule-new-page');
 const { CodeMappingsTab } = await import('./codes/code-mappings-tab');
-const { RuleActions } = await import('./rules/rule-actions');
+const { RuleActivateAction } = await import('./rules/rule-actions');
 const { RuleRollbackAction } = await import('./rules/rule-rollback-action');
-const { CodeEditor } = await import('./codes/code-editor');
+const { CodeDetailsCard } = await import('./codes/code-details-card');
 
 const show = (node: JSX.Element, path = '/master-data/codes-rules') =>
   render(
@@ -54,67 +54,85 @@ const RULE: RuleView = {
 /** The dialog's buttons in DOM order (the footer reads Cancel, then the primary action on the right). */
 const buttonNames = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
 
-// Configuration cleanup (24 Oct 2026): Codes & rules — no header description, report cards with ⓘ, labelled h-9 filters
+/** The mapping preview the open "Effect" card reads, and the rule schema of New rule (page 50 rulings 21, 30). */
+const PREVIEW = { codeId: 'reason-1', from: '2026-10-15T00:00:00Z', to: '2026-11-14T00:00:00Z', proposed: {}, events: 0, current: { scheduleClass: {}, oeeComponent: {} }, wouldDiffer: { scheduleClass: 0, oeeComponent: 0 } };
+const SCHEMA = {
+  grammarVersion: 1,
+  schemaId: 'x',
+  limits: { maxConditions: 20, maxDepth: 2, maxActions: 10, maxListValues: 50, maxGlobLength: 100, stepBudget: 10000 },
+  operators: [{ op: 'eq', label: 'equals', value: 'single' }],
+  fields: [{ name: 'physicalType', label: 'Physical type', type: 'enum', values: ['downtime'], operators: ['eq'] }],
+  kinds: [{ kind: 'coding_default', label: 'Coding default', sets: [{ field: 'scheduleClass', label: 'Schedule class', values: ['unplanned'] }], flags: false, appliedBy: 'v2 create' }],
+};
+const answer = (call: V2Call) => {
+  if (call.url.pathname.endsWith('/mapping-preview')) return jsonResponse(200, PREVIEW);
+  if (call.url.pathname.endsWith('/rules/schema')) return jsonResponse(200, SCHEMA);
+  return undefined;
+};
+
+// Configuration cleanup (24 Oct 2026) → page 50 (owner D24): framed cards with one help each, the band, no header buttons
 describe('Codes & rules cleanup', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
-    stubV2Fetch(() => undefined);
+    stubV2Fetch(answer);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the codes page has no description or timezone line and no cause-library note under the list', async () => {
+  it('the codes page has no description or timezone line; the library card holds "New code" and one help', async () => {
     show(<CodesAdminPage />);
     expect(screen.queryByText(/Every change is kept as a version/)).toBeNull();
     expect(screen.queryByText(/Times in/)).toBeNull();
     expect(screen.queryByText(/Root causes for investigations/)).toBeNull();
     const card = await screen.findByTestId('code-library-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Reason codes' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About Reason codes' })).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).getByTestId('code-new')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Reason codes' })).toBeInTheDocument();
+    expect(within(card).getByTestId('code-new')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByTestId('code-new')).toBeNull();
   });
 
-  it('the code filters are one labelled row: Library, Search, Show retired', () => {
+  it('the code filters are a band: the library unlabelled, the search, Show retired', () => {
     show(<CodesAdminPage />);
     const filters = screen.getByTestId('code-library-filters');
-    expect(filters.className).toContain('items-end');
-    expect(within(filters).getByLabelText('Library')).toHaveClass('h-9');
-    expect(within(filters).getByText('Search')).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'Library' })).toHaveClass('h-9');
+    expect(within(filters).queryByText('Search')).toBeNull();
     expect(within(filters).getByRole('searchbox', { name: 'Search codes' }).parentElement?.className).toContain('[&_input]:h-9');
     expect(within(filters).getByLabelText('Show retired')).toBeInTheDocument();
   });
 
-  it('the Rules tab is a card with the activation rule behind its ⓘ and an own empty message', async () => {
+  it('the Rules tab is the "Rule list" card with the activation rule in its help and its own empty message', async () => {
     show(<CodesAdminPage />, '/master-data/codes-rules?tab=rules');
     const card = screen.getByTestId('rules-card');
-    expect(within(card).getByRole('heading', { level: 2, name: 'Rules' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'About Rules' })).toBeInTheDocument();
-    expect(await within(card).findByText('No rules yet.')).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 2, name: 'Rule list' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'About this card: Rule list' })).toBeInTheDocument();
+    expect(await within(card).findByText('Draft a rule with New rule; it applies after a second person activates it.')).toBeInTheDocument();
     expect(screen.queryByText(/Rules become active only when/)).toBeNull();
-    expect(screen.getByLabelText('State')).toHaveClass('h-9');
-    expect(screen.getByLabelText('Kind')).toHaveClass('h-9');
+    expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-9');
+    expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-9');
   });
 
-  it('New rule keeps no description paragraph; the activation rule is behind the title ⓘ', () => {
+  it('New rule keeps no description paragraph and no title ⓘ; the activation rule is in the card help', async () => {
     show(<RuleNewPage />, '/master-data/codes-rules/rules/new');
     expect(screen.queryByText(/A new rule is saved as a draft/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About new rules' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About new rules' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'About this card: Draft (not in force)' })).toBeInTheDocument();
   });
 });
 
 describe('Codes & rules dialogs', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
-    stubV2Fetch(() => undefined);
+    stubV2Fetch(answer);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('New code: ⓘ instead of a description, the Code field focused, Cancel then Create, 40 px fields (pages 43–63 C-2), Esc closes', async () => {
+  it('New code: the warning as its description (no ⓘ), the Code field focused, Cancel then Create, 40 px, Esc closes', async () => {
     show(<CodesAdminPage />);
     fireEvent.click(screen.getByTestId('code-new'));
     const dialog = await screen.findByTestId('code-create-dialog');
     expect(within(dialog).getByRole('heading', { name: 'New reason code' })).toBeInTheDocument();
-    expect(within(dialog).queryByText(/Codes are live as soon as/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About new codes' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Codes are live as soon as they are created. Every later change is a new version.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'About new codes' })).toBeNull();
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Parent' })).toHaveAttribute('placeholder', 'Top level'));
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
@@ -124,13 +142,14 @@ describe('Codes & rules dialogs', () => {
     await waitFor(() => expect(screen.queryByTestId('code-create-dialog')).toBeNull());
   });
 
-  it('Add default mapping: ⓘ in the title, Mapping focused, Cancel then Save as next version, Cancel closes', async () => {
+  it('Add default mapping: no ⓘ (the sentence is in the card help), Mapping focused, 40 px, Cancel then Save as next version', async () => {
     show(<CodeMappingsTab reasonId="reason-1" active />);
     expect(screen.getByRole('heading', { level: 2, name: 'Default mappings' })).toBeInTheDocument();
     expect(screen.queryByText(/Each save is the next version/)).toBeNull();
     fireEvent.click(screen.getByTestId('mapping-new'));
     const dialog = await screen.findByTestId('mapping-dialog');
-    expect(within(dialog).getByRole('button', { name: 'About default mappings' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'About default mappings' })).toBeNull();
+    expect(within(dialog).getByLabelText('Mapping')).toHaveClass('h-10');
     expect(within(dialog).queryByText('Saved as the next version of this mapping.')).toBeNull();
     await waitFor(() => expect(within(dialog).getByLabelText('Mapping')).toHaveFocus());
     const names = buttonNames(dialog);
@@ -139,17 +158,18 @@ describe('Codes & rules dialogs', () => {
     await waitFor(() => expect(screen.queryByTestId('mapping-dialog')).toBeNull());
   });
 
-  it('Activate draft and Restore version confirmations open with their verb and close on Esc', async () => {
+  it('Activate draft and Restore version confirmations open with their verb and an optional "Why", and close on Esc', async () => {
     actAs('Manager', 'u2');
     show(
       <>
-        <RuleActions rule={RULE} currentUserId="u2" />
+        <RuleActivateAction rule={RULE} currentUserId="u2" />
         <RuleRollbackAction rule={RULE} version={1} />
       </>,
     );
     fireEvent.click(screen.getByTestId('rule-activate'));
     const activation = await screen.findByRole('alertdialog');
     expect(within(activation).getByRole('button', { name: 'Activate rule' })).toBeInTheDocument();
+    expect(within(activation).getByLabelText('Why (optional)')).toBeInTheDocument();
     fireEvent.keyDown(activation, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     fireEvent.click(screen.getByTestId('rule-rollback'));
@@ -163,21 +183,24 @@ describe('Code details for readers', () => {
   beforeEach(() => stubV2Fetch(() => undefined));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('a viewer reads the code as text, not as disabled inputs', () => {
+  it('a viewer reads the code as text, not as disabled inputs, and gets no Move control', () => {
     actAs('viewer');
-    show(<CodeEditor library="reason-codes" code={MECH} />);
+    show(<CodeDetailsCard library="reason-codes" code={MECH} />);
     const facts = screen.getByTestId('code-facts');
     expect(within(facts).getByText('Mechanical')).toBeInTheDocument();
     expect(within(facts).getByText('Default schedule class')).toBeInTheDocument();
+    expect(within(facts).getByText('Top level')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByTestId('code-save')).toBeNull();
+    expect(screen.queryByTestId('code-move')).toBeNull();
   });
 
-  it('a writer keeps the editor, Cancel left of Save', () => {
+  it('a writer keeps the editor: "Save as version 2" then Cancel, "Retire code…" apart at the foot', () => {
     actAs('SuperAdmin');
-    show(<CodeEditor library="reason-codes" code={MECH} />);
+    show(<CodeDetailsCard library="reason-codes" code={MECH} />);
     expect(screen.getByLabelText('Name')).toHaveValue('Mechanical');
-    const cancel = screen.getByTestId('code-cancel');
-    expect(cancel.compareDocumentPosition(screen.getByTestId('code-save')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const save = screen.getByTestId('code-save');
+    expect(save.compareDocumentPosition(screen.getByTestId('code-cancel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getByTestId('code-editor-foot')).getByTestId('code-retire')).toHaveTextContent('Retire code…');
   });
 });

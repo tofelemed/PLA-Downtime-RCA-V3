@@ -1,12 +1,25 @@
+import { Link } from 'react-router-dom';
 import { useCodeMappingPreview } from '@/api/v2/queries/codes-admin';
 import type { AxisDefaultView, CodeMappingPreviewView } from '@/api/v2/types/codes-admin';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { labelOf } from '@/features/ux-kit/labels';
-import { MAPPING_SOURCE_LABELS, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/codes-finance-labels';
+import { MAPPING_SOURCE_LABELS } from '@/features/ux-kit/labels/codes-finance-labels';
+import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { pluralNoun } from '@/features/ux-kit/format/plural';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { eventsByReasonLink } from '@/features/pla-analytics/model/links';
+import { parseScope } from '@/features/pla-analytics/model/analytics-scope';
+
+/**
+ * The events behind the count (page 50 ruling 21, downtime-sme D1): the event list for this reason over the preview's
+ * own window (the last 30 days), every unit the user may see.
+ */
+function eventsLink(data: CodeMappingPreviewView): string {
+  return eventsByReasonLink(parseScope(new URLSearchParams({ from: data.from, to: data.to, window: '30d' }), Date.now()), data.codeId);
+}
 
 type Axis = 'scheduleClass' | 'oeeComponent';
 
@@ -29,7 +42,7 @@ function proposedText(row: AxisRow, proposed: AxisDefaultView | undefined): stri
 
 function currentText(row: AxisRow, counts: Record<string, number>, number: NumberFormat['number']): string {
   const parts = Object.entries(counts).map(([value, count]) => `${labelOf(row.values, value === 'null' ? '' : value, 'Not set')}: ${number(count)}`);
-  return parts.join(', ') || '—';
+  return parts.join(', ') || 'None';
 }
 
 function columnsOf(data: CodeMappingPreviewView, number: NumberFormat['number']): Array<DataTableColumn<AxisRow>> {
@@ -43,7 +56,7 @@ function columnsOf(data: CodeMappingPreviewView, number: NumberFormat['number'])
       align: 'right',
       cell: (row) => (
         <span data-testid="preview-axis" data-axis={row.axis} data-proposed={data.proposed[row.axis]?.value ?? ''} data-differ={data.wouldDiffer[row.axis]}>
-          {data.proposed[row.axis] ? number(data.wouldDiffer[row.axis]) : '—'}
+          {data.proposed[row.axis] ? number(data.wouldDiffer[row.axis]) : 'No default'}
         </span>
       ),
     },
@@ -63,7 +76,11 @@ export function MappingPreview({ codeId }: { codeId: string }) {
       {data && (
         <div className="space-y-2 text-sm" data-testid="mapping-preview" data-events={data.events}>
           <p>
-            <strong>{number(data.events)}</strong> {pluralNoun(data.events, 'event', 'events')} in your scope were coded with this reason in the last {number(30)} days.
+            <strong>{number(data.events)}</strong> {pluralNoun(data.events, 'event', 'events')} in your units were coded with this reason in the last {number(30)} days.{' '}
+            <Link to={eventsLink(data)} className="font-medium text-primary hover:underline" data-testid="mapping-events-link">
+              Open these events
+              <ExitGlyph />
+            </Link>
           </p>
           <DataTable caption="Mapping preview" columns={columnsOf(data, number)} rows={AXES} getRowKey={(row) => row.axis} pager="none" density="compact" />
           <p className="text-muted-foreground">Stored events keep their classification; defaults apply to new codings.</p>

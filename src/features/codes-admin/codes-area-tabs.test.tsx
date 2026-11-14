@@ -40,10 +40,10 @@ describe('Codes & failures tab row', () => {
     expect(screen.getByTestId('codes-admin')).toHaveAttribute('data-tab', 'rules');
   });
 
-  it('the new-rule page keeps the row (Rules highlighted) and a visible Back to Rules', () => {
+  it('the new-rule page keeps the row (Rules highlighted); the tab row and Cancel lead back, no back link (page 50)', () => {
     show(<RuleNewPage />, '/master-data/codes-rules/rules/new', '/master-data/codes-rules/rules/new');
     expect(within(row()).getByRole('link', { current: 'page' })).toHaveTextContent('Rules');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/master-data/codes-rules?tab=rules');
-    expect(screen.getByTestId('page-back')).toHaveTextContent('Back to Rules');
+    expect(screen.queryByTestId('page-back')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Configuration')).toBeInTheDocument();
   });
 });

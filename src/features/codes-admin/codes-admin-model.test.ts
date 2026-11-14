@@ -60,7 +60,7 @@ describe('code tree editing (plan 3.8, T18 UI)', () => {
 
 describe('version diff display', () => {
   const version = (n: number, snapshot: CodeVersionView['snapshot']): CodeVersionView => ({
-    version: n, code: 'R', name: String(snapshot.name), parentId: null, snapshot, effectiveFrom: `2026-10-0${n}T00:00:00Z`, effectiveTo: null, createdBy: null,
+    version: n, code: 'R', name: String(snapshot.name), parentId: null, snapshot, effectiveFrom: `2026-10-0${n}T00:00:00Z`, effectiveTo: null, createdBy: null, inForce: false,
   });
 
   it('shows what changed against the previous version, newest first, ignoring bookkeeping', () => {

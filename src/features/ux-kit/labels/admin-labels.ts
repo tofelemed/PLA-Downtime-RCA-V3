@@ -25,12 +25,16 @@ export const CODE_MAPPING_RULE_KIND_LABELS: Readonly<Record<CodeMappingRuleKind,
   impact_to_valuation: 'Impact → valuation',
 };
 
+/** One name per rule kind on every surface (page 50 ruling 12): the rule catalog's own labels. */
 export const RULE_KIND_LABELS: Readonly<Record<RuleKind, string>> = {
-  coding_default: 'Default coding',
-  status_derivation: 'Status derivation',
-  rca_trigger_hint: 'RCA recommendation',
-  validation: 'Validation',
+  coding_default: 'Coding default',
+  status_derivation: 'Status label (display)',
+  rca_trigger_hint: 'RCA trigger hint',
+  validation: 'Validation flag',
 };
+
+/** Rule kinds that are stored, checked and simulated but that nothing applies yet (page 50 Ask 50.4, owner D24). */
+export const RULE_KINDS_NOT_APPLIED: ReadonlySet<RuleKind> = new Set<RuleKind>(['status_derivation', 'validation']);
 
 export const RULE_STATE_LABELS: Readonly<Record<RuleState, string>> = {
   draft: 'Draft',

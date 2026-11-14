@@ -16,6 +16,7 @@ import { useRuleSave } from '../hooks/use-rule-save';
 import { RULES_LIST_PATH } from '../model/codes-save-result';
 import { definitionOf, draftOf, emptyDraft, errorsByRow, RuleDraft } from '../model/rule-form';
 import { ActionsSection, ConditionsSection } from './conditions-section';
+import { RuleRetireAction } from './rule-actions';
 import { ValidationSummary } from './validation-summary';
 
 export interface RuleEditorProps {
@@ -35,7 +36,8 @@ function initialDraft(rule: RuleView | null): RuleDraft {
  * Rule builder (plan 3.8): pickers from the server allowlist, live server validation (the same 422
  * field errors a save gets, placed on their rows), save as a draft. The browser never evaluates a rule.
  * A new rule ends in the result dialog, a saved draft in a toast; the form is clean after either. A refusal
- * is the red alert at the top, the input kept. Cancel goes back to the rules list.
+ * is the red alert at the top, the input kept. Cancel goes back to the rules list. Page 50 ruling 27: 40 px controls,
+ * "Save draft" the one primary, "Retire rule…" apart at the foot's right.
  */
 export function RuleEditor({ schema, rule }: RuleEditorProps) {
   const { canAuthorRules } = useCapabilities();
@@ -77,7 +79,7 @@ export function RuleEditor({ schema, rule }: RuleEditorProps) {
           <Input id="rule-name" value={draft.name} onChange={(event) => state.patch({ name: event.target.value })} disabled={readOnly} />
         </Field>
         <Field id="rule-kind" label="Kind">
-          <NativeSelect id="rule-kind" testId="rule-kind" value={draft.kind} onChange={(value) => state.setKind(value as RuleKind)} options={schema.kinds.map((entry) => ({ value: entry.kind, label: entry.label }))} disabled={Boolean(rule)} />
+          <NativeSelect size="form" id="rule-kind" testId="rule-kind" value={draft.kind} onChange={(value) => state.setKind(value as RuleKind)} options={schema.kinds.map((entry) => ({ value: entry.kind, label: entry.label }))} disabled={Boolean(rule)} />
         </Field>
         <Field id="rule-priority" label="Priority (lower runs first)">
           <Input id="rule-priority" type="number" min={0} value={draft.priority} onChange={(event) => state.patch({ priority: event.target.value })} disabled={readOnly} />
@@ -92,13 +94,18 @@ export function RuleEditor({ schema, rule }: RuleEditorProps) {
       <ActionsSection state={state} schema={schema} references={references} errors={errors} disabled={readOnly} />
       <ValidationSummary check={checked.data} checking={checked.isFetching} general={errors.general} limits={schema.limits} />
       {canAuthorRules && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4" data-testid="rule-editor-foot">
           <Button onClick={save} disabled={readOnly || saving.pending || draft.name.trim() === ''} data-testid="rule-save">
             {rule ? 'Save draft' : 'Create draft'}
           </Button>
           <Button variant="outline" asChild>
             <Link to={RULES_LIST_PATH} data-testid="rule-cancel">Cancel</Link>
           </Button>
+          {rule && (
+            <div className="ms-auto">
+              <RuleRetireAction rule={rule} />
+            </div>
+          )}
         </div>
       )}
       {saving.dialog}

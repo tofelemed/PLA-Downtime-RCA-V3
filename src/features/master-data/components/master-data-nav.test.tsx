@@ -79,6 +79,12 @@ describe('master-data links by capability', () => {
     expect(linkNames()).toEqual(['Standby equipment', 'Unit impact rules']);
   });
 
+  it('a manager approver sees the failure dictionary tab (page 50 Ask 50.1)', () => {
+    actAs('manager_approver');
+    wrap(<MasterDataNav />, '/master-data/codes-rules');
+    expect(linkNames()).toEqual(['Code libraries', 'Rules', 'Failure dictionary']);
+  });
+
   it('an operator sees every page it can open, and no row for a single page (QA L1)', () => {
     actAs('operator');
     wrap(<MasterDataNav />, '/master-data/standby-equipment');
@@ -104,8 +110,9 @@ describe('master-data links by capability', () => {
     actAs('manager_approver');
     wrap(<MasterDataOverviewPage />);
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
-    // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too
-    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
+    // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too;
+    // page 50 Ask 50.1: they write the failure dictionary, so they open it
+    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'Failure dictionary', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 

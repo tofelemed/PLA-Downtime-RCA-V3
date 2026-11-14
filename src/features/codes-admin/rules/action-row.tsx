@@ -30,6 +30,7 @@ export function ActionRowEditor({ row, kind, schema, impactCodes, errors, disabl
           <>
             <span className="text-sm">set</span>
             <NativeSelect
+              size="form"
               id={`${row.key}-target`}
               testId="action-target"
               ariaLabel="Field to set"
@@ -38,7 +39,7 @@ export function ActionRowEditor({ row, kind, schema, impactCodes, errors, disabl
               placeholder="Field…"
               options={(spec?.sets ?? []).map((entry) => ({ value: entry.field, label: entry.label }))}
             />
-            <NativeSelect id={`${row.key}-set`} testId="action-value" ariaLabel="Value to set" value={row.value} onChange={(value) => onChange({ value })} placeholder="Value…" options={values} />
+            <NativeSelect size="form" id={`${row.key}-set`} testId="action-value" ariaLabel="Value to set" value={row.value} onChange={(value) => onChange({ value })} placeholder="Value…" options={values} />
           </>
         ) : (
           <>

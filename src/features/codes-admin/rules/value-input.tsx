@@ -23,7 +23,7 @@ export function ValueInput({ id, field, operator, value, onChange, references }:
   const label = `Value for ${field.label}`;
   const choices = field.type === 'enum' ? (field.values ?? []).map((entry) => ({ value: entry, label: humanize(entry) })) : field.type === 'reference' ? references : null;
   if (operator.value === 'single' && choices) {
-    return <NativeSelect id={id} testId="rule-value" ariaLabel={label} value={value} onChange={onChange} placeholder="Choose…" options={choices} />;
+    return <NativeSelect size="form" id={id} testId="rule-value" ariaLabel={label} value={value} onChange={onChange} placeholder="Choose…" options={choices} />;
   }
   const hint =
     operator.value === 'list'
@@ -32,9 +32,7 @@ export function ValueInput({ id, field, operator, value, onChange, references }:
         : 'comma-separated values'
       : operator.value === 'glob'
         ? 'pattern: * any text, ? one character'
-        : field.type === 'reference'
-          ? 'record id'
-          : undefined;
+        : undefined;
   return (
     <Input
       id={id}

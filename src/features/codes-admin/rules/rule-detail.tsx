@@ -1,13 +1,10 @@
+import { useLocation } from 'react-router-dom';
 import type { RulesSchemaView, RuleView } from '@/api/v2/types/rules';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { labelOf, RULE_KIND_LABELS, RULE_STATE_LABELS } from '@/features/ux-kit/labels';
-import { PageHeader } from '@/features/ux-kit/page-layout';
-import { MasterDataNav } from '@/features/master-data/components/master-data-nav';
-import { useUrlParam } from '../hooks/use-url-param';
-import { RULES_LIST_PATH } from '../model/codes-save-result';
-import { RuleActions } from './rule-actions';
-import { RuleEditor } from './rule-editor';
+import { ViewRow } from '@/features/pla-analytics/components/view-row';
+import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
+import { PageFootStrip } from '@/features/ux-kit/band';
+import { RuleBand } from './rule-band';
+import { RuleDefinitionCard } from './rule-definition-card';
 import { RuleVersions } from './rule-versions';
 import { SimulationPanel } from './simulation-panel';
 
@@ -17,52 +14,31 @@ export interface RuleDetailProps {
   currentUserId: string | null;
 }
 
-const TABS = ['builder', 'simulation', 'versions'] as const;
-type RuleTab = (typeof TABS)[number];
-
-function RuleSummary({ rule, ownDraft }: { rule: RuleView; ownDraft: boolean }) {
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Badge variant={rule.state === 'active' ? 'outline' : 'secondary'}>{labelOf(RULE_STATE_LABELS, rule.state)}</Badge>
-      <span>{labelOf(RULE_KIND_LABELS, rule.kind)}</span>
-      {rule.activeVersion !== null && <Badge variant="outline">Version {rule.activeVersion} in force</Badge>}
-      {rule.draft && <Badge variant="secondary">Draft waiting{ownDraft ? ' (yours)' : ''}</Badge>}
-    </span>
-  );
-}
+/** Builder · Simulation · Versions (`?tab=`), in work order: define → try → history (page 50 ruling 26). */
+const VIEWS: readonly ViewMode[] = [
+  { value: 'builder', label: 'Builder' },
+  { value: 'simulation', label: 'Simulation' },
+  { value: 'versions', label: 'Versions' },
+];
 
 /**
- * One rule: header with activation and retirement, then builder, simulation and version history as
- * tabs in the URL (`?tab=`).
+ * One rule (page 50 rulings 25–29): the read-only rule band, the view row, the chosen view's cards and a foot strip to
+ * the next view. Activation sits in the Builder card's head, retirement at its foot.
  */
 export function RuleDetail({ rule, schema, currentUserId }: RuleDetailProps) {
-  const [tab, setTab] = useUrlParam<RuleTab>('tab', TABS, 'builder');
-  const ownDraft = Boolean(rule.draft && rule.draft.authorId === currentUserId);
+  const { pathname, search } = useLocation();
+  const asked = new URLSearchParams(search).get('tab');
+  const index = Math.max(0, VIEWS.findIndex((mode) => mode.value === asked));
+  const view = VIEWS[index].value;
+  const next = VIEWS[index + 1];
   return (
     <div className="space-y-6" data-testid="rule-detail" data-state={rule.state} data-active-version={rule.activeVersion ?? ''} data-has-draft={Boolean(rule.draft)}>
-      <PageHeader
-        title={rule.name}
-        back={{ to: RULES_LIST_PATH, label: 'Rules' }}
-        description={<RuleSummary rule={rule} ownDraft={ownDraft} />}
-        actions={<RuleActions rule={rule} currentUserId={currentUserId} />}
-      />
-      <MasterDataNav />
-      <Tabs value={tab} onValueChange={(value) => setTab(value as RuleTab)}>
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="builder" data-testid="tab-builder">Builder</TabsTrigger>
-          <TabsTrigger value="simulation" data-testid="tab-simulation">Simulation</TabsTrigger>
-          <TabsTrigger value="versions" data-testid="tab-rule-versions">Versions</TabsTrigger>
-        </TabsList>
-        <TabsContent value="builder" className="pt-4">
-          <RuleEditor key={`${rule.id}:${rule.rowVersion}`} schema={schema} rule={rule} />
-        </TabsContent>
-        <TabsContent value="simulation" className="pt-4">
-          <SimulationPanel key={`${rule.id}:${rule.rowVersion}`} rule={rule} schema={schema} />
-        </TabsContent>
-        <TabsContent value="versions" className="pt-4">
-          <RuleVersions rule={rule} schema={schema} />
-        </TabsContent>
-      </Tabs>
+      <RuleBand rule={rule} currentUserId={currentUserId} />
+      <ViewRow param="tab" options={VIEWS} label="Views of this rule" />
+      {view === 'builder' && <RuleDefinitionCard schema={schema} rule={rule} currentUserId={currentUserId} />}
+      {view === 'simulation' && <SimulationPanel key={`${rule.id}:${rule.rowVersion}`} rule={rule} schema={schema} />}
+      {view === 'versions' && <RuleVersions rule={rule} schema={schema} />}
+      {next && <PageFootStrip next={{ to: `${pathname}?tab=${next.value}`, label: next.label }} testId="rule-foot" />}
     </div>
   );
 }

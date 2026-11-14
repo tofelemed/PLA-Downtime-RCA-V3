@@ -52,7 +52,7 @@ export function CodeRetireAction({ library, code }: CodeRetireActionProps) {
   return (
     <>
       <Button variant="destructive" onClick={() => setOpen(true)} data-testid="code-retire">
-        Retire…
+        Retire code…
       </Button>
       <ConfirmDialog
         open={open}

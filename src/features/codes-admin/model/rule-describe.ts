@@ -54,3 +54,23 @@ export function diffDefinitions(previous: RuleDefinitionDef | null, next: RuleDe
   const kept = after.map((text): DiffLine => ({ text, change: before.includes(text) ? 'same' : 'added' }));
   return [...removed, ...kept];
 }
+
+const ALL_PREFIX = 'when all of: ';
+const ANY_PREFIX = 'when any of: ';
+const THEN_PREFIX = 'then ';
+
+/**
+ * A definition as sentences for readers (page 50 ruling 27): "When all of: Kind is Downtime · Duration under 300 s",
+ * "And at least one of: …", one "Then …" per action — the rule in words instead of disabled pickers.
+ */
+export function definitionSentences(definition: RuleDefinitionDef, schema?: RulesSchemaView, valueText: ValueText = identity): string[] {
+  const lines = describeDefinition(definition, schema, valueText);
+  const rest = (prefix: string) => lines.filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
+  const all = rest(ALL_PREFIX);
+  const any = rest(ANY_PREFIX);
+  return [
+    ...(all.length > 0 ? [`When all of: ${all.join(' · ')}`] : []),
+    ...(any.length > 0 ? [`${all.length > 0 ? 'And at least one of' : 'When any of'}: ${any.join(' · ')}`] : []),
+    ...rest(THEN_PREFIX).map((action) => `Then ${action}`),
+  ];
+}

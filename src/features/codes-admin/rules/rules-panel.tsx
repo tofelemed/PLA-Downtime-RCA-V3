@@ -1,75 +1,75 @@
 import { useNavigate } from 'react-router-dom';
 import { useRules } from '@/api/v2/queries/rules';
 import type { RuleKind, RuleState, RuleView } from '@/api/v2/types/rules';
-import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/features/integration-console/components/native-select';
-import { FIELD_CLASS } from '@/features/pla-analytics/components/filter-classes';
-import { RcaCard } from '@/features/rca/components/rca-card';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { labelOf, RULE_KIND_LABELS, RULE_STATE_LABELS } from '@/features/ux-kit/labels';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { NewRuleButton } from '../codes-header-actions';
 import { useUrlParam } from '../hooks/use-url-param';
+import { RULE_FILTER_KINDS, RULE_FILTER_STATES, ruleListEmpty } from '../model/rule-filters';
+import { ruleListHelp } from '../model/rules-help';
+import { RuleKindText, RuleStateBadges } from './rule-kind-badges';
+import { RulesBand } from './rules-band';
 
-const STATES = ['', 'draft', 'active', 'retired'] as const;
-const KINDS = ['', 'coding_default', 'status_derivation', 'rca_trigger_hint', 'validation'] as const;
-const STATE_OPTIONS = STATES.filter(Boolean).map((value) => ({ value, label: RULE_STATE_LABELS[value as RuleState] }));
-const KIND_OPTIONS = KINDS.filter(Boolean).map((value) => ({ value, label: RULE_KIND_LABELS[value as RuleKind] }));
+type Column = DataTableColumn<RuleView>;
 
-/** The activation rule, behind the ⓘ of the Rules card and of the New rule page. */
-export const RULES_INFO = 'A rule is saved as a draft and applies only after a second person activates it. Every change is kept as a version.';
+const inForceText = (rule: RuleView) => (rule.activeVersion === null ? 'Not activated' : `Version ${rule.activeVersion}`);
+const nameCell = (rule: RuleView) => <span data-testid="rule-item" data-name={rule.name} data-state={rule.state}>{rule.name}</span>;
 
-const COLUMNS: Array<DataTableColumn<RuleView>> = [
-  { id: 'name', header: 'Name', cell: (rule) => <span data-testid="rule-item" data-name={rule.name} data-state={rule.state}>{rule.name}</span> },
-  { id: 'kind', header: 'Kind', cell: (rule) => labelOf(RULE_KIND_LABELS, rule.kind) },
-  { id: 'state', header: 'State', cell: (rule) => <Badge className="whitespace-nowrap" variant={rule.state === 'active' ? 'outline' : 'secondary'}>{labelOf(RULE_STATE_LABELS, rule.state)}</Badge> },
-  { id: 'version', header: 'In force', nowrap: true, cell: (rule) => (rule.activeVersion === null ? '—' : `Version ${rule.activeVersion}`) },
-  { id: 'draft', header: 'Draft waiting', cell: (rule) => (rule.draft ? 'Yes' : '—') },
+/** Name · Kind · State · In force · Priority (ruling 11): "Draft waiting" is a badge in the State cell, not a column. */
+const WIDE: Column[] = [
+  { id: 'name', header: 'Name', cell: nameCell },
+  { id: 'kind', header: 'Kind', cell: (rule) => <RuleKindText kind={rule.kind} /> },
+  { id: 'state', header: 'State', cell: (rule) => <RuleStateBadges rule={rule} /> },
+  { id: 'version', header: 'In force', nowrap: true, cell: inForceText },
   { id: 'priority', header: 'Priority', align: 'right', cell: (rule) => rule.priority },
 ];
 
-/** State and kind filters (in the URL), labels above, h-9. */
-function RuleFilters() {
-  const [state, setState] = useUrlParam('state', STATES, '');
-  const [kind, setKind] = useUrlParam('kind', KINDS, '');
-  return (
-    <div className="flex flex-wrap items-end gap-3" data-testid="rule-filters">
-      <div className={`${FIELD_CLASS} w-44`}>
-        <Label htmlFor="rule-state-filter">State</Label>
-        <NativeSelect id="rule-state-filter" value={state} onChange={(value) => setState(value as RuleState)} placeholder="All states" options={STATE_OPTIONS} />
-      </div>
-      <div className={`${FIELD_CLASS} w-52`}>
-        <Label htmlFor="rule-kind-filter">Kind</Label>
-        <NativeSelect id="rule-kind-filter" value={kind} onChange={(value) => setKind(value as RuleKind)} placeholder="All kinds" options={KIND_OPTIONS} />
-      </div>
-    </div>
-  );
-}
+/** Below 640 px one stacked column (ruling 33): name with its state, kind, version and priority. */
+const STACKED: Column[] = [
+  {
+    id: 'name',
+    header: 'Rule',
+    cell: (rule) => (
+      <StackedCell
+        lines={[
+          { parts: [nameCell(rule)], tone: 'strong', badge: <RuleStateBadges rule={rule} /> },
+          { parts: [<RuleKindText key="kind" kind={rule.kind} />] },
+          { parts: [inForceText(rule), `Priority ${rule.priority}`], tone: 'muted', keepWhole: true },
+        ]}
+      />
+    ),
+  },
+];
 
 /**
- * Declarative admin rules (plan 3.8, NFR02), 20 per page with state and kind filters in the URL; a row
- * opens the rule's page. Rules are data the server validates and evaluates; nothing here executes one.
+ * Declarative admin rules (plan 3.8, NFR02), 20 per page with state and kind filters in the URL; a row opens the rule's
+ * page. Page 50: the band, then the framed "Rule list" card with "New rule" for rule authors and its one help.
  */
 export function RulesPanel() {
   const navigate = useNavigate();
-  const [state] = useUrlParam('state', STATES, '');
-  const [kind] = useUrlParam('kind', KINDS, '');
+  const { canAuthorRules } = useCapabilities();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const [state] = useUrlParam<RuleState | ''>('state', RULE_FILTER_STATES, '');
+  const [kind] = useUrlParam<RuleKind | ''>('kind', RULE_FILTER_KINDS, '');
   const rules = useRules({ state: state || undefined, kind: kind || undefined });
   return (
     <div className="space-y-4" data-testid="rules-panel">
-      <RuleFilters />
-      <RcaCard title="Rules" info={RULES_INFO} testId="rules-card">
+      <RulesBand />
+      <Section framed title="Rule list" help={ruleListHelp()} actions={canAuthorRules ? <NewRuleButton /> : undefined} attributes={{ 'data-testid': 'rules-card' }}>
         <DataTable
           caption="Rules"
-          columns={COLUMNS}
+          columns={wide ? WIDE : STACKED}
           rows={rules.rows}
           getRowKey={(rule) => rule.id}
           pager={rules.pager}
           status={rules.status}
-          empty={{ title: 'No rules yet', text: state || kind ? 'No rule matches these filters.' : 'No rules yet.' }}
+          empty={ruleListEmpty({ filtered: Boolean(state || kind), author: canAuthorRules })}
           onRowClick={(rule) => navigate(`/master-data/codes-rules/rules/${rule.id}`)}
           rowLabel={(rule) => `Rule ${rule.name}`}
         />
-      </RcaCard>
+      </Section>
     </div>
   );
 }

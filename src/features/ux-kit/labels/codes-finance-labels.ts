@@ -1,22 +1,8 @@
 /**
- * Labels of the codes & rules and finance screens (T5): classification defaults of reason codes, mapping
- * rule sources, valuation policy status and authorship. Shared enum maps live in `admin-labels.ts` and
- * `planning-labels.ts`; this file only adds what those do not cover.
+ * Labels of the codes & rules and finance screens (T5): mapping rule sources, valuation policy status and
+ * authorship. Shared enum maps live in `admin-labels.ts`, `event-labels.ts` (the classes of a stop, one word each on
+ * every surface, page 50 ruling 19) and `planning-labels.ts`; this file only adds what those do not cover.
  */
-export const OEE_COMPONENT_LABELS: Readonly<Record<string, string>> = {
-  availability: 'Availability',
-  performance: 'Performance',
-  quality: 'Quality',
-  idle: 'Idle (not counted)',
-  none: 'Not an OEE loss',
-};
-
-export const SCHEDULE_CLASS_LABELS: Readonly<Record<string, string>> = {
-  planned: 'Planned',
-  unplanned: 'Unplanned',
-  external: 'External',
-  unknown: 'Unknown',
-};
 
 /** Where a default classification of a reason code comes from (`GET /reason-codes/{id}/mapping-preview`). */
 export const MAPPING_SOURCE_LABELS: Readonly<Record<'code_rule' | 'code_default', string>> = {

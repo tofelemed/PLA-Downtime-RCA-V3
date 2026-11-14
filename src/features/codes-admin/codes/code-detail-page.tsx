@@ -1,102 +1,82 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { MasterDataLayout } from '@/features/master-data/components/master-data-layout';
+import { ViewRow } from '@/features/pla-analytics/components/view-row';
+import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
-import { usePlantDates } from '../hooks/use-plant-dates';
-import { useUrlParam } from '../hooks/use-url-param';
-import { isCodeLibrary, LIBRARIES, singularLabel } from '../model/code-fields';
-import { CodeEditor } from './code-editor';
-import { CodeHeaderActions } from './code-header-actions';
+import { isCodeLibrary, singularLabel } from '../model/code-fields';
+import { CodeBand } from './code-band';
+import { CodeDetailsCard } from './code-details-card';
 import { CodeMappingsTab } from './code-mappings-tab';
-import { CodeMoveForm } from './code-move-form';
-import { CodeStatusBadge } from './code-status-badge';
 import { CodeVersions } from './code-versions';
-import { MasterDataNav } from '@/features/master-data/components/master-data-nav';
-import { CODES_PAGE, CODES_LIST_LABEL, libraryListPath } from '../model/codes-save-result';
 
-const TABS = ['details', 'mappings', 'versions'] as const;
-type CodeTab = (typeof TABS)[number];
+type CodeView = 'details' | 'mappings' | 'versions';
 
-function Summary({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
-  const dates = usePlantDates();
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <CodeStatusBadge active={code.active} />
-      <span>
-        {singularLabel(library)} · version {code.version}
-        {code.effectiveTo ? ` · valid until ${dates.dateTime(code.effectiveTo)}` : ''}
-      </span>
-    </span>
-  );
+/** Details · Default mappings (reason codes only) · Versions, `?tab=` unchanged (page 50 ruling 17). */
+function viewsOf(library: CodeLibraryPath): ViewMode[] {
+  return [
+    { value: 'details', label: 'Details' },
+    ...(library === 'reason-codes' ? [{ value: 'mappings', label: 'Default mappings' }] : []),
+    { value: 'versions', label: 'Versions' },
+  ];
 }
 
-function CodeTabs({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
-  const isReason = library === 'reason-codes';
-  const [tab, setTab] = useUrlParam<CodeTab>('tab', isReason ? TABS : ['details', 'versions'], 'details');
+function useCurrentView(views: readonly ViewMode[]): { view: CodeView; next: ViewMode | undefined } {
+  const asked = new URLSearchParams(useLocation().search).get('tab');
+  const index = Math.max(0, views.findIndex((mode) => mode.value === asked));
+  return { view: views[index].value as CodeView, next: views[index + 1] };
+}
+
+function CodeViews({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
+  const views = viewsOf(library);
+  const { view, next } = useCurrentView(views);
+  const { pathname } = useLocation();
   return (
-    <Tabs value={tab} onValueChange={(value) => setTab(value as CodeTab)}>
-      <TabsList className="h-auto flex-wrap">
-        <TabsTrigger value="details" data-testid="tab-code-details">Details</TabsTrigger>
-        {isReason && <TabsTrigger value="mappings" data-testid="tab-code-mappings">Default mappings</TabsTrigger>}
-        <TabsTrigger value="versions" data-testid="tab-code-versions">Versions</TabsTrigger>
-      </TabsList>
-      <TabsContent value="details" className="space-y-6 pt-4">
-        <CodeEditor key={`${code.id}:${code.rowVersion}`} library={library} code={code} />
-        {LIBRARIES[library].hierarchical && code.active && (
-          <Section title="Position in the tree" headingLevel={3}>
-            <CodeMoveForm key={`${code.id}:${code.rowVersion}`} library={library} code={code} />
-          </Section>
-        )}
-      </TabsContent>
-      {isReason && (
-        <TabsContent value="mappings" className="pt-4">
-          <CodeMappingsTab reasonId={code.id} active={code.active} />
-        </TabsContent>
-      )}
-      <TabsContent value="versions" className="pt-4">
-        <CodeVersions library={library} code={code} />
-      </TabsContent>
-    </Tabs>
+    <>
+      <ViewRow param="tab" options={views} label="Views of this code" />
+      {view === 'details' && <CodeDetailsCard key={`${code.id}:${code.rowVersion}`} library={library} code={code} />}
+      {view === 'mappings' && <CodeMappingsTab reasonId={code.id} active={code.active} />}
+      {view === 'versions' && <CodeVersions library={library} code={code} />}
+      {next && <PageFootStrip next={{ to: `${pathname}?tab=${next.value}`, label: next.label }} testId="code-foot" />}
+    </>
   );
 }
 
 function CodePage({ library, codeId }: { library: CodeLibraryPath; codeId: string }) {
+  const { canViewOperations } = useCapabilities();
   const query = useCode(library, codeId);
   const code = query.data;
-  const back = { to: libraryListPath(library), label: CODES_LIST_LABEL };
-  if (!code) {
-    return (
-      <Page>
-        <PageHeader title={singularLabel(library)} back={back} />
-        <MasterDataNav />
-        <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()} />
-      </Page>
-    );
-  }
+  const title = singularLabel(library);
   return (
-    <Page>
-      <div className="space-y-6" data-testid="code-detail" data-code={code.code} data-version={code.version} data-active={code.active}>
-        <PageHeader title={`${code.code} — ${code.name}`} back={back} description={<Summary library={library} code={code} />} actions={<CodeHeaderActions library={library} code={code} />} />
-        <MasterDataNav />
-        <CodeTabs library={library} code={code} />
-      </div>
-    </Page>
+    <MasterDataLayout title={title} eyebrow="Configuration" alsoAllowed={canViewOperations} tabTitle={code ? `${code.code} · ${title}` : title}>
+      {code ? (
+        <div className="space-y-6" data-testid="code-detail" data-code={code.code} data-version={code.version} data-active={code.active}>
+          <CodeBand library={library} code={code} />
+          <CodeViews library={library} code={code} />
+        </div>
+      ) : (
+        <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()} />
+      )}
+    </MasterDataLayout>
   );
 }
 
-/** `/master-data/codes-rules/:library/:codeId`: one code with its editor, default mappings and version history. */
+/**
+ * `/master-data/codes-rules/:library/:codeId` (page 50 rulings 1, 3, 16, 17): the eyebrow and the library's singular as
+ * the title, the code band, the view row (Details · Default mappings · Versions) and a foot strip.
+ */
 export function CodeDetailPage() {
   const { library, codeId } = useParams();
+  const { canViewOperations } = useCapabilities();
   if (!isCodeLibrary(library) || !codeId) {
     return (
-      <Page>
-        <PageHeader title="Code not found" back={{ to: CODES_PAGE, label: CODES_LIST_LABEL }} />
-        <MasterDataNav />
+      <MasterDataLayout title="Code not found" eyebrow="Configuration" alsoAllowed={canViewOperations}>
         <DataState state="empty" detail="This address does not name a code library." />
-      </Page>
+      </MasterDataLayout>
     );
   }
   return <CodePage key={`${library}:${codeId}`} library={library} codeId={codeId} />;
