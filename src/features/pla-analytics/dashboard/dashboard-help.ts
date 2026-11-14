@@ -1,6 +1,7 @@
 import type { ReconciliationTrendBucketView } from '@/api/v2/types/pla-analytics';
 import type { GridWorkflowState } from '@/api/v2/types/period-overview';
 import { CONTROLLABLE_TILE } from '@/features/downtime-analysis/model/kpi-display';
+import { COVER_PHRASE } from '@/features/month-close/model/close-blockers';
 import type { CardHelpContent, HelpTerm } from '@/features/ux-kit/card-help';
 import { GRID_WORKFLOW_LABELS } from '@/features/ux-kit/labels';
 import { formatShortDateTime, type DateDisplayOptions } from '@/lib/dates';
@@ -168,7 +169,7 @@ export function reconciliationHelp(states: readonly GridWorkflowState[]): CardHe
       { heading: 'Counts', terms: [...states.map((state) => ({ term: GRID_WORKFLOW_LABELS[state], text: workflowMeaning(state) })), { term: 'Overdue', text: `${OVERDUE_MEANING} Time waiting for data is not counted.` }] },
       {
         heading: 'Which periods',
-        text: 'The periods an approved plan covers, and on a unit that declares its losses the periods its declared target covers: the same periods My work and Month close count. The others are named under the counts.',
+        text: `Periods with ${COVER_PHRASE} (a declared target on a unit that declares its losses): the same periods My work and Month close count. The others are named under the counts.`,
       },
       { heading: 'Where the tiles lead', text: 'Each state opens the list of its periods on Reconciliation & data quality; Overdue opens its overdue periods.' },
     ],

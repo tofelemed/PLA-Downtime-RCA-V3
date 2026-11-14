@@ -282,11 +282,34 @@ describe('page 39 Dashboard: declared plant, incomplete and absent figures (ruli
     expect(within(oee).queryByTestId('kpi-caption')).toBeNull();
   });
 
+  it('demo plant (UI review 39.3): "No approved period" is not said again under the tiles the incomplete note explains', () => {
+    const unapproved = (rows: Array<{ metric: string }>) => rows.map((row) => ({ ...row, value: null, reason: 'no_approved_periods' }));
+    world.oee = {
+      operational: ok(F.envelope({ ...F.OEE_OPERATIONAL, total: unapproved(F.OEE_OPERATIONAL.total) }, quality(180))),
+      reconciled: ok(F.envelope({ ...F.OEE_RECONCILED, total: unapproved(F.OEE_RECONCILED.total) }, quality(180))),
+    };
+    world.bundle = ok(F.envelope({ ...F.downtimeBundle(false), summary: unapproved(F.DOWNTIME_SUMMARY) }, quality(180)));
+    renderAt();
+    for (const name of ['OEE', 'Downtime']) {
+      const region = card(name);
+      expect(within(region).getByTestId('snapshot-incomplete')).toHaveTextContent(/180 periods missing/);
+      expect(within(region).queryByTestId('kpi-shared-reason')).toBeNull();
+      expect(within(region).queryByTestId('kpi-caption')).toBeNull();
+      expect(within(region).queryByText(/No calculated periods/)).toBeNull();
+    }
+  });
+
+  it('a 1-period uncovered line in the singular (UI review 39.1)', () => {
+    world.status = ok(F.envelope(F.status({ uncoveredPeriods: 1 })));
+    renderAt();
+    expect(screen.getByTestId('dashboard-uncovered')).toHaveTextContent('1 period without an approved plan or declared target is not counted');
+  });
+
   it('reconciliation coverage (Ask 3): the uncovered periods named once with Plans', () => {
     world.status = ok(F.envelope(F.status({ uncoveredPeriods: 12 })));
     const { unmount } = renderAt();
     const line = screen.getByTestId('dashboard-uncovered');
-    expect(line).toHaveTextContent('12 periods no approved plan covers are not counted');
+    expect(line).toHaveTextContent('12 periods without an approved plan or declared target are not counted');
     expect(within(line).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     unmount();
     world.status = ok(F.envelope(F.status({ uncoveredPeriods: 0 })));

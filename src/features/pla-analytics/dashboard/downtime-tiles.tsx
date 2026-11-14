@@ -6,6 +6,7 @@ import type { AnalyticsScope } from '../model/analytics-scope';
 import { downtimeTileDrill } from './dashboard-drills';
 import type { AssetFigures } from './downtime-series-model';
 import { DOWNTIME_TILES, sharedTileReason, tileFigure } from './downtime-tile-model';
+import { sharedReasonLine } from './kpi-unavailable';
 import { KpiTile, KpiTileRow } from './kpi-tile';
 
 function FigureText({ spec, value }: { spec: TileSpec; value: string }) {
@@ -30,6 +31,7 @@ export function DowntimeTiles({ scope, summary, asset, controllable }: DowntimeT
   const tiles = controllable ? [...DOWNTIME_TILES, CONTROLLABLE_TILE] : DOWNTIME_TILES;
   const figures = tiles.map((spec) => tileFigure(spec, summary, asset));
   const shared = sharedTileReason(figures);
+  const line = sharedReasonLine(shared);
   return (
     <div className="space-y-2">
       <KpiTileRow>
@@ -45,9 +47,9 @@ export function DowntimeTiles({ scope, summary, asset, controllable }: DowntimeT
           return <KpiTile key={spec.metric} spec={{ title: spec.title }} value={value} caption={caption} drill={downtimeTileDrill(scope, spec.metric)} stacked testId={`dashboard-downtime-${spec.metric}-tile`} />;
         })}
       </KpiTileRow>
-      {shared && (
+      {line && (
         <p className="text-xs font-medium text-muted-foreground" data-testid="kpi-shared-reason">
-          {shared}
+          {line}
         </p>
       )}
     </div>

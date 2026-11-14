@@ -37,6 +37,13 @@ describe('page 39 card helps (ruling 18)', () => {
     expect(text(reconciliationHelp(['draft']))).toContain('Production periods of the window in the workflow state "Draft".');
   });
 
+  it('reconciliation: which periods, in the month close’s one phrase (UI review 39.1)', () => {
+    const help = text(reconciliationHelp(['draft']));
+    expect(help).toContain('an approved plan or declared target');
+    expect(help).toContain('the same periods My work and Month close count');
+    expect(help).not.toMatch(/periods an approved plan covers/);
+  });
+
   it('production: the identity with the live figures and the statement words kept apart', () => {
     const help = text(productionHelp({ total, quantity, basis: 'Approved revisions only', declared: false }));
     expect(help).toContain('Explained by causes + Not explained by a cause = Below plan');

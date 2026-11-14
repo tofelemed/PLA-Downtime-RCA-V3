@@ -27,6 +27,18 @@ export function sharedUnavailableReason(views: ReadonlyArray<KpiAggregateView | 
   return first !== null && reasons.every((reason) => reason === first) ? first : null;
 }
 
+/** The reason of a tile whose periods are calculated drafts left out by approved only (UI review 39.3, server code). */
+export const NO_APPROVED_REASON = reasonText('no_approved_periods') ?? 'No approved period';
+
+/**
+ * The line under a row of tiles that share one reason, or null when it would only repeat the card's incomplete note:
+ * "No approved period" is said by "Totals are incomplete: 0 % of periods approved (180 periods missing)" above the tiles
+ * (UI review 39.3), so each tile shows "—" and the note says why once.
+ */
+export function sharedReasonLine(reason: string | null): string | null {
+  return reason === NO_APPROVED_REASON ? null : reason;
+}
+
 /** A card's empty text when every period of the window is left out because none is approved yet (page 39 ruling 10). */
 export const NO_APPROVED_PERIOD_TEXT = 'No approved period in this window yet.';
 

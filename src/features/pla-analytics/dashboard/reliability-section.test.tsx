@@ -8,6 +8,8 @@ import type { ReliabilityBar } from '../charts/mtbf-trend-lines';
 const state = vi.hoisted(() => ({
   trend: undefined as unknown,
   trendFailed: false,
+  missing: 0,
+  noFigures: false,
   trendRequests: [] as unknown[],
   bundleRequests: [] as unknown[],
   bundle: undefined as unknown,
@@ -25,7 +27,7 @@ vi.mock('@/api/v2/queries/ops-reports', () => ({
   useReliabilityTrend: (query: unknown) => {
     state.trendRequests.push(query);
     if (state.trendFailed) return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
-    return { data: { data: state.trend, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } }, isLoading: false, isError: false, error: null, refetch: state.refetch };
+    return { data: { data: state.trend, coverage: { ratio: 1 }, dataQuality: { missingCount: state.missing, provisionalCount: 0 } }, isLoading: false, isError: false, error: null, refetch: state.refetch };
   },
 }));
 vi.mock('@/features/downtime-analysis/hooks/use-downtime-bundle', () => ({
@@ -47,7 +49,7 @@ const { TooltipProvider } = await import('@/components/ui/tooltip');
 const { ReliabilitySection } = await import('./reliability-section');
 
 const kpi = (metric: string, value: string | null) => ({ metric, value, reason: null, numerator: null, denominator: null });
-const month = (key: string, mtbf: string, mttr: string) => ({ month: key, row: { exposureSeconds: null, failures: null, mtbf: kpi('mtbf', mtbf), meanDowntimeToRestore: kpi('mdtr', null), mttr: kpi('mttr', mttr) } });
+const month = (key: string, mtbf: string | null, mttr: string | null) => ({ month: key, row: { exposureSeconds: null, failures: null, mtbf: kpi('mtbf', mtbf), meanDowntimeToRestore: kpi('mdtr', null), mttr: kpi('mttr', mttr) } });
 const trend = (fallingMtbf: boolean) => ({ months: ['2026-08', '2026-09'], units: [], assets: [], total: { months: [month('2026-08', '7200', '600'), month('2026-09', '3600', '900')], fallingMtbf }, failureDefinition: '' });
 const group = (key: string, label: string, value: string) => ({ key, label, value, share: null, cumulativeShare: null, periods: 1 });
 const view = (token: string, groups: unknown[]) => ({ view: token, groupBy: 'asset', metric: 'frequency', unit: 'count', scheduleClass: null, groups, total: '0' });
@@ -57,7 +59,7 @@ function renderSection(key: '7d' | '3m' = '7d', node: { unitId?: string; assetId
   state.bundleRequests = [];
   state.charts = [];
   state.trendFailed = failed;
-  state.trend = trend(falling);
+  state.trend = state.noFigures ? { ...trend(falling), total: { months: [month('2026-08', null, null), month('2026-09', null, null)], fallingMtbf: false } } : trend(falling);
   state.bundle = {
     summary: [],
     views: [
@@ -120,6 +122,16 @@ describe('ReliabilitySection', () => {
     expect(state.charts[0].map((row) => [row.mtbf, row.mttr])).toEqual([['7200', '600'], ['3600', '900']]);
     const { from, to } = state.trendRequests[0] as { from: string; to: string };
     expect((new Date(to).getTime() - new Date(from).getTime()) / 86_400_000).toBeGreaterThan(180);
+  });
+
+  it('months without a figure read the approved empty text, not an empty frame (UI review 39.4)', async () => {
+    state.noFigures = true;
+    state.missing = 196;
+    renderSection('7d');
+    expect(await screen.findByText('No approved period in this window yet.')).toBeInTheDocument();
+    expect(screen.queryByTestId('mtbf-mock')).toBeNull();
+    state.noFigures = false;
+    state.missing = 0;
   });
 
   it('keeps the dashboard period from 3 months on', () => {

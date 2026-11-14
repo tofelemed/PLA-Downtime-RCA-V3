@@ -42,6 +42,8 @@ describe('page 39 tile drills (ruling 8), each carrying "Approved only" (ruling 
 
   it('reconciliation: each state its period list; Overdue its card', () => {
     expect(query(workflowTileDrill(PLANT, 'draft').to).get('periods')).toBe('draft');
+    // UI review 39.2: the list holds the tile's periods only (the month close coverage rule)
+    expect(query(workflowTileDrill(PLANT, 'draft').to).get('covered')).toBe('1');
     expect(query(workflowTileDrill(UNIT, 'none').to).get('units')).toBe('u1');
     expect(href(overdueTileDrill(PLANT).to)).toBe('/pla-analytics/reconciliation?window=30d&approved=1#overdue');
   });

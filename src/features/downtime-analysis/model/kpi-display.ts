@@ -107,6 +107,8 @@ const REASONS: Readonly<Record<string, string>> = {
   not_by_schedule_class: 'Not split by schedule class',
   no_slices: 'No approved plan covers these periods',
   no_downtime: 'No downtime in the window',
+  // approved only: the periods are calculated drafts, so not "no calculated periods" (UI review 39.3 / 40.4)
+  no_approved_periods: 'No approved period',
 };
 
 /** Human text of a server reason code (unknown codes are shown as they are). */

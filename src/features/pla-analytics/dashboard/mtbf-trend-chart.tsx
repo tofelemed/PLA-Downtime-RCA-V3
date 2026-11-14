@@ -28,7 +28,8 @@ export function MtbfTrendChart({ scope, node }: { scope: AnalyticsScope; node: D
   const query = useReliabilityTrend(node.assetId ? { ...base, assetIds: [node.assetId] } : base, env.timezone);
   const total = query.data?.data.total;
   const rows = (total?.months ?? []).map((entry) => ({ label: monthLabelOf(entry.month, pref.calendar, pref.digits), mtbf: entry.row.mtbf.value, mttr: entry.row.mttr.value }));
-  const state = dataStateOf(query, { isEmpty: rows.length === 0 });
+  // months without an MTBF or MTTR figure draw an empty frame: none with a figure is empty (UI review 39.4)
+  const state = dataStateOf(query, { isEmpty: !rows.some((row) => row.mtbf !== null || row.mttr !== null) });
   return (
     <div className="min-w-0 space-y-2" data-testid="mtbf-trend">
       <div className="flex flex-wrap items-center justify-between gap-2">

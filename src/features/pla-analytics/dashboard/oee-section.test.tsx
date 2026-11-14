@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { SeriesChartProps } from '../charts/series-chart';
 
-const state = vi.hoisted(() => ({ canViewAnalysis: true, declared: false, oeeQueries: [] as unknown[], trendGroups: [] as unknown[], lossGroups: [] as unknown[], chartProps: [] as unknown[], failOee: false, refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ canViewAnalysis: true, declared: false, oeeQueries: [] as unknown[], trendGroups: [] as unknown[], lossGroups: [] as unknown[], chartProps: [] as unknown[], failOee: false, trendMissing: 0, refetch: vi.fn() }));
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: state.canViewAnalysis }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
@@ -19,14 +19,14 @@ vi.mock('../charts/series-chart', () => ({
 
 const kpi = (metric: string, value: string | null, reason: string | null = null) => ({ metric, value, reason, numerator: null, denominator: null });
 const ENVELOPE = { isProvisional: false, coverage: { ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 } };
-const result = (data: unknown) => ({ data: { data, ...ENVELOPE }, isLoading: false, isError: false, error: null, refetch: () => undefined });
+const result = (data: unknown, missingCount = 0) => ({ data: { data, ...ENVELOPE, dataQuality: { missingCount, provisionalCount: 0 } }, isLoading: false, isError: false, error: null, refetch: () => undefined });
 vi.mock('@/api/v2/queries/reports', async (original) => ({
   ...(await original<typeof import('@/api/v2/queries/reports')>()),
   useOeeReport: (query: { groupBy: string; policy: string } | null) => {
     state.oeeQueries.push(query);
     if (query === null) return { data: undefined, isLoading: false, isError: false, error: null, refetch: state.refetch };
     if (state.failOee && query.groupBy === 'unit' && query.policy === 'operational') return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
-    if (query.groupBy !== 'unit') return result({ label: 'Operational OEE (ISO 22400)', groups: state.trendGroups, total: [] });
+    if (query.groupBy !== 'unit') return result({ label: 'Operational OEE (ISO 22400)', groups: state.trendGroups, total: [] }, state.trendMissing);
     if (query.policy === 'reconciled') return result({ label: 'Reconciled PLA OEE', groups: [], total: [kpi('reconciled_oee', null, 'no_scheduled_time')] });
     return result({ label: 'Operational OEE (ISO 22400)', groups: [], total: [kpi('oee', '0.924'), kpi('availability', '0.938'), kpi('performance', '0.99'), kpi('quality', '0.99')] });
   },
@@ -138,6 +138,17 @@ describe('OeeSection charts', () => {
     renderSection();
     expect(await screen.findByText('No OEE periods in this window.')).toBeInTheDocument();
     expect(screen.queryByTestId('series-chart-mock')).not.toBeInTheDocument();
+  });
+
+  it('a window with no approved period reads the approved empty text, not an empty plot (UI review 39.4)', async () => {
+    state.trendGroups = [group('2026-10-12', null), group('2026-10-13', null)].map((g) => ({ ...g, metrics: g.metrics.map((m) => ({ ...m, value: null })) }));
+    state.trendMissing = 180;
+    state.chartProps = [];
+    renderSection();
+    expect(await screen.findByText('No approved period in this window yet.')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-chart-mock')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Lines on the chart' })).toBeNull();
+    state.trendMissing = 0;
   });
 
   it('draws the loss chart (now in Production vs plan) once per unit of measure and never adds across units', async () => {

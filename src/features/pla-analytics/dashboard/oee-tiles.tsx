@@ -9,7 +9,7 @@ import { oeeQuery, type AnalyticsScope, type OeePolicy } from '../model/analytic
 import { findKpi } from '../model/display';
 import { reportText } from '../model/report-text';
 import { useReportChrome } from '../components/use-report-chrome';
-import { sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
+import { sharedReasonLine, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
 import { KpiTile, KpiTileRow, type KpiDrill } from './kpi-tile';
 import { OEE_TILES, oeeTileSpec, oeeTileValue } from './oee-tile-model';
 
@@ -55,6 +55,7 @@ export function OeeTiles({ scope, operationalOnly = false, drill }: OeeTilesProp
   const loading = asked.some((figures) => figures.isLoading);
   const views = tiles.map((def) => findKpi((def.id === 'reconciled' ? reconciled : operational).total, def.metric));
   const shared = loading ? null : sharedUnavailableReason(views);
+  const line = sharedReasonLine(shared);
   return (
     <div className="space-y-2">
       <KpiTileRow>
@@ -67,9 +68,9 @@ export function OeeTiles({ scope, operationalOnly = false, drill }: OeeTilesProp
           return <KpiTile key={def.id} spec={report ? { title: reportText(spec.title) } : spec} value={value} testId={`dashboard-oee-${def.id}-tile`} caption={caption} drill={drill} stacked={Boolean(drill)} />;
         })}
       </KpiTileRow>
-      {shared && (
+      {line && (
         <p className="text-xs font-medium text-muted-foreground" data-testid="kpi-shared-reason">
-          {shared}
+          {line}
         </p>
       )}
     </div>

@@ -5,7 +5,7 @@ import { parseFilters, type DowntimeFilters } from '@/features/downtime-analysis
 import { tileDrill } from '@/features/downtime-analysis/model/downtime-links';
 import type { ChartDrillItem } from '../components/chart-drills';
 import type { AnalyticsScope } from '../model/analytics-scope';
-import { PERIODS_PARAM } from '../model/period-list';
+import { COVERED_PARAM, PERIODS_PARAM } from '../model/period-list';
 import { dashboardDrillContext, drillHref, eventsHref, RCA_LIST_LINKS, stopsToCodeHref } from './dashboard-links';
 import type { KpiDrill } from './kpi-tile';
 import type { QuantityField } from './plan-tile-model';
@@ -37,9 +37,12 @@ export function downtimeTileDrill(scope: AnalyticsScope, metric: string): KpiDri
   return tileDrill(metric, dashboardDowntimeFilters(scope), { basis: 'summary' }) ?? undefined;
 }
 
-/** A workflow count → the cross-plan list of its periods on Reconciliation & data quality. */
+/**
+ * A workflow count → the cross-plan list of its periods on Reconciliation & data quality, holding only the periods the
+ * tile counts (the month close coverage rule, UI review 39.2).
+ */
 export function workflowTileDrill(scope: AnalyticsScope, state: GridWorkflowState): KpiDrill {
-  return { to: drillHref(scope, '/pla-analytics/reconciliation', { [PERIODS_PARAM]: state }), label: 'Periods' };
+  return { to: drillHref(scope, '/pla-analytics/reconciliation', { [PERIODS_PARAM]: state, [COVERED_PARAM]: '1' }), label: 'Periods' };
 }
 
 /** Overdue → the overdue card of Reconciliation & data quality. */

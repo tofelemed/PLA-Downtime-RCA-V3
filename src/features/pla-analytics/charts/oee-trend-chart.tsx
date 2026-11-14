@@ -5,6 +5,7 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { useCalendarPreference } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { approvedEmptyText } from '../dashboard/kpi-unavailable';
 import { SeriesChart } from './series-chart';
 import { oeeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { bucketLabel } from '../model/buckets';
@@ -46,7 +47,13 @@ function SeriesToggles({ shown, onToggle }: { shown: ReadonlySet<string>; onTogg
   );
 }
 
-/** OEE per step of the period from the server (no target line: the plant has no OEE target setting). */
+/** A row with no figure at all draws nothing: a window of such rows is empty, never an empty plot (UI review 39.4). */
+const hasFigure = (row: { values: Readonly<Record<string, string | null>> }) => Object.values(row.values).some((value) => value !== null);
+
+/**
+ * OEE per step of the period from the server (no target line: the plant has no OEE target setting). A window without a
+ * figure reads the approved empty text instead of axes and legend chips (Dashboard, approved only; UI review 39.4).
+ */
 export function OeeTrendChart({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
@@ -55,12 +62,12 @@ export function OeeTrendChart({ scope }: { scope: AnalyticsScope }) {
   const toggle = (key: string) => setShown((prev) => new Set(prev.has(key) ? [...prev].filter((k) => k !== key) : [...prev, key]));
   const rows = oeeRows(query.data?.data, (key) => bucketLabel(key, scope.trendBy, pref));
   const series = [OEE_SERIES, ...COMPONENT_SERIES.filter((s) => shown.has(s.key))];
-  const state = dataStateOf(query, { isEmpty: rows.length === 0 });
+  const state = dataStateOf(query, { isEmpty: !rows.some(hasFigure) });
   return (
     <div className="space-y-2" data-testid="oee-trend">
       <h3 className="text-sm font-medium">OEE trend</h3>
-      <SeriesToggles shown={shown} onToggle={toggle} />
-      <DataState state={state} error={query.error} onRetry={() => query.refetch()} detail="No OEE periods in this window.">
+      {state === 'ready' && <SeriesToggles shown={shown} onToggle={toggle} />}
+      <DataState state={state} error={query.error} onRetry={() => query.refetch()} detail={approvedEmptyText(query.data, 'No OEE periods in this window.')}>
         <SeriesChart rows={rows} series={series} kind="line" ratio valuesTable legend={false} />
       </DataState>
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
-import { approvedEmptyText, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
+import { approvedEmptyText, sharedReasonLine, sharedUnavailableReason, unavailableReason } from './kpi-unavailable';
 
 const kpi = (patch: Partial<KpiAggregateView>): KpiAggregateView => ({
   metric: 'oee', numerator: '0', denominator: '0', value: null, unit: 'ratio', quality: 'unavailable', reason: 'no_scheduled_time', rows: 1, missing: 0, ...patch,
@@ -26,6 +26,17 @@ describe('unavailable KPI reasons', () => {
     expect(approvedEmptyText(quality(0, 4), 'No downtime in this window.')).toBe('No approved period in this window yet.');
     expect(approvedEmptyText(quality(0), 'No downtime in this window.')).toBe('No downtime in this window.');
     expect(approvedEmptyText(undefined, 'No downtime in this window.')).toBe('No downtime in this window.');
+  });
+
+  it('approved only, calculated drafts left out: "No approved period", never "No calculated periods" (UI review 39.3 / 40.4)', () => {
+    expect(unavailableReason(kpi({ reason: 'no_approved_periods' }))).toBe('No approved period');
+    expect(sharedUnavailableReason([kpi({ reason: 'no_approved_periods' }), kpi({ metric: 'availability', reason: 'no_approved_periods' })])).toBe('No approved period');
+  });
+
+  it('the shared line is left out when the incomplete note already names the periods left out (UI review 39.3)', () => {
+    expect(sharedReasonLine('No approved period')).toBeNull();
+    expect(sharedReasonLine('No scheduled time')).toBe('No scheduled time');
+    expect(sharedReasonLine(null)).toBeNull();
   });
 
   it('a calculated period without product slices reads as having no approved plan (QA_SHELL #20)', () => {

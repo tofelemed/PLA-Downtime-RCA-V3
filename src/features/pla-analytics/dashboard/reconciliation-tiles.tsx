@@ -2,6 +2,7 @@ import { useReconciliationStatus } from '@/api/v2/queries/pla-analytics';
 import type { ReconciliationStatusView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { COVER_PHRASE } from '@/features/month-close/model/close-blockers';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { GRID_WORKFLOW_LABELS } from '@/features/ux-kit/labels';
@@ -45,11 +46,14 @@ function Tiles({ scope, data }: { scope: AnalyticsScope; data: ReconciliationSta
   );
 }
 
-/** "12 periods no approved plan covers are not counted · Plans ↗" when the report left any out (owner D22, Ask 3). */
+/**
+ * "12 periods without an approved plan or declared target are not counted · Plans ↗" when the report left any out (owner
+ * D22, Ask 3), in the month close's one phrase (UI review 39.1, D21).
+ */
 function UncoveredLine({ count }: { count: number | undefined }) {
   const { number } = useNumberFormat();
   if (!count) return null;
-  const text = count === 1 ? `${number(1)} period no approved plan covers is not counted` : `${number(count)} periods no approved plan covers are not counted`;
+  const text = count === 1 ? `${number(1)} period without ${COVER_PHRASE} is not counted` : `${number(count)} periods without ${COVER_PHRASE} are not counted`;
   return (
     <p data-testid="dashboard-uncovered">
       <NoPlanLink text={text} />
