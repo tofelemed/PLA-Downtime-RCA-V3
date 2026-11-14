@@ -10,6 +10,7 @@ import { ProductionPeriod } from '../../periods/entities/production-period.entit
 import { PeriodChangeProposal } from '../../reconciliation/entities/period-change-proposal.entity';
 import { Rule } from '../../rules/entities/rule.entity';
 import { RCA } from '../../rca/rca.entity';
+import { RcaStatus } from '../../domain/rca/case-workflow';
 import { MonthClose } from '../../close/entities/month-close.entity';
 import { StopReconciliation } from '../../stop-events/entities/stop-reconciliation.entity';
 import { PLAN_APPROVERS } from '../plans/plan-roles';
@@ -49,6 +50,8 @@ const CORRECTION_PROPOSER =
   "(SELECT (cp.detail->'manual'->>'proposedBy')::uuid FROM period_change_proposals cp WHERE cp.tenant_id = r.tenantId AND cp.created_revision_id = r.id ORDER BY cp.created_at LIMIT 1)";
 const monthHref = (step: string) =>
   `'/month-close?month=' || r.monthKey || '#close-step-${step}'`;
+/** The case status a closure request stores (typed, so a renamed status fails the build, not the inbox). */
+const CLOSURE_REVIEW: RcaStatus = 'Closure Review';
 export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
   {
     kind: 'plan',
@@ -248,7 +251,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     entity: RCA,
     state: 'r.status',
     roles: ['manager_approver'],
-    pending: "r.status = 'closure_review'",
+    pending: `r.status = '${CLOSURE_REVIEW}'`,
     unit: 'r.unitId',
     author: 'r.closureRequestedBy',
     title: 'r.title',
