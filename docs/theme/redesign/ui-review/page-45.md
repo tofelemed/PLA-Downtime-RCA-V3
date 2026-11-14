@@ -1,0 +1,37 @@
+# Post-build UI review: page 45, Units list (owner D15)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-15 |
+| Build | Built on `redesign/rest-setup` after page 44 as `c85fb7c1` (11 files). Merged on `feat/forge-redesign` as `ad12ee78`. No backend change, no migration, no OpenAPI change. Shared parts touched: opt-in `ListBand status` (unit status words), opt-in `ReadOnlyHint readOnly`, `UNIT_STATUS_FILTER_LABELS`. |
+| Evidence | `evidence/pages/45-units-list/`:<br>- `after/`: admin on `/master-data/units` at 1440, 1000 and 390, day and night (`1440-day.png` … `390-night.png`); `role-reza.png`, `role-omid.png`, `role-sara.png`, `role-leila.png`, `role-farid.png` (1440 day, all refused);<br>- `before/`: the same set.<br>`evidence/pages-demo/45-units-list/after-demo/` (`1440-day.png`, `390-day.png`) and `before-demo/`: the demo manager (jonas.weber), refused.<br>Capture notes (`scratchpad/rest/after-1-results.json`, `after-demo-results.json`): `sideways: false` on every shot.<br>Code read where a shot left a doubt: `units/units-page.tsx`, `units/unit-columns.tsx`, `units/unit-table.tsx`, `ux-kit/page-layout/tab-link-class.ts`. |
+| Answer to D15 | Nothing is congested, and nothing needs to become a tab, view, sub-page or dialog. The page answers its question at once: which production units the plant has. Under the eyebrow "Configuration" and the title come the area tab row (Production units current), the band (search, "Active units", "Code (A–Z)") and one framed "Unit list" card with "Add unit" and one help. The foot strip reads "Next: Assets →". The old sideways table at 390 (names broken a word per line, the description cut to a few letters) is now a stacked row per unit. One refinement: the description is cut at 448 px although the column has room, so the end of Extruder1's sentence ("…at the extruder outlet)") never shows at 1440 or 1000 (45.2). The bigger gap is evidence: only the default list was captured. The one new fact of the page, the Site column on a plant with several sites (Ask 45.1), cannot show on HDPE-TRAIN and was never seen, nor were the Status column, the empty texts or the help (45.1). Every non-admin role and the demo manager get the refusal under "Configuration", as the page gate says. |
+
+## Findings
+
+| # | Finding | Evidence | Severity | Decision | Outcome |
+|---|---|---|---|---|---|
+| 45.1 | Only the default list (two active units, by code) was captured. Not on screen:<br>- the Site column and the phone line "Site: …" (Ask 45.1), which needs a plant with more than one site; HDPE-TRAIN has one, and the demo plant refuses its manager;<br>- `?status=all` (the Status column, the Active info badge with its glyph, a Retired neutral badge);<br>- the empty texts "No retired units." and "No unit matches the search.", and the error with Retry;<br>- the help dialog "About production units";<br>- the round trip from a filtered list: a row opens the unit with `?back=`, and the unit page's "Production units ↗" and Cancel return to the list as left;<br>- the read-only note in the card head, which no role that passes the page gate can reach today (report concern 1: TenantAdmin writes units). | after/ (default list only); page 45 report, "Screenshot states for the controller" | medium | Recapture on HDPE-TRAIN as admin: `?status=all`, `?status=retired`, `?q=zzz`, the help opened, and a row clicked from `?status=all` (the unit page URL with `back`, then Cancel). No new data is needed for these. The Site column needs a second site: adding one to HDPE-TRAIN or to the demo plant needs the owner's go (test data, D13). Until then the tests prove it: `src/features/master-data/units/page45-units-list.test.tsx` ("site column …", "empty texts …", "card …", "row link …"), `unit-back.test.tsx`. | Open (fix round): recapture. |
+| 45.2 | The description is cut with an ellipsis at 1440 and 1000 ("Extruder production function; owns the production account (pellet out…") although the column runs on to the card's edge. The cell has a fixed `max-w-md` (448 px). In the before shot the whole sentence fit on one line at 1440. The cut part, where the account is measured ("pellet output at the extruder outlet"), is the part a reader needs. | after/1440-day.png, 1000-day.png (and night); before/1440-day.png; `units/unit-columns.tsx` (`descriptionCell`) | low | Truncate only when the line really overflows: drop `max-w-md` and let the cell take the column's remaining width (for example `max-w-0 w-full` on the cell with `truncate` inside), keeping `title` for the whole text (design system §13 rule 15). File: `src/features/master-data/units/unit-columns.tsx`. Test: `page45-units-list.test.tsx` › "cells …" (no `max-w-md` class; `title` equals the whole description). | Open (fix round). |
+
+## Checked and right
+
+- **Header (ruling 1):** eyebrow "Configuration" and the title "Production units". The breadcrumb is gone, and "Add unit" has moved from the header to the card head.
+- **Area tabs (ruling 2):** "Production units · Assets · Products · Plant hierarchy · Plant flow" in the shared tab look, the current tab on the selected surface with primary text, in day and night. At 390 the row is one line that scrolls sideways ("Plant hier" at the edge), the same tab-row behavior as pages 1–42 (`TAB_ROW_CLASSES`). Before, the row wrapped to two lines.
+- **Band (ruling 3):** search "Search units", "Active units" and "Code (A–Z)", unlabelled, on one line at 1440 and 1000. At 390 it folds to the summary button "Active units · Code (A–Z)".
+- **Card (rulings 4, 5):** one framed card "Unit list" with "Add unit" (primary, add icon) and one help button as the head row's last child. "Units" and the labelled toolbar are gone.
+- **Table (rulings 6, 7):** Code in monospace · Name · Unit of measure · Description under the shared uppercase head band. At 390 each unit is a stacked row: the name, then "Extruder1 · t", then the description in two lines. Before, the table scrolled sideways inside its box and the names broke a word per line.
+- **Foot strip (ruling 10):** "Next: Assets →".
+- **Phones and night:** no sideways scroll at 390 in either theme (capture notes). Badge, button and tab tints are legible on the night surfaces.
+- **Roles:** reza, omid, sara, leila, farid and the demo manager get "No access · Your roles in this plant do not include Production units." under the eyebrow "Configuration" and the title, with no breadcrumb. This matches the page gate (`canManageMasterData`). Manager approvers no longer reach this page from the sidebar (X-1, built on page 47); reza meets the refusal only by typed address. The refusal keeps the area's tab row with the pages each reader may open: reza and the demo manager get Assets, Products, Plant hierarchy and Plant flow; sara and leila get Plant flow; omid and farid get no row. Shared part, recorded on page 51: the row leaves out the refused page, so no tab is current, and sara and leila get a row of one tab.
+
+## Not captured
+
+- The Status column (`?status=all`) and a retired unit's badge.
+- The Site column and the phone "Site:" line on a plant with several sites (Ask 45.1).
+- The empty texts ("No units in this plant yet.", "No retired units.", "No unit matches the search.") and the error with Retry.
+- The help dialog "About production units".
+- The band's phone sheet opened.
+- A row opened from a filtered list, with `?back=` and the way back.
+- bahram (master-data administrator), the persona who writes units besides admin.
+- The read-only card head (no role reaches it today).
