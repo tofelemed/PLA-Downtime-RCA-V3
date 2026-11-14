@@ -120,10 +120,11 @@ export function caseParticipantSql(alias: string, user: string): string {
 export const CLOSURE_INDEPENDENCE_REASON =
   'Whoever requested the closure or took part in the investigation cannot approve it.';
 
+/** The reader's own part, after "you" in the refusal (second person; "investigation", never "case", GLOSSARY). */
 const CONFLICT_WORDS = {
-  creator: 'opened the case',
-  team_lead: 'leads the investigation',
-  team_member: 'is on the investigation team',
+  creator: 'opened the investigation',
+  team_lead: 'lead the investigation',
+  team_member: 'are on the investigation team',
   closure_requester: 'requested the closure',
   past_investigator: 'took part in the investigation',
 } as const;

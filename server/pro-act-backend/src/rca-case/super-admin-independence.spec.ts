@@ -31,6 +31,34 @@ describe('RCA SuperAdmin independence exception', () => {
     expect(() => assertIndependentApprover(context(true), rca)).not.toThrow();
   });
 
+  it("the refusal names the reader's own part in plain second-person words", () => {
+    const messageFor = (parties: Partial<RCA>) => {
+      try {
+        assertIndependentApprover(
+          context(false),
+          Object.assign(new RCA(), parties),
+        );
+        return '';
+      } catch (error) {
+        return (
+          (error as ForbiddenException).getResponse() as { message: string }
+        ).message;
+      }
+    };
+    expect(messageFor({ teamLeadId: 'author' })).toMatch(
+      /; you lead the investigation$/,
+    );
+    expect(messageFor({ teamMemberIds: ['author'] })).toMatch(
+      /; you are on the investigation team$/,
+    );
+    expect(messageFor({ createdBy: 'author' })).toMatch(
+      /; you opened the investigation$/,
+    );
+    expect(messageFor({ closureRequestedBy: 'author' })).toMatch(
+      /; you requested the closure$/,
+    );
+  });
+
   it('SuperAdmin completes their own action with evidence; ordinary owners cannot', () => {
     const action: RcaAction = Object.assign(new RcaAction(), {
       status: 'done',
