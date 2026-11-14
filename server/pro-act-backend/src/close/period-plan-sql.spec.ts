@@ -192,6 +192,25 @@ describe('the other lists and links that open a period use the same rule', () =>
     }
   });
 
+  it('Pending approvals (UI review 41.5): a quality disposition opens its period under the same rule, Plans only without one', () => {
+    const definition = WORKFLOW_APPROVALS.find(
+      (item) => item.kind === 'disposition',
+    );
+    const href = definition?.href ?? '';
+    expect(href).toContain(
+      `'/plans/' || ${periodPlanIdSql('dp')} || '/periods/' || dp.id || '/actuals#disposition-' || r.id`,
+    );
+    expect(href.endsWith(", '/planning')")).toBe(true);
+    expect(definition?.target?.planId).toContain(periodPlanIdSql('dp'));
+    // the period is found by the production start alone: no join on its own plan version any more
+    for (const sql of [href, definition?.target?.planId ?? '']) {
+      expect(sql).not.toContain('JOIN plan_versions dv');
+      expect(sql).toContain(
+        'dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart',
+      );
+    }
+  });
+
   it('month close Exceptions: each row carries its period’s plan', () => {
     const { sql } = exceptionsQuery({
       tenantId: TENANT,

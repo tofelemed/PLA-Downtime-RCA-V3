@@ -44,8 +44,8 @@ const DECLARED_POLICY = {
  * (`/plans/<plan>/periods/<period>`, as HDPE-TRAIN's declared days open under their unit's plan). A planned period
  * keeps its own plan, and a period whose unit has no plan stays without one. The SLA notifications, the Pending
  * approvals period records and the month close Exceptions tab take the plan from the same rule (Daily operations and
- * Overview reviews, 14 Nov). The period list of a Dashboard reconciliation drill counts the same periods (39.2). Test
- * data only.
+ * Overview reviews, 14 Nov). The period list of a Dashboard reconciliation drill counts the same periods (39.2), and a
+ * quality disposition of the declared period opens it under the same plan (41.5). Test data only.
  */
 describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2)', () => {
   const env = new ReconciliationWorld();
@@ -167,6 +167,38 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     );
     expect(covered).toEqual(expect.arrayContaining([env.periodA1, declared]));
     expect(covered).not.toContain(uncovered);
+  });
+
+  it('Pending approvals (41.5): a declared period’s quality disposition opens its period under its unit’s plan', async () => {
+    const disposition = (
+      await env
+        .post('lot-dispositions', {
+          unitId: env.world.unitA3,
+          productId: env.products.p1,
+          lotCode: 'L-0301-A3',
+          dispositionClass: 'downgrade',
+          quantity: '5',
+          uom: 't',
+          productionStart: A,
+          productionEnd: B,
+          labReleasedAt: B,
+          evidenceRef: 'LIMS-0301-A3',
+        })
+        .set('Idempotency-Key', randomUUID())
+        .expect(201)
+    ).body as { id: string };
+    const quality = await env.scopedUser('quality_approver');
+    const inbox = (
+      await env
+        .get('approval-inbox?kind=disposition&limit=100', quality)
+        .expect(200)
+    ).body as ApprovalInboxView;
+    expect(
+      inbox.items.find((item) => item.id === disposition.id),
+    ).toMatchObject({
+      reviewHref: `/plans/${unitPlan}/periods/${declared}/actuals#disposition-${disposition.id}`,
+      target: { periodId: declared, planId: unitPlan },
+    });
   });
 
   it('month close Periods (37.2): the declared period’s row carries its unit’s plan; planned rows keep theirs', async () => {

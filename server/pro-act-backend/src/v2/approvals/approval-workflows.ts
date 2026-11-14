@@ -44,9 +44,14 @@ const periodHref = (section: string, anchor: string) =>
   `COALESCE('/plans/' || ${PERIOD_PLAN} || '/periods/' || r.periodId || '${section}#' || ${anchor}, '/my-queue')`;
 const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
-/** The period of a disposition's production start on its unit (dispositions are listed per period). */
+/**
+ * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's periods
+ * never overlap (EX_production_periods_unit_no_overlap), so at most one holds the start; it opens under its plan by the
+ * one rule, a declared period's included (`periodPlanIdSql`, UI review 41.5).
+ */
 const DISPOSITION_PERIOD = (column: string) =>
-  `(SELECT ${column} FROM production_periods dp JOIN plan_versions dv ON dv.id = dp.selected_plan_version_id WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart ORDER BY dp.utc_start LIMIT 1)`;
+  `(SELECT ${column} FROM production_periods dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
+const DISPOSITION_PLAN = periodPlanIdSql('dp');
 /** The proposer of the manual change proposal whose acceptance opened the revision (null otherwise). */
 const CORRECTION_PROPOSER =
   "(SELECT (cp.detail->'manual'->>'proposedBy')::uuid FROM period_change_proposals cp WHERE cp.tenant_id = r.tenantId AND cp.created_revision_id = r.id ORDER BY cp.created_at LIMIT 1)";
@@ -160,10 +165,10 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     unit: 'r.unitId',
     title: "r.lotCode || ' · ' || r.dispositionClass",
     summary: "concat(r.quantity, ' ', r.uom, ' · ', r.reason)",
-    href: `COALESCE(${DISPOSITION_PERIOD("'/plans/' || dv.plan_id || '/periods/' || dp.id || '/actuals#disposition-' || r.id")}, '/planning')`,
+    href: `COALESCE(${DISPOSITION_PERIOD(`'/plans/' || ${DISPOSITION_PLAN} || '/periods/' || dp.id || '/actuals#disposition-' || r.id`)}, '/planning')`,
     target: {
       periodId: DISPOSITION_PERIOD('dp.id::text'),
-      planId: DISPOSITION_PERIOD('dv.plan_id::text'),
+      planId: DISPOSITION_PERIOD(DISPOSITION_PLAN),
     },
     resource: 'lot-dispositions',
     actions: ['approve', 'reject'],
