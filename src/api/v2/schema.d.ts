@@ -1487,6 +1487,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/calendar-versions/own-calendar-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Units of a site that run on their own calendar today
+         * @description Units whose own published calendar version covers the site production day today (`asOfDate`); a unit without one uses the site calendar. Foreign sites are 404.
+         */
+        get: operations["CalendarVersionsV2Controller_ownCalendarUnits_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/calendar-versions/{id}": {
         parameters: {
             query?: never;
@@ -1519,7 +1539,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a calendar version and generate its shift instances
-         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited).
+         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin.
          */
         post: operations["CalendarVersionsV2Controller_publish_v2"];
         delete?: never;
@@ -2007,7 +2027,7 @@ export interface paths {
         put?: never;
         /**
          * Import one revision of a budget, forecast or MPC document (202 job)
-         * @description Requires `Idempotency-Key`. rows xor csv. The worker applies the document whole or not at all: every row must name a unit and product of the tenant with an approved profile at effectiveFrom and must not overlap another row or an approved rate of another document; otherwise the import is `failed` with a report per line. A later revision of the same externalId retires the rows of earlier revisions (correction). Imported rows are approved versions (`source = import`); mpc rows are sustained rates.
+         * @description Requires `Idempotency-Key`. rows xor csv. The worker applies the document whole or not at all: every row must name a unit and product of the tenant with an approved profile at effectiveFrom and must not overlap another row or an approved rate of another document; otherwise the import is `failed` with a report per line. A valid import waits (`awaiting_approval`) for another manager approver, who approves or returns it; on approval a later revision of the same externalId retires the rows of earlier revisions (correction) and the rows become approved versions (`source = import`); mpc rows are sustained rates.
          */
         post: operations["RateImportsV2Controller_create_v2"];
         delete?: never;
@@ -2025,11 +2045,51 @@ export interface paths {
         };
         /**
          * Status and validation report of a rate import
-         * @description state queued → completed | failed; `report` lists each invalid line. Foreign ids are 404.
+         * @description state queued → awaiting_approval → completed | returned, or failed; `report` lists each invalid line. Foreign ids are 404.
          */
         get: operations["RateImportsV2Controller_get_v2"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rate-imports/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a rate import waiting for approval (owner D24)
+         * @description Another manager approver than the importer (403 SEPARATION_OF_DUTIES; SuperAdmin excepted); only an import in `awaiting_approval` (409 INVALID_TRANSITION). The document is checked again: valid → its rows become approved versions of the approver and earlier revisions are retired (`completed`); no longer valid → `failed` with its report.
+         */
+        post: operations["RateImportsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/rate-imports/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a rate import waiting for approval, with a reason (owner D24)
+         * @description Another manager approver than the importer (403 SEPARATION_OF_DUTIES; SuperAdmin excepted); only an import in `awaiting_approval` (409 INVALID_TRANSITION); a reason is required. Nothing is stored (`returned`).
+         */
+        post: operations["RateImportsV2Controller_return_v2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9218,6 +9278,10 @@ export interface components {
             /** @description CSV with header unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo */
             csv?: string;
         };
+        RateImportReturnDto: {
+            /** @description Why the import is returned */
+            reason: string;
+        };
         PlanSliceDto: {
             /** Format: uuid */
             productId: string;
@@ -10023,8 +10087,8 @@ export interface components {
              * @example 500000
              */
             rate: string;
-            /** @description Where the rate comes from (free text) */
-            source?: Record<string, never> | null;
+            /** @description Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none ("Not stated"). */
+            source: string;
             /**
              * @description SME V7: an authorised provisional rate for dates whose final rate is not approved yet (effectiveTo required, 422 PROVISIONAL_RATE_UNBOUNDED). Converts only where no final rate covers the date; every value it produces is marked provisional and revalued when the final rate is approved.
              * @default false
@@ -13798,6 +13862,26 @@ export interface operations {
             };
         };
     };
+    CalendarVersionsV2Controller_ownCalendarUnits_v2: {
+        parameters: {
+            query: {
+                /** @description The site whose units on their own calendar are listed */
+                siteId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CalendarVersionsV2Controller_get_v2: {
         parameters: {
             query?: never;
@@ -14697,6 +14781,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RateImportsV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RateImportsV2Controller_return_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateImportReturnDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

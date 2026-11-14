@@ -5467,6 +5467,38 @@
         ]
       }
     },
+    "/api/v2/calendar-versions/own-calendar-units": {
+      "get": {
+        "description": "Units whose own published calendar version covers the site production day today (`asOfDate`); a unit without one uses the site calendar. Foreign sites are 404.",
+        "operationId": "CalendarVersionsV2Controller_ownCalendarUnits_v2",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "query",
+            "description": "The site whose units on their own calendar are listed",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Units of a site that run on their own calendar today",
+        "tags": [
+          "v2 · Calendars"
+        ]
+      }
+    },
     "/api/v2/calendar-versions/{id}": {
       "get": {
         "operationId": "CalendarVersionsV2Controller_get_v2",
@@ -5544,7 +5576,7 @@
     },
     "/api/v2/calendar-versions/{id}/publish": {
       "post": {
-        "description": "Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited).",
+        "description": "Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin.",
         "operationId": "CalendarVersionsV2Controller_publish_v2",
         "parameters": [
           {
@@ -7353,7 +7385,7 @@
     },
     "/api/v2/rate-imports": {
       "post": {
-        "description": "Requires `Idempotency-Key`. rows xor csv. The worker applies the document whole or not at all: every row must name a unit and product of the tenant with an approved profile at effectiveFrom and must not overlap another row or an approved rate of another document; otherwise the import is `failed` with a report per line. A later revision of the same externalId retires the rows of earlier revisions (correction). Imported rows are approved versions (`source = import`); mpc rows are sustained rates.",
+        "description": "Requires `Idempotency-Key`. rows xor csv. The worker applies the document whole or not at all: every row must name a unit and product of the tenant with an approved profile at effectiveFrom and must not overlap another row or an approved rate of another document; otherwise the import is `failed` with a report per line. A valid import waits (`awaiting_approval`) for another manager approver, who approves or returns it; on approval a later revision of the same externalId retires the rows of earlier revisions (correction) and the rows become approved versions (`source = import`); mpc rows are sustained rates.",
         "operationId": "RateImportsV2Controller_create_v2",
         "parameters": [
           {
@@ -7393,7 +7425,7 @@
     },
     "/api/v2/rate-imports/{id}": {
       "get": {
-        "description": "state queued → completed | failed; `report` lists each invalid line. Foreign ids are 404.",
+        "description": "state queued → awaiting_approval → completed | returned, or failed; `report` lists each invalid line. Foreign ids are 404.",
         "operationId": "RateImportsV2Controller_get_v2",
         "parameters": [
           {
@@ -7416,6 +7448,76 @@
           }
         ],
         "summary": "Status and validation report of a rate import",
+        "tags": [
+          "v2 · Profiles"
+        ]
+      }
+    },
+    "/api/v2/rate-imports/{id}/approve": {
+      "post": {
+        "description": "Another manager approver than the importer (403 SEPARATION_OF_DUTIES; SuperAdmin excepted); only an import in `awaiting_approval` (409 INVALID_TRANSITION). The document is checked again: valid → its rows become approved versions of the approver and earlier revisions are retired (`completed`); no longer valid → `failed` with its report.",
+        "operationId": "RateImportsV2Controller_approve_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a rate import waiting for approval (owner D24)",
+        "tags": [
+          "v2 · Profiles"
+        ]
+      }
+    },
+    "/api/v2/rate-imports/{id}/return": {
+      "post": {
+        "description": "Another manager approver than the importer (403 SEPARATION_OF_DUTIES; SuperAdmin excepted); only an import in `awaiting_approval` (409 INVALID_TRANSITION); a reason is required. Nothing is stored (`returned`).",
+        "operationId": "RateImportsV2Controller_return_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateImportReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return a rate import waiting for approval, with a reason (owner D24)",
         "tags": [
           "v2 · Profiles"
         ]
@@ -29455,6 +29557,19 @@
           "externalId"
         ]
       },
+      "RateImportReturnDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the import is returned"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PlanSliceDto": {
         "type": "object",
         "properties": {
@@ -31221,9 +31336,9 @@
             "description": "Units of toCurrency per 1 fromCurrency; > 0, ≤ 10 decimals"
           },
           "source": {
-            "type": "object",
-            "description": "Where the rate comes from (free text)",
-            "nullable": true
+            "type": "string",
+            "description": "Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none (\"Not stated\").",
+            "maxLength": 255
           },
           "provisional": {
             "type": "boolean",
@@ -31235,7 +31350,8 @@
           "effectiveFrom",
           "fromCurrency",
           "toCurrency",
-          "rate"
+          "rate",
+          "source"
         ]
       },
       "DemandStatusCreateDto": {
