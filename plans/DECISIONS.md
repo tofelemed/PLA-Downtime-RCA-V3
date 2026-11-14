@@ -1640,3 +1640,15 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **RCA closure separation of duties in the inbox matches the server** (`ea8c150b`): everyone who took part in the investigation, not only the requester, sees "Whoever requested the closure or took part in the investigation cannot approve it." and cannot decide.
 - **The server's closure refusal is in second person** (`8d387870`): "you lead / are on / opened the investigation".
 - **Live:** these take effect with the next backend rebuild, which applies one new migration, `RcaClosureInboxIndex` (`PlanVersionApprovalReason` is already applied).
+
+## 2026-11-14 — Configuration, Integration and Administration approved (plan.md D24)
+
+- **Owner:** "Approve all recommended (Recommended)" for `docs/theme/redesign/rest-decisions.md`, pages 43–63, the backend changes included.
+- **Audit log:** "Append-only". Both old v1 routes that let a SuperAdmin edit or delete audit entries are retired; e2e ADM-06b changes.
+- **Baseline inputs:** "Second person for both". A calendar's drafter cannot publish it (SuperAdmin excepted), and a rate import waits for another manager approver (new workflow and inbox kind). Until the import workflow ships, the import page says imports are approved at once.
+- **Deleting a user:** "Keep delete, warn" (option b, not the recommended a). Delete stays allowed. Its confirmation warns that the user's audit entries will then read "Unknown user"; no `deletable` field, no 409.
+- **Cross-page decisions also approved:**
+  - X-1: a sidebar entry opens the first page of its area the reader may open;
+  - X-2: the screen follows the server's existing rights; Integration stays SuperAdmin only;
+  - X-3: two pages, with Organizations & plants owning the plant routes;
+  - X-4: who drafted and approved each version is shown.

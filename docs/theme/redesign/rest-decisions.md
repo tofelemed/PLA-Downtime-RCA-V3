@@ -1,6 +1,12 @@
 # Configuration, Integration and Administration (pages 43–63): decisions for the owner
 
-Date: 14 Nov 2026. Mode: propose all three, then stop (owner, plan.md D23). Nothing is built.
+Date: 14 Nov 2026. Mode: propose all three, then stop (owner, plan.md D23).
+
+**Owner answers, 14 Nov 2026 (plan.md D24):**
+- "Approve all recommended (Recommended)";
+- 63.3 "Append-only";
+- 52.3 and 53.2 "Second person for both";
+- 60.4 **"Keep delete, warn"**: Delete stays, and its confirmation warns that the user's audit entries will read "Unknown user". No `deletable` field.
 
 **Proposals:** each page folder under `docs/theme/redesign/pages/` holds:
 - `what-goes-what-stays.md`: the map, the Asks and the Rulings;
