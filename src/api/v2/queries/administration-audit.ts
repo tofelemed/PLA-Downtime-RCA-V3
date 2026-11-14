@@ -19,14 +19,15 @@ export interface AuditFilters {
 
 const toQuery = (filters: AuditFilters): QueryParams => compactQuery({ ...filters });
 
-/** The plant's audit trail, newest first, 20 per page (keyset). */
-export function useAuditPage(filters: AuditFilters) {
+/** The plant's audit trail, newest first, 20 per page (keyset); opt-in `enabled: false` asks for nothing (page 63). */
+export function useAuditPage(filters: AuditFilters, options: { enabled?: boolean } = {}) {
   const query = toQuery(filters);
   return usePagedQuery<AuditEntryView>({
     resource: 'audit-logs',
     path: '/audit-logs',
     query,
     key: { window: { from: filters.from, to: filters.to }, filters: query },
+    enabled: options.enabled,
   });
 }
 

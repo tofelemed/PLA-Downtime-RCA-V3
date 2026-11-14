@@ -1,19 +1,25 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import { useActivitySummary } from '@/api/v2/queries/activity-summary';
 import type { ActivityCountView, ActivityDayView, AuditActivitySummaryView, WorkItemSummaryView } from '@/api/v2/types/activity-summary';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { AdminCard } from '@/features/admin/shared/admin-card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { humanize } from '@/features/ux-kit/labels';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { labelOf, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { actionLabel, entityLabel } from './components/audit-columns';
 import { labelledCounts, type LabelledCount } from './model/audit-counts';
+import { workSummaryHelp } from './model/audit-help';
 
 const SeriesChart = lazy(() => import('@/features/pla-analytics/charts/series-chart').then((m) => ({ default: m.SeriesChart })));
+
+/** Investigation states have no label map of their own: their words are the stored states, humanized. */
+const RCA_STATUS_WORDS: Readonly<Record<string, string>> = {};
 
 function DayChart({ days, label }: { days: readonly ActivityDayView[]; label: string }) {
   const pref = useCalendarPreference();
@@ -26,38 +32,50 @@ function DayChart({ days, label }: { days: readonly ActivityDayView[]; label: st
   );
 }
 
-function Counts({ title, items }: { title: string; items: readonly ActivityCountView[] }) {
+/** "Open 3 · In progress 2" in the label maps' words, or "None" (page 63 ruling 11). */
+function Counts({ title, items, labels }: { title: string; items: readonly ActivityCountView[]; labels: Readonly<Record<string, string>> }) {
   const { number } = useNumberFormat();
+  const text = items.length === 0 ? 'None' : items.map((item) => `${labelOf(labels, item.key)} ${number(item.count)}`).join(' · ');
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
+    <p className="flex flex-wrap gap-x-3 text-sm">
       <span className="w-24 text-muted-foreground">{title}</span>
-      {items.length === 0 ? '—' : items.map((item) => <Badge key={item.key} variant="outline" className="whitespace-nowrap">{humanize(item.key)}: {number(item.count)}</Badge>)}
-    </div>
+      <span>{text}</span>
+    </p>
   );
 }
 
-/** Records created on the chosen dates, counted on the server for the units the reader can see. */
-const SCOPE_INFO = 'Records created on the chosen dates, for every unit you can see. Counts follow your access in the selected plant.';
-
-function SummaryCard({ title, count, testId, children }: { title: string; count?: number; testId: string; children: ReactNode }) {
+/** The list's own page, flat with the exit glyph, for readers who may open it (ruling 12). */
+function ListExit({ to, label }: { to: string; label: string }) {
+  const canReach = useCrumbReach();
+  if (!canReach(to)) return null;
   return (
-    <AdminCard title={title} info={SCOPE_INFO} count={count} testId={testId}>
-      {children}
-    </AdminCard>
+    <Link to={to} className="text-sm font-medium text-action-primary hover:underline">
+      {label}
+      <ExitGlyph />
+    </Link>
   );
 }
 
-function WorkItems({ title, testId, summary, overdueLabel }: { title: string; testId: string; summary: WorkItemSummaryView; overdueLabel: string }) {
+interface WorkItemsProps {
+  title: string;
+  testId: string;
+  summary: WorkItemSummaryView;
+  overdueLabel: string;
+  statusLabels: Readonly<Record<string, string>>;
+  exit: { to: string; label: string };
+}
+
+function WorkItems({ title, testId, summary, overdueLabel, statusLabels, exit }: WorkItemsProps) {
   const { number } = useNumberFormat();
   return (
-    <SummaryCard title={title} testId={testId}>
+    <Section framed title={title} actions={<ListExit {...exit} />} help={workSummaryHelp()} attributes={{ 'data-testid': testId }}>
       <p className="text-sm" data-total={summary.total}>
         <strong>{number(summary.total)}</strong> created · <strong>{number(summary.open)}</strong> still open · <strong>{number(summary.overdue)}</strong> {overdueLabel}
       </p>
-      <Counts title="Status" items={summary.byStatus} />
-      <Counts title="Priority" items={summary.byPriority} />
+      <Counts title="Status" items={summary.byStatus} labels={statusLabels} />
+      <Counts title="Priority" items={summary.byPriority} labels={TASK_PRIORITY_LABELS} />
       <DayChart days={summary.createdByDay} label="Created" />
-    </SummaryCard>
+    </Section>
   );
 }
 
@@ -70,20 +88,21 @@ const NO_ENTRIES = { text: 'Nothing was recorded in this period.' };
 function AuditActivity({ audit }: { audit: AuditActivitySummaryView }) {
   const { number } = useNumberFormat();
   return (
-    <SummaryCard title="Audit activity" count={audit.total} testId="report-audit-activity">
+    <Section framed title="Audit activity" help={workSummaryHelp()} attributes={{ 'data-testid': 'report-audit-activity' }}>
+      <p className="text-sm">{`${number(audit.total)} entries in this period`}</p>
       <DayChart days={audit.byDay} label="Entries" />
       <div className="grid gap-4 lg:grid-cols-2">
         <DataTable caption="Audit entries by action" columns={COUNT_COLUMNS('Action', number)} rows={labelledCounts(audit.byAction, actionLabel)} getRowKey={(row) => row.label} density="compact" empty={NO_ENTRIES} />
         <DataTable caption="Audit entries by record type" columns={COUNT_COLUMNS('Record type', number)} rows={labelledCounts(audit.byEntityType, entityLabel)} getRowKey={(row) => row.label} density="compact" empty={NO_ENTRIES} />
       </div>
-    </SummaryCard>
+    </Section>
   );
 }
 
 /**
- * Audit Logs work summary: RCA cases and tasks created in the chosen
- * dates by status and priority with open and overdue counts, and — for those who may read the audit log —
- * audit activity; all counted on the server, days in the plant calendar.
+ * Audit log › Work summary (page 63 rulings 11, 12): RCA cases and tasks created in the chosen dates by status and
+ * priority with open and overdue counts, and — for those who may read the audit log — audit activity; all counted on
+ * the server, days in the plant calendar. Each card links its list; the counts open no list (the help says why).
  */
 export function WorkSummary({ window }: { window: { from: string; to: string } }) {
   const query = useActivitySummary(window);
@@ -94,8 +113,8 @@ export function WorkSummary({ window }: { window: { from: string; to: string } }
         {data && (
           <>
             <div className="grid gap-4 xl:grid-cols-2">
-              <WorkItems title="Investigations" testId="report-rca-summary" summary={data.rcaCases} overdueLabel="past their target date" />
-              <WorkItems title="Tasks" testId="report-task-summary" summary={data.tasks} overdueLabel="overdue" />
+              <WorkItems title="Investigations" testId="report-rca-summary" summary={data.rcaCases} overdueLabel="past their target date" statusLabels={RCA_STATUS_WORDS} exit={{ to: '/rca', label: 'RCA analysis' }} />
+              <WorkItems title="Tasks" testId="report-task-summary" summary={data.tasks} overdueLabel="overdue" statusLabels={TASK_STATUS_LABELS} exit={{ to: '/tasks', label: 'Tasks' }} />
             </div>
             {data.audit && <AuditActivity audit={data.audit} />}
           </>

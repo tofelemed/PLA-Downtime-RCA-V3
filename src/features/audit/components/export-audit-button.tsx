@@ -15,7 +15,7 @@ function download(text: string, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** Downloads the filtered entries as CSV, built by the server (newest first, at most 10 000 rows). */
+/** Downloads the filtered entries as CSV, built by the server (newest first, at most 10 000 rows; the limits are in the Entries help). */
 export function ExportAuditButton({ filters, timezone }: { filters: AuditFilters; timezone: string }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export function ExportAuditButton({ filters, timezone }: { filters: AuditFilters
     }
   };
   return (
-    <Button variant="outline" onClick={() => void run()} disabled={busy} aria-busy={busy || undefined} title="At most 10,000 rows; times in UTC">
+    <Button variant="outline" onClick={() => void run()} disabled={busy} aria-busy={busy || undefined}>
       {busy ? <StatusIcon.loading aria-hidden="true" className="animate-spin" /> : <ActionIcon.export aria-hidden="true" />}
       Export CSV
     </Button>

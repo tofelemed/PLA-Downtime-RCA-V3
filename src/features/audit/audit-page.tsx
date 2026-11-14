@@ -1,139 +1,139 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuditPage, useAuditSummary, type AuditFilters } from '@/api/v2/queries/administration-audit';
-import type { AuditSummaryView } from '@/api/v2/types/administration';
+import { useAuditPage, useAuditSummary } from '@/api/v2/queries/administration-audit';
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AdminCard } from '@/features/admin/shared/admin-card';
 import { ALL, type FilterOption } from '@/features/admin/shared/filter-select';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataState } from '@/features/ux-kit/data-state';
-import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { ViewRow } from '@/features/pla-analytics/components/view-row';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
+import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout/return-to';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { ActivityCard } from './components/activity-card';
 import { actionLabel, auditColumns, entityLabel } from './components/audit-columns';
-import { AuditFilterBar } from './components/audit-filter-bar';
+import { AuditBand } from './components/audit-band';
 import { ExportAuditButton } from './components/export-audit-button';
 import { toAuditFilters, type AuditUrlFilters } from './model/audit-filters';
+import { entriesHelp } from './model/audit-help';
+import { auditRecordLink } from './model/audit-record-links';
 
-/** Summary and chart modules load only when their tab/section is opened. */
+/** Work summary loads only when its view is opened. */
 const WorkSummary = lazy(() => import('./work-summary').then((module) => ({ default: module.WorkSummary })));
-const AuditCharts = lazy(() => import('./components/audit-charts').then((module) => ({ default: module.AuditCharts })));
 
-const ACTIVITY_INFO = 'Entries per day (UTC days), by action and by record type in the selected period. Search, action and record filters apply to the entries list and the export only.';
+const VIEWS = [
+  { value: 'entries', label: 'Entries' },
+  { value: 'work-summary', label: 'Work summary' },
+] as const;
 
 const optionsOf = (keys: readonly string[], label: (key: string) => string, allLabel: string): FilterOption[] => [
   { value: ALL, label: allLabel },
   ...keys.map((key) => ({ value: key, label: label(key) })),
 ];
 
-/** The selected plant's audit trail (owner requirement "v2 only": replaces the 500-row v1 page). */
+/** The selected plant's audit trail (page 63): who changed what, and when. */
 export function AuditPage() {
   const { canViewAuditLogs } = useCapabilities();
   return (
-    <PageGate title="Audit log" allowed={canViewAuditLogs} deniedText="You don't have permission to read the audit log.">
+    <PageGate title="Audit log" allowed={canViewAuditLogs} deniedText="You don't have permission to read the audit log." eyebrow="Administration">
       <AuditScreen />
     </PageGate>
   );
 }
 
-function useAuditView() {
-  const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'work-summary' ? 'work-summary' : 'entries';
-  const chooseView = (next: string) => setParams((current) => {
-    const copy = new URLSearchParams(current);
-    if (next === 'entries') copy.delete('view');
-    else copy.set('view', next);
-    return copy;
-  });
-  return [view, chooseView] as const;
-}
-
 function AuditScreen() {
   const dates = usePlantDates();
-  const [defaults] = useState<AuditUrlFilters>(() => ({ ...rollingWindow(30 * DAY_MS), q: '', action: ALL, entity: ALL }));
+  const [defaults] = useState<AuditUrlFilters>(() => ({ ...rollingWindow(30 * DAY_MS), q: '', action: ALL, entity: ALL, signins: '' }));
   const [values, setValues] = useUrlFilters(defaults);
-  const filters = toAuditFilters(values);
-  const [view, chooseView] = useAuditView();
+  const [params] = useSearchParams();
+  const view = params.get('view') === 'work-summary' ? 'work-summary' : 'entries';
   return (
     <Page width="wide">
-      <PageHeader title="Audit log" actions={view === 'entries' ? <ExportAuditButton filters={filters} timezone={dates.timezone} /> : undefined} />
-      <Tabs value={view} onValueChange={chooseView}>
-        <TabsList aria-label="Audit log views">
-          <TabsTrigger value="entries">Entries</TabsTrigger>
-          <TabsTrigger value="work-summary">Work summary</TabsTrigger>
-        </TabsList>
-        <TabsContent value="entries" className="mt-5 space-y-4">
-          <AuditEntries filters={filters} values={values} setValues={setValues} />
-        </TabsContent>
-        <TabsContent value="work-summary" className="mt-5 space-y-4">
-          <AuditFilterBar values={values} timezone={dates.timezone} entries={false} actions={[]} entities={[]} onChange={setValues} />
+      <PageHeader eyebrow="Administration" title="Audit log" />
+      <ViewRow param="view" options={VIEWS} label="Audit log views" />
+      {view === 'entries' ? (
+        <>
+          <AuditEntries values={values} setValues={setValues} />
+          <PageFootStrip next={{ to: '/audit?view=work-summary', label: 'Work summary' }} />
+        </>
+      ) : (
+        <>
+          <AuditBand values={values} timezone={dates.timezone} onChange={setValues} />
           <Suspense fallback={<Skeleton className="h-72 w-full" />}>
             <WorkSummary window={{ from: values.from || defaults.from, to: values.to || defaults.to }} />
           </Suspense>
-        </TabsContent>
-      </Tabs>
+        </>
+      )}
     </Page>
   );
 }
 
 interface AuditEntriesProps {
-  filters: AuditFilters;
   values: AuditUrlFilters;
   setValues: (patch: Partial<AuditUrlFilters>) => void;
 }
 
-/** Activity charts of the period: closed at first, so the chart module loads only when opened. */
-function ActivityCard({ summary }: { summary: ReturnType<typeof useAuditSummary> }) {
-  const [open, setOpen] = useState(false);
-  const data: AuditSummaryView | undefined = summary.data;
-  const toggle = (
-    <Button variant="outline" className="h-9" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-      {open ? 'Hide charts' : 'Show charts'}
-    </Button>
-  );
-  return (
-    <AdminCard title="Activity" info={ACTIVITY_INFO} count={data?.total} actions={toggle} testId="audit-activity">
-      {open && (
-        <DataState state={dataStateOf(summary, { isEmpty: data?.total === 0 })} error={summary.error} onRetry={() => void summary.refetch()} detail="Nothing was recorded in this period.">
-          <Suspense fallback={<Skeleton className="h-72 w-full" />}>{data && <AuditCharts summary={data} />}</Suspense>
-        </DataState>
-      )}
-    </AdminCard>
+/** The table's columns: plant times, the width, the record links the reader may open (Ask 63.1). */
+function useColumns() {
+  const dates = usePlantDates();
+  const canReach = useCrumbReach();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  return useMemo(
+    () => auditColumns({ formatDateTime: dates.dateTime, wide, recordLink: (entry) => auditRecordLink(entry.entityType, entry.entityId, canReach) }),
+    [dates, wide, canReach],
   );
 }
 
-function AuditEntries({ filters, values, setValues }: AuditEntriesProps) {
+const keysOf = (rows: readonly { key: string }[] | undefined): string[] => (rows ?? []).map((row) => row.key);
+/** With no action picked and the switch off, the list waits for the period's actions (Ask 63.2). */
+const needsPeriodActions = (values: AuditUrlFilters) => values.action === ALL && values.signins !== '1';
+
+/** The period's summary, the list's request (changes first) and the list, with the state the table shows. */
+function useAuditList(values: AuditUrlFilters) {
+  const summary = useAuditSummary({ from: values.from || undefined, to: values.to || undefined });
+  const periodActions = keysOf(summary.data?.byAction);
+  const request = toAuditFilters(values, periodActions);
+  const waiting = needsPeriodActions(values) && !summary.data;
+  const entries = useAuditPage(request.filters, { enabled: request.any && !waiting });
+  // while the period's actions are read, the list shows the summary's own loading and error states
+  const summaryStatus = { isLoading: summary.isLoading, isError: summary.isError, error: summary.error, onRetry: () => void summary.refetch(), isRefreshing: false };
+  const status = waiting ? summaryStatus : request.any ? entries.status : undefined;
+  return { summary, periodActions, request, rows: request.any ? entries.rows : [], pager: entries.pager, status };
+}
+
+function AuditEntries({ values, setValues }: AuditEntriesProps) {
   const navigate = useNavigate();
+  const here = useCurrentAddress();
   const dates = usePlantDates();
-  const entries = useAuditPage(filters);
-  const summary = useAuditSummary({ from: filters.from, to: filters.to });
-  const columns = useMemo(() => auditColumns(dates.dateTime), [dates]);
-  const actions = optionsOf((summary.data?.byAction ?? []).map((row) => row.key), actionLabel, 'All actions');
-  const entities = optionsOf((summary.data?.byEntityType ?? []).map((row) => row.key), entityLabel, 'All records');
+  const list = useAuditList(values);
+  const columns = useColumns();
+  const actions = optionsOf(list.periodActions, actionLabel, 'All actions');
+  const entities = optionsOf(keysOf(list.summary.data?.byEntityType), entityLabel, 'All records');
+  // nothing to export while the period has only sign-ins and views and the switch is off (the list reads its empty text)
+  const exportButton = list.request.any ? <ExportAuditButton filters={list.request.filters} timezone={dates.timezone} /> : null;
   return (
     <>
-      <AuditFilterBar values={values} timezone={dates.timezone} entries actions={actions} entities={entities} onChange={setValues} />
-      <ActivityCard summary={summary} />
-      <AdminCard title="Entries" testId="audit-entries">
+      <AuditBand values={values} timezone={dates.timezone} entries={{ actions, entities, exportButton }} onChange={setValues} />
+      <ActivityCard summary={list.summary} />
+      <Section framed title="Entries" titleHidden help={entriesHelp()} attributes={{ 'data-testid': 'audit-entries' }}>
         <DataTable
           caption="Audit entries"
           columns={columns}
-          rows={entries.rows}
+          rows={list.rows}
           getRowKey={(entry) => entry.id}
-          pager={entries.pager}
-          status={entries.status}
+          pager={list.pager}
+          status={list.status}
           density="compact"
           empty={{ title: 'No entries', text: 'Nothing was recorded for these filters.' }}
-          onRowClick={(entry) => navigate(`/audit/${entry.id}`)}
+          onRowClick={(entry) => navigate(withReturnTo(`/audit/${entry.id}`, here))}
           rowLabel={(entry) => `Open entry: ${actionLabel(entry.action)} ${entityLabel(entry.entityType)}`}
         />
-      </AdminCard>
+      </Section>
     </>
   );
 }

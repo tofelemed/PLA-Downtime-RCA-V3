@@ -66,32 +66,32 @@ describe('Work summary under Audit Logs', () => {
 
   it('defaults to audit entries and loads work summary only when selected', async () => {
     open(`/audit?${WINDOW}&action=UPDATE&q=extruder`);
-    expect(screen.getByRole('tab', { name: 'Entries' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: 'Entries' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(calls.some((url) => url.pathname.endsWith('/audit-logs'))).toBe(true));
     expect(calls.some((url) => url.pathname.endsWith('/activity-summary'))).toBe(false);
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Work summary' }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('link', { name: 'Work summary' }));
     expect(await screen.findByText('Investigations')).toBeInTheDocument();
-    expect(screen.getByText('Tasks')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
     expect(within(screen.getByTestId('report-audit-activity')).getByRole('heading', { name: 'Audit activity' })).toBeInTheDocument();
-    expect(within(screen.getByTestId('report-audit-activity')).getByText('3')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Action filter')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('report-audit-activity')).getByText('3 entries in this period')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Action' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
     const request = calls.find((url) => url.pathname.endsWith('/activity-summary'));
     expect(request?.searchParams.get('from')).toBe(FROM);
     expect(request?.searchParams.get('to')).toBe(TO);
     expect(request?.searchParams.has('q')).toBe(false);
     expect(request?.searchParams.has('actions')).toBe(false);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Entries' }), { button: 0, ctrlKey: false });
-    expect(screen.getByLabelText('Search actions, records and details')).toHaveValue('extruder');
-    await waitFor(() => expect(screen.getByLabelText('Action filter')).toHaveTextContent('Changed'));
+    fireEvent.click(screen.getByRole('link', { name: 'Entries' }));
+    expect(await screen.findByRole('searchbox', { name: 'Search actions, records and details' })).toHaveValue('extruder');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Action' })).toHaveTextContent('Changed'));
     expect(screen.getByTestId('location').textContent).toContain(`from=${encodeURIComponent(FROM)}`);
   });
 
   it('opens the summary directly without requesting audit entries', async () => {
     open(`/audit?view=work-summary&${WINDOW}`);
     expect(await screen.findByText('Investigations')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Work summary' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: 'Work summary' })).toHaveAttribute('aria-current', 'page');
     expect(calls.some((url) => url.pathname.includes('/audit-logs'))).toBe(false);
   });
 
@@ -106,31 +106,37 @@ describe('Work summary under Audit Logs', () => {
     expect(location).not.toContain('approved=');
   });
 
-  it('cleanup (25 Oct 2026): no description or section captions; one labelled filter row; charts open on request', async () => {
+  it('cleanup (25 Oct 2026) and page 63: no description or section captions; the band without labels; charts open on request', async () => {
     open(`/audit?${WINDOW}`);
-    await waitFor(() => expect(screen.getByLabelText('Action filter')).toHaveTextContent('All actions'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Action' })).toHaveTextContent('All actions'));
     expect(screen.queryByText(/Changes, work items and audit activity/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Period' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Filters' })).toBeNull();
     expect(screen.queryByText(/Activity uses the selected period/)).toBeNull();
-    ['Search actions, records and details', 'Action', 'Record'].forEach((name) => expect(screen.getByText(name, { selector: 'label' })).toBeInTheDocument());
-    expect(screen.getByRole('searchbox', { name: 'Search actions, records and details' })).not.toHaveAttribute('aria-label');
+    ['Search actions, records and details', 'Action', 'Record'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
+    expect(screen.getByRole('searchbox', { name: 'Search actions, records and details' })).toBeInTheDocument();
     expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
     const activity = screen.getByTestId('audit-activity');
-    expect(within(activity).getByRole('button', { name: 'About Activity' })).toBeInTheDocument();
-    await waitFor(() => expect(within(activity).getByText('3')).toBeInTheDocument());
+    expect(within(activity).getByRole('button', { name: 'About this card: Activity' })).toBeInTheDocument();
+    await waitFor(() => expect(within(activity).getByText('3 entries in this period')).toBeInTheDocument());
     const toggle = within(activity).getByRole('button', { name: 'Show charts' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(within(activity).getByRole('button', { name: 'Hide charts' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(screen.getByTestId('audit-entries')).getByText('Nothing was recorded for these filters.')).toBeInTheDocument();
+    // page 63 Ask 63.2: the list waits for the period's actions, then asks for the changes
+    expect(await within(screen.getByTestId('audit-entries')).findByText('Nothing was recorded for these filters.')).toBeInTheDocument();
   });
 
-  it('work summary: no intro paragraph (ⓘ on the cards); only the period in the filter row', async () => {
+  it('work summary: no intro paragraph (one help per card); only the period in the band; the cards link their lists (page 63)', async () => {
     open(`/audit?view=work-summary&${WINDOW}`);
     expect(await screen.findByText('Investigations')).toBeInTheDocument();
     expect(screen.queryByText(/Records created on the chosen dates/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Investigations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Investigations' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /RCA analysis/ })).toHaveAttribute('href', '/rca');
+    expect(screen.getByRole('link', { name: /^Tasks/ }).querySelector('[data-exit-glyph]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Tasks' }));
+    expect(await screen.findByRole('dialog', { name: 'About work summary' })).toHaveTextContent('Records created on the chosen dates');
+    expect(within(screen.getByTestId('report-task-summary')).getAllByText('None')).toHaveLength(2);
     expect(screen.queryByLabelText('Search actions, records and details')).toBeNull();
     expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
   });
@@ -150,7 +156,7 @@ describe('Work summary under Audit Logs', () => {
     actAs(role);
     open(`/audit?view=work-summary&${WINDOW}`);
     expect(await screen.findByText("You don't have permission to read the audit log.")).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Work summary' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Work summary' })).not.toBeInTheDocument();
     expect(calls.some((url) => url.pathname.endsWith('/activity-summary'))).toBe(false);
   });
 
