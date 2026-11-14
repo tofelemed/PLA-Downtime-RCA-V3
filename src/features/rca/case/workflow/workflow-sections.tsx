@@ -66,6 +66,8 @@ export interface WorkflowSectionsProps {
   readiness: RcaCaseReadinessView;
   canWrite: boolean;
   basePath: string;
+  /** record facts another part of the screen already states (the approval page's request line, UI review 42.8) */
+  omitFacts?: readonly RecordFactKey[];
 }
 
 /**
@@ -73,9 +75,10 @@ export interface WorkflowSectionsProps {
  * and moves. Closure review: the request record, the frozen verdict, the residual risk, then Approve / Reject or who
  * decides. Closed: the result, then Reopen or who may reopen. The root-cause rule and same-problem events close the card.
  */
-export function WorkflowSections({ rca, readiness, canWrite, basePath }: WorkflowSectionsProps) {
+export function WorkflowSections({ rca, readiness, canWrite, basePath, omitFacts = [] }: WorkflowSectionsProps) {
   const stage = stageOf(readiness.status);
-  const { before, after } = LAYOUT[stage];
+  const shown = (facts: readonly RecordFactKey[]) => facts.filter((fact) => !omitFacts.includes(fact));
+  const [before, after] = [shown(LAYOUT[stage].before), shown(LAYOUT[stage].after)];
   return (
     <div className="space-y-4" data-testid="workflow-panel" data-stage={stage}>
       <ClosureRecordFacts rca={rca} readiness={readiness} facts={before} testId="workflow-facts" />

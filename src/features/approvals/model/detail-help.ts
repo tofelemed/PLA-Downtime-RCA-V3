@@ -1,5 +1,6 @@
 import type { ApprovalChanges } from '@/api/v2/types/approvals';
-import type { CardHelpContent, HelpTerm } from '@/features/ux-kit/card-help';
+import { EFFECTIVENESS_HELP, THRESHOLDS_HELP } from '@/features/rca/case/workflow/workflow-help';
+import type { CardHelpContent, HelpSection, HelpTerm } from '@/features/ux-kit/card-help';
 
 const EYEBROW = 'Approval';
 const VERSION = 'Approve puts the version in use from its effective start; with Supersede, the approved version before it ends at that start. Retire means the draft is never used: its history stays, and it cannot be undone.';
@@ -30,7 +31,7 @@ export const DECISION_EFFECTS: Readonly<Record<string, string>> = {
   'period-review': 'Approve fixes the revision, which never changes again. Reject returns it to its preparer with your reason and the failed lines.',
   'finance-posting': 'The posting date and treatment are final once saved.',
   'change-proposal': 'Accept opens a new draft revision of the period. Dismiss keeps the approved figures.',
-  'rca-closure': 'Approving closes the investigation. Returning sends it back to monitoring with your note.',
+  'rca-closure': 'Approving the closure closes the investigation. Rejecting it sends the investigation back to monitoring with your reason.',
   'month-materiality': 'Recording the materiality review lets finance sign off the month.',
   'month-finance': 'Finance sign-off lets the month be locked.',
   'month-lock': 'Locking freezes the month’s periods; a locked month changes only by reopening it.',
@@ -59,6 +60,15 @@ const DUTIES: Readonly<Record<string, string>> = {
 };
 const SUPERADMIN = 'A SuperAdmin may decide its own requests; the record then shows “Self-approved (SuperAdmin)” or “Self-decided (SuperAdmin)”.';
 
+/** What a workflow's own form adds to the decision help, so the card keeps one help (UI review 42.8, D10). */
+const FORM_SECTIONS: Readonly<Record<string, readonly HelpSection[]>> = {
+  'rca-closure': [
+    { heading: 'Effectiveness', text: EFFECTIVENESS_HELP },
+    { heading: 'Thresholds', text: THRESHOLDS_HELP },
+    { heading: 'Reason', text: 'Required to reject the closure: say why, in a sentence.' },
+  ],
+};
+
 /** The card help "About your decision": who decides, separation of duties, what the decision does, after deciding. */
 export function decisionHelp(kind: string): CardHelpContent {
   const duties = DUTIES[kind] ?? AUTHOR_RETIRES;
@@ -69,6 +79,7 @@ export function decisionHelp(kind: string): CardHelpContent {
       { heading: 'Who decides', text: 'The approval roles named on the card, at the record’s unit (both units for a plant flow route).' },
       { heading: 'Separation of duties', text: kind === 'month-lock' || kind === 'stop-merge' ? duties : `${duties} ${SUPERADMIN}` },
       { heading: 'What your decision does', text: DECISION_EFFECTS[kind] ?? 'The decision is recorded on the record’s own page.' },
+      ...(FORM_SECTIONS[kind] ?? []),
       { heading: 'After deciding', text: 'The record leaves the list for everyone. Every rule is checked again when you decide; a record that changed since you opened it must be refreshed first.' },
     ],
   };
@@ -87,11 +98,17 @@ const PREDECESSORS: readonly HelpTerm[] = [
   { term: 'Duplicate stops', text: 'The two stops side by side.' },
 ];
 
-/** The card help "About what changes": what the table shows, against which version, and how values read. */
-export function changesHelp(mode: ApprovalChanges['mode'] | undefined): CardHelpContent {
-  const shows = mode === 'full'
+/** What the table shows: an RCA closure is a request on an existing investigation, never a new record (UI review 42.7). */
+function showsText(mode: ApprovalChanges['mode'] | undefined, kind: string | undefined): string {
+  if (kind === 'rca-closure') return 'The investigation as it asks for closure. Who asked and when are on the decision card; its state is in the band.';
+  return mode === 'full'
     ? 'Every field of the request. It has no approved version before it, so all of it needs your approval.'
     : 'Each field of the request against the version it replaces.';
+}
+
+/** The card help "About what changes": what the table shows, against which version, and how values read. */
+export function changesHelp(mode: ApprovalChanges['mode'] | undefined, kind?: string): CardHelpContent {
+  const shows = showsText(mode, kind);
   return {
     eyebrow: EYEBROW,
     title: 'About what changes',

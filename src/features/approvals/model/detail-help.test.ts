@@ -21,6 +21,17 @@ describe('decisionHelp (page 42 rulings 14, 18)', () => {
     expect(help.sections.map((section) => section.heading)).toEqual(['Who decides', 'Separation of duties', 'What your decision does', 'After deciding']);
   });
 
+  it('an RCA closure keeps one help: the frozen verdict, the thresholds and the reason join the card’s parts (UI review 42.8)', () => {
+    const help = decisionHelp('rca-closure');
+    expect(help.sections.map((section) => section.heading)).toEqual([
+      'Who decides', 'Separation of duties', 'What your decision does', 'Effectiveness', 'Thresholds', 'Reason', 'After deciding',
+    ]);
+    const text = textOf(help);
+    expect(text).toContain('frozen when closure is requested');
+    expect(text).toContain('Required to reject the closure');
+    expect(DECISION_EFFECTS['rca-closure']).toBe('Approving the closure closes the investigation. Rejecting it sends the investigation back to monitoring with your reason.');
+  });
+
   it('month lock has no requester rule and no self-decision sentence', () => {
     const text = textOf(decisionHelp('month-lock'));
     expect(text).toContain('no requester rule');
@@ -40,5 +51,11 @@ describe('changesHelp', () => {
     expect(help.sections.map((section) => section.heading)).toEqual(['What it shows', 'The version it replaces', 'Changed', 'Values']);
     expect(textOf(help)).toContain('Not set');
     expect(textOf(changesHelp('full'))).toContain('no approved version before it');
+  });
+
+  it('an RCA closure is a request on an existing investigation, never a new record (UI review 42.7)', () => {
+    const text = textOf(changesHelp('full', 'rca-closure'));
+    expect(text).not.toContain('no approved version before it');
+    expect(text).toContain('The investigation as it asks for closure');
   });
 });

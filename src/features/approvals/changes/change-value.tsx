@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ApprovalChangeField } from '@/api/v2/types/approvals';
 import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { VerdictBadge } from '@/features/rca/components/verdict-badge';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -30,6 +31,11 @@ const RENDER: Record<ApprovalChangeField['format'], Render> = {
   text: (field, value) => <span className="whitespace-pre-wrap break-words">{wordsOf(value, field.key)}</span>,
 };
 
+/** Stored words with their own badge elsewhere in the app: the same word and tone here (UI review 42.9). */
+const BY_KEY: Readonly<Record<string, (value: string) => ReactNode>> = {
+  effectivenessVerdict: (value) => <VerdictBadge verdict={value} />,
+};
+
 /**
  * One side of a changed field, formatted like everywhere else (page 41 ruling 14): one digit count per change, the short
  * plant time without the zone (the year outside the current plant year), units, currency, and "Not set" for no value.
@@ -40,5 +46,7 @@ export function ChangeValue({ field, value }: { field: ApprovalChangeField; valu
   const numbers = useNumberFormat();
   const { shortDateTime } = useShortForms(timezone);
   if (value === null) return <span className="text-muted-foreground">Not set</span>;
+  const own = BY_KEY[field.key];
+  if (own) return <>{own(value)}</>;
   return <>{(RENDER[field.format] ?? RENDER.text)(field, value, { pref, numbers, shortDateTime })}</>;
 }

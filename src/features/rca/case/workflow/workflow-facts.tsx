@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { RcaCaseView } from '@/api/v2/types/rca';
 import type { RcaCaseReadinessView } from '@/api/v2/types/rca-workflow';
-import { labelOf, RCA_VERDICT_TONES, useUserNames } from '@/features/ux-kit/labels';
-import { RCA_VERDICT_LABELS } from '@/features/ux-kit/labels/rca-labels';
+import { useUserNames } from '@/features/ux-kit/labels';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
+import { VerdictBadge } from '../../components/verdict-badge';
 import { useRcaFormat } from '../../use-rca-format';
 import { CaseFact as Fact, CaseFacts } from '../components/case-facts';
 import { RunHourPolicyNote } from './run-hour-policy-note';
@@ -22,12 +20,9 @@ interface FactsProps {
 function Verdict({ rca, readiness }: FactsProps) {
   const verdict = rca.effectivenessVerdict ?? readiness.closure.effectiveness;
   if (!verdict) return <>Not verified yet</>;
-  const tone = toneOf(RCA_VERDICT_TONES, verdict);
   return (
     <>
-      <StatusBadge tone={tone} icon={toneIcon(tone)}>
-        {labelOf(RCA_VERDICT_LABELS, verdict)}
-      </StatusBadge>{' '}
+      <VerdictBadge verdict={verdict} />{' '}
       <span className="text-muted-foreground">{rca.effectivenessVerdict ? '(frozen when closure was requested)' : '(so far, from the verified actions)'}</span>
     </>
   );

@@ -40,25 +40,44 @@ const HEAD = `${HEAD_CELL} px-2 py-1.5 text-left`;
 
 const lower = (label: string | null, fallback: string) => (label ? label.charAt(0).toLowerCase() + label.slice(1) : fallback);
 
+/** An RCA closure changes the state of an existing investigation: its own line, never "New record" (UI review 42.7). */
+const closureLine = (decided: boolean) =>
+  `Closure requested for this investigation: ${decided ? 'the decision is below.' : 'approve or reject the closure below.'}`;
+
+/**
+ * Fields another part of the page states (UI review 42.8, 42.9): an RCA closure's state is the band's badge, and who
+ * asked and when are the decision card's request line.
+ */
+const SHOWN_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
+  'rca-closure': ['status', 'closureRequestedBy', 'closureRequestedAt'],
+};
+
 /** The comparison basis in one line (page 42 ruling 5). */
-function basisLine(view: Pick<ApprovalChanges, 'mode' | 'beforeLabel' | 'afterLabel'>, changedCount: number): string {
+function basisLine(view: Pick<ApprovalChanges, 'kind' | 'mode' | 'beforeLabel' | 'afterLabel'>, changedCount: number, decided: boolean): string {
   const before = lower(view.beforeLabel, 'approved version');
+  if (view.kind === 'rca-closure') return closureLine(decided);
   if (view.mode === 'full') return 'New record: no approved version before it, so every field needs your approval.';
   if (view.mode === 'compare') return `${view.afterLabel} beside the ${before}.`;
   if (changedCount === 0) return `No field changes against the ${before}: only the version is new.`;
   return `Against the ${before}: ${changedCount} field${changedCount === 1 ? ' changes' : 's change'}.`;
 }
 
-function ChangesTable({ view }: { view: ApprovalChanges }) {
+/** The rows the table may show: in the display currency, without the facts stated elsewhere on the page. */
+function shownFields(view: ApprovalChanges, currency: string): ApprovalChangeField[] {
+  const elsewhere = SHOWN_ELSEWHERE[view.kind] ?? [];
+  return inDisplayCurrency(view.fields, currency).filter((field) => !elsewhere.includes(field.key));
+}
+
+function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boolean }) {
   const { currency } = useDisplayCurrency();
   const [showAll, setShowAll] = useState(false);
-  const fields = inDisplayCurrency(view.fields, currency);
+  const fields = shownFields(view, currency);
   const changed = fields.filter((field) => field.changed);
   const hideUnchanged = view.mode === 'diff' && changed.length > 0 && !showAll;
   const rows = hideUnchanged ? changed : fields;
   return (
     <div className="space-y-2" data-testid="approval-changes" data-mode={view.mode}>
-      <p className="text-sm text-muted-foreground">{basisLine(view, changed.length)}</p>
+      <p className="text-sm text-muted-foreground" data-testid="approval-changes-basis">{basisLine(view, changed.length, decided)}</p>
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full table-fixed text-sm">
           <caption className="sr-only">What changes, field by field</caption>
@@ -86,7 +105,7 @@ export function ApprovalChangesPanel({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-      {query.data && <ChangesTable view={query.data} />}
+      {query.data && <ChangesTable view={query.data} decided={false} />}
     </DataState>
   );
 }
@@ -95,9 +114,9 @@ export function ApprovalChangesPanel({ item }: { item: ApprovalItem }) {
 export function ApprovalChangesCard({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
   return (
-    <Section framed title="What changes" help={changesHelp(query.data?.mode)}>
+    <Section framed title="What changes" help={changesHelp(query.data?.mode, item.kind)}>
       <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-        {query.data && <ChangesTable view={query.data} />}
+        {query.data && <ChangesTable view={query.data} decided={Boolean(item.outcome)} />}
       </DataState>
     </Section>
   );

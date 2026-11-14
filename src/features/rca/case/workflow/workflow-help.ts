@@ -6,6 +6,14 @@ export const RESIDUAL_RISK_HINT = 'How the risk that remains is accepted or hand
 /** What the reason field asks for: its hint under the field (page 19 ruling 9). */
 export const REASON_HINT = 'Required for these moves: say why, in a sentence.';
 
+/** How the effectiveness verdict is read and frozen; also in the approval page's decision help (UI review 42.8). */
+export const EFFECTIVENESS_HELP =
+  'While the investigation is open the verdict is read from the verified actions so far; it is frozen when closure is requested, and the approver decides on the frozen verdict.';
+
+/** The run-hour note under the residual risk; also in the approval page's decision help (UI review 42.8). */
+export const THRESHOLDS_HELP =
+  "Each action's thresholds are frozen when its verification is planned; the note under the residual risk says when today's RCA policy asks for other ones.";
+
 /**
  * The Workflow card's help (page 19 rulings 8, 13–15): the old ⓘ word for word, the moves and who makes them, the
  * approver's independence, the frozen verdict and the run-hour note.
@@ -26,15 +34,9 @@ export const WORKFLOW_HELP: CardHelpContent = {
         },
       ],
     },
-    {
-      heading: 'Effectiveness',
-      text: 'While the investigation is open the verdict is read from the verified actions so far; it is frozen when closure is requested, and the approver decides on the frozen verdict.',
-    },
+    { heading: 'Effectiveness', text: EFFECTIVENESS_HELP },
     { heading: 'Residual risk', text: RESIDUAL_RISK_HINT },
     { heading: 'Reason', text: 'Required to go back, reject or reopen: say why, in a sentence.' },
-    {
-      heading: 'Thresholds',
-      text: "Each action's thresholds are frozen when its verification is planned; the note under the residual risk says when today's RCA policy asks for other ones.",
-    },
+    { heading: 'Thresholds', text: THRESHOLDS_HELP },
   ],
 };
