@@ -12,8 +12,8 @@ import { usePlantFormat } from './use-plant-format';
 
 /**
  * Names, labels and plant time for the revision facts of the event detail (no id or dictionary key reaches the screen).
- * Opt-in `short` (page 30 rulings 9, 26): the Values view reads times in the short plant form; Evidence keeps the
- * recorded values' full dates (audit trail).
+ * Opt-in `short` (page 30 rulings 9, 26; UI review 30.14): the Values, Source conflicts and Evidence views read times in
+ * the short plant form; the message as received keeps its raw values behind its disclosure.
  */
 export function useFactResolvers({ short = false }: { short?: boolean } = {}): FactResolvers {
   const env = useEventHubEnv();

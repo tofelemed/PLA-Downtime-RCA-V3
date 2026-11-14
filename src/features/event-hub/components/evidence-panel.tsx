@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { EventRelationView, EventRevisionView, ProductionEventHistoryView } from '@/api/v2/types/events';
 import { plural } from '@/features/ux-kit/format/plural';
 import { humanize } from '@/features/ux-kit/labels';
-import { factLabel, factText, isEmptyFact, type FactResolvers } from '../model/fact-display';
+import { factLabel, factText, isEmptyFact, readingOrder, type FactResolvers } from '../model/fact-display';
 import { useFactResolvers } from '../hooks/use-fact-resolvers';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
@@ -27,7 +27,7 @@ function relationText(relation: EventRelationView, eventId: string): { text: str
 function Delivery({ revision, resolvers }: { revision: EventRevisionView; resolvers: FactResolvers }) {
   const { shortDateTime } = usePlantFormat();
   const all = Object.entries(revision.sourceFacts ?? {});
-  const facts = all.filter(([, value]) => !isEmptyFact(value));
+  const facts = readingOrder(all.filter(([, value]) => !isEmptyFact(value)));
   const empty = all.length - facts.length;
   return (
     <li className="space-y-1 rounded border p-2 text-xs">
@@ -56,11 +56,12 @@ function Delivery({ revision, resolvers }: { revision: EventRevisionView; resolv
 }
 
 /**
- * Evidence of the event as the API exposes it today (page 30 ruling 28): every source delivery (labelled facts as
- * delivered, the message as received behind a disclosure) and the split / merge lineage with links to the related events.
+ * Evidence of the event as the API exposes it today (page 30 ruling 28): every source delivery (labelled facts, Start and
+ * End first, times in the short plant form, UI review 30.14; the message as received stays raw behind a disclosure) and
+ * the split / merge lineage with links to the related events.
  */
 export function EvidencePanel({ history, eventId }: { history: ProductionEventHistoryView; eventId: string }) {
-  const resolvers = useFactResolvers();
+  const resolvers = useFactResolvers({ short: true });
   const { shortDateTime } = usePlantFormat();
   const deliveries = history.revisions.filter((revision) => revision.sourceFacts);
   return (

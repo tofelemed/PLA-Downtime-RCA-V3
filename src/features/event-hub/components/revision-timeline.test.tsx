@@ -80,3 +80,18 @@ describe('revision notes in words (QA audit F4)', () => {
     expect(document.body.textContent).not.toMatch(/failure_validation|RCA case/);
   });
 });
+
+describe('coding history parts (UI review 30.15)', () => {
+  it('names an absent reason "Not coded" and leaves out a class part the entry does not carry', () => {
+    const history: ProductionEventHistoryView = {
+      revisions: [],
+      coding: [coding({ revision: 1, reasonCodeId: null, scheduleClass: '', oeeComponent: 'availability', authorSource: 'state-engine' })],
+      reviewItems: [],
+      relations: [],
+    };
+    render(<RevisionTimeline history={history} />);
+    const line = screen.getByText('Coding 1').closest('li') as HTMLElement;
+    expect(line).toHaveTextContent(/^Coding 1 · Not coded · Availability · by System \(state engine\) · 18 Oct 10:00$/);
+    expect(line.textContent).not.toMatch(/—|\/ ·|· ·/);
+  });
+});

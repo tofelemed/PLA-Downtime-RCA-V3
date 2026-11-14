@@ -1,15 +1,7 @@
 import type { EventRevisionView, ProductionEventHistoryView } from '@/api/v2/types/events';
-import {
-  actorText,
-  humanize,
-  SERVICE_LABELS,
-  labelOf,
-  OEE_COMPONENT_LABELS,
-  REVISION_KIND_LABELS,
-  SCHEDULE_CLASS_LABELS,
-  useUserNames,
-} from '@/features/ux-kit/labels';
+import { actorText, humanize, SERVICE_LABELS, labelOf, REVISION_KIND_LABELS, useUserNames } from '@/features/ux-kit/labels';
 import { usePlantFormat } from '../hooks/use-plant-format';
+import { codingEntryParts } from '../model/coding-entry-text';
 import { revisionNoteText } from '../model/revision-notes';
 import { useEventHubEnv } from '../use-event-hub-env';
 
@@ -57,9 +49,7 @@ export function RevisionTimeline({ history, sourceName }: { history: ProductionE
         <ol className="space-y-1 border-l pl-3">
           {coding.map((entry) => (
             <li key={entry.id} className="text-xs">
-              <span className="font-medium">Coding {entry.revision}</span> · {env.reasonName(entry.reasonCodeId)} ·{' '}
-              {labelOf(SCHEDULE_CLASS_LABELS, entry.scheduleClass)} / {labelOf(OEE_COMPONENT_LABELS, entry.oeeComponent)}
-              {entry.isOverride && ' · classification set manually'}
+              <span className="font-medium">Coding {entry.revision}</span> · {codingEntryParts(entry, env.reasonName).join(' · ')}
               {' · by '}
               <span data-testid="coding-actor">{actorText({ id: entry.authorId, source: entry.authorSource }, users.nameOf)}</span> · {shortDateTime(entry.createdAt)}
             </li>

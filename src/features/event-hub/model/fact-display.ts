@@ -137,6 +137,15 @@ export function factText(field: string, value: unknown, r: FactResolvers): strin
   return '—';
 }
 
+/** The facts a delivery list reads first (UI review 30.14): when the event started, then when it ended. */
+const LEADING_FACTS: readonly string[] = ['startTime', 'endTime'];
+
+/** A delivery's facts in reading order: Start, then End, then the other facts in the order the message gave them. */
+export function readingOrder<T>(facts: ReadonlyArray<readonly [string, T]>): Array<readonly [string, T]> {
+  const leading = LEADING_FACTS.flatMap((field) => facts.filter(([key]) => key === field));
+  return [...leading, ...facts.filter(([key]) => !LEADING_FACTS.includes(key))];
+}
+
 /** A fact left empty (null, blank text, empty list or object): QA L12 — named as "Not recorded", never listed as "—". */
 export function isEmptyFact(value: unknown): boolean {
   if (value === null || value === undefined) return true;

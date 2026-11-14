@@ -3,9 +3,9 @@ import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
+import type { EventRevisionView, ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
 import { actAs } from '@/test/acting-user';
-import { ASSETS, DEMO_STOP, GEARBOX, history, LOSS_DAY, LOSSES, OPEN_ITEM, OPEN_STOP, PERIODS, REASONS, STATEMENT, SUPERSEDED, USERS } from './page30-fixtures';
+import { ASSETS, DEMO_STOP, GEARBOX, history, LOSS_DAY, LOSSES, OPEN_ITEM, OPEN_STOP, PERIODS, REASONS, REVISIONS, STATEMENT, SUPERSEDED, USERS } from './page30-fixtures';
 
 const world = vi.hoisted(() => ({
   event: null as unknown, history: null as unknown, losses: null as unknown, declared: false, rcaTitle: 'Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)' as string | null,
@@ -55,8 +55,8 @@ vi.mock('./use-event-hub-env', async (original) => ({
 const { EventDetailPage } = await import('./event-detail-page');
 
 let client: QueryClient;
-const openEvent = (event: ProductionEventView, { search = '', listSearch = '/events?kinds=downtime', items = [] as ProductionEventHistoryView['reviewItems'] } = {}) => {
-  Object.assign(world, { event, history: history(items) });
+const openEvent = (event: ProductionEventView, { search = '', listSearch = '/events?kinds=downtime', items = [] as ProductionEventHistoryView['reviewItems'], revisions = undefined as EventRevisionView[] | undefined } = {}) => {
+  Object.assign(world, { event, history: history(items, revisions) });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[{ pathname: `/events/${event.id}`, search, state: { listSearch } }]}>
@@ -320,6 +320,22 @@ describe('page 30: detail views', () => {
     expect(panel).toHaveTextContent('Revision 1 · received 17 Oct 08:01');
     expect(within(panel).getByText('Show the message as received (for support)')).toBeInTheDocument();
     expect(panel).not.toHaveTextContent(/payload/i);
+  });
+
+  it('evidence: Start, then End, then the other facts as delivered, in the short plant form (fix round 2, 30.14)', () => {
+    const delivered = { ...REVISIONS[0], sourceFacts: { unitId: 'u1', endTime: '2026-10-17T09:00:00.000Z', startTime: '2026-10-17T08:00:00.000Z', reasonCodeId: 'r-trip' } };
+    openEvent(GEARBOX, { search: '?tab=evidence', revisions: [delivered] });
+    const facts = screen.getByTestId('evidence-panel').querySelector('dl') as HTMLElement;
+    expect(within(facts).getAllByRole('term').map((term) => term.textContent)).toEqual(['Start', 'End', 'Unit', 'Reason']);
+    expect(within(facts).getAllByRole('definition').map((value) => value.textContent).slice(0, 2)).toEqual(['17 Oct 08:00', '17 Oct 09:00']);
+    expect(facts).not.toHaveTextContent('2026-10-17');
+  });
+
+  it('history: the baseline coding names its absent reason in words and leaves no empty part (fix round 2, 30.15)', () => {
+    openEvent(GEARBOX, { search: '?tab=history' });
+    const baseline = screen.getByText('Coding 1').closest('li') as HTMLElement;
+    expect(baseline).toHaveTextContent(/^Coding 1 · Not coded · Unplanned \/ Availability · by System \(State engine\) · 17 Oct 08:00$/);
+    expect(baseline.textContent).not.toContain('—');
   });
 
   it('repair: the facts in words; the operations link with the exit glyph for reliability engineers only', () => {
