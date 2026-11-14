@@ -176,7 +176,9 @@ describe('page 47 · Asset page', () => {
     expect(within(attributes).getByRole('button', { name: 'Custom attributes' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(attributes).getByRole('button', { name: 'Custom attributes' }));
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
-    const console = within(mappings).getByRole('link', { name: 'Integration console' });
+    // controller ruling: the link reads the page's sidebar name
+    const console = within(mappings).getByRole('link', { name: 'Connectivity' });
+    expect(console).toHaveAttribute('href', '/connectivity');
     expect(console.querySelector('[data-exit-glyph]')).not.toBeNull();
     fireEvent.click(within(mappings).getByRole('button', { name: 'Data source mappings' }));
     expect(await within(mappings).findByText('PI')).toHaveAttribute('data-tone', 'neutral');
