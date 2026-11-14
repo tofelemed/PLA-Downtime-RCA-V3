@@ -9,6 +9,7 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
+import { HeadExitLink } from '../head-exit-link';
 import { emptyListLine, uncoveredCountOf } from '../model/close-blockers';
 import { daysHelp, periodsHelp, proposalsHelp } from '../model/close-list-help';
 import { sectionSearch, type CloseSection } from '../model/close-section';
@@ -40,7 +41,8 @@ function PendingPeriods({ view, params }: { view: MonthCloseView; params: URLSea
   const wide = useWide();
   const { pending, pendingCount } = view.prerequisites;
   const withShift = sharedValueOf(pending, shiftText) === undefined;
-  const myWork = <Link to="/my-queue" className="text-sm underline underline-offset-2">My work<ExitGlyph /></Link>;
+  // UI review 37.10: the card head's exit in the shared head-link look (page 36), not underlined text
+  const myWork = <HeadExitLink to="/my-queue" label="My work" />;
   const daysLink = <Link to={{ search: sectionSearch(params, 'days') }} className="underline underline-offset-2">Days<ExitGlyph /></Link>;
   return (
     <Section framed title="Periods not approved" actions={myWork} help={periodsHelp()} attributes={{ 'data-testid': 'pending-periods' }}>

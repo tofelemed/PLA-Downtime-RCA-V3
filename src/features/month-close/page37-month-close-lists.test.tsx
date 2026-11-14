@@ -54,6 +54,35 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
     expect(within(screen.getByTestId('uncovered-days')).getAllByRole('row')).toHaveLength(2);
   });
 
+  it('card-head exits use the shared head link: "My work ↗" and "Plans ↗" flat in the accent colour, no underline (fix round 2, 37.10)', async () => {
+    const periods = renderClose('?month=1405-07&section=periods');
+    const myWork = within(await screen.findByTestId('pending-periods')).getByRole('link', { name: 'My work' });
+    expect(myWork).toHaveAttribute('href', '/my-queue');
+    expect(myWork).toHaveClass('text-sm', 'font-medium', 'text-primary');
+    expect(myWork).not.toHaveClass('underline');
+    expect(myWork.querySelector('[data-exit-glyph]')).not.toBeNull();
+    periods.unmount();
+    renderClose('?month=1405-07&section=days');
+    const plans = within(await screen.findByTestId('uncovered-days')).getByRole('link', { name: 'Plans' });
+    expect(plans).toHaveAttribute('href', '/planning');
+    expect(plans).toHaveClass('text-sm', 'font-medium', 'text-primary');
+    expect(plans).not.toHaveClass('underline');
+    expect(plans.querySelector('[data-exit-glyph]')).not.toBeNull();
+  });
+
+  it('Days without a plan or target grows with its rows, with no box that scrolls on its own; a long list pages (fix round 2, 37.11)', async () => {
+    const days = Array.from({ length: 27 }, (_, i) => ({ unitId: 'u1', unitName: 'HDPE Extruder 1', localDate: `2026-10-${String(i + 1).padStart(2, '0')}`, shifts: 3 }));
+    view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 27, uncoveredDays: days };
+    renderClose('?month=1405-07&section=days');
+    const card = await screen.findByTestId('uncovered-days');
+    const table = within(card).getByRole('table', { name: 'Days without a plan or target' });
+    for (let box = table.parentElement; box && box !== card; box = box.parentElement) expect(box.style.maxHeight).toBe('');
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(20);
+    const pager = within(card).getByRole('navigation', { name: 'Days without a plan or target pages' });
+    fireEvent.click(within(pager).getByRole('button', { name: 'Next page' }));
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(7);
+  });
+
   it('some periods counted, all approved', async () => {
     view.prerequisites = { ...view.prerequisites, periods: 90, approved: 90, uncoveredDayCount: 2 };
     renderClose('?month=1405-07&section=periods'); await screen.findByTestId('pending-periods');

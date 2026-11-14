@@ -5,6 +5,7 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { formatShortDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { HeadExitLink } from '../head-exit-link';
 import { uncoveredHelp } from '../model/close-list-help';
 
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
@@ -50,13 +51,20 @@ function columns(pref: CalendarPreference): DataTableColumn<UncoveredDayView>[] 
   ];
 }
 
+/** "Plans ↗" in a card head, in the shared head-link look (UI review 37.10), for those who can open Plans. */
+function PlansHeadLink() {
+  const { canViewAnalysis } = useCapabilities();
+  return canViewAnalysis ? <HeadExitLink to="/planning" label="Plans" /> : null;
+}
+
 /** The Days card that lists what the close leaves out (UI review 37.1: both covers, D21). */
 export const UNCOVERED_DAYS_TITLE = 'Days without a plan or target';
 
 /**
  * "Days without a plan or target" (page 37 ruling 10, UI review 37.1), on the Days tab only: the month's production
  * days whose periods no approved plan or declared target covers. Never a prerequisite: they are left out of every count
- * of the month close until a plan or a target covers them (owner decision 2026-10-19, D21; Overview names them).
+ * of the month close until a plan or a target covers them (owner decision 2026-10-19, D21; Overview names them). The
+ * card grows with its rows, 20 to a page, never a box that scrolls inside it (UI review 37.11).
  */
 export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const pref = useCalendarPreference();
@@ -64,10 +72,8 @@ export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const days = view.prerequisites.uncoveredDays ?? [];
   if (count === 0) return null;
   return (
-    <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<NoPlanLink text="" />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
-      {days.length > 0 && (
-        <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" maxHeight="30rem" />
-      )}
+    <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<PlansHeadLink />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
+      {days.length > 0 && <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} />}
     </Section>
   );
 }
