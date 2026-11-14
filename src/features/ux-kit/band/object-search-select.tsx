@@ -34,6 +34,11 @@ export interface ObjectSearchSelectProps {
   size?: 'band' | 'form';
   /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
   openOnFocus?: boolean;
+  /**
+   * opt-in (multi mode, page 59 ruling 15): at most `count` can be ticked; at the limit the unticked options are disabled
+   * and the list says `reason` ("At most 5 signals per trend.")
+   */
+  max?: { count: number; reason: string };
   options: readonly ObjectSearchOption[];
   selected: readonly string[];
   /** called when the list closes (single mode: when an object is chosen), only if the choice changed */
@@ -54,7 +59,8 @@ export interface ObjectSearchSelectProps {
 export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
   const { label, mode = 'multi', options, selected, onChange, onQueryChange, testId } = props;
   const single = mode === 'single';
-  const search = useObjectSearch({ options, selected, onChange, single });
+  const max = limitOf(props, single);
+  const search = useObjectSearch({ options, selected, onChange, single, max });
   useEffect(() => {
     onQueryChange?.(search.query);
   }, [onQueryChange, search.query]);
@@ -87,9 +93,14 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
           <UiIcon.chevronDown className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      {search.open && <SearchList id={listId} label={label} optionId={optionId} search={search} single={single} />}
+      {search.open && <SearchList id={listId} label={label} optionId={optionId} search={search} single={single} max={max} />}
     </div>
   );
+}
+
+/** The opt-in tick limit of a multi field (page 59); a single field has none. */
+function limitOf(props: ObjectSearchSelectProps, single: boolean): ObjectSearchSelectProps['max'] {
+  return single ? undefined : props.max;
 }
 
 /** One object's name (single) needs more room than a summary; a multi field is at least 14 rem; a given width wins. */
@@ -115,27 +126,32 @@ interface SearchListProps {
   optionId: (index: number) => string;
   search: ReturnType<typeof useObjectSearch>;
   single: boolean;
+  max?: { count: number; reason: string };
 }
 
 const LIST_CLASS = 'absolute z-overlay mt-1 max-h-64 w-full min-w-[16rem] overflow-auto rounded-md border bg-popover p-1 shadow-md';
 
 /** The dropdown: ticked options keep focus in the field (a press does not move it), "No match" when the filter hides all. */
-function SearchList({ id, label, optionId, search, single }: SearchListProps) {
+function SearchList({ id, label, optionId, search, single, max }: SearchListProps) {
   if (search.shown.length === 0) return <div id={id} className={cn(LIST_CLASS, 'px-3 py-2 text-sm text-muted-foreground')}>No match</div>;
+  const full = max !== undefined && search.draft.length >= max.count;
   return (
     <ul id={id} role="listbox" aria-label={label} aria-multiselectable={!single} className={LIST_CLASS}>
+      {full && <li role="presentation" className="px-2 py-1.5 text-xs text-muted-foreground" data-testid="object-search-max">{max.reason}</li>}
       {search.shown.map((option, index) => {
         const ticked = search.draft.includes(option.value);
+        const blocked = full && !ticked;
         return (
           <li
             key={option.value}
             id={optionId(index)}
             role="option"
             aria-selected={ticked}
+            aria-disabled={blocked || undefined}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => search.toggle(option.value)}
             onMouseEnter={() => search.setActive(index)}
-            className={cn('flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm', index === search.active && 'bg-accent', single && ticked && 'font-semibold')}
+            className={cn('flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm', index === search.active && 'bg-accent', single && ticked && 'font-semibold', blocked && 'cursor-not-allowed text-muted-foreground')}
           >
             {!single && <TickBox ticked={ticked} />}
             {option.label}

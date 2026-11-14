@@ -22,23 +22,70 @@ const toNumber = (value: string | null): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-/**
- * Numeric samples inside the window as chart points, thinned by a fixed stride when there are more
- * than `max` (display only: no value is computed, each drawn point is a stored sample).
- */
-export function trendPoints(samples: readonly SignalSample[], max = MAX_DRAWN_POINTS): TrendPoint[] {
+/** Numeric stored samples inside the window as chart points, in time order. */
+function numericPoints(samples: readonly SignalSample[]): TrendPoint[] {
   const points: TrendPoint[] = [];
   for (const sample of samples) {
     const value = toNumber(sample.value);
     if (sample.inWindow && value !== null) points.push({ t: Date.parse(sample.observedAt), value });
   }
-  if (points.length <= max) return points;
-  const stride = Math.ceil(points.length / max);
+  return points;
+}
+
+/** Every `stride`-th point and the last one (display only: each drawn point is a stored sample). */
+function thin(points: readonly TrendPoint[], stride: number): TrendPoint[] {
+  if (stride <= 1) return [...points];
   const thinned: TrendPoint[] = [];
   for (let index = 0; index < points.length; index += stride) thinned.push(points[index]);
   const last = points[points.length - 1];
   if (thinned[thinned.length - 1] !== last) thinned.push(last);
   return thinned;
+}
+
+/**
+ * Numeric samples inside the window as chart points, thinned by a fixed stride when there are more
+ * than `max` (display only: no value is computed, each drawn point is a stored sample).
+ */
+export function trendPoints(samples: readonly SignalSample[], max = MAX_DRAWN_POINTS): TrendPoint[] {
+  const points = numericPoints(samples);
+  return points.length <= max ? points : thin(points, Math.ceil(points.length / max));
+}
+
+/** A stretch without samples longer than the signal bridges: the line breaks there (page 59 Ask 59.2). */
+export interface TrendGap {
+  from: number;
+  to: number;
+}
+
+export interface TrendSegments {
+  /** the line's pieces; a new piece starts after each gap */
+  segments: TrendPoint[][];
+  gaps: TrendGap[];
+}
+
+/**
+ * The drawn line of one signal split where two consecutive stored samples are further apart than its `maxGapSeconds`
+ * (page 59 ruling 12): display only, nothing is filled or computed. Each piece is thinned on its own, so thinning never
+ * bridges a gap; together they keep at most about `max` points.
+ */
+export function trendSegments(samples: readonly SignalSample[], maxGapSeconds: number, max = MAX_DRAWN_POINTS): TrendSegments {
+  const points = numericPoints(samples);
+  const limitMs = maxGapSeconds * 1000;
+  const pieces: TrendPoint[][] = [];
+  const gaps: TrendGap[] = [];
+  let current: TrendPoint[] = [];
+  for (const point of points) {
+    const previous = current[current.length - 1];
+    if (previous && limitMs > 0 && point.t - previous.t > limitMs) {
+      gaps.push({ from: previous.t, to: point.t });
+      pieces.push(current);
+      current = [];
+    }
+    current.push(point);
+  }
+  if (current.length > 0) pieces.push(current);
+  const stride = points.length > max ? Math.ceil(points.length / max) : 1;
+  return { segments: pieces.map((piece) => thin(piece, stride)), gaps };
 }
 
 /** A sample's display value: the stored decimal without trailing zeros, or the state name, or "—". */

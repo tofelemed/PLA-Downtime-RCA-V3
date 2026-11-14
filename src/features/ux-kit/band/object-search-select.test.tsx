@@ -220,4 +220,21 @@ describe('ObjectSearchSelect, single choice: shown name', () => {
     await userEvent.keyboard('{Escape}');
     expect(onQueryChange).toHaveBeenLastCalledWith('');
   });
+
+  it('page 59: with max, the unticked options are disabled at the limit and the list says why; without it nothing changes', async () => {
+    const three = [...OPTIONS, { value: 'u3', label: 'Pelletizer' }];
+    const onChange = vi.fn();
+    const { unmount } = render(<ObjectSearchSelect label="Signals" allLabel="Choose signals" manyLabel={(n) => `${n} signals`} options={three} selected={['u1', 'u2']} onChange={onChange} max={{ count: 2, reason: 'At most 2 signals per trend.' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Show all signals' }));
+    expect(screen.getByText('At most 2 signals per trend.')).toBeInTheDocument();
+    const blocked = screen.getByRole('option', { name: /Pelletizer/ });
+    expect(blocked).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(blocked);
+    expect(blocked).toHaveAttribute('aria-selected', 'false');
+    unmount();
+    render(<ObjectSearchSelect label="Signals" allLabel="Choose signals" options={three} selected={['u1', 'u2']} onChange={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Show all signals' }));
+    expect(screen.queryByText(/At most/)).toBeNull();
+    expect(screen.getByRole('option', { name: /Pelletizer/ })).not.toHaveAttribute('aria-disabled');
+  });
 });

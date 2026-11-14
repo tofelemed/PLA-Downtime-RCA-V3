@@ -24,7 +24,7 @@ const { MqttTestPanel } = await import('./mqtt/mqtt-test-panel');
 const { JobRow } = await import('./jobs/job-row');
 const { SignalsPanel } = await import('./signals/signals-panel');
 const { SubscriptionCounters } = await import('./mqtt/subscription-counters');
-const { SignalPicker } = await import('./historian/signal-picker');
+const { HistorianBand } = await import('./historian/historian-band');
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const EMPTY = { items: [], nextCursor: null };
@@ -123,14 +123,12 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.getByTestId('mqtt-counters').getAttribute('aria-describedby')).toBeNull();
   });
 
-  it('historian picker: the full-trend reason sits under Add to trend, in the same column', () => {
-    const signals = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: `S-${id}`, effectiveTo: null }) as unknown as SignalView);
-    wrap(<div data-testid="row"><SignalPicker catalog={signals} chosenIds={signals.map((s) => s.id)} isLoading={false} onChange={() => undefined} /></div>);
-    const add = screen.getByTestId('trend-add');
-    const reason = screen.getByTestId('disabled-reason');
-    expect(add.getAttribute('aria-describedby')).toBe(reason.id);
-    expect(reason.parentElement).toBe(add.parentElement);
-    expect(add.parentElement?.className).toContain('flex-col');
+  it('historian band: at five signals the list says why the others cannot be ticked (page 59 ruling 15)', async () => {
+    const signals = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: `S-${id}`, effectiveTo: null }) as unknown as SignalView);
+    wrap(<HistorianBand catalog={signals} signalIds={['a', 'b', 'c', 'd', 'e']} range={{ from: '2026-11-13T06:30:00.000Z', to: '2026-11-14T06:30:00.000Z' }} timezone="UTC" invalid={false} onSignals={() => undefined} onRange={() => undefined} onExport={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all signals' }));
+    expect(await screen.findByText('At most 5 signals per trend.')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /S-f/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('MQTT connection test: the CONNACK note moves behind the card help', () => {

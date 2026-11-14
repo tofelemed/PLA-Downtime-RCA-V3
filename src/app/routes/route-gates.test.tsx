@@ -184,6 +184,22 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     expect(screen.getAllByRole('heading', { name: 'Source priority' })).toHaveLength(1);
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
+
+  it('page 59: farid at /enhanced-historian gets the gate with the eyebrow "Integration", one heading "Enhanced historian", no breadcrumb', () => {
+    capabilities = capabilitiesOf(['reliability_engineer']);
+    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/enhanced-historian');
+    render(
+      <MemoryRouter initialEntries={['/enhanced-historian']}>
+        <Routes>
+          <Route path="/enhanced-historian" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Historian</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Historian')).toBeNull();
+    expect(screen.getByText('Integration')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Enhanced historian' })).toHaveLength(1);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+  });
 });
 
 describe('RouteCapabilityGate', () => {

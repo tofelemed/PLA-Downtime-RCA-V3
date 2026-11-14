@@ -19,7 +19,7 @@ const page = () =>
     </QueryClientProvider>,
   );
 
-describe('Enhanced Historian page gate (matches the menu: canViewAnalysis)', () => {
+describe('Enhanced Historian page gate (the route gate decides; the page keeps its own analysis gate)', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     fetchMock = vi.fn(async () => new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
@@ -46,7 +46,7 @@ describe('Enhanced Historian page gate (matches the menu: canViewAnalysis)', () 
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('cleanup: no header description; Trend card with its help; Signal, Add and the compact From / To on one h-9 row; own empty message', async () => {
+  it('cleanup: no header description; Trend card with its help; the band holds the signals field and the From / To dates; own empty message', async () => {
     actAs('SuperAdmin');
     page();
     await screen.findByTestId('historian');
@@ -54,14 +54,14 @@ describe('Enhanced Historian page gate (matches the menu: canViewAnalysis)', () 
     const card = screen.getByRole('region', { name: 'Trend' });
     expect(card.className).toContain('bg-card');
     expect(within(card).getByRole('button', { name: 'About this card: Trend' })).toBeInTheDocument();
-    const row = screen.getByTestId('historian-filters');
-    expect(row.className).toContain('items-end');
-    expect(within(row).getByLabelText('Signal').className).toContain('h-9');
-    expect(within(row).getByTestId('trend-add').className).toContain('h-9');
-    expect(within(row).getByLabelText('From')).toBeInTheDocument();
-    expect(within(row).getByLabelText('To')).toBeInTheDocument();
-    expect(within(row).queryByText('To (inclusive)')).toBeNull();
-    expect(row.querySelector('input[type="date"]')).toBeNull();
+    const band = screen.getByTestId('historian-filters');
+    expect(band.className).toContain('items-end');
+    expect(within(band).getByRole('combobox', { name: 'Signals' })).toBeInTheDocument();
+    expect(within(band).queryByTestId('trend-add')).toBeNull();
+    expect(within(band).getByLabelText('From')).toBeInTheDocument();
+    expect(within(band).getByLabelText('To')).toBeInTheDocument();
+    expect(within(band).queryByText('To (inclusive)')).toBeNull();
+    expect(band.querySelector('input[type="date"]')).toBeNull();
     expect(await within(card).findByText(/No signals are defined yet|Choose one or more signals to trend/)).toBeInTheDocument();
   });
 });
