@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
-import { queuePeriodHref, queuePeriodText, queueTaskText } from './queue-links';
+import { namesEscalationRole, queuePeriodHref, queuePeriodText, queueTaskText } from './queue-links';
 
 const row: QueueItemView = {
   periodId: 'per-1', unitId: 'u1', unitName: 'unit200', planId: 'plan-1', localDate: '2026-10-13', shiftName: 'Morning',
@@ -30,10 +30,21 @@ describe('queue links (page 36 Ask 2, rulings 7, 8, 9)', () => {
   });
 
   it('queueTaskText: the work, or the role an escalation reached; a rejection escalation names no level', () => {
-    expect(queueTaskText(row)).toBe('Prepare and submit');
-    expect(queueTaskText({ ...row, task: 'review' })).toBe('Review and approve');
-    expect(queueTaskText({ ...row, task: 'escalated', escalationLevel: 2, escalatedTo: 'manager_approver' })).toBe('Escalated to Manager (approver)');
+    const manager = ['manager_approver'];
+    expect(queueTaskText(row, manager)).toBe('Prepare and submit');
+    expect(queueTaskText({ ...row, task: 'review' }, manager)).toBe('Review and approve');
+    expect(queueTaskText({ ...row, task: 'escalated', escalationLevel: 2, escalatedTo: 'manager_approver' }, manager)).toBe('Escalated to Manager (approver)');
     const rejected: QueueItemView = { ...row, task: 'escalated', rejections: 3, rejectionEscalated: true };
-    expect(queueTaskText(rejected)).toBe('Escalated to you');
+    expect(queueTaskText(rejected, manager)).toBe('Escalated to you');
+  });
+
+  it('UI review 36.2: the role is named only for a reader who holds it; a reader reached by an earlier level reads "Escalated to you"', () => {
+    const toManager: QueueItemView = { ...row, task: 'escalated', escalationLevel: 2, escalatedTo: 'manager_approver' };
+    expect(queueTaskText(toManager, ['production_accountant'])).toBe('Escalated to you');
+    expect(namesEscalationRole(toManager, ['production_accountant'])).toBe(false);
+    expect(queueTaskText(toManager, ['SuperAdmin'])).toBe('Escalated to Manager (approver)');
+    expect(namesEscalationRole(toManager, ['manager_approver'])).toBe(true);
+    expect(namesEscalationRole({ ...toManager, task: 'review' }, ['manager_approver'])).toBe(false);
+    expect(namesEscalationRole({ ...toManager, escalationLevel: 0, escalatedTo: null }, ['SuperAdmin'])).toBe(false);
   });
 });

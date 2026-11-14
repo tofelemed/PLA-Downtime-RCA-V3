@@ -71,6 +71,18 @@ describe('page 36: the first tab by role (Ask 1, ruling 19)', () => {
     expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
   });
 
+  it('UI review 36.3 (Ask 1 (b)): a reader without a period role reads RCA actions · Periods · Tasks, and the foot strip follows', () => {
+    actAs('reliability_engineer', 'farid');
+    stubMyWork();
+    const first = renderMyWork();
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['RCA actions', 'Periods', 'Tasks']);
+    expect(screen.getByRole('link', { name: 'Next: Periods →' })).toHaveAttribute('href', '/my-queue?tab=periods');
+    first.unmount();
+    stubMyWork();
+    renderMyWork('/my-queue?tab=periods');
+    expect(screen.getByRole('link', { name: 'Next: Tasks →' })).toHaveAttribute('href', '/my-queue?tab=tasks');
+  });
+
   it.each(['production_accountant', 'production_engineer'])('%s opens on Periods', (role) => {
     actAs(role);
     stubMyWork();

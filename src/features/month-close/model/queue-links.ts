@@ -1,4 +1,5 @@
 import type { QueueItemView } from '@/api/v2/types/period-sla';
+import { satisfiesAnyRole } from '@/features/auth/server-role-sets';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { QUEUE_TASK_LABELS } from '@/features/plan-dashboard/model/sla-labels';
 import { roleLabel } from '@/features/ux-kit/labels';
@@ -25,11 +26,23 @@ export function queuePeriodText(row: Pick<QueueItemView, 'unitName' | 'localDate
   return [row.unitName ?? 'Unit', day, row.shiftName].filter(Boolean).join(' · ');
 }
 
+type EscalationFacts = Pick<QueueItemView, 'task' | 'escalationLevel' | 'escalatedTo'>;
+
 /**
- * The To do words (ruling 7): the kind of work, or the role an escalation reached. A third-rejection escalation names
- * no level, so it reads "Escalated to you".
+ * Whether the To do names the role an escalation reached (UI review 36.2): only for a reader who holds it, as the
+ * server's `satisfiesRole` reads roles (a super or organization administrator holds every role). A reader reached by an
+ * earlier escalation level does not hold the role named, so the row is still theirs: "Escalated to you".
  */
-export function queueTaskText(row: Pick<QueueItemView, 'task' | 'escalationLevel' | 'escalatedTo'>): string {
-  if (row.task === 'escalated' && row.escalationLevel > 0 && row.escalatedTo) return `Escalated to ${roleLabel(row.escalatedTo)}`;
+export function namesEscalationRole(row: EscalationFacts, readerRoles: readonly string[]): boolean {
+  return row.task === 'escalated' && row.escalationLevel > 0 && row.escalatedTo !== null && satisfiesAnyRole(readerRoles, [row.escalatedTo]);
+}
+
+/**
+ * The To do words (ruling 7): the kind of work, or the role an escalation reached when the reader holds it (36.2).
+ * A third-rejection escalation names no level, and a role the reader does not hold stays in Due, so both read
+ * "Escalated to you".
+ */
+export function queueTaskText(row: EscalationFacts, readerRoles: readonly string[]): string {
+  if (namesEscalationRole(row, readerRoles)) return `Escalated to ${roleLabel(row.escalatedTo)}`;
   return QUEUE_TASK_LABELS[row.task];
 }

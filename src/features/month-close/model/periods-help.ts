@@ -31,7 +31,8 @@ export function periodsHelp({ asOf }: { asOf: string | null }): CardHelpContent 
         terms: [
           { term: 'Prepare and submit', text: 'Not calculated or draft: reconcile it and submit it.' },
           { term: 'Review and approve', text: 'Submitted by someone else: approve or reject it. Your own submission never comes to you.' },
-          { term: 'Escalated to …', text: 'Late enough to reach the role named, or rejected three times. You hold that role, so the period is yours to move.' },
+          { term: 'Escalated to …', text: 'Late enough to reach the role named, which you hold, so the period is yours to move.' },
+          { term: 'Escalated to you', text: 'Rejected three times, or late enough to pass your role: Due names the role it reached, and the period is still yours to move.' },
         ],
       },
       {

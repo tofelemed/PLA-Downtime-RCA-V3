@@ -69,6 +69,28 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(within(queueRowOf('per-5')).getByTestId('sla-rejections')).toHaveTextContent('Rejected 3×');
   });
 
+  it('UI review 36.2: a reader reached by an earlier escalation level reads "Escalated to you"; Due names the role', async () => {
+    actAs('production_accountant', 'sara');
+    stubMyWork();
+    renderMyWork();
+    await overdueTable();
+    const first = queueRowOf('per-1');
+    expect(within(first).getByTestId('queue-task')).toHaveTextContent(/^Escalated to you$/);
+    expect(within(first).getByTestId('queue-task')).toHaveAttribute('data-tone', 'info');
+    expect(within(first).getByTestId('sla-escalated')).toHaveTextContent('Escalated to Manager (approver)');
+    expect(within(card()).queryByText('Escalated to Manager (approver)', { selector: '[data-testid="queue-task"]' })).toBeNull();
+  });
+
+  it('UI review 36.2: the manager reads the role in To do, once', async () => {
+    actAs('manager_approver', 'reza');
+    stubMyWork();
+    renderMyWork();
+    await overdueTable();
+    const first = queueRowOf('per-1');
+    expect(within(first).getByTestId('queue-task')).toHaveTextContent('Escalated to Manager (approver)');
+    expect(within(first).queryByTestId('sla-escalated')).toBeNull();
+  });
+
   it('dates in the short plant form, no zone per row; on hold shows the badge and no time', async () => {
     stubMyWork();
     renderMyWork();

@@ -21,7 +21,10 @@ describe('Periods help (page 36 ruling 11)', () => {
   it('the groups, the to-do words, the row targets and where other work lives', () => {
     const help = periodsHelp({ asOf: null });
     expect(help.sections[1].terms?.map((term) => term.term)).toEqual(['Overdue', 'Due today', 'Later']);
-    expect(help.sections[2].terms?.map((term) => term.term)).toEqual(['Prepare and submit', 'Review and approve', 'Escalated to …']);
+    expect(help.sections[2].terms?.map((term) => term.term)).toEqual(['Prepare and submit', 'Review and approve', 'Escalated to …', 'Escalated to you']);
+    // UI review 36.2: the role is named only for a reader who holds it
+    expect(help.sections[2].terms?.[2].text).toContain('which you hold');
+    expect(help.sections[2].terms?.[3].text).toContain('Due names the role it reached');
     expect(String(help.sections[5].text)).toContain('Review & close');
     expect(String(help.sections[5].text)).toContain('Reconciliation');
     // UI review 36.1: a period opens under its unit's plan; the declared target counts it (owner D21)

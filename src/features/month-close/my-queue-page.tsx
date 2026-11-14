@@ -10,13 +10,13 @@ import { MyTasksTab } from './my-tasks-tab';
 import { MyWorkTabRow } from './my-work-tab-row';
 import { defaultTabFor, myWorkHref, myWorkTabOf, myWorkTabsFor, nextTabOf } from './my-work-tabs';
 
-/** The reader's tabs, first tab (Ask 1), current tab (`?tab=` wins) and the tab after it. */
+/** The reader's tabs in their first tab's order (Ask 1, 36.3), first tab, current tab (`?tab=` wins) and the tab after it. */
 function useMyWorkTabs() {
   const capabilities = useCapabilities();
   const [params] = useSearchParams();
-  const tabs = myWorkTabsFor(capabilities);
-  const hasPeriodRole = capabilities.canWritePeriods || capabilities.canApproveRevisions;
-  const first = defaultTabFor({ canViewAnalysis: capabilities.canViewAnalysis, hasPeriodRole });
+  const reader = { canViewAnalysis: capabilities.canViewAnalysis, hasPeriodRole: capabilities.canWritePeriods || capabilities.canApproveRevisions };
+  const tabs = myWorkTabsFor(reader);
+  const first = defaultTabFor(reader);
   const tab = myWorkTabOf(params.get('tab'), tabs, first);
   return { tabs, first, tab, next: nextTabOf(tabs, tab) };
 }

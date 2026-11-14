@@ -5,8 +5,13 @@ const keys = (tabs: readonly { key: string }[]) => tabs.map((tab) => tab.key);
 
 describe('My work tabs (page 36 rulings 2, 3, 19)', () => {
   it('myWorkTabsFor: analysis readers get the three tabs, operators no Periods', () => {
-    expect(keys(myWorkTabsFor({ canViewAnalysis: true }))).toEqual(['periods', 'rca-actions', 'tasks']);
-    expect(keys(myWorkTabsFor({ canViewAnalysis: false }))).toEqual(['rca-actions', 'tasks']);
+    expect(keys(myWorkTabsFor({ canViewAnalysis: true, hasPeriodRole: true }))).toEqual(['periods', 'rca-actions', 'tasks']);
+    expect(keys(myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: false }))).toEqual(['rca-actions', 'tasks']);
+    expect(keys(myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: true }))).toEqual(['rca-actions', 'tasks']);
+  });
+
+  it('myWorkTabsFor (UI review 36.3, Ask 1 (b)): the reader’s first tab comes first; Periods second for a reader without a period role', () => {
+    expect(keys(myWorkTabsFor({ canViewAnalysis: true, hasPeriodRole: false }))).toEqual(['rca-actions', 'periods', 'tasks']);
   });
 
   it('defaultTabFor (Ask 1): Periods only for an analysis reader with a period role', () => {
@@ -17,7 +22,7 @@ describe('My work tabs (page 36 rulings 2, 3, 19)', () => {
   });
 
   it('myWorkTabOf: a known tab of the reader, else the fallback', () => {
-    const operator = myWorkTabsFor({ canViewAnalysis: false });
+    const operator = myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: false });
     expect(myWorkTabOf('tasks', MY_WORK_TABS, 'periods')).toBe('tasks');
     expect(myWorkTabOf('other', MY_WORK_TABS, 'periods')).toBe('periods');
     expect(myWorkTabOf(null, MY_WORK_TABS, 'rca-actions')).toBe('rca-actions');
@@ -36,6 +41,9 @@ describe('My work tabs (page 36 rulings 2, 3, 19)', () => {
     expect(nextTabOf(MY_WORK_TABS, 'periods')?.key).toBe('rca-actions');
     expect(nextTabOf(MY_WORK_TABS, 'rca-actions')?.key).toBe('tasks');
     expect(nextTabOf(MY_WORK_TABS, 'tasks')).toBeNull();
-    expect(nextTabOf(myWorkTabsFor({ canViewAnalysis: false }), 'rca-actions')?.label).toBe('Tasks');
+    expect(nextTabOf(myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: false }), 'rca-actions')?.label).toBe('Tasks');
+    const reliability = myWorkTabsFor({ canViewAnalysis: true, hasPeriodRole: false });
+    expect(nextTabOf(reliability, 'rca-actions')?.label).toBe('Periods');
+    expect(nextTabOf(reliability, 'periods')?.label).toBe('Tasks');
   });
 });

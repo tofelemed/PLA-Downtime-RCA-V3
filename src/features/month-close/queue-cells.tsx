@@ -1,20 +1,22 @@
 import { Link } from 'react-router-dom';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OverdueBadge, SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { NO_UNIT_PLAN_TEXT, NoPlanLink } from './components/no-plan-notice';
-import { queuePeriodHref, queueTaskText } from './model/queue-links';
+import { namesEscalationRole, queuePeriodHref, queueTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
 
 type Row = QueueItemView;
 
-/** To do (ruling 7): the kind of work, neutral; an escalation names the role it reached, as information. */
+/** To do (ruling 7): the kind of work, neutral; an escalation, as information, names the role only for its holder (36.2). */
 export function QueueTaskBadge({ row }: { row: Row }) {
+  const { roles } = useCapabilities();
   const escalated = row.task === 'escalated';
   return (
     <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={row.task}>
-      {queueTaskText(row)}
+      {queueTaskText(row, roles)}
     </StatusBadge>
   );
 }
@@ -47,9 +49,11 @@ interface DueProps {
 
 /**
  * Due, page 9's Due cell (ruling 6): the current stage's due time (none while waiting for data), Overdue beside it
- * outside the Overdue group; then waiting, escalation (unless the To do names it) and rejections. Server verdicts only.
+ * outside the Overdue group; then waiting, escalation (unless the To do names its role, 36.2) and rejections. Server
+ * verdicts only.
  */
 export function QueueDueCell({ row, due, group, stacked = false }: DueProps) {
+  const { roles } = useCapabilities();
   const time = row.onHold ? null : due;
   const overdue = row.overdue && group !== 'overdue';
   return (
@@ -60,7 +64,7 @@ export function QueueDueCell({ row, due, group, stacked = false }: DueProps) {
           {overdue && <OverdueBadge />}
         </span>
       )}
-      <SlaBadges sla={row} omitOverdue omitEscalation={row.task === 'escalated'} />
+      <SlaBadges sla={row} omitOverdue omitEscalation={namesEscalationRole(row, roles)} />
     </span>
   );
 }
