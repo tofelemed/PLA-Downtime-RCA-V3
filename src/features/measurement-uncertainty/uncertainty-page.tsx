@@ -40,7 +40,8 @@ function UncertaintyScreen() {
         <PageHeader eyebrow="Daily operations" title="Measurement uncertainty" />
         <UnitBand units={unitOptions} unitId={unitId} onSelect={(next) => void choose(next)} />
         {draft.drafting && unitId && <BudgetForm key={unitId} unitId={unitId} timezone={timezone} onDone={draft.stop} onDirtyChange={draft.onDirtyChange} confirmLeave={draft.confirmLeave} />}
-        {unitId ? <UnitBudgets unitId={unitId} timezone={timezone} onNew={canWriteUncertaintyBudgets ? draft.start : undefined} /> : <DataState state={dataStateOf(units)} error={units.error} />}
+        {/* UI review 38.9: no second way into the form while it is open, so "New budget" leaves until it closes */}
+        {unitId ? <UnitBudgets unitId={unitId} timezone={timezone} onNew={canWriteUncertaintyBudgets && !draft.drafting ? draft.start : undefined} /> : <DataState state={dataStateOf(units)} error={units.error} />}
       </div>
     </Page>
   );

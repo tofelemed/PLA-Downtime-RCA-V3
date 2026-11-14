@@ -29,7 +29,8 @@ function BoundaryPart({ values, errors, set }: PartProps) {
   return (
     <FormPart title="Boundary">
       <FormField id="budgetBoundary" label="Measurement boundary" error={errors.boundary}>
-        <Input id="budgetBoundary" placeholder="reactor_outlet" maxLength={64} value={values.boundary} onChange={(e) => set('boundary', e.target.value)} />
+        {/* "New budget" hides while the form is open (UI review 38.9), so the form's first field takes the focus */}
+        <Input id="budgetBoundary" autoFocus placeholder="reactor_outlet" maxLength={64} value={values.boundary} onChange={(e) => set('boundary', e.target.value)} />
       </FormField>
       <FormField id="budgetUom" label="Unit of measure" error={errors.uom}>
         <Input id="budgetUom" maxLength={50} value={values.uom} onChange={(e) => set('uom', e.target.value)} />
@@ -84,7 +85,7 @@ function InputParts({ values, errors, set }: PartProps) {
     <>
       <FormPart title="Components" hint={`Standard uncertainty is one standard deviation, in ${values.uom || 'the budget unit'}`}>
         <div className="space-y-2 sm:col-span-2">
-          <ComponentsEditor rows={values.components} invalidRows={errors.components ? invalidComponentRows(values) : []} onChange={(rows) => set('components', rows)} />
+          <ComponentsEditor rows={values.components} uom={values.uom} invalidRows={errors.components ? invalidComponentRows(values) : []} onChange={(rows) => set('components', rows)} />
           {errors.components && <p className="text-xs text-destructive">{errors.components}</p>}
         </div>
       </FormPart>

@@ -124,6 +124,8 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     tolerance = { ...NO_TOLERANCE, policyId: 'p1', version: 1, scope: 'plant', effectiveFrom: '1970-01-01T00:00:00.000Z' };
     renderUncertainty();
     expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: none \(zero\) · plant-wide version 1$/);
+    // UI review 38.11: "version" and its number never part at the end of a line
+    expect(screen.getByTestId('tolerance-in-force').textContent).toContain('version\u00a01');
     expect(screen.getByTestId('tolerance-in-force')).not.toHaveTextContent(/since|1970/);
   });
 

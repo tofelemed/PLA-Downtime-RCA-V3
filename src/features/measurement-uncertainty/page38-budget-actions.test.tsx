@@ -117,8 +117,39 @@ describe('page 38 — steps, the new budget and phones', () => {
     expect(within(form).getByText('Add a second component first.')).toBeVisible();
     fireEvent.click(screen.getByTestId('budget-save'));
     expect(await within(form).findByText('Every component needs a name and a standard uncertainty')).toBeVisible();
-    expect(within(form).getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(form).getByLabelText('Component')).toHaveAttribute('aria-invalid', 'true');
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('while the form is open "New budget" is hidden and the form has the focus; Cancel brings it back (fix round 2, 38.9)', async () => {
+    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
+    const form = screen.getByTestId('budget-form');
+    expect(screen.queryByTestId('budget-new')).toBeNull();
+    expect(within(form).getByLabelText('Measurement boundary')).toHaveFocus();
+    const filled = Array.from(document.querySelectorAll('button')).filter((b) => b.className.split(' ').includes('bg-primary'));
+    expect(filled.map((b) => b.textContent)).toEqual(['Propose budget']);
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByTestId('budget-new')).toBeEnabled();
+    expect(screen.queryByTestId('budget-form')).toBeNull();
+  });
+
+  it('component rows: one heading row from 640 px and a label above each field below it; placeholders only as examples (fix round 2, 38.10)', async () => {
+    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
+    const editor = screen.getByTestId('budget-components');
+    const head = within(editor).getByTestId('budget-component-head');
+    expect(head).toHaveClass('hidden', 'sm:grid');
+    expect(head).toHaveAttribute('aria-hidden', 'true');
+    expect(Array.from(head.children).map((cell) => cell.textContent)).toEqual(['Kind', 'Component', 'Standard uncertainty u (t)', 'Sensitivity c', '']);
+    const [first, second] = within(editor).getAllByTestId('budget-component');
+    for (const row of [first, second]) {
+      const labels = Array.from(row.querySelectorAll('label'));
+      expect(labels.map((label) => label.textContent)).toEqual(['Kind', 'Component', 'Standard uncertainty u (t)', 'Sensitivity c']);
+      for (const label of labels) expect(label).toHaveClass('sm:sr-only');
+    }
+    expect(within(first).getByLabelText('Standard uncertainty u (t)')).not.toHaveAttribute('placeholder');
+    expect(within(first).getByLabelText('Sensitivity c')).toHaveAttribute('placeholder', '1');
+    fireEvent.change(screen.getByLabelText('Unit of measure'), { target: { value: '' } });
+    expect(Array.from(head.children).map((cell) => cell.textContent)[2]).toBe('Standard uncertainty u');
   });
 
   it('unsaved draft: choosing another unit asks first; refused, the draft and the unit stay', async () => {

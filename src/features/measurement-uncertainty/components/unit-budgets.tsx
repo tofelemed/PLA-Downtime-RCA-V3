@@ -11,7 +11,7 @@ import { ToleranceLine } from './tolerance-line';
 export interface UnitBudgetsProps {
   unitId: string;
   timezone: string;
-  /** writers only: opens the new budget card */
+  /** writers only, while the new budget card is closed: opens it (absent: no "New budget") */
   onNew?: () => void;
 }
 
