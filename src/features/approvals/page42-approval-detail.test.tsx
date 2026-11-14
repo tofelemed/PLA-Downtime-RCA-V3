@@ -87,6 +87,16 @@ describe('page 42: What changes (rulings 4, 5, 17; Ask 42.2)', () => {
     expect(within(card).getByText('Not set')).toBeInTheDocument();
   });
 
+  it('the table head in the shared header look; a stored word reads in sentence case, a name as written (UI review 42.3, 42.4)', async () => {
+    await open(FLOW_ROUTE);
+    const card = screen.getByRole('region', { name: 'What changes' });
+    const table = await within(card).findByRole('table');
+    for (const head of within(table).getAllByRole('columnheader')) expect(head.className).toMatch(/uppercase/);
+    const rowOf = (label: string) => within(card).getAllByTestId('approval-change-row').find((row) => row.textContent?.startsWith(label)) as HTMLElement;
+    expect(within(rowOf('Route role')).getByRole('cell')).toHaveTextContent(/^Alternate$/);
+    expect(within(rowOf('To unit')).getByRole('cell')).toHaveTextContent(/^unit200$/);
+  });
+
   it('against the approved version: the count in words, a neutral "Changed" badge, no tint', async () => {
     await open(RATE);
     expect(await screen.findByText('Against the approved version: 2 fields change.')).toBeInTheDocument();
@@ -111,7 +121,8 @@ describe('page 42: Your decision (rulings 6–9)', () => {
     expect(decisionCard()).toHaveAttribute('data-testid', 'approval-eligibility');
     expect(decisionCard()).toHaveAttribute('data-can-decide', 'true');
     expect(within(decisionCard()).getByRole('button', { name: 'About this card: Your decision' })).toBeInTheDocument();
-    expect(within(decisionCard()).getByTestId('approval-request-line')).toHaveTextContent('Requested by Charlotte Evans · created 12 Nov 07:54 · decided by Manager (approver)');
+    // UI review 42.2: nobody has decided a pending record yet; the line names who is to decide it
+    expect(within(decisionCard()).getByTestId('approval-request-line')).toHaveTextContent('Requested by Charlotte Evans · created 12 Nov 07:54 · to be decided by Manager (approver)');
     expect(decisionCard().textContent).not.toMatch(/You can decide here|server/i);
     expect(within(decisionCard()).queryByTestId('approval-reason-line')).toBeNull();
   });

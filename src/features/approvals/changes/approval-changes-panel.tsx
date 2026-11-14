@@ -5,6 +5,7 @@ import { entriesInCurrency } from '@/features/display-currency/money-format';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { changesHelp } from '../model/detail-help';
@@ -34,6 +35,9 @@ function Row({ field, view }: { field: ApprovalChangeField; view: ApprovalChange
   );
 }
 
+/** The one table-header look (UI review 42.3): small, uppercase and muted, as every report table. */
+const HEAD = `${HEAD_CELL} px-2 py-1.5 text-left`;
+
 const lower = (label: string | null, fallback: string) => (label ? label.charAt(0).toLowerCase() + label.slice(1) : fallback);
 
 /** The comparison basis in one line (page 42 ruling 5). */
@@ -59,10 +63,10 @@ function ChangesTable({ view }: { view: ApprovalChanges }) {
         <table className="w-full table-fixed text-sm">
           <caption className="sr-only">What changes, field by field</caption>
           <thead>
-            <tr className="text-xs text-muted-foreground">
-              <th scope="col" className="px-2 py-1.5 text-left font-normal">Field</th>
-              {view.mode !== 'full' && <th scope="col" className="px-2 py-1.5 text-left font-normal">{view.beforeLabel}</th>}
-              <th scope="col" className="px-2 py-1.5 text-left font-normal">{view.afterLabel}</th>
+            <tr>
+              <th scope="col" className={HEAD}>Field</th>
+              {view.mode !== 'full' && <th scope="col" className={HEAD}>{view.beforeLabel}</th>}
+              <th scope="col" className={HEAD}>{view.afterLabel}</th>
             </tr>
           </thead>
           <tbody>{rows.map((field) => <Row key={field.key} field={field} view={view} />)}</tbody>

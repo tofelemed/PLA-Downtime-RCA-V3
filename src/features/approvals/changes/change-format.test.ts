@@ -35,4 +35,18 @@ describe('fractionDigitsOf and wordsOf', () => {
     expect(wordsOf('contribution_margin')).toBe('contribution margin');
     expect(wordsOf('Notes as written')).toBe('Notes as written');
   });
+
+  it('a stored word of a field reads in sentence case; names, units and people’s text stay as written (UI review 42.4)', () => {
+    expect(wordsOf('alternate', 'routeRole')).toBe('Alternate');
+    expect(wordsOf('feed', 'routeRole')).toBe('Feed');
+    expect(wordsOf('contribution_margin', 'basis')).toBe('Contribution margin');
+    expect(wordsOf('unit200', 'toUnitId')).toBe('unit200');
+    expect(wordsOf('t', 'quantityUom')).toBe('t');
+    expect(wordsOf('h', 'rateTimebase')).toBe('h');
+    expect(wordsOf('kg', 'uomOverride')).toBe('kg');
+    expect(wordsOf('ok', 'notes')).toBe('ok');
+    expect(wordsOf('trial run', 'reason')).toBe('trial run');
+    expect(wordsOf('pe100', 'code')).toBe('pe100');
+    expect(wordsOf('Viktor Petrov', 'closureRequestedBy')).toBe('Viktor Petrov');
+  });
 });

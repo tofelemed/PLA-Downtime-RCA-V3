@@ -8,11 +8,20 @@ import { approvalStateText } from '../approval-state-cell';
  */
 export const requesterText = (item: Pick<ApprovalItem, 'authorId' | 'authorName'>): string => resolvedActorText(item.authorId, item.authorName);
 
-/**
- * The decision card's head line (page 42 ruling 6): "Requested by Charlotte Evans · created 12 Nov 07:54 · decided by
- * Manager (approver)" — the requester, the inbox's word for the record's creation time, and the approval roles.
- */
-export function requestLineOf(item: Pick<ApprovalItem, 'authorId' | 'authorName' | 'createdAt' | 'state' | 'requiredRoles'>, shortDateTime: (iso: string) => string): string {
+type RequestLineItem = Pick<ApprovalItem, 'authorId' | 'authorName' | 'createdAt' | 'state' | 'requiredRoles'> & Partial<Pick<ApprovalItem, 'outcome'>>;
+
+/** Who decides: the person on a decided record; on a pending one the roles that are to decide it (UI review 42.2). */
+function deciderText(item: RequestLineItem): string | null {
+  if (item.outcome) return `decided by ${resolvedActorText(item.outcome.decidedBy, item.outcome.decidedByName)}`;
   const roles = approvalStateText(item).roles;
-  return [`Requested by ${requesterText(item)}`, `created ${shortDateTime(item.createdAt)}`, roles ? `decided by ${roles}` : null].filter(Boolean).join(' · ');
+  return roles ? `to be decided by ${roles}` : null;
+}
+
+/**
+ * The decision card's head line (page 42 ruling 6): "Requested by Charlotte Evans · created 12 Nov 07:54 · to be decided
+ * by Manager (approver)" — the requester, the inbox's word for the record's creation time, and who decides: the roles
+ * while it is pending, the person once decided (UI review 42.2, controller ruling).
+ */
+export function requestLineOf(item: RequestLineItem, shortDateTime: (iso: string) => string): string {
+  return [`Requested by ${requesterText(item)}`, `created ${shortDateTime(item.createdAt)}`, deciderText(item)].filter(Boolean).join(' · ');
 }

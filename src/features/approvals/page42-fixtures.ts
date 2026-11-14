@@ -44,6 +44,7 @@ export const FULL: ApprovalChanges = {
   kind: 'flow-route', id: 'fr-1', mode: 'full', beforeLabel: null, afterLabel: 'Pending',
   fields: [
     field('yieldFactor', 'Yield factor', [null, '0.98000000'], { format: 'number' }),
+    field('routeRole', 'Route role', [null, 'alternate']),
     field('toUnitId', 'To unit', [null, 'unit200']),
     field('notes', 'Notes', [null, null]),
     field('effectiveFrom', 'Effective from', [null, '2026-11-26T02:30:00Z'], { format: 'instant' }),

@@ -10,9 +10,22 @@ export function fractionDigitsOf(value: string): number {
   return Math.min(fraction.length, MAX_DIGITS);
 }
 
-/** Enum-like server words (`contribution_margin`) read as words; free text stays as written. */
-export function wordsOf(value: string): string {
-  return /^[a-z0-9]+(_[a-z0-9]+)+$/.test(value) ? value.replace(/_/g, ' ') : value;
+/**
+ * Fields whose text is written by people, names a record or is a unit of measure (`notes`, `toUnitId` named by the
+ * server, `quantityUom`): never a stored word, so never re-cased. Matched on the key's last part.
+ */
+const AS_WRITTEN = /(id|ref|uom|unit|timebase|name|code|key|reason|note|notes|evidence|comment|title|risk|cause|by)$/i;
+/** Lower-case letters only, three or more ("alternate", "contribution margin"); a one- or two-letter unit ("h", "t") never. */
+const STORED_WORD = /^[a-z][a-z ]{2,}$/;
+
+/**
+ * Enum-like server words (`contribution_margin`) read as words; free text stays as written. With the field's `key`, a
+ * stored word of a word field reads in sentence case, its label ("alternate" → "Alternate", UI review 42.4).
+ */
+export function wordsOf(value: string, key?: string): string {
+  const words = /^[a-z0-9]+(_[a-z0-9]+)+$/.test(value) ? value.replace(/_/g, ' ') : value;
+  if (key === undefined || AS_WRITTEN.test(key.split('.').pop() ?? key) || !STORED_WORD.test(words)) return words;
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const sides = (field: Pick<ApprovalChangeField, 'before' | 'after'>) => [field.before, field.after].filter((value): value is string => value !== null);

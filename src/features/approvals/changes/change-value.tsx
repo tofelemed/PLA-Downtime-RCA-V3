@@ -27,7 +27,7 @@ const RENDER: Record<ApprovalChangeField['format'], Render> = {
   date: (_field, value, f) => <span>{formatOperationalDate(value, f.pref)}</span>,
   duration: (_field, value) => <DurationText seconds={value} />,
   boolean: (_field, value) => <span>{value === 'true' ? 'Yes' : 'No'}</span>,
-  text: (_field, value) => <span className="whitespace-pre-wrap break-words">{wordsOf(value)}</span>,
+  text: (field, value) => <span className="whitespace-pre-wrap break-words">{wordsOf(value, field.key)}</span>,
 };
 
 /**
