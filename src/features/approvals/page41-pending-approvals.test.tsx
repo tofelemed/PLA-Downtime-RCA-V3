@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { approvalItem } from '@/test/approval-item';
 import { actAs } from '@/test/acting-user';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
@@ -201,6 +202,23 @@ describe('page 41: rows (rulings 9–14, 18)', () => {
     expect(headline.textContent?.replace(/\s+/g, ' ')).toMatch(/^Attributed 15\.00 t ?→ ?(changes to )?56\.07 t$/);
     expect(within(headline).getByTitle('56.0667')).toBeInTheDocument();
     expect(within(rowOf('stop-merge')).getByTestId('approval-headline').textContent).toBe('Start 25 Oct 06:12');
+  });
+
+  it('RCA closure (UI review 41.8): the line names who requested it, never the title again and never "case"', async () => {
+    const title = 'Demo: Cutter knife breakage on the Underwater Pelletizer (fix not effective)';
+    const closure = (id: string, headline: ApprovalItem['headline']) =>
+      approvalItem({
+        id, commandId: id, kind: 'rca-closure', kindLabel: 'RCA closure', title, state: 'Closure Review', resource: null, actions: [], unitName: 'Pelletizer',
+        createdAt: '2026-11-13T05:00:00.000000Z', version: null, requiredRoles: ['manager_approver'], reviewHref: `/rca/${id}#rca-workflow`, headline,
+      });
+    const requester = { key: 'closureRequestedBy', label: 'Closure requested by', before: null, after: 'Viktor Petrov', unit: null, currency: null, format: 'text' as const, group: null, changed: false };
+    stubInbox(world([closure('rca-1', requester), closure('rca-2', null)]));
+    renderInbox();
+    await screen.findByRole('table', { name: 'Waiting for a decision: RCA closure' });
+    expect(within(rowOf('rca-closure')).getByTestId('approval-headline').textContent).toBe('Closure requested by Viktor Petrov');
+    expect(within(rowOf('rca-closure', 1)).queryByTestId('approval-headline')).toBeNull();
+    for (const index of [0, 1]) expect(within(rowOf('rca-closure', index)).getAllByText(title, { exact: false })).toHaveLength(1);
+    expect(within(group('rca-closure')).queryByText(/\bcase\b/i)).toBeNull();
   });
 
   it('phone rows: one stacked column holding every fact and the decisions', async () => {
