@@ -1,5 +1,6 @@
-import { useMemo, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
+import { DataState } from '@/features/ux-kit/data-state';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { useAssetDirectory } from '@/api/v2/queries/assets';
@@ -34,16 +35,44 @@ export interface FailureDictionaryContext {
   entries: readonly FailureDictionaryEntryView[];
   /** equipment class of the event's asset; null = unknown (every class's codes are offered) */
   assetClass: string | null;
+  /** the dictionary is still loading (fix round 31.6): the coded fields wait as disabled selects */
+  loading?: boolean;
+  /** the dictionary request failed: the error line with Retry, the coded fields disabled */
+  error?: unknown;
+  onRetry?: () => void;
 }
 
-function CodedField({ field, label, placeholder, form, dictionary }: {
+const DICTIONARY_LOADING = 'Loading the failure dictionary…';
+
+/** A coded field while the dictionary loads or failed: a disabled select keeping the stored value, never free text. */
+function WaitingSelect({ field, value, describedBy }: { field: string; value: string; describedBy?: string }) {
+  return (
+    <select id={field} className={FORM_SELECT_CLASS} value={value} disabled aria-describedby={describedBy} onChange={() => undefined}>
+      <option value="">— not known yet —</option>
+      {value && <option value={value}>{value}</option>}
+    </select>
+  );
+}
+
+interface CodedFieldProps {
   field: FailureField & EventFormField;
   label: string;
   placeholder: string;
   form: FailureForm;
   dictionary: FailureDictionaryContext;
-}) {
+  /** set while the dictionary is not usable: the id of the line that says why */
+  waitingFor?: string;
+}
+
+function CodedField({ field, label, placeholder, form, dictionary, waitingFor }: CodedFieldProps) {
   const { values, errors, setField } = form;
+  if (dictionary.loading || dictionary.error) {
+    return (
+      <FormField id={field} label={label} error={errors[field]}>
+        <WaitingSelect field={field} value={values[field]} describedBy={waitingFor} />
+      </FormField>
+    );
+  }
   const options = dictionaryOptions(dictionary.entries, field, { assetClass: dictionary.assetClass, current: values[field] });
   return (
     <FormField id={field} label={label} error={errors[field]}>
@@ -59,10 +88,28 @@ function CodedField({ field, label, placeholder, form, dictionary }: {
   );
 }
 
+/** Why the coded fields wait: one loading line, or the failed request with Retry (an error never reads as empty). */
+function DictionaryState({ dictionary, lineId }: { dictionary: FailureDictionaryContext; lineId: string }) {
+  if (dictionary.error) {
+    return (
+      <div className="sm:col-span-2" id={lineId}>
+        <DataState state="error" error={dictionary.error} onRetry={dictionary.onRetry} />
+      </div>
+    );
+  }
+  if (!dictionary.loading) return null;
+  return (
+    <p id={lineId} role="status" className="text-sm text-muted-foreground sm:col-span-2">
+      {DICTIONARY_LOADING}
+    </p>
+  );
+}
+
 /**
  * SME D8 / D11: the technical failure description of a stop (ISO 14224-aligned). Severity decides whether
  * it is a functional failure for MTBF. With a plant dictionary each field picks a code of its list (items
- * and modes of the asset's equipment class); without one it stays free text. Every field may stay empty
+ * and modes of the asset's equipment class); free text only when the dictionary answered without entries of
+ * that list (fix round 31.6: while it loads or after it failed, the fields wait). Every field may stay empty
  * until the investigation knows it. Downtime only; operations reasons stay in the reason code.
  */
 export interface FailureFieldsViewProps {
@@ -76,7 +123,9 @@ export interface FailureFieldsViewProps {
 
 export function FailureFieldsView({ form, dictionary, wrap = (children) => children, footer }: FailureFieldsViewProps) {
   const { values, setField } = form;
+  const lineId = useId();
   if (values.physicalType !== 'downtime') return null;
+  const waitingFor = dictionary.loading || dictionary.error ? lineId : undefined;
   const fields = (
     <>
       <FormField id="failureSeverity" label="Severity">
@@ -85,13 +134,14 @@ export function FailureFieldsView({ form, dictionary, wrap = (children) => child
         </select>
       </FormField>
       {CODED_FIELDS.map(([field, label, placeholder]) => (
-        <CodedField key={field} field={field} label={label} placeholder={placeholder} form={form} dictionary={dictionary} />
+        <CodedField key={field} field={field} label={label} placeholder={placeholder} form={form} dictionary={dictionary} waitingFor={waitingFor} />
       ))}
     </>
   );
   return (
     <FormPart title="Failure detail (maintenance)" hint={dictionary.assetClass ? `Equipment class ${dictionary.assetClass}` : undefined} testId="failure-fields">
       {wrap(fields)}
+      <DictionaryState dictionary={dictionary} lineId={lineId} />
       {footer}
     </FormPart>
   );
@@ -100,9 +150,12 @@ export function FailureFieldsView({ form, dictionary, wrap = (children) => child
 /** The failure fields with the plant's dictionary and the event asset's equipment class (page 31 ruling 5: a titled part). */
 export function FailureFields({ form, assetId, wrap, footer }: { form: FailureForm; assetId: string | null } & Pick<FailureFieldsViewProps, 'wrap' | 'footer'>) {
   const isDowntime = form.values.physicalType === 'downtime';
-  const { entries } = useFailureDictionary(isDowntime);
+  const { entries, isLoading, error, refetch } = useFailureDictionary(isDowntime);
   const { assets } = useAssetDirectory();
   const assetType = assets.find((a) => a.id === assetId)?.assetType ?? null;
-  const dictionary = useMemo(() => ({ entries, assetClass: equipmentClassOf(entries, assetType) }), [entries, assetType]);
+  const dictionary = useMemo<FailureDictionaryContext>(
+    () => ({ entries, assetClass: equipmentClassOf(entries, assetType), loading: isLoading === true, error: error ?? null, onRetry: refetch ? () => void refetch() : undefined }),
+    [entries, assetType, isLoading, error, refetch],
+  );
   return <FailureFieldsView form={form} dictionary={dictionary} wrap={wrap} footer={footer} />;
 }

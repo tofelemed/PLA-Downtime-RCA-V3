@@ -20,25 +20,30 @@ export interface IntervalFieldsProps {
   sourceName?: string | null;
 }
 
-/** E-4: the duration stored now, read only, next to start and end (page 31 ruling 9). */
+/** The stored duration's value: "1 h", or "Ongoing 45 min" for a running stop. */
+function StoredDuration({ event }: { event: ProductionEventView }) {
+  if (!event.isOpen) return <DurationText seconds={event.durationSeconds} />;
+  return (
+    <>
+      Ongoing <DurationText seconds={event.elapsedSeconds} />
+    </>
+  );
+}
+
+/** E-4: the duration stored now, read only, next to start and end of an edited stop without a source (page 31 ruling 9). */
 function ServerDuration({ event }: { event: ProductionEventView }) {
   return (
     <p className="text-sm sm:col-span-2" data-testid="server-duration">
       <span className="text-muted-foreground">Stored duration: </span>
-      {event.isOpen ? (
-        <>
-          Ongoing <DurationText seconds={event.elapsedSeconds} />
-        </>
-      ) : (
-        <DurationText seconds={event.durationSeconds} />
-      )}
+      <StoredDuration event={event} />
     </p>
   );
 }
 
 /**
  * E-5: the interval of a source event — changes to start, end and duration are refused (409 SOURCE_OWNED), so they are
- * read-only rows of the Time part in the short plant form, with the reason in one line (page 31 ruling 10).
+ * read-only rows of the Time part in the short plant form, "Stored duration" the third (fix round 31.5), with the reason
+ * in one line (page 31 ruling 10).
  */
 function SourceInterval({ event, sourceName }: { event: ProductionEventView; sourceName: string }) {
   const { shortDateTime } = usePlantFormat();
@@ -49,8 +54,11 @@ function SourceInterval({ event, sourceName }: { event: ProductionEventView; sou
         <dd data-testid="source-interval-start">{shortDateTime(event.startTime)}</dd>
         <dt className="text-muted-foreground">End</dt>
         <dd>{event.endTime ? shortDateTime(event.endTime) : 'Ongoing'}</dd>
+        <dt className="text-muted-foreground">Stored duration</dt>
+        <dd data-testid="server-duration">
+          <StoredDuration event={event} />
+        </dd>
       </dl>
-      <ServerDuration event={event} />
       <p className="text-xs text-muted-foreground">From {sourceName}: start, end and duration belong to the source; correct them in the source system.</p>
     </div>
   );
@@ -105,7 +113,7 @@ export function IntervalFields({ form, mode, event, sourceName = null }: Interva
           <Input id="durationMinutes" value={values.durationMinutes} onChange={(e) => setField('durationMinutes', e.target.value)} />
         </FormField>
       ) : (
-        <PlantTimeField field="endLocal" label="End (empty = still ongoing)" form={withEndOrder(form, timezone)} />
+        <PlantTimeField field="endLocal" label="End (empty = still ongoing)" form={withEndOrder(form, timezone)} nowSlot={mode === 'create'} />
       )}
       {mode === 'edit' && event && <ServerDuration event={event} />}
     </>

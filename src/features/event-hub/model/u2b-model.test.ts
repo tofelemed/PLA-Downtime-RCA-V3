@@ -138,7 +138,7 @@ describe('event form payloads (A-1, E-3, E-4)', () => {
 
   it('E-3: the edit title names unit, kind and start in plant time', () => {
     const event = { unitId: 'u1', startTime: '2026-10-15T19:09:00.000Z', classification: { physicalType: 'downtime' } } as ProductionEventView;
-    expect(editTitleOf(event, () => 'Unit 100', () => '2026-10-15 22:39')).toBe('Unit 100 · Stop from 2026-10-15 22:39');
+    expect(editTitleOf(event, () => 'Unit 100', () => '2026-10-15 22:39')).toBe('Unit 100 · Stop from 2026-10-15\u00a022:39');
     expect(editTitleOf({ ...event, classification: { ...event.classification, physicalType: 'quality_loss' } }, () => 'Unit 100', () => 'x')).toMatch(/^Unit 100 · Quality/);
   });
 });

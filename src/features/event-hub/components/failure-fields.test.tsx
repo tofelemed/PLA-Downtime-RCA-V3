@@ -53,6 +53,29 @@ describe('FailureFields (SME D8 / D11)', () => {
     expect(screen.getByLabelText('Failure mode').tagName).toBe('INPUT');
   });
 
+  it('loading: every coded field a disabled select described by one loading line; severity stays (fix round 31.6)', () => {
+    render(<FailureFieldsView form={{ values: { ...EMPTY_FORM, failureMode: 'GEARBOX' }, errors: {}, setField: vi.fn() }} dictionary={{ ...NO_DICTIONARY, loading: true }} />);
+    for (const label of ['Maintainable item', 'Failure mode', 'Mechanism', 'Cause', 'Detection method']) {
+      const field = screen.getByLabelText(label);
+      expect(field.tagName).toBe('SELECT');
+      expect(field).toBeDisabled();
+      expect(field).toHaveAccessibleDescription('Loading the failure dictionary…');
+    }
+    expect((screen.getByLabelText('Failure mode') as HTMLSelectElement).value).toBe('GEARBOX');
+    expect(screen.getAllByText('Loading the failure dictionary…')).toHaveLength(1);
+    expect(screen.getByLabelText('Severity')).toBeEnabled();
+  });
+
+  it('error: the error line with Retry, the coded fields disabled selects (fix round 31.6)', () => {
+    const onRetry = vi.fn();
+    render(<FailureFieldsView form={{ values: EMPTY_FORM, errors: {}, setField: vi.fn() }} dictionary={{ ...NO_DICTIONARY, error: new Error('boom'), onRetry }} />);
+    expect(screen.getByLabelText('Failure mode').tagName).toBe('SELECT');
+    expect(screen.getByLabelText('Failure mode')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Loading the failure dictionary…')).toBeNull();
+  });
+
   it('keeps a stored value that is not in the dictionary selectable', () => {
     const options = dictionaryOptions(DICTIONARY, 'maintainableItem', { assetClass: null, current: 'old seal' });
     expect(options?.map((o) => o.value)).toEqual(['UNK', 'BRG', 'SEAL', 'old seal']);

@@ -17,12 +17,18 @@ export interface SourceOwnedFieldProps {
   children: ReactNode;
 }
 
-/** The hint's words (page 31 ruling 6): "Already overridden · source PI", "From PI", or for a group "From PI (Failure mode)". */
+const namesOf = (fields: readonly string[]) => fields.map((field) => OVERRIDABLE_FORM_FIELDS[field] ?? field).join(', ');
+
+/**
+ * The hint's words (page 31 ruling 6): "Already overridden · source PI", "From PI"; a group keeps the owned field's name,
+ * "From PI (Failure mode)" and "Already overridden · source PI (Failure mode)" (fix round 31.2: the overridden ones).
+ */
 function hintWords(owned: readonly string[], overrides: SourceOverrides, { origin, group }: Pick<SourceOwnedFieldProps, 'origin' | 'group'>): string {
-  if (owned.some((field) => overrides.overridden.has(field))) return `Already overridden · source ${overrides.source}`;
+  const named = group || owned.length > 1;
+  const overridden = owned.filter((field) => overrides.overridden.has(field));
+  if (overridden.length > 0) return `Already overridden · source ${overrides.source}${named ? ` (${namesOf(overridden)})` : ''}`;
   const from = origin ?? `From ${overrides.source}`;
-  if (!group && owned.length === 1) return from;
-  return `${from} (${owned.map((field) => OVERRIDABLE_FORM_FIELDS[field] ?? field).join(', ')})`;
+  return named ? `${from} (${namesOf(owned)})` : from;
 }
 
 /**

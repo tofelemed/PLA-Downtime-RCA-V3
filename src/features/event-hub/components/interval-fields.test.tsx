@@ -18,6 +18,22 @@ function renderFields(startLocal: string, endLocal: string, endError?: string) {
   );
 }
 
+describe('IntervalFields: Start and End line up (fix round 31.4)', () => {
+  it('a new event: End keeps an empty slot of Now’s width, so both dates and times share their columns', () => {
+    renderFields('', '');
+    const now = screen.getByTestId('now-startLocal');
+    const slot = screen.getByTestId('now-slot-endLocal');
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    expect(slot).toBeEmptyDOMElement();
+    for (const width of ['w-16', 'shrink-0']) {
+      expect(now).toHaveClass(width);
+      expect(slot).toHaveClass(width);
+    }
+    const line = (field: string) => screen.getByTestId(`field-${field}`).className;
+    expect(line('endLocal')).toBe(line('startLocal'));
+  });
+});
+
 describe('IntervalFields: end after start (QA audit F3)', () => {
   it('says at the End field, while typing, that an end before the start is not accepted', () => {
     renderFields('2026-10-19T12:21', '2026-10-01T08:00');

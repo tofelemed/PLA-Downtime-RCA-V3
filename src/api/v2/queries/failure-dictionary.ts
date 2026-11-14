@@ -31,7 +31,7 @@ export function useFailureDictionary(enabled = true) {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage({ cancelRefetch: false });
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
   const entries = useMemo(() => flattenPages(query.data?.pages), [query.data]);
-  return { entries, isLoading: query.isLoading || Boolean(hasNextPage), error: query.error };
+  return { entries, isLoading: query.isLoading || Boolean(hasNextPage), error: query.error, refetch: query.refetch };
 }
 
 /** Filters of the dictionary table (Setup › Failure dictionary), all applied by the server. */

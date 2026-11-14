@@ -73,6 +73,13 @@ describe('ReasonCodePicker (FE-04)', () => {
     expect(screen.getByText('No reason code matches “zzz”.')).toBeInTheDocument();
   });
 
+  it('the trigger is a 40 px control like the form around it (page 31 fix round 31.3)', () => {
+    render(<ReasonCodePicker id="r" codes={codes} value="" onChange={() => undefined} />);
+    const trigger = screen.getByRole('combobox', { name: /Reason code/ });
+    expect(trigger).toHaveClass('min-h-10');
+    expect(trigger).not.toHaveClass('min-h-9');
+  });
+
   it('names the current value on the trigger, a retired one included', () => {
     render(<ReasonCodePicker id="r" codes={codes} value="x" onChange={() => undefined} />);
     expect(within(screen.getByRole('combobox', { name: /Reason code/ })).getByText('OLD · Old cause (retired)')).toBeInTheDocument();

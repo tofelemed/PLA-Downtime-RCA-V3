@@ -12,15 +12,20 @@ export interface PlantTimeFieldProps {
   form: Pick<EventFormState, 'values' | 'errors' | 'setField'>;
   /** E-L7: a "Now" button fills the current plant time on click (never a silent default) */
   withNow?: boolean;
+  /** opt-in (fix round 31.4): an empty slot of Now's width, so this line's date and time line up with a line that has Now */
+  nowSlot?: boolean;
   required?: boolean;
 }
+
+/** Now's width, shared by the button and the empty slot of the line under it. */
+const NOW_WIDTH = 'w-16 shrink-0';
 
 /**
  * A plant-clock date and time (tenant calendar); the form keeps the wall-clock text it always had. Its message goes to the
  * shared date entry (danger border, described controls, page 31 ruling 8); the zone is the Time part's hint, once; "Now"
- * ends the field's line and drops under it when the line is full.
+ * ends the field's line in a column of its own, and a line without it can keep that column empty (`nowSlot`).
  */
-export function PlantTimeField({ field, label, form, withNow = false, required = false }: PlantTimeFieldProps) {
+export function PlantTimeField({ field, label, form, withNow = false, nowSlot = false, required = false }: PlantTimeFieldProps) {
   const env = useEventHubEnv();
   const preference = useCalendarPreference();
   const value = plantLocalToUtc(form.values[field], env.timezone);
@@ -31,10 +36,11 @@ export function PlantTimeField({ field, label, form, withNow = false, required =
         <DateTimeInput label={label} required={required} value={value} timeZone={env.timezone} calendar={preference.calendar} error={form.errors[field] ?? null} onChange={set} />
       </div>
       {withNow && (
-        <Button type="button" variant="outline" className="h-10" data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
+        <Button type="button" variant="outline" className={`h-10 px-0 ${NOW_WIDTH}`} data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
           Now
         </Button>
       )}
+      {!withNow && nowSlot && <span aria-hidden="true" className={NOW_WIDTH} data-testid={`now-slot-${field}`} />}
     </div>
   );
 }

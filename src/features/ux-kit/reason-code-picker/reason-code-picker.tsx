@@ -112,7 +112,7 @@ export function ReasonCodePicker({
             disabled={disabled}
             data-value={value}
             className={cn(
-              'h-auto min-h-9 w-full justify-between whitespace-normal text-left font-normal',
+              'h-auto min-h-10 w-full justify-between whitespace-normal text-left font-normal',
               !current && 'text-muted-foreground',
             )}
           >
