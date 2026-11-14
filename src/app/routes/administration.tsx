@@ -4,8 +4,7 @@ import { UserManagementRedirect } from '@/features/users/user-management-redirec
 import { withGateEyebrow } from './route-gates';
 import type { AppRoute } from './route-types';
 
-/** Master data on v2: overview, units, assets, products, plant hierarchy and RCA settings as sub-pages. */
-const MasterData = lazyNamedWithPreload(() => import('@/features/master-data/overview/master-data-overview-page'), 'MasterDataOverviewPage');
+/** Master data on v2: units, assets, products, plant hierarchy and RCA settings as sub-pages. */
 const Units = lazyNamedWithPreload(() => import('@/features/master-data/units/units-page'), 'UnitsPage');
 const UnitDetail = lazyNamedWithPreload(() => import('@/features/master-data/units/unit-detail-page'), 'UnitDetailPage');
 const Assets = lazyNamedWithPreload(() => import('@/features/master-data/assets/assets-page'), 'AssetsPage');
@@ -60,7 +59,8 @@ const EquipmentSetup = lazyNamedWithPreload(() => import('@/features/equipment-s
 
 /** Administration area: master data, codes, finance, users, permissions, audit, settings (T5, T7, T8). */
 const ROUTES: readonly AppRoute[] = [
-  { path: '/master-data', element: <MasterData />, preload: MasterData.preload },
+  // page 43 Ask 43.1: the overview merged into the setup guide (its counts are the guide's Plant records card)
+  { path: '/master-data', element: <AdministrationRedirect kind="setup" /> },
   { path: '/equipment-setup', element: <EquipmentSetup />, preload: EquipmentSetup.preload },
   { path: '/master-data/setup', element: <AdministrationRedirect kind="setup" /> },
   { path: '/master-data/units', element: <Units />, preload: Units.preload },

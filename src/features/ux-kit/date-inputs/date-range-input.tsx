@@ -41,6 +41,11 @@ export interface DateRangeInputProps {
   toolbar?: boolean;
   /** `date` mode: the From / To labels are read by assistive technology only (a page band names controls by their values) */
   hideFieldLabels?: boolean;
+  /**
+   * `date` mode, opt-in: the caller's own error for days that are in order (page 43: a window longer than 31 days), shown
+   * under the end field with its danger border; the order error wins
+   */
+  error?: string | null;
 }
 
 /**
@@ -56,7 +61,7 @@ type FieldsProps = Omit<DateRangeInputProps, 'mode'>;
 
 const plantToday = (timeZone: string) => utcToPlantLocal(new Date().toISOString(), timeZone).slice(0, 10);
 
-function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled, textEntry, toLabel = 'To (inclusive)', hideLegend, toolbar, hideFieldLabels, ...picker }: FieldsProps) {
+function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled, textEntry, toLabel = 'To (inclusive)', hideLegend, toolbar, hideFieldLabels, error: ownError, ...picker }: FieldsProps) {
   const [dates, setDates] = useState<LocalDateRange>(() => datesFromRange(value, timeZone));
   useEffect(() => {
     setDates((current) => {
@@ -70,7 +75,7 @@ function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled,
     setDates(next);
     if (!dateRangeError(next)) onChange(rangeFromDates(next, timeZone));
   };
-  const error = dateRangeError(dates);
+  const error = dateRangeError(dates) ?? ownError ?? null;
   const common = { calendar, disabled, textEntry, compact: toolbar, hideLabel: hideFieldLabels };
   const pickerOn = (other: string) => ({
     calendarPicker: picker.calendarPicker === false ? (false as const) : { weekStart: picker.weekStart, fallbackDate: other || plantToday(timeZone) },

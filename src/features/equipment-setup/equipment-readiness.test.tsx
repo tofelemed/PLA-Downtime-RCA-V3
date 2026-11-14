@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
-import { EquipmentReadiness } from './equipment-readiness';
-import { StepReadinessBadge } from './readiness-status';
+import { EquipmentSetupPage } from './equipment-setup-page';
 import { stepReadiness } from './readiness-model';
 import { setupStep } from './setup-steps';
 
@@ -17,8 +16,8 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 vi.mock('@/features/ux-kit/use-operational-day-start', () => ({ useOperationalDayStart: () => '00:00' }));
 const unitId = '10000000-0000-4000-8000-000000000001';
 const productId = '10000000-0000-4000-8000-000000000002';
-const productB = '10000000-0000-4000-8000-000000000003';
-vi.mock('@/features/master-data/api/use-record-queries', () => ({ useRecordLookup: () => ({ items: [{ id: productId, code: 'HDPE-A', name: 'HDPE A' }, { id: productB, code: 'HDPE-B', name: 'HDPE B' }], isLoading: false, isError: false, complete: true }) }));
+vi.mock('@/features/master-data/api/use-record-queries', () => ({ useRecordLookup: () => ({ items: [{ id: '10000000-0000-4000-8000-000000000002', code: 'HDPE-A', name: 'HDPE A' }], isLoading: false, isPending: false, isError: false, complete: true }) }));
+vi.mock('@/features/master-data/api/use-master-data-summary', () => ({ useMasterDataSummary: () => ({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() }) }));
 const from = '2027-01-01T00:00:00.000Z', to = '2027-01-02T00:00:00.000Z';
 const snapshot = (tenantId = 'tenant-a', product = productId): EquipmentReadinessView => ({ tenantId, unitId, productId: product, operatingMode: 'normal', from, to, asOf: to, checks: [
   { id: 'profile', stepId: 'profiles', label: 'Approved profile coverage', status: 'ready', detail: 'Approved profile covers the full window.', coverage: 1 },
@@ -28,8 +27,10 @@ const snapshot = (tenantId = 'tenant-a', product = productId): EquipmentReadines
 ] });
 function show(value = unitId) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  return render(<QueryClientProvider client={client}><MemoryRouter><EquipmentReadiness unitId={value}><div data-testid="step-status"><StepReadinessBadge stepId="profiles" /></div></EquipmentReadiness></MemoryRouter></QueryClientProvider>);
+  const path = value ? `/equipment-setup?unitId=${value}&phase=rules` : '/equipment-setup?phase=rules';
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><EquipmentSetupPage /></MemoryRouter></QueryClientProvider>);
 }
+const stepBadge = () => document.getElementById('setup-step-profiles')!.closest('li')!.querySelector('[aria-label="Readiness check"]');
 beforeEach(() => {
   actAs('SuperAdmin'); plant.id = 'tenant-a'; vi.clearAllMocks(); sessionStorage.clear();
   sessionStorage.setItem(`proact:equipment-readiness:v2:tenant-a:user-1:${unitId}`, JSON.stringify({ productId, operatingMode: 'normal', range: { from, to } }));
@@ -42,30 +43,30 @@ describe('automatic equipment readiness', () => {
     stubV2Fetch((call) => { calls.push(call.method); return jsonResponse(200, snapshot()); });
     show();
     await screen.findByText('Approved profile covers the full window.');
-    expect(screen.getByRole('status')).toHaveTextContent('Passed 1 · Missing 1 · Needs attention 1 · Not checked 1');
-    expect(screen.getByTestId('step-status')).toHaveTextContent('Missing');
-    // cleanup 25 Oct 2026: no zone suffix, the explanation behind the ⓘ, the filter row h-9
-    expect(screen.getByText(/Last checked:/)).not.toHaveTextContent('Asia/Dubai');
+    expect(screen.getByTestId('readiness-line')).toHaveTextContent('Missing 1 · Needs attention 1 · Not checked 1 · Passed 1');
+    expect(stepBadge()).toHaveTextContent('Missing');
+    // the "As of" time names no zone; the explanation and the operating-mode rule are in the card's help
+    expect(screen.getByText(/^As of /)).not.toHaveTextContent('Asia/Dubai');
     expect(screen.queryByText(/Updates on return and every minute/)).toBeNull();
-    expect(screen.queryByText(/Results apply to the product/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Automatic readiness checks' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Product grade')).toHaveClass('h-9');
-    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-9');
     expect(screen.queryByText(/Must match the production profile/)).toBeNull();
-    expect(screen.getByRole('link', { name: /Open / })).toHaveAttribute('href', '/approvals');
-    expect(screen.getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');
+    expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-9');
+    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-9');
+    expect(screen.getByTestId('readiness-filters')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Pending approvals/ })).toHaveAttribute('href', '/approvals');
+    expect(within(screen.getByRole('list', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');
     fireEvent.click(screen.getByRole('button', { name: 'Refresh checks' }));
     await waitFor(() => expect(calls.length).toBeGreaterThan(1));
     expect(new Set(calls)).toEqual(new Set(['GET']));
   });
-  it('keys checks by the selected product and remembers the filter without storing readiness', async () => {
-    const products: string[] = [];
-    stubV2Fetch((call) => { const product = call.url.searchParams.get('productId')!; products.push(product); return jsonResponse(200, snapshot('tenant-a', product)); });
-    show(); await screen.findByText('Approved profile covers the full window.');
-    fireEvent.change(screen.getByLabelText('Product grade'), { target: { value: productB } });
-    await waitFor(() => expect(products).toContain(productB));
-    const saved = JSON.parse(sessionStorage.getItem(`proact:equipment-readiness:v2:tenant-a:user-1:${unitId}`)!);
-    expect(saved.productId).toBe(productB); expect(saved.checks).toBeUndefined();
+  it('the help keeps every sentence of the former ⓘ', async () => {
+    stubV2Fetch(() => jsonResponse(200, snapshot()));
+    show();
+    await screen.findByText('Approved profile covers the full window.');
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Readiness checks' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Updates on return and every minute while this page is visible.');
+    expect(dialog).toHaveTextContent('Must match the production profile. Applied when you leave this field.');
+    expect(dialog).toHaveTextContent('Whole production days, at most 31.');
   });
   it('clears previously successful badges when refresh fails', async () => {
     let fail = false;
@@ -73,14 +74,14 @@ describe('automatic equipment readiness', () => {
     show(); await screen.findByText('Approved profile covers the full window.');
     fail = true; fireEvent.click(screen.getByRole('button', { name: 'Refresh checks' }));
     await waitFor(() => expect(screen.queryByText('Approved profile covers the full window.')).toBeNull(), { timeout: 5000 });
-    expect(screen.getByTestId('step-status')).toBeEmptyDOMElement();
+    expect(stepBadge()).toBeNull();
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
   it('requires an actual selected unit before issuing any readiness request', () => {
-    const calls: string[] = []; stubV2Fetch((call) => { calls.push(call.method); return jsonResponse(200, snapshot()); });
+    const calls: string[] = []; stubV2Fetch((call) => { if (call.url.pathname.includes('readiness')) calls.push(call.method); return jsonResponse(200, snapshot()); });
     show('');
-    expect(screen.queryByRole('region', { name: 'Automatic equipment readiness' })).toBeNull();
-    expect(calls).toEqual([]); expect(screen.getByTestId('step-status')).toBeEmptyDOMElement();
+    expect(screen.queryByRole('region', { name: 'Readiness checks' })).toBeNull();
+    expect(calls).toEqual([]); expect(stepBadge()).toBeNull();
   });
   it('keeps unresolved checks visible instead of calling a partly checked step complete', () => {
     const checks = snapshot().checks;

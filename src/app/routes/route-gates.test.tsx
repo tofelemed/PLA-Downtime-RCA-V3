@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { capabilitiesOf, type Capabilities } from '@/features/auth/capabilities';
 import { NAVIGATION_ITEMS } from '@/features/auth/navigation-items';
@@ -257,5 +257,47 @@ describe('RouteCapabilityGate', () => {
     capabilities = capabilitiesOf([]);
     at('/open');
     expect(screen.getByText('Open page')).toBeInTheDocument();
+  });
+});
+
+describe('page 43: /master-data and the setup guide', () => {
+  function Location() {
+    const location = useLocation();
+    return <output data-testid="location">{location.pathname}{location.search}{location.hash}</output>;
+  }
+  const elementOf = (path: string) => ADMINISTRATION_ROUTES.find((entry) => entry.path === path)?.element;
+
+  it('Ask 43.1: /master-data redirects to the guide, keeping the unit and the hash; /master-data/setup is unchanged', () => {
+    for (const path of ['/master-data', '/master-data/setup']) {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[`${path}?unitId=u1#rules`]}>
+          <Location />
+          <Routes>
+            <Route path={path} element={elementOf(path)} />
+            <Route path="/equipment-setup" element={<p>Guide</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText('Guide')).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/equipment-setup?unitId=u1#rules');
+      unmount();
+    }
+  });
+
+  it('ruling 18: the guide refused to an operator shows the eyebrow "Configuration" above its title', () => {
+    const entry = withMenuGates(ADMINISTRATION_ROUTES).find((candidate) => candidate.path === '/equipment-setup');
+    expect(entry).toMatchObject({ requires: 'canReachSetupGuide', gateTitle: 'Equipment setup guide', gateEyebrow: 'Configuration' });
+    capabilities = capabilitiesOf(['operator']);
+    render(
+      <MemoryRouter initialEntries={['/equipment-setup']}>
+        <Routes>
+          <Route path="/equipment-setup" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} eyebrow={entry?.gateEyebrow}><p>Guide</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Guide')).toBeNull();
+    expect(screen.getByText('Configuration')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Equipment setup guide' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
 });

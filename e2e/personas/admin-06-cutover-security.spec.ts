@@ -101,10 +101,13 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     await signIn(page, USERS.liam);
     await page.goto('/admin');
     await expect(page.getByText("You don't have permission to access the admin panel.")).toBeVisible({ timeout: 60_000 });
+    // page 43 Ask 43.1: /master-data opens the setup guide, which an operator does not reach (refusal under "Configuration");
+    // Production rules stays his way to the standby log, and Setup shows only the entries he can open (21 Oct 2026)
     await page.goto('/master-data');
-    await expect(page.getByRole('region', { name: 'Your pages' })).toBeVisible();
-    // his pages are listed on the overview; Setup shows only the entries he can open (21 Oct 2026)
-    await expect(page.getByRole('region', { name: 'Your pages' }).getByRole('link', { name: 'Standby equipment' })).toBeVisible();
+    await expect(page).toHaveURL(/\/equipment-setup$/);
+    await expect(page.getByText('No access', { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('main').getByText('Configuration', { exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('a[href="/master-data/stop-policy"]')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('a[href="/master-data/units"]')).toHaveCount(0);
   });
 });

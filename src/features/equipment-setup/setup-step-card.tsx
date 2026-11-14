@@ -1,36 +1,71 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
-import { UiIcon } from '@/lib/icons';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StepReadinessBadge } from './readiness-status';
 import { canOpenStep, SETUP_STEPS, type SetupStep } from './setup-steps';
 
+const DENIED = 'Your role cannot open this page.';
+
+/**
+ * The step's page outlined with ↗ (its name visible, "Go to <page>" for screen readers) and its related pages flat with
+ * ↗; no primary (ruling 8). A page the role cannot open keeps its button, disabled, with the reason beside it.
+ */
 function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
   const allowed = canOpenStep(step, useCapabilities());
-  return <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-    {allowed
-      ? <Button asChild size="sm"><Link to={step.to({ unitId })}>Go to {step.page}<UiIcon.next aria-hidden className="ml-1 h-4 w-4" /></Link></Button>
-      : <Button size="sm" disabled aria-describedby={`setup-step-${step.id}-denied`}>Go to {step.page}</Button>}
-    {allowed && step.related?.map((link) => <Button asChild key={link.label} size="sm" variant="link" className="h-auto px-1"><Link to={link.to}>{link.label}</Link></Button>)}
-    {!allowed && <p id={`setup-step-${step.id}-denied`} className="w-full text-xs text-muted-foreground">Your role cannot open this page; ask a permitted user to do this step.</p>}
-  </div>;
+  const reasonId = `setup-step-${step.id}-denied`;
+  if (!allowed) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button size="sm" variant="outline" disabled aria-label={`Go to ${step.page}`} aria-describedby={reasonId}>
+          {step.page}
+          <ExitGlyph />
+        </Button>
+        <DisabledReason id={reasonId} reason={DENIED} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Button asChild size="sm" variant="outline">
+        <Link to={step.to({ unitId })} aria-label={`Go to ${step.page}`}>
+          {step.page}
+          <ExitGlyph />
+        </Link>
+      </Button>
+      {step.related?.map((link) => (
+        <Link key={link.label} to={link.to} className="text-sm font-medium text-primary hover:underline">
+          {link.label}
+          <ExitGlyph />
+        </Link>
+      ))}
+    </div>
+  );
 }
 
-/** One step of the guide: what to do, how to check it and a direct link to the page where it is done. */
+/** One step of the phase (ruling 7): its number muted, title, "Optional", the readiness badge, what to do, the check, the links. */
 export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: string }) {
-  return <li aria-labelledby={`setup-step-${step.id}`} className="flex gap-3 p-4 sm:gap-4">
-    <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium text-muted-foreground"><NumberText value={SETUP_STEPS.indexOf(step) + 1} /></span>
-    <div className="min-w-0 flex-1 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 id={`setup-step-${step.id}`} className="font-medium">{step.title}</h3>
-        {step.optional && <span className="whitespace-nowrap rounded border px-1.5 py-0.5 text-xs text-muted-foreground">Optional</span>}
-        <StepReadinessBadge stepId={step.id} />
+  return (
+    <li aria-labelledby={`setup-step-${step.id}`} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-t py-3.5 first:border-t-0 first:pt-1">
+      <span aria-hidden className="pt-0.5 text-sm tabular-nums text-muted-foreground">
+        <NumberText value={SETUP_STEPS.indexOf(step) + 1} />
+      </span>
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 id={`setup-step-${step.id}`} className="font-semibold">{step.title}</h3>
+          {step.optional && <StatusBadge tone="neutral">Optional</StatusBadge>}
+          <StepReadinessBadge stepId={step.id} />
+        </div>
+        <p className="text-sm">{step.action}</p>
+        <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Check:</span> {step.verify}</p>
+        {step.hint && <p className="text-xs text-muted-foreground">{step.hint}</p>}
+        <div className="pt-1">
+          <StepLinks step={step} unitId={unitId} />
+        </div>
       </div>
-      <p className="text-sm">{step.action}</p>
-      <p className="text-sm text-muted-foreground"><span className="font-medium">Check:</span> {step.verify}</p>
-      {step.hint && <p className="text-xs text-muted-foreground">{step.hint}</p>}
-      <StepLinks step={step} unitId={unitId} />
-    </div>
-  </li>;
+    </li>
+  );
 }

@@ -1,0 +1,65 @@
+import { Link } from 'react-router-dom';
+import { pageNameOf } from '@/features/auth/navigation-items';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { ReadinessFilterFields } from './readiness-filter-fields';
+import { WINDOW_ERROR } from './readiness-model';
+import { useGuideBandSummary } from './use-guide-band-summary';
+import type { GuideReadiness } from './use-guide-readiness';
+import { useGuideUnitOptions } from './use-guide-unit-options';
+
+export interface GuideBandProps {
+  guide: GuideReadiness;
+  onUnitChange: (unitId: string) => void;
+}
+
+/** "Pending approvals ↗" at the band's far end (ruling 4): flat, the exit glyph. */
+function ApprovalsLink() {
+  return (
+    <Link to="/approvals" className="text-sm font-medium text-primary hover:underline">
+      {pageNameOf('/approvals')}
+      <ExitGlyph />
+    </Link>
+  );
+}
+
+/** The readiness filters of the chosen unit; remounted per plant, user and unit, as the readiness card was. */
+function filterLine(guide: GuideReadiness) {
+  if (!guide.storageKey) return null;
+  return (
+    <ReadinessFilterFields
+      key={guide.storageKey}
+      filters={guide.filters}
+      onChange={guide.setFilters}
+      timezone={guide.timezone}
+      windowError={guide.invalidWindow ? WINDOW_ERROR : null}
+    />
+  );
+}
+
+/**
+ * The guide's band (page 43 rulings 2–4): line 1 the unit selector, unlabelled and named by its options ("No unit
+ * chosen" clears `unitId`); with a unit, line 2 holds the readiness filters and the far end "Pending approvals ↗" for the
+ * roles that reach the inbox. Below 640 px the whole band folds into one summary button.
+ */
+export function GuideBand({ guide, onUnitChange }: GuideBandProps) {
+  const units = useGuideUnitOptions(guide.unitId);
+  const { canReachApprovals } = useCapabilities();
+  const summary = useGuideBandSummary(guide, units.text);
+  const end = guide.unitId && canReachApprovals ? <ApprovalsLink /> : undefined;
+  return (
+    <PageBand label="Guide scope" testId="guide-band" summary={summary} end={end} second={{ label: 'Readiness filters', summary, content: filterLine(guide) }}>
+      <ObjectSearchSelect
+        mode="single"
+        label="Production unit"
+        widthClass="sm:w-80"
+        allLabel={units.text}
+        options={units.options}
+        selected={[guide.unitId]}
+        onChange={(next) => onUnitChange(next[0] ?? '')}
+        testId="guide-unit"
+      />
+    </PageBand>
+  );
+}

@@ -20,5 +20,5 @@ export function StepReadinessBadge({ stepId }: { stepId: string }) {
   const snapshot = useReadinessChecks();
   const checks = snapshot?.checks.filter((check) => check.stepId === stepId) ?? [];
   if (!checks.length) return null;
-  return <span aria-label="Automatic check status"><ReadinessBadge status={stepReadiness(checks)} /></span>;
+  return <span aria-label="Readiness check"><ReadinessBadge status={stepReadiness(checks)} /></span>;
 }

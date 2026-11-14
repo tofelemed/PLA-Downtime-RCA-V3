@@ -3,35 +3,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
-import { EntityIcon, type AppIcon } from '@/lib/icons';
 import type { MasterDataSummaryView } from '../api/master-data-types';
 import { useMasterDataSummary } from '../api/use-master-data-summary';
 import { MasterDataLayout } from '../components/master-data-layout';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { PLANT_TILES, RCA_TILES, type PlantRecordTile } from './plant-record-tiles';
 import { ReachablePagesOverview } from './reachable-pages-overview';
 
-interface Tile {
-  to: string;
-  title: string;
-  text: string;
-  icon: AppIcon;
-  count: keyof MasterDataSummaryView;
-}
-
-const PLANT_TILES: readonly Tile[] = [
-  { to: '/master-data/units', title: 'Production units', text: 'Production units and lines of this plant', icon: EntityIcon.unit, count: 'units' },
-  { to: '/master-data/assets', title: 'Assets', text: 'Equipment and instruments, each under a unit', icon: EntityIcon.asset, count: 'assets' },
-  { to: '/master-data/products', title: 'Products', text: 'Shared by the organization or kept to this plant', icon: EntityIcon.product, count: 'products' },
-];
-
-const RCA_TILES: readonly Tile[] = [
-  { to: '/master-data/rca/templates', title: 'RCA templates', text: 'Logic trees and the checklists they ask for', icon: EntityIcon.rcaCase, count: 'rcaTemplates' },
-  { to: '/master-data/rca/causes', title: 'Cause library', text: 'Causes by category, as a tree', icon: EntityIcon.library, count: 'rcaCauses' },
-  { to: '/master-data/rca/checklists', title: 'Verification checklists', text: 'Checks that confirm a fix worked', icon: EntityIcon.task, count: 'verificationChecklists' },
-];
-
-function TileGrid({ tiles, summary, loading }: { tiles: readonly Tile[]; summary?: MasterDataSummaryView; loading: boolean }) {
+function TileGrid({ tiles, summary, loading }: { tiles: readonly PlantRecordTile[]; summary?: MasterDataSummaryView; loading: boolean }) {
   const { number } = useNumberFormat();
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

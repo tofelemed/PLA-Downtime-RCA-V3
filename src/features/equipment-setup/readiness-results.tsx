@@ -1,35 +1,71 @@
-import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
-import { Button } from '@/components/ui/button';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { formatDateTime, useCalendarPreference } from '@/lib/dates';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import type { EquipmentReadinessView, ReadinessCheckView, ReadinessStatus } from '@/api/v2/types/equipment-readiness';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { listDateTime } from '@/features/event-hub/model/list-date';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useCalendarPreference } from '@/lib/dates';
 import { canOpenStep, setupStep } from './setup-steps';
+import { STATUS_LABELS } from './readiness-model';
 import { ReadinessBadge } from './readiness-status';
 
-export function ReadinessResults({ snapshot, timezone }: { snapshot: EquipmentReadinessView; timezone: string }) {
+/** Today's order of severity: missing first, optional last. */
+const PRIORITY: readonly ReadinessStatus[] = ['missing', 'needs_attention', 'not_checked', 'ready', 'optional'];
+
+/** "As of 14 Nov 10:42": the short plant form, the year only outside the current plant year (the zone named by the shell). */
+function useAsOf(asOf: string, timeZone: string): string {
+  const preference = useCalendarPreference();
+  return useMemo(() => listDateTime({}, { ...preference, timeZone }, new Date().toISOString())(asOf), [asOf, preference, timeZone]);
+}
+
+/** "Missing 2 · Needs attention 1 · Passed 17": only the non-zero parts, in the list's order. */
+function StatusLine({ snapshot, timezone }: { snapshot: EquipmentReadinessView; timezone: string }) {
+  const numbers = useNumberFormat();
+  const asOf = useAsOf(snapshot.asOf, timezone);
+  const parts = PRIORITY.map((status) => [status, snapshot.checks.filter((check) => check.status === status).length] as const).filter(([, count]) => count > 0);
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <span data-testid="readiness-line">{parts.map(([status, count]) => `${STATUS_LABELS[status]} ${numbers.number(count)}`).join(' · ')}</span>
+      <span className="text-xs text-muted-foreground">As of {asOf}</span>
+    </p>
+  );
+}
+
+function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: string }) {
   const capabilities = useCapabilities();
   const numbers = useNumberFormat();
-  const preference = useCalendarPreference();
-  const priority = ['missing', 'needs_attention', 'not_checked', 'ready', 'optional'];
-  const checks = [...snapshot.checks].sort((a, b) => priority.indexOf(a.status) - priority.indexOf(b.status));
-  const counts = (status: string) => numbers.number(snapshot.checks.filter((check) => check.status === status).length);
-  return <div className="space-y-3">
-    <p role="status" className="text-sm">Passed {counts('ready')} · Missing {counts('missing')} · Needs attention {counts('needs_attention')} · Not checked {counts('not_checked')} · Optional {counts('optional')}</p>
-    <p className="text-xs text-muted-foreground">Last checked: {formatDateTime(snapshot.asOf, { ...preference, timeZone: timezone, withZone: false })}</p>
-    <details open={snapshot.checks.some((check) => check.status === 'missing' || check.status === 'needs_attention')}>
-      <summary className="cursor-pointer font-medium">Readiness checks and next actions</summary>
-      <ul aria-label="Equipment readiness checks" className="mt-3 grid gap-3 lg:grid-cols-2">
-        {checks.map((check) => {
-          const step = setupStep(check.stepId);
-          return <li key={check.id} className="space-y-2 rounded-md border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-medium">{check.label}</h3><ReadinessBadge status={check.status} /></div>
-            <p className="text-sm text-muted-foreground">{numbers.text(check.detail)}</p>
-            {check.coverage !== null && <p className="text-xs">Coverage: {numbers.percent(check.coverage * 100, 1)}</p>}
-            {canOpenStep(step, capabilities) && <Button size="sm" variant="link" className="h-auto p-0" asChild><Link to={step.to({ unitId: snapshot.unitId })}>Go to {step.page}</Link></Button>}
-          </li>;
-        })}
+  const step = setupStep(check.stepId);
+  return (
+    <li className="grid content-start gap-1 border-t py-2.5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{check.label}</h3>
+        <ReadinessBadge status={check.status} />
+      </div>
+      <span className="text-muted-foreground">{numbers.text(check.detail)}</span>
+      {check.coverage !== null && <span className="text-xs">Coverage {numbers.percent(check.coverage * 100, 1)}</span>}
+      {canOpenStep(step, capabilities) && (
+        <Link to={step.to({ unitId })} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">
+          {step.page}
+          <ExitGlyph />
+        </Link>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The readiness result (page 43 ruling 11): one line of the non-zero parts and "As of", then every check, always open,
+ * two columns from 1024 px, each with its step's page link for the roles that may open it.
+ */
+export function ReadinessResults({ snapshot, timezone }: { snapshot: EquipmentReadinessView; timezone: string }) {
+  const checks = [...snapshot.checks].sort((a, b) => PRIORITY.indexOf(a.status) - PRIORITY.indexOf(b.status));
+  return (
+    <div className="space-y-3">
+      <StatusLine snapshot={snapshot} timezone={timezone} />
+      <ul aria-label="Equipment readiness checks" className="grid gap-x-6 lg:grid-cols-2">
+        {checks.map((check) => <CheckItem key={check.id} check={check} unitId={snapshot.unitId} />)}
       </ul>
-    </details>
-  </div>;
+    </div>
+  );
 }

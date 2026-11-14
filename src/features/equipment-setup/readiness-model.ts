@@ -6,6 +6,8 @@ import { productionDayWindow } from '@/features/ux-kit/production-day-window';
 import { addCalendarDays, utcToPlantLocal } from '@/lib/dates';
 
 export interface ReadinessFilters { productId: string; operatingMode: string; range: InstantRange }
+/** The window field's text when the window is out of order or longer than 31 whole days (page 43 ruling 3). */
+export const WINDOW_ERROR = 'Choose an ordered window of at most 31 whole days.';
 export const STATUS_LABELS: Record<ReadinessStatus, string> = { ready: 'Passed', missing: 'Missing', needs_attention: 'Needs attention', not_checked: 'Not checked', optional: 'Optional' };
 export function stepReadiness(checks: ReadinessCheckView[]): ReadinessStatus {
   if (!checks.length) return 'not_checked';
