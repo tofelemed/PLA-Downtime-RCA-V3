@@ -1652,3 +1652,12 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
   - X-2: the screen follows the server's existing rights; Integration stays SuperAdmin only;
   - X-3: two pages, with Organizations & plants owning the plant routes;
   - X-4: who drafted and approved each version is shown.
+
+## 2026-11-14 — Test data for the RCA closure inbox fix (owner's go)
+
+- **What was done:** with the owner's go ("okay go ahead"), the demo plant's investigation "Demo: Cutter knife breakage on the Underwater Pelletizer (fix not effective)" was moved to Closure review through the app's own API, as its team lead (viktor.petrov). The server's readiness rules decided.
+  - The first request was refused, because no root cause was linked to the cause catalogue.
+  - One coded root cause was then recorded: EQ-WEAR "Component wear beyond service limit", with the showcase catalog's own statement, marked "Demo:".
+  - The closure request was accepted.
+- **Why the showcase seeder had left it in Monitoring:** it records no coded root cause, so its closure step was refused. The seeder needs a coded cause for its `closure_review` and `closed` specs (seeder follow-up).
+- **Verified on screen:** the closure now appears in the demo manager's Pending approvals under "RCA closure" (`evidence/pages-demo/41-pending-approvals/closure-demo/`).
