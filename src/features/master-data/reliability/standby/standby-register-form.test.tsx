@@ -16,6 +16,7 @@ const year = new Date().getUTCFullYear();
 const FORMAT: ReliabilityFormat = {
   timezone: 'UTC',
   dateTime: (iso) => iso ?? '',
+  shortDateTime: (iso) => iso ?? '',
   number: (value) => String(value),
   percent: (value, digits) => `${value.toFixed(digits)} %`,
   duration: (seconds) => `${seconds} s`,

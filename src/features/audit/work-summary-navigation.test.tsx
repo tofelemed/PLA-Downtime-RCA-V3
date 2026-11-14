@@ -144,9 +144,10 @@ describe('Work summary under Audit Logs', () => {
   it('removes Work summary from Reports while retaining the production reports', () => {
     open(`/reports?${WINDOW}`);
     const reports = () => within(screen.getByTestId('report-view')).getAllByRole('option').map((option) => option.textContent);
+    // Reports opens on Daily production (owner D22, page 40 Ask 2)
+    expect(reports()).toEqual(expect.arrayContaining(['Daily production', 'Reconciliation', 'Loss value']));
+    fireEvent.change(screen.getByLabelText('Report type'), { target: { value: 'downtime' } });
     expect(reports()).toContain('OEE and downtime');
-    fireEvent.change(screen.getByLabelText('Report type'), { target: { value: 'pla' } });
-    expect(reports()).toEqual(expect.arrayContaining(['Reconciliation', 'Loss value']));
     fireEvent.change(screen.getByLabelText('Report type'), { target: { value: 'management' } });
     expect(reports()).toContain('Exports');
     expect(screen.queryByRole('option', { name: 'Work summary' })).not.toBeInTheDocument();

@@ -5,13 +5,13 @@ import { reachableModules, userRolesInPlant } from './reachable-modules';
 const names = (roles: string[]) => reachableModules(roles, {}).flatMap((group) => group.items.map((item) => item.name));
 
 describe('permissions: modules the user reaches (QA audit 2026-10-19)', () => {
-  it('Sara (production accountant) does not reach Connectivity, Audit log or Admin panel', () => {
+  it('Sara (production accountant) does not reach Connectivity or Audit log; she reaches the Admin panel for Plant settings (owner D24, X-2 / 62.1)', () => {
     const roles = userRolesInPlant({ role: 'Analyst', tenantId: 'plant', plantRoles: ['production_accountant'] }, 'plant');
     expect(roles).toEqual(['Analyst', 'production_accountant']);
     const reached = names(roles);
     expect(reached).not.toContain('Connectivity');
     expect(reached).not.toContain('Audit log');
-    expect(reached).not.toContain('Admin panel');
+    expect(reached).toContain('Admin panel');
     expect(reached).toContain('Dashboard');
   });
 

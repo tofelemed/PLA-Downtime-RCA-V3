@@ -44,7 +44,7 @@ export function ChecklistDetailPage() {
     </>
   );
   return (
-    <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed} documentTitle={`${checklist.name} · ${TITLE}`}>
+    <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed} tabTitle={`${checklist.name} · ${TITLE}`}>
       <ChecklistEditor key={checklist.id} checklist={checklist} canWrite={canWrite} detailsHead={head} />
     </MasterDataLayout>
   );

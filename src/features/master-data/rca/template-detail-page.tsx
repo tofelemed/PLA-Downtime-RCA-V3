@@ -126,7 +126,7 @@ export function RcaTemplateDetailPage() {
     </>
   );
   return (
-    <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed} documentTitle={`${template.name} · ${TITLE}`}>
+    <MasterDataLayout title={TITLE} eyebrow="Configuration" alsoAllowed={alsoAllowed} tabTitle={`${template.name} · ${TITLE}`}>
       <TemplateEditor key={template.id} template={template} canWrite={canWrite} detailsHead={head} />
     </MasterDataLayout>
   );
