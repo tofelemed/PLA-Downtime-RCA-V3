@@ -28,8 +28,8 @@ export function ProfileStep({ form, errors, feedErrors, onChange }: ProfileStepP
   const hint = form.profileKind === 'feeds' ? FEEDS_HINT : PROFILE_PRESETS[form.profileKind].description;
   return (
     <div className="space-y-3">
-      <Field id="mqtt-kind" label="Payload profile" error={errors.profileKind} hint={hint}>
-        <NativeSelect id="mqtt-kind" testId="mqtt-kind" value={form.profileKind} options={MQTT_PROFILE_KINDS.map((kind) => ({ value: kind, label: profileKindLabel(kind, true) }))} onChange={(kind) => pick(kind as MqttProfileKind)} />
+      <Field id="mqtt-kind" label="Message profile" error={errors.profileKind} hint={hint}>
+        <NativeSelect size="form" id="mqtt-kind" testId="mqtt-kind" value={form.profileKind} options={MQTT_PROFILE_KINDS.map((kind) => ({ value: kind, label: profileKindLabel(kind, true) }))} onChange={(kind) => pick(kind as MqttProfileKind)} />
       </Field>
       {form.profileKind === 'feeds' ? (
         <>
@@ -57,6 +57,7 @@ function ContractFields({ form, errors, onChange }: StepProps) {
       </Field>
       <Field id="mqtt-identity" label="Identity strategy" error={errors.identityStrategy} hint="How a redelivered or retained message is recognised as the same observation (never a second effect).">
         <NativeSelect
+          size="form"
           id="mqtt-identity"
           testId="mqtt-identity"
           value={form.identityStrategy}
@@ -64,7 +65,7 @@ function ContractFields({ form, errors, onChange }: StepProps) {
           onChange={(strategy) => onChange({ identityStrategy: strategy as IdentityStrategy })}
         />
       </Field>
-      <p className="text-xs text-muted-foreground">Field overrides and value maps are edited on the connection's Payload profile tab once it exists.</p>
+      <p className="text-xs text-muted-foreground">Field overrides and value maps are edited on the connection's Message profile tab once it exists.</p>
     </>
   );
 }

@@ -14,11 +14,11 @@ const SESSION: ReadonlyArray<[NumberField, string, string]> = [
   ['connectTimeoutSeconds', 'Connect timeout (s)', ''],
   ['reconnectMinSeconds', 'Reconnect backoff min (s)', ''],
   ['reconnectMaxSeconds', 'Reconnect backoff max (s)', 'Exponential between min and max.'],
-  ['maxMessageBytes', 'Max message size (bytes)', 'Larger payloads are quarantined as too_large.'],
+  ['maxMessageBytes', 'Max message size (bytes)', 'Larger messages are quarantined as "Message too large".'],
 ];
 const TIME: ReadonlyArray<[NumberField, string, string]> = [
-  ['maxFutureSkewSeconds', 'Max future skew (s)', 'Timestamps further ahead are rejected (future_timestamp).'],
-  ['maxPastSeconds', 'Max age (s)', 'Older timestamps are rejected or flagged (stale_timestamp) per "on stale".'],
+  ['maxFutureSkewSeconds', 'Max future skew (s)', 'Timestamps further ahead are rejected ("Timestamp in the future").'],
+  ['maxPastSeconds', 'Max age (s)', 'Older timestamps are rejected or flagged ("Timestamp too old"), as "On stale timestamp" says.'],
 ];
 
 /** Step 4 — session and QoS settings of the transport, and the time / quality rules of the profile. */
@@ -33,6 +33,7 @@ export function AdvancedStep({ form, errors, onChange }: StepProps) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="mqtt-qos" label="QoS" error={errors.qos} hint="1 recommended: QoS 0 is never queued by the broker.">
           <NativeSelect
+            size="form"
             id="mqtt-qos"
             testId="mqtt-qos"
             value={form.qos}
@@ -57,23 +58,25 @@ export function AdvancedStep({ form, errors, onChange }: StepProps) {
           <Input id="mqtt-schema" value={form.schemaVersion} onChange={(event) => onChange({ schemaVersion: event.target.value })} />
         </Field>
         <Field id="mqtt-time-unit" label="Timestamp unit" error={errors.timeUnit}>
-          <NativeSelect id="mqtt-time-unit" value={form.timeUnit} options={TIME_UNITS.map((unit) => ({ value: unit, label: unit }))} onChange={(unit) => onChange({ timeUnit: unit as MqttConnectionForm['timeUnit'] })} />
+          <NativeSelect size="form" id="mqtt-time-unit" value={form.timeUnit} options={TIME_UNITS.map((unit) => ({ value: unit, label: unit }))} onChange={(unit) => onChange({ timeUnit: unit as MqttConnectionForm['timeUnit'] })} />
         </Field>
         {TIME.map(number)}
         <Field id="mqtt-on-stale" label="On stale timestamp" error={errors.onStale}>
           <NativeSelect
+            size="form"
             id="mqtt-on-stale"
             value={form.onStale}
             placeholder="Profile default"
             options={[
               { value: 'reject', label: 'Reject (quarantine)' },
-              { value: 'flag', label: 'Flag quality.degraded (samples)' },
+              { value: 'flag', label: 'Flag as degraded quality (samples)' },
             ]}
             onChange={(value) => onChange({ onStale: value as MqttConnectionForm['onStale'] })}
           />
         </Field>
         <Field id="mqtt-quality" label="Quality protocol" error={errors.qualityProtocol}>
           <NativeSelect
+            size="form"
             id="mqtt-quality"
             value={form.qualityProtocol}
             placeholder="None declared"

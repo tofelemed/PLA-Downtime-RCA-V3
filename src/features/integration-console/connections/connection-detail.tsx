@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { useIngestionJobs } from '@/api/v2/queries/ingestion-jobs';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { DiscoveryPanel } from '../discovery/discovery-panel';
@@ -13,6 +12,8 @@ import { JobsPanel } from '../jobs/jobs-panel';
 import { isSourceSupported } from '../model/source-types';
 import { LazyMqttConnectionPanel } from '../mqtt/mqtt-lazy';
 import { SignalsPanel } from '../signals/signals-panel';
+import { ConnectionFootStrip, ConnectionTabRow } from './connection-tab-row';
+import { connectionTabs, PI_TAB_DEFS } from './connection-tabs';
 import { DiagnosticsPanel } from './diagnostics-panel';
 import { StageTracker } from './stage-tracker';
 
@@ -21,13 +22,12 @@ export interface ConnectionDetailProps {
   timezone: string;
 }
 
-const PI_TABS = ['stages', 'diagnostics', 'discovery', 'jobs', 'signals'] as const;
-type PiTab = (typeof PI_TABS)[number];
+type PiTab = 'stages' | 'diagnostics' | 'discovery' | 'jobs' | 'signals';
 
 /**
- * One connection end to end (UX06) under its page header: stages, staged diagnostics, discovery and
- * mapping, jobs with replay, signals; the tab is in the URL. MQTT connections get the subscription
- * panel instead. Diagnostics and discovery are writer commands, so only writers see those tabs.
+ * One connection end to end (UX06) under its band: stages, staged diagnostics, discovery and mapping, jobs with replay,
+ * signals; the tabs are links in the shared tab look with the foot strip (page 56 ruling 7). MQTT connections get the
+ * subscription panel instead. Diagnostics and discovery are writer commands, so only writers see those tabs.
  */
 export function ConnectionDetail({ connection, timezone }: ConnectionDetailProps) {
   if (connection.sourceType === 'mqtt') {
@@ -52,37 +52,25 @@ export function ConnectionDetail({ connection, timezone }: ConnectionDetailProps
 function PiConnectionDetail({ connection, timezone }: ConnectionDetailProps) {
   const { canWriteIntegration } = useCapabilities();
   const session = useConsoleSession();
-  const [tab, setTab] = useUrlParam<PiTab>('tab', PI_TABS, 'stages');
+  const tabs = connectionTabs(connection.id, PI_TAB_DEFS, canWriteIntegration);
+  const [tab] = useUrlParam<PiTab>('tab', tabs.map((link) => link.key as PiTab), 'stages');
   const [scope, setScope] = useSourceScope();
   const jobs = useIngestionJobs(connection.id);
   const stages = useConnectionStages(connection, jobs.items, session);
   return (
-    <div data-testid="connection-detail" data-connection-id={connection.id}>
-      <Tabs value={tab} onValueChange={(next) => setTab(next as PiTab)}>
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="stages">Stages</TabsTrigger>
-          {canWriteIntegration && <TabsTrigger value="diagnostics" data-testid="tab-diagnostics">Diagnostics</TabsTrigger>}
-          {canWriteIntegration && <TabsTrigger value="discovery" data-testid="tab-discovery">Discovery and mapping</TabsTrigger>}
-          <TabsTrigger value="jobs" data-testid="tab-jobs">Jobs and replay</TabsTrigger>
-          <TabsTrigger value="signals" data-testid="tab-signals">Signals</TabsTrigger>
-        </TabsList>
-        <TabsContent value="stages" className="mt-4">
-          <StageTracker stages={stages} timezone={timezone} />
-        </TabsContent>
-        <TabsContent value="diagnostics" className="mt-4">
-          <DiagnosticsPanel connection={connection} last={session.testOf(connection.id)} timezone={timezone} onTested={(result) => session.recordTest(connection.id, result)} />
-        </TabsContent>
-        {/* kept mounted: the sample survives a look at the jobs (the scope itself is in the URL) */}
-        <TabsContent value="discovery" className="mt-4" forceMount hidden={tab !== 'discovery'}>
+    <div className="space-y-4" data-testid="connection-detail" data-connection-id={connection.id}>
+      <ConnectionTabRow tabs={tabs} current={tab} />
+      {tab === 'stages' && <StageTracker stages={stages} timezone={timezone} />}
+      {tab === 'diagnostics' && <DiagnosticsPanel connection={connection} last={session.testOf(connection.id)} timezone={timezone} onTested={(result) => session.recordTest(connection.id, result)} />}
+      {/* kept mounted: the sample survives a look at the jobs (the scope itself is in the URL) */}
+      {canWriteIntegration && (
+        <div hidden={tab !== 'discovery'}>
           <DiscoveryPanel connectionId={connection.id} scope={scope} timezone={timezone} onScope={setScope} onSampled={() => session.recordSample(connection.id)} />
-        </TabsContent>
-        <TabsContent value="jobs" className="mt-4">
-          <JobsPanel connectionId={connection.id} scope={scope} timezone={timezone} jobs={jobs} onScope={setScope} />
-        </TabsContent>
-        <TabsContent value="signals" className="mt-4">
-          <SignalsPanel connectionId={connection.id} timezone={timezone} />
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
+      {tab === 'jobs' && <JobsPanel connectionId={connection.id} scope={scope} timezone={timezone} jobs={jobs} onScope={setScope} />}
+      {tab === 'signals' && <SignalsPanel connectionId={connection.id} timezone={timezone} />}
+      <ConnectionFootStrip tabs={tabs} current={tab} />
     </div>
   );
 }

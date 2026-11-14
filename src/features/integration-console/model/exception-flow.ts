@@ -1,4 +1,5 @@
 import type { IngestionErrorCode, IngestionExceptionDetailView, IngestionExceptionView, ReplayRunView } from '@/api/v2/types/integrations';
+import { INGESTION_ERROR_LABELS, labelOf } from '@/features/ux-kit/labels';
 
 /** What each quarantine code means and the usual fix (ING05); the replay applies the fixed mapping. */
 export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; suggestion: string }> = {
@@ -22,19 +23,22 @@ export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; sugges
   no_handler: { label: 'No handler for this record kind', suggestion: 'Not processed by this release; mark irrecoverable with the reason.' },
   processing_failed: { label: 'Processing failed', suggestion: 'Retry with a replay; if it keeps failing, report the reference.' },
   unknown_signal: { label: 'Unknown signal', suggestion: 'Define the signal for this source key, then replay.' },
-  // MQTT decode rejections (plan 1.8): the source object is the topic; the raw payload reference is in the detail
+  // MQTT decode rejections (plan 1.8): the source object is the topic; the raw message reference is in the detail
   topic_shape: { label: 'Topic does not match the template', suggestion: 'Fix the topic template or the topic filters of the connection; the message is not replayable.' },
-  not_json: { label: 'Payload is not a JSON object', suggestion: 'The gateway published something else (bytes, text, array); fix the publisher, mark irrecoverable.' },
-  too_large: { label: 'Payload too large', suggestion: 'Raise maxMessageBytes on the connection or trim the message at the gateway; mark irrecoverable.' },
-  unsupported_version: { label: 'Unsupported message version', suggestion: 'The message declares a contract version this profile does not decode; align the gateway or the profile.' },
-  identity_mismatch: { label: 'Identity mismatch', suggestion: 'The ids in the message disagree with the topic (event id, gateway boot and sequence number); check the gateway.' },
-  future_timestamp: { label: 'Timestamp in the future', suggestion: 'Beyond maxFutureSkewSeconds: fix the gateway clock (NTP) or the profile time settings; mark irrecoverable.' },
-  stale_timestamp: { label: 'Timestamp too old', suggestion: 'Older than maxPastSeconds: raise the window on the profile if the data is wanted, then the gateway must re-publish.' },
+  not_json: { label: 'Message is not a JSON object', suggestion: "The data engineering team's gateway sent something other than a JSON object; ask them to fix it, then mark this item irrecoverable." },
+  too_large: { label: 'Message too large', suggestion: 'Raise Max message size on the connection, or ask the data engineering team to trim the message at the gateway; mark irrecoverable.' },
+  unsupported_version: { label: 'Unsupported message version', suggestion: 'The message declares a contract version this profile does not decode; align the profile, or ask the data engineering team to align the gateway.' },
+  identity_mismatch: { label: 'Identity mismatch', suggestion: 'The ids in the message disagree with the topic (event id, gateway boot and sequence number); ask the data engineering team to align the gateway.' },
+  future_timestamp: { label: 'Timestamp in the future', suggestion: 'Beyond Max future skew: ask the data engineering team to fix the gateway clock (NTP), or change the profile time settings; mark irrecoverable.' },
+  stale_timestamp: { label: 'Timestamp too old', suggestion: 'Older than Max age: raise Max age on the profile if the data is wanted; the data engineering team then publishes it again.' },
   topic_not_allowed: { label: 'Topic outside the filters', suggestion: 'The broker delivered a topic the connection does not allow; narrow the broker ACL or the subscription.' },
-  unmapped_value: { label: 'Unmapped state / reason token', suggestion: 'Add the raw token to the value map on the Payload profile tab (no silent default), then replay.' },
+  unmapped_value: { label: 'Unmapped state / reason token', suggestion: 'Add the raw token to the value map on the Message profile tab (no silent default), then replay.' },
 };
 
 export const ERROR_CODES = Object.keys(ERROR_CODE_INFO) as IngestionErrorCode[];
+
+/** The problem in the list's words ("Source not mapped to a unit"); an unknown code keeps its shared label. */
+export const problemLabelOf = (item: Pick<IngestionExceptionView, 'errorCode'>): string => ERROR_CODE_INFO[item.errorCode]?.label ?? labelOf(INGESTION_ERROR_LABELS, item.errorCode);
 
 export interface BindTarget {
   matchKind: 'exact_path' | 'exact_id';

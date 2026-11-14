@@ -17,7 +17,7 @@ const LABELS: ReadonlyArray<[key: string, label: string]> = [
   ['tlsMode', 'TLS mode'],
   ['connect', 'Connect (CONNACK)'],
   ['sessionPresent', 'Session present'],
-  ['serverKeepAlive', 'Server keep-alive'],
+  ['serverKeepAlive', 'Broker keep-alive'],
   ['receiveMaximum', 'Receive maximum'],
   ['maximumPacketSize', 'Maximum packet size'],
   ['reasonCode', 'Reason code'],

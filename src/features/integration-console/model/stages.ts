@@ -70,7 +70,7 @@ export function ux06Stages(facts: StageFacts): StageResult[] {
         ? stage('quarantine', 'attention', facts.moreExceptions ? `${facts.openExceptions}+ open items` : plural(facts.openExceptions, 'open item', 'open items'))
         : stage('quarantine', facts.jobs.length > 0 ? 'done' : 'pending', facts.jobs.length > 0 ? 'No open items' : 'Nothing ingested yet');
   return [
-    stage('configure', 'done', `Config v${facts.connection.configVersion}, ${facts.connection.hasSecret ? 'credential stored' : 'no credential'}`, facts.connection.createdAt),
+    stage('configure', 'done', `Settings version ${facts.connection.configVersion}, ${facts.connection.hasSecret ? 'credential stored' : 'credential not stored'}`, facts.connection.createdAt),
     test
       ? stage('validate', test.result.connected ? 'done' : 'attention', test.result.message, test.at)
       : stage('validate', 'pending', 'Run the diagnostics'),

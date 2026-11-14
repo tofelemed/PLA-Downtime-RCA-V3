@@ -61,7 +61,10 @@ function PiWizardBody({ connection, onClose, onSaved }: ConnectionWizardProps) {
   const create = useCreateConnection();
   const update = useUpdateConnection();
   const failed = create.error ?? update.error;
-  useUnsavedChangesGuard(hasUnsavedChanges(form, initial, [create.isPending, update.isPending]));
+  const { confirmLeave } = useUnsavedChangesGuard(hasUnsavedChanges(form, initial, [create.isPending, update.isPending]));
+  const cancel = async () => {
+    if (await confirmLeave()) onClose();
+  };
 
   const saveChange = async (current: ConnectionView) => {
     const body = piUpdateBody(form, current);
@@ -83,7 +86,7 @@ function PiWizardBody({ connection, onClose, onSaved }: ConnectionWizardProps) {
       <PiConnectionFields form={form} errors={errors} hasSecret={connection?.hasSecret ?? false} onChange={(patch) => setForm((current) => ({ ...current, ...patch }))} />
       <ConsoleRefusal error={failed} />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={() => void cancel()}>
           Cancel
         </Button>
         <Button data-testid="connection-save" onClick={() => void save()} disabled={create.isPending || update.isPending}>

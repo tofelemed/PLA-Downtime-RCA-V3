@@ -14,7 +14,7 @@ const { ConnectionWizard } = await import('./connections/connection-wizard');
 const { DiagnosticsPanel } = await import('./connections/diagnostics-panel');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { JobRow } = await import('./jobs/job-row');
-const { ConnectionHeader } = await import('./connections/connection-header');
+const { ConnectionBand } = await import('./connections/connection-band');
 
 interface Call {
   method: string;
@@ -105,7 +105,7 @@ describe('integration console flows (plan 3.7)', () => {
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
   });
 
-  it('a last observation ahead of the server clock says so instead of "0 s ago"', () => {
+  it('a last observation ahead of the Traverse Forge clock says so instead of "0 s ago"', () => {
     reply = () => json(200, []);
     const job: IngestionJobView = {
       id: 'j2', connectionId: 'c1', scope: { mode: 'window' }, state: 'running', leaseOwner: null, leaseExpiry: null, heartbeatAt: '2026-10-10T07:59:00Z',
@@ -114,7 +114,7 @@ describe('integration console flows (plan 3.7)', () => {
     };
     wrap(<JobRow job={job} timezone="UTC" now={Date.parse('2026-10-10T08:00:00Z')} />);
     const observation = screen.getByTestId('job-last-observation');
-    expect(observation).toHaveTextContent('ahead of the server clock');
+    expect(observation).toHaveTextContent('ahead of the Traverse Forge clock');
     expect(observation).not.toHaveTextContent('ago');
   });
 
@@ -128,7 +128,7 @@ describe('integration console flows (plan 3.7)', () => {
     const exception = { id: 'e1', connectionId: 'c1', sourceObjectId: 'EF-1', rawId: 'r', errorCode: 'unknown_unit', detail: null, state: 'open', ownerId: null, firstSeen: null, lastSeen: null, occurrences: 1, resolution: null, replayRunId: null, rowVersion: 1, raw: null } as IngestionExceptionDetailView;
     wrap(<ExceptionActions exception={exception} />);
     expect(screen.getByTestId('exception-replay')).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Reason (audited, required)'), { target: { value: 'unit bound' } });
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'unit bound' } });
     fireEvent.click(screen.getByTestId('exception-dry-run'));
     await waitFor(() => expect(screen.getByTestId('exception-replay')).not.toBeDisabled());
     expect(calls.find((call) => call.url.pathname.endsWith('/replays'))?.body).toEqual({ reason: 'unit bound', exceptionIds: ['e1'], dryRun: true });
@@ -139,13 +139,13 @@ describe('integration console flows (plan 3.7)', () => {
 
   describe('commands follow INTEGRATION_WRITERS (owner decision 2026-10-12)', () => {
     it('canWriteIntegration: an integration admin edits the connection; a production engineer only reads it', () => {
-      reply = () => json(200, {});
+      reply = () => json(200, { items: [], nextCursor: null });
       actAs('integration_admin');
-      const admin = wrap(<ConnectionHeader connection={CONNECTION} />);
+      const admin = wrap(<ConnectionBand connectionId={CONNECTION.id} connection={CONNECTION} tab={null} />);
       expect(screen.getByTestId('connection-edit')).toBeTruthy();
       admin.unmount();
       actAs('production_engineer');
-      wrap(<ConnectionHeader connection={CONNECTION} />);
+      wrap(<ConnectionBand connectionId={CONNECTION.id} connection={CONNECTION} tab={null} />);
       expect(screen.queryByTestId('connection-edit')).toBeNull();
       expect(screen.queryByTestId('connection-toggle')).toBeNull();
       expect(screen.getByTestId('connection-endpoint')).toBeTruthy();

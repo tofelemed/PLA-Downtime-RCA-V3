@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { ConnectionView, IngestionJobView } from '@/api/v2/types/integrations';
+import type { SignalView } from '@/api/v2/types/integration-mappings';
+import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
+import { actAs } from '@/test/acting-user';
+import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { MQTT_CONNECTION } from './mqtt/mqtt-test-fixtures';
+
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
+
+const { ConnectionPage } = await import('./pages/connection-page');
+
+const CONNECTION: ConnectionView = {
+  ...MQTT_CONNECTION,
+  displayName: 'Marun OT feeds (UI e2e)',
+  endpointConfig: {
+    mqtt: { ...(MQTT_CONNECTION.endpointConfig.mqtt as Record<string, unknown>), topics: [] },
+    payloadProfile: {
+      kind: 'feeds',
+      feeds: [
+        { id: 'pla-extruder1', purpose: 'pla', topic: 'proact/marun/hdpe/pla', unitId: 'u1', productId: 'p1', fields: {} },
+        { id: 'downtime-hdpe', purpose: 'downtime', topic: 'proact/marun/hdpe/downtime', durationUnit: 'min', fields: {} },
+      ],
+    },
+  },
+};
+
+const JOB = {
+  id: 'j1', connectionId: 'c1', scope: { mode: 'subscribe' }, state: 'running', leaseOwner: 'host-1', leaseExpiry: '2099-01-01T00:00:00Z', heartbeatAt: '2026-10-28T16:10:00Z',
+  committedCursor: null, lastObservationAt: '2026-10-28T16:09:00Z', lastSuccessAt: null, retryCount: 0, lastError: null, cadence: null, nextRunAt: null,
+  health: { connected: true, configVersion: 1, lastMessageAt: '2026-10-28T16:09:00Z', lastPersistAt: '2026-10-28T16:09:00Z', counters: { received: 15, accepted: 14, duplicate: 1, stale: 0, conflict: 0, quarantined: 0, quarantined_open: 0, parked: 1 } },
+  rowVersion: 1, createdAt: '2026-10-28T10:00:00Z', updatedAt: null,
+} as unknown as IngestionJobView;
+const SIGNAL = { id: 's1', name: 'EXT1 throughput', semanticType: 'rate', canonicalUom: 't/h', rateTimebase: 'h', unitId: 'u1', version: 1, effectiveFrom: '2026-10-01T00:00:00Z', effectiveTo: null } as unknown as SignalView;
+
+function reply(call: V2Call) {
+  const path = call.url.pathname;
+  if (path.endsWith('/connections/c1')) return jsonResponse(200, CONNECTION);
+  if (path.endsWith('/connections')) return jsonResponse(200, listPage([CONNECTION]));
+  if (path.endsWith('/ingestion-jobs')) return jsonResponse(200, listPage([JOB]));
+  if (path.endsWith('/signals')) return jsonResponse(200, listPage([SIGNAL]));
+  return undefined;
+}
+
+const show = (search = '') =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[`/connectivity/connections/c1${search}`]}>
+        <Routes>
+          <Route path="/connectivity/connections/:connectionId" element={<ConnectionPage />} />
+        </Routes>
+        <UnsavedChangesDialogHost />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+describe('page 56 — one connection', () => {
+  beforeEach(() => stubV2Fetch(reply));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    actAs('SuperAdmin');
+  });
+
+  it('band: selector, facts, state; Edit, Deactivate and two exits at its end; the h1 is "Connection"', async () => {
+    show();
+    expect(screen.getByRole('heading', { level: 1, name: 'Connection' })).toBeInTheDocument();
+    const band = screen.getByRole('group', { name: 'Connection' });
+    expect(await within(band).findByTestId('connection-endpoint')).toHaveTextContent('mqtt://mqtt:1883 · MQTT 5 · user lab · 2 feeds (PLA, downtime)');
+    expect(band).toHaveTextContent('Settings version 1 · Credential stored (write-only)');
+    expect(within(band).getByTestId('connection-active')).toHaveTextContent('Active');
+    expect(within(band).getByTestId('connection-edit')).toHaveTextContent('Edit');
+    expect(within(band).getByTestId('connection-toggle')).toHaveTextContent('Deactivate');
+    const events = within(band).getByRole('link', { name: 'Production loss events' });
+    expect(events.getAttribute('href')).toBe('/events?kinds=production_loss&units=u1');
+    expect(events.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(band).getByRole('link', { name: 'All connections' })).toHaveAttribute('href', '/connectivity');
+    expect(document.title).toMatch(/^Marun OT feeds \(UI e2e\) · Connection/);
+  });
+
+  it('tabs: five links in work order, no Production loss events tab; the old tab opens Subscription', async () => {
+    show('?tab=production-loss-events');
+    const nav = await screen.findByRole('navigation', { name: 'Connection tabs' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Quarantine', 'Message profile', 'Signals', 'Setup readiness']);
+    expect(within(nav).getByRole('link', { name: 'Subscription' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: /^Production loss events$/, current: 'page' })).toBeNull();
+  });
+
+  it('subscription card: one framed card with the status beside the title and the commands in its head; no "worker"', async () => {
+    show();
+    const card = await screen.findByRole('region', { name: 'Subscription health' });
+    const head = within(card).getByTestId('section-head');
+    expect(within(head).getByTestId('mqtt-status-badge')).toHaveTextContent('Connected');
+    expect(within(head).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Pause', 'Drain', 'Stop']));
+    expect(card).toHaveTextContent('(since the data intake last restarted)');
+    expect(card.textContent).not.toMatch(/worker/i);
+  });
+
+  it('counters: eight tiles; the two open counts list their items on the Quarantine tab, the others open nothing', async () => {
+    show();
+    const counters = await screen.findByTestId('mqtt-counters');
+    expect(counters.querySelectorAll('[data-counter]')).toHaveLength(8);
+    const links = within(counters).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['List the open quarantined items', 'List the parked items']);
+    for (const link of links) expect(link.getAttribute('href')).toBe('/connectivity/connections/c1?tab=quarantine');
+  });
+
+  it('words: no payload, server or worker on Subscription, Message profile and Signals; the backfill help names the data engineering team', async () => {
+    for (const tab of ['', '?tab=profile', '?tab=signals']) {
+      const view = show(tab);
+      await screen.findByRole('navigation', { name: 'Connection tabs' });
+      await screen.findByText(tab === '?tab=signals' ? 'EXT1 throughput' : tab === '?tab=profile' ? 'Save profile' : 'Subscription health');
+      expect(document.body.textContent, tab).not.toMatch(/payload|server|worker/i);
+      if (tab === '?tab=signals') {
+        fireEvent.click(screen.getByRole('button', { name: 'Preview EXT1 throughput' }));
+        const card = await screen.findByRole('region', { name: 'EXT1 throughput' });
+        fireEvent.click(within(card).getByRole('button', { name: 'About this card: EXT1 throughput' }));
+        expect(await screen.findByRole('dialog')).toHaveTextContent('ask the data engineering team to publish the data again');
+      }
+      view.unmount();
+    }
+  });
+
+  it('profile guard: an edited feed, then the Signals tab, asks first', async () => {
+    show('?tab=profile');
+    const topics = await screen.findAllByTestId('feed-topic');
+    fireEvent.change(topics[0], { target: { value: 'proact/marun/hdpe/pla2' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Signals' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Leave this page?');
+  });
+});

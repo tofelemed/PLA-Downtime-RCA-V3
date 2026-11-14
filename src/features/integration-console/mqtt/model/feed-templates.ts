@@ -28,7 +28,7 @@ export const PLA_FIELD_TEMPLATE: readonly FeedFieldTemplate[] = [
   { key: 'quality', path: 'production.measurement_quality', required: false, label: 'Measurement quality', help: 'Kept with the production loss event.' },
   { key: 'plant', path: 'plant', required: false, label: 'Plant', help: 'Kept with the event.' },
   { key: 'eventType', path: 'event_type', required: false, label: 'Event type', help: 'Kept with the event.' },
-  { key: 'uom', path: 'uom', required: false, label: 'Quantity unit', help: 'Default t when the payload has none.' },
+  { key: 'uom', path: 'uom', required: false, label: 'Quantity unit', help: 'Default t when the message has none.' },
   { key: 'planSource', path: 'plan.source', required: false, label: 'Plan source', help: 'Which system the plan comes from. Kept with the event.' },
   { key: 'planId', path: 'plan.plan_id', required: false, label: 'Plan id', help: 'Kept with the event.' },
   { key: 'planRevision', path: 'plan.revision', required: false, label: 'Plan revision', help: 'Kept with the event.' },

@@ -12,7 +12,7 @@ describe('integration console QA fixes (2026-10-19)', () => {
   it('M5: a counter shows its unit alone; only a rate carries the time base', () => {
     expect(signalUomText({ canonicalUom: 't', rateTimebase: 'h', semanticType: 'counter' })).toBe('t');
     expect(signalUomText({ canonicalUom: 't/h', rateTimebase: 'h', semanticType: 'rate' })).toMatch(/^t\/h per hour$/);
-    expect(signalUomText({ canonicalUom: null, rateTimebase: null, semanticType: 'state' })).toBe('—');
+    expect(signalUomText({ canonicalUom: null, rateTimebase: null, semanticType: 'state' })).toBe('Not set');
   });
 
   it('M7: payload profile keys and the version refusal read as words, not raw keys', () => {

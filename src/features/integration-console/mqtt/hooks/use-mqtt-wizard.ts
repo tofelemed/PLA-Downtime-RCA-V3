@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCreateConnection, useUpdateConnection } from '@/api/v2/queries/integration-connections';
 import { V2ApiError } from '@/api/v2/errors';
+import { hasUnsavedChanges } from '@/features/ux-kit/use-unsaved-changes-guard';
 import type { ConnectionView } from '@/api/v2/types/integrations';
 import { emptyMqttForm, mqttCreateBody, mqttFormFromConnection, mqttUpdateBody, type MqttConnectionForm, type MqttFormErrors } from '../model/mqtt-form';
 import { mqttFormErrors } from '../model/mqtt-validation';
@@ -18,6 +19,8 @@ export interface MqttWizard {
   /** the refused command, when the server said no (role, duplicate feed, secret required ...) */
   failed: unknown;
   isPending: boolean;
+  /** the form differs from what it opened with (the unsaved-changes guard, page 56 ruling 21) */
+  dirty: boolean;
   goTo: (step: WizardStep) => void;
   next: () => void;
   back: () => void;
@@ -48,7 +51,9 @@ export function useMqttWizard(
 ): MqttWizard {
   const [localStep, setLocalStep] = useState<WizardStep>('profile');
   const [step, setStep] = stepState ?? [localStep, setLocalStep];
-  const [form, setForm] = useState<MqttConnectionForm>(() => (connection ? mqttFormFromConnection(connection) : emptyMqttForm()));
+  const [initial] = useState<MqttConnectionForm>(() => (connection ? mqttFormFromConnection(connection) : emptyMqttForm()));
+  const [form, setForm] = useState<MqttConnectionForm>(initial);
+  const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<MqttFormErrors>({});
   const create = useCreateConnection();
   const update = useUpdateConnection();
@@ -89,6 +94,7 @@ export function useMqttWizard(
     try {
       const saved = await submit();
       if (!saved) return;
+      setDone(true);
       setForm(emptyMqttForm());
       create.reset();
       update.reset();
@@ -99,5 +105,7 @@ export function useMqttWizard(
       failWith(errorsFromServer(error.fieldErrors));
     }
   };
-  return { step, form, errors, feedErrors: feedState.shown, failed: create.error ?? update.error, isPending: create.isPending || update.isPending, goTo: setStep, next, back, change, save };
+  const isPending = create.isPending || update.isPending;
+  const dirty = hasUnsavedChanges(form, initial, [isPending, done]);
+  return { step, form, errors, feedErrors: feedState.shown, failed: create.error ?? update.error, isPending, dirty, goTo: setStep, next, back, change, save };
 }

@@ -42,7 +42,7 @@ function kindOf(error: V2ApiError): RefusalKind {
 export function refusalOf(error: unknown): Refusal | null {
   if (!error) return null;
   if (!(error instanceof V2ApiError)) {
-    return { kind: 'other', title: 'Request failed', code: 'NETWORK', message: 'The request did not reach the server. Try again.', fieldErrors: [], correlationId: null };
+    return { kind: 'other', title: 'Request failed', code: 'NETWORK', message: 'The request did not reach Traverse Forge. Try again.', fieldErrors: [], correlationId: null };
   }
   const kind = kindOf(error);
   return {

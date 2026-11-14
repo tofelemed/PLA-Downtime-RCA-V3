@@ -1,12 +1,13 @@
 import type { SourceType } from '@/api/v2/types/integrations';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { SOURCE_TYPE_OPTIONS } from '../model/source-types';
 
 const AVAILABILITY_LABEL = { available: 'Available', scheduled: 'Not available yet', planned: 'Planned' } as const;
 
 /**
  * Source type choice of the wizard: PI Web API and MQTT are selectable; types without an adapter (Kafka,
- * OPC UA) are shown disabled with the reason, never as controls that would do nothing.
+ * OPC UA) are shown disabled with the reason, never as controls that would do nothing. Availability is a neutral
+ * badge (classification, page 56 ruling 10).
  */
 export function SourceTypePicker({ onPick }: { onPick: (type: SourceType) => void }) {
   return (
@@ -28,7 +29,7 @@ export function SourceTypePicker({ onPick }: { onPick: (type: SourceType) => voi
           >
             <span className="flex items-center justify-between gap-2 font-medium">
               {option.label}
-              <Badge variant={enabled ? 'default' : 'outline'}>{AVAILABILITY_LABEL[option.availability]}</Badge>
+              <StatusBadge tone="neutral">{AVAILABILITY_LABEL[option.availability]}</StatusBadge>
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">{option.description}</span>
           </button>

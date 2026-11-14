@@ -5,13 +5,18 @@ import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { useDocumentTitle } from '@/features/ux-kit/page-layout/use-document-title';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useBackTarget } from '../hooks/use-back-target';
-import { ERROR_CODE_INFO } from '../model/exception-flow';
 import { consolePath } from '../paths';
+import { ExceptionBand } from '../quarantine/exception-band';
 import { ExceptionDetail } from '../quarantine/exception-detail';
+import { problemLabelOf } from '../model/exception-flow';
 
-/** `/connectivity/quarantine/:exceptionId`: one quarantined item, what failed, and how to resolve it. */
+/**
+ * `/connectivity/quarantine/:exceptionId` (page 56 rulings 1, 17): the eyebrow and "Quarantined item", the item's band,
+ * then What happened · Resolve · Technical detail.
+ */
 export function ExceptionPage() {
   const { exceptionId = '' } = useParams();
   const tenantId = useV2TenantId();
@@ -20,16 +25,20 @@ export function ExceptionPage() {
   const query = useIngestionException(exceptionId);
   const connection = useConnection(query.data?.connectionId ?? null);
   const exception = query.data;
-  const title = exception ? ERROR_CODE_INFO[exception.errorCode].label : 'Quarantined item';
+  const connectionName = connection.data?.displayName ?? 'Unknown connection';
+  useDocumentTitle(exception ? `${problemLabelOf(exception)} · Quarantined item` : 'Integration · Quarantined item');
   return (
     <Page>
-      <PageHeader title={title} back={{ to: back, label: 'Quarantine' }} />
+      <PageHeader eyebrow="Integration" title="Quarantined item" breadcrumbs={false} documentTitle={false} />
       {!tenantId ? (
         <DataState state="no-permission" detail="Choose a plant to see its quarantine." />
       ) : (
-        <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-          {exception && <ExceptionDetail exception={exception} connectionName={connection.data?.displayName ?? '—'} timezone={timezone} />}
-        </DataState>
+        <div className="space-y-4">
+          <ExceptionBand exception={exception} connectionName={connectionName} back={back} />
+          <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
+            {exception && <ExceptionDetail exception={exception} connectionName={connectionName} timezone={timezone} />}
+          </DataState>
+        </div>
       )}
     </Page>
   );

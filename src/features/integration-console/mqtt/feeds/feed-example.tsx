@@ -15,10 +15,10 @@ export function FeedExample({ feed }: { feed: FeedForm }) {
     }
   };
   return (
-    <details className="rounded-md border p-3" data-testid="feed-example">
-      <summary className="cursor-pointer text-sm font-medium">Example payload for OT</summary>
+    <details data-testid="feed-example">
+      <summary className="cursor-pointer text-sm font-medium">Example message for OT</summary>
       <div className="mt-2 space-y-2">
-        <pre className="max-h-72 overflow-auto rounded bg-muted p-2 text-xs" tabIndex={0} aria-label={`Example payload of feed ${feed.id}`} data-testid="feed-example-json">
+        <pre className="max-h-72 overflow-auto rounded bg-muted p-2 text-xs" tabIndex={0} aria-label={`Example message of feed ${feed.id}`} data-testid="feed-example-json">
           {example}
         </pre>
         <div className="flex items-center gap-2">

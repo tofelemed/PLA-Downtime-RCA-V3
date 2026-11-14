@@ -1,40 +1,40 @@
-import { useId, type ReactNode } from 'react';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { ReportLookContext, type ReportLook } from '@/features/ux-kit/report-look';
-
-/** Integration lists are records, not period figures: no Provisional marker; each list keeps its own empty message. */
-const INTEGRATION_LOOK: ReportLook = { provisional: false, ownEmpty: true };
+import type { ReactNode } from 'react';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { Section } from '@/features/ux-kit/page-layout';
 
 export interface IntegrationCardProps {
   title: string;
-  /** what the card holds, behind the ⓘ next to the title */
-  info?: ReactNode;
-  /** at the right of the title (New …, Refresh) */
+  /** the card's one help button (owner D10), last in its head; its eyebrow is the page name */
+  help?: CardHelpContent;
+  /** in the card head, before the help button (the card's one primary, Refresh, commands) */
   actions?: ReactNode;
+  /** a status badge beside the title (page 56 ruling 8) */
+  titleAside?: ReactNode;
+  /** the title becomes a disclosure, closed unless `defaultOpen` (technical detail, a test card) */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   testId?: string;
   children: ReactNode;
 }
 
 /**
- * A table or list of the Integration pages in the shared report look (cleanup 25 Oct 2026): a card with an h2
- * title, its ⓘ and actions on the right; compact table rows with small uppercase headers.
+ * A card of the Integration pages: the report card (UI review X20, `Section framed`) with the title, its badge, the
+ * actions and one help button in the head (page 56 rulings 8 and 9). Records, not period figures: no Provisional
+ * marker, and each list keeps its own empty message (the framed card's report look).
  */
-export function IntegrationCard({ title, info, actions, testId, children }: IntegrationCardProps) {
-  const id = useId();
+export function IntegrationCard({ title, help, actions, titleAside, collapsible, defaultOpen, testId, children }: IntegrationCardProps) {
   return (
-    <ReportLookContext.Provider value={INTEGRATION_LOOK}>
-      <section aria-labelledby={id} className="min-w-0 space-y-3 rounded-lg border bg-card p-4" data-testid={testId}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <h2 id={id} className="text-base font-semibold text-heading">
-              {title}
-            </h2>
-            {info && <KpiInfo label={title} text={info} />}
-          </div>
-          {actions && <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">{actions}</div>}
-        </div>
-        {children}
-      </section>
-    </ReportLookContext.Provider>
+    <Section
+      framed
+      title={title}
+      help={help}
+      actions={actions}
+      titleAside={titleAside}
+      collapsible={collapsible}
+      defaultOpen={collapsible ? (defaultOpen ?? false) : undefined}
+      attributes={testId ? { 'data-testid': testId } : undefined}
+    >
+      <div className="space-y-3">{children}</div>
+    </Section>
   );
 }

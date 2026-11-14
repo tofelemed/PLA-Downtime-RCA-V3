@@ -62,7 +62,7 @@ export function jobHealth(job: IngestionJobView, now: number): JobHealth {
   if (job.retryCount > 0) return { tone: 'warning', labels: [`Retrying (${job.retryCount})`] };
   const runnable = job.state === 'running' || job.state === 'draining';
   const leaseLost = runnable && job.leaseExpiry !== null && Date.parse(job.leaseExpiry) < now;
-  if (leaseLost) return { tone: 'warning', labels: ['No live lease (waiting for a worker)'] };
+  if (leaseLost) return { tone: 'warning', labels: ['No live lease (waiting for the data intake)'] };
   if (runnable) return { tone: 'ok', labels: ['Healthy'] };
   return { tone: 'idle', labels: [JOB_STATE_DISPLAY[job.state].label] };
 }

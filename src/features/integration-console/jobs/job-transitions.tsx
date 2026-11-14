@@ -9,7 +9,7 @@ import { PlantTime } from '@/features/ux-kit/plant-time';
 const stateLabel = (state: string | null) => labelOf(JOB_STATE_LABELS, state);
 
 function actorText(row: JobTransitionView, nameOf: (id: string | null) => string): string {
-  if (row.runner) return ' · by a background worker';
+  if (row.runner) return ' · by the data intake';
   return row.actorId ? ` · ${nameOf(row.actorId)}` : '';
 }
 

@@ -32,6 +32,29 @@ export interface ConnectionView {
   rowVersion: number;
   createdAt: string | null;
   updatedAt: string | null;
+  /**
+   * list rows only (page 56 B1): whether an MQTT connection's feed is receiving, from its subscribe job and last
+   * heartbeat; null for sources without a subscription (PI and others)
+   */
+  feed?: ConnectionFeed | null;
+}
+
+export type ConnectionFeedStatus =
+  | 'no_job'
+  | 'connected'
+  | 'disconnected'
+  | 'parked'
+  | 'persist_failed'
+  | 'no_lease'
+  | 'paused'
+  | 'draining'
+  | 'stopped'
+  | 'failed'
+  | 'created';
+
+export interface ConnectionFeed {
+  status: ConnectionFeedStatus;
+  label: string;
 }
 
 export type DiagnosticStatus = 'ok' | 'failed' | 'skipped' | 'not_applicable';

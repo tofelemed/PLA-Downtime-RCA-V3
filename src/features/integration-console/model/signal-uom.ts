@@ -6,7 +6,7 @@ import { labelOf, SIGNAL_TIMEBASE_LABELS } from '@/features/ux-kit/labels';
  * a level or a state with its unit alone ("t"), even when a time base is stored for it (QA M5).
  */
 export function signalUomText(signal: Pick<SignalView, 'canonicalUom' | 'rateTimebase' | 'semanticType'>): string {
-  const uom = signal.canonicalUom ?? '—';
+  const uom = signal.canonicalUom ?? 'Not set';
   if (signal.semanticType !== 'rate' || !signal.rateTimebase) return uom;
   return `${uom} ${labelOf(SIGNAL_TIMEBASE_LABELS, signal.rateTimebase)}`;
 }

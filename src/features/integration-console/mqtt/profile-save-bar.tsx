@@ -20,8 +20,8 @@ export function ProfileSaveBar({ editor, canWrite }: SaveBarProps) {
     <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 shadow-sm" data-testid="profile-save-bar">
       <p role="status" className="min-w-0 text-sm text-muted-foreground" data-testid={saved ? 'profile-saved' : 'profile-save-status'}>{status}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {canWrite && <Button size="sm" onClick={() => void editor.save()} disabled={!dirty || errorCount > 0 || editor.isPending} data-testid="profile-save">{editor.isPending ? 'Saving…' : 'Save profile'}</Button>}
-        <Button size="sm" variant="outline" onClick={editor.reset} disabled={!dirty} data-testid="profile-reset">Discard changes</Button>
+        {canWrite && <Button onClick={() => void editor.save()} disabled={!dirty || errorCount > 0 || editor.isPending} data-testid="profile-save">{editor.isPending ? 'Saving…' : 'Save profile'}</Button>}
+        <Button variant="outline" onClick={editor.reset} disabled={!dirty} data-testid="profile-reset">Discard changes</Button>
       </div>
     </div>
   );

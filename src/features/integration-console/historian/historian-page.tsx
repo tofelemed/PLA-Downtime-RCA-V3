@@ -78,7 +78,7 @@ function HistorianContent() {
         <DataState state="no-permission" detail="Choose a plant to see its signals." />
       ) : (
         <>
-          <IntegrationCard title="Trend" info={TREND_INFO}>
+          <IntegrationCard title="Trend" help={{ sections: [{ heading: 'What it shows', text: TREND_INFO }] }}>
             <div className="space-y-4" data-testid="historian">
               <div className="flex flex-wrap items-end gap-3" data-testid="historian-filters">
                 <SignalPicker catalog={catalog.items} chosenIds={signalIds} isLoading={catalog.isLoading} onChange={setSignalIds} />
@@ -99,7 +99,7 @@ function HistorianContent() {
             </div>
           </IntegrationCard>
           {loaded.length > 0 && (
-            <IntegrationCard title="Samples" info="Stored samples in the period (newest revision of each), 20 per page. Export CSV carries every sample with UTC times.">
+            <IntegrationCard title="Samples" help={{ sections: [{ heading: 'What it shows', text: 'Stored samples in the period (newest revision of each), 20 per page. Export CSV carries every sample with UTC times.' }] }}>
               <SamplesTable series={loaded} timezone={timezone} />
             </IntegrationCard>
           )}

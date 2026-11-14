@@ -1,12 +1,13 @@
 import { useTestConnection } from '@/api/v2/queries/integration-connections';
 import type { ConnectionView } from '@/api/v2/types/integrations';
 import { Button } from '@/components/ui/button';
-import { PlantTime } from '@/features/ux-kit/plant-time';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { ConsoleRefusal } from '../components/console-refusal';
+import { IntegrationCard } from '../components/integration-card';
 import { ToneBadge } from '../components/tone-badge';
 import type { SessionTest } from '../hooks/use-console-session';
 import { mqttDiagnosticRows } from './model/mqtt-diagnostics';
+import { CONNECTION_TEST_HELP } from './model/subscription-help';
 
 export interface MqttTestPanelProps {
   connection: ConnectionView;
@@ -15,49 +16,47 @@ export interface MqttTestPanelProps {
   onTested: (result: SessionTest['result']) => void;
 }
 
-const TEST_INFO = 'A CONNACK-only test with a throwaway client id: nothing is subscribed or stored. It proves the broker, credentials and TLS; whether messages arrive is shown by the subscription above (last message, counters).';
-
-const TONE_CLASS = { ok: 'text-success', error: 'text-destructive', neutral: '' } as const;
+const TONE_CLASS = { ok: 'text-success', error: 'text-danger', neutral: '' } as const;
 
 /**
- * CONNACK-only test with a throwaway client id (nothing subscribed or stored; the running subscriber
- * is not disturbed): broker, protocol, TLS mode, reason codes and timings as the server reported them.
+ * The card "Connection test" (page 56 C20): a connect-only test with a throwaway client id (nothing subscribed or stored;
+ * the running subscription is not disturbed), its result badge beside the title, then the broker's answer as reported.
  */
 export function MqttTestPanel({ connection, last, timezone, onTested }: MqttTestPanelProps) {
   const test = useTestConnection();
+  const { shortDateTime } = useShortForms(timezone);
   const run = async () => {
     const result = await test.submit(connection.id).catch(() => null);
     if (result) onTested(result);
   };
   const health = last ? (last.result.connected ? 'connected' : 'failed') : 'not_tested';
+  const badge = (
+    <ToneBadge tone={health === 'connected' ? 'ok' : health === 'failed' ? 'error' : 'idle'} testId="connection-health">
+      {health === 'connected' ? 'Broker answered' : health === 'failed' ? 'Test failed' : 'Not tested'}
+    </ToneBadge>
+  );
+  const action = (
+    <Button onClick={() => void run()} disabled={test.isPending} data-testid="run-diagnostics">
+      {test.isPending ? 'Testing…' : 'Test connection'}
+    </Button>
+  );
   return (
-    <section aria-label="Connection test" className="space-y-2 rounded-md border p-3 text-sm" data-testid="mqtt-test" data-health={health}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={() => void run()} disabled={test.isPending} data-testid="run-diagnostics">
-          {test.isPending ? 'Testing…' : 'Test connection'}
-        </Button>
-        <ToneBadge tone={health === 'connected' ? 'ok' : health === 'failed' ? 'error' : 'idle'} testId="connection-health">
-          {health === 'connected' ? 'Broker answered' : health === 'failed' ? 'Test failed' : 'Not tested'}
-        </ToneBadge>
-        <KpiInfo label="Connection test" text={TEST_INFO} />
+    <div data-testid="mqtt-test" data-health={health}>
+      <IntegrationCard title="Connection test" titleAside={badge} actions={action} help={CONNECTION_TEST_HELP}>
+        <ConsoleRefusal error={test.error} />
+        {last && <p className="text-sm text-muted-foreground">Tested {shortDateTime(last.at)}</p>}
+        {last && <p className="text-sm" data-testid="mqtt-test-message">{last.result.message}</p>}
         {last && (
-          <span className="text-xs text-muted-foreground">
-            tested <PlantTime iso={last.at} tz={timezone} withDate withZone={false} />
-          </span>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
+            {mqttDiagnosticRows(last.result).map((row) => (
+              <div key={row.key} data-testid="diagnostic-step" data-step={row.key}>
+                <dt className="text-muted-foreground">{row.label}</dt>
+                <dd className={`break-all ${TONE_CLASS[row.tone]}`}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
-      </div>
-      <ConsoleRefusal error={test.error} />
-      {last && <p data-testid="mqtt-test-message">{last.result.message}</p>}
-      {last && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
-          {mqttDiagnosticRows(last.result).map((row) => (
-            <div key={row.key} data-testid="diagnostic-step" data-step={row.key}>
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className={`break-all ${TONE_CLASS[row.tone]}`}>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </section>
+      </IntegrationCard>
+    </div>
   );
 }

@@ -22,6 +22,7 @@ export function ConnectionStep({ form, errors, hasSecret, onChange }: Connection
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="mqtt-protocol" label="Protocol version" error={errors.protocolVersion}>
           <NativeSelect
+            size="form"
             id="mqtt-protocol"
             testId="mqtt-protocol"
             value={form.protocolVersion}
@@ -42,7 +43,7 @@ export function ConnectionStep({ form, errors, hasSecret, onChange }: Connection
           id="mqtt-secret"
           label={hasSecret ? 'Replace password' : 'Password'}
           error={errors.secret}
-          hint={hasSecret ? 'A password is stored (write-only). Leave blank to keep it.' : 'Stored encrypted on the server; never shown again.'}
+          hint={hasSecret ? 'A password is stored (write-only). Leave blank to keep it.' : 'Stored encrypted; never shown again.'}
         >
           <Input id="mqtt-secret" type="password" autoComplete="new-password" data-testid="mqtt-secret" value={form.secret} onChange={(event) => onChange({ secret: event.target.value })} />
         </Field>

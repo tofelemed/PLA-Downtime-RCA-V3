@@ -1,65 +1,46 @@
-import { Link } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useCapabilities } from '@/features/auth/use-capabilities';
+import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { ActionIcon } from '@/lib/icons';
+import { nextTabOf } from '../components/tab-links';
 import { ConnectionsList } from '../connections/connections-list';
+import { ConsoleTabRow } from '../console/console-tab-row';
+import { CONSOLE_TABS } from '../console/console-tabs';
 import { useUrlParam } from '../hooks/use-url-param';
 import { SourceMappingsTab } from '../mapping/source-mappings-tab';
-import { NEW_CONNECTION_PATH, type ConsoleTab } from '../paths';
+import type { ConsoleTab } from '../paths';
 import { QuarantineInbox } from '../quarantine/quarantine-inbox';
 
 const TABS: readonly ConsoleTab[] = ['connections', 'quarantine', 'mappings'];
 
-function NewConnectionAction() {
-  const { canWriteIntegration } = useCapabilities();
-  if (!canWriteIntegration) return <ReadOnlyHint />;
-  return (
-    <Button asChild size="sm">
-      <Link to={NEW_CONNECTION_PATH} data-testid="new-connection">
-        <ActionIcon.add className="mr-1 h-4 w-4" aria-hidden="true" /> New connection
-      </Link>
-    </Button>
-  );
+function TabBody({ tab, timezone }: { tab: ConsoleTab; timezone: string }) {
+  if (tab === 'quarantine') return <QuarantineInbox timezone={timezone} />;
+  if (tab === 'mappings') return <SourceMappingsTab />;
+  return <ConnectionsList />;
 }
 
 /**
- * Connectivity (integration console, UX06): connections with staged diagnostics, discovery and typed
- * mapping preview, durable jobs, quarantine and bounded replay, and the source → plant mapping rules.
- * The tab is in the URL; each connection, quarantined item and mapping rule has its own page.
+ * Connectivity (integration console, UX06; page 56): the eyebrow and title, the three tabs as links, each tab's band
+ * and card, and the foot strip to the next tab. Each connection, quarantined item and mapping rule has its own page.
  */
 export function ConsolePage() {
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
-  const [tab, setTab] = useUrlParam('tab', TABS, 'connections');
+  const [tab] = useUrlParam('tab', TABS, 'connections');
+  const next = nextTabOf(CONSOLE_TABS, tab);
   return (
     <Page width="wide">
-      <div className="space-y-6" data-testid="integration-console">
-        <PageHeader title="Connectivity" actions={tenantId ? <NewConnectionAction /> : undefined} />
+      <div className="space-y-4" data-testid="integration-console">
+        <PageHeader eyebrow="Integration" title="Connectivity" breadcrumbs={false} />
         {!tenantId ? (
           <DataState state="no-permission" detail="Choose a plant (tenant) to manage its integrations." />
         ) : (
-          <Tabs value={tab} onValueChange={(next) => setTab(next as ConsoleTab)}>
-            <TabsList className="h-auto flex-wrap">
-              <TabsTrigger value="connections" data-testid="tab-connections">Connections</TabsTrigger>
-              <TabsTrigger value="quarantine" data-testid="tab-quarantine">Quarantine</TabsTrigger>
-              <TabsTrigger value="mappings" data-testid="tab-mappings">Source mappings</TabsTrigger>
-            </TabsList>
-            <TabsContent value="connections" className="mt-4">
-              <ConnectionsList />
-            </TabsContent>
-            <TabsContent value="quarantine" className="mt-4">
-              <QuarantineInbox timezone={timezone} />
-            </TabsContent>
-            <TabsContent value="mappings" className="mt-4">
-              <SourceMappingsTab />
-            </TabsContent>
-          </Tabs>
+          <>
+            <ConsoleTabRow current={tab} />
+            <TabBody tab={tab} timezone={timezone} />
+            {next && <PageFootStrip next={{ to: next.to, label: next.label }} />}
+          </>
         )}
       </div>
     </Page>

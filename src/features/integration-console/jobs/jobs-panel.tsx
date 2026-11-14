@@ -11,7 +11,15 @@ import { JobCreateForm } from './job-create-form';
 import { JobRow } from './job-row';
 import { ReplayWizard } from './replay-wizard';
 
-const JOBS_INFO = 'Durable ingestion jobs of this connection with their live lease, heartbeat, cursor and health from the server. Start, pause, resume, drain and stop ask for a reason kept in the audit trail.';
+const JOBS_HELP = {
+  eyebrow: 'Connection',
+  sections: [
+    {
+      heading: 'What it shows',
+      text: 'Durable ingestion jobs of this connection with their live lease, heartbeat, cursor and health as the data intake reports it. Start, pause, resume, drain and stop ask for a reason kept in the audit trail.',
+    },
+  ],
+};
 
 export interface JobsPanelProps {
   connectionId: string;
@@ -29,8 +37,8 @@ export interface JobsPanelProps {
 
 /**
  * Durable ingestion jobs of a connection (ING02): several per connection, real start / pause / resume /
- * drain / stop with confirmation and audit trail, live lease / heartbeat / cursor / health from the
- * server (20 per page); plus the bounded replay.
+ * drain / stop with confirmation and audit trail, live lease / heartbeat / cursor / health as the
+ * data intake reports it (20 per page); plus the bounded replay.
  */
 export function JobsPanel({ connectionId, scope, timezone, jobs, onScope }: JobsPanelProps) {
   const { canWriteIntegration } = useCapabilities();
@@ -43,7 +51,7 @@ export function JobsPanel({ connectionId, scope, timezone, jobs, onScope }: Jobs
           <JobCreateForm connectionId={connectionId} scope={scope} onScope={onScope} />
         </Section>
       )}
-      <IntegrationCard title="Jobs" info={JOBS_INFO}>
+      <IntegrationCard title="Jobs" help={JOBS_HELP}>
         <DataState state={dataStateOf(jobs, { isEmpty: jobs.items.length === 0 })} error={jobs.error} detail={jobs.items.length === 0 ? 'No job yet for this connection.' : undefined}>
           <ul className="space-y-2" aria-label="Jobs">
             {paged.rows.map((job) => (

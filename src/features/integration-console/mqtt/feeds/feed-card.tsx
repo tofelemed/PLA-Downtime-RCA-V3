@@ -23,32 +23,36 @@ export interface FeedCardProps {
   onRemove: () => void;
 }
 
-/** One feed: purpose, topic, where it is booked (PLA) or how durations read (downtime), the mapping. */
+/**
+ * One feed as a titled part of the Message profile card (page 56 ruling 8, no inner frame): purpose, topic, where it is
+ * booked (PLA) or how durations read (downtime), the mapping and the example message.
+ */
 export function FeedCard({ feed, index, errors, readOnly, canRemove, onChange, onPurpose, onRemove }: FeedCardProps) {
   const { number } = useNumberFormat();
   const id = `feed-${feed.id}`;
   return (
-    <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-3 rounded-lg border p-3" data-testid="feed-card" data-feed-id={feed.id} data-purpose={feed.purpose}>
+    <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-3 border-t pt-4 first:border-t-0 first:pt-0" data-testid="feed-card" data-feed-id={feed.id} data-purpose={feed.purpose}>
       <div className="flex items-center justify-between gap-2">
         <h3 id={`${id}-title`} className="text-sm font-semibold">
           Feed {number(index + 1)} <span className="font-normal text-muted-foreground">({feed.id})</span>
         </h3>
         {!readOnly && canRemove && <IconButton icon={ActionIcon.delete} label={`Remove feed ${feed.id}`} onClick={onRemove} data-testid="feed-remove" />}
       </div>
-      {errors.id && <p className="text-xs text-destructive">{errors.id}</p>}
+      {errors.id && <p className="text-xs text-danger">{errors.id}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id={`${id}-purpose`} label="Purpose" error={errors.purpose} hint="Changing the purpose resets the field mapping to that template.">
           <NativeSelect
             id={`${id}-purpose`}
             testId="feed-purpose"
             value={feed.purpose}
+            size="form"
             disabled={readOnly}
             options={FEED_PURPOSES.map((purpose) => ({ value: purpose, label: FEED_PURPOSE_LABELS[purpose] }))}
             onChange={(purpose) => onPurpose(purpose as FeedPurpose)}
           />
         </Field>
         <Field id={`${id}-topic`} label="Topic" required error={errors.topic} hint="The topic OT publishes on (+ matches one level, # the rest).">
-          <Input id={`${id}-topic`} data-testid="feed-topic" className="font-mono text-xs" placeholder={FEED_TOPIC_PLACEHOLDERS[feed.purpose]} value={feed.topic} readOnly={readOnly} onChange={(event) => onChange({ topic: event.target.value })} />
+          <Input id={`${id}-topic`} data-testid="feed-topic" className="font-mono text-sm" placeholder={FEED_TOPIC_PLACEHOLDERS[feed.purpose]} value={feed.topic} readOnly={readOnly} onChange={(event) => onChange({ topic: event.target.value })} />
         </Field>
         {feed.purpose === 'pla' ? (
           <FeedBookingFields feed={feed} errors={errors} readOnly={readOnly} onChange={onChange} />

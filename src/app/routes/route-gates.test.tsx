@@ -136,6 +136,22 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     at('/connectivity/source-authority');
     expect(screen.getByText('Priority')).toBeInTheDocument();
   });
+
+  it('page 56: an operator at /connectivity gets the gate with the eyebrow "Integration", one heading "Connectivity", no breadcrumb', () => {
+    capabilities = capabilitiesOf(['operator']);
+    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/connectivity');
+    render(
+      <MemoryRouter initialEntries={['/connectivity']}>
+        <Routes>
+          <Route path="/connectivity" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Console</p></RouteCapabilityGate>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Console')).toBeNull();
+    expect(screen.getByText('Integration')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Connectivity' })).toHaveLength(1);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+  });
 });
 
 describe('RouteCapabilityGate', () => {

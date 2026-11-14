@@ -17,10 +17,10 @@ export interface JobRowProps {
   now: number;
 }
 
-/** "x ago", or "x ahead of the server clock" for a source clock running ahead (never a misleading "0 s ago"). */
+/** "x ago", or "x ahead of the Traverse Forge clock" for a source clock running ahead (never a misleading "0 s ago"). */
 function ago(seconds: number | null) {
   if (seconds === null) return 'never';
-  if (seconds < 0) return <><DurationText seconds={-seconds} variant="compact" /> ahead of the server clock</>;
+  if (seconds < 0) return <><DurationText seconds={-seconds} variant="compact" /> ahead of the Traverse Forge clock</>;
   return <><DurationText seconds={seconds} variant="compact" /> ago</>;
 }
 

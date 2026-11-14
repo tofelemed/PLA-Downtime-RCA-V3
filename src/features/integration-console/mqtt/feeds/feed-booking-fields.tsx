@@ -36,10 +36,10 @@ export function FeedBookingFields({ feed, errors, readOnly, onChange }: FeedBook
   return (
     <>
       <Field id={`feed-${feed.id}-unit`} label="Book to unit" required error={errors.unitId} hint="The production loss event of each day is booked to this unit.">
-        <NativeSelect id={`feed-${feed.id}-unit`} testId="feed-unit" value={feed.unitId} placeholder={units.isLoading ? 'Loading units…' : 'Choose a unit'} options={unitOptions} disabled={readOnly} onChange={(unitId) => onChange({ unitId })} />
+        <NativeSelect id={`feed-${feed.id}-unit`} testId="feed-unit" value={feed.unitId} placeholder={units.isLoading ? 'Loading units…' : 'Choose a unit'} options={unitOptions} size="form" disabled={readOnly} onChange={(unitId) => onChange({ unitId })} />
       </Field>
       <Field id={`feed-${feed.id}-product`} label="Product (optional)" error={errors.productId} hint="Not needed: the production loss event is booked to the unit and the day.">
-        <NativeSelect id={`feed-${feed.id}-product`} testId="feed-product" value={feed.productId} placeholder={products.isLoading ? 'Loading products…' : 'No product'} options={productOptions} disabled={readOnly} onChange={(productId) => onChange({ productId })} />
+        <NativeSelect id={`feed-${feed.id}-product`} testId="feed-product" value={feed.productId} placeholder={products.isLoading ? 'Loading products…' : 'No product'} options={productOptions} size="form" disabled={readOnly} onChange={(productId) => onChange({ productId })} />
       </Field>
     </>
   );

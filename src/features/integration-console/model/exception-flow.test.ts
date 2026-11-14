@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { ERROR_CODE_INFO } from './exception-flow';
+
+describe('quarantine suggestions (page 56 rulings 13 and 14)', () => {
+  const entries = Object.entries(ERROR_CODE_INFO);
+
+  it('name fields by their labels and never tell the reader to publish', () => {
+    for (const [code, info] of entries) {
+      expect(info.suggestion, code).not.toMatch(/max[A-Z]/);
+      expect(info.suggestion, code).not.toMatch(/_timestamp|too_large/);
+      expect(info.suggestion, code).not.toMatch(/re-publish|publish source data|fix the publisher/i);
+      expect(`${info.label} ${info.suggestion}`, code).not.toMatch(/payload/i);
+    }
+  });
+
+  it('send republishing and gateway fixes to the data engineering team', () => {
+    for (const code of ['not_json', 'stale_timestamp', 'unsupported_version', 'identity_mismatch'] as const) {
+      expect(ERROR_CODE_INFO[code].suggestion, code).toMatch(/the data engineering team/i);
+    }
+  });
+
+  it('use the list words for the message problems', () => {
+    expect(ERROR_CODE_INFO.not_json.label).toBe('Message is not a JSON object');
+    expect(ERROR_CODE_INFO.too_large.label).toBe('Message too large');
+    expect(ERROR_CODE_INFO.too_large.suggestion).toContain('Max message size');
+    expect(ERROR_CODE_INFO.stale_timestamp.suggestion).toContain('Max age');
+    expect(ERROR_CODE_INFO.future_timestamp.suggestion).toContain('Max future skew');
+  });
+});

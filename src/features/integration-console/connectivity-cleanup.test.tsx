@@ -16,7 +16,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const { ConsolePage } = await import('./pages/console-page');
 const { ConnectionEditorPage } = await import('./pages/connection-editor-page');
 const { DiagnosticsPanel } = await import('./connections/diagnostics-panel');
-const { ConnectionHeader } = await import('./connections/connection-header');
+const { ConnectionBand } = await import('./connections/connection-band');
 const { BindSourceDialog } = await import('./mapping/bind-source-dialog');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { MqttWizardBody } = await import('./mqtt/mqtt-wizard-body');
@@ -53,45 +53,46 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     actAs('SuperAdmin');
   });
 
-  it('header: no description or "Times in" line; New connection stays; Connections is a report card with ⓘ and an h-9 toggle', async () => {
+  it('header: no description or "Times in" line; New connection in the card head; Connections is a report card with its help; an h-9 switch in the band', async () => {
     wrap(<ConsolePage />);
     expect(screen.getByRole('heading', { name: 'Connectivity', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(/Connections to plant sources/)).toBeNull();
     expect(screen.queryByText(/Times in/)).toBeNull();
-    expect(screen.getByTestId('new-connection')).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Connections' });
+    expect(within(card).getByTestId('new-connection')).toBeInTheDocument();
     expect(card.className).toContain('bg-card');
-    expect(within(card).getByRole('button', { name: 'About Connections' })).toBeInTheDocument();
-    expect(within(card).getByLabelText('Show inactive').parentElement?.className).toContain('h-9');
+    expect(within(card).getByRole('button', { name: 'About this card: Connections' })).toBeInTheDocument();
+    const band = screen.getByRole('group', { name: 'Connections scope' });
+    expect(within(band).getByLabelText('Show inactive').parentElement?.className).toContain('h-9');
     expect(await within(card).findByText('No active connections')).toBeInTheDocument();
     expect(within(card).getByText('Turn on Show inactive, or create one with New connection.')).toBeInTheDocument();
-    fireEvent.click(within(card).getByLabelText('Show inactive'));
+    fireEvent.click(within(band).getByLabelText('Show inactive'));
     expect(await within(card).findByText('No connections yet')).toBeInTheDocument();
     expect(within(card).getByText('Create one with New connection.')).toBeInTheDocument();
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('quarantine tab: Connection, Problem, State labelled above h-9 selects on one row; Refresh at the card title; own empty message', async () => {
+  it('quarantine tab: Connection, Problem, State as unlabelled h-9 band selects; Refresh at the card title; own empty message', async () => {
     wrap(<ConsolePage />, '/connectivity?tab=quarantine');
     const card = screen.getByRole('region', { name: 'Quarantined items' });
     expect(within(card).getByTestId('quarantine-refresh')).toBeInTheDocument();
-    const bar = within(card).getByTestId('quarantine-filters');
+    const bar = screen.getByTestId('quarantine-filters');
     expect(bar.className).toContain('items-end');
-    const labels = within(bar).getAllByText(/^(Connection|Problem|State)$/).map((label) => label.textContent);
-    expect(labels).toEqual(['Connection', 'Problem', 'State']);
-    for (const label of labels) expect(within(bar).getByLabelText(label as string).className).toContain('h-9');
+    expect(within(bar).queryAllByText(/^(Connection|Problem|State)$/)).toHaveLength(0);
+    for (const name of ['Connection', 'Problem', 'State']) expect(within(bar).getByRole('combobox', { name }).className).toContain('h-9');
     expect(await within(card).findByText('Nothing is waiting for these filters.')).toBeInTheDocument();
   });
 
-  it('mappings tab: a visible Match label, Show inactive, New mapping at the card title', async () => {
+  it('mappings tab: a combobox named Match and Show inactive in the band, New mapping at the card title', async () => {
     wrap(<ConsolePage />, '/connectivity?tab=mappings');
     const card = screen.getByRole('region', { name: 'Source mappings' });
-    expect(within(card).getByLabelText('Match').className).toContain('h-9');
-    expect(within(card).getByLabelText('Show inactive')).toBeInTheDocument();
+    const band = screen.getByRole('group', { name: 'Source mappings scope' });
+    expect(within(band).getByRole('combobox', { name: 'Match' }).className).toContain('h-9');
+    expect(within(band).getByLabelText('Show inactive')).toBeInTheDocument();
     expect(within(card).getByTestId('new-mapping')).toBeInTheDocument();
     expect(await within(card).findByText('No mapping rules')).toBeInTheDocument();
     expect(within(card).getByText('Bind a source from the quarantine, or add one with New mapping.')).toBeInTheDocument();
-    fireEvent.change(within(card).getByLabelText('Match'), { target: { value: 'pattern' } });
+    fireEvent.change(within(band).getByRole('combobox', { name: 'Match' }), { target: { value: 'pattern' } });
     expect(await within(card).findByText('No mapping rules match these filters.')).toBeInTheDocument();
   });
 
@@ -101,10 +102,10 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.queryByText(/Endpoint settings are stored with the connection/)).toBeNull();
   });
 
-  it('diagnostics: the accounting caution moves behind ⓘ; Run diagnostics stays', () => {
+  it('diagnostics: the accounting caution moves behind the card help; Run diagnostics stays', () => {
     wrap(<DiagnosticsPanel connection={CONNECTION} last={null} timezone="UTC" onTested={() => undefined} />);
     expect(screen.queryByText(/A reachable source does not mean accounting works/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Diagnostics' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Diagnostics' })).toBeInTheDocument();
     expect(screen.getByTestId('run-diagnostics')).toBeInTheDocument();
   });
 
@@ -114,10 +115,10 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.queryByText('No signals defined yet.')).toBeNull();
   });
 
-  it('MQTT counters: the note is announced once (the ⓘ), not also as a hidden description', () => {
+  it('MQTT counters: the note is announced once (the card help), not also as a hidden description', () => {
     const counters = { received: 1, accepted: 1, duplicate: 0, stale: 0, conflict: 0, quarantined: 0, parked: 0 };
     wrap(<SubscriptionCounters health={{ counters } as unknown as MqttHealthView} />);
-    expect(screen.getByRole('button', { name: 'About Counters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Counters' })).toBeInTheDocument();
     expect(screen.queryByText(/Counted since the worker last started/)).toBeNull();
     expect(screen.getByTestId('mqtt-counters').getAttribute('aria-describedby')).toBeNull();
   });
@@ -132,10 +133,10 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(add.parentElement?.className).toContain('flex-col');
   });
 
-  it('MQTT connection test: the CONNACK note moves behind ⓘ', () => {
+  it('MQTT connection test: the CONNACK note moves behind the card help', () => {
     wrap(<MqttTestPanel connection={{ ...CONNECTION, sourceType: 'mqtt' }} last={null} timezone="UTC" onTested={() => undefined} />);
     expect(screen.queryByText(/A CONNACK proves the broker/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Connection test' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Connection test' })).toBeInTheDocument();
   });
 });
 
@@ -158,7 +159,7 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
   const buttonsOf = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim()).filter(Boolean);
 
   it('Deactivate: a 420 px confirm in sentence case, Cancel before the action, Esc closes', async () => {
-    wrap(<ConnectionHeader connection={CONNECTION} />);
+    wrap(<ConnectionBand connectionId="c1" connection={CONNECTION} tab={null} />);
     fireEvent.click(screen.getByTestId('connection-toggle'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Deactivate PI sim?')).toBeInTheDocument();
@@ -202,7 +203,7 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
     const exception = { id: 'e1', connectionId: 'c1', sourceObjectId: 'EF-1', rawId: 'r', errorCode: 'unknown_unit', detail: null, state: 'open', ownerId: null, firstSeen: null, lastSeen: null, occurrences: 1, resolution: null, replayRunId: null, rowVersion: 1, raw: null } as IngestionExceptionDetailView;
     wrap(<ExceptionActions exception={exception} />);
     expect(screen.getByTestId('exception-irrecoverable')).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Reason (audited, required)'), { target: { value: 'source deleted' } });
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'source deleted' } });
     fireEvent.click(screen.getByTestId('exception-irrecoverable'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Close this item as irrecoverable?')).toBeInTheDocument();
@@ -214,7 +215,7 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
   it('MQTT wizard: every step opens from the step list with its first field', () => {
     wrap(<MqttWizardBody connection={null} onClose={() => undefined} onSaved={() => undefined} />);
     const steps: Array<[string, string]> = [
-      ['profile', 'Payload profile'],
+      ['profile', 'Message profile'],
       ['basics', 'Broker URL'],
       ['connection', 'Protocol version'],
       ['advanced', 'QoS'],

@@ -1,7 +1,8 @@
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
+import { KpiTile, type KpiDrill } from '@/features/pla-analytics/dashboard/kpi-tile';
+import { IntegrationCard } from '../components/integration-card';
+import { connectionPath } from '../paths';
 import { COUNTER_KEYS, type CounterKey, type MqttHealthView } from './model/mqtt-health';
-
-const COUNTERS_NOTE = 'Counted since the worker last started (reset when it restarts); stored observations are not affected. Quarantined (open) and Parked (open) are the exception rows open now.';
+import { COUNTERS_HELP } from './model/subscription-help';
 
 const LABELS: Record<CounterKey, string> = {
   received: 'Received',
@@ -14,22 +15,38 @@ const LABELS: Record<CounterKey, string> = {
   parked: 'Parked (open)',
 };
 
-/** Counters since the subscription started in the worker process (reset on restart; the server counts). */
-export function SubscriptionCounters({ health }: { health: MqttHealthView }) {
+/** The two counts of open items list them on this connection's Quarantine tab; the others keep no rows (ruling 16). */
+const DRILL_NAMES: Partial<Record<CounterKey, string>> = {
+  quarantined_open: 'List the open quarantined items',
+  parked: 'List the parked items',
+};
+
+function drillOf(key: CounterKey, connectionId: string | undefined): KpiDrill | undefined {
+  const name = DRILL_NAMES[key];
+  if (!name || !connectionId) return undefined;
+  return { to: connectionPath(connectionId, 'quarantine'), label: 'List', name, inPage: true };
+}
+
+export interface SubscriptionCountersProps {
+  health: MqttHealthView;
+  /** opt-in: the two open counts drill to this connection's Quarantine tab */
+  connectionId?: string;
+}
+
+/**
+ * The card "Counters" (page 56 ruling 16): eight shared tiles, values neutral, one row of eight on a wide screen and
+ * four columns on a phone. Counted since the data intake last restarted; the two open counts list their items.
+ */
+export function SubscriptionCounters({ health, connectionId }: SubscriptionCountersProps) {
   return (
-    <div className="space-y-1">
-    <div className="flex items-center gap-1.5">
-      <h3 className="text-sm font-medium">Counters</h3>
-      <KpiInfo label="Counters" text={COUNTERS_NOTE} />
-    </div>
-    <dl className="grid grid-cols-4 gap-2 text-center text-xs lg:grid-cols-8" aria-label="Subscription counters since the worker started" data-testid="mqtt-counters">
-      {COUNTER_KEYS.map((key) => (
-        <div key={key} className="rounded-md border p-2" data-counter={key}>
-          <dt className="text-muted-foreground">{LABELS[key]}</dt>
-          <dd className="text-base font-semibold tabular-nums">{health.counters[key]}</dd>
-        </div>
-      ))}
-    </dl>
-    </div>
+    <IntegrationCard title="Counters" help={COUNTERS_HELP}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8" role="list" aria-label="Subscription counters since the data intake last restarted" data-testid="mqtt-counters">
+        {COUNTER_KEYS.map((key) => (
+          <div key={key} role="listitem" data-counter={key}>
+            <KpiTile spec={{ title: LABELS[key] }} value={health.counters[key]} testId={`mqtt-counter-${key}`} drill={drillOf(key, connectionId)} stacked />
+          </div>
+        ))}
+      </div>
+    </IntegrationCard>
   );
 }

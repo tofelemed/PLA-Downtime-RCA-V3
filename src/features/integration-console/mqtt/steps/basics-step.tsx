@@ -16,7 +16,7 @@ export function BasicsStep({ form, errors, onChange }: StepProps) {
       <Field id="mqtt-name" label="Name" error={errors.displayName}>
         <Input id="mqtt-name" value={form.displayName} onChange={(event) => onChange({ displayName: event.target.value })} />
       </Field>
-      <Field id="mqtt-broker" label="Broker URL" error={errors.brokerUrl} hint="mqtt://host[:port] or mqtts://host[:port]; the broker must be on the server's egress allowlist.">
+      <Field id="mqtt-broker" label="Broker URL" error={errors.brokerUrl} hint="mqtt://host[:port] or mqtts://host[:port]; the broker must be on the Traverse Forge egress allowlist.">
         <Input id="mqtt-broker" inputMode="url" placeholder="mqtts://broker.plant.local:8883" value={form.brokerUrl} onChange={(event) => onChange({ brokerUrl: event.target.value })} />
       </Field>
       {showTopics && <Field

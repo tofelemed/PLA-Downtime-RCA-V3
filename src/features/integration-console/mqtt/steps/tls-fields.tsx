@@ -18,7 +18,7 @@ export function TlsFields({ form, errors, onChange }: StepProps) {
     <fieldset className="space-y-3 rounded-md border p-3" data-testid="mqtt-tls">
       <legend className="px-1 text-sm font-medium">TLS (mqtts://)</legend>
       <Field id="mqtt-tls-mode" label="Trust mode" error={errors.tlsMode}>
-        <NativeSelect id="mqtt-tls-mode" testId="mqtt-tls-mode" value={form.tlsMode} options={TLS_MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode] }))} onChange={(mode) => onChange({ tlsMode: mode as TlsMode })} />
+        <NativeSelect size="form" id="mqtt-tls-mode" testId="mqtt-tls-mode" value={form.tlsMode} options={TLS_MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode] }))} onChange={(mode) => onChange({ tlsMode: mode as TlsMode })} />
       </Field>
       {form.tlsMode === 'insecure' && (
         <p className="text-xs text-destructive" role="alert">

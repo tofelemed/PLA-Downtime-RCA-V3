@@ -26,7 +26,7 @@ export const SOURCE_TYPE_OPTIONS: readonly SourceTypeOption[] = [
     type: 'mqtt',
     label: 'MQTT',
     availability: 'available',
-    description: 'Broker subscription hosted by the worker (persist before ack): broker, TLS, topic filters, payload profile and identity strategy.',
+    description: 'Broker subscription held by the data intake (stored before it is acknowledged): broker, TLS, topic filters, message profile and identity strategy.',
   },
   {
     type: 'kafka',
@@ -38,7 +38,7 @@ export const SOURCE_TYPE_OPTIONS: readonly SourceTypeOption[] = [
     type: 'opc_ua',
     label: 'OPC UA and other protocols',
     availability: 'planned',
-    description: 'Planned as server-side adapters in a later release. Until then, plant data reaches Traverse Forge through PI or MQTT.',
+    description: 'Planned for a later release. Until then, plant data reaches Traverse Forge through PI or MQTT.',
   },
 ];
 

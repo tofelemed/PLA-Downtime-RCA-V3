@@ -34,7 +34,7 @@ export function FeedFieldMapping({ feed, errors = {}, readOnly, onChange }: Feed
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
                 <th scope="col" className="py-1 pr-2 font-medium">Field</th>
-                <th scope="col" className="py-1 pr-2 font-medium">Path in the payload</th>
+                <th scope="col" className="py-1 pr-2 font-medium">Path in the message</th>
                 <th scope="col" className="py-1 font-medium">Meaning</th>
               </tr>
             </thead>

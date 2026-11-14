@@ -86,14 +86,14 @@ const idle = (status: SubscriptionStatus, label: string, detail: string | null =
  * receives but cannot persist is an error, a duplicate-feed park and a disconnect are warnings.
  */
 export function subscriptionStatus(job: IngestionJobView | null, health: MqttHealthView, now: number): SubscriptionStatusView {
-  if (!job) return idle('no_job', 'No subscription yet', 'The worker creates the subscribe job within 10 s of an active connection.');
+  if (!job) return idle('no_job', 'No subscription yet', 'The subscription starts within 10 s of activating the connection.');
   if (job.state === 'failed') return { status: 'failed', tone: 'error', label: 'Failed', detail: job.lastError };
   if (job.state === 'paused') return idle('paused', 'Paused (broker queues in the persistent session)');
   if (job.state === 'stopped') return idle('stopped', 'Stopped (broker session dropped)');
   if (job.state === 'created') return idle('created', 'Created, not started');
   if (health.parkedReason) return { status: 'parked', tone: 'warning', label: 'Parked: duplicate feed', detail: health.parkedDetail };
   if (health.persistFailed) return { status: 'persist_failed', tone: 'error', label: 'Receiving but cannot persist', detail: health.persistFailed.error };
-  if (job.leaseExpiry !== null && Date.parse(job.leaseExpiry) < now) return { status: 'no_lease', tone: 'warning', label: 'No live lease (waiting for a worker)', detail: null };
+  if (job.leaseExpiry !== null && Date.parse(job.leaseExpiry) < now) return { status: 'no_lease', tone: 'warning', label: 'No live lease (waiting for the data intake)', detail: null };
   if (!health.connected) return { status: 'disconnected', tone: 'warning', label: 'Disconnected', detail: health.connectionError };
   if (job.state === 'draining') return { status: 'draining', tone: 'busy', label: 'Draining (finishing in flight, then stops)', detail: null };
   return { status: 'connected', tone: 'ok', label: 'Connected', detail: null };

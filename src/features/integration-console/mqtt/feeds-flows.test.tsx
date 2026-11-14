@@ -14,6 +14,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { MqttWizardBody } = await import('./mqtt-wizard-body');
 const { ProfileEditor } = await import('./profile-editor');
 const { MqttConnectionPanel } = await import('./mqtt-connection-panel');
+const { ConnectionBand } = await import('../connections/connection-band');
 
 const UNITS = listPage([{ id: 'u1', code: 'EXT1', name: 'Extruder 1', siteId: null }]);
 const PRODUCTS = listPage([{ id: 'p1', code: 'HD5502', name: 'HDPE film', uom: 't', isActive: true }]);
@@ -149,19 +150,21 @@ describe('MQTT feeds (plans/MQTT_FEEDS.md)', () => {
     expect(screen.getAllByTestId('feed-topic')[0]).toHaveAttribute('readonly');
   });
 
-  it('Production loss events tab links to the Event Hub list of the PLA feed unit', async () => {
+  it('Production loss events ↗ at the band end links to the Event Hub list of the PLA feed unit; the old tab opens Subscription', async () => {
     stubV2Fetch(() => undefined);
-    show(<MqttConnectionPanel connection={FEEDS_CONNECTION} timezone="Asia/Tehran" />, '/?tab=production-loss-events');
+    show(<><ConnectionBand connectionId={FEEDS_CONNECTION.id} connection={FEEDS_CONNECTION} tab={null} /><MqttConnectionPanel connection={FEEDS_CONNECTION} timezone="Asia/Tehran" /></>, '/?tab=production-loss-events');
     const link = await screen.findByTestId('production-loss-events-link');
     const href = link.getAttribute('href') ?? '';
     expect(href).toMatch(/^\/events\?/);
     expect(new URLSearchParams(href.split('?')[1]).get('kinds')).toBe('production_loss');
-    expect(screen.getByText(/becomes a production loss event in the Event Hub/i)).toBeInTheDocument();
+    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Subscription' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByTestId('tab-production-loss-events')).toBeNull();
   });
 
-  it('Production loss events tab: no tab without a PLA feed', () => {
+  it('Production loss events ↗: no link without a PLA feed', () => {
     stubV2Fetch(() => undefined);
-    show(<MqttConnectionPanel connection={MQTT_CONNECTION} timezone="Asia/Tehran" />);
-    expect(screen.queryByTestId('tab-production-loss-events')).toBeNull();
+    show(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} tab={null} />);
+    expect(screen.queryByTestId('production-loss-events-link')).toBeNull();
   });
 });

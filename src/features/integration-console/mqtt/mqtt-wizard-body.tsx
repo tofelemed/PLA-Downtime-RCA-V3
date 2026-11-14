@@ -1,5 +1,8 @@
 import type { ConnectionView } from '@/api/v2/types/integrations';
 import { Button } from '@/components/ui/button';
+import { tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
+import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
+import { cn } from '@/lib/utils';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { useUrlParam } from '../hooks/use-url-param';
 import { useMqttWizard } from './hooks/use-mqtt-wizard';
@@ -20,8 +23,9 @@ export interface MqttWizardBodyProps {
 }
 
 /**
- * MQTT connection wizard (plan 1.8 step 5, 3.7 wizard): profile → basics → connection → advanced,
- * producing exactly the adapter's `endpoint_config` (`mqtt` + `payloadProfile`). Client-side rules
+ * MQTT connection wizard (plan 1.8 step 5, 3.7 wizard; page 56 rulings 18, 19, 21): profile → basics → connection →
+ * advanced, producing exactly the adapter's `endpoint_config` (`mqtt` + `payloadProfile`). The steps in the shared step
+ * look, Back hidden on the first, Next outline, one primary; leaving with unsaved changes asks first. Client-side rules
  * mirror the server's for instant feedback; a 422 lands on the step that owns the field.
  */
 export function MqttWizardBody({ connection, onClose, onSaved }: MqttWizardBodyProps) {
@@ -31,9 +35,13 @@ export function MqttWizardBody({ connection, onClose, onSaved }: MqttWizardBodyP
   const last = wizard.step === WIZARD_STEPS[WIZARD_STEPS.length - 1].key;
   const stepProps = { form: wizard.form, errors: wizard.errors, onChange: wizard.change };
   const stepHasErrors = (step: WizardStep) => Object.keys(errorsOfStep(wizard.errors, step)).length > 0;
+  const { confirmLeave } = useUnsavedChangesGuard(wizard.dirty);
+  const cancel = async () => {
+    if (await confirmLeave()) onClose();
+  };
   return (
     <div className="space-y-4" data-testid="mqtt-wizard" data-step={wizard.step}>
-      <ol className="flex flex-wrap gap-1" aria-label="Wizard steps">
+      <ol className="flex flex-wrap gap-1 border-b pb-2" aria-label="Wizard steps">
         {WIZARD_STEPS.map((step, index) => (
           <li key={step.key}>
             <button
@@ -42,7 +50,7 @@ export function MqttWizardBody({ connection, onClose, onSaved }: MqttWizardBodyP
               data-testid={`mqtt-step-${step.key}`}
               data-has-errors={stepHasErrors(step.key)}
               onClick={() => wizard.goTo(step.key)}
-              className={`rounded-md border px-2 py-1 text-xs ${wizard.step === step.key ? 'border-primary bg-muted font-medium' : 'text-muted-foreground'} ${stepHasErrors(step.key) ? 'border-destructive' : ''}`}
+              className={cn(tabLinkClass(wizard.step === step.key), stepHasErrors(step.key) && 'text-danger')}
             >
               {number(index + 1)}. {step.label}
               {stepHasErrors(step.key) ? ' !' : ''}
@@ -56,14 +64,16 @@ export function MqttWizardBody({ connection, onClose, onSaved }: MqttWizardBodyP
       {wizard.step === 'advanced' && <AdvancedStep {...stepProps} />}
       <ConsoleRefusal error={wizard.failed} />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={() => void cancel()}>
           Cancel
         </Button>
-        <Button variant="outline" onClick={wizard.back} disabled={wizard.step === 'profile'} data-testid="mqtt-back">
-          Back
-        </Button>
+        {wizard.step !== 'profile' && (
+          <Button variant="outline" onClick={wizard.back} data-testid="mqtt-back">
+            Back
+          </Button>
+        )}
         {!last && (
-          <Button variant="secondary" onClick={wizard.next} data-testid="mqtt-next">
+          <Button variant="outline" onClick={wizard.next} data-testid="mqtt-next">
             Next
           </Button>
         )}

@@ -29,7 +29,7 @@ export function MappingTest({ connectionId, initial }: { connectionId: string; i
             <Input id="mapping-test-value" value={value} onChange={(event) => setValue(event.target.value)} />
           </Field>
         </div>
-        <Button size="sm" variant="outline" onClick={run} disabled={!value.trim() || preview.isPending} data-testid="mapping-test-run">
+        <Button variant="outline" onClick={run} disabled={!value.trim() || preview.isPending} data-testid="mapping-test-run">
           Test resolution
         </Button>
       </div>

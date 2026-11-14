@@ -4,73 +4,52 @@ import { useSignalsPage } from '@/api/v2/queries/signals';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { labelOf, SIGNAL_TYPE_LABELS, useUnitNames } from '@/features/ux-kit/labels';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { useUnitNames } from '@/features/ux-kit/labels';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { ActionIcon } from '@/lib/icons';
 import { EmptyNextStep } from '../components/empty-next-step';
 import { IntegrationCard } from '../components/integration-card';
-import { signalUomText } from '../model/signal-uom';
-import { ActionIcon } from '@/lib/icons';
-import { historianPath, newSignalPath } from '../paths';
+import { newSignalPath } from '../paths';
 import { SignalActions } from './signal-actions';
+import { signalColumns } from './signal-columns';
+import { SIGNALS_HELP } from './signals-help';
 
-const SIGNALS_INFO = "The measurements this connection delivers (rates, counters, states), every version. A name opens its trend in the historian; a row's preview shows the server's quantity for a period.";
-
-function DefineSignal({ connectionId }: { connectionId: string }) {
+/** "New signal", the Signals card's one primary (page 56 ruling 6; was "Define signal"). */
+function NewSignal({ connectionId }: { connectionId: string }) {
   return (
-    <Button asChild size="sm" variant="outline">
+    <Button asChild>
       <Link to={newSignalPath(connectionId)} data-testid="new-signal">
-        <ActionIcon.add className="mr-1 h-4 w-4" aria-hidden="true" /> Define signal
+        <ActionIcon.add className="mr-1 h-4 w-4" aria-hidden="true" /> New signal
       </Link>
     </Button>
   );
 }
 
-interface ColumnContext {
-  unitName: (id: string) => string;
-  selectedId: string | null;
-  onSelect: (signal: SignalView) => void;
-}
-
-function columnsOf({ unitName, selectedId, onSelect }: ColumnContext, allowBackfill: boolean): DataTableColumn<SignalView>[] {
-  return [
-    {
-      id: 'name',
-      header: 'Signal',
-      cell: (signal) => (
-        <Link to={historianPath([signal.id])} className="font-medium underline-offset-2 hover:underline" data-testid="signal-trend-link">
-          {signal.name}
-        </Link>
-      ),
-    },
-    { id: 'type', header: 'Type', nowrap: true, cell: (signal) => labelOf(SIGNAL_TYPE_LABELS, signal.semanticType) },
-    { id: 'uom', header: 'Unit of measure', nowrap: true, cell: signalUomText },
-    { id: 'unit', header: 'Production unit', cell: (signal) => <span>{unitName(signal.unitId)}</span> },
-    { id: 'version', header: 'Version', nowrap: true, cell: (signal) => `v${signal.version}${signal.effectiveTo === null ? ' (current)' : ''}` },
-    {
-      id: 'actions',
-      header: allowBackfill ? 'Quantity and backfill' : 'Stored samples and quantity',
-      cell: (signal) => (
-        <Button size="sm" className="whitespace-nowrap" variant={signal.id === selectedId ? 'secondary' : 'outline'} aria-pressed={signal.id === selectedId} onClick={() => onSelect(signal)}>
-          {allowBackfill ? 'Preview / backfill' : 'Preview samples / quantity'}
-        </Button>
-      ),
-    },
-  ];
+export interface SignalsPanelProps {
+  connectionId: string;
+  timezone: string;
+  allowBackfill?: boolean;
 }
 
 /**
- * Typed signals of a connection (plan 1.7), every version, 20 per page: a name opens its trend in the
- * historian; a row's preview shows the server's quantity for a period and writers can backfill it.
+ * Typed signals of a connection (plan 1.7; page 56 ruling 24), every version, 20 per page: a name opens its trend in the
+ * historian; "Preview" opens a card titled with the signal, with its stored quantity for a period (writers can backfill
+ * PI signals).
  */
-export function SignalsPanel({ connectionId, timezone, allowBackfill = true }: { connectionId: string; timezone: string; allowBackfill?: boolean }) {
+export function SignalsPanel({ connectionId, timezone, allowBackfill = true }: SignalsPanelProps) {
   const { canWriteIntegration } = useCapabilities();
   const signals = useSignalsPage(connectionId);
   const units = useUnitNames();
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const [selected, setSelected] = useState<SignalView | null>(null);
-  const columns = useMemo(() => columnsOf({ unitName: units.nameOf, selectedId: selected?.id ?? null, onSelect: setSelected }, allowBackfill), [units, selected, allowBackfill]);
+  const columns = useMemo(
+    () => signalColumns({ wide, allowBackfill, unitName: units.nameOf, selectedId: selected?.id ?? null, onSelect: setSelected }),
+    [wide, allowBackfill, units, selected],
+  );
   return (
     <div className="space-y-4">
-      <IntegrationCard title="Signals" info={SIGNALS_INFO} actions={canWriteIntegration ? <DefineSignal connectionId={connectionId} /> : undefined} testId="signals-panel">
+      <IntegrationCard title="Signals" help={SIGNALS_HELP} actions={canWriteIntegration ? <NewSignal connectionId={connectionId} /> : undefined} testId="signals-panel">
         <DataTable
           caption="Signals"
           columns={columns}

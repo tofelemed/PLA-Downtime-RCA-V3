@@ -1,39 +1,45 @@
-import { PlantInstant } from '../components/plant-instant';
-import { StatusIcon } from '@/lib/icons';
-import type { StageResult } from '../model/stages';
+import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon, type StatusTone } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { IntegrationCard } from '../components/integration-card';
+import type { StageResult } from '../model/stages';
 
-const ICON = { done: StatusIcon.success, attention: StatusIcon.warning, pending: StatusIcon.pending } as const;
-const STATUS_TEXT = { done: 'done', attention: 'needs attention', pending: 'not done yet' } as const;
-const COLOR = { done: 'text-success', attention: 'text-warning', pending: 'text-muted-foreground' } as const;
+/** Done success, Needs attention warning, Not done yet neutral (page 56 ruling 10). */
+const STATUS: Readonly<Record<StageResult['status'], { tone: StatusTone; text: string }>> = {
+  done: { tone: 'success', text: 'Done' },
+  attention: { tone: 'warning', text: 'Needs attention' },
+  pending: { tone: 'neutral', text: 'Not done yet' },
+};
 
-/** UX06 checklist of one connection: every stage with its result and time. */
+const STAGES_HELP = {
+  eyebrow: 'Connection',
+  sections: [{ heading: 'What it shows', text: 'The UX06 stages of a PI connection, in the order they are done: each with its result, what was found and when.' }],
+};
+
+/** UX06 checklist of one connection (page 56 C25): every stage with its result as a status badge, and its time. */
 export function StageTracker({ stages, timezone }: { stages: readonly StageResult[]; timezone: string }) {
   const { number } = useNumberFormat();
+  const { shortDateTime } = useShortForms(timezone);
   return (
-    <ol className="space-y-2" aria-label="Integration stages" data-testid="stage-tracker">
-      {stages.map((stage, index) => {
-        const Icon = ICON[stage.status];
-        return (
-          <li key={stage.key} className="flex items-start gap-2 text-sm" data-testid="stage" data-stage={stage.key} data-status={stage.status}>
-            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${COLOR[stage.status]}`} aria-hidden />
-            <div>
-              <p className="font-medium">
-                {number(index + 1)}. {stage.label} <span className="sr-only">({STATUS_TEXT[stage.status]})</span>
+    <IntegrationCard title="Stages" help={STAGES_HELP}>
+      <ol className="space-y-3" aria-label="Integration stages" data-testid="stage-tracker">
+        {stages.map((stage, index) => {
+          const status = STATUS[stage.status];
+          return (
+            <li key={stage.key} className="space-y-1 text-sm" data-testid="stage" data-stage={stage.key} data-status={stage.status}>
+              <p className="flex flex-wrap items-center gap-2 font-medium">
+                {number(index + 1)}. {stage.label}
+                <StatusBadge tone={status.tone} icon={toneIcon(status.tone)}>{status.text}</StatusBadge>
               </p>
               <p className="text-xs text-muted-foreground">
                 {stage.detail}
-                {stage.at && (
-                  <>
-                    {' '}
-                    · <PlantInstant iso={stage.at} tz={timezone} />
-                  </>
-                )}
+                {stage.at && ` · ${shortDateTime(stage.at)}`}
               </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </IntegrationCard>
   );
 }

@@ -1,4 +1,6 @@
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import type { FeedPurpose } from '../model/feed-templates';
 import { MAX_FEEDS, newFeed, withPurpose, type FeedErrors, type FeedForm } from '../model/feeds';
 import { FeedCard } from './feed-card';
@@ -11,18 +13,22 @@ export interface FeedsEditorProps {
   readOnly?: boolean;
 }
 
+const FULL_REASON = 'At most 8 feeds per connection.';
+
 /**
- * The feeds of one MQTT connection (plans/MQTT_FEEDS.md): a card per feed and buttons to add a PLA or
- * a downtime feed (at most eight). Each card owns its purpose, topic, booking and field mapping.
+ * The feeds of one MQTT connection (plans/MQTT_FEEDS.md): a titled part per feed and buttons to add a PLA or a downtime
+ * feed (at most eight, said beside them when reached; page 56 ruling 18). Each part owns its purpose, topic, booking and
+ * field mapping.
  */
 export function FeedsEditor({ feeds, errors, onChange, readOnly = false }: FeedsEditorProps) {
   const replace = (index: number, next: FeedForm) => onChange(feeds.map((feed, at) => (at === index ? next : feed)));
   const add = (purpose: FeedPurpose) => onChange([...feeds, newFeed(purpose, feeds)]);
   const full = feeds.length >= MAX_FEEDS;
+  const reasonId = useId();
   return (
-    <div className="space-y-3" data-testid="feeds-editor">
+    <div className="space-y-4" data-testid="feeds-editor">
       {errors.list && (
-        <p role="alert" className="text-sm text-destructive" data-testid="feeds-error">
+        <p role="alert" className="text-sm text-danger" data-testid="feeds-error">
           {errors.list}
         </p>
       )}
@@ -41,13 +47,14 @@ export function FeedsEditor({ feeds, errors, onChange, readOnly = false }: Feeds
         />
       ))}
       {!readOnly && (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={full} onClick={() => add('pla')} data-testid="feed-add-pla">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+          <Button type="button" variant="outline" disabled={full} aria-describedby={full ? reasonId : undefined} onClick={() => add('pla')} data-testid="feed-add-pla">
             Add PLA feed
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={full} onClick={() => add('downtime')} data-testid="feed-add-downtime">
+          <Button type="button" variant="outline" disabled={full} aria-describedby={full ? reasonId : undefined} onClick={() => add('downtime')} data-testid="feed-add-downtime">
             Add downtime feed
           </Button>
+          <DisabledReason id={reasonId} reason={full ? FULL_REASON : null} />
         </div>
       )}
     </div>
