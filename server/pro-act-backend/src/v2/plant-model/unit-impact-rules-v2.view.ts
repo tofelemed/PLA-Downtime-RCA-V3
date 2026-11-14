@@ -1,4 +1,3 @@
-import { isInForceAt } from '../../code-library/version-in-force';
 import { UnitImpactRule } from '../../plant-model/entities/unit-impact-rule.entity';
 import {
   decimalText,
@@ -6,7 +5,10 @@ import {
   versionFields,
 } from '../profiles/profile-v2.view';
 
-/** One version of a unit impact rule (plan 1.10, SME Q5 + D9); the fraction as a decimal string (API03). */
+/**
+ * One version of a unit impact rule (plan 1.10, SME Q5 + D9); the fraction as a decimal string (API03). `inForce`
+ * comes with the shared version fields (owner D24, X-4): the rule that applies to the asset's stops today.
+ */
 export interface UnitImpactRuleV2View extends VersionFields {
   id: string;
   unitId: string;
@@ -16,8 +18,6 @@ export interface UnitImpactRuleV2View extends VersionFields {
   standbyAssetId: string | null;
   takeoverSeconds: number;
   reason: string;
-  /** an approved version whose validity holds now (owner D24, X-4): the rule that applies to the asset's stops today */
-  inForce: boolean;
 }
 
 export function toUnitImpactRuleView(
@@ -32,9 +32,6 @@ export function toUnitImpactRuleView(
     standbyAssetId: row.standbyAssetId,
     takeoverSeconds: row.takeoverSeconds,
     reason: row.reason,
-    inForce:
-      row.state === 'approved' &&
-      isInForceAt(row.effectiveFrom, row.effectiveTo, new Date()),
     ...versionFields(row),
   };
 }
