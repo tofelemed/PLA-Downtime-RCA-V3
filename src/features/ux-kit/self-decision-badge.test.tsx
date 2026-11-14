@@ -65,7 +65,8 @@ describe('self-decisions in workflow histories (item 1.3)', () => {
         reason: null, detail: {}, selfDecided: false, createdAt: '2026-10-25T08:00:00Z' },
     ];
     render(<CloseHistory view={view} />);
-    const [signOff, close] = within(screen.getByTestId('close-history')).getAllByRole('listitem');
+    // page 37 ruling 17: the history is a table; its body rows, newest first
+    const [signOff, close] = within(screen.getByTestId('close-history')).getAllByRole('row').slice(1);
     expect(within(signOff).getByTestId('self-decision-badge')).toHaveTextContent('Self-decided (SuperAdmin)');
     expect(within(close).queryByTestId('self-decision-badge')).toBeNull();
   });
