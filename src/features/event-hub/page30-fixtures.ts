@@ -1,4 +1,4 @@
-import type { EventAttributedLossesView, EventReviewItemView, EventRevisionView, ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
+import type { EventAttributedLossesView, EventCodingView, EventReviewItemView, EventRevisionView, ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
 
 /** Fixtures of page 30's screen test (UTC plant clock): HDPE-TRAIN's gearbox stop and the variants the rulings name. */
 const PERIOD = { periodId: 'p-17a', utcStart: '2026-10-17T06:00:00.000Z', utcEnd: '2026-10-17T14:00:00.000Z', localDate: '2026-10-17', shiftName: 'A' };
@@ -47,10 +47,27 @@ export const REVISIONS: EventRevisionView[] = [
 
 export const OPEN_ITEM: EventReviewItemView = { id: 'ri1', eventId: 'e1', kind: 'source_reason_changed', field: 'reasonCodeId', state: 'open', resolvedBy: null, resolvedAt: null, createdAt: '2026-10-18T16:40:00.000Z' } as EventReviewItemView;
 
+const codingEntry = (revision: number, patch: Partial<EventCodingView>): EventCodingView =>
+  ({
+    id: `c${revision}`, revision, reasonCodeId: 'r-gear', impactCodeId: null, oeeCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability', impactMode: 'full_stop',
+    impactFraction: null, comment: null, isOverride: false, reason: null, authorId: null, authorSource: null, createdAt: '2026-10-17T08:00:00.000Z', ...patch,
+  }) as EventCodingView;
+
+/**
+ * The gearbox stop's coding history as HDPE-TRAIN holds it (fix round 30.1): the State engine's baseline without a reason,
+ * Omid's coding, then two entries that only linked and closed the investigation (Farid, Maryam 18 Oct 18:11).
+ */
+export const CODING: EventCodingView[] = [
+  codingEntry(1, { reasonCodeId: null, reason: 'baseline', authorSource: 'State engine' }),
+  codingEntry(2, { authorId: 'u-omid', isOverride: true, createdAt: '2026-10-17T08:20:00.000Z' }),
+  codingEntry(3, { authorId: 'u-farid', reason: 'RCA case linked', createdAt: '2026-10-18T17:50:00.000Z' }),
+  codingEntry(4, { authorId: 'u-maryam', reason: 'RCA case closed', createdAt: '2026-10-18T18:11:00.000Z' }),
+];
+
 export const history = (reviewItems: EventReviewItemView[] = [], revisions: EventRevisionView[] = REVISIONS): ProductionEventHistoryView =>
   ({
     revisions,
-    coding: [{ id: 'c1', revision: 1, reasonCodeId: 'r-gear', authorId: 'u-omid', authorSource: null, createdAt: '2026-10-17T08:20:00.000Z', scheduleClass: 'unplanned', oeeComponent: 'availability', isOverride: false }],
+    coding: CODING,
     reviewItems,
     relations: [],
   }) as unknown as ProductionEventHistoryView;
@@ -73,6 +90,6 @@ export const STATEMENT = {
 
 export const PERIODS = [{ ...PERIOD, unitId: 'u1', planId: 'plan-1', workflowState: 'approved', isExcluded: false }];
 
-export const USERS: Readonly<Record<string, string>> = { 'u-omid': 'Omid', 'u-shirin': 'Shirin', 'u-farid': 'Farid' };
+export const USERS: Readonly<Record<string, string>> = { 'u-omid': 'Omid', 'u-shirin': 'Shirin', 'u-farid': 'Farid', 'u-maryam': 'Maryam' };
 export const ASSETS: Readonly<Record<string, string>> = { a1: 'Main drive and gearbox', a2: 'Extruder screw' };
 export const REASONS: Readonly<Record<string, string>> = { 'r-gear': 'MECH-GEARBOX · Gearbox failure', 'r-trip': 'ELEC-TRIP · Electrical trip' };

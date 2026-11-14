@@ -185,7 +185,8 @@ describe('page 30: cards', () => {
   it('coding verification: who coded, verified and validated; Verify coding in the head; a refusal as a note', () => {
     const { unmount } = openEvent(GEARBOX);
     const verification = card('Coding verification');
-    expect(within(verification).getByTestId('verification-coded-by')).toHaveTextContent('Coded by Omid, 17 Oct 08:20');
+    // fix round 30.1: the author of the coding in force, not Maryam's later entry that only closed the investigation
+    expect(within(verification).getByTestId('verification-coded-by')).toHaveTextContent(/^Coded by Omid, 17 Oct 08:20$/);
     expect(verification).toHaveTextContent('Coding verified by Shirin, 18 Oct 16:42');
     expect(verification).toHaveTextContent('Failure detail validated by Farid, 18 Oct 16:43');
     unmount();
@@ -205,7 +206,11 @@ describe('page 30: cards', () => {
     const linked = within(investigation).getByTestId('event-rca-case');
     expect(linked).toHaveTextContent('Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)');
     expect(linked).toHaveAttribute('href', '/rca/rca-2');
-    expect(within(investigation).getByText('No similar past investigation found.')).toBeInTheDocument();
+    // fix round 30.4: one muted line, not the empty-state block with its icon
+    const empty = within(investigation).getByText('No similar past investigation found.');
+    expect(empty.tagName).toBe('P');
+    expect(empty).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(within(investigation).getByTestId('similar-knowledge').querySelector('svg')).toBeNull();
     unmount();
     world.rcaTitle = null;
     const failed = openEvent(GEARBOX);
@@ -232,6 +237,17 @@ describe('page 30: cards', () => {
     openEvent(GEARBOX);
     expect(card('Attributed losses')).not.toHaveTextContent(/4,200|Value basis/);
     expect(within(card('Attributed losses')).queryByRole('button', { name: 'Display currency' })).toBeNull();
+  });
+
+  it('attributed losses: "Provisional" takes the app’s pending glyph, as the Day accounting marker does (fix round 30.3)', () => {
+    world.losses = { ...LOSSES, items: [{ ...LOSSES.items[0], status: 'provisional', lifecycle: 'draft', revision: 1 }] };
+    openEvent(GEARBOX);
+    const status = within(card('Attributed losses')).getByTestId('attributed-status');
+    expect(status).toHaveTextContent('Provisional · revision 1');
+    expect(status).toHaveAttribute('data-tone', 'warning');
+    expect(status.querySelector('svg.lucide-circle-dashed')).not.toBeNull();
+    expect(status.querySelector('svg.lucide-triangle-alert')).toBeNull();
+    expect(within(card('Attributed losses')).getByTestId('attributed-status').querySelector('svg.lucide-circle-check')).toBeNull();
   });
 
   it('attributed losses: the declared-plant empty text', () => {

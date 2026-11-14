@@ -67,7 +67,7 @@ export function EventRcaPanel({ event }: EventRcaPanelProps) {
           <h3 id="similar-past-title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Similar past investigations
           </h3>
-          <SimilarKnowledgePanel eventId={event.id} headingHidden showLesson emptyText="No similar past investigation found." />
+          <SimilarKnowledgePanel eventId={event.id} headingHidden showLesson quietEmpty emptyText="No similar past investigation found." />
         </section>
       </div>
     </Section>

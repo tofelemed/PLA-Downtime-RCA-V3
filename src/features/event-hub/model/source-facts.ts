@@ -48,17 +48,38 @@ export function currentStateFacts(event: ProductionEventView): Record<string, un
   };
 }
 
-/** Who coded the event last and when (page 30 Ask 3): the newest coding entry of the history; null when never coded. */
+/** Who set the coding in force and when (page 30 Ask 3); null when the history has no coding entry. */
 export interface LatestCoding {
   authorId: string | null;
   authorSource: string | null;
   createdAt: string;
 }
 
+/** The coding an entry holds: reason, impact, OEE code, schedule class, OEE component and impact mode. */
+const CODING_FIELDS = ['reasonCodeId', 'impactCodeId', 'impactFraction', 'oeeCodeId', 'scheduleClass', 'oeeComponent', 'impactMode'] as const;
+
+/** A split of the stop across reasons is not in the entry's columns; the entry's own before and after name it. */
+function changedReasonWeights(entry: EventCodingView): boolean {
+  if (!entry.newValues || !('reasonWeights' in entry.newValues)) return false;
+  return JSON.stringify(entry.oldValues?.reasonWeights ?? null) !== JSON.stringify(entry.newValues.reasonWeights ?? null);
+}
+
+/** True when the entry changed the coding of the one before it (the first entry sets it). */
+function changedCoding(entry: EventCodingView, before: EventCodingView | undefined): boolean {
+  if (!before) return true;
+  return CODING_FIELDS.some((field) => (entry[field] ?? null) !== (before[field] ?? null)) || changedReasonWeights(entry);
+}
+
+/**
+ * The newest entry that changed a coding field (fix round 30.1): an entry that only linked or closed the investigation
+ * keeps the coding, so it never becomes "Coded by".
+ */
 export function latestCoding(coding: readonly EventCodingView[]): LatestCoding | null {
-  const newest = [...coding].sort((a, b) => b.revision - a.revision)[0];
-  if (!newest) return null;
-  return { authorId: newest.authorId, authorSource: newest.authorSource ?? null, createdAt: newest.createdAt };
+  const ordered = [...coding].sort((a, b) => a.revision - b.revision);
+  const changes = ordered.filter((entry, index) => changedCoding(entry, ordered[index - 1]));
+  const inForce = changes[changes.length - 1];
+  if (!inForce) return null;
+  return { authorId: inForce.authorId, authorSource: inForce.authorSource ?? null, createdAt: inForce.createdAt };
 }
 
 /**

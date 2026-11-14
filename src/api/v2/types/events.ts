@@ -181,6 +181,9 @@ export interface EventCodingView {
   impactFraction: string | null;
   comment: string | null;
   isOverride: boolean;
+  /** the facts this entry changed, before and after (backend `oldValues` / `newValues`); absent in older fixtures */
+  oldValues?: Readonly<Record<string, unknown>>;
+  newValues?: Readonly<Record<string, unknown>>;
   reason: string | null;
   authorId: string | null;
   /** owner finding 1: the service or source of a coding revision without a person; absent on older servers */

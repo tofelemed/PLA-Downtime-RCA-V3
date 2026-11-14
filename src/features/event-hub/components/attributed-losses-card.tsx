@@ -12,7 +12,7 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon } from '@/features/ux-kit/status-tone';
+import { StatusIcon } from '@/lib/icons';
 import { useDeclaredScope } from '../hooks/use-declared-scope';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { attributedHelp } from '../model/event-detail-help';
@@ -21,12 +21,15 @@ import { isProductionLoss } from '../model/production-loss';
 import { AttributedValueText } from './attributed-value-text';
 import { PeriodLink } from './period-link';
 
-/** "Approved · revision 3" = the published revision's lines (success); "Provisional · revision 1" = an open revision's proposals (warning). */
+/**
+ * "Approved · revision 3" = the published revision's lines (success); "Provisional · revision 1" = an open revision's
+ * proposals (warning, with the app's pending glyph as `StatementMarker` has it: fix round 30.3).
+ */
 function PeriodStatus({ item }: { item: AttributedPeriodView }) {
-  const tone = item.status === 'approved' ? 'success' : 'warning';
+  const approved = item.status === 'approved';
   return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="attributed-status">
-      {item.status === 'approved' ? 'Approved' : 'Provisional'} · revision {item.revision}
+    <StatusBadge tone={approved ? 'success' : 'warning'} icon={approved ? StatusIcon.success : StatusIcon.pending} data-testid="attributed-status">
+      {approved ? 'Approved' : 'Provisional'} · revision {item.revision}
     </StatusBadge>
   );
 }

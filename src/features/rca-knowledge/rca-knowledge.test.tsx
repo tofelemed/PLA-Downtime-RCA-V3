@@ -238,5 +238,21 @@ describe('RCA knowledge base v2 screen', () => {
     reply = () => json(200, []);
     wrap(<SimilarKnowledgePanel eventId="e2" headingHidden emptyText="No similar past investigation found." />);
     expect(await screen.findByText('No similar past investigation found.')).toBeInTheDocument();
+    // page 20 keeps the empty-state block with its icon
+    expect(screen.getByTestId('similar-knowledge').querySelector('svg')).not.toBeNull();
+  });
+
+  it('page 30 opt-in: the empty result as one muted line; an error keeps Retry', async () => {
+    reply = () => json(200, []);
+    const { unmount } = wrap(<SimilarKnowledgePanel eventId="e3" headingHidden emptyText="No similar past investigation found." quietEmpty />);
+    const line = await screen.findByText('No similar past investigation found.');
+    expect(line.tagName).toBe('P');
+    expect(line).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(screen.getByTestId('similar-knowledge').querySelector('svg')).toBeNull();
+    unmount();
+    reply = () => json(500, { code: 'INTERNAL', message: 'boom' });
+    wrap(<SimilarKnowledgePanel eventId="e4" headingHidden emptyText="No similar past investigation found." quietEmpty />);
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByText('No similar past investigation found.')).toBeNull();
   });
 });

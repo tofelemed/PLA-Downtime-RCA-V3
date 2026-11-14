@@ -16,6 +16,8 @@ export interface SimilarKnowledgePanelProps {
   emptyText?: string;
   /** opt-in (page 20): each entry's lesson status, page 24's badge */
   showLesson?: boolean;
+  /** opt-in (page 30, fix round 30.4): the empty result as one muted line instead of the empty-state block */
+  quietEmpty?: boolean;
 }
 
 const NAME = 'Similar past investigations';
@@ -35,10 +37,17 @@ function Frame({ headingHidden, children }: { headingHidden: boolean; children: 
  * "Similar past RCAs" of an event (owner decision 2026-10-12): knowledge entries the server ranks by the
  * event's asset, reason code and unit. Shown in the event detail (RCA is v2 for every plant) and on New investigation.
  */
-export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyText, showLesson = false }: SimilarKnowledgePanelProps) {
+export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyText, showLesson = false, quietEmpty = false }: SimilarKnowledgePanelProps) {
   const similar = useSimilarKnowledge(eventId);
   const items = similar.data ?? [];
   const state = dataStateOf(similar, { isEmpty: items.length === 0 });
+  if (quietEmpty && state === 'empty') {
+    return (
+      <Frame headingHidden={headingHidden}>
+        <p className="text-sm text-muted-foreground">{emptyText ?? 'No similar past investigation found.'}</p>
+      </Frame>
+    );
+  }
   return (
     <Frame headingHidden={headingHidden}>
       {/* the own empty words only for an empty result: an error keeps its own message and Retry */}
