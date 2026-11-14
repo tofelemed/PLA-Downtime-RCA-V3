@@ -49,9 +49,9 @@ export function daysHelp(): CardHelpContent {
 export function uncoveredHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,
-    title: 'About days without an approved plan',
+    title: 'About days without a plan or target',
     sections: [
-      { heading: 'What it shows', text: `The month’s production days whose periods and scheduled shifts no approved plan covers. ${UNCOVERED_INFO}` },
+      { heading: 'What it shows', text: `The month’s production days whose periods and scheduled shifts have no approved plan or declared target. ${UNCOVERED_INFO}` },
       { heading: 'Declared units', text: 'On a declared unit a period is checked once its calculation has the target OT stated; until then its day is listed here.' },
       {
         heading: 'Columns',

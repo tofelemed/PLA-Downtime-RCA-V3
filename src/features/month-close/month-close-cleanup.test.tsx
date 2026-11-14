@@ -59,7 +59,7 @@ describe('month close page cleanup', () => {
   it('names the uncovered days in a note on Overview (Ask 1) and lists them on Days', async () => {
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 1, uncoveredDays: [{ unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-23', shifts: 3 }] };
     const first = mount(); const note = await screen.findByTestId('close-uncovered-note');
-    expect(note).toHaveTextContent('1 production day has no approved plan, so its periods are not counted above.');
+    expect(note).toHaveTextContent('1 production day has no approved plan or declared target, so its periods are not counted above.');
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
     first.unmount();
     mount('?month=1405-07&section=days'); await screen.findByTestId('uncovered-days');

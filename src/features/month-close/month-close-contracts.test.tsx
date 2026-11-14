@@ -202,11 +202,11 @@ describe('month-close contracts retained during section restructuring', () => {
     view.prerequisites.pendingCount = 1;
     mount();
     const note = await screen.findByTestId('close-uncovered-note');
-    expect(note).toHaveTextContent('2 production days have no approved plan, so their periods are not counted above.');
+    expect(note).toHaveTextContent('2 production days have no approved plan or declared target, so their periods are not counted above.');
     expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     await userEvent.click(within(note).getByRole('link', { name: 'Days' }));
     const notice = await screen.findByTestId('uncovered-days');
-    expect(within(notice).getByRole('button', { name: 'About this card: Days without an approved plan' })).toBeVisible();
+    expect(within(notice).getByRole('button', { name: 'About this card: Days without a plan or target' })).toBeVisible();
     expect(within(notice).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     expect(within(notice).getAllByRole('row')).toHaveLength(3);
     await userEvent.click(sectionLink('Periods'));

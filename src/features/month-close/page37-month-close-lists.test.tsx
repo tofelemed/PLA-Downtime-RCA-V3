@@ -9,8 +9,8 @@ import { renderClose, stubMonthClose, viewport } from './page37-test-kit';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const NOT_IN_CLOSE = 'Not in this close: 30 production days have no approved plan, so their periods are not counted above.';
-const LEFT_OUT = '30 production days have no approved plan and are not part of this close.';
+const NOT_IN_CLOSE = 'Not in this close: 30 production days have no approved plan or declared target, so their periods are not counted above.';
+const LEFT_OUT = '30 production days have no approved plan or declared target and are not part of this close.';
 
 const exception = (extra: Partial<ReconciliationExceptionView>): ReconciliationExceptionView => ({
   id: 'x1', type: 'stale_submission', periodId: 'p-1', unitId: 'u1', unitName: 'Extruder 1', planId: 'plan-1',
@@ -36,26 +36,28 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
     expect(note).toHaveTextContent(NOT_IN_CLOSE);
     expect(within(note).getByRole('link', { name: 'Days' }).getAttribute('href')).toContain('section=days');
     expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
-    expect(screen.getByTestId('close-count-periods')).toHaveTextContent('No period has an approved plan');
+    expect(screen.getByTestId('close-count-periods')).toHaveTextContent('No period has an approved plan or declared target');
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
   });
 
   it('Periods and Days say why they are empty; the days are listed once, on Days', async () => {
     const periods = renderClose('?month=1405-07&section=periods'); await screen.findByTestId('pending-periods');
-    expect(screen.getByTestId('pending-none')).toHaveTextContent('No period of this month has an approved plan, so none is counted here.');
+    expect(screen.getByTestId('pending-none')).toHaveTextContent('No period of this month has an approved plan or declared target, so none is counted here.');
     expect(within(screen.getByTestId('pending-none')).getByRole('link', { name: 'Days' })).toBeInTheDocument();
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
     periods.unmount();
     renderClose('?month=1405-07&section=days'); await screen.findByTestId('uncertified-days');
-    expect(screen.getByTestId('days-certified')).toHaveTextContent('No production day of this month has an approved plan, so none is counted here.');
-    expect(screen.getByRole('heading', { name: 'Days without an approved plan' })).toBeInTheDocument();
+    expect(screen.getByTestId('days-certified')).toHaveTextContent('No production day of this month has an approved plan or declared target, so none is counted here.');
+    expect(screen.getByRole('heading', { name: 'Days without a plan or target' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Days without a plan or target' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About this card: Days without a plan or target' })).toBeInTheDocument();
     expect(within(screen.getByTestId('uncovered-days')).getAllByRole('row')).toHaveLength(2);
   });
 
   it('some periods counted, all approved', async () => {
     view.prerequisites = { ...view.prerequisites, periods: 90, approved: 90, uncoveredDayCount: 2 };
     renderClose('?month=1405-07&section=periods'); await screen.findByTestId('pending-periods');
-    expect(screen.getByTestId('pending-none')).toHaveTextContent('Every period with an approved plan is approved.');
+    expect(screen.getByTestId('pending-none')).toHaveTextContent('Every period with an approved plan or declared target is approved.');
   });
 
   it('the Close quantities and Lock confirmations name the days left out', async () => {

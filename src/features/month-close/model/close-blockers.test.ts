@@ -47,19 +47,19 @@ describe('month close blockers (QA re-test N1, Aban future month)', () => {
   });
 });
 
-describe('what the close leaves out (page 37 Ask 1, ruling 27)', () => {
+describe('what the close leaves out (page 37 Ask 1, ruling 27; UI review 37.1: an approved plan or declared target, D21)', () => {
   it('the Periods caption says why no period is counted', () => {
     const view = monthCloseFixture();
     expect(periodsCaption(view)).toBe('90 of 90 approved');
     view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, uncoveredDayCount: 30 };
-    expect(periodsCaption(view)).toBe('No period has an approved plan');
+    expect(periodsCaption(view)).toBe('No period has an approved plan or declared target');
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 0 };
     expect(periodsCaption(view)).toBe('');
   });
 
   it('the confirmations name the days left out', () => {
-    expect(uncoveredSentence(30)).toBe('30 production days have no approved plan and are not part of this close.');
-    expect(uncoveredSentence(1)).toBe('1 production day has no approved plan and is not part of this close.');
+    expect(uncoveredSentence(27)).toBe('27 production days have no approved plan or declared target and are not part of this close.');
+    expect(uncoveredSentence(1)).toBe('1 production day has no approved plan or declared target and is not part of this close.');
   });
 
   it('the empty lists say why they are empty', () => {
@@ -67,10 +67,10 @@ describe('what the close leaves out (page 37 Ask 1, ruling 27)', () => {
     expect(emptyListLine(view, 'periods')).toBe('Every period of the month is approved.');
     expect(emptyListLine(view, 'days')).toBe('Every production day is certified.');
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 2 };
-    expect(emptyListLine(view, 'periods')).toBe('Every period with an approved plan is approved.');
-    expect(emptyListLine(view, 'days')).toBe('Every production day with an approved plan is certified.');
+    expect(emptyListLine(view, 'periods')).toBe('Every period with an approved plan or declared target is approved.');
+    expect(emptyListLine(view, 'days')).toBe('Every production day with an approved plan or declared target is certified.');
     view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, days: 0, certifiedDays: 0, uncoveredDayCount: 30 };
-    expect(emptyListLine(view, 'periods')).toBe('No period of this month has an approved plan, so none is counted here.');
-    expect(emptyListLine(view, 'days')).toBe('No production day of this month has an approved plan, so none is counted here.');
+    expect(emptyListLine(view, 'periods')).toBe('No period of this month has an approved plan or declared target, so none is counted here.');
+    expect(emptyListLine(view, 'days')).toBe('No production day of this month has an approved plan or declared target, so none is counted here.');
   });
 });

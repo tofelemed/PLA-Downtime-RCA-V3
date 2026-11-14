@@ -1,6 +1,6 @@
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
+import { BandStepper } from '@/features/plan-dashboard/components/band-stepper';
 import { PlantMonthInput } from '@/features/ux-kit/date-inputs/plant-month-input';
 import { currentPlantMonth, useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
@@ -8,7 +8,8 @@ import { monthLabelOf } from '../model/month-label';
 
 /**
  * The band's month (page 37 rulings 2, 28; Ask 2): the plant month field in the close calendar (24 months back from
- * the current plant month), then ‹ the newer and › the older month (keys from the server).
+ * the current plant month), then ‹ the newer and › the older month (keys from the server), as the shared band steppers
+ * (UI review 37.3: 36 px like the month field).
  */
 export function MonthNav({ view, onSelect }: { view: MonthCloseView; onSelect: (month: string) => void }) {
   const pref = useCalendarPreference();
@@ -21,12 +22,12 @@ export function MonthNav({ view, onSelect }: { view: MonthCloseView; onSelect: (
         </Label>
         <PlantMonthInput id="close-month" value={view.monthKey} calendar={view.calendar} latest={currentPlantMonth(view.deadlines.timezone, view.calendar)} onChange={onSelect} />
       </div>
-      <Button type="button" variant="outline" size="icon" className="h-10 w-10" data-testid="month-next" aria-label={`Newer month: ${label(view.nextMonthKey)}`} onClick={() => onSelect(view.nextMonthKey)}>
+      <BandStepper label={`Newer month: ${label(view.nextMonthKey)}`} reason={null} action={{ onClick: () => onSelect(view.nextMonthKey) }} attrs={{ 'data-testid': 'month-next' }}>
         <UiIcon.previous aria-hidden="true" className="h-4 w-4" />
-      </Button>
-      <Button type="button" variant="outline" size="icon" className="h-10 w-10" data-testid="month-previous" aria-label={`Older month: ${label(view.previousMonthKey)}`} onClick={() => onSelect(view.previousMonthKey)}>
+      </BandStepper>
+      <BandStepper label={`Older month: ${label(view.previousMonthKey)}`} reason={null} action={{ onClick: () => onSelect(view.previousMonthKey) }} attrs={{ 'data-testid': 'month-previous' }}>
         <UiIcon.next aria-hidden="true" className="h-4 w-4" />
-      </Button>
+      </BandStepper>
     </div>
   );
 }

@@ -17,7 +17,7 @@ describe('month close card helps (page 37 ruling 23)', () => {
   it('one eyebrow and a lower-case "About …" title per card', () => {
     expect(all.map((help) => help.title)).toEqual([
       'About prerequisites', 'About close status', 'About sign-offs', 'About materiality', 'About periods not approved',
-      'About days not certified', 'About days without an approved plan', 'About open change proposals',
+      'About days not certified', 'About days without a plan or target', 'About open change proposals',
       'About accounting exceptions', 'About close history',
     ]);
     for (const help of all) expect(help.eyebrow).toBe('Month close');

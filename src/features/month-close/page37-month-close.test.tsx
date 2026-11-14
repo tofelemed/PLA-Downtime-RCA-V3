@@ -43,7 +43,13 @@ describe('page 37 — Month close: header, band, tabs, foot strip', () => {
     expect(newer).toHaveAccessibleName('Newer month: Aban 1405');
     expect(older).toHaveAccessibleName('Older month: Shahrivar 1405');
     expect(before(month, newer) && before(newer, older)).toBe(true);
-    expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-07');
+    // UI review 37.3: the shared band stepper, 36 px like the month field and every band select
+    for (const step of [newer, older]) {
+      expect(step).toHaveClass('h-9', 'w-9');
+      expect(step).not.toHaveClass('h-10');
+    }
+    fireEvent.click(newer);
+    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-08'));
     expect(within(band()).queryByRole('combobox', { name: 'Unit' })).toBeNull();
     expect(within(band()).queryByRole('combobox', { name: 'Problem' })).toBeNull();
   });

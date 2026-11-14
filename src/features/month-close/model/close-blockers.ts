@@ -39,14 +39,20 @@ export function closeBlockedReason(view: MonthCloseView, timeText?: string): str
   return 'Resolve the blocking prerequisites shown above before closing the quantities.';
 }
 
-/** The month's production days no approved plan covers (absent from older servers = none). */
+/** The month's production days no approved plan or declared target covers (absent from older servers = none). */
 export const uncoveredCountOf = (view: MonthCloseView): number => view.prerequisites.uncoveredDayCount ?? 0;
+
+/**
+ * The one phrase for what the close leaves out (UI review 37.1, owner D21): a period counts when an approved plan or, on
+ * a declared unit, a declared target covers it. "Declared target" is the plans pages' word.
+ */
+export const COVER_PHRASE = 'an approved plan or declared target';
 
 /** The Periods tile's caption: "x of y approved", or why no period is counted (ruling 27). */
 export function periodsCaption(view: MonthCloseView): string {
   const p = view.prerequisites;
   if (p.periods > 0) return `${displayCount(p.approved)} of ${displayCount(p.periods)} approved`;
-  return uncoveredCountOf(view) > 0 ? 'No period has an approved plan' : '';
+  return uncoveredCountOf(view) > 0 ? `No period has ${COVER_PHRASE}` : '';
 }
 
 /** The Days tile's caption (today's words). The count itself (days − certified days) is the one browser subtraction, flagged. */
@@ -63,7 +69,7 @@ export function proposalsCaption(view: MonthCloseView): string {
 
 /** The sentence the Close quantities and Lock confirmations add (Ask 1, ruling 27). */
 export function uncoveredSentence(count: number): string {
-  return `${plural(count, 'production day has', 'production days have')} no approved plan and ${count === 1 ? 'is' : 'are'} not part of this close.`;
+  return `${plural(count, 'production day has', 'production days have')} no approved plan or declared target and ${count === 1 ? 'is' : 'are'} not part of this close.`;
 }
 
 /**
@@ -75,8 +81,8 @@ export function emptyListLine(view: MonthCloseView, list: 'periods' | 'days'): s
   const leftOut = uncoveredCountOf(view) > 0;
   if (list === 'periods') {
     if (!leftOut) return 'Every period of the month is approved.';
-    return p.periods === 0 ? 'No period of this month has an approved plan, so none is counted here.' : 'Every period with an approved plan is approved.';
+    return p.periods === 0 ? `No period of this month has ${COVER_PHRASE}, so none is counted here.` : `Every period with ${COVER_PHRASE} is approved.`;
   }
   if (!leftOut) return 'Every production day is certified.';
-  return p.days === 0 ? 'No production day of this month has an approved plan, so none is counted here.' : 'Every production day with an approved plan is certified.';
+  return p.days === 0 ? `No production day of this month has ${COVER_PHRASE}, so none is counted here.` : `Every production day with ${COVER_PHRASE} is certified.`;
 }

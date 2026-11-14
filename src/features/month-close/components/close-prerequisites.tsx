@@ -12,7 +12,7 @@ import { UiIcon } from '@/lib/icons';
 import { emptyListLine, uncoveredCountOf } from '../model/close-blockers';
 import { daysHelp, periodsHelp, proposalsHelp } from '../model/close-list-help';
 import { sectionSearch, type CloseSection } from '../model/close-section';
-import { UncoveredDays } from './no-plan-notice';
+import { UNCOVERED_DAYS_TITLE, UncoveredDays } from './no-plan-notice';
 import { dayColumns, pendingColumns, proposalColumns, shiftText } from './prerequisite-columns';
 import { pendingStackedColumns, proposalStackedColumns } from './prerequisite-stacked';
 
@@ -60,7 +60,7 @@ function UncertifiedDays({ view }: { view: MonthCloseView }) {
   const count = days - certifiedDays;
   const below = (
     <a href="#uncovered-days" className="underline underline-offset-2">
-      Days without an approved plan
+      {UNCOVERED_DAYS_TITLE}
       <UiIcon.inPage aria-hidden="true" className="ms-1 inline-block h-3.5 w-3.5 align-[-0.125em]" />
     </a>
   );

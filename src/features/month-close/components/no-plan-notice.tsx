@@ -50,10 +50,13 @@ function columns(pref: CalendarPreference): DataTableColumn<UncoveredDayView>[] 
   ];
 }
 
+/** The Days card that lists what the close leaves out (UI review 37.1: both covers, D21). */
+export const UNCOVERED_DAYS_TITLE = 'Days without a plan or target';
+
 /**
- * "Days without an approved plan" (page 37 ruling 10), on the Days tab only: the month's production days whose periods
- * no approved plan (or, on a declared unit, no declared target) covers. Never a prerequisite: they are left out of
- * every count of the month close until a plan covers them (owner decision 2026-10-19; Overview names them).
+ * "Days without a plan or target" (page 37 ruling 10, UI review 37.1), on the Days tab only: the month's production
+ * days whose periods no approved plan or declared target covers. Never a prerequisite: they are left out of every count
+ * of the month close until a plan or a target covers them (owner decision 2026-10-19, D21; Overview names them).
  */
 export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const pref = useCalendarPreference();
@@ -61,9 +64,9 @@ export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const days = view.prerequisites.uncoveredDays ?? [];
   if (count === 0) return null;
   return (
-    <Section framed id="uncovered-days" title="Days without an approved plan" actions={<NoPlanLink text="" />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
+    <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<NoPlanLink text="" />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
       {days.length > 0 && (
-        <DataTable caption="Days without an approved plan" columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" maxHeight="30rem" />
+        <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" maxHeight="30rem" />
       )}
     </Section>
   );
