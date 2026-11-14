@@ -1629,3 +1629,14 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **No migration** (the jsonb columns). Older results carry no `baselineUsed` and are not recomputed. Dev data has no correction at all, so nothing changes.
 - **Tests:** backend Jest and the new integration test (throwaway test database) pass; the frontend rca suites pass 639/639.
 - **Commit** `e9a17d4d`. It goes live with the next backend rebuild.
+
+## 2026-11-14 — Backend defects fixed during the Daily operations and Overview reviews (no owner decision needed)
+
+- **Declared periods open under their unit's plan** (`periodPlanIdSql`): in My work and the month close Periods, Proposals and Exceptions tabs (`684b8426`, `e5b36f30`), and in the SLA reminders and Pending approvals' period links (`e5b36f30`).
+  - Its own plan version is used first; otherwise an approved plan of the unit; otherwise the latest starting by the period.
+  - A unit with no plan reads "This unit has no plan to open the period from · Plans".
+  - Still on the old rule, each needing its own check: the quality-disposition approval link, the Event Hub, the period summaries and the PLA lists.
+- **RCA closure requests reach the approval inbox** (`d6bd8820`): the inbox looked for `closure_review`, while investigations store `Closure Review`. A new migration, `1794242400000-RcaClosureInboxIndex`, corrects the partial index.
+- **RCA closure separation of duties in the inbox matches the server** (`ea8c150b`): everyone who took part in the investigation, not only the requester, sees "Whoever requested the closure or took part in the investigation cannot approve it." and cannot decide.
+- **The server's closure refusal is in second person** (`8d387870`): "you lead / are on / opened the investigation".
+- **Live:** these take effect with the next backend rebuild, which applies one new migration, `RcaClosureInboxIndex` (`PlanVersionApprovalReason` is already applied).
