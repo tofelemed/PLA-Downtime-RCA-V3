@@ -47,6 +47,49 @@ describe('KPI aggregation (AN03)', () => {
     });
   });
 
+  describe('approved only: calculated drafts are not "no data" (UI review 39.3 / 40.4)', () => {
+    const empty = {
+      numerator: null,
+      denominator: null,
+      minValue: null,
+      complete: 0,
+      provisionalRows: 0,
+      policies: 0,
+      reasons: [],
+    };
+
+    it('no approved row while calculated drafts are left out → no_approved_periods', () => {
+      expect(
+        combine('oee', { ...empty, rows: 180, unapproved: 180 }),
+      ).toMatchObject({
+        value: null,
+        quality: 'unavailable',
+        reason: 'no_approved_periods',
+        missing: 180,
+      });
+    });
+
+    it('periods never calculated, or no period at all, stay no_data', () => {
+      expect(combine('oee', { ...empty, rows: 3, unapproved: 0 }).reason).toBe(
+        'no_data',
+      );
+      expect(combine('stop_count', { ...empty, rows: 0 }).reason).toBe(
+        'no_data',
+      );
+    });
+
+    it('a stored reason of the shown rows still wins', () => {
+      expect(
+        combine('oee', {
+          ...empty,
+          rows: 2,
+          unapproved: 1,
+          reasons: ['no_slices'],
+        }).reason,
+      ).toBe('no_slices');
+    });
+  });
+
   it('MTBF sums exposure and failures; zero failures keeps the exposure', () => {
     const none = combine(
       'mtbf',

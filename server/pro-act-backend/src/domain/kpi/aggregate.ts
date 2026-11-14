@@ -56,6 +56,11 @@ export interface GroupTerms {
   reasons: string[];
   /** unknown state seconds taken out of the terms (owner decision 2026-10-19); absent = none */
   unknownExcluded?: Dec | null;
+  /**
+   * rows whose period is calculated but left out because its calculation is not approved yet (approved only); absent =
+   * none. UI review 39.3 / 40.4: a calculated draft is not "no data".
+   */
+  unapproved?: number;
 }
 
 export interface KpiAggregate {
@@ -108,9 +113,14 @@ function noKnownTime(
   return kind === 'ratio' ? denominator.isZero() : numerator.isZero();
 }
 
+/** Why a group has no complete row when no stored reason says: no approved period (calculated drafts left out), else no data. */
+const noRowReason = (group: GroupTerms): string =>
+  (group.unapproved ?? 0) > 0 ? 'no_approved_periods' : 'no_data';
+
 /**
  * AN03 / T31: a group's KPI from its summed numerators and denominators — never an average of
- * percentages. No complete row → null with the stored reasons; a zero denominator → null with the
+ * percentages. No complete row → null with the stored reasons (else no_approved_periods when approved only left
+ * calculated drafts out, else no_data); a zero denominator → null with the
  * metric's reason; different OEE policies behind one ratio → unavailable (incompatible denominators);
  * ratios above 1 stay as exceptions; missing or provisional rows make the result provisional.
  */
@@ -129,7 +139,7 @@ export function combine(metric: KpiMetric, group: GroupTerms): KpiAggregate {
     reason,
   });
   if (group.complete === 0)
-    return none(group.reasons.sort().join(',') || 'no_data');
+    return none(group.reasons.sort().join(',') || noRowReason(group));
   if (kind === 'min') return finish(group, group.minValue, base);
   if (kind === 'amount') return finish(group, group.numerator, base);
   if (kind === 'ratio' && group.policies > 1)

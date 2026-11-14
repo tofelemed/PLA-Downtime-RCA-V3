@@ -143,6 +143,7 @@ function addTerms(a: GroupTerms, b: GroupTerms): GroupTerms {
       a.unknownExcluded ?? null,
       b.unknownExcluded ?? null,
     ),
+    unapproved: (a.unapproved ?? 0) + (b.unapproved ?? 0),
   };
 }
 

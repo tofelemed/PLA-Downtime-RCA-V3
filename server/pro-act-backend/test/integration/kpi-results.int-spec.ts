@@ -239,8 +239,24 @@ describe('KPI results of calculation runs (plan 2.7)', () => {
         {
           value: null,
           quality: 'unavailable',
+          // UI review 39.3 / 40.4: the periods are calculated drafts, so "no approved period", not "no data"
+          reason: 'no_approved_periods',
         },
       );
+      for (const group of approved.data.groups)
+        expect(group.metrics.map((m) => m.reason)).toEqual(
+          group.metrics.map(() => 'no_approved_periods'),
+        );
+    });
+
+    it('a window with no calculated period keeps no_data under approved only (UI review 39.3)', async () => {
+      const empty = await report(
+        `from=${encodeURIComponent(NEXT_DAY)}&to=${encodeURIComponent(DAY3)}&unitIds=${env.world.unitA3}&approvedOnly=true`,
+      );
+      expect(empty.data.total.find((t) => t.metric === 'oee')).toMatchObject({
+        value: null,
+        reason: 'no_data',
+      });
     });
   });
 

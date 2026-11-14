@@ -128,6 +128,7 @@ interface TermsRow {
   policies: number;
   reasons: string[] | null;
   unknown_excluded: string | null;
+  unapproved: number;
 }
 
 export type GroupedTerms = Map<string | null, Map<KpiMetric, GroupTerms>>;
@@ -143,6 +144,7 @@ function toTerms(row: TermsRow): GroupTerms {
     policies: row.policies,
     reasons: row.reasons ?? [],
     unknownExcluded: toDec(row.unknown_excluded),
+    unapproved: row.unapproved,
   };
 }
 
@@ -170,6 +172,14 @@ const COMPLETE = `(k."numerator" IS NOT NULL AND (k."denominator" IS NOT NULL OR
      WHERE o."tenant_id" = $1 AND o."run_id" = k."run_id" AND o."scope" = k."scope"
        AND o."metric" = CASE WHEN m."metric" = ANY($10::kpi_metric[]) THEN 'reconciled_oee'::kpi_metric ELSE 'oee'::kpi_metric END
        AND o."numerator" IS NOT NULL AND o."denominator" IS NOT NULL)))`;
+
+/**
+ * A shown period without a run whose open revision has one: calculated, but left out by approved only (UI review 39.3 /
+ * 40.4). Without approved only a period without a shown run has no calculation at all, so this is never true there.
+ * Uses UQ_accounting_revisions_period_revision.
+ */
+const UNAPPROVED = `s."run_id" IS NULL AND EXISTS (SELECT 1 FROM "accounting_revisions" ua
+  WHERE ua."period_id" = s."period_id" AND ua."current_run_id" IS NOT NULL AND ua."lifecycle" IN ('draft', 'in_review'))`;
 
 export interface KpiGroupSpec {
   /** SQL group key (a `TIME_GROUPS` entry, or the product of the slice rows) */
@@ -207,7 +217,8 @@ export async function kpiGroups(
             min(k."value")::text AS "min_value",
             count(*) FILTER (WHERE k."quality" = 'provisional')::int AS "provisional_rows",
             count(DISTINCT k."policy_id")::int AS "policies",
-            array_remove(array_agg(DISTINCT k."reason") FILTER (WHERE k."value" IS NULL), NULL) AS "reasons"
+            array_remove(array_agg(DISTINCT k."reason") FILTER (WHERE k."value" IS NULL), NULL) AS "reasons",
+            count(*) FILTER (WHERE ${UNAPPROVED})::int AS "unapproved"
        FROM shown s LEFT JOIN LATERAL ${PERIOD_UNKNOWN} ON true
        CROSS JOIN unnest($6::kpi_metric[]) AS m("metric")
        ${join} "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1 AND k."metric" = m."metric"
