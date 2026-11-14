@@ -1674,3 +1674,19 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Created:** with the owner's go (D25), the demo plant's plan "unit200 – November 2026" (Demo Org › HDPE) got one open draft version through the app's own API, as the plant's production engineer (aisha.bello).
 - **Version number:** the draft is **version 3**, because the plan already had an approved version 2. Its change reason reads "Demo: open draft for the UI review captures (owner D25); not for approval."
 - **State:** it stays a draft. It is not submitted or approved. HDPE-TRAIN was not touched.
+
+## 2026-11-15 — Fix round 3 rebuild, screenshot test data, "In force" tone (owner, plan.md D26)
+
+- **Backend rebuild:** the backend and worker are rebuilt for fix round 3:
+  - the PlanVersionsWindowIndex migration;
+  - the server requires a change reason on a new plan version and on later drafts;
+  - an RCA closure is dated by its request;
+  - the plan-version inbox link opens that version.
+- **Test data:** the following may be created on the demo plant (Demo Org › HDPE) through the app's own API, as that plant's users, marked "Demo:", and left as drafts or proposals, for the screenshot states of reviews 57, 58 and 60–62:
+  - one draft status rule;
+  - one draft source priority;
+  - one proposed loss accounting version;
+  - one planned and one revoked approval delegation.
+
+  Each is recorded here once created. HDPE-TRAIN is not touched.
+- **"In force" tone:** green (success) on approval delegations, as on every other page (X-4; design system §13 rule 5). Page 61 ruling 5's blue (info) is replaced (UI review 61.2).
