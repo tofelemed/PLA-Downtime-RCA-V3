@@ -179,6 +179,26 @@ describe('RCA closure requests in the approval inbox (isolated proact_test)', ()
     expect(await listed(approver.token, '&decidable=true')).toBeDefined();
   });
 
+  it('the row’s line names who requested the closure, never the title again; What changes says "Investigation" (UI review 41.8)', async () => {
+    const row = await listed(approver.token);
+    expect(row?.headline).toMatchObject({
+      key: 'closureRequestedBy',
+      label: 'Closure requested by',
+    });
+    expect(row?.headline?.after).not.toBe('Extruder gearbox bearing');
+    const changes = (
+      await env
+        .get(`approval-inbox/rca-closure/${caseId}/changes`, approver.token)
+        .expect(200)
+    ).body as { fields: Array<{ key: string; label: string }> };
+    expect(changes.fields.find((field) => field.key === 'title')?.label).toBe(
+      'Investigation',
+    );
+    expect(changes.fields.some((field) => /\bcase\b/i.test(field.label))).toBe(
+      false,
+    );
+  });
+
   it('the requester sees the request but may not decide it (separation of duties)', async () => {
     expect(await listed(lead.token)).toMatchObject({
       canDecide: false,

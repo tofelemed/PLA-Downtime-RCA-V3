@@ -41,24 +41,38 @@ export class ApprovalChangesService {
     kind: string,
     ids: readonly string[],
   ): Promise<Map<string, ChangeSet>> {
-    if (ids.length === 0) return new Map();
-    const sources = await withNames(
-      this.manager,
-      tenantId,
-      await this.sourcesOf(tenantId, kind, ids),
-    );
+    const sources = await this.namedSources(tenantId, kind, ids);
     return new Map(sources.map((source) => [source.id, changeSetOf(source)]));
   }
 
-  /** The one-line change of each inbox row; empty for the kinds read on the approval page only. */
+  /** The one-line change of each inbox row (among the kind's headline fields); empty for the kinds read on the approval page only. */
   async headlinesOf(
     tenantId: string,
     kind: string,
     ids: readonly string[],
   ): Promise<Map<string, ChangeField | null>> {
     if (DETAIL_ONLY.has(kind)) return new Map();
-    const sets = await this.changesOf(tenantId, kind, ids);
-    return new Map([...sets].map(([id, set]) => [id, headlineOf(set)]));
+    const sources = await this.namedSources(tenantId, kind, ids);
+    return new Map(
+      sources.map((source) => [
+        source.id,
+        headlineOf(changeSetOf(source), source.headlineKeys),
+      ]),
+    );
+  }
+
+  /** The kind's sources with referenced records named (the ids are never shown). */
+  private async namedSources(
+    tenantId: string,
+    kind: string,
+    ids: readonly string[],
+  ): Promise<ChangeSource[]> {
+    if (ids.length === 0) return [];
+    return withNames(
+      this.manager,
+      tenantId,
+      await this.sourcesOf(tenantId, kind, ids),
+    );
   }
 
   private sourcesOf(

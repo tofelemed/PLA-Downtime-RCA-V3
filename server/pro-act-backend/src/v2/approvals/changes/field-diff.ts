@@ -75,11 +75,19 @@ export function changeSetOf(source: ChangeSource): ChangeSet {
   };
 }
 
-/** The one field an inbox row shows: the first changed one, else (no predecessor) the first filled one. */
-export function headlineOf(set: ChangeSet): ChangeField | null {
-  if (set.mode === 'diff')
-    return set.fields.find((field) => field.changed) ?? null;
-  return set.fields.find((field) => field.after !== null) ?? null;
+/**
+ * The one field an inbox row shows: the first changed one, else (no predecessor) the first filled one — among `keys`
+ * when the kind names them (in that order), else among every field.
+ */
+export function headlineOf(
+  set: ChangeSet,
+  keys?: readonly string[],
+): ChangeField | null {
+  const fields = keys
+    ? keys.flatMap((key) => set.fields.filter((field) => field.key === key))
+    : set.fields;
+  if (set.mode === 'diff') return fields.find((field) => field.changed) ?? null;
+  return fields.find((field) => field.after !== null) ?? null;
 }
 
 /** Leaf values of a JSON document by dotted path (arrays of plain values are joined). */

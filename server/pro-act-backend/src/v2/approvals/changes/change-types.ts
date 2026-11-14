@@ -74,4 +74,9 @@ export interface ChangeSource {
   mode?: ChangeMode;
   beforeLabel?: string;
   afterLabel?: string;
+  /**
+   * the fields the inbox row's one line may show, in order (absent: any field). A record whose first field is the
+   * row's own title names another, so the line never repeats the title (UI review 41.8)
+   */
+  headlineKeys?: readonly string[];
 }

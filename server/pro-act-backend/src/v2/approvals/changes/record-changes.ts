@@ -20,7 +20,7 @@ async function rowsOf<T extends ObjectLiteral>(
 }
 
 const RCA_FIELDS: FieldSpec[] = [
-  { key: 'title', label: 'Case' },
+  { key: 'title', label: 'Investigation' },
   { key: 'status', label: 'Status' },
   { key: 'closureNote', label: 'Closure note' },
   { key: 'residualRisk', label: 'Residual risk' },
@@ -59,7 +59,13 @@ const MONTH_FIELDS: FieldSpec[] = [
   { key: 'comment', label: 'Comment' },
 ];
 
-/** Content of records without a predecessor: the RCA case asking for closure, the month close step. */
+/**
+ * The closure's inbox line names who asked, never the investigation title the row already shows (UI review 41.8); no
+ * requester recorded → no line.
+ */
+const RCA_HEADLINE = ['closureRequestedBy'] as const;
+
+/** Content of records without a predecessor: the RCA investigation asking for closure, the month close step. */
 export async function loadRecordChanges(
   manager: EntityManager,
   kind: 'rca-closure' | 'month',
@@ -77,6 +83,7 @@ export async function loadRecordChanges(
     before: null,
     specs,
     afterLabel: 'Pending',
+    ...(kind === 'rca-closure' ? { headlineKeys: RCA_HEADLINE } : {}),
   }));
 }
 
