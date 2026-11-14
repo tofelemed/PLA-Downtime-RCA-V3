@@ -123,7 +123,8 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     summary:
       "concat(r.body->>'grain', ' accounting · ', r.body->>'lossBasis', ' · target: ', r.body->>'targetSource')",
     state: "'proposed'",
-    href: "'/approvals/loss-accounting/' || r.id",
+    // page 62 Ask 62.2 (owner D24): the record is the Loss accounting card of Plant settings
+    href: "'/admin?tab=settings#loss-accounting'",
     resource: 'loss-accounting/versions',
     actions: ['approve', 'reject'],
   },
