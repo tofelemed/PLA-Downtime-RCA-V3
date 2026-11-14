@@ -28,6 +28,11 @@ export interface SourceStatusMappingView {
   /** the approved version imports of this source use now (server-decided) */
   inForce: boolean;
   notes: string | null;
+  /** page 57 (Ask 57.1): who retired a draft, when and why; null until retired, absent from older servers */
+  retiredBy?: string | null;
+  retiredByName?: string | null;
+  retiredAt?: string | null;
+  retirementReason?: string | null;
 }
 
 /** `POST /source-status-mappings` (SourceStatusMappingCreateDto): only declared fields. */

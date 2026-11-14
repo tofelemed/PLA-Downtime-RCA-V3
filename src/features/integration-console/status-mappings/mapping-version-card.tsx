@@ -1,72 +1,105 @@
-import { useApproveStatusMapping } from '@/api/v2/queries/status-mappings';
 import type { SourceStatusMappingView } from '@/api/v2/types/status-mappings';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useCurrentUserId } from '@/features/auth/use-current-user-id';
+import { isBuiltInDefaultStart, BUILT_IN_DEFAULT_START, policyNoteText } from '@/features/ux-kit/format/built-in-default';
+import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { resolvedActorText } from '@/features/ux-kit/labels/actor-labels';
-import { policyNoteText } from '@/features/ux-kit/format/built-in-default';
+import { APPROVAL_VERSION_TONES, approvalVersionStateOf, type ApprovalVersionState } from '@/features/ux-kit/labels/approval-version-state';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
-import { ConsoleRefusal } from '../components/console-refusal';
-import { EffectiveFromText, PlantInstant } from '../components/plant-instant';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import { MappingVersionActions } from './mapping-version-actions';
 
-const STATE_LABELS: Readonly<Record<string, string>> = { draft: 'Draft — waiting for the source owner', approved: 'Approved', retired: 'Retired' };
+/** One word per state (page 57 ruling 7); "Approved" alone never shows. */
+const STATE_WORDS: Readonly<Record<ApprovalVersionState, string>> = {
+  waiting: 'Waiting for the source owner',
+  in_force: 'In force',
+  approved_future: 'Approved, not yet in force',
+  ended: 'Ended',
+  rejected: 'Rejected',
+  retired: 'Retired',
+};
 
-function Approve({ version }: { version: SourceStatusMappingView }) {
-  const { canApproveStatusMappings, isSuperAdmin } = useCapabilities();
-  const userId = useCurrentUserId();
-  const approve = useApproveStatusMapping();
-  if (version.state !== 'draft' || !canApproveStatusMappings) return null;
-  if (!isSuperAdmin && version.createdBy === userId) return <p className="text-xs text-muted-foreground">You drafted this version; another source owner approves it.</p>;
+type Short = (iso: string | null | undefined) => string;
+
+function StateBadge({ version }: { version: SourceStatusMappingView }) {
+  const state = approvalVersionStateOf(version);
+  const tone = APPROVAL_VERSION_TONES[state];
   return (
-    <div className="space-y-1">
-      <Button size="sm" onClick={() => void approve.submit({ id: version.id }).catch(() => undefined)} disabled={approve.isPending} data-testid="mapping-approve">
-        Approve version {version.version}
-      </Button>
-      <ConsoleRefusal error={approve.error} />
-    </div>
+    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid={state === 'in_force' ? 'mapping-in-force' : 'mapping-state'}>
+      {STATE_WORDS[state]}
+    </StatusBadge>
   );
 }
 
-/** One mapping version: its status rules, when it applies, who drafted and approved it, and whether it is in force. */
-export function MappingVersionCard({ version, timezone }: { version: SourceStatusMappingView; timezone: string }) {
+/** "From 1 Jan 03:30 · no end", "· until …", or the seeded start in words (page 57 rulings 8, 12). */
+function intervalOf(version: SourceStatusMappingView, short: Short): string {
+  const from = isBuiltInDefaultStart(version.effectiveFrom) ? BUILT_IN_DEFAULT_START : `From ${short(version.effectiveFrom)}`;
+  return `${from} · ${version.effectiveTo ? `until ${short(version.effectiveTo)}` : 'no end'}`;
+}
+
+function RuleFacts({ version }: { version: SourceStatusMappingView }) {
+  const side = (released: boolean) => version.statuses.filter((entry) => entry.released === released).map((entry) => entry.status);
+  const list = (statuses: string[]) => (statuses.length > 0 ? statuses.map((status, i) => <code key={status} className="font-mono text-xs">{`${i > 0 ? ', ' : ''}${status}`}</code>) : 'None');
   return (
-    <div id={`status-mapping-${version.id}`} className="scroll-mt-24 space-y-2 rounded-md border p-3 text-sm" data-testid="mapping-version" data-state={version.state} data-in-force={version.inForce}>
+    <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2" data-testid="mapping-rules">
+      <div className="flex flex-wrap gap-1">
+        <dt className="text-muted-foreground">Released:</dt>
+        <dd>{list(side(true))}</dd>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <dt className="text-muted-foreground">Not released:</dt>
+        <dd>{list(side(false))}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function DecisionLine({ version, short }: { version: SourceStatusMappingView; short: Short }) {
+  return (
+    <p className="text-xs text-muted-foreground">
+      Drafted by {resolvedActorText(version.createdBy, version.createdByName)}
+      {version.approvedAt && (
+        <>
+          {` · approved by ${resolvedActorText(version.approvedBy, version.approvedByName)} · ${short(version.approvedAt)} `}
+          <SelfDecisionBadge selfDecided={version.selfDecided} />
+        </>
+      )}
+    </p>
+  );
+}
+
+function RetiredLine({ version, short }: { version: SourceStatusMappingView; short: Short }) {
+  if (version.state !== 'retired' || !version.retiredAt) return null;
+  const who = resolvedActorText(version.retiredBy ?? null, version.retiredByName ?? null);
+  return <p className="text-xs" data-testid="mapping-retired">{`Retired by ${who} · ${short(version.retiredAt)}${version.retirementReason ? `: ${version.retirementReason}` : ''}`}</p>;
+}
+
+/**
+ * One mapping version as a part of its source (page 57 rulings 7–10, 15), with no frame of its own: "Version n" and one
+ * state badge, when it applies, the released and not-released statuses, who drafted and approved it and when, the note,
+ * the commands, and who retired it and why. Its anchor `status-mapping-<id>` is the approvals inbox's deep link. Shared
+ * with the approvals page's inline decision (page 42).
+ */
+export function MappingVersionCard({ version, timezone }: { version: SourceStatusMappingView; timezone: string }) {
+  const { shortDateTime } = useShortForms(timezone);
+  return (
+    <div
+      id={`status-mapping-${version.id}`}
+      className="scroll-mt-24 space-y-2 border-t pt-3 text-sm first:border-t-0 first:pt-0"
+      data-testid="mapping-version"
+      data-state={version.state}
+      data-in-force={version.inForce}
+      data-highlight-label={`version ${version.version} of ${version.sourceSystem}`}
+    >
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Version {version.version}</span>
-        <Badge variant={version.state === 'draft' ? 'outline' : 'secondary'} className="whitespace-nowrap">{STATE_LABELS[version.state] ?? version.state}</Badge>
-        {version.inForce && <Badge className="whitespace-nowrap" data-testid="mapping-in-force">In force</Badge>}
+        <StateBadge version={version} />
       </p>
-      <p className="text-muted-foreground">
-        <EffectiveFromText iso={version.effectiveFrom} tz={timezone} prefix="From" />
-        {version.effectiveTo ? (
-          <>
-            {' '}
-            until <PlantInstant iso={version.effectiveTo} tz={timezone} />
-          </>
-        ) : (
-          ' (open-ended)'
-        )}
-      </p>
-      <ul className="grid gap-x-4 sm:grid-cols-2" data-testid="mapping-rules">
-        {version.statuses.map((s) => (
-          <li key={s.status}>
-            <code>{s.status}</code> → {s.released ? 'released' : 'not released'}
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-muted-foreground">
-        Drafted by {resolvedActorText(version.createdBy, version.createdByName)}
-        {version.approvedAt && (
-          <>
-            {' '}
-            · approved by {resolvedActorText(version.approvedBy, version.approvedByName)} on <PlantInstant iso={version.approvedAt} tz={timezone} />{' '}
-            <SelfDecisionBadge selfDecided={version.selfDecided} />
-          </>
-        )}
-      </p>
+      <p className="text-muted-foreground" data-testid="mapping-interval">{intervalOf(version, shortDateTime)}</p>
+      <RuleFacts version={version} />
+      <DecisionLine version={version} short={shortDateTime} />
       {version.notes && <p className="text-xs">{policyNoteText(version.notes)}</p>}
-      <Approve version={version} />
+      <RetiredLine version={version} short={shortDateTime} />
+      <MappingVersionActions version={version} />
     </div>
   );
 }

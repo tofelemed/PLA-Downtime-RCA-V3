@@ -41,3 +41,11 @@ export function useApproveStatusMapping() {
     () => ({}),
   );
 }
+
+/** Retires a draft with a reason: its author or a source owner (page 57 Ask 57.1; 409 NOT_DRAFT, 403 ROLE). */
+export function useRetireStatusMapping() {
+  return useStatusMappingCommand<{ id: string; reason: string }>(
+    ({ id }) => `/source-status-mappings/${id}/retire`,
+    ({ reason }) => ({ reason }),
+  );
+}

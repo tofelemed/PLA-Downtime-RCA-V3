@@ -71,23 +71,25 @@ describe('source status rules screen (SME R13)', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('shows the versions of a source, their rules and which one is in force; a reader gets no write controls', async () => {
+  it('shows the versions of a source, their rules and which one is in force (one badge each); a reader gets no write controls', async () => {
     actAs('viewer', 'viewer-1');
     renderPage();
     const versions = await screen.findAllByTestId('mapping-version');
     expect(versions.map((v) => v.getAttribute('data-in-force'))).toEqual(['false', 'true']);
-    expect(screen.getAllByTestId('mapping-rules')[1].textContent).toContain('AUTHORIZED → released');
-    expect(screen.getAllByTestId('mapping-rules')[1].textContent).toContain('COMPLETED → not released');
+    expect(within(versions[1]).getByTestId('mapping-in-force')).toHaveTextContent('In force');
+    expect(screen.getAllByTestId('mapping-rules')[1].textContent).toContain('Released:AUTHORIZED');
+    expect(screen.getAllByTestId('mapping-rules')[1].textContent).toContain('Not released:COMPLETED');
     expect(versions[1].textContent).toContain('Demo owner');
     expect(screen.queryByTestId('mapping-approve')).toBeNull();
     expect(screen.queryByTestId('mapping-new-source')).toBeNull();
   });
 
-  it('the author of a draft cannot approve it; another source owner approves', async () => {
+  it('the author of a draft sees Approve disabled with its reason; another source owner approves', async () => {
     actAs('production_accountant', 'author-1');
     const { unmount } = renderPage();
     await screen.findAllByTestId('mapping-version');
-    expect(screen.queryByTestId('mapping-approve')).toBeNull();
+    expect(screen.getByTestId('mapping-approve')).toBeDisabled();
+    expect(screen.getByText('You authored this: another approver must approve it (separation of duties).')).toBeInTheDocument();
     unmount();
     actAs('production_accountant', 'owner-2');
     renderPage();
@@ -108,34 +110,35 @@ describe('source status rules screen (SME R13)', () => {
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('cleanup: no header description (behind ⓘ); each source is a card; plant times without the zone suffix', async () => {
+  it('cleanup: no header description (behind the card help); one card with each source a part; plant times without the zone suffix', async () => {
     actAs('viewer', 'viewer-1');
     renderPage();
     await screen.findAllByTestId('mapping-version');
     expect(screen.queryByText(/marks its released \(authorised final\) record/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Source status rules' })).toBeInTheDocument();
-    const card = screen.getByRole('region', { name: 'lims' });
+    expect(screen.getByRole('button', { name: 'About this card: Source status rules' })).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Source status rules' });
     expect(card.className).toContain('bg-card');
+    expect(within(card).getByRole('region', { name: 'lims' })).toBeInTheDocument();
     expect(screen.queryByText(/Asia\/Tehran/)).toBeNull();
-    expect(screen.getAllByTestId('mapping-version')[1].querySelector('time')?.getAttribute('datetime')).toBeTruthy();
+    expect(screen.getAllByTestId('mapping-interval')[1]).toHaveTextContent('From 1 Jan 03:30 · no end');
   });
 
-  it('cleanup: no source yet is a centred empty state', async () => {
+  it('cleanup: no source yet is an empty state inside the card', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: [] })));
     renderPage();
-    const empty = await screen.findByTestId('mapping-empty');
+    const empty = await within(screen.getByRole('region', { name: 'Source status rules' })).findByTestId('mapping-empty');
     expect(empty).toHaveTextContent('No source status rules yet');
     expect(empty).toHaveTextContent('Without an approved version a source releases nothing.');
   });
 
-  it('New source opens a dialog: Source system first and focused, labels above fields, Cancel then Save draft, Esc closes', async () => {
+  it('New source opens a dialog: Source system first and focused, labels above 40 px fields, Cancel then Save draft, Esc closes', async () => {
     actAs('integration_admin', 'admin-1');
     renderPage();
     fireEvent.click(await screen.findByTestId('mapping-new-source'));
     const dialog = await screen.findByTestId('mapping-draft-dialog');
     expect(within(dialog).getByRole('heading', { name: 'New source' })).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Source system')));
-    expect(within(dialog).getByLabelText('Source system').className).toContain('h-9');
+    expect(within(dialog).getByLabelText('Source system').className).not.toContain('h-9');
     expect(within(dialog).getByLabelText('Effective from date')).toBeInTheDocument();
     const buttons = within(dialog).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(buttons.indexOf('Cancel')).toBe(buttons.indexOf('Save draft') - 1);

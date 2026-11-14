@@ -1,4 +1,5 @@
 import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
+import { approvalVersionStateOf } from '@/features/ux-kit/labels/approval-version-state';
 
 export type BudgetState = 'proposed' | 'in_force' | 'approved_future' | 'ended' | 'rejected';
 
@@ -12,12 +13,12 @@ export const BUDGET_STATE_LABELS: Readonly<Record<BudgetState, string>> = {
 };
 
 /**
- * The state a budget shows, from the server's `state`, `inForce` and `effectiveTo` only: nothing is compared with the
- * clock in the browser.
+ * The state a budget shows, from the server's `state`, `inForce` and `effectiveTo` only (the shared
+ * `approvalVersionStateOf`, page 57 F1): nothing is compared with the clock in the browser.
  */
 export function budgetStateOf(budget: Pick<UncertaintyBudgetView, 'state' | 'inForce' | 'effectiveTo'>): BudgetState {
-  if (budget.state === 'proposed') return 'proposed';
-  if (budget.state === 'rejected') return 'rejected';
-  if (budget.inForce) return 'in_force';
-  return budget.effectiveTo ? 'ended' : 'approved_future';
+  const state = approvalVersionStateOf(budget);
+  if (state === 'waiting') return 'proposed';
+  // a budget is never retired; the shared helper's word for it maps to an ended budget
+  return state === 'retired' ? 'ended' : state;
 }
