@@ -3,12 +3,9 @@ import {
   Controller,
   Get,
   Post,
-  Put,
-  Delete,
   Param,
   Body,
   Query,
-  UseGuards,
   ForbiddenException,
 } from '@nestjs/common';
 import { auditListLimit, AuditLogService } from './audit-log.service';
@@ -22,8 +19,6 @@ import {
   ApiOperation,
 } from '@nestjs/swagger';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
-import { UpdateAuditLogDto } from './dto/update-audit-log.dto';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { SkipAudit } from './skip-audit.decorator';
 import { AUDIT_READERS } from './audit-roles';
@@ -31,6 +26,10 @@ import { Ctx } from '../common/context/ctx.decorator';
 import { RequestContext } from '../common/context/request-context';
 import { findOrThrow } from '../common/helpers/find-or-throw';
 
+/**
+ * The request log (v1, kept for e2e and persona specs): read and append only. Page 63 Ask 63.3 (owner D24) retired
+ * the SuperAdmin edit and delete routes; only the retention job removes entries older than the retention period.
+ */
 @ApiTags('Audit Logs')
 @ApiBearerAuth()
 @Controller('audit-logs')
@@ -138,33 +137,5 @@ export class AuditLogController {
       organizationId: ctx.organizationId ?? undefined,
       timestamp: data.timestamp ? new Date(data.timestamp) : undefined,
     });
-  }
-
-  @Put(':id')
-  @UseGuards(RolesGuard)
-  @Roles('SuperAdmin')
-  @ApiOperation({
-    summary:
-      'Update audit log (SuperAdmin only — audit is append-only by design)',
-  })
-  @ApiBody({ type: UpdateAuditLogDto })
-  @ApiResponse({ status: 200, description: 'Update audit log', type: AuditLog })
-  update(
-    @Param('id') id: string,
-    @Body() data: UpdateAuditLogDto,
-  ): Promise<AuditLog | null> {
-    return this.auditLogService.update(id, data);
-  }
-
-  @Delete(':id')
-  @UseGuards(RolesGuard)
-  @Roles('SuperAdmin')
-  @ApiOperation({
-    summary:
-      'Delete audit log (SuperAdmin only — audit is append-only by design)',
-  })
-  @ApiResponse({ status: 200, description: 'Delete audit log' })
-  remove(@Param('id') id: string): Promise<void> {
-    return this.auditLogService.remove(id);
   }
 }

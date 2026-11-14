@@ -173,21 +173,4 @@ export class AuditLogService {
       organizationId: change.organizationId ?? undefined,
     });
   }
-
-  async update(id: string, data: Partial<AuditLog>): Promise<AuditLog | null> {
-    await this.auditLogRepository.update(id, data);
-    const updated = await this.findOne(id);
-    if (updated) {
-      this.realtimeGateway.broadcastEntityEvent('Updated', 'auditLog', updated);
-    }
-    return updated;
-  }
-
-  async remove(id: string): Promise<void> {
-    const log = await this.findOne(id);
-    await this.auditLogRepository.delete(id);
-    if (log) {
-      this.realtimeGateway.broadcastEntityEvent('Deleted', 'auditLog', { id });
-    }
-  }
 }

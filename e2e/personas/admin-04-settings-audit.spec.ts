@@ -130,7 +130,7 @@ test.describe('ADM-06 audit log', () => {
     await expect(row.locator('td').nth(1)).toContainText(/Helena Fischer|helena\.fischer/);
   });
 
-  test('ADM-06b OrgAdmin cannot edit or delete an audit row (403); SuperAdmin edit is possible', async () => {
+  test('ADM-06b the request log is append-only: nobody edits or deletes an audit row, not even a SuperAdmin (page 63 Ask 63.3, owner D24)', async () => {
     const helena = await apiLogin(USERS.helena);
     const probe = await call<AuditRow>(helena.token, 'POST', '/audit-logs', {
       action: 'P-ADM-PROBE',
@@ -141,21 +141,17 @@ test.describe('ADM-06 audit log', () => {
     expect(probe.status).toBe(201);
     expect(probe.body.userId).toBe(helena.user.id); // identity comes from the token, never from the body
 
+    // the edit and delete routes are retired: an OrgAdmin and a SuperAdmin both find no such route
     const isabel = await apiLogin(USERS.isabel);
-    const edit = await call<ApiErrorBody>(isabel.token, 'PUT', `/audit-logs/${probe.body.id}`, { action: 'P-ADM-TAMPERED' });
-    expect(edit.status).toBe(403);
-    expect(edit.body.code).toBe('FORBIDDEN_ROLE');
-    const remove = await call<ApiErrorBody>(isabel.token, 'DELETE', `/audit-logs/${probe.body.id}`);
-    expect(remove.status).toBe(403);
-    expect(remove.body.code).toBe('FORBIDDEN_ROLE');
+    for (const token of [isabel.token, helena.token]) {
+      const edit = await call<ApiErrorBody>(token, 'PUT', `/audit-logs/${probe.body.id}`, { action: 'P-ADM-TAMPERED' });
+      expect(edit.status).toBe(404);
+      const remove = await call<ApiErrorBody>(token, 'DELETE', `/audit-logs/${probe.body.id}`);
+      expect(remove.status).toBe(404);
+    }
     const still = await call<AuditRow>(helena.token, 'GET', `/audit-logs/${probe.body.id}`);
     expect(still.status).toBe(200);
     expect(still.body.action).toBe('P-ADM-PROBE');
-
-    // SuperAdmin edit is possible (the value is written back unchanged); the row is never deleted
-    const edited = await call<AuditRow>(helena.token, 'PUT', `/audit-logs/${probe.body.id}`, { action: 'P-ADM-PROBE' });
-    expect(edited.status).toBe(200);
-    expect(edited.body.action).toBe('P-ADM-PROBE');
   });
 
   test('ADM-06c OrgAdmin reaches /audit of its own plant; the audit menu is hidden from an Operator', async ({ page }) => {
