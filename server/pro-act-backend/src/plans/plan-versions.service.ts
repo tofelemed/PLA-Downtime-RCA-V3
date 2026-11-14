@@ -20,6 +20,7 @@ import {
   versionColumns,
   windowOf,
 } from './plan-content';
+import { laterDraftReason, requireChangeReason } from './plan-change-reason';
 import { conflict, invalid, notFound } from './plan-errors';
 import { PlanReferences } from './plan-references';
 import { PlanScenariosService } from './plan-scenarios.service';
@@ -138,22 +139,33 @@ export class PlanVersionsService {
     });
   }
 
-  /** A new draft version from the current one plus `patch` (after an approval: PLAN04). */
+  /**
+   * A new draft version from the current one plus `patch` (after an approval: PLAN04). The patch states its own change
+   * reason, never the previous version's (owner D25, UI review 35.10).
+   */
   async newDraft(
     context: RequestContext,
     planId: string,
     patch: Partial<PlanContent>,
   ): Promise<PlanVersion> {
     const { version: current } = await this.getPlan(context, planId);
+    const changeReason = requireChangeReason(patch.changeReason);
     const base = contentOf(current, await this.slicesOf(current.id));
-    const content: PlanContent = { ...base, ...withoutUndefined(patch) };
+    const content: PlanContent = {
+      ...base,
+      ...withoutUndefined(patch),
+      changeReason,
+    };
     await this.assertContent(context, content);
     return this.versions.manager.transaction((manager) =>
       this.openDraft(manager, { planId, content, actorId: context.userId }),
     );
   }
 
-  /** Edits an open draft (If-Match); its periods are discarded until the next generation. */
+  /**
+   * Edits an open draft (If-Match); its periods are discarded until the next generation. A draft of version 2 or later
+   * keeps a change reason (owner D25, UI review 35.10).
+   */
   async updateDraft(
     context: RequestContext,
     target: { planId: string; version: number; expectedRevision: number },
@@ -162,6 +174,7 @@ export class PlanVersionsService {
     const found = await this.getVersion(context, target.planId, target.version);
     const base = contentOf(found, await this.slicesOf(found.id));
     const content: PlanContent = { ...base, ...withoutUndefined(patch) };
+    laterDraftReason(found.version, content.changeReason);
     await this.assertContent(context, content);
     return this.versions.manager.transaction(async (manager) => {
       const locked = await lockVersion(manager, found.id);

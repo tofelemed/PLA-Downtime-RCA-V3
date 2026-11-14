@@ -38,6 +38,7 @@ import {
   PlanApproveDto,
   PlanCreateDto,
   PlanListQueryDto,
+  PlanNewVersionDto,
   PlanPeriodListQueryDto,
   PlanVersionChangeDto,
   PlanVersionListQueryDto,
@@ -122,13 +123,14 @@ export class ProductionPlansV2Controller {
     summary:
       'Open the next draft version from the current one plus changes (PLAN04)',
     description:
-      'Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists.',
+      'Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists. The body states why the version ' +
+      'changes the plan: a changeReason that is missing or blank is 422 VALIDATION_FAILED on changeReason (owner D25).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async newVersion(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: PlanVersionChangeDto,
+    @Body() body: PlanNewVersionDto,
   ): Promise<PlanVersionV2View> {
     const version = await this.plans.newDraft(ctx, id, body);
     return toVersionView(version, await this.plans.slicesOf(version.id));
@@ -169,7 +171,9 @@ export class ProductionPlansV2Controller {
     summary:
       'Edit a draft version (its periods are discarded until the next generation)',
     description:
-      'Requires `If-Match: "<rowVersion>"` (428 / 412). 409 VERSION_NOT_DRAFT for other states.',
+      'Requires `If-Match: "<rowVersion>"` (428 / 412). 409 VERSION_NOT_DRAFT for other states. A draft of version 2 ' +
+      'or later keeps a change reason: the one sent, else the stored one; empty or blank is 422 VALIDATION_FAILED on ' +
+      'changeReason (owner D25).',
   })
   @ApiHeader({ name: 'If-Match', required: true })
   async patchVersion(

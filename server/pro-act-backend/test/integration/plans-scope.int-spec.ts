@@ -103,7 +103,9 @@ describe('plan writes and the unit scope (plan 2.3)', () => {
     await env
       .post(`${path}/approve`, { expectedVersion: 1 }, unitUser)
       .expect(404);
-    await env.post(`${path}/versions`, {}, unitUser).expect(404);
+    await env
+      .post(`${path}/versions`, { changeReason: 'scope check' }, unitUser)
+      .expect(404);
     await env
       .patch(`${path}/versions/1`, { headerTarget: '1' }, '"1"', unitUser)
       .expect(404);

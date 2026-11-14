@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -14,9 +19,12 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
+  ValidationArguments,
 } from 'class-validator';
+import { CHANGE_REASON_REQUIRED } from '../../plans/plan-change-reason';
 import {
   APPROVAL_STATES,
   ApprovalState,
@@ -32,6 +40,25 @@ import { DECIMAL, INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 /** numeric(12,8) weights: up to 4 integer and 8 fraction digits. */
 const WEIGHT = /^\d{1,4}(\.\d{1,8})?$/;
+
+const CHANGE_REASON_MAX = 2000;
+
+/** A required change reason: one rule, so a missing, blank or long reason gets one field error with its own words. */
+function IsChangeReason(): PropertyDecorator {
+  const fits = (value: unknown) =>
+    typeof value === 'string' && value.length <= CHANGE_REASON_MAX;
+  return ValidateBy({
+    name: 'isChangeReason',
+    validator: {
+      validate: (value: unknown) =>
+        fits(value) && (value as string).trim() !== '',
+      defaultMessage: (args?: ValidationArguments) =>
+        typeof args?.value === 'string' && !fits(args.value)
+          ? `changeReason must be shorter than or equal to ${CHANGE_REASON_MAX} characters`
+          : CHANGE_REASON_REQUIRED,
+    },
+  });
+}
 
 export class PlanSliceDto {
   @ApiProperty({ format: 'uuid' })
@@ -197,8 +224,21 @@ export class PlanCreateDto extends PlanContentDto {
   scenarioId?: string;
 }
 
-/** Body of POST /production-plans/{id}/versions and PATCH …/versions/{v}: changes to the content. */
+/** Body of PATCH …/versions/{v}: changes to the content of the open draft. */
 export class PlanVersionChangeDto extends PartialType(PlanContentDto) {}
+
+/** Body of POST /production-plans/{id}/versions: the changes and why the new version changes the plan (owner D25). */
+export class PlanNewVersionDto extends OmitType(PlanVersionChangeDto, [
+  'changeReason',
+] as const) {
+  @ApiProperty({
+    maxLength: CHANGE_REASON_MAX,
+    description:
+      'Why this version changes the approved plan; required and not blank (UI review 35.10)',
+  })
+  @IsChangeReason()
+  changeReason: string;
+}
 
 /** Path of one plan version: `/production-plans/{id}/versions/{version}`. */
 export class PlanVersionParamsDto {

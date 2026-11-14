@@ -195,7 +195,9 @@ describe('production plans v2: versions, generation, approval (plan 2.3)', () =>
       approvalState: 'draft',
       headerTarget: '1200',
     });
-    await env.post(`production-plans/${plan.id}/versions`, {}).expect(409);
+    await env
+      .post(`production-plans/${plan.id}/versions`, { changeReason: 'again' })
+      .expect(409);
     await env.generate(plan.id, 2);
     const approved = await env
       .post(
@@ -259,6 +261,50 @@ describe('production plans v2: versions, generation, approval (plan 2.3)', () =>
     expect(kept[0]).toMatchObject({
       shiftInstanceId: null,
       utcStart: '2027-03-01T02:30:00.000Z',
+    });
+  });
+
+  it('a new version and its later drafts state why they change the plan (UI review 35.10, owner D25)', async () => {
+    const own = await env.createPlan({ unitId: env.world.unitA2 });
+    await env.generate(own.id, 1);
+    await env
+      .post(
+        `production-plans/${own.id}/approve`,
+        { expectedVersion: 1 },
+        env.approver,
+      )
+      .expect(200);
+    type Refusal = ApiError & {
+      fieldErrors: Array<{ field: string; message: string }>;
+    };
+    const path = `production-plans/${own.id}/versions`;
+    for (const body of [{ headerTarget: '900' }, { changeReason: '   ' }]) {
+      const refused = (await env.post(path, body).expect(422)).body as Refusal;
+      expect(refused.code).toBe('VALIDATION_FAILED');
+      expect(refused.fieldErrors).toMatchObject([
+        { field: 'changeReason', message: 'changeReason must not be empty' },
+      ]);
+    }
+    const draft = (
+      await env
+        .post(path, { headerTarget: '900', changeReason: ' less demand ' })
+        .expect(201)
+    ).body as VersionBody & { changeReason: string | null };
+    expect(draft).toMatchObject({ version: 2, changeReason: 'less demand' });
+    const blank = (
+      await env
+        .patch(`${path}/2`, { changeReason: ' ' }, `"${draft.rowVersion}"`)
+        .expect(422)
+    ).body as Refusal;
+    expect(blank.fieldErrors).toMatchObject([
+      { field: 'changeReason', message: 'changeReason must not be empty' },
+    ]);
+    const kept = await env
+      .patch(`${path}/2`, { headerTarget: '950' }, `"${draft.rowVersion}"`)
+      .expect(200);
+    expect(kept.body).toMatchObject({
+      headerTarget: '950',
+      changeReason: 'less demand',
     });
   });
 
