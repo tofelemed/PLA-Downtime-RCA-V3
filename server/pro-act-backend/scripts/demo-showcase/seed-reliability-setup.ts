@@ -44,7 +44,8 @@ const DEMO_POLICY_NOTE =
   'Demo pilot (SME D6, illustrative): micro-stop threshold per asset class; trips are always events';
 
 async function seedDictionary(ctx: ShowcaseContext): Promise<void> {
-  const author = ctx.as('reliability', 0);
+  // a master-data author: reliability engineers read the dictionary, they do not write it (owner D24, Ask 50.1)
+  const author = ctx.as('authors', 0);
   const body = {
     entries: DEMO_DICTIONARY,
     effectiveFrom: '2026-08-01T00:00:00.000Z',

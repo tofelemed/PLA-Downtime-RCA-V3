@@ -18,6 +18,7 @@ import { listResponse, ListResponse } from '../v2/common/response';
 import { CodeMappingRuleKind } from './code-library-kind';
 import { CodeMappingRule } from './code-mapping-rule.entity';
 import { invalidReference } from './code-references';
+import { isInForceAt, mappingVersionsInForce } from './version-in-force';
 
 export interface CodeMappingRuleInput {
   ruleKind: CodeMappingRuleKind;
@@ -45,6 +46,10 @@ export interface CodeMappingRuleView {
   effectiveFrom: string;
   effectiveTo: string | null;
   createdAt: string;
+  /** who saved the version (owner D24, X-4); null for seeded rows */
+  createdBy: string | null;
+  /** the version that applies now for its mapping (X-4): the highest started version, not ended */
+  inForce: boolean;
 }
 
 const DECIMAL = /^\d{1,11}(\.\d{1,4})?$/;
@@ -95,7 +100,11 @@ export class CodeMappingRuleService {
         }),
       );
     });
-    return toRuleView(saved);
+    // the new version is the mapping's latest (an earlier start is refused above), so it applies once it has started
+    return toRuleView(
+      saved,
+      isInForceAt(saved.effectiveFrom, saved.effectiveTo, new Date()),
+    );
   }
 
   async list(
@@ -129,9 +138,42 @@ export class CodeMappingRuleService {
             id: last.id,
           })
         : null;
-    return listResponse(page.map(toRuleView), nextCursor, {
-      tenantId: requireTenantId(context),
-    });
+    const inForce = await this.versionsInForce(context, page);
+    return listResponse(
+      page.map((rule) => toRuleView(rule, inForce.has(rule.id))),
+      nextCursor,
+      { tenantId: requireTenantId(context) },
+    );
+  }
+
+  /**
+   * The versions in force now among the mappings of a page (X-4): one read of the started versions of the page's
+   * reason codes, whatever page the other versions sit on.
+   */
+  private async versionsInForce(
+    context: RequestContext,
+    page: readonly CodeMappingRule[],
+  ): Promise<Set<string>> {
+    const sourceIds = [...new Set(page.map((rule) => rule.sourceCodeId))];
+    if (sourceIds.length === 0) return new Set();
+    const now = new Date();
+    const started = await scopedQuery(
+      this.manager.getRepository(CodeMappingRule),
+      'mr',
+      { context },
+    )
+      .select([
+        'mr.id',
+        'mr.ruleKind',
+        'mr.sourceCodeId',
+        'mr.version',
+        'mr.effectiveFrom',
+        'mr.effectiveTo',
+      ])
+      .andWhere('mr.sourceCodeId IN (:...sourceIds)', { sourceIds })
+      .andWhere('mr.effectiveFrom <= :now', { now })
+      .getMany();
+    return mappingVersionsInForce(started, now);
   }
 
   private async assertReferences(
@@ -224,7 +266,10 @@ function outOfOrder(latest: CodeMappingRule): UnprocessableEntityException {
   });
 }
 
-export function toRuleView(rule: CodeMappingRule): CodeMappingRuleView {
+export function toRuleView(
+  rule: CodeMappingRule,
+  inForce: boolean,
+): CodeMappingRuleView {
   return {
     id: rule.id,
     ruleKind: rule.ruleKind,
@@ -235,5 +280,7 @@ export function toRuleView(rule: CodeMappingRule): CodeMappingRuleView {
     effectiveFrom: rule.effectiveFrom.toISOString(),
     effectiveTo: rule.effectiveTo?.toISOString() ?? null,
     createdAt: rule.createdAt.toISOString(),
+    createdBy: rule.createdBy,
+    inForce,
   };
 }

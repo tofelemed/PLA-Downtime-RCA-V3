@@ -32,7 +32,8 @@ export class CodeMappingRulesV2Controller {
   @ApiOperation({
     summary: 'List versioned code mapping rules',
     description:
-      'All versions by default; `asOf` keeps the version in force per (kind, source code).',
+      'All versions by default; `asOf` keeps the version in force per (kind, source code). Each version names ' +
+      'who saved it (`createdBy`) and whether it is the one in force now (`inForce`).',
   })
   list(
     @Ctx() ctx: RequestContext,

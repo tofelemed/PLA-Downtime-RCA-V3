@@ -86,6 +86,7 @@ export class FailureDictionaryV2Controller {
   @ApiOperation({
     summary: 'Add an entry to the dictionary',
     description:
+      'Master-data administrators and manager approvers only. ' +
       'Requires `Idempotency-Key` and a tenant-wide grant. 409 DICTIONARY_CODE_EXISTS when the kind + class + ' +
       'code is in force; 422 INVALID_REFERENCE for an equipment class that is not in the dictionary.',
   })
@@ -104,6 +105,7 @@ export class FailureDictionaryV2Controller {
   @ApiOperation({
     summary: 'Bulk upsert entries from JSON rows or CSV (all or nothing)',
     description:
+      'Master-data administrators and manager approvers only. ' +
       'Requires `Idempotency-Key`. New entries are created, changed ones get a new version from `effectiveFrom`, ' +
       'equal ones stay; entries missing from the document are kept. 422 DICTIONARY_IMPORT_INVALID lists the ' +
       'row problems (`details.errors`). `dryRun` counts without storing.',
@@ -122,6 +124,7 @@ export class FailureDictionaryV2Controller {
   @ApiOperation({
     summary: 'Change an entry: its version ends and the next version starts',
     description:
+      'Master-data administrators and manager approvers only. ' +
       'Requires `If-Match: "<rowVersion>"` of the entry in force (428 / 412). Returns the new version. 409 ' +
       'DICTIONARY_ENTRY_CLOSED for an ended entry; 422 when effectiveFrom is not after the version start.',
   })
@@ -144,6 +147,7 @@ export class FailureDictionaryV2Controller {
   @ApiOperation({
     summary: 'End an entry (history and coded events stay)',
     description:
+      'Master-data administrators and manager approvers only. ' +
       'Requires `Idempotency-Key`. 409 DICTIONARY_CLASS_IN_USE for an equipment class with open items or ' +
       'modes; 409 DICTIONARY_ENTRY_CLOSED when already ended.',
   })

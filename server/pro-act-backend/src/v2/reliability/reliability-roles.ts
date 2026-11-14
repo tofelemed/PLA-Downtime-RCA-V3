@@ -1,9 +1,11 @@
 import { RoleName } from '../../auth/roles/role-model';
 
-/** Failure dictionary: master data owned by maintenance (SME D11: MNT is the code owner). */
+/**
+ * Failure dictionary: the master-data writers (DECISIONS 2026-10-19 "writing stays with master-data roles"; owner D24,
+ * Ask 50.1). Reliability engineers validate failure detail on stops against it and read it; they do not curate it.
+ */
 export const DICTIONARY_WRITERS: readonly RoleName[] = [
   'master_data_admin',
-  'reliability_engineer',
   'manager_approver',
 ];
 

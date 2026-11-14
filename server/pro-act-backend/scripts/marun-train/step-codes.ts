@@ -68,7 +68,8 @@ async function seedReasons(ctx: TrainContext): Promise<void> {
 }
 
 async function seedDictionary(ctx: TrainContext): Promise<void> {
-  const author = ctx.as('farid');
+  // the master-data administrator: reliability engineers read the dictionary, they do not write it (owner D24, Ask 50.1)
+  const author = ctx.as('bahram');
   const body = {
     entries: DICTIONARY.map((e) => ({ ...e })),
     effectiveFrom: TIMES.commissioningFrom,

@@ -17,6 +17,7 @@ import { CodeLibraryService } from '../../code-library/code-library.service';
 import { CodeReferences } from '../../code-library/code-references';
 import { CodeSnapshot } from '../../code-library/code-version.entity';
 import { CodeV2View } from '../../code-library/code-view';
+import { isInForceAt } from '../../code-library/version-in-force';
 import { ETagInterceptor } from '../../common/concurrency/etag.interceptor';
 import { IfMatch } from '../../common/concurrency/revision';
 import { Ctx } from '../../common/context/ctx.decorator';
@@ -42,6 +43,8 @@ export interface CodeVersionV2View {
   effectiveFrom: string;
   effectiveTo: string | null;
   createdBy: string | null;
+  /** the version whose validity holds now (owner D24, X-4); none for a retired code */
+  inForce: boolean;
 }
 
 /**
@@ -84,12 +87,17 @@ export abstract class CodeLibraryV2Controller {
   }
 
   @Get(':id/versions')
-  @ApiOperation({ summary: 'Version history of a code, oldest first' })
+  @ApiOperation({
+    summary: 'Version history of a code, oldest first',
+    description:
+      'Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).',
+  })
   async versions(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<CodeVersionV2View[]> {
     const rows = await this.reads.versions(ctx, this.library, id);
+    const now = new Date();
     return rows.map((row) => ({
       version: row.version,
       code: row.code,
@@ -99,6 +107,7 @@ export abstract class CodeLibraryV2Controller {
       effectiveFrom: row.effectiveFrom.toISOString(),
       effectiveTo: row.effectiveTo?.toISOString() ?? null,
       createdBy: row.createdBy,
+      inForce: isInForceAt(row.effectiveFrom, row.effectiveTo, now),
     }));
   }
 

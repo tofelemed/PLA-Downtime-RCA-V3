@@ -200,6 +200,8 @@ describe('code libraries (plan 1.3)', () => {
         json<Array<{ version: number; effectiveTo: string | null }>>(versions);
       expect(history.map((row) => row.version)).toEqual([1]);
       expect(history[0].effectiveTo).not.toBeNull();
+      // X-4: a retired code has no version in force
+      expect(history[0]).toMatchObject({ inForce: false });
       await post(`reason-codes/${leaf.id}/retire`, {}).expect(409);
     });
 
@@ -243,6 +245,22 @@ describe('code libraries (plan 1.3)', () => {
       expect(
         json<Array<{ version: number }>>(versions).map((row) => row.version),
       ).toEqual([1, 2, 3, 4]);
+      // X-4 (owner D24): only the latest code version and the latest started mapping version are in force
+      expect(
+        json<Array<{ inForce: boolean }>>(versions).map((row) => row.inForce),
+      ).toEqual([false, false, false, true]);
+      const all = await http()
+        .get(`/api/v2/code-mapping-rules?sourceCodeId=${child.id}`)
+        .set(bearer(analyst))
+        .expect(200);
+      expect(
+        json<{ items: Array<{ version: number; inForce: boolean }> }>(
+          all,
+        ).items.map((row) => [row.version, row.inForce]),
+      ).toEqual([
+        [1, false],
+        [2, true],
+      ]);
     });
 
     it('applies the rule in force to a coded event and flags a user override', async () => {
