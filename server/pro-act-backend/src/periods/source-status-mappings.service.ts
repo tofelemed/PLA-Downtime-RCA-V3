@@ -1,7 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { requireTenantRole } from '../auth/roles/require-tenant-role';
+import {
+  holdsTenantRole,
+  requireTenantRole,
+} from '../auth/roles/require-tenant-role';
 import { SOURCE_OWNERS, STATUS_MAPPING_AUTHORS } from '../v2/close/close-roles';
 import { appendAudit } from '../common/audit/audit-trail';
 import {
@@ -55,6 +62,9 @@ const LEGACY_IMPORT_STATUSES: SourceStatusEntry[] = [
   { status: 'COMPLETED', released: true },
   { status: 'RELEASED', released: true },
 ];
+
+/** Who may ask to retire a draft: its drafters and the source owners (the author check follows). */
+const RETIRERS = [...new Set([...STATUS_MAPPING_AUTHORS, ...SOURCE_OWNERS])];
 
 const LEGACY_NOTE =
   'Built-in default; the source owner confirms it or replaces it by recording a new version.';
@@ -114,7 +124,7 @@ export class SourceStatusMappingsService {
         take: 200,
       });
     const ids = items
-      .flatMap((m) => [m.createdBy, m.approvedBy])
+      .flatMap((m) => [m.createdBy, m.approvedBy, m.retiredBy])
       .filter((id): id is string => typeof id === 'string');
     const names: Array<{ id: string; name: string }> = ids.length
       ? await this.dataSource.query(
@@ -192,6 +202,39 @@ export class SourceStatusMappingsService {
     });
   }
 
+  /**
+   * Page 57 Ask 57.1 (a): a draft that should never apply is retired with a reason, by its author or a source owner
+   * (SuperAdmin as always). Only a draft (409 `NOT_DRAFT`); anyone else 403 `ROLE`. Who, when and why are kept on the
+   * version and audited; a retired draft leaves the approvals inbox (it selects drafts only).
+   */
+  async retire(
+    context: RequestContext,
+    id: string,
+    reason: string,
+  ): Promise<SourceStatusMapping> {
+    const tenantId = requireTenantId(context);
+    assertTenantWide(context, 'A source status mapping');
+    requireTenantRole(context, RETIRERS);
+    return this.dataSource.transaction(async (manager) => {
+      const mapping = await manager.findOneBy(SourceStatusMapping, {
+        id,
+        tenantId,
+      });
+      if (!mapping) throw notFound('Source status mapping');
+      if (mapping.state !== 'draft') throw notDraft(mapping.state);
+      assertMayRetire(context, mapping);
+      await manager.update(SourceStatusMapping, mapping.id, {
+        state: 'retired',
+        retiredBy: context.userId,
+        retiredAt: new Date(),
+        retirementReason: reason,
+        updatedBy: context.userId,
+      });
+      await this.audit(manager, context, mapping, 'retired', reason);
+      return manager.findOneByOrFail(SourceStatusMapping, { id: mapping.id });
+    });
+  }
+
   private approvedAt(
     manager: EntityManager,
     tenantId: string,
@@ -255,7 +298,8 @@ export class SourceStatusMappingsService {
     manager: EntityManager,
     context: RequestContext,
     mapping: SourceStatusMapping,
-    step: 'created' | 'approved',
+    step: 'created' | 'approved' | 'retired',
+    reason?: string,
   ): Promise<void> {
     return appendAudit(manager, [
       {
@@ -265,11 +309,34 @@ export class SourceStatusMappingsService {
         entityType: 'source_status_mapping',
         entityId: mapping.id,
         revision: mapping.version,
+        reason: reason ?? null,
         correlationId: context.correlationId || null,
         detail: { sourceSystem: mapping.sourceSystem },
       },
     ]);
   }
+}
+
+function notDraft(state: string): ConflictException {
+  return new ConflictException({
+    code: 'NOT_DRAFT',
+    message: `a ${state} status mapping cannot be retired; only drafts are`,
+  });
+}
+
+/** The draft's author or a source owner retires it; SuperAdmin as always (page 57 Ask 57.1 (a)). */
+function assertMayRetire(
+  context: RequestContext,
+  mapping: SourceStatusMapping,
+): void {
+  if (context.isSuperAdmin) return;
+  if (mapping.createdBy && mapping.createdBy === context.userId) return;
+  if (holdsTenantRole(context, SOURCE_OWNERS)) return;
+  throw new ForbiddenException({
+    code: 'ROLE',
+    message:
+      'A draft is retired by its author or a source owner (production accounting)',
+  });
 }
 
 /** Statuses upper-cased and unique (the last entry of a status wins). */

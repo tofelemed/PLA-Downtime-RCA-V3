@@ -63,4 +63,14 @@ export class SourceStatusMapping extends TenantScopedEntity {
 
   @Column({ name: 'notes', type: 'text', nullable: true })
   notes: string | null;
+
+  /** page 57 Ask 57.1 (a): who retired a draft, when and why (null until retired) */
+  @Column({ name: 'retired_by', type: 'uuid', nullable: true })
+  retiredBy: string | null;
+
+  @Column({ name: 'retired_at', type: 'timestamptz', nullable: true })
+  retiredAt: Date | null;
+
+  @Column({ name: 'retirement_reason', type: 'text', nullable: true })
+  retirementReason: string | null;
 }

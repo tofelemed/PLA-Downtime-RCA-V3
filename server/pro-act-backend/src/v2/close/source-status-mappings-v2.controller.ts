@@ -91,6 +91,16 @@ export class SourceStatusMappingCreateDto {
   notes?: string;
 }
 
+/** Page 57 Ask 57.1 (a): why a draft is retired (kept with the version and in the audit log). */
+export class SourceStatusMappingRetireDto {
+  @ApiProperty({ description: 'Why the draft never applies', maxLength: 1000 })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/\S/, { message: 'reason must not be blank' })
+  @MaxLength(1000)
+  reason: string;
+}
+
 export class SourceStatusMappingQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -116,6 +126,11 @@ export interface SourceStatusMappingV2View {
   /** the approved version imports of this source use now */
   inForce: boolean;
   notes: string | null;
+  /** page 57: who retired a draft, when and why (null until retired) */
+  retiredBy: string | null;
+  retiredByName: string | null;
+  retiredAt: string | null;
+  retirementReason: string | null;
 }
 
 interface ViewExtras {
@@ -145,6 +160,10 @@ function toView(
     selfDecided: versionSelfApproved(m),
     inForce: (extras.inForceIds ?? inForceIdsOf([m], new Date())).has(m.id),
     notes: m.notes,
+    retiredBy: m.retiredBy ?? null,
+    retiredByName: nameOf(m.retiredBy ?? null),
+    retiredAt: m.retiredAt ? m.retiredAt.toISOString() : null,
+    retirementReason: m.retirementReason ?? null,
   };
 }
 
@@ -210,5 +229,26 @@ export class SourceStatusMappingsV2Controller {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<SourceStatusMappingV2View> {
     return toView(await this.mappings.approve(ctx, id));
+  }
+
+  @Post(':id/retire')
+  @HttpCode(HttpStatus.OK)
+  @Idempotent()
+  @Roles(...STATUS_MAPPING_AUTHORS, ...SOURCE_OWNERS)
+  @ApiOperation({
+    summary:
+      'Retire a draft mapping version with a reason (its author or a source owner)',
+    description:
+      'Requires `Idempotency-Key` and a tenant-wide grant. Only a draft: 409 NOT_DRAFT otherwise. 403 ROLE for a ' +
+      'drafter who is neither its author nor a source owner (SuperAdmin allowed). The version reads `retired` with ' +
+      '`retiredBy`, `retiredAt` and `retirementReason`, never applies, and leaves the approvals inbox.',
+  })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  async retire(
+    @Ctx() ctx: RequestContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: SourceStatusMappingRetireDto,
+  ): Promise<SourceStatusMappingV2View> {
+    return toView(await this.mappings.retire(ctx, id, body.reason.trim()));
   }
 }
