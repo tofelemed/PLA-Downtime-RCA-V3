@@ -7552,10 +7552,10 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
+            "description": "The one order: newest window first (current version window start, then plan id, descending)",
             "schema": {
               "enum": [
-                "createdAt"
+                "-validFrom"
               ],
               "type": "string"
             }
@@ -7622,7 +7622,7 @@
             "bearer": []
           }
         ],
-        "summary": "List plans with their current version, newest first (keyset on createdAt, id)",
+        "summary": "List plans with their current version, newest window first (keyset on the window start, plan id)",
         "tags": [
           "v2 · Production plans"
         ]
@@ -7697,7 +7697,7 @@
     },
     "/api/v2/production-plans/{id}/versions": {
       "post": {
-        "description": "Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists.",
+        "description": "Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists. The body states why the version changes the plan: a changeReason that is missing or blank is 422 VALIDATION_FAILED on changeReason (owner D25).",
         "operationId": "ProductionPlansV2Controller_newVersion_v2",
         "parameters": [
           {
@@ -7722,7 +7722,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanVersionChangeDto"
+                "$ref": "#/components/schemas/PlanNewVersionDto"
               }
             }
           }
@@ -7860,7 +7860,7 @@
         ]
       },
       "patch": {
-        "description": "Requires `If-Match: \"<rowVersion>\"` (428 / 412). 409 VERSION_NOT_DRAFT for other states.",
+        "description": "Requires `If-Match: \"<rowVersion>\"` (428 / 412). 409 VERSION_NOT_DRAFT for other states. A draft of version 2 or later keeps a change reason: the one sent, else the stored one; empty or blank is 422 VALIDATION_FAILED on changeReason (owner D25).",
         "operationId": "ProductionPlansV2Controller_patchVersion_v2",
         "parameters": [
           {
@@ -26908,7 +26908,8 @@
             "type": "string"
           },
           "createdAt": {
-            "type": "string"
+            "type": "string",
+            "description": "When the request was made: the record’s creation, or for an RCA closure when the closure was requested"
           },
           "unitId": {
             "type": "string",
@@ -29717,6 +29718,69 @@
           "basis",
           "slices",
           "name"
+        ]
+      },
+      "PlanNewVersionDto": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-11-01T02:30:00Z",
+            "description": "Plan window start (inclusive)"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2026-12-01T02:30:00Z",
+            "description": "Plan window end (exclusive)"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "time",
+              "quantity",
+              "manual"
+            ],
+            "description": "time = schedule × planning rate; quantity = header (or slice) target distributed; manual = per-leaf targets"
+          },
+          "headerTarget": {
+            "type": "object",
+            "nullable": true,
+            "example": "1000"
+          },
+          "distribution": {
+            "type": "string",
+            "enum": [
+              "scheduled_capacity",
+              "explicit_weights",
+              "equal"
+            ],
+            "default": "scheduled_capacity"
+          },
+          "slices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSliceDto"
+            }
+          },
+          "manualTargets": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualTargetDto"
+            }
+          },
+          "changeReason": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version changes the approved plan; required and not blank (UI review 35.10)"
+          }
+        },
+        "required": [
+          "changeReason"
         ]
       },
       "PlanVersionChangeDto": {

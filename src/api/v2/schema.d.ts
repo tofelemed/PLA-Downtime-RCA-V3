@@ -2104,7 +2104,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List plans with their current version, newest first (keyset on createdAt, id)
+         * List plans with their current version, newest window first (keyset on the window start, plan id)
          * @description Each plan names its approved version in force (`inForceVersion`, null when none is approved).
          */
         get: operations["ProductionPlansV2Controller_list_v2"];
@@ -2152,7 +2152,7 @@ export interface paths {
         put?: never;
         /**
          * Open the next draft version from the current one plus changes (PLAN04)
-         * @description Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists.
+         * @description Requires `Idempotency-Key`. 409 DRAFT_EXISTS while an open version exists. The body states why the version changes the plan: a changeReason that is missing or blank is 422 VALIDATION_FAILED on changeReason (owner D25).
          */
         post: operations["ProductionPlansV2Controller_newVersion_v2"];
         delete?: never;
@@ -2177,7 +2177,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft version (its periods are discarded until the next generation)
-         * @description Requires `If-Match: "<rowVersion>"` (428 / 412). 409 VERSION_NOT_DRAFT for other states.
+         * @description Requires `If-Match: "<rowVersion>"` (428 / 412). 409 VERSION_NOT_DRAFT for other states. A draft of version 2 or later keeps a change reason: the one sent, else the stored one; empty or blank is 422 VALIDATION_FAILED on changeReason (owner D25).
          */
         patch: operations["ProductionPlansV2Controller_patchVersion_v2"];
         trace?: never;
@@ -8068,6 +8068,7 @@ export interface components {
             title: string;
             summary: string;
             state: string;
+            /** @description When the request was made: the record’s creation, or for an RCA closure when the closure was requested */
             createdAt: string;
             unitId: string | null;
             unitName: string | null;
@@ -9354,6 +9355,36 @@ export interface components {
              * @description Default: the tenant accounting-baseline scenario
              */
             scenarioId?: string;
+        };
+        PlanNewVersionDto: {
+            /** Format: uuid */
+            unitId?: string;
+            /**
+             * @description Plan window start (inclusive)
+             * @example 2026-11-01T02:30:00Z
+             */
+            validFrom?: string;
+            /**
+             * @description Plan window end (exclusive)
+             * @example 2026-12-01T02:30:00Z
+             */
+            validTo?: string;
+            /**
+             * @description time = schedule × planning rate; quantity = header (or slice) target distributed; manual = per-leaf targets
+             * @enum {string}
+             */
+            basis?: "time" | "quantity" | "manual";
+            /** @example 1000 */
+            headerTarget?: Record<string, never> | null;
+            /**
+             * @default scheduled_capacity
+             * @enum {string}
+             */
+            distribution: "scheduled_capacity" | "explicit_weights" | "equal";
+            slices?: components["schemas"]["PlanSliceDto"][];
+            manualTargets?: components["schemas"]["ManualTargetDto"][] | null;
+            /** @description Why this version changes the approved plan; required and not blank (UI review 35.10) */
+            changeReason: string;
         };
         PlanVersionChangeDto: {
             /** Format: uuid */
@@ -14838,8 +14869,8 @@ export interface operations {
                 /** @description Opaque cursor returned as nextCursor by the previous page */
                 cursor?: string;
                 limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "createdAt";
+                /** @description The one order: newest window first (current version window start, then plan id, descending) */
+                sort?: "-validFrom";
                 /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
@@ -14947,7 +14978,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanVersionChangeDto"];
+                "application/json": components["schemas"]["PlanNewVersionDto"];
             };
         };
         responses: {
