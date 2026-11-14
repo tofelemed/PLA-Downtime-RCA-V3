@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { MasterDataGate } from './master-data-gate';
 import { MasterDataNav } from './master-data-nav';
@@ -19,11 +19,22 @@ export interface MasterDataLayoutProps {
    * the title, with no breadcrumb, and the refusal page carries it too
    */
   eyebrow?: string;
+  /**
+   * opt-in: the browser tab's own words for an object page ("HDPE Extruder 1 · Production unit", page 46 ruling 1),
+   * instead of "<eyebrow> · <title>"; the refusal keeps the page's title
+   */
+  tabTitle?: string;
   children: ReactNode;
 }
 
+/** Sets the tab title of an object page (the header's own title is then off). */
+function TabTitle({ title }: { title: string }) {
+  useDocumentTitle(title);
+  return null;
+}
+
 /** Frame of every master-data page: access gate, one page header, the section links (list and sub-pages alike). */
-export function MasterDataLayout({ title, description, actions, titleAside, back, alsoAllowed, eyebrow, children }: MasterDataLayoutProps) {
+export function MasterDataLayout({ title, description, actions, titleAside, back, alsoAllowed, eyebrow, tabTitle, children }: MasterDataLayoutProps) {
   return (
     <MasterDataGate title={title} alsoAllowed={alsoAllowed} eyebrow={eyebrow}>
       <Page>
@@ -34,6 +45,7 @@ export function MasterDataLayout({ title, description, actions, titleAside, back
           description={description}
           titleAside={titleAside}
           back={back}
+          documentTitle={!tabTitle}
           actions={
             <>
               <ReadOnlyHint />
@@ -41,6 +53,7 @@ export function MasterDataLayout({ title, description, actions, titleAside, back
             </>
           }
         />
+        {tabTitle && <TabTitle title={tabTitle} />}
         <MasterDataNav />
         {children}
       </Page>

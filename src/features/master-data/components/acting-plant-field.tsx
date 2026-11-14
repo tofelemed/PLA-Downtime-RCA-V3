@@ -12,9 +12,15 @@ export interface ActingPlantFieldProps {
   editable: boolean;
   /** after a confirmed switch: reset the fields that depend on the plant (e.g. an asset's unit) */
   onSwitched?: () => void;
+  /**
+   * opt-in (create forms): the field's sentence as a hint under it instead of the ⓘ beside the label (page 46 ruling 5:
+   * "The unit is created in this plant, the one selected in the header.")
+   */
+  hint?: string;
 }
 
 const ID = 'acting-plant';
+const HINT_ID = 'acting-plant-hint';
 const PLANT_INFO = 'The record is created in this plant, the one selected in the header.';
 
 /** "Organization › Plant" of the header selection. */
@@ -54,7 +60,7 @@ function PlantOptions({ directory }: { directory: PlantDirectory }) {
  * from the request). Choosing another plant here switches the header selection after a confirmation, so the
  * form's lookups reload for that plant (owner decision 22 Oct 2026).
  */
-export function ActingPlantField({ editable, onSwitched }: ActingPlantFieldProps) {
+export function ActingPlantField({ editable, onSwitched, hint }: ActingPlantFieldProps) {
   const directory = usePlantDirectory();
   const { selection, setSelection } = usePlantSelection();
   // the target stays set while the dialog closes, so its text does not change during the animation
@@ -78,14 +84,15 @@ export function ActingPlantField({ editable, onSwitched }: ActingPlantFieldProps
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
         <Label htmlFor={ID}>Plant</Label>
-        <KpiInfo label="Plant" text={PLANT_INFO} />
+        {!hint && <KpiInfo label="Plant" text={PLANT_INFO} />}
       </div>
       <Select value={currentId} onValueChange={choose} disabled={directory.isLoading}>
-        <SelectTrigger id={ID} className="sm:max-w-sm">
+        <SelectTrigger id={ID} className="sm:max-w-sm" aria-describedby={hint ? HINT_ID : undefined}>
           <SelectValue placeholder={directory.isLoading ? 'Loading plants…' : 'Choose a plant'} />
         </SelectTrigger>
         <PlantOptions directory={directory} />
       </Select>
+      {hint && <p id={HINT_ID} className="text-xs text-muted-foreground">{hint}</p>}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

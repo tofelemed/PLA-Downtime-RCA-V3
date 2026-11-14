@@ -52,7 +52,8 @@ async function openSection(page: Page, path: string, heading: string): Promise<v
 async function openFromList(page: Page, search: string, code: string, name: string): Promise<void> {
   await page.getByRole('searchbox', { name: search }).fill(code);
   await page.getByRole('link', { name, exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 30_000 });
+  // page 46: a unit page's h1 is "Production unit" and its band selector shows the name; other records keep the name as h1
+  await expect(page.getByRole('heading', { level: 1, name }).or(page.getByPlaceholder(name, { exact: true }))).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('Master data admin — Master Data screen and user lists', () => {
@@ -77,7 +78,8 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     await page.locator('#description').fill('created by the master data admin persona');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await page.getByRole('dialog', { name: 'Unit created' }).getByRole('link', { name: 'View unit' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: unit.name })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Production unit' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', unit.name);
 
     const charlotte = await sessionOf(MDA.charlotte);
     const units = await api<UnitRecord[]>(charlotte.token, 'GET', '/units');

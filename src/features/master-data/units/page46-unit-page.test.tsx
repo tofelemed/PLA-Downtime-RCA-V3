@@ -1,0 +1,237 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { actAs } from '@/test/acting-user';
+import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
+
+const selection = {
+  organization: { id: 'o1', code: 'MPC', name: 'Marun' },
+  tenant: { id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationId: 'o1' },
+};
+const writer = vi.hoisted(() => ({ value: true }));
+vi.mock('../hooks/use-master-data-writer', () => ({ useMasterDataWriter: () => writer.value }));
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection, setSelection: vi.fn(), loading: false }) }));
+
+const { UnitDetailPage } = await import('./unit-detail-page');
+
+const DESCRIPTION = 'Extruder production function; owns the production account (pellet output at the extruder outlet)';
+const UNIT = {
+  id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null, siteName: 'HDPE plant', description: DESCRIPTION, unitOfMeasure: 't', capacity: null,
+  idealCycleTimeSeconds: null, retiredAt: null as string | null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+};
+const OTHER = { ...UNIT, id: 'u2', code: 'EXT-Line2', name: 'EXT-Line2', description: 'test' };
+const ASSETS = [
+  { id: 'a1', code: 'EXT1-Main', name: 'Main drive and gearbox', unitId: 'u1', description: null, assetType: 'Equipment', criticality: 'High', status: null, retiredAt: null, rowVersion: 1 },
+  { id: 'a2', code: 'EXT1-Spare', name: 'Spare motor', unitId: 'u1', description: null, assetType: null, criticality: null, status: null, retiredAt: null, rowVersion: 1 },
+];
+const SITES = [
+  { id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 2 },
+  { id: 's2', name: 'North yard', timezone: 'Asia/Dubai', operationalDayStart: '07:00:00', isDefault: false, unitCount: 0 },
+];
+const DEFINITION = { id: 'd1', entityType: 'Unit', name: 'room', displayName: 'Room', description: null, dataType: 'text', isRequired: false, defaultValue: null, validationRules: {}, selectOptions: [], isActive: true };
+const MAPPING = { id: 'm1', targetId: 'u1', targetKind: 'unit', sourceSystem: 'PI', matchKind: 'exact_id', matchValue: 'EXT1.STATE', isActive: true };
+const world = { extras: false, retired: false };
+
+let calls: V2Call[];
+function Location() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
+const show = (path = '/master-data/units/u1') =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Location />
+        <Routes>
+          <Route path="/master-data/units/:unitId" element={<UnitDetailPage />} />
+          <Route path="*" element={<p>Elsewhere</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+const band = () => screen.getByRole('group', { name: 'Production unit' });
+const details = () => screen.getByRole('region', { name: 'Details' });
+const ready = () => screen.findByRole('textbox', { name: /^Name/ });
+const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+
+beforeEach(() => {
+  actAs('SuperAdmin');
+  writer.value = true;
+  Object.assign(world, { extras: false, retired: false });
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+  calls = stubV2Fetch((call) => {
+    const path = call.url.pathname;
+    if (call.method === 'PATCH' && path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, description: 'Changed', rowVersion: 3 });
+    if (path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, retiredAt: world.retired ? '2026-10-10T00:00:00Z' : null });
+    if (path === '/api/v2/units/u2') return jsonResponse(200, OTHER);
+    if (path === '/api/v2/units') return jsonResponse(200, listPage([OTHER, UNIT]));
+    if (path === '/api/v2/assets') return jsonResponse(200, listPage(ASSETS));
+    if (path === '/api/v2/sites') return jsonResponse(200, listPage(SITES));
+    if (path === '/api/v2/custom-attribute-definitions') return jsonResponse(200, listPage(world.extras ? [DEFINITION] : []));
+    if (path === '/api/v2/custom-attribute-values') return jsonResponse(200, []);
+    if (path === '/api/v2/source-mappings') return jsonResponse(200, listPage(world.extras ? [MAPPING] : []));
+    return undefined;
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  actAs('SuperAdmin');
+  if (scrollIntoView) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoView);
+  else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
+
+describe('page 46 unit page', () => {
+  it('header: the eyebrow "Configuration" and "Production unit", no breadcrumb or back button; the tab names the unit', async () => {
+    show();
+    await ready();
+    const heading = screen.getByRole('heading', { level: 1, name: 'Production unit' });
+    expect(heading.previousElementSibling).toHaveTextContent('Configuration');
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Back to/ })).toBeNull();
+    expect(document.title.startsWith('HDPE Extruder 1 · Production unit')).toBe(true);
+  });
+
+  it('band: the unit selector, its status, Retire and the way back to where it was opened', async () => {
+    const first = show();
+    await ready();
+    expect(within(band()).getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'HDPE Extruder 1');
+    expect(within(band()).getByText('Active')).toBeInTheDocument();
+    expect(within(band()).getByRole('button', { name: 'Retire unit' })).toBeInTheDocument();
+    const back = within(band()).getByRole('link', { name: 'Production units' });
+    expect(back).toHaveAttribute('href', '/master-data/units');
+    expect(back.querySelector('[data-exit-glyph]')).not.toBeNull();
+    first.unmount();
+    const second = show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/units?status=all')}`);
+    await ready();
+    expect(within(band()).getByRole('link', { name: 'Production units' })).toHaveAttribute('href', '/master-data/units?status=all');
+    second.unmount();
+    show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/hierarchy')}`);
+    await ready();
+    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+  });
+
+  it('selector: choosing another unit opens its page and keeps the way back', async () => {
+    const backTo = encodeURIComponent('/master-data/units?status=all');
+    show(`/master-data/units/u1?back=${backTo}`);
+    await ready();
+    fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2 — EXT-Line2' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/units/u2?back=${backTo}`);
+  });
+
+  it('details card: one help, the part "Unit", no plant line or info buttons, the code and site hints', async () => {
+    show();
+    await ready();
+    expect(within(details()).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Details']);
+    const part = within(details()).getByRole('group', { name: 'Unit' });
+    for (const label of [/^Name/, /^Code/, /^Description/, /^Unit of measure/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
+    expect(within(part).getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
+    expect(screen.queryByText('Marun › HDPE plant')).toBeNull();
+    expect(within(details()).queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
+    expect(within(part).getByText(/Rate import files name the unit by this code\./)).toBeInTheDocument();
+    expect(await within(part).findByText('Asia/Tehran · production day starts 06:00')).toBeInTheDocument();
+    fireEvent.click(within(part).getByRole('combobox', { name: 'Site' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'North yard' }));
+    expect(await within(part).findByText('Asia/Dubai · production day starts 07:00')).toBeInTheDocument();
+  });
+
+  it('legacy values: still folded; opened, the hint replaces the info button', async () => {
+    show();
+    await ready();
+    const toggle = within(details()).getByRole('button', { name: 'Legacy values' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(await within(details()).findByText('Calculations do not use them; rates and ideal times come from production profiles.')).toBeInTheDocument();
+  });
+
+  it('buttons: Save changes disabled with its reason after it; an edit enables it and sends only that field', async () => {
+    show();
+    await ready();
+    const save = within(details()).getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    const reason = within(details()).getByText('No changes to save.');
+    expect(save.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'Changed' } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
+    const patch = calls.find((call) => call.method === 'PATCH');
+    expect(patch?.body).toEqual({ description: 'Changed' });
+    expect(patch?.headers.get('If-Match')).toBe('"2"');
+  });
+
+  it('assets card: framed with "Add asset" and one help; criticality a neutral badge; "Not set" for a missing type', async () => {
+    show();
+    const card = await screen.findByRole('region', { name: 'Assets of this unit' });
+    expect(card).toHaveAttribute('data-testid', 'unit-assets-card');
+    expect(within(card).getByRole('link', { name: /Add asset/ })).toBeInTheDocument();
+    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
+    const main = await within(card).findByRole('row', { name: /Main drive and gearbox/ });
+    expect(within(main).getByText('High').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
+    expect(within(main).getByText('EXT1-Main')).toHaveClass('font-mono');
+    expect(within(within(card).getByRole('row', { name: /Spare motor/ })).getAllByText('Not set').length).toBeGreaterThan(0);
+  });
+
+  it('assets card at 390: one stacked column', async () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    show();
+    const card = await screen.findByRole('region', { name: 'Assets of this unit' });
+    await within(card).findByRole('row', { name: /Main drive and gearbox/ });
+    expect(within(within(card).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
+  });
+
+  it('extras: one note when both lists are empty', async () => {
+    show();
+    expect(await screen.findByText('No custom attributes are defined for units, and no data source rule points at this unit.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Custom attributes' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
+  });
+
+  it('extras: two framed open cards; "Connectivity ↗" only for super administrators; the state badge', async () => {
+    world.extras = true;
+    const first = show();
+    const mappings = await screen.findByRole('region', { name: 'Data source mappings' });
+    const attributes = screen.getByRole('region', { name: 'Custom attributes' });
+    for (const card of [mappings, attributes]) expect(card.querySelector('[aria-expanded]')).toBeNull();
+    const link = within(mappings).getByRole('link', { name: 'Connectivity' });
+    expect(link).toHaveAttribute('href', '/connectivity');
+    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(mappings).queryByText(/integration console/i)).toBeNull();
+    expect(await within(mappings).findByText('Active')).toBeInTheDocument();
+    expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
+    first.unmount();
+    actAs('master_data_admin');
+    show();
+    const plain = await screen.findByRole('region', { name: 'Data source mappings' });
+    expect(within(plain).queryByRole('link', { name: 'Connectivity' })).toBeNull();
+  });
+
+  it('read-only: values as text, no Save, no Retire, no Add asset', async () => {
+    writer.value = false;
+    show();
+    await screen.findByRole('group', { name: 'Name' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retire unit' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Add asset/ })).toBeNull();
+  });
+
+  it('retired: "Retired" and "Restore unit" in the band, the form as text', async () => {
+    world.retired = true;
+    show();
+    expect(await within(await screen.findByRole('group', { name: 'Production unit' })).findByRole('button', { name: 'Restore unit' })).toBeInTheDocument();
+    expect(within(band()).getByText('Retired')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^Name/ })).toBeNull();
+  });
+
+  it('refusal: the page name under the eyebrow, not the unit name', async () => {
+    actAs('manager_approver');
+    show();
+    expect(screen.getByText('Configuration')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Production unit' })).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Production unit.')).toBeInTheDocument();
+  });
+});

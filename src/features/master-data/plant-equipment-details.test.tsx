@@ -67,21 +67,22 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('unit: the status badge sits on the title line; the site and plant explanations are behind ⓘ', async () => {
+  // page 46: the status badge in the band; the site and legacy explanations are hints and the Details help
+  it('unit: the status badge sits in the band; the site and legacy explanations are hints, not ⓘ', async () => {
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
-    const title = await screen.findByRole('heading', { level: 1, name: 'Extruder 1' });
-    expect(title.parentElement).toHaveTextContent('Active');
+    await screen.findByRole('heading', { level: 1, name: 'Production unit' });
+    expect(await within(screen.getByRole('group', { name: 'Production unit' })).findByText('Active')).toBeTruthy();
     expect(screen.queryByText(/The site sets the unit’s time zone/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Site' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'About Site' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Assets of this unit' }).closest('section')).toHaveClass('rounded-lg', 'border', 'bg-card');
     expect(screen.queryByText(/Kept from the previous version/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Legacy values' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'About Legacy values' })).toBeNull();
   });
 
   it('unit: read-only users see the values as text, not disabled inputs', async () => {
     writer.value = false;
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
-    await screen.findByRole('heading', { level: 1, name: 'Extruder 1' });
+    await screen.findByRole('group', { name: 'Name' });
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(within(screen.getByRole('group', { name: 'Name' })).getByText('Extruder 1')).toBeTruthy();
     expect(within(screen.getByRole('group', { name: 'Description' })).getByText('Main line')).toBeTruthy();
@@ -100,9 +101,9 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
+  // page 46: the attributes card is open (no fold); the value dialog keeps its own ⓘ (not this page's)
   it('unit: a custom attribute opens its edit dialog — ⓘ for the description, focus in the field, h-9, Esc closes', async () => {
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
-    fireEvent.click(await screen.findByRole('button', { name: 'Custom attributes' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Room' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Room' });
     expect(within(dialog).queryByText('Where the unit stands.')).toBeNull();

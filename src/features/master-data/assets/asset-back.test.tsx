@@ -72,10 +72,10 @@ describe('asset and unit pages return to where they were opened', () => {
     expect(screen.getByRole('link', { name: 'Add unit to Marun HDPE' })).toHaveAttribute('href', `/master-data/units/new?back=${encodeURIComponent('/master-data/hierarchy')}`);
   });
 
+  // page 46: the new-unit page has no back button (eyebrow header); Cancel keeps the way back
   it('"Add unit" in the plant hierarchy returns to the hierarchy', () => {
     show(<UnitDetailPage />, `/master-data/units/new?back=${encodeURIComponent('/master-data/hierarchy')}`, '/master-data/units/new');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/master-data/hierarchy');
-    expect(screen.getByTestId('page-back')).toHaveTextContent('Back to Plant hierarchy');
+    expect(screen.queryByTestId('page-back')).toBeNull();
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/hierarchy');
   });
 });

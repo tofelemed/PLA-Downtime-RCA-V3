@@ -5,23 +5,23 @@ import { Section } from '@/features/ux-kit/page-layout';
 import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
 import { useRecordDetail } from '../api/use-record-queries';
-import { CustomAttributesSection } from '../components/custom-attributes-section';
-import { LifecycleActions } from '../components/lifecycle-actions';
 import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordStatusBadge } from '../components/record-status-badge';
-import { SourceMappingsSection } from '../components/source-mappings-section';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { changedFields } from '../model/changed-fields';
 import { UnitAssetsSection } from './unit-assets-section';
+import { UnitBand } from './unit-band';
+import { UnitExtras } from './unit-extras';
 import { UnitForm } from './unit-form';
 import { unitBodyOf, unitDraftOf, validateUnit, type UnitBody, type UnitDraft } from './unit-form-model';
+import { UNIT_PAGE_NAME, unitDetailsHelp } from './unit-help';
 
 const LIST = { to: '/master-data/units', label: 'Production units' };
 /** "Add unit" / "Open" in the plant hierarchy: Back and Cancel return there */
 const ORIGINS = [{ prefix: '/master-data/hierarchy', label: 'Plant hierarchy' }];
+const EYEBROW = 'Configuration';
 
 function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {
   const canWrite = useMasterDataWriter();
@@ -56,46 +56,49 @@ function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordL
   );
 }
 
-/** `/master-data/units/new` and `/master-data/units/:unitId`: create or edit a production unit. */
+/** The one framed card of the form (page 46 ruling 4), with its help. */
+function DetailsCard({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {
+  return (
+    <Section framed title="Details" help={unitDetailsHelp()}>
+      <UnitEditor unit={unit} back={back} />
+    </Section>
+  );
+}
+
+/** `/master-data/units/new`: eyebrow and "Create production unit", no band (no object yet), the Details card (ruling 11). */
+function NewUnitPage({ back }: { back: RecordListLink }) {
+  return (
+    <MasterDataLayout title="Create production unit" eyebrow={EYEBROW}>
+      <DetailsCard unit={null} back={back} />
+    </MasterDataLayout>
+  );
+}
+
+/**
+ * `/master-data/units/new` and `/master-data/units/:unitId` (page 46): eyebrow "Configuration" and the title
+ * "Production unit" (the refusal names the page, not the unit), the tab "<unit> · Production unit"; the band, the
+ * Details card, the unit's assets, and its custom attributes and data source mappings. While the unit loads or fails
+ * the band keeps the way back; never an empty form.
+ */
 export function UnitDetailPage() {
   const { unitId } = useParams<{ unitId: string }>();
-  const isNew = !unitId;
   const canWrite = useMasterDataWriter();
   const query = useRecordDetail<MasterUnitView>(UNITS, unitId ?? null);
   const unit = query.data ?? null;
   const back = useRecordBack(LIST, ORIGINS);
-  if (isNew) {
-    return (
-      <MasterDataLayout title="Create production unit" back={back}>
-        <UnitEditor unit={null} back={back} />
-      </MasterDataLayout>
-    );
-  }
-  if (!unit) {
-    return (
-      <MasterDataLayout title="Production unit" back={back}>
-        {query.isError ? <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : <DataState state="loading" />}
-      </MasterDataLayout>
-    );
-  }
-  const actions = canWrite ? (
-    <LifecycleActions
-      source={UNITS}
-      id={unit.id}
-      retired={unit.retiredAt !== null}
-      kind="unit"
-      name={unit.name}
-      retireNote="Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets cannot be retired."
-    />
-  ) : undefined;
+  if (!unitId) return <NewUnitPage back={back} />;
   return (
-    <MasterDataLayout title={unit.name} titleAside={<RecordStatusBadge retired={unit.retiredAt !== null} />} back={back} actions={actions}>
-      <Section title="Details">
-        <UnitEditor unit={unit} back={back} />
-      </Section>
-      <UnitAssetsSection unitId={unit.id} canAdd={canWrite && unit.retiredAt === null} />
-      <CustomAttributesSection entityType="Unit" entityId={unit.id} canWrite={canWrite} />
-      <SourceMappingsSection targetId={unit.id} />
+    <MasterDataLayout title={UNIT_PAGE_NAME} eyebrow={EYEBROW} tabTitle={unit ? `${unit.name} · ${UNIT_PAGE_NAME}` : undefined}>
+      <UnitBand unit={unit} back={back} canWrite={canWrite} />
+      {!unit && (query.isError ? <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : <DataState state="loading" />)}
+      {unit && (
+        <>
+          {/* keyed: the selector opens another unit on the same route, and the form starts from that unit */}
+          <DetailsCard key={unit.id} unit={unit} back={back} />
+          <UnitAssetsSection unitId={unit.id} canAdd={canWrite && unit.retiredAt === null} />
+          <UnitExtras key={unit.id} unitId={unit.id} canWrite={canWrite} />
+        </>
+      )}
     </MasterDataLayout>
   );
 }

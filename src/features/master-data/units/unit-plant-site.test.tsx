@@ -103,11 +103,12 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ code: 'EXT-2', name: 'Extruder 2', siteId: 's-north' });
   });
 
-  it('shows the plant read-only on an edit page and sends a changed site only', async () => {
+  // page 46 ruling 4: a unit never moves plant, so the edit form has no plant line (the shell names the plant)
+  it('shows no plant on an edit page and sends a changed site only', async () => {
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
     await screen.findByRole('combobox', { name: 'Site' });
     expect(screen.queryByRole('combobox', { name: 'Plant' })).toBeNull();
-    expect(screen.getByText('Own organization › Own plant')).toBeTruthy();
+    expect(screen.queryByText('Own organization › Own plant')).toBeNull();
     await choose('Site', 'North yard');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));

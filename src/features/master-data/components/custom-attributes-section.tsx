@@ -9,17 +9,24 @@ import { ActionIcon } from '@/lib/icons';
 import type { AttributeDefinitionView } from '@/api/v2/types/administration';
 import { useCustomAttributes, useSetCustomAttribute, type AttributeRecordType, type AttributeRow } from '../api/use-custom-attributes';
 import { AttributeValueDialog } from './attribute-value-dialog';
+import { customAttributesHelp } from './record-extras-help';
 
 export interface CustomAttributesSectionProps {
   entityType: AttributeRecordType;
   entityId: string;
   canWrite: boolean;
+  /** opt-in: the card folds (closed unless `defaultOpen`); framed and open by default (page 46 ruling 9) */
+  collapsible?: boolean;
+  /** with `collapsible` only */
+  defaultOpen?: boolean;
+  /** the record page's own name, read above the help's title ("Production unit") */
+  helpEyebrow?: string;
 }
 
 function useDisplayValue() {
   const pref = useCalendarPreference();
   return (definition: AttributeDefinitionView, value: string): string => {
-    if (!value) return '—';
+    if (!value) return 'Not set';
     if (definition.dataType === 'boolean') return value === 'true' ? 'Yes' : 'No';
     if (definition.dataType === 'date') return formatOperationalDate(value.slice(0, 10), pref);
     return value;
@@ -28,9 +35,10 @@ function useDisplayValue() {
 
 /**
  * Plant-defined extra fields of a unit or asset (custom attributes): their values, editable by master-data
- * writers one at a time. Which attributes exist is managed with the attribute definitions.
+ * writers one at a time, in a framed card with its help (page 46). Which attributes exist is managed with the
+ * attribute definitions.
  */
-export function CustomAttributesSection({ entityType, entityId, canWrite }: CustomAttributesSectionProps) {
+export function CustomAttributesSection({ entityType, entityId, canWrite, collapsible = false, defaultOpen, helpEyebrow }: CustomAttributesSectionProps) {
   const { toast } = useToast();
   const attributes = useCustomAttributes(entityType, entityId);
   const setValue = useSetCustomAttribute(entityType, entityId);
@@ -57,7 +65,13 @@ export function CustomAttributesSection({ entityType, entityId, canWrite }: Cust
       throw error;
     });
   return (
-    <Section title="Custom attributes" collapsible defaultOpen={false}>
+    <Section
+      framed
+      title="Custom attributes"
+      collapsible={collapsible}
+      defaultOpen={collapsible ? (defaultOpen ?? false) : undefined}
+      help={customAttributesHelp(entityType, helpEyebrow)}
+    >
       <DataTable
         caption="Custom attributes"
         columns={columns}

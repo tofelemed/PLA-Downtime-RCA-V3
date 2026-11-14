@@ -1,53 +1,56 @@
-import { Link } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { SourceMappingView } from '@/api/v2/types/integration-mappings';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { labelOf, MATCH_KIND_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import { useSourceMappings } from '../api/use-source-mappings';
+import { ConnectivityLink } from './connectivity-link';
+import { sourceMappingsHelp } from './record-extras-help';
 
-const MAPPINGS_INFO = 'Source ids and PI elements that resolve to this record. A SuperAdmin edits the rules in the integration console.';
+/** "Active" / "Inactive" in the master-data record tones: Active info with its glyph, Inactive neutral (§13 rule 5). */
+function MappingState({ active }: { active: boolean }) {
+  const tone = active ? 'info' : 'neutral';
+  return (
+    <StatusBadge tone={tone} icon={toneIcon(tone)}>
+      {active ? 'Active' : 'Inactive'}
+    </StatusBadge>
+  );
+}
 
 const COLUMNS: DataTableColumn<SourceMappingView>[] = [
   { id: 'system', header: 'Source system', cell: (mapping) => mapping.sourceSystem, nowrap: true },
   { id: 'kind', header: 'Matched by', cell: (mapping) => labelOf(MATCH_KIND_LABELS, mapping.matchKind) },
   { id: 'value', header: 'Source value', cell: (mapping) => <span className="break-all font-mono text-xs">{mapping.matchValue}</span> },
-  {
-    id: 'state',
-    header: 'State',
-    cell: (mapping) => <Badge variant={mapping.isActive ? 'secondary' : 'outline'} className="whitespace-nowrap">{mapping.isActive ? 'Active' : 'Inactive'}</Badge>,
-  },
+  { id: 'state', header: 'State', cell: (mapping) => <MappingState active={mapping.isActive} /> },
 ];
 
+export interface SourceMappingsSectionProps {
+  targetId: string;
+  /** opt-in: the card folds (closed unless `defaultOpen`); framed and open by default (page 46 ruling 9) */
+  collapsible?: boolean;
+  /** with `collapsible` only */
+  defaultOpen?: boolean;
+  /** the record page's own name, read above the help's title ("Production unit") */
+  helpEyebrow?: string;
+}
+
 /**
- * Which data-source rules point at this unit or asset (PI AF bindings included) — the v2 replacement of the
- * v1 "PI bound" badge. Read-only here; rules are edited in the integration console.
+ * Which data-source rules point at this unit or asset (PI AF bindings included) — the v2 replacement of the v1 "PI
+ * bound" badge, read-only here: a framed card with its help and "Connectivity ↗" for super administrators.
  */
-export function SourceMappingsSection({ targetId }: { targetId: string }) {
+export function SourceMappingsSection({ targetId, collapsible = false, defaultOpen, helpEyebrow }: SourceMappingsSectionProps) {
   const { canReachIntegration } = useCapabilities();
-  const mappings = usePagedQuery<SourceMappingView>({
-    resource: 'source-mappings',
-    path: '/source-mappings',
-    query: { targetId, includeInactive: true },
-    key: { filters: { targetId, includeInactive: true } },
-  });
+  const mappings = useSourceMappings(targetId);
   return (
     <Section
+      framed
       title="Data source mappings"
-      headingLevel={2}
-      collapsible
-      defaultOpen={false}
-      titleAside={<KpiInfo label="Data source mappings" text={MAPPINGS_INFO} />}
-      actions={
-        canReachIntegration ? (
-          <Button asChild size="sm" variant="outline" className="h-9">
-            <Link to="/connectivity">Open integration console</Link>
-          </Button>
-        ) : undefined
-      }
+      collapsible={collapsible}
+      defaultOpen={collapsible ? (defaultOpen ?? false) : undefined}
+      help={sourceMappingsHelp(helpEyebrow)}
+      actions={canReachIntegration ? <ConnectivityLink /> : undefined}
     >
       <DataTable
         caption="Data source mappings"

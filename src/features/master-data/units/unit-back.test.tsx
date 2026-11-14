@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -24,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 /** Page 45 ruling 8: the unit opened from a filtered list returns to that list, its search, status and sort kept. */
 describe('unit page way back', () => {
-  it('Cancel returns to the list address it was opened from', async () => {
+  it('Cancel and the band’s way back return to the list address it was opened from', async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={[`/master-data/units/u1?back=${encodeURIComponent(LIST)}`]}>
@@ -34,7 +34,9 @@ describe('unit page way back', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    await screen.findByRole('heading', { level: 1, name: 'HDPE Extruder 1' });
+    await screen.findByRole('textbox', { name: /^Name/ });
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', LIST);
+    // page 46: the band names the way back "Production units"
+    expect(within(screen.getByRole('group', { name: 'Production unit' })).getByRole('link', { name: 'Production units' })).toHaveAttribute('href', LIST);
   });
 });
