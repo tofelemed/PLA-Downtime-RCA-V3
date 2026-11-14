@@ -16,12 +16,14 @@ import { useRecordEditor } from '../hooks/use-record-editor';
 import { ChecklistPicker } from './checklist-picker';
 import { LogicTreeEditor } from './logic-tree-editor';
 import { TemplateFacts } from './template-facts';
+import { RcaRecordBand } from './rca-record-band';
 import { logicTreeHelp, templateDetailsHelp } from './rca-library-help';
 import { useRcaLibraryAccess } from './use-rca-library-access';
 import { templateBodyOf, templateChangeOf, templateDraftOf, validateTemplate, type TemplateBody, type TemplateDraft } from './template-form-model';
 
 const BACK = { to: '/master-data/rca/templates', label: 'RCA templates' };
 const TITLE = 'RCA template';
+const templatePath = (id: string) => `/master-data/rca/templates/${id}`;
 
 interface TemplateEditorProps {
   template: RcaTemplateView | null;
@@ -30,7 +32,13 @@ interface TemplateEditorProps {
   detailsHead?: ReactNode;
 }
 
-/** One form in two framed cards, Details and Logic tree, with one foot (page 54 rulings 12–16). */
+/** The template's band (W18); a new template has none. */
+function TemplateBand({ template, dirty }: { template: RcaTemplateView | null; dirty: boolean }) {
+  if (!template) return null;
+  return <RcaRecordBand source={RCA_TEMPLATES} label="Template" current={template} pathOf={templatePath} dirty={dirty} />;
+}
+
+/** The band (W18, not on a new template), then one form in two framed cards, Details and Logic tree, with one foot (page 54 rulings 12–16). */
 function TemplateEditor({ template, canWrite, detailsHead }: TemplateEditorProps) {
   const back = useRecordBack(BACK, []);
   const readOnly = !canWrite || template?.isActive === false;
@@ -42,7 +50,7 @@ function TemplateEditor({ template, canWrite, detailsHead }: TemplateEditorProps
     toCreate: templateBodyOf,
     toChange: templateChangeOf,
     kind: 'RCA template',
-    detailPath: (id) => `/master-data/rca/templates/${id}`,
+    detailPath: templatePath,
     list: BACK,
   });
   const { draft, errors, patch } = editor;
@@ -51,19 +59,22 @@ function TemplateEditor({ template, canWrite, detailsHead }: TemplateEditorProps
     void editor.save();
   };
   return (
-    <form onSubmit={submit} className="space-y-6" noValidate aria-label={template ? 'Edit RCA template' : 'Create RCA template'}>
-      {editor.alert}
-      <Section framed title="Details" help={templateDetailsHelp()} actions={detailsHead}>
-        {template && !template.isActive && <p className="text-sm text-muted-foreground">Retired templates cannot be changed; restore it to change it.</p>}
-        {readOnly && template ? <TemplateFacts template={template} /> : <TemplateFields editor={editor} />}
-      </Section>
-      <Section framed title="Logic tree" help={logicTreeHelp()}>
-        <LogicTreeEditor tree={draft.logicTree} onChange={(logicTree) => patch({ logicTree })} editable={!readOnly} />
-        {errors.logicTree && <p className="text-sm text-destructive">{errors.logicTree}</p>}
-      </Section>
-      {!readOnly && <FormActions isNew={template === null} saving={editor.saving} dirty={editor.dirty} cancelTo={back.to} />}
-      {editor.dialog}
-    </form>
+    <>
+      <TemplateBand template={template} dirty={editor.dirty} />
+      <form onSubmit={submit} className="space-y-6" noValidate aria-label={template ? 'Edit RCA template' : 'Create RCA template'}>
+        {editor.alert}
+        <Section framed title="Details" help={templateDetailsHelp()} actions={detailsHead}>
+          {template && !template.isActive && <p className="text-sm text-muted-foreground">Retired templates cannot be changed; restore it to change it.</p>}
+          {readOnly && template ? <TemplateFacts template={template} /> : <TemplateFields editor={editor} />}
+        </Section>
+        <Section framed title="Logic tree" help={logicTreeHelp()}>
+          <LogicTreeEditor tree={draft.logicTree} onChange={(logicTree) => patch({ logicTree })} editable={!readOnly} />
+          {errors.logicTree && <p className="text-sm text-destructive">{errors.logicTree}</p>}
+        </Section>
+        {!readOnly && <FormActions isNew={template === null} saving={editor.saving} dirty={editor.dirty} cancelTo={back.to} />}
+        {editor.dialog}
+      </form>
+    </>
   );
 }
 
