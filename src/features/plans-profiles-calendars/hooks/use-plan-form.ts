@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { hasUnsavedChanges } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { useCreatePlan, useNewPlanVersion, usePatchPlanVersion } from '@/api/v2/queries/plans';
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
-import { emptyPlanForm, planChangeBody, planCreateBody, planFormOf, validatePlanForm, type PlanFormValues } from '../model/plan-form';
+import { emptyPlanForm, planChangeBody, planCreateBody, planFormOf, planNewVersionBody, validatePlanForm, type PlanFormValues } from '../model/plan-form';
 import type { FieldErrors } from '../model/profile-form';
 import { refusalOf } from '../model/refusal';
 
@@ -41,13 +41,12 @@ export function usePlanForm(mode: PlanFormMode, timezone: string) {
   /** saves; resolves to the plan id, or null when refused (the refusal is in `error`) */
   const submit = async (): Promise<string | null> => {
     if (!validate()) return null;
-    const body = planChangeBody(values, timezone);
     const saved =
       mode.kind === 'create'
         ? (await create.submit(planCreateBody(values, timezone)).catch(() => null))?.id
         : mode.kind === 'edit'
-          ? (await patch.submit({ version: mode.version, body }).catch(() => null))?.planId
-          : (await next.submit({ planId: mode.plan.id, body }).catch(() => null))?.planId;
+          ? (await patch.submit({ version: mode.version, body: planChangeBody(values, timezone) }).catch(() => null))?.planId
+          : (await next.submit({ planId: mode.plan.id, body: planNewVersionBody(values, timezone) }).catch(() => null))?.planId;
     return saved ?? null;
   };
 

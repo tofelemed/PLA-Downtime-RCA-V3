@@ -182,4 +182,15 @@ describe('server field messages in plain words', () => {
     expect(plainFieldMessage('slices.0.productId', 'productId must be a UUID')).toBe('Must be a UUID');
     expect(plainFieldMessage('validTo', 'must be after validFrom')).toBe('Is not valid');
   });
+
+  it('the server’s refusal of a blank change reason reads under the field (UI review 35.10, owner D25)', () => {
+    const error = toV2Error(422, {
+      code: 'VALIDATION_FAILED',
+      message: ['changeReason must not be empty'],
+      fieldErrors: [{ field: 'changeReason', message: 'changeReason must not be empty', constraint: 'isNotBlank' }],
+      correlationId: 'c-2',
+      retryable: false,
+    }, null, null);
+    expect(refusalOf(error)?.fieldErrors).toEqual({ changeReason: 'Must not be empty' });
+  });
 });

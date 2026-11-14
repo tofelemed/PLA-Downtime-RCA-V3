@@ -10,7 +10,7 @@ import { templateBodyOf } from '@/features/master-data/rca/template-form-model';
 import { unitBodyOf } from '@/features/master-data/units/unit-form-model';
 import { adjustmentBody, emptyAdjustment } from '@/features/plan-dashboard/model/adjustment-form';
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
-import { emptyPlanForm, planChangeBody, planCreateBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
+import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
 import { actionTask } from '@/features/rca/model/task-payload';
@@ -134,6 +134,7 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   },
   { name: 'plan create', route: '/api/v2/production-plans', method: 'post', body: () => planCreateBody(plan, TZ) },
   { name: 'plan version edit', route: '/api/v2/production-plans/{id}/versions/{version}', method: 'patch', body: () => planChangeBody(plan, TZ) },
+  { name: 'plan new version (with its change reason)', route: '/api/v2/production-plans/{id}/versions', method: 'post', body: () => planNewVersionBody(plan, TZ) },
   {
     name: 'actuals adjustment',
     route: '/api/v2/actuals/adjustments',
@@ -156,6 +157,11 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
 describe('command payloads match the OpenAPI v2 request schemas', () => {
   it.each(CASES)('$name', ({ route, method, body }) => {
     expect(contractProblems(route, method, body())).toEqual([]);
+  });
+
+  it('a new plan version without its change reason breaks the contract (UI review 35.10, owner D25)', () => {
+    const { changeReason: _dropped, ...withoutReason } = planNewVersionBody(plan, TZ);
+    expect(contractProblems('/api/v2/production-plans/{id}/versions', 'post', withoutReason)).toEqual(['body.changeReason is required']);
   });
 
   it('the check itself catches an undeclared property and a missing required one', () => {

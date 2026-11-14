@@ -1,5 +1,5 @@
 import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
-import type { PlanCreateBody, PlanVersionChangeBody } from '@/api/v2/queries/plans';
+import type { PlanCreateBody, PlanNewVersionBody, PlanVersionChangeBody } from '@/api/v2/queries/plans';
 import type { Distribution, PlanBasis, PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import type { FieldErrors } from './profile-form';
 
@@ -154,6 +154,11 @@ export function planCreateBody(values: PlanFormValues, timezone: string): PlanCr
 
 export function planChangeBody(values: PlanFormValues, timezone: string): PlanVersionChangeBody {
   return content(values, timezone);
+}
+
+/** A new version always says why (owner D25, UI review 35.10): the trimmed reason, never null; the form checks it first. */
+export function planNewVersionBody(values: PlanFormValues, timezone: string): PlanNewVersionBody {
+  return { ...content(values, timezone), changeReason: values.changeReason.trim() };
 }
 
 /** Open versions may still change; approved / superseded versions are frozen (PLAN04: new version). */

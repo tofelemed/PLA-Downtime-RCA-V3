@@ -65,7 +65,10 @@ function usePlanCommand<TInput, TResult>(run: (input: TInput, idempotencyKey: st
 }
 
 export type PlanCreateBody = BodyOf<'/api/v2/production-plans', 'post'>;
-export type PlanVersionChangeBody = BodyOf<'/api/v2/production-plans/{id}/versions', 'post'>;
+/** The edit of an open draft (PATCH): partial content; a draft of version 2 or later keeps its change reason. */
+export type PlanVersionChangeBody = BodyOf<'/api/v2/production-plans/{id}/versions/{version}', 'patch'>;
+/** A new version (POST): the changes plus a change reason that is required and not blank (owner D25, UI review 35.10). */
+export type PlanNewVersionBody = BodyOf<'/api/v2/production-plans/{id}/versions', 'post'>;
 
 export function useCreatePlan() {
   return usePlanCommand<PlanCreateBody, PlanView>(async (body, idempotencyKey) =>
@@ -75,7 +78,7 @@ export function useCreatePlan() {
 
 /** Opens the next draft after an approval (PLAN04: approved versions are never edited). */
 export function useNewPlanVersion() {
-  return usePlanCommand<{ planId: string; body: PlanVersionChangeBody }, PlanVersionView>(async (input, idempotencyKey) =>
+  return usePlanCommand<{ planId: string; body: PlanNewVersionBody }, PlanVersionView>(async (input, idempotencyKey) =>
     (await v2.post<PlanVersionView, '/api/v2/production-plans/{id}/versions'>('/api/v2/production-plans/{id}/versions', {
       path: { id: input.planId },
       body: input.body,
