@@ -16,7 +16,12 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { LEGACY_ROLES, type LegacyRole } from '../../../auth/roles/role-model';
+import {
+  LEGACY_ROLES,
+  type LegacyRole,
+  SCOPE_ROLES,
+  type ScopeRole,
+} from '../../../auth/roles/role-model';
 import {
   toArrayParam,
   toBooleanParam,
@@ -45,6 +50,20 @@ export class UsersListQueryDto extends ListQueryDto {
   @ArrayMaxSize(LEGACY_ROLES.length)
   @IsIn(LEGACY_ROLES, { each: true })
   roles?: LegacyRole[];
+
+  @ApiPropertyOptional({
+    enum: SCOPE_ROLES,
+    isArray: true,
+    description:
+      'Plant roles held in the acting plant: a grant there, or, without any grant there, the role the ' +
+      'sign-in type gives in the home plant (the roles the list shows as plantRoles)',
+  })
+  @IsOptional()
+  @Transform(toArrayParam)
+  @IsArray()
+  @ArrayMaxSize(SCOPE_ROLES.length)
+  @IsIn(SCOPE_ROLES, { each: true })
+  plantRoles?: ScopeRole[];
 
   @ApiPropertyOptional({
     description: 'true = active only, false = deactivated only',

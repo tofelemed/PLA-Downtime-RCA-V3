@@ -392,4 +392,50 @@ describe('v2 administration: users and scope grants', () => {
     expect(body.roles).not.toContain('OrgAdmin');
     expect(body.scopeRoles).toContain('viewer');
   });
+
+  it('filters on the plant roles held here: a grant, or the sign-in type without any grant here (page 60 Ask 60.2)', async () => {
+    const ds = harness.dataSource;
+    const grantless = await seedUser(app, ds, {
+      name: 'Filtertest Grantless',
+      role: 'Engineer',
+      tenantId: world.plantA,
+      organizationId: world.org1,
+    });
+    await ds.query('DELETE FROM user_scopes WHERE user_id = $1', [
+      grantless.id,
+    ]);
+    await seedUser(app, ds, {
+      name: 'Filtertest Granted',
+      role: 'Operator',
+      tenantId: world.plantB,
+      organizationId: world.org1,
+      scopes: [{ tenantId: world.plantA, role: 'quality_approver' }],
+    });
+    await seedUser(app, ds, {
+      name: 'Filtertest Operator',
+      role: 'Operator',
+      tenantId: world.plantA,
+      organizationId: world.org1,
+    });
+    const names = async (roles: string[]) =>
+      (
+        await listUsers(
+          adminA.token,
+          `?q=Filtertest${roles.map((role) => `&plantRoles=${role}`).join('')}`,
+        )
+      ).items.map((u) => u.name);
+    expect(await names(['production_engineer'])).toEqual([
+      'Filtertest Grantless',
+    ]);
+    expect(await names(['quality_approver'])).toEqual(['Filtertest Granted']);
+    expect(await names(['operator'])).toEqual(['Filtertest Operator']);
+    expect(await names(['operator', 'quality_approver'])).toEqual([
+      'Filtertest Granted',
+      'Filtertest Operator',
+    ]);
+    await http()
+      .get('/api/v2/users?plantRoles=Operator')
+      .set(bearer(adminA.token))
+      .expect(422);
+  });
 });

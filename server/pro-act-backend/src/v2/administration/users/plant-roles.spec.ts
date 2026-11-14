@@ -1,4 +1,4 @@
-import { plantRolesOf } from './plant-roles';
+import { legacyRolesGiving, plantRolesOf } from './plant-roles';
 
 describe('plantRolesOf (QA audit 2026-10-19: users list shows plant roles)', () => {
   const kamran = { id: 'k', role: 'Analyst', tenantId: 'plant' };
@@ -22,5 +22,23 @@ describe('plantRolesOf (QA audit 2026-10-19: users list shows plant roles)', () 
         'plant',
       ),
     ).toEqual(['SuperAdmin']);
+  });
+});
+
+describe('legacyRolesGiving (page 60 Ask 60.2: filter on plant roles)', () => {
+  it('names the sign-in types whose home-plant fallback is one of the plant roles', () => {
+    expect(legacyRolesGiving(['manager_approver'])).toEqual([
+      'TenantAdmin',
+      'Manager',
+    ]);
+    expect(legacyRolesGiving(['production_engineer', 'operator'])).toEqual([
+      'Analyst',
+      'Engineer',
+      'Operator',
+    ]);
+  });
+
+  it('names none for a role no sign-in type gives', () => {
+    expect(legacyRolesGiving(['finance_approver', 'viewer'])).toEqual([]);
   });
 });

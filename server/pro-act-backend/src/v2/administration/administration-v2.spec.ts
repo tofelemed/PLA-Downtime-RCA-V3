@@ -6,7 +6,7 @@ import { auditCsv } from './audit-logs/audit-csv';
 import { readableSummary } from './audit-logs/audit-entry-v2.view';
 import { CreateTaskV2Dto } from './tasks/tasks-v2.dto';
 import { assertMayGrant, revokeLock } from './user-scopes/scope-grant-rules';
-import { CreateUserV2Dto } from './users/users-v2.dto';
+import { CreateUserV2Dto, UsersListQueryDto } from './users/users-v2.dto';
 
 const pipe = createValidationPipe();
 const validate = (
@@ -159,6 +159,20 @@ describe('v2 administration: pure rules', () => {
     expect(
       revokeLock(admin, mirror, { ...kamran, homePlantRoles: undefined }),
     ).toBe('home_role');
+  });
+
+  it('takes plant roles as the users list filter, one or several, and refuses a sign-in type there (page 60 Ask 60.2)', async () => {
+    const query = (payload: Record<string, unknown>) =>
+      pipe.transform(payload, { type: 'query', metatype: UsersListQueryDto });
+    await expect(query({ plantRoles: 'operator' })).resolves.toMatchObject({
+      plantRoles: ['operator'],
+    });
+    await expect(
+      query({ plantRoles: ['manager_approver', 'viewer'] }),
+    ).resolves.toMatchObject({ plantRoles: ['manager_approver', 'viewer'] });
+    await expect(query({ plantRoles: 'Analyst' })).rejects.toBeInstanceOf(
+      ValidationFailedException,
+    );
   });
 
   it('validates user and task bodies at the boundary', async () => {

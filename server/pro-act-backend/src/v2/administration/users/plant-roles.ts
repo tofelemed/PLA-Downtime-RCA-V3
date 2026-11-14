@@ -1,4 +1,9 @@
-import { isLegacyRole, mapLegacyRole } from '../../../auth/roles/role-model';
+import {
+  isLegacyRole,
+  LEGACY_ROLES,
+  type LegacyRole,
+  mapLegacyRole,
+} from '../../../auth/roles/role-model';
 
 /** One own grant of a user in the acting plant (any scope kind). */
 export interface PlantGrantRow {
@@ -23,4 +28,15 @@ export function plantRolesOf(
   ];
   if (held.length > 0 || user.tenantId !== tenantId) return held;
   return isLegacyRole(user.role) ? [mapLegacyRole(user.role)] : [];
+}
+
+/**
+ * The sign-in types whose home-plant fallback (D06) is one of these plant roles: the users list's plant-role filter
+ * (page 60 Ask 60.2) also finds a user who holds no grant in the plant and gets the role from the sign-in type, as
+ * `plantRolesOf` shows it.
+ */
+export function legacyRolesGiving(plantRoles: readonly string[]): LegacyRole[] {
+  return LEGACY_ROLES.filter((role) =>
+    plantRoles.includes(mapLegacyRole(role)),
+  );
 }

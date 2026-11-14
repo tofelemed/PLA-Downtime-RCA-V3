@@ -24,7 +24,7 @@ import {
   PlantUserDirectory,
   UserSource,
 } from './plant-user-directory';
-import { plantRolesOf } from './plant-roles';
+import { legacyRolesGiving, plantRolesOf } from './plant-roles';
 import { permissionsOf } from './user-manage-rules';
 import { UsersListQueryDto } from './users-v2.dto';
 import { GrantableRolesView, toUserView, UserV2View } from './user-v2.view';
@@ -62,6 +62,13 @@ export class UsersV2Service {
       q: query.q,
       searchEmail: true,
       roles: query.roles,
+      plantRoles: query.plantRoles?.length
+        ? {
+            tenantId,
+            roles: query.plantRoles,
+            legacyRoles: legacyRolesGiving(query.plantRoles),
+          }
+        : undefined,
       isActive: query.isActive,
       sort,
       cursor: query.cursor,

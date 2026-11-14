@@ -40,11 +40,23 @@ export type UserSource =
 
 export type DirectorySortField = 'name' | 'createdAt';
 
+/**
+ * Users holding one of `roles` in the plant `tenantId` (page 60 Ask 60.2): a grant there (any scope kind), or, with no
+ * grant there, a sign-in type of `legacyRoles` in their home plant (the D06 fallback the users list shows).
+ */
+export interface PlantRoleFilter {
+  tenantId: string;
+  roles: readonly string[];
+  legacyRoles: readonly string[];
+}
+
 export interface DirectoryPageOptions {
   q?: string;
   /** whether `q` also matches the e-mail (the users list) or only the name (pickers) */
   searchEmail: boolean;
+  /** the sign-in type (`users.role`) */
   roles?: readonly string[];
+  plantRoles?: PlantRoleFilter;
   isActive?: boolean;
   sort: { field: DirectorySortField; direction: SortDirection };
   cursor?: string;
@@ -113,10 +125,25 @@ function filtersSql(
   if (options.roles?.length) {
     where.push(`"u"."role" = ANY (${params.add(options.roles)}::varchar[])`);
   }
+  if (options.plantRoles?.roles.length) {
+    where.push(plantRolesSql(options.plantRoles, params));
+  }
   if (options.isActive !== undefined) {
     where.push(`"u"."is_active" = ${params.add(options.isActive)}`);
   }
   return where;
+}
+
+/** A grant of one of the roles in the plant, or the sign-in type's fallback while the user holds no grant there. */
+function plantRolesSql(filter: PlantRoleFilter, params: SqlParams): string {
+  const tenant = `${params.add(filter.tenantId)}::uuid`;
+  const inPlant = `FROM "user_scopes" "s" WHERE "s"."user_id" = "u"."id" AND "s"."tenant_id" = ${tenant}`;
+  const granted = `EXISTS (SELECT 1 ${inPlant} AND "s"."role" = ANY (${params.add(filter.roles)}::varchar[]))`;
+  if (!filter.legacyRoles.length) return granted;
+  const fallback =
+    `"u"."tenant_id" = ${tenant} AND "u"."role" = ANY (${params.add(filter.legacyRoles)}::varchar[]) ` +
+    `AND NOT EXISTS (SELECT 1 ${inPlant})`;
+  return `(${granted} OR (${fallback}))`;
 }
 
 function keysetSql(
