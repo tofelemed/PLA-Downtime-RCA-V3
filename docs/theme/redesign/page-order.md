@@ -74,20 +74,20 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 26. Work-order operations. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 27. Tasks. Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
 - [x] 28. Task form (new / edit). Built 13 Nov 2026 (D20); UI review done 13 Nov 2026 (D15)
-- [x] 29. Event Hub list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 30. Event page `/events/:eventId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 31. Event form (new / edit). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 32. RCA trigger policy `/events/rca-triggers`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 29. Event Hub list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 30. Event page `/events/:eventId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 31. Event form (new / edit). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 32. RCA trigger policy `/events/rca-triggers`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
 - [x] 33. Plans list. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [x] 34. Plan page `/planning/plans/:planId`. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [x] 35. Plan form (new / new version / edit version). Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [x] 36. My work. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 37. Month close. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 38. Measurement uncertainty. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 39. Dashboard. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 40. Reports. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 41. Pending approvals. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
-- [x] 42. Approval detail. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 37. Month close. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 38. Measurement uncertainty. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 39. Dashboard. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov; open: 39.5 chart pass (D16)
+- [x] 40. Reports. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov
+- [x] 41. Pending approvals. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov; open: 41.2 titles (backend)
+- [x] 42. Approval detail. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round 2 merged 14 Nov; open: 42.5 (backend), 42.6–42.9 (fix round 3)
 
 Configuration, Integration and Administration: ordered 14 Nov 2026 (plan.md D23), propose all three, then stop.
 

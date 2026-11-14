@@ -1171,13 +1171,19 @@ Built by an implementer agent (commit bc2c8b9d).
 
 `2026-11-13 · Page 29 Event Hub list · fa215338 (redesign/do-events)` — band "Event Hub scope" (units, window, custom range; Export CSV and RCA trigger settings ↗ at the far end; line 2 filters; phone summary), "Window figures" (Total downtime, Provisional badge, one note, in-page drills, to-code tile per basis — Ask 3), "Current stops" framed card, stops only (Ask 1; shared with page 13), Events card (toolbar with reason, New event / Read only, one help), Kind, one Declared loss (t) column, "Production day", "Not coded" everywhere (Ask 2), "No reason", hub chips without Ended/Coded, stacked rows below 640 px, empty text by narrowing. Shared: `CurrentStopsPanel`, `EventStateCell` variant, `MultiCheckSelect` opt-ins, `StopReasonCell`, page 14 stacked builder, `CODING_STATE_LABELS`.
 
+`2026-11-14 · Page 29 Event Hub list · fix round 2 6af8f2a1 (built as bc6800c0 on redesign/fr2-dailyops)` — from 640 to 1279 px the state chips fold under the Kind cell ("Kind · states"), one per line, and the declared heading wraps, so the table fits its card at 1000. Shared: `EventStateCell` opt-in `stacked`.
+
 ## Page 30 — Event page (14 Nov 2026; merged as 785f1a84)
 
 `2026-11-13 · Page 30 Event page · 9cb57fa8 (redesign/do-events)` — header eyebrow + "Event"; band (event once, View accounting ↗, main exit by opener; Ask 1); pinned state strip (coding, verification unknown/verified, investigation, accounting, replaced, conflicts link); report cards Event, Coding verification ("Coded by …", Ask 3), Investigation (title link, similar list), Attributed losses, Periods this event touches (Ask 2), Day accounting; ViewRow "Event details" with six views in work order and titleless view cards; Values "Not recorded" line, no source column on manual events; conflicts with both values (Ask 4); foot strip "Revision n · Next"; `event-header-card.tsx` deleted (Ask 5). Shared: `useShortForms` → ux-kit, `BandReadOnlyField`, ViewRow opt-ins, ViewAccountingLink `band`, VerificationChip `strip`, neutral similar-match badges, `periodLabel` short.
 
+`2026-11-14 · Page 30 Event page · fix round 2 7f224f3c (built as 9cb6478a on redesign/fr2-dailyops)` — Evidence lists Start then End in the short plant form; the coding history says "Not coded" for an entry without a reason and leaves out empty class parts.
+
 ## Page 31 — Event form (14 Nov 2026; merged as 200f7bf6)
 
 `2026-11-13 · Page 31 Event form · fa4c174b (redesign/do-events)` — header eyebrow + short edit title; one report card "Details" (source badge + override rule in the head, one help, notices as lines, titled parts in the stop / other-kind order, 40 px selects, shared field wiring, plant clock once, stored duration, source rows); empty choices "— not coded —" / "— from the reason code —" / "— not stated …"; "Already overridden"; failure options "CODE · Name"; "Quantity unit"; verification lines (Ask 3); Impacted periods part with the approved / in-review note (Ask 2); refusal alert, nothing-to-save line, foot order; draft leave prompt via the shared dialog's opt-in words (Ask 1); conflict words; split Remove reason and two-decimal tonnes; route gates with eyebrow and Event Hub link. Shared: leave dialog opt-in words, `ReasonCodeSelect` empty word, split section, `SourceOwnedField`, `ImpactedPeriodsList` note.
+
+`2026-11-14 · Page 31 Event form · fix round 2 7bb96357 (built as 8ab9e696 on redesign/fr2-dailyops)` — the form routes' gate (eyebrow, Event Hub link) is under test; the declared identity hint drops "server". E2E labels `09fe1c25`.
 
 ## Page 32 — RCA trigger policy, and the page 21 follow-up (14 Nov 2026; merged as aa754f8f, c1cd3592)
 
@@ -1193,6 +1199,8 @@ Built by an implementer agent (commit bc2c8b9d).
 - History: short dates, "Not stated", stacked rows on phones. Ask 3: a row opens its version in full.
 - Ask 1: the trigger settings link for every role.
 - Commits `83f905ca`; page 21 follow-up `74c32fb1`. The follow-up makes the help follow the policy, gives the bad-actor rule one name ("Bad-actor trigger") on recommendations, and changes the critical-asset limit wording in the page 21 cell.
+
+`2026-11-14 · Page 32 RCA trigger settings · fix round 2 24d1bce3 (built as 4f7a109e on redesign/fr2-dailyops)` — "Why this change" once; the critical-asset factor's label in words.
 
 ## Page 21 follow-up
 
@@ -1238,6 +1246,8 @@ Built by an implementer agent (commit bc2c8b9d).
   - what the close leaves out, said on the page and in the Close quantities and Lock confirmations (Ask 1).
 - **Shared:** `CloseActions` (approval page inline step), `StepConfirm` opt-ins, `PlantMonthInput` opt-in `calendar`, `MONTH_CLOSE_STATE_TONES`.
 
+`2026-11-14 · Page 37 Month close · fix round 2 8a994ba5 (built as dc2b9d83 on redesign/fr2-dailyops)` — the list tabs' head exits use the shared `HeadExitLink`; "Days without a plan or target" pages instead of scrolling inside its card.
+
 ## Page 38 — Measurement uncertainty (14 Nov 2026; merged as 0595fd3b (backend), c880e81b)
 
 `2026-11-13` · Page 38 Measurement uncertainty (`/measurement-uncertainty`) · branch `redesign/do-close`, commits `733ed2c7` (backend) and `65b36c69` (page).
@@ -1253,9 +1263,13 @@ Built by an implementer agent (commit bc2c8b9d).
   - stacked component rows on phones.
 - **Shared:** `ApproveButton` opt-in `reasonId`, `BUDGET_STATE_TONES`.
 
+`2026-11-14 · Page 38 Measurement uncertainty · fix round 2 f568d50e (built as 8293c4d0 on redesign/fr2-dailyops)` — "New budget" hides while the form is open and the form takes the focus; component rows get a heading row and phone labels; the tolerance line keeps "version" with its number. E2E labels `09fe1c25`.
+
 ## Page 39 — Dashboard (14 Nov 2026; merged as 2433bfdd (backend), a0795b6f (backend), a339c7b4)
 
 2026-11-14 · Page 39 Dashboard (`/dashboard`) · owner D22 · `41553a3f` (backend: reconciliation status counts the work lists' periods, `uncoveredPeriods`), `342297c5` (backend: `GET /v2/rca-actions?effectiveness=pending`), `e6b2c22d` (page): eyebrow + band (node in words, time period select, phone fold) and one note; cards reordered (Production vs plan first), framed with one help each (eyebrow "Dashboard"); plan tiles renamed (Ask 1); declared OEE line, no OEE request (Ask 2); reconciliation counts of the work lists with the uncovered line (Ask 3); Effectiveness pending drill and page 18 chip (Ask 4); every tile drills with "Approved only"; incomplete notes and "No approved period in this window yet."; captions for missing values; badges instead of red text and highlights; "Not coded", full MTTR name, short dates, stacked Latest loss events; cards clip sideways overflow at 390. Shared: `OeeTiles` (no ⓘ, opt-in drill), page 6 overdue anchor, RCA actions filter field.
+
+2026-11-14 · Page 39 Dashboard · fix round 2 (UI review 39.1–39.4) · `b73cf811` (backend: period list `coveredOnly`), `01157ff9` (backend: `no_approved_periods`), `4cd3fe32` (page): the uncovered line and the help in the month close's phrase; Reconciliation drills open only the counted periods; "No approved period" as the reason, said once by the note; no empty OEE trend or MTBF plot.
 
 ## Page 40 — Reports (14 Nov 2026; merged as 3e729c3a, e73528a9, 7673b313)
 
@@ -1263,10 +1277,16 @@ Built by an implementer agent (commit bc2c8b9d).
 
 2026-11-14 · Page 40 Reports (`/reports`) · owner D22 · `d0886b3a`, `f39f68de` (completes `c2a54225`): each report's own controls on band line 2 and in the URL (groupBy, date, shift, month; the phone summary names them and drops the unread window); one help per card under "Reports" with the former ⓘ texts, R1–R12 rules and where rows lead (report-help.ts, ops-report-help.ts); stacked rows below 640 px for every report table of more than three columns (useReportColumns, StackedCell); row drills with the band's revision (reasons and chronic causes → stops, Not coded → To code, handover events and transitions → event page, overdue actions → RCA actions); OEE by day's "Plans ↗" once in the incomplete note; short plant dates in prime yield, transitions, handover notes, restatements, dispositions; the handover note form in FormPart with 40 px controls, danger border and unsaved-changes guard, and the non-writer line; transitions "Ongoing" / "Not recorded" / neutral excess; RCA status badges; scorecard basis line. Shared opt-ins: OeeGroupTable `noPlanLink` / `stacked`, AnalyticsCard `noteLink`, SnapshotStatus `link`, useBandSummary `showWindow`.
 
+2026-11-14 · Page 40 Reports · fix round 2 (UI review 40.1–40.6) · `01157ff9` (backend: `no_approved_periods`), `7bf9445e` (page): the handover's own empty words once per card and "Crew A"; "No approved period on these dates yet." on the daily production and loss cards; the daily OEE note says "approved"; tonnes in two digits; "Not recorded" / "Quality not recorded" for absent quality.
+
 ## Page 41 — Pending approvals (14 Nov 2026; merged as fb42fcba)
 
 - **14 Nov 2026 — Page 41 Pending approvals (`/approvals`), commit `ce941802`.** Eyebrow "Overview"; the band (workflow select, "Only what I can decide" on by default with `?decidable=0`, Refresh / "Refreshing…", "My work ↗"); one framed card with one help, groups as h3 without page counts, the state once per group from the app's tone maps ("In review (inputs changed)"), the pager inside; the title is the one link to the approval page, with `?back=` the inbox as left; outline quick decisions, destructive apart; the record's own page named ("Review & close ↗", "Plant flow ↗"); short plant times without the zone; one digit count per change; "Not set"; stacked phone rows; the quick decision dialog shows What changes (Ask 42.2) with a stale line and Refresh, and disabled Confirm says why; empty texts give the reason only. Owner D22 (Ask 41.1 (a), Ask 42.2 (a)). Shared: page 27's band switch exported.
 
+- **14 Nov 2026 — Page 41 Pending approvals, fix round 2 (UI review 41.5, controller 41.8).** `b70fd1e8` (backend: a declared period's disposition opens its period page by `periodPlanIdSql`), `7e36e5f7` (backend: the closure row's line names the requester; "Investigation" for the title field), `601d80f7` (approvals suite), `c7204552` (permissions test).
+
 ## Page 42 — Approval detail (14 Nov 2026; merged as 58d633ff (backend), 00421ebc)
 
 - **14 Nov 2026 — Page 42 Approval detail (`/approvals/:kind/:id`), commits `a7c2894a` (backend) and `ea6b6be1`.** Eyebrow "Overview" and the record's title in sentence case; an object band (workflow, record line, unit, state; the record's own page ↗ and "Pending approvals ↗" to the inbox as left); "What changes" framed with one help, the basis line in words, a neutral "Changed" badge, short plant dates, one digit count, "Not set"; "Your decision" framed with one help: the request line, the request's own words, one separation-of-duties line by case (SuperAdmin's own request in warning), one primary and the destructive decisions apart; the Request section and the record dump gone (Ask 42.2); after a decision the inbox as left (Ask 42.3); a decided record reads as a read-only Decision card from the new decided read (Ask 42.1, backend: additive `outcome` on the item read, OpenAPI updated); "No longer pending" inside the page frame. Owner D22.
+
+- **14 Nov 2026 — Page 42 Approval detail, fix round 2 (UI review 42.2–42.4).** `7d20a1f6`: "to be decided by" for a pending record and the person for a decided one; the What changes head in the shared look; stored words in sentence case through `ChangeValue`. New findings 42.6–42.9 (closure detail) open for fix round 3.

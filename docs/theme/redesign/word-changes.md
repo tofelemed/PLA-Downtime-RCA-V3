@@ -936,6 +936,14 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Read-only | "Events: read-only for your role" | "Read only" (reason on hover and focus) |
 | RCA trigger settings | ghost button with settings icon | flat link "RCA trigger settings ↗" |
 
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Event Hub list, 640–1279 px, table head | "Kind" … "States" (own column) | "Kind · states" (no States column) |
+| Event Hub list, 640–1279 px, Kind cell | "Downtime / Unplanned · MQTT" | the same, then the state chips one per line ("Accounting: approved" / "View accounting ↗") |
+| Event Hub list, 640–1279 px, declared head | "Declared loss (t)" on one line | the same words, may wrap onto two lines |
+
 ## Page 30 — Event page (14 Nov 2026)
 
 | Where | Was | Now |
@@ -958,6 +966,14 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Repair | "Active repair ⓘ", "0 s", "3 active of 3", "Open in work-order operations" | "Active repair", "None recorded", "3 of 3 counted as active repair", "Work-order operations ↗" |
 | Duplicates | "still open" | "Ongoing" |
 | Foot | none | "Revision 6 · Next: Source conflicts →" |
+
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Event page › Evidence › Source deliveries | "End 2026-10-17 09:00" listed before "Start 2026-10-17 08:00" | "Start 17 Oct 08:00", then "End 17 Oct 09:00", then the other facts |
+| Event page › History › Coding history, an entry without a reason | "Coding 1 · — · Unplanned / Availability · by …" | "Coding 1 · Not coded · Unplanned / Availability · by …" |
+| The same, an entry without a class or OEE component | "— / Availability" | "Availability" |
 
 ## Page 31 — Event form (14 Nov 2026)
 
@@ -984,6 +1000,12 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Gate | no eyebrow, no way back | eyebrow "Daily operations", "Event Hub" |
 | Foot | Discard · Keep draft and close (ghost) · Save | Save · Keep draft and close (outline) · Discard (far end) |
 
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Event form, production loss, identity hint | "Planned − actual does not equal the shortfall. The server will flag this for review." | "Planned − actual does not equal the shortfall. The day’s accounting flags this for review." |
+
 ## Page 32 — RCA trigger policy (14 Nov 2026)
 
 | Where | Was | Now |
@@ -1009,6 +1031,13 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Page 21 help, Figures › Bad-actor trigger | "against the policy’s limit (halved for a critical asset)" | "against the policy’s limit (multiplied by the critical-asset factor of the RCA trigger settings for a critical asset)" |
 | Page 21 trigger cell | "(critical asset: limit halved)" | "(critical-asset limit)" |
 | Recommendations (pages 18, 30, event panel, dismiss dialog) | "Downtime adding up on one asset · RCA policy v2" | "Bad-actor trigger · RCA policy v2" |
+
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| RCA trigger settings › New version, last part | part title "Why this change" over the field "Why this change (optional)" | the field "Why this change (optional)" only; the part keeps its rule |
+| RCA trigger settings › New version › Critical assets and money limit | "Thresholds of critical assets ×" | "Critical-asset threshold factor" |
 
 ## Page 33 — Plans list (14 Nov 2026)
 
@@ -1105,6 +1134,14 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Confirmations | — | Close quantities and Lock add "27 production days have no approved plan and are not part of this close." when days are left out |
 | Dates | "2026-11-24", "2026-11-22 06:00" | "24 Nov", "22 Nov 06:00"; History "25 Oct 2026 11:30" |
 
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Month close › Periods, card head | "My work ↗", underlined dark text | "My work ↗", the flat accent head link (words unchanged) |
+| Month close › Days › Days without a plan or target, card head | "Plans ↗", underlined dark text | "Plans ↗", the flat accent head link (words unchanged) |
+| Month close › Days › Days without a plan or target | all rows in a box that scrolls | 20 rows a page; past 20, the pager ("Rows per page", "Page 1 of 2") |
+
 ## Page 38 — Measurement uncertainty (14 Nov 2026)
 
 | Where | Was | Now |
@@ -1124,6 +1161,17 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Form | "Unit"; legends "Components (standard uncertainty, one standard deviation, in t)", "Correlations (optional; components are independent unless stated)" | "Unit of measure"; parts Boundary · Components (hint "Standard uncertainty is one standard deviation, in t") · Correlations (optional) (hint "Components are independent unless stated") · Result · Evidence and dates; "A budget needs at least one component."; "Add a second component first." |
 | Dates | "2026-10-13 02:30" | "13 Oct 02:30"; the year outside the current plant year |
 
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Uncertainty budgets, card head, while the new budget form is open | "New budget" (enabled primary) | none until the form closes |
+| New uncertainty budget › Components, from 640 px | no headings | heading row "Kind · Component · Standard uncertainty u (t) · Sensitivity c" |
+| New uncertainty budget › Components, below 640 px | no labels | a label above each field, same words |
+| Component field names (read by assistive tech) | "Name", "Standard uncertainty", "Sensitivity" | "Component", "Standard uncertainty u (t)", "Sensitivity c" |
+| Component placeholders | "u", "c = 1" | none, "1" |
+| Tolerance in force line | "version 1" (could break) | "version 1" with a no-break space |
+
 ## Page 39 — Dashboard (14 Nov 2026)
 
 | Where | Was | Now |
@@ -1142,6 +1190,16 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Dashboard organization note | "Showing X — organisation-wide figures are not available yet" | "Organization-wide figures are not available yet: showing X." |
 | Dashboard Reconciliation | (none) | "n periods no approved plan covers are not counted · Plans ↗" |
 | RCA analysis › Actions band | Unit · Status · Mine · Overdue | … · Overdue · Effectiveness pending |
+
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Dashboard › Reconciliation, uncovered line | "41 periods no approved plan covers are not counted · Plans ↗" | "41 periods without an approved plan or declared target are not counted · Plans ↗" |
+| Dashboard › About reconciliation › Which periods | "The periods an approved plan covers, and on a unit that declares its losses the periods its declared target covers: …" | "Periods with an approved plan or declared target (a declared target on a unit that declares its losses): the same periods My work and Month close count. …" |
+| KPI tiles under Approved only when the periods are calculated drafts (Dashboard, Reports, Downtime pages) | "No calculated periods" / "Not available: no calculated periods" | "No approved period" / "Not available: no approved period" |
+| Dashboard OEE and Downtime tiles, same case | "—" with "No calculated periods" under the row | "—", no line (the incomplete note says it) |
+| Dashboard OEE trend and MTBF chart without an approved period | empty plot with legend | "No approved period in this window yet." |
 
 ## Page 40 — Reports (14 Nov 2026)
 
@@ -1182,6 +1240,20 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Scorecard | (no basis) | "Twelve months to <month>" |
 | Every report card | ⓘ on six cards, nothing on the rest | one "About this card" help, eyebrow "Reports" |
 
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Reports › Shift handover › Production by product, empty | "No data for these dates · Try other dates or units" | "No production recorded in this shift." |
+| Reports › Shift handover › Events of the shift, empty | "No data for these dates · Try other dates or units" (twice) | "No events in this shift." (once) |
+| Reports › Shift handover, shift line | "06:00 – 14:00 · crew Crew A" | "06:00 – 14:00 · Crew A" |
+| Reports › Daily production › Production by product, Approved only with periods left out | "No production periods start on these dates." | "No approved period on these dates yet." |
+| Reports › Daily production › Top 5 losses, same case | "No loss lines on these dates." | "No approved period on these dates yet." |
+| Reports › Daily production › OEE note, Approved only | "Totals are incomplete: 0 % of periods calculated (180 periods missing)" | "Totals are incomplete: 0 % of periods approved (180 periods missing)" |
+| Reports › Daily production › OEE tiles, calculated drafts | "No calculated periods" under the row | no line (the note says it) |
+| Reports › Production by product figures | "1,152.0" | "1,152.00" |
+| Reports › Production by product, absent quality | "—" (four cells); at 390 "Prime — · Wide spec — · Off-grade — · Prime yield —" | "Not recorded" (four cells); at 390 "Quality not recorded" |
+
 ## Page 41 — Pending approvals (14 Nov 2026)
 
 | Where | Was | Now |
@@ -1198,6 +1270,13 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Dialog | "<workflow> · <unit> · <state> · version n"; raw summary; "Current record details"; "This record changed. Close this dialog and refresh the inbox before deciding."; "Open full workspace" | "<workflow> · <unit> · Version n"; What changes; "This record changed since the list loaded. Refresh before deciding." + Refresh |
 | Dialog, disabled Confirm | (no reason) | "Enter a reason to reject.", "Refresh the record first.", "Reading the record…", "Read the record again first." |
 | Plan approve reason | "Reason (optional)" | "Approval reason (optional)" |
+
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Pending approvals › RCA closure row, second line | "Case Demo: Cutter knife breakage on the Underwater Pelletizer (fix not effective)" | "Closure requested by Viktor Petrov"; no line without a requester |
+| Approval detail › What changes (RCA closure), title field | "Case" | "Investigation" |
 
 ## Page 42 — Approval detail (14 Nov 2026)
 
@@ -1217,6 +1296,15 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Plan approval reason | "Reason (optional)" | "Approval reason (optional)" (+ "Replaces the change reason in the history." while the version keeps no approval reason) |
 | No longer pending | empty state + "Back to Pending approvals" | framed notice + the record's own page when known + "Pending approvals ↗" |
 | Decided record | (404, "No longer pending") | band outcome ("Approved", "Rejected", "Returned to author", "Retired", "Posted", …) + "Decision" card: Decided by "name · time", Reason / "Not stated", "Self-approved (SuperAdmin)", Requested by |
+
+### Fix round 2 (14 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Approval detail › Your decision, request line (pending) | "Requested by Charlotte Evans · created 12 Nov 07:54 · decided by Manager (approver)" | "Requested by Charlotte Evans · created 12 Nov 07:54 · to be decided by Manager (approver)" |
+| Approval detail › request line (decided record) | (the roles) | "… · decided by <the person>" |
+| Approval detail › What changes, table head | "Field · Pending" (small, sentence case) | "FIELD · PENDING" (shared head) |
+| Approval detail and Pending approvals › stored words | "Route role alternate" | "Route role Alternate" |
 
 ## Fix round — Daily operations pages 29–38 (14 Nov 2026)
 
