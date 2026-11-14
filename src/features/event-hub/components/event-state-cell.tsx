@@ -36,12 +36,20 @@ export interface EventStateCellProps {
   variant?: EventStateCellVariant;
   /** alias of `variant="stops"` (page 14) */
   stopList?: boolean;
+  /**
+   * opt-in (Event Hub list, 640–1279 px, fix round 2 of 29.3): one chip per line and no width of its own, so the chips
+   * fold under the Kind cell and the table fits its card; default is the inline row in a 10–18 rem cell
+   */
+  stacked?: boolean;
 }
 
-export function EventStateCell({ event, variant, stopList = false }: EventStateCellProps) {
+const ROW_LAYOUT = 'flex min-w-[10rem] max-w-[18rem] flex-wrap items-center gap-1';
+const STACKED_LAYOUT = 'mt-1 flex flex-col items-start gap-1';
+
+export function EventStateCell({ event, variant, stopList = false, stacked = false }: EventStateCellProps) {
   const shown = variant ?? (stopList ? 'stops' : 'full');
   return (
-    <span className="flex min-w-[10rem] max-w-[18rem] flex-wrap items-center gap-1" data-testid="event-state-cell">
+    <span className={stacked ? STACKED_LAYOUT : ROW_LAYOUT} data-testid="event-state-cell">
       <StateBadges states={event.states} className="contents" omit={omittedOf(shown, event)} />
       {event.accountingState !== 'draft' && <AccountingStateChip event={event} />}
       <EventRcaChip rcaState={event.states.rca} caseId={event.rcaId} />

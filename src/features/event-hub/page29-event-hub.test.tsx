@@ -262,7 +262,7 @@ describe('page 29: the Events card', () => {
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
     const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
-    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
+    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind · states', 'Reason', 'Declared loss (t)']);
     const kind = within(day).getByTestId('event-kind');
     expect(kind).toHaveTextContent('Production loss');
     expect(within(kind).getByTestId('event-kind-detail')).toHaveTextContent(/^External · MQTT$/);
@@ -277,10 +277,28 @@ describe('page 29: the Events card', () => {
     expect(day).not.toHaveTextContent('Planned 240.00 · Actual 215.00');
   });
 
+  it('below 1280 px the table fits its card: the states fold under the Kind cell, one chip per line; the declared heading may wrap (fix round 2, 29.3)', async () => {
+    screenWidth(1000);
+    openHub();
+    const stop = await rowOf(/starting 29 Oct 09:30$/);
+    const kindCellOf = (row: HTMLElement) => within(row).getByTestId('event-kind').closest('td') as HTMLElement;
+    const states = within(kindCellOf(stop)).getByTestId('event-state-cell');
+    expect(within(states).getByTestId('event-accounting-state')).toHaveTextContent('Accounting: approved');
+    expect(within(states).getByTestId('row-view-accounting')).toBeInTheDocument();
+    expect(states).toHaveClass('flex-col');
+    expect(states.className).not.toMatch(/min-w-\[10rem\]|max-w-\[18rem\]/);
+    expect(within(stop).getAllByTestId('event-state-cell')).toHaveLength(1);
+    const declaredHead = within(listCard()).getByRole('columnheader', { name: 'Declared loss (t)' });
+    expect(declaredHead).toHaveClass('whitespace-normal');
+    expect(declaredHead).not.toHaveClass('whitespace-nowrap');
+  });
+
   it('from 1280 px: the Source column and one declared line stay', async () => {
     screenWidth(1440);
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
+    expect(within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim()).slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States', 'Source']);
+    expect(within(day).getByTestId('event-state-cell')).toHaveClass('min-w-[10rem]');
     expect(within(listCard()).getAllByRole('columnheader').at(-1)).toHaveTextContent('Source');
     expect(within(day).queryByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
     expect(day).toHaveTextContent('Planned 240.00 · Actual 215.00');

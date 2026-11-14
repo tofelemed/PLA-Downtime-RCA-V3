@@ -44,7 +44,10 @@ export interface EventColumnContext {
   oneClass?: boolean;
   /** below 640 px: each event as stacked lines (UI review X16; page 14 stop lists and, page 29 ruling 18, the Event Hub) */
   narrow?: boolean;
-  /** 640–1279 px (Event Hub, fix round 29.3): Source folds into the Kind cell and the declared parts wrap, so the table fits */
+  /**
+   * 640–1279 px (Event Hub, fix rounds 1 and 2 of 29.3): Source and the state chips fold into the Kind cell and the declared
+   * parts and heading wrap, so the table fits its card
+   */
   midWidth?: boolean;
 }
 
@@ -157,15 +160,29 @@ export function unitCell(event: ProductionEventView, context: EventColumnContext
   );
 }
 
-/** Declared mode: one column "Declared loss (t)" (the glossary's word, never "Lost"; page 29 ruling 16); `stacked` wraps its parts. */
+/** Declared mode: one column "Declared loss (t)" (the glossary's word, never "Lost"; page 29 ruling 16); `stacked` wraps its parts and heading. */
 export function declaredLossColumn(stacked = false): DataTableColumn<ProductionEventView> {
-  return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredLossCell event={event} stacked={stacked} /> };
+  return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', wrapHeader: stacked, cell: (event) => <DeclaredLossCell event={event} stacked={stacked} /> };
+}
+
+/** 640–1279 px (fix round 2 of 29.3): "Kind · states", the kind with class and source, then the state chips one per line. */
+function foldedKindColumn(): DataTableColumn<ProductionEventView> {
+  return {
+    id: 'kind',
+    header: 'Kind · states',
+    cell: (event) => (
+      <div>
+        {kindCell(event, true)}
+        <EventStateCell event={event} variant="hub" stacked />
+      </div>
+    ),
+  };
 }
 
 /**
  * Columns of the event list (page 29 ruling 13): start (link, sortable), duration (sortable), unit with asset, kind,
- * reason, the declared loss (declared mode), states, source. Below 1280 px the source sits in the Kind cell and the
- * declared parts wrap (fix round 29.3): regrouped, nothing removed.
+ * reason, the declared loss (declared mode), states, source. Below 1280 px the source and the state chips sit in the
+ * Kind cell and the declared parts and heading wrap (fix rounds 1 and 2 of 29.3): regrouped, nothing removed.
  */
 export function eventColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
   const folded = context.midWidth === true;
@@ -174,10 +191,9 @@ export function eventColumns(context: EventColumnContext): DataTableColumn<Produ
     { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context) },
     { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => <EventDuration event={event} /> },
     { id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) },
-    { id: 'kind', header: 'Kind', cell: (event) => kindCell(event, folded) },
+    folded ? foldedKindColumn() : { id: 'kind', header: 'Kind', cell: (event) => kindCell(event) },
     { id: 'reason', header: 'Reason', cell: (event) => reasonCell(event, context) },
     ...(context.declared ? [declaredLossColumn(folded)] : []),
-    { id: 'states', header: 'States', cell: (event) => <EventStateCell event={event} variant="hub" /> },
-    ...(folded ? [] : [{ id: 'origin', header: 'Source', nowrap: true, cell: originCell }]),
+    ...(folded ? [] : [{ id: 'states', header: 'States', cell: (event: ProductionEventView) => <EventStateCell event={event} variant="hub" /> }, { id: 'origin', header: 'Source', nowrap: true, cell: originCell }]),
   ];
 }

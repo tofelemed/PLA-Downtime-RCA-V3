@@ -70,7 +70,7 @@ function useColumnContext({ query, selection, onCode, sort, stopList = false }: 
   const extraWide = useMediaQuery('(min-width: 1280px)', true);
   // below 640 px a row stacks: page 14's stop lists and, page 29 ruling 18, the Event Hub list
   const narrow = !wide;
-  // 640–1279 px: the Event Hub folds Source into Kind and wraps the declared parts (fix round 29.3)
+  // 640–1279 px: the Event Hub folds Source and the state chips into Kind and wraps the declared parts (fix rounds 1 and 2 of 29.3)
   const midWidth = wide && !extraWide;
   // a stop carries no declared tonnes (only production-loss events do): never the three empty columns on a stop list
   const declared = !stopList && (declaredScope || rows.some(isProductionLoss));
