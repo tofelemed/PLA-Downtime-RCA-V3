@@ -84,10 +84,10 @@ Sidebar source: `src/features/auth/navigation-items.ts` (section order `NAV_SECT
 - [x] 36. My work. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [x] 37. Month close. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
 - [x] 38. Measurement uncertainty. Built 14 Nov 2026 (D21); UI review done 14 Nov 2026 (D15), fix round open
-- [ ] 39. Dashboard
-- [ ] 40. Reports
-- [ ] 41. Pending approvals
-- [ ] 42. Approval detail
+- [x] 39. Dashboard. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 40. Reports. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 41. Pending approvals. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
+- [x] 42. Approval detail. Built 14 Nov 2026 (D22); UI review done 14 Nov 2026 (D15), fix round open
 
 Configuration, Integration and Administration: ordered 14 Nov 2026 (plan.md D23), propose all three, then stop.
 
