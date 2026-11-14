@@ -14,9 +14,10 @@ import {
   ApprovalInboxQueryDto,
   ApprovalItemView,
 } from './approval-inbox-v2.dto';
+import { ApprovalOutcomeSql } from './approval-outcomes';
 import { approvalScope } from './approval-scope';
 
-interface InboxRow {
+export interface InboxRow {
   id: string;
   title: string;
   summary: string | null;
@@ -37,6 +38,13 @@ interface InboxRow {
   targetMonthKey: string | null;
   targetEventId: string | null;
   targetProfileId: string | null;
+  /** the decided-record read only (page 42 Ask 42.1) */
+  outcomeDecision?: string | null;
+  outcomeBy?: string | null;
+  outcomeByName?: string | null;
+  outcomeAt?: string | null;
+  outcomeReason?: string | null;
+  outcomeSelf?: boolean | null;
 }
 const targetAlias = (fact: ApprovalTargetFact) =>
   `target${fact.charAt(0).toUpperCase()}${fact.slice(1)}`;
@@ -79,6 +87,22 @@ function selectRow(qb: InboxQuery, definition: ApprovalDefinition): void {
       (fact) =>
         `(${definition.target?.[fact] ?? 'NULL'})::${TARGET_CAST[fact]} AS "${targetAlias(fact)}"`,
     ),
+  ]);
+}
+/** The decision columns of a decided record and the decider's name (one join, same tenant). */
+function selectOutcome(qb: InboxQuery, outcome: ApprovalOutcomeSql): void {
+  qb.leftJoin(
+    User,
+    'dby',
+    `dby.id::text = (${outcome.by})::text AND dby.tenantId = r.tenantId`,
+  );
+  qb.addSelect([
+    `(${outcome.decision})::text AS "outcomeDecision"`,
+    `(${outcome.by})::text AS "outcomeBy"`,
+    'dby.name AS "outcomeByName"',
+    `to_char((${outcome.at}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "outcomeAt"`,
+    `(${outcome.reason ?? 'NULL'})::text AS "outcomeReason"`,
+    `coalesce((${outcome.selfDecided ?? 'false'}), false) AS "outcomeSelf"`,
   ]);
 }
 function workflowScope(
@@ -128,6 +152,8 @@ export async function queryInboxRows(
     cursor: ApprovalCursor | null;
     /** one pending record (the approval detail), still under the caller's role and scope */
     recordId?: string;
+    /** read the record as decided instead of pending, under the same role and scope (page 42 Ask 42.1) */
+    outcome?: ApprovalOutcomeSql;
   },
 ): Promise<InboxRow[]> {
   const scope = approvalScope(context, definition.roles, definition.unit);
@@ -140,7 +166,7 @@ export async function queryInboxRows(
     return [];
   const qb = scopedQuery(manager.getRepository(definition.entity), 'r', {
     context,
-  }).andWhere(definition.pending);
+  }).andWhere(page.outcome ? page.outcome.decided : definition.pending);
   for (const join of definition.joins ?? [])
     qb.leftJoin(
       manager.connection.getMetadata(join.entity).tablePath,
@@ -158,6 +184,7 @@ export async function queryInboxRows(
   if (page.recordId)
     qb.andWhere('r.id = :recordId', { recordId: page.recordId });
   selectRow(qb, definition);
+  if (page.outcome) selectOutcome(qb, page.outcome);
   if (page.cursor)
     qb.andWhere(
       '(r.createdAt, r.id, :kind) > (:at::timestamptz, :id::uuid, :cursorKind)',
@@ -235,5 +262,6 @@ export function toApprovalItem(
       eventId: row.targetEventId,
       profileId: row.targetProfileId,
     },
+    outcome: null,
   };
 }

@@ -109,7 +109,7 @@
             "bearer": []
           }
         ],
-        "summary": "One pending record of the inbox (approval detail): same role, scope and separation-of-duties actions as the list; 404 once decided or outside the caller’s approval scope.",
+        "summary": "One record of the inbox (approval detail): while pending, the same role, scope and separation-of-duties actions as the list; once decided or withdrawn, its outcome and no actions, under the same role and scope; 404 outside the caller’s approval scope or when it is neither.",
         "tags": [
           "v2 · Approvals"
         ]
@@ -26628,6 +26628,61 @@
           "profileId"
         ]
       },
+      "ApprovalOutcomeView": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "returned",
+              "retired",
+              "activated",
+              "posted",
+              "accepted",
+              "dismissed",
+              "closed",
+              "reviewed",
+              "signed_off",
+              "locked",
+              "merged",
+              "kept_both",
+              "undone",
+              "expired",
+              "withdrawn"
+            ]
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "selfDecided": {
+            "type": "boolean",
+            "description": "A SuperAdmin decided its own request (owner 2026-10-16); shown as the self-decision badge"
+          }
+        },
+        "required": [
+          "decision",
+          "decidedBy",
+          "decidedByName",
+          "decidedAt",
+          "reason",
+          "selfDecided"
+        ]
+      },
       "ApprovalItemView": {
         "type": "object",
         "properties": {
@@ -26719,6 +26774,15 @@
           },
           "target": {
             "$ref": "#/components/schemas/ApprovalTargetView"
+          },
+          "outcome": {
+            "nullable": true,
+            "description": "Null while pending (every inbox row). The record read answers a decided or withdrawn record in the caller’s approval scope with its decision; the record then has no actions",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalOutcomeView"
+              }
+            ]
           }
         },
         "required": [
@@ -26744,7 +26808,8 @@
           "canDecide",
           "decisionBlockedReason",
           "headline",
-          "target"
+          "target",
+          "outcome"
         ]
       },
       "ApprovalInboxView": {

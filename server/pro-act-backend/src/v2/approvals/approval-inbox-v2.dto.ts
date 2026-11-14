@@ -9,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { APPROVAL_DECISIONS } from './approval-outcomes';
 export class ApprovalInboxQueryDto {
   @ApiPropertyOptional({ maxLength: 1024 })
   @IsOptional()
@@ -99,6 +100,19 @@ export class ApprovalTargetView {
   @ApiProperty({ nullable: true, type: String }) eventId: string | null;
   @ApiProperty({ nullable: true, type: String }) profileId: string | null;
 }
+/** Who decided a record that is no longer pending, when, how and why (page 42 Ask 42.1, owner D22). */
+export class ApprovalOutcomeView {
+  @ApiProperty({ enum: APPROVAL_DECISIONS }) decision: string;
+  @ApiProperty({ nullable: true, type: String }) decidedBy: string | null;
+  @ApiProperty({ nullable: true, type: String }) decidedByName: string | null;
+  @ApiProperty({ nullable: true, type: String }) decidedAt: string | null;
+  @ApiProperty({ nullable: true, type: String }) reason: string | null;
+  @ApiProperty({
+    description:
+      'A SuperAdmin decided its own request (owner 2026-10-16); shown as the self-decision badge',
+  })
+  selfDecided: boolean;
+}
 export class ApprovalItemView {
   @ApiProperty() id: string;
   @ApiProperty() kind: string;
@@ -134,6 +148,13 @@ export class ApprovalItemView {
   })
   headline: ApprovalChangeFieldView | null;
   @ApiProperty({ type: ApprovalTargetView }) target: ApprovalTargetView;
+  @ApiProperty({
+    type: ApprovalOutcomeView,
+    nullable: true,
+    description:
+      'Null while pending (every inbox row). The record read answers a decided or withdrawn record in the caller’s approval scope with its decision; the record then has no actions',
+  })
+  outcome: ApprovalOutcomeView | null;
 }
 export class ApprovalInboxView {
   @ApiProperty({ type: [ApprovalItemView] }) items: ApprovalItemView[];

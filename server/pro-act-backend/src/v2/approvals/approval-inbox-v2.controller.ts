@@ -43,7 +43,7 @@ export class ApprovalInboxV2Controller {
   @Get(':kind/:id')
   @ApiOperation({
     summary:
-      'One pending record of the inbox (approval detail): same role, scope and separation-of-duties actions as the list; 404 once decided or outside the caller’s approval scope.',
+      'One record of the inbox (approval detail): while pending, the same role, scope and separation-of-duties actions as the list; once decided or withdrawn, its outcome and no actions, under the same role and scope; 404 outside the caller’s approval scope or when it is neither.',
   })
   @ApiOkResponse({ type: ApprovalItemView })
   get(

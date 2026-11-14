@@ -105,7 +105,7 @@ describe('approval changes: exactly the value needing approval (isolated test DB
     ).toBe(true);
   });
 
-  it('answers like the record read: 404 out of scope or decided, 400 for an unknown kind', async () => {
+  it('answers like the record read: 404 out of scope, 400 for an unknown kind, the decided record as decided (page 42 Ask 42.1)', async () => {
     const pending = await rate('30', '2027-03-01T00:00:00Z');
     const outsider = await env.unitUser(env.world.unitA2, 'manager_approver');
     await env
@@ -117,6 +117,9 @@ describe('approval changes: exactly the value needing approval (isolated test DB
     await env.post(`rates/${pending}/retire`, {}, superAdmin).expect(200);
     await env
       .get(`approval-inbox/rate/${pending}/changes`, superAdmin)
+      .expect(200);
+    await env
+      .get(`approval-inbox/rate/${pending}/changes`, outsider)
       .expect(404);
   });
 

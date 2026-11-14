@@ -1,4 +1,6 @@
 import { queryInboxRows, toApprovalItem } from './approval-inbox-query';
+import { toDecidedItem } from './approval-outcome-item';
+import { APPROVAL_OUTCOMES } from './approval-outcomes';
 import {
   BadRequestException,
   Injectable,
@@ -118,9 +120,10 @@ export class ApprovalInboxService {
   }
 
   /**
-   * One pending record of the inbox (the approval detail page): the same row, role / scope filter and
-   * separation-of-duties actions as the list. 404 when it is not pending, not in the caller's approval scope
-   * or not in the plant — a decided record is gone, as in the list.
+   * One record of the inbox (the approval detail page): the same row, role / scope filter and separation-of-duties
+   * actions as the list while it is pending. Once decided or withdrawn it is read with its `outcome` and no actions,
+   * under the same role and scope (page 42 Ask 42.1, owner D22). 404 when it is neither, not in the caller's approval
+   * scope or not in the plant — the answer never says that a record outside the caller's roles exists.
    */
   async get(
     context: RequestContext,
@@ -130,18 +133,24 @@ export class ApprovalInboxService {
     requireTenantId(context);
     const definition = APPROVAL_DEFINITIONS.find((item) => item.kind === kind);
     if (!definition) throw new BadRequestException('Unknown approval kind');
-    const [row] = await queryInboxRows(this.manager, context, definition, {
-      query: { limit: 1 },
-      cursor: null,
-      recordId: id,
-    });
-    if (!row) {
-      throw new NotFoundException('This record is not pending your approval');
+    const read = { query: { limit: 1 }, cursor: null, recordId: id };
+    const [row] = await queryInboxRows(this.manager, context, definition, read);
+    if (row) {
+      const [item] = await this.withHeadlines(requireTenantId(context), [
+        toApprovalItem(context, definition, row),
+      ]);
+      return item;
     }
-    const [item] = await this.withHeadlines(requireTenantId(context), [
-      toApprovalItem(context, definition, row),
-    ]);
-    return item;
+    const outcome = APPROVAL_OUTCOMES[definition.kind];
+    const [decided] = outcome
+      ? await queryInboxRows(this.manager, context, definition, {
+          ...read,
+          outcome,
+        })
+      : [];
+    if (!decided)
+      throw new NotFoundException('This record is not pending your approval');
+    return toDecidedItem(context, definition, decided);
   }
 }
 function approvalPage(

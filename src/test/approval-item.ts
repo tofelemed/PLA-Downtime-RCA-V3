@@ -9,6 +9,7 @@ export function approvalItem(extra: Partial<ApprovalItem> = {}): ApprovalItem {
     version: 1, rowVersion: 3, supersede: true, actions: [{ action: 'approve', disabledReason: null }, { action: 'retire', disabledReason: null }],
     canDecide: true, decisionBlockedReason: null, headline: null,
     target: { periodId: null, planId: null, revision: null, monthKey: null, eventId: null, profileId: 'profile-1' },
+    outcome: null,
     ...extra,
   };
 }

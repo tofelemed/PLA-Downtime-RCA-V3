@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One pending record of the inbox (approval detail): same role, scope and separation-of-duties actions as the list; 404 once decided or outside the caller’s approval scope. */
+        /** One record of the inbox (approval detail): while pending, the same role, scope and separation-of-duties actions as the list; once decided or withdrawn, its outcome and no actions, under the same role and scope; 404 outside the caller’s approval scope or when it is neither. */
         get: operations["ApprovalInboxV2Controller_get_v2"];
         put?: never;
         post?: never;
@@ -7956,6 +7956,16 @@ export interface components {
             eventId: string | null;
             profileId: string | null;
         };
+        ApprovalOutcomeView: {
+            /** @enum {string} */
+            decision: "approved" | "rejected" | "returned" | "retired" | "activated" | "posted" | "accepted" | "dismissed" | "closed" | "reviewed" | "signed_off" | "locked" | "merged" | "kept_both" | "undone" | "expired" | "withdrawn";
+            decidedBy: string | null;
+            decidedByName: string | null;
+            decidedAt: string | null;
+            reason: string | null;
+            /** @description A SuperAdmin decided its own request (owner 2026-10-16); shown as the self-decision badge */
+            selfDecided: boolean;
+        };
         ApprovalItemView: {
             id: string;
             kind: string;
@@ -7982,6 +7992,8 @@ export interface components {
             /** @description The one-line change of the row (first changed field); null where the change is read on the approval page only */
             headline: components["schemas"]["ApprovalChangeFieldView"] | null;
             target: components["schemas"]["ApprovalTargetView"];
+            /** @description Null while pending (every inbox row). The record read answers a decided or withdrawn record in the caller’s approval scope with its decision; the record then has no actions */
+            outcome: components["schemas"]["ApprovalOutcomeView"] | null;
         };
         ApprovalInboxView: {
             items: components["schemas"]["ApprovalItemView"][];

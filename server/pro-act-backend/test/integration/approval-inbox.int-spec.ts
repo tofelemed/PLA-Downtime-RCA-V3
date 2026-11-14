@@ -180,7 +180,13 @@ describe('pending approvals inbox (isolated proact_test)', () => {
       admin.actions.find((a) => a.action === 'approve')?.disabledReason,
     ).toBeNull();
     await env.post(`profiles/${id}/approve`, {}, superAdmin).expect(200);
-    await env.get(`approval-inbox/profile/${id}`, superAdmin).expect(404);
+    // page 42 Ask 42.1 (owner D22): a decided record reads as a decision record, with no decision left
+    const decided = (
+      await env.get(`approval-inbox/profile/${id}`, superAdmin).expect(200)
+    ).body as ApprovalInboxView['items'][number];
+    expect(decided.outcome?.decision).toBe('approved');
+    expect(decided.actions).toEqual([]);
+    await env.get(`approval-inbox/profile/${id}`, outsider).expect(404);
     await env.get(`approval-inbox/unknown/${id}`, superAdmin).expect(400);
     await env.get('approval-inbox/profile/not-a-uuid', superAdmin).expect(400);
   });
