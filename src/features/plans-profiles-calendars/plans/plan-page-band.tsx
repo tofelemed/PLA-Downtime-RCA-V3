@@ -1,12 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import type { PlanView } from '@/api/v2/types/plans';
-import { usePlanVersions } from '@/api/v2/queries/plans';
-import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { PlanSelect } from '@/features/plan-dashboard/components/plan-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { returnTargetOf, useReturnTo, withReturnTo } from '@/features/ux-kit/page-layout';
-import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { shownVersionOf, usePlanVersionParam } from '../hooks/use-plan-version-param';
 import { VersionSelect } from './version-select';
 
@@ -40,34 +37,31 @@ function PlanExits({ planId }: { planId: string | null }) {
   );
 }
 
-/** The unit, the version select and the shown version's state badge. */
+/**
+ * The unit and the version select. The select names the shown version and its state ("Version 1 · Approved (current)"),
+ * so the band carries no state badge: the Version card's head shows it with its glyph (UI review 34.1, refining ruling 3).
+ */
 function VersionPart({ plan, unitName }: { plan: PlanView; unitName: string | null }) {
   const param = usePlanVersionParam(plan);
-  const history = flattenPages(usePlanVersions(plan.id).data?.pages);
-  const shownState = param.shown === param.current ? plan.version.approvalState : history.find((v) => v.version === param.shown)?.approvalState;
   return (
     <>
       {unitName && <span className="inline-flex h-9 items-center whitespace-nowrap text-sm text-muted-foreground">{unitName}</span>}
       <VersionSelect planId={plan.id} param={param} />
-      {shownState && (
-        <span className="inline-flex h-9 items-center">
-          <VersionStateBadge state={shownState} />
-        </span>
-      )}
     </>
   );
 }
 
 /**
  * The plan page's object band (page 34 rulings 2, 3, 16): page 9's plan selector opening plan pages (the list's `back`
- * kept), its ‹ newer / › older plan, the unit, the version select and badge, and the exits at the far end; one summary
- * button below 640 px. It renders while the plan loads or fails, so another plan can be chosen.
+ * kept), its ‹ newer / › older plan, the unit, the version select, and the exits at the far end; one summary button
+ * below 640 px, where "Version" and its number never break apart (UI review 34.2). It renders while the plan loads or
+ * fails, so another plan can be chosen.
  */
 export function PlanPageBand({ planId, plan, unitName }: PlanPageBandProps) {
   const { search } = useLocation();
   const back = returnTargetOf(search, LIST_PREFIXES);
   const hrefOf = (id: string) => (back ? withReturnTo(`/planning/plans/${id}`, back) : `/planning/plans/${id}`);
-  const summary = plan ? `${plan.name} · Version ${shownVersionOf(plan, new URLSearchParams(search).get('version'))}` : 'Plan';
+  const summary = plan ? `${plan.name} · Version\u00a0${shownVersionOf(plan, new URLSearchParams(search).get('version'))}` : 'Plan';
   return (
     <PageBand label="Plan" testId="plan-band" summary={summary} end={<PlanExits planId={planId} />}>
       <PlanSelect planId={planId} planName={plan?.name ?? null} hrefOf={hrefOf} />

@@ -32,7 +32,7 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(document.title.startsWith('Extruder1 HD5502 — 17 Oct 2026')).toBe(true);
   });
 
-  it('band: plan, steppers, unit, version select and badge, then the two exits', async () => {
+  it('band: plan, steppers, unit, the version select naming its state, then the two exits; the state badge only in the card (34.1)', async () => {
     openPlanPage('/planning/plans/p1?back=%2Fplanning%3Fstate%3Dapproved');
     await screen.findByTestId('plan-summary');
     const band = screen.getByRole('group', { name: 'Plan' });
@@ -40,8 +40,11 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(within(band).getByRole('button', { name: 'Newer plan' })).toBeTruthy();
     expect(within(band).getByRole('button', { name: 'Older plan' })).toBeTruthy();
     expect(within(band).getByText('HDPE Extruder 1')).toBeTruthy();
-    expect(within(band).getByRole('combobox', { name: 'Version' })).toBeTruthy();
-    expect(within(band).getByTestId('version-state')).toBeTruthy();
+    const select = within(band).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement;
+    await waitFor(() => expect(select.selectedOptions[0]?.textContent).toBe('Version 1 · Approved (current)'));
+    // each fact once: the select says "Approved (current)", the Version card's head carries the badge with its glyph
+    expect(within(band).queryByTestId('version-state')).toBeNull();
+    expect(within(card('Version 1')).getAllByTestId('version-state')[0].textContent).toMatch(/Approved/);
     const periods = within(band).getByRole('link', { name: 'Period accounting' });
     expect(periods.getAttribute('href')).toBe('/plans/p1');
     expect(periods.querySelector('[data-exit-glyph]')).not.toBeNull();
@@ -49,10 +52,12 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(within(band).getByRole('link', { name: 'All plans' }).getAttribute('href')).toBe('/planning?state=approved');
   });
 
-  it('band without back: "All plans" opens the list; below 640 px one summary button', async () => {
+  it('band without back: "All plans" opens the list; below 640 px one summary button that never breaks "Version" from its number (34.2)', async () => {
     narrow();
     openPlanPage();
-    expect(await screen.findByRole('button', { name: /Extruder1 HD5502 — 17 Oct 2026 · Version 1/ })).toBeTruthy();
+    const summary = await screen.findByRole('button', { name: /Extruder1 HD5502 — 17 Oct 2026 · Version\s1/ });
+    expect(summary.textContent).toContain('Extruder1 HD5502 — 17 Oct 2026 · Version\u00a01');
+    expect(summary.textContent).not.toContain('Version 1');
   });
 
   it('version card: badge, head line, facts in the short form and its help', async () => {
