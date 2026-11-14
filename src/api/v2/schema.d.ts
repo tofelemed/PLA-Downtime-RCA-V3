@@ -1067,7 +1067,7 @@ export interface paths {
         };
         /**
          * List connections of the caller tenant (redacted: `hasSecret` only)
-         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true.
+         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job); null for other source types.
          */
         get: operations["ConnectionsV2Controller_list_v2"];
         put?: never;
@@ -7780,6 +7780,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/source-status-mappings/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a draft mapping version with a reason (its author or a source owner)
+         * @description Requires `Idempotency-Key` and a tenant-wide grant. Only a draft: 409 NOT_DRAFT otherwise. 403 ROLE for a drafter who is neither its author nor a source owner (SuperAdmin allowed). The version reads `retired` with `retiredBy`, `retiredAt` and `retirementReason`, never applies, and leaves the approvals inbox.
+         */
+        post: operations["SourceStatusMappingsV2Controller_retire_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/production-days": {
         parameters: {
             query?: never;
@@ -11436,6 +11456,10 @@ export interface components {
             statuses: components["schemas"]["SourceStatusEntryDto"][];
             /** @description The source workflow documentation it follows */
             notes?: string;
+        };
+        SourceStatusMappingRetireDto: {
+            /** @description Why the draft never applies */
+            reason: string;
         };
         CertifyDayDto: {
             comment?: string;
@@ -23233,6 +23257,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SourceStatusMappingsV2Controller_retire_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceStatusMappingRetireDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

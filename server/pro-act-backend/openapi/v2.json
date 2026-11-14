@@ -4071,7 +4071,7 @@
     },
     "/api/v2/connections": {
       "get": {
-        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true.",
+        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job); null for other source types.",
         "operationId": "ConnectionsV2Controller_list_v2",
         "parameters": [
           {
@@ -26111,6 +26111,54 @@
         ]
       }
     },
+    "/api/v2/source-status-mappings/{id}/retire": {
+      "post": {
+        "description": "Requires `Idempotency-Key` and a tenant-wide grant. Only a draft: 409 NOT_DRAFT otherwise. 403 ROLE for a drafter who is neither its author nor a source owner (SuperAdmin allowed). The version reads `retired` with `retiredBy`, `retiredAt` and `retirementReason`, never applies, and leaves the approvals inbox.",
+        "operationId": "SourceStatusMappingsV2Controller_retire_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceStatusMappingRetireDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retire a draft mapping version with a reason (its author or a source owner)",
+        "tags": [
+          "v2 · Production periods and actuals"
+        ]
+      }
+    },
     "/api/v2/production-days": {
       "get": {
         "operationId": "ProductionDaysV2Controller_list_v2",
@@ -35648,6 +35696,19 @@
           "sourceSystem",
           "effectiveFrom",
           "statuses"
+        ]
+      },
+      "SourceStatusMappingRetireDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the draft never applies",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "CertifyDayDto": {
