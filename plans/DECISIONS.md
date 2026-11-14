@@ -1661,3 +1661,10 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
   - The closure request was accepted.
 - **Why the showcase seeder had left it in Monitoring:** it records no coded root cause, so its closure step was refused. The seeder needs a coded cause for its `closure_review` and `closed` specs (seeder follow-up).
 - **Verified on screen:** the closure now appears in the demo manager's Pending approvals under "RCA closure" (`evidence/pages-demo/41-pending-approvals/closure-demo/`).
+
+## 2026-11-14 — Open items of pages 33–35 (owner, plan.md D25)
+
+- **Plans list order (33.1):** "newest first" means the plan window's start, newest first, so the plan for the latest or coming period is on top. This is a backend change to the list's keyset; until it is built, the help names the order in force.
+- **Change reason on plan versions (35.10):** the server requires a change reason on a new version and on every later draft, as the form does. This is a contract change, flagged, with the OpenAPI v2 snapshot updated. Every route that saves a version must send one.
+- **Test data (33.3, 34.6, 35.9):** one open draft version 2 of a demo-plant plan (Demo Org › HDPE) may be created through the app's own API, as that plant's planner, marked "Demo:", so the open-version screens can be captured. HDPE-TRAIN is not touched.
+- **HDPE-TRAIN plan version 1 (34.8):** its change reason was overwritten by an approver's note before the fix that keeps the two fields apart, and it is not restored. An approved record is not rewritten outside a correction workflow; the original text stays in the audit log. New approvals keep both fields.
