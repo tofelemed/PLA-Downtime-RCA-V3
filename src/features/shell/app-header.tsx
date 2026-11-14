@@ -82,7 +82,8 @@ export function AppHeader({ navigation, branding, rail }: AppHeaderProps) {
       )}
     >
       {rail ? <RailStart branding={branding} collapsed={rail.collapsed} /> : <DrawerStart branding={branding} navigation={navigation} />}
-      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      {/* below 640 px the 40 px buttons sit 4 px apart, so the plant switcher keeps room beside the time-zone warning (UI review 33.5) */}
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
         <PlantTimezoneReadout />
         <ThemeToggle />
         <HeaderApprovals />

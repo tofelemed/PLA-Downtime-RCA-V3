@@ -43,6 +43,15 @@ describe('AppHeader brand', () => {
     expect(header.getAttribute('style')).toBeNull();
   });
 
+  it('below 640 px packs the right-hand 40 px buttons 4 px apart, so the plant switcher keeps room beside the time-zone warning (UI review 33.5)', () => {
+    renderHeader(undefined, { open: false, onOpen: vi.fn() });
+    const plantCell = screen.getByText('Plant').parentElement as HTMLElement;
+    const actions = screen.getByRole('banner').lastElementChild as HTMLElement;
+    expect(plantCell).toHaveClass('min-w-0');
+    expect(actions).toHaveClass('ml-auto', 'shrink-0', 'gap-1', 'sm:gap-3');
+    expect(actions).not.toHaveClass('gap-2');
+  });
+
   it('puts the brand after the drawer menu button', () => {
     renderHeader(undefined, { open: false, onOpen: vi.fn() });
     const menu = screen.getByRole('button', { name: 'Open navigation' });

@@ -40,9 +40,26 @@ describe('plant selector crumbs (UI review 0.2)', () => {
     expect(plant).toHaveTextContent('HDPE plant');
     expect(orgCrumb).toHaveClass('shrink-[10]');
     expect(plant.parentElement).not.toHaveClass('shrink-[10]');
-    // the plant keeps room for the start of its name ("HDPE…") even when the header is crowded (UI review, 390 px)
-    expect(plant.parentElement).toHaveClass('min-w-[3.5rem]');
+    // the plant keeps room for the start of its name ("HDPE…") whenever the switcher has that room (UI review 0.2, 390 px)
+    expect(plant.parentElement).toHaveClass('min-w-[min(3.5rem,calc(100%-1.25rem))]');
     expect(plant.parentElement).not.toHaveClass('min-w-0');
+    directory.loaded = null;
+    directory.selection = null;
+  });
+
+  it('a crowded header truncates the plant name inside the switcher, never over the brand mark (UI review 33.5, 390 px with the time-zone warning)', () => {
+    const tenant = { id: 'plant-a', code: 'H', name: 'HDPE', organizationId: 'org-1' };
+    directory.loaded = { organizations: [], tenants: [tenant] };
+    directory.selection = { tenant };
+    render(<PlantSelector />);
+    const trigger = screen.getByRole('button', { name: 'Plant: HDPE. Change plant' });
+    // content starts at the left edge and is clipped by the switcher (its own focus ring is a shadow, so it stays visible)
+    expect(trigger).toHaveClass('w-full', 'justify-start', 'overflow-hidden');
+    expect(trigger).not.toHaveClass('justify-center');
+    // the floor never exceeds the switcher less its chevron and gap (1.25rem), so the name gives way instead of spilling out
+    const name = screen.getByTestId('plant-current-label');
+    expect(name.parentElement).toHaveClass('shrink', 'min-w-[min(3.5rem,calc(100%-1.25rem))]');
+    expect(name).toHaveClass('truncate');
     directory.loaded = null;
     directory.selection = null;
   });

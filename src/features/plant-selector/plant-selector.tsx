@@ -34,8 +34,9 @@ function crumbsOf(selection: PlantSelection | null, organizations: readonly Orga
  * plant, the selected scope (the last crumb) last, so "HDPE plant" stays whole while the organisation reads "M…".
  */
 function crumbShrink(index: number, count: number, crumb: Crumb): string {
-  // the plant (last crumb) keeps room for the start of its name; the organisation gives way first
-  if (index === count - 1) return 'shrink min-w-[3.5rem]';
+  // the plant (last crumb) keeps room for the start of its name while the switcher has it (its chevron and gap, 1.25rem,
+  // always fit), then truncates instead of spilling over the brand mark (UI review 33.5); the organisation gives way first
+  if (index === count - 1) return 'shrink min-w-[min(3.5rem,calc(100%-1.25rem))]';
   return crumb.icon === EntityIcon.organization ? 'shrink-[10] min-w-0' : 'shrink-[3] min-w-0';
 }
 
@@ -85,7 +86,7 @@ export function PlantSelector() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="w-full max-w-[28rem] gap-1 px-2" aria-label={`Plant: ${crumbs.map((c) => c.name).join(' › ') || 'none selected'}. Change plant`}>
+        <Button variant="ghost" size="sm" className="w-full max-w-[28rem] justify-start gap-1 overflow-hidden px-2" aria-label={`Plant: ${crumbs.map((c) => c.name).join(' › ') || 'none selected'}. Change plant`}>
           {crumbs.length === 0 && <span className="text-muted-foreground">Select plant and unit</span>}
           {crumbs.map((crumb, index) => (
             <span key={`${crumb.name}-${index}`} className={`${index < crumbs.length - 1 ? 'hidden sm:flex' : 'flex'} ${crumbShrink(index, crumbs.length, crumb)} items-center gap-1 text-sm font-medium`}>
