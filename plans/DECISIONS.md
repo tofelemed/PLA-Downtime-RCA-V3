@@ -1611,3 +1611,9 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 - **Tests:** backend RCA Jest passes 190/190.
 - **Open, for the owner (older than this change):** proposing a new correction overwrites an approved one and does not clear the stored results. A verdict and realized difference worked out from the approved value can then sit beside a baseline marked "pending", and neither result records which baseline it used. Recommended: keep the approved correction until the new one is approved, and record the baseline used in both results.
 - **Backend Docker rebuilt** 13 Nov 2026 with the owner's go: backend and worker, devdb override, the credential key unset as before; sign-in checked. This change goes live with the next rebuild, at the end of Daily operations.
+
+## 2026-11-14 — Overview approved (plan.md D22); RCA baseline corrections kept until replaced
+
+- **Owner:** "Approve all recommended (Recommended)" for `docs/theme/redesign/overview-decisions.md`, pages 39–42, the backend changes included.
+- **RCA baseline corrections:** "Keep approved until replaced (Recommended)". An approved correction stays in force until a newly proposed one is approved, and the verdict and the realized difference each record which baseline they used (backend).
+- **Tool leftovers:** the four `.playwright-mcp` files from the proposal agents' render checks are deleted.

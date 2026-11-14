@@ -1,6 +1,8 @@
 # Overview section (pages 39–42): decisions for the owner
 
-Date: 14 Nov 2026. Mode: propose and stop. The owner said on 13 Nov 2026 (D21): "Overview 39–42, then the rest". Nothing is built.
+Date: 14 Nov 2026. Mode: propose and stop. The owner said on 13 Nov 2026 (D21): "Overview 39–42, then the rest".
+
+**Owner answer, 14 Nov 2026 (plan.md D22): "Approve all recommended (Recommended)"**, the backend changes included.
 
 **Proposals:** each page folder under `docs/theme/redesign/pages/` holds:
 - `what-goes-what-stays.md`: the map, the Asks and the Rulings;
