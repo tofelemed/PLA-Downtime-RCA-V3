@@ -21,7 +21,7 @@ function MappingState({ active }: { active: boolean }) {
 }
 
 const COLUMNS: DataTableColumn<SourceMappingView>[] = [
-  { id: 'system', header: 'Source system', cell: (mapping) => mapping.sourceSystem, nowrap: true },
+  { id: 'system', header: 'Source system', cell: (mapping) => <StatusBadge tone="neutral">{mapping.sourceSystem}</StatusBadge>, nowrap: true },
   { id: 'kind', header: 'Matched by', cell: (mapping) => labelOf(MATCH_KIND_LABELS, mapping.matchKind) },
   { id: 'value', header: 'Source value', cell: (mapping) => <span className="break-all font-mono text-xs">{mapping.matchValue}</span> },
   { id: 'state', header: 'State', cell: (mapping) => <MappingState active={mapping.isActive} /> },
