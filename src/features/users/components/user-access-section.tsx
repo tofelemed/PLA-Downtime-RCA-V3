@@ -1,24 +1,57 @@
 import { useRevokeScope, useUserScopes } from '@/api/v2/queries/administration-users';
 import type { UserScopeView } from '@/api/v2/types/administration';
-import { AdminCard } from '@/features/admin/shared/admin-card';
+import { Button } from '@/components/ui/button';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { IconButton } from '@/features/ux-kit/icon-button';
-import { labelOf, roleLabel, SCOPE_KIND_LABELS, SCOPE_LOCK_LABELS } from '@/features/ux-kit/labels';
-import { PlantTime } from '@/features/ux-kit/plant-time';
+import { labelOf, roleLabel, SCOPE_KIND_LABELS, SCOPE_LOCK_LABELS, SCOPE_LOCK_SHORT } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ActionIcon } from '@/lib/icons';
+import { accessHelp } from '../model/user-help';
 import { GrantScopeDialog } from './grant-scope-dialog';
 
-function RevokeCell({ scope, userName, canWrite }: { scope: UserScopeView; userName: string; canWrite: boolean }) {
+interface GrantProps {
+  scope: UserScopeView;
+  userName: string;
+  canWrite: boolean;
+  /** a phone row: a small outline "Remove" instead of the icon */
+  stacked?: boolean;
+}
+
+const whereOf = (scope: UserScopeView) => (scope.scopeKind === 'tenant' ? labelOf(SCOPE_KIND_LABELS, 'tenant') : scope.scopeName ?? labelOf(SCOPE_KIND_LABELS, scope.scopeKind));
+const granterOf = (scope: UserScopeView) => scope.createdByName ?? 'Not recorded';
+
+/** The lock words, short, with the full sentence on hover and for screen readers (ruling 14); else Remove. */
+function ChangeCell({ scope, userName, canWrite, stacked = false }: GrantProps) {
   const revoke = useRevokeScope();
   const feedback = useCommandFeedback();
-  if (scope.lock) return <span className="text-xs text-muted-foreground">{labelOf(SCOPE_LOCK_LABELS, scope.lock)}</span>;
+  if (scope.lock) {
+    const full = labelOf(SCOPE_LOCK_LABELS, scope.lock);
+    return (
+      <span className="text-xs text-muted-foreground">
+        <span aria-hidden="true" title={full}>
+          {labelOf(SCOPE_LOCK_SHORT, scope.lock)}
+        </span>
+        <span className="sr-only">{full}</span>
+      </span>
+    );
+  }
   if (!canWrite) return null;
+  const label = `Remove ${roleLabel(scope.role)} access`;
+  const trigger = stacked ? (
+    <Button variant="outline" size="sm" aria-label={label}>
+      Remove
+    </Button>
+  ) : (
+    <IconButton icon={ActionIcon.remove} label={label} />
+  );
   return (
     <ConfirmDialog
-      trigger={<IconButton icon={ActionIcon.remove} label={`Remove ${roleLabel(scope.role)} access`} />}
+      trigger={trigger}
       title={`Remove ${roleLabel(scope.role)} access from ${userName}?`}
       description="The user loses this role here at once. The change is recorded in the audit log."
       confirmLabel="Remove access"
@@ -28,34 +61,47 @@ function RevokeCell({ scope, userName, canWrite }: { scope: UserScopeView; userN
   );
 }
 
-function useColumns(userName: string, canWrite: boolean): ReadonlyArray<DataTableColumn<UserScopeView>> {
+function useColumns(userName: string, canWrite: boolean, wide: boolean): ReadonlyArray<DataTableColumn<UserScopeView>> {
   const { timezone } = usePlantTimezone();
+  const { shortDateTime } = useShortForms(timezone);
+  const change = (scope: UserScopeView, stacked = false) => <ChangeCell scope={scope} userName={userName} canWrite={canWrite} stacked={stacked} />;
+  if (!wide) {
+    const cell = (scope: UserScopeView) => (
+      <StackedCell
+        testId="grant-stacked-row"
+        lines={[
+          { parts: [roleLabel(scope.role), whereOf(scope)], tone: 'strong' },
+          { parts: [`Granted by ${granterOf(scope)}`, shortDateTime(scope.createdAt)], tone: 'muted' },
+        ]}
+        action={change(scope, true)}
+      />
+    );
+    return [{ id: 'grant', header: 'Access', cell }];
+  }
   return [
     { id: 'role', header: 'Role', cell: (scope) => roleLabel(scope.role) },
-    {
-      id: 'where',
-      header: 'Where',
-      cell: (scope) => (scope.scopeKind === 'tenant' ? labelOf(SCOPE_KIND_LABELS, 'tenant') : scope.scopeName ?? labelOf(SCOPE_KIND_LABELS, scope.scopeKind)),
-    },
-    { id: 'by', header: 'Granted by', cell: (scope) => scope.createdByName ?? '—' },
-    { id: 'on', header: 'Granted on', cell: (scope) => <PlantTime iso={scope.createdAt} tz={timezone} withDate withZone={false} />, nowrap: true },
-    { id: 'revoke', header: <span className="sr-only">Remove</span>, headerLabel: 'Remove', nowrap: true, cell: (scope) => <RevokeCell scope={scope} userName={userName} canWrite={canWrite} /> },
+    { id: 'where', header: 'Where', cell: whereOf },
+    { id: 'by', header: 'Granted by', cell: granterOf },
+    { id: 'on', header: 'Granted on', cell: (scope) => shortDateTime(scope.createdAt), nowrap: true },
+    { id: 'change', header: <span className="sr-only">Change</span>, headerLabel: 'Change', nowrap: true, cell: (scope) => change(scope) },
   ];
 }
 
 /**
- * The user's roles in this plant (persona gap "no scope-grant screen"): the role it has from its user
- * record and the extra grants (viewer, reliability engineer, integration or master-data administrator…).
+ * The user's roles in this plant (persona gap "no scope-grant screen", page 60 ruling 14): the role its sign-in type
+ * gives and the extra grants. One framed card; on a phone each grant stacks with its facts and Remove.
  */
 export function UserAccessSection({ userId, userName, canWrite }: { userId: string; userName: string; canWrite: boolean }) {
   const scopes = useUserScopes(userId);
-  const columns = useColumns(userName, canWrite);
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const columns = useColumns(userName, canWrite, wide);
   return (
-    <AdminCard
+    <Section
+      framed
       title="Access in this plant"
-      info="Roles the user holds here, for the whole plant or one unit. You can grant roles up to your own; nobody changes their own access."
       actions={canWrite ? <GrantScopeDialog userId={userId} userName={userName} /> : undefined}
-      testId="user-access"
+      help={accessHelp(userName)}
+      attributes={{ 'data-testid': 'user-access' }}
     >
       <DataTable
         caption={`Access of ${userName}`}
@@ -67,6 +113,6 @@ export function UserAccessSection({ userId, userName, canWrite }: { userId: stri
         density="compact"
         empty={{ title: 'No plant roles listed', text: 'No plant or unit roles are listed here. Organization or system roles may still provide access.' }}
       />
-    </AdminCard>
+    </Section>
   );
 }

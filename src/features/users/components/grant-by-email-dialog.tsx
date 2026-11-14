@@ -70,10 +70,10 @@ export function GrantByEmailDialog() {
   };
   const footer = (
     <>
-      <Button variant="outline" className="h-9" onClick={() => reset(false)} disabled={grant.isPending}>
+      <Button variant="outline" onClick={() => reset(false)} disabled={grant.isPending}>
         Cancel
       </Button>
-      <Button className="h-9" onClick={() => void submit()} disabled={!found || !choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
+      <Button onClick={() => void submit()} disabled={!found || !choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
         {grant.isPending && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
         Grant access
       </Button>
@@ -85,7 +85,7 @@ export function GrantByEmailDialog() {
       open={open}
       onOpenChange={reset}
       trigger={
-        <Button variant="outline" className="h-9">
+        <Button variant="outline">
           <ActionIcon.add aria-hidden="true" />
           Grant access by e-mail
         </Button>
@@ -98,8 +98,8 @@ export function GrantByEmailDialog() {
       <form onSubmit={find}>
         <FormField htmlFor={emailId} label="E-mail">
           <div className="flex gap-2">
-            <Input id={emailId} type="email" className="h-9" value={draft} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
-            <Button type="submit" variant="outline" className="h-9" disabled={!draft.trim()}>
+            <Input id={emailId} type="email" className="h-10" value={draft} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
+            <Button type="submit" variant="outline" disabled={!draft.trim()}>
               Find
             </Button>
           </div>

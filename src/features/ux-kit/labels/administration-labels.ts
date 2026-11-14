@@ -66,6 +66,17 @@ export const SCOPE_LOCK_LABELS: Readonly<Record<Exclude<ScopeLock, null>, string
   other_plant: 'This user belongs to another plant',
 };
 
+/**
+ * The lock words in the Access table's last column (page 60 ruling 14); the full sentence of `SCOPE_LOCK_LABELS` is
+ * their tooltip and screen-reader text.
+ */
+export const SCOPE_LOCK_SHORT: Readonly<Record<Exclude<ScopeLock, null>, string>> = {
+  home_role: 'Given by the sign-in type',
+  own_grant: 'Your own access',
+  outranks_you: 'A higher administrator’s grant',
+  other_plant: 'From another plant',
+};
+
 export const SCOPE_KIND_LABELS: Readonly<Record<'tenant' | 'site' | 'unit', string>> = {
   tenant: GLOSSARY.wholePlant,
   site: 'Site',

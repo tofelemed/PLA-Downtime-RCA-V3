@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCreateUser, useUpdateUser, useUser } from '@/api/v2/queries/administration-users';
 import type { UserView } from '@/api/v2/types/administration';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -8,28 +8,33 @@ import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { AdminCard } from '@/features/admin/shared/admin-card';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
+import { returnTargetOf } from '@/features/ux-kit/page-layout/return-to';
 import { StatusIcon } from '@/lib/icons';
 import { UserAccessSection } from './components/user-access-section';
-import { placeOf, plantRolesText } from './components/user-columns';
+import { UserBand } from './components/user-band';
 import { UserDetailsForm } from './components/user-details-form';
 import { UserLifecycleActions } from './components/user-lifecycle-actions';
-import { UserStatusBadge } from './components/user-status-badge';
+import { UserPagesReached } from './components/user-pages-reached';
 import { useFromOtherPlant } from './components/use-from-other-plant';
+import { detailsHelp, newUserHelp, statusHelp } from './model/user-help';
 import { EMPTY_USER_FORM, formOf, toCreateInput, toUpdateInput, type UserFormValues } from './model/user-form';
 
-const BACK = { to: '/users', label: 'Users' };
-const NEW_USER_INFO = 'The user signs in with this e-mail and password. Their plant roles, given under Access, decide what they see.';
-const STATUS_INFO = 'Deactivated users cannot sign in; their history keeps their name.';
+const EYEBROW = 'Administration';
+const DENIED = "You don't have permission to access user management.";
 
-/** `/users/new` and `/users/:userId`: a user's details, status and access (was the "Edit User" dialog). */
+/** The list address the page returns to (`?back=` under `/users`), else `/users` (page 60 ruling 9). */
+function useBack() {
+  const target = returnTargetOf(useLocation().search, ['/users']);
+  return { back: target ?? '/users', hasBack: target !== null };
+}
+
+/** `/users/new` and `/users/:userId`: a user's details, access, pages reached and status (was the "Edit User" dialog). */
 export function UserFormPage() {
   const { canAdministerTenant } = useCapabilities();
   const { userId } = useParams();
   return (
-    <PageGate title="User" allowed={canAdministerTenant} deniedText="You don't have permission to access user management.">
+    <PageGate title={userId ? 'User' : 'Add user'} allowed={canAdministerTenant} deniedText={DENIED} eyebrow={EYEBROW}>
       {userId ? <EditUser id={userId} /> : <NewUser />}
     </PageGate>
   );
@@ -37,6 +42,7 @@ export function UserFormPage() {
 
 function NewUser() {
   const navigate = useNavigate();
+  const { back } = useBack();
   const create = useCreateUser();
   const feedback = useCommandFeedback();
   const { isSuperAdmin, roles } = useCapabilities();
@@ -47,10 +53,10 @@ function NewUser() {
   };
   return (
     <Page>
-      <PageHeader title="Add user" back={BACK} titleAside={<KpiInfo label="Add user" text={NEW_USER_INFO} />} />
-      <AdminCard title="Details">
-        <UserDetailsForm mode="create" initial={EMPTY_USER_FORM} choosePlant={choosePlant} submitLabel="Create user" onSubmit={submit} onCancel={() => navigate(BACK.to)} />
-      </AdminCard>
+      <PageHeader eyebrow={EYEBROW} title="Add user" breadcrumbs={false} />
+      <Section framed title="Details" help={newUserHelp()}>
+        <UserDetailsForm mode="create" initial={EMPTY_USER_FORM} choosePlant={choosePlant} submitLabel="Create user" onSubmit={submit} onCancel={() => navigate(back)} />
+      </Section>
     </Page>
   );
 }
@@ -61,7 +67,7 @@ function EditUser({ id }: { id: string }) {
   if (!user.data) {
     return (
       <Page>
-        <PageHeader title="User" back={BACK} />
+        <PageHeader eyebrow={EYEBROW} title="User" breadcrumbs={false} />
         <DataState state={state} error={user.error} onRetry={() => void user.refetch()} />
       </Page>
     );
@@ -85,28 +91,31 @@ function ReadOnlyNote({ user, fromOtherPlant }: { user: UserView; fromOtherPlant
 
 function UserDetail({ user }: { user: UserView }) {
   const navigate = useNavigate();
+  const { back, hasBack } = useBack();
   const { session } = useAuth();
   const update = useUpdateUser();
   const feedback = useCommandFeedback();
-  const isSelf = session?.user.id === user.id;
   const fromOtherPlant = useFromOtherPlant(user);
   const submit = async (values: UserFormValues) => {
     const body = toUpdateInput(values, user);
-    if (Object.keys(body).length === 0) return navigate(BACK.to);
+    if (Object.keys(body).length === 0) return navigate(back);
     await feedback(() => update.submit({ id: user.id, body }), 'User updated');
   };
+  const subject = { name: user.name, homePlant: user.tenantName ?? 'the home plant' };
   return (
     <Page>
-      <PageHeader title={user.name} back={BACK} description={`${plantRolesText(user)} · ${placeOf(user)}`} meta={<UserStatusBadge isActive={user.isActive} />} />
+      <PageHeader eyebrow={EYEBROW} title={user.name} breadcrumbs={false} />
+      <UserBand user={user} back={back} hasBack={hasBack} />
       <ReadOnlyNote user={user} fromOtherPlant={fromOtherPlant} />
-      <AdminCard title="Details">
-        <UserDetailsForm key={user.updatedAt} mode="edit" initial={formOf(user)} choosePlant={false} readOnly={!user.manageable} submitLabel="Save changes" onSubmit={submit} onCancel={() => navigate(BACK.to)} />
-      </AdminCard>
+      <Section framed title="Details" help={detailsHelp(user.name)}>
+        <UserDetailsForm key={user.updatedAt} mode="edit" initial={formOf(user)} choosePlant={false} readOnly={!user.manageable} submitLabel="Save changes" onSubmit={submit} onCancel={() => navigate(back)} subject={subject} />
+      </Section>
       <UserAccessSection userId={user.id} userName={user.name} canWrite={user.accessManageable} />
+      <UserPagesReached user={user} />
       {user.manageable && (
-        <AdminCard title="Status" info={STATUS_INFO}>
-          <UserLifecycleActions user={user} isSelf={isSelf} />
-        </AdminCard>
+        <Section framed title="Status" help={statusHelp(user.name)}>
+          <UserLifecycleActions user={user} isSelf={session?.user.id === user.id} back={back} />
+        </Section>
       )}
     </Page>
   );

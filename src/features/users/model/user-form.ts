@@ -56,6 +56,9 @@ export function toUpdateInput(values: UserFormValues, original: UserView): Updat
   return input;
 }
 
+/** The sign-in type's one-line hint under the field (page 60 ruling 13); `signInTypeHint` is its full text in the help. */
+export const SIGN_IN_TYPE_HINT = 'Gives the user a plant role in the home plant while no other role is granted there.';
+
 /**
  * Help text of the sign-in type (the legacy role, QA re-test 2026-10-19): what it does to plant roles, so an
  * administrator does not mistake it for the user's permissions.

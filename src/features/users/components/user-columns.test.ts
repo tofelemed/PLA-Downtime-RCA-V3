@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UserView } from '@/api/v2/types/administration';
-import { plantRolesText } from './user-columns';
+import { plantRolesText, userColumns } from './user-columns';
 
 const base = { role: 'Analyst' } as UserView;
 
@@ -13,5 +13,10 @@ describe('users list: plant roles, not the legacy role (QA audit 2026-10-19)', (
   it('says "—" when the user holds no role here, and falls back to the legacy role for an older server', () => {
     expect(plantRolesText({ ...base, plantRoles: [] })).toBe('—');
     expect(plantRolesText(base)).toBe('Analyst');
+  });
+
+  it('four columns from 640 px, one stacked column below (page 60 ruling 6)', () => {
+    expect(userColumns({ wide: true }).map((column) => column.id)).toEqual(['name', 'role', 'status', 'open']);
+    expect(userColumns({ wide: false }).map((column) => column.id)).toEqual(['user']);
   });
 });

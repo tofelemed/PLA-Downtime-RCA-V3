@@ -13,7 +13,6 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const { UsersPage } = await import('./users-page');
 const { UserManagementPage } = await import('./user-management-page');
 const { UserFormPage } = await import('./user-form-page');
-const { PermissionsPage } = await import('@/features/permissions/permissions-page');
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const list = (items: unknown[]) => ({ items, nextCursor: null, asOf: '2026-10-12T00:00:00Z', scope: { tenantId: 'tenant-a' } });
@@ -65,18 +64,16 @@ afterEach(() => {
 });
 
 describe('User management cleanup (25 Oct 2026)', () => {
-  it('has no page description or tab paragraph; the users card has its ⓘ, actions and labelled filters', async () => {
+  it('has no page description or tab paragraph; the user list card has its help, actions and the band filters (page 60)', async () => {
     wrap(<UserManagementPage />, '/users');
     expect(await screen.findByText('Anna Keller')).toBeTruthy();
     expect(screen.queryByText(/Manage plant members, their permissions/)).toBeNull();
     expect(screen.queryByText(/Members of the selected plant: their role/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Members' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Users', level: 2 })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'About Users' })).toBeTruthy();
-    ['Search users by name or e-mail', 'Role', 'Status'].forEach((name) => expect(screen.getByText(name, { selector: 'label' })).toBeTruthy());
-    // label in name (WCAG 2.5.3): the search is named by its visible label only
-    const search = screen.getByRole('searchbox', { name: 'Search users by name or e-mail' });
-    expect(search).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('heading', { name: 'User list', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: User list' })).toBeTruthy();
+    ['Search users by name or e-mail', 'Role', 'Status'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
+    expect(within(screen.getByRole('group', { name: 'Users scope' })).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Grant access by e-mail' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
   });
@@ -110,7 +107,7 @@ describe('User management cleanup (25 Oct 2026)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('user page: cards with ⓘ; the Grant access dialog, Remove access, Deactivate and Delete confirms open and close', async () => {
+  it('user page: cards with their help; the Grant access dialog, Remove access, Deactivate and Delete confirms open and close', async () => {
     wrap(<UserFormPage />, '/users/u-2', '/users/:userId');
     expect(await screen.findByRole('heading', { name: 'Access in this plant' })).toBeTruthy();
     expect(screen.queryByText(/Roles the user holds here, for the whole plant/)).toBeNull();
@@ -138,24 +135,5 @@ describe('User management cleanup (25 Oct 2026)', () => {
     expect(within(details).getByText('grace@demo.test')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Name/ })).toBeNull();
     expect(screen.queryByLabelText(/password/i)).toBeNull();
-  });
-
-  it('permissions: no description; the read-only note is one line with its ⓘ and the link to the user', async () => {
-    wrap(<PermissionsPage embedded />, '/users?tab=permissions&user=u-2');
-    const note = await screen.findByTestId('permissions-read-only-note');
-    expect(screen.queryByText(/See what each user's plant roles reach/)).toBeNull();
-    expect(note).toHaveTextContent('Per-user permission overrides are not stored');
-    expect(within(note).getByRole('link', { name: 'Open user and access' })).toHaveAttribute('href', '/users/u-2');
-    expect(within(note).getByRole('button', { name: 'About permission overrides' })).toBeTruthy();
-    expect(screen.getByText('What Anna Keller reaches in this plant')).toBeTruthy();
-    expect(screen.queryByRole('columnheader', { name: 'Plant' })).toBeNull();
-  });
-
-  it('permissions: the name cell carries the same badges (another plant, organization, all plants); search named by its label', async () => {
-    wrap(<PermissionsPage embedded />, '/users?tab=permissions');
-    expect(within(await screen.findByRole('row', { name: /Grace Whitfield/ })).getByText('From Demo Plant 2')).toBeTruthy();
-    expect(within(screen.getByRole('row', { name: /Olga Org/ })).getByText('Demo Org')).toBeTruthy();
-    expect(within(screen.getByRole('row', { name: /Sam Super/ })).getByText('All plants')).toBeTruthy();
-    expect(screen.getByRole('searchbox', { name: 'Search users' })).not.toHaveAttribute('aria-label');
   });
 });

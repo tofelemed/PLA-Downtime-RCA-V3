@@ -19,7 +19,10 @@ import { useV2TenantId } from './use-v2-tenant';
 /** Server filters of `GET /v2/users`. */
 export interface UserFilters {
   q?: string;
+  /** the sign-in type (`users.role`) */
   roles?: readonly string[];
+  /** plant roles held in the acting plant: a grant there, or the sign-in type's role without any (page 60 Ask 60.2) */
+  plantRoles?: readonly string[];
   isActive?: boolean;
   sort?: 'name' | '-createdAt';
 }

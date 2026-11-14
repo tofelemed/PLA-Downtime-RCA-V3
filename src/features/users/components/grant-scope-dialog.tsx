@@ -30,10 +30,10 @@ export function GrantScopeDialog({ userId, userName }: { userId: string; userNam
   };
   const footer = (
     <>
-      <Button variant="outline" className="h-9" onClick={() => close(false)} disabled={grant.isPending}>
+      <Button variant="outline" onClick={() => close(false)} disabled={grant.isPending}>
         Cancel
       </Button>
-      <Button className="h-9" onClick={() => void submit()} disabled={!choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
+      <Button onClick={() => void submit()} disabled={!choice.role || grant.isPending} aria-busy={grant.isPending || undefined}>
         {grant.isPending && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
         Grant access
       </Button>
@@ -45,7 +45,7 @@ export function GrantScopeDialog({ userId, userName }: { userId: string; userNam
       open={open}
       onOpenChange={close}
       trigger={
-        <Button variant="outline" className="h-9">
+        <Button variant="outline">
           <ActionIcon.add aria-hidden="true" />
           Grant access
         </Button>
