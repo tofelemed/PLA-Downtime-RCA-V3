@@ -31,7 +31,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   // X-2 / Ask 47.2 (owner D24): the server's master-data writers (manager approvers) open and edit assets too
   { to: '/master-data/assets', group: 'equipment', label: 'Assets', text: 'Equipment and instruments', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   { to: '/master-data/products', group: 'equipment', label: 'Products', text: 'Products of the plant', visible: managers },
-  { to: '/master-data/hierarchy', group: 'equipment', label: 'Plant hierarchy', text: 'Organization, plants, units and assets', visible: managers },
+  // X-2 / Ask 47.2: manager approvers open the hierarchy too (page 48)
+  { to: '/master-data/hierarchy', group: 'equipment', label: 'Plant hierarchy', text: 'Organization, plants, units and assets', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   // the page admits every operations reader (QA L1: the tab bar lists every page the user can open)
   { to: '/master-data/codes-rules', group: 'codes', label: 'Codes & rules', text: 'Code libraries, reason codes and automatic rules', visible: (c) => c.canViewOperations || c.canManageMasterData },
   { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: managers },
@@ -42,7 +43,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
     to: '/master-data/plant-flow', group: 'equipment',
     label: 'Plant flow',
     text: 'Which unit feeds which, the buffers between them and their levels',
-    visible: (c) => c.canManageMasterData || c.canWriteProfiles,
+    // X-2 / Ask 48.3: period writers read the routes and record buffer levels (the server's PERIOD_WRITERS)
+    visible: (c) => c.canManageMasterData || c.canWriteProfiles || c.canWritePeriods,
   },
   {
     to: '/master-data/stop-policy', group: 'rules',

@@ -10,13 +10,15 @@ export interface FlowDateTimeFieldProps {
   timezone: string;
   onChange: (local: string) => void;
   error?: string;
+  /** the field's required mark (the validation is the form's) */
+  required?: boolean;
 }
 
 /**
- * Date + time on the plant clock for the plant-flow dialogs: the compact (h-9) `DateTimeInput`, its value
- * converted DST-safely between the models' plant-local text and UTC (as `PlantDateTimeField` does).
+ * Date + time on the plant clock for the plant-flow dialogs: the shared `DateTimeInput` at the forms' 40 px (page 48
+ * rulings 21–22), its value converted DST-safely between the models' plant-local text and UTC (as `PlantDateTimeField`).
  */
-export function FlowDateTimeField({ id, label, value, timezone, onChange, error }: FlowDateTimeFieldProps) {
+export function FlowDateTimeField({ id, label, value, timezone, onChange, error, required }: FlowDateTimeFieldProps) {
   const iso = value ? plantLocalToUtc(value, timezone) : null;
   return (
     <div data-testid={`field-${id}`}>
@@ -25,7 +27,7 @@ export function FlowDateTimeField({ id, label, value, timezone, onChange, error 
         value={iso}
         timeZone={timezone}
         error={error ?? null}
-        compact
+        required={required}
         onChange={(next) => onChange(next ? utcToPlantLocal(next, timezone) : '')}
       />
     </div>

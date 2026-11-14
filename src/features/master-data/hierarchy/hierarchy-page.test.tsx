@@ -38,24 +38,27 @@ describe('plant hierarchy page', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('has no header or section description; the tree is in a card with the ⓘ and an Organizations & plants link', async () => {
+  // page 48 rulings 3, 4, 10: the search and the link moved into the band; the card's one help replaces the ⓘ
+  it('has no header or section description; the tree is in a card with one help; the band holds the search and Organizations & plants', async () => {
     show();
     const tree = await screen.findByRole('list', { name: 'Plant hierarchy' });
     expect(screen.queryByText('Organization, plants, units and assets of the plants you can work in.')).toBeNull();
     expect(screen.queryByText(/are managed in/)).toBeNull();
     const card = screen.getByTestId('hierarchy-card');
     expect(card).toContainElement(tree);
-    expect(within(card).getByRole('button', { name: 'About Hierarchy' })).toBeTruthy();
-    expect(within(card).getByRole('link', { name: 'Organizations & plants' })).toHaveAttribute('href', '/setup/plants');
-    expect(within(card).getByRole('searchbox', { name: 'Search units and assets' }).parentElement).toHaveClass('[&_input]:h-9');
+    expect(within(card).getByRole('button', { name: 'About this card: Plant hierarchy' })).toBeTruthy();
+    const band = screen.getByRole('group', { name: 'Hierarchy scope' });
+    expect(within(band).getByRole('link', { name: 'Organizations & plants' })).toHaveAttribute('href', '/setup/plants');
+    expect(within(band).getByRole('searchbox', { name: 'Search units and assets' }).parentElement).toHaveClass('[&_input]:h-9');
   });
 
-  it('names a unit once when its code repeats its name; actions stay', async () => {
+  // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay
+  it('names a unit once when its code repeats its name; the name opens it; actions stay', async () => {
     show();
     expect(await screen.findByText('EXT-Line2', { exact: true })).toBeTruthy();
     expect(screen.queryByText('EXT-Line2 — EXT-Line2')).toBeNull();
     expect(screen.getByText('Extruder1 — HDPE Extruder 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open unit EXT-Line2' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open unit EXT-Line2' })).toHaveTextContent('EXT-Line2');
     expect(screen.getByRole('link', { name: 'Add unit to HDPE plant' })).toBeTruthy();
   });
 

@@ -48,3 +48,10 @@ export const MASTER_DATA_SORT_LABELS: Readonly<Record<'code' | 'name' | '-create
   name: 'Name (A–Z)',
   '-createdAt': 'Newest first',
 };
+
+/** Where a buffer level came from (page 48 ruling 19): the stored code in words; an unknown code falls back through `labelOf`. */
+export const BUFFER_LEVEL_SOURCE_LABELS: Readonly<Record<'manual' | 'signal' | 'import', string>> = {
+  manual: 'Manual',
+  signal: 'Signal',
+  import: 'Import',
+};

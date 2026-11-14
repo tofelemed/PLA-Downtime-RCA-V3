@@ -21,6 +21,11 @@ const TZ = 'Asia/Tehran';
 const UNITS = [{ value: 'u1', label: 'Reactor' }, { value: 'u2', label: 'Extruder' }];
 
 const ROUTE = { id: 'fr1', fromUnitId: 'u1', toUnitId: 'u2', routeRole: 'feed', state: 'draft', effectiveFrom: '2026-10-01T02:30:00.000Z', effectiveTo: null, rowVersion: 1 };
+const APPROVED = { ...ROUTE, id: 'fr2', state: 'approved' };
+/** the required fields' labels carry the required mark (page 48 rulings 21, 22) */
+const FROM = /^From unit \(supplies\)/;
+const TO = /^To unit \(is supplied\)/;
+const bufferSelect = () => screen.getByRole('combobox', { name: /^Buffer/ });
 const LEVEL = { id: 'bl1', fromUnitId: 'u1', toUnitId: 'u2', observedAt: '2026-10-01T02:30:00.000Z', level: '60', uom: 't', source: 'manual' };
 
 describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
@@ -41,8 +46,8 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const fillRoute = () => {
-    fireEvent.change(screen.getByLabelText('From unit (supplies)'), { target: { value: 'u1' } });
-    fireEvent.change(screen.getByLabelText('To unit (is supplied)'), { target: { value: 'u2' } });
+    fireEvent.change(screen.getByLabelText(FROM), { target: { value: 'u1' } });
+    fireEvent.change(screen.getByLabelText(TO), { target: { value: 'u2' } });
     fireEvent.change(screen.getByLabelText('Effective from date'), { target: { value: '2026-10-01' } });
     fireEvent.change(screen.getByLabelText('Effective from time'), { target: { value: '06:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add draft route' }));
@@ -65,20 +70,20 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     const alert = await screen.findByTestId('save-failure-alert');
     expect(screen.getByTestId('flow-route-form').firstElementChild).toBe(alert);
     expect(alert.querySelector('[data-testid="refusal"][data-code="FLOW_ROUTE_CYCLE"]')).toBeTruthy();
-    expect((screen.getByLabelText('From unit (supplies)') as HTMLSelectElement).value).toBe('u1');
+    expect((screen.getByLabelText(FROM) as HTMLSelectElement).value).toBe('u1');
     expect(onDone).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
   });
 
   const fillLevel = () => {
-    fireEvent.change(screen.getByLabelText('Buffer'), { target: { value: 'u1|u2' } });
+    fireEvent.change(bufferSelect(), { target: { value: 'u1|u2' } });
     fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
     fireEvent.change(screen.getByLabelText('Read at time'), { target: { value: '06:00' } });
     fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
     fireEvent.blur(screen.getByLabelText('Buffer level'));
     fireEvent.click(screen.getByRole('button', { name: 'Record level' }));
   };
-  const BUFFERS = [{ value: 'u1|u2', label: 'Reactor → Extruder' }];
+  const BUFFERS = [{ value: 'u1|u2', label: 'Reactor → Extruder', uom: 't' }];
 
   it('a recorded level ends in a toast and the dialog closes', async () => {
     reply = (call) => (call.method === 'POST' ? jsonResponse(201, LEVEL) : undefined);
@@ -96,7 +101,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     reply = (call) => (call.method === 'POST' ? (posts += 1, jsonResponse(201, LEVEL)) : undefined);
     const onClose = vi.fn();
     wrap(<BufferLevelDialog bufferOptions={BUFFERS} timezone={TZ} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText('Buffer'), { target: { value: 'u1|u2' } });
+    fireEvent.change(bufferSelect(), { target: { value: 'u1|u2' } });
     fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
     fireEvent.blur(screen.getByLabelText('Buffer level'));
     fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
@@ -120,7 +125,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     fillLevel();
     const alert = await screen.findByTestId('save-failure-alert');
     expect(screen.getByTestId('buffer-level-form').firstElementChild).toBe(alert);
-    expect((screen.getByLabelText('Buffer') as HTMLSelectElement).value).toBe('u1|u2');
+    expect((bufferSelect() as HTMLSelectElement).value).toBe('u1|u2');
     expect(onClose).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
   });
@@ -148,63 +153,100 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(screen.queryByRole('button', { name: 'Record buffer level' })).toBeNull();
   });
 
-  // Plant & equipment cleanup (25 Oct 2026): ⓘ instead of description paragraphs, h-9, focus the first field, Esc closes
-  it('Add route dialog: purpose behind the title ⓘ, focus in "From unit", h-9 fields, Cancel then primary, Esc closes', async () => {
+  // page 48 ruling 21: titled parts at 40 px; the title's ⓘ became one line above the buttons
+  it('Add route dialog: no toggletip, the draft line above the buttons, focus in "From unit", 40 px, Cancel then primary, Esc closes', async () => {
     const onDone = vi.fn();
     wrap(<FlowRouteDialog unitOptions={UNITS} timezone={TZ} onDone={onDone} />);
     const dialog = screen.getByRole('dialog', { name: 'Add route' });
-    expect(within(dialog).queryByText(/another user approves it/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About Add route' })).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('From unit (supplies)')));
-    expect(screen.getByTestId('flow-route-form')).toHaveClass('[&_input]:h-9');
+    expect(within(dialog).queryByRole('button', { name: 'About Add route' })).toBeNull();
+    expect(within(dialog).getByText('Saved as a draft: a manager approver other than you approves it before stops propagate along it.')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(FROM)));
+    expect(screen.getByTestId('flow-route-form')).not.toHaveClass('[&_input]:h-9');
     expect(within(dialog).getAllByRole('button').filter((b) => /^(Cancel|Add draft route)$/.test(b.textContent ?? '')).map((b) => b.textContent)).toEqual(['Cancel', 'Add draft route']);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('Record buffer level dialog: purpose behind ⓘ, 560 px, focus in "Buffer", Esc closes', async () => {
+  // page 48 ruling 22: the ⓘ sentence lives in the Buffer levels card help
+  it('Record buffer level dialog: no toggletip, 560 px, focus in "Buffer", Esc closes', async () => {
     const onClose = vi.fn();
     wrap(<BufferLevelDialog bufferOptions={BUFFERS} timezone={TZ} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Record buffer level' });
     expect(dialog).toHaveClass('sm:max-w-[560px]');
     expect(within(dialog).queryByText(/within 24 h/)).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'About Record buffer level' })).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Buffer')));
+    expect(within(dialog).queryByRole('button', { name: 'About Record buffer level' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(bufferSelect()));
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('Buffer levels: a report-look card with the rule behind ⓘ, read time without the zone', async () => {
+  it('Buffer levels: a report-look card with the rule in its one help, read time without the zone', async () => {
     reply = (call) => (call.method === 'GET' ? jsonResponse(200, { items: [LEVEL], nextCursor: null }) : undefined);
     const refs = { timezone: TZ, unitName: (id: string) => (id === 'u1' ? 'Reactor' : 'Extruder') } as unknown as Parameters<typeof BufferLevelsSection>[0]['refs'];
     wrap(<BufferLevelsSection refs={refs} bufferOptions={BUFFERS} canWrite />);
     const table = await screen.findByRole('table', { name: 'Buffer levels' });
     expect(screen.getByTestId('buffer-levels-card')).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
     expect(screen.queryByText(/replaces the configured usable inventory/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About Buffer levels' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'About this card: Buffer levels' })).toBeTruthy();
     await waitFor(() => expect(within(table).getByText(/06:00/)).toBeTruthy());
     expect(table.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
   });
 
-  it('Plant flow page: no header description; Routes card with its ⓘ, own empty message and Add route', async () => {
+  it('Plant flow page: no header description; Routes card with its one help, own empty message and Add route at 40 px', async () => {
     wrap(<PlantFlowPage />);
     expect(await screen.findByText('Without routes no stop propagates between units: each unit counts its own losses only.')).toBeTruthy();
     expect(screen.queryByText(/a stop upstream uses the buffer's cover/)).toBeNull();
     const routes = screen.getByTestId('flow-routes-card');
-    expect(within(routes).getByRole('button', { name: 'About Routes' })).toBeTruthy();
-    expect(within(routes).getByTestId('flow-route-new')).toHaveClass('h-9');
+    expect(within(routes).getByRole('button', { name: 'About this card: Routes' })).toBeTruthy();
+    expect(within(routes).getByTestId('flow-route-new')).not.toHaveClass('h-9');
   });
 
-  it('Routes: a draft route keeps Approve, and Retire opens its 420 px confirmation; the effective time has no zone', async () => {
-    reply = (call) => (call.method === 'GET' && call.url.pathname === '/api/v2/flow-routes' ? jsonResponse(200, { items: [ROUTE], nextCursor: null }) : undefined);
+  // page 48 Ask 48.2: a draft is decided on its approval page; approved routes keep Retire here
+  it('Routes: a draft reads "Review and decide", an approved route opens its 420 px Retire confirmation; "From …" without a zone', async () => {
+    reply = (call) => (call.method === 'GET' && call.url.pathname === '/api/v2/flow-routes' ? jsonResponse(200, { items: [ROUTE, APPROVED], nextCursor: null }) : undefined);
     wrap(<PlantFlowPage />);
-    const row = (await screen.findByTestId('flow-route-row')).closest('tr') as HTMLElement;
-    expect(row.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
-    expect(within(row).getByTestId('approve-version')).toBeTruthy();
+    await screen.findAllByTestId('flow-route-row');
+    const draft = document.getElementById('flow-route-fr1') as HTMLElement;
+    expect(draft.textContent).not.toMatch(/Asia\/Tehran|\+03:30|open-ended/);
+    expect(within(draft).getByText(/^From /)).toBeTruthy();
+    expect(within(draft).getByTestId('review-and-decide')).toBeTruthy();
+    expect(within(draft).queryByTestId('approve-version')).toBeNull();
+    const row = document.getElementById('flow-route-fr2') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Retire' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Retire this flow route?' });
     expect(dialog).toHaveClass('sm:max-w-[420px]');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  // page 48 T3: titled parts, 40 px, required marks, "Adding…" while it runs
+  it('Add route: parts Route · Buffer between them · Validity; 40 px controls; the required marks; "Adding…" while it runs', async () => {
+    reply = (call) => (call.method === 'POST' ? (new Promise<Response>(() => undefined) as unknown as Response) : undefined);
+    wrap(<FlowRouteDialog unitOptions={UNITS} timezone={TZ} onDone={vi.fn()} />);
+    const form = screen.getByTestId('flow-route-form');
+    const legends = Array.from(form.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent ?? '');
+    expect(legends.filter((text) => ['Route', 'Buffer between them', 'Validity'].includes(text))).toEqual(['Route', 'Buffer between them', 'Validity']);
+    for (const select of within(form).getAllByRole('combobox')) expect(select).toHaveClass('h-10');
+    for (const input of within(form).getAllByRole('textbox')) expect(input.className.split(' ')).not.toContain('h-9');
+    for (const label of [FROM, TO]) expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true');
+    expect(within(screen.getByTestId('field-routeEffectiveFrom')).getByText('*')).toBeTruthy();
+    fillRoute();
+    expect(await screen.findByRole('button', { name: 'Adding…' })).toBeDisabled();
+  });
+
+  it('Record buffer level: the chosen buffer fills its inventory unit; a typed unit is what is sent', async () => {
+    const calls = stubV2Fetch((call) => (call.method === 'POST' ? jsonResponse(201, LEVEL) : undefined));
+    const options = [...BUFFERS, { value: 'u2|u1', label: 'Extruder → Reactor', uom: 'm3' }];
+    wrap(<BufferLevelDialog bufferOptions={options} timezone={TZ} onClose={vi.fn()} />);
+    fireEvent.change(bufferSelect(), { target: { value: 'u2|u1' } });
+    expect((screen.getByLabelText(/^Unit/) as HTMLInputElement).value).toBe('m3');
+    fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'kg' } });
+    fireEvent.change(screen.getByLabelText('Read at date'), { target: { value: '2026-10-01' } });
+    fireEvent.change(screen.getByLabelText('Read at time'), { target: { value: '06:00' } });
+    fireEvent.change(screen.getByLabelText('Buffer level'), { target: { value: '60' } });
+    fireEvent.blur(screen.getByLabelText('Buffer level'));
+    fireEvent.click(screen.getByRole('button', { name: 'Record level' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ fromUnitId: 'u2', toUnitId: 'u1', uom: 'kg' });
   });
 });

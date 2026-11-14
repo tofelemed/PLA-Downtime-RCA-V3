@@ -259,7 +259,8 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     canReachMasterData:
       canViewAnalysis || canManageMasterData || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteWorkOrders || writes.canWriteStateMappings || writes.canWriteUnitImpactRules,
     // each Setup entry is listed for whoever may open one of its pages (the same rules as the page gates)
-    canReachPlantEquipment: canManageMasterData || writes.canWriteProfiles,
+    // page 48 Ask 48.3: period writers open Plant flow (buffer levels), so the entry lists for them too
+    canReachPlantEquipment: canManageMasterData || writes.canWriteProfiles || writes.canWritePeriods,
     canReachCodesSetup: held.length > 0 || canManageMasterData || writes.canValidateFailures,
     canReachProductionRules:
       canManageMasterData || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules || writes.canWriteStateMappings,

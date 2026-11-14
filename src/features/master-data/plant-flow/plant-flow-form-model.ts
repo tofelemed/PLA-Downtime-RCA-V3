@@ -47,6 +47,19 @@ export const emptyBufferLevelForm = (): BufferLevelFormValues => ({ routeKey: ''
 /** `from|to` of a route, the value of the route picker. */
 export const routeKeyOf = (route: { fromUnitId: string; toUnitId: string }) => `${route.fromUnitId}|${route.toUnitId}`;
 
+/** A buffer a level can be recorded for: an approved buffered route, with its inventory unit (page 48 ruling 22). */
+export interface BufferOption {
+  value: string;
+  label: string;
+  /** the route's inventory unit; the server refuses a level in another (422 UOM_MISMATCH) */
+  uom: string;
+}
+
+/** The inventory unit of the chosen buffer, or null when the route key is not among the options. */
+export function uomOfBuffer(options: readonly BufferOption[], routeKey: string): string | null {
+  return options.find((option) => option.value === routeKey)?.uom ?? null;
+}
+
 export function validateFlowRouteForm(values: FlowRouteFormValues, timezone: string): FieldErrors {
   const errors = validityErrors(values.effectiveFrom, values.effectiveTo, timezone);
   if (!values.fromUnitId) errors.fromUnitId = 'Choose the supplying unit';

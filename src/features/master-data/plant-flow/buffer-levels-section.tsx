@@ -2,60 +2,66 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useBufferLevels } from '@/api/v2/queries/plant-model';
 import type { BufferLevelView } from '@/api/v2/types/plant-model';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { PlantTime } from '@/features/ux-kit/plant-time';
-import { Quantity } from '@/features/ux-kit/quantity';
-import type { Option } from '@/features/plans-profiles-calendars/components/native-select';
 import type { PlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';
+import { DataTable } from '@/features/ux-kit/data-table';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
-import { RecordListCard } from '../components/record-list-card';
+import { useOperationTimes } from '../reliability/work-orders/work-order-times';
 import { BufferLevelDialog } from './buffer-level-dialog';
-
-function levelColumns(refs: PlanningRefs): DataTableColumn<BufferLevelView>[] {
-  return [
-    { id: 'buffer', header: 'Buffer', cell: (l) => `${refs.unitName(l.fromUnitId)} → ${refs.unitName(l.toUnitId)}` },
-    { id: 'at', header: 'Read at', nowrap: true, cell: (l) => <PlantTime iso={l.observedAt} tz={refs.timezone} withDate withZone={false} /> },
-    { id: 'level', header: 'Level', align: 'right', nowrap: true, cell: (l) => <Quantity value={l.level} uom={l.uom} /> },
-    { id: 'source', header: 'Source', cell: (l) => l.source },
-  ];
-}
+import { bufferLevelColumns } from './buffer-level-columns';
+import type { BufferOption } from './plant-flow-form-model';
+import { levelsHelp } from './plant-flow-help';
 
 export interface BufferLevelsSectionProps {
   refs: PlanningRefs;
-  /** approved routes with a buffer, as "From → To (buffer)" */
-  bufferOptions: Option[];
+  /** approved routes with a buffer, with their inventory unit */
+  bufferOptions: BufferOption[];
+  /** the buffer's name from the approved routes (page 48 ruling 19); none by default */
+  bufferNameOf?: (level: BufferLevelView) => string | null;
   canWrite: boolean;
 }
 
-/** Recorded buffer levels; "Record buffer level" in the section header opens a dialog. */
-export function BufferLevelsSection({ refs, bufferOptions, canWrite }: BufferLevelsSectionProps) {
-  const levels = useBufferLevels();
-  const [recording, setRecording] = useState(false);
-  const noBuffer = bufferOptions.length === 0 ? 'Approve a route with a buffer first.' : null;
-  const action = canWrite ? (
+const REASON_ID = 'buffer-level-new-reason';
+const noName = () => null;
+
+/** "Record buffer level" for period writers, disabled with its reason while no approved route has a buffer. */
+function RecordAction({ disabledReason, onOpen }: { disabledReason: string | null; onOpen: () => void }) {
+  return (
     <>
-      <DisabledReason id="buffer-level-new-reason" reason={noBuffer} />
-      <Button type="button" size="sm" className="h-9" onClick={() => setRecording(true)} disabled={noBuffer !== null} aria-describedby={noBuffer ? 'buffer-level-new-reason' : undefined} data-testid="buffer-level-new">
+      <DisabledReason id={REASON_ID} reason={disabledReason} />
+      <Button type="button" onClick={onOpen} disabled={disabledReason !== null} aria-describedby={disabledReason ? REASON_ID : undefined} data-testid="buffer-level-new">
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Record buffer level
       </Button>
     </>
-  ) : null;
+  );
+}
+
+/**
+ * Recorded buffer levels, newest first (page 48 rulings 19–20): a framed card with "Record buffer level" and its help in
+ * the head; the buffer named with its units; the source in words. Below 640 px each level stacks.
+ */
+export function BufferLevelsSection({ refs, bufferOptions, bufferNameOf = noName, canWrite }: BufferLevelsSectionProps) {
+  const levels = useBufferLevels();
+  const [recording, setRecording] = useState(false);
+  const times = useOperationTimes(refs.timezone);
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const noBuffer = bufferOptions.length === 0 ? 'Approve a route with a buffer first.' : null;
+  const action = canWrite ? <RecordAction disabledReason={noBuffer} onOpen={() => setRecording(true)} /> : undefined;
   return (
-    <RecordListCard title="Buffer levels" info="A level read within 24 h before an upstream stop replaces the configured usable inventory." actions={action} testId="buffer-levels-card">
-      <div className="space-y-2">
-        <DataTable
-          caption="Buffer levels"
-          columns={levelColumns(refs)}
-          rows={levels.rows}
-          getRowKey={(l) => l.id}
-          pager={levels.pager}
-          status={levels.status}
-          empty={{ title: 'No levels recorded', text: 'The configured usable inventory of each buffer applies.' }}
-        />
-      </div>
+    <Section framed title="Buffer levels" actions={action} help={levelsHelp()} attributes={{ 'data-testid': 'buffer-levels-card' }}>
+      <DataTable
+        caption="Buffer levels"
+        columns={bufferLevelColumns({ times, unitName: (id) => refs.unitName(id), bufferNameOf }, wide)}
+        rows={levels.rows}
+        getRowKey={(l) => l.id}
+        pager={levels.pager}
+        status={levels.status}
+        empty={{ title: 'No levels recorded', text: 'The configured usable inventory of each buffer applies.' }}
+      />
       {recording && <BufferLevelDialog bufferOptions={bufferOptions} timezone={refs.timezone} onClose={() => setRecording(false)} />}
-    </RecordListCard>
+    </Section>
   );
 }

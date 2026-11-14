@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { withReturnTo } from '@/features/ux-kit/page-layout';
 import { Button } from '@/components/ui/button';
 import { useV2InfiniteList, flattenPages } from '@/api/v2/queries/use-v2-list';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { EntityIcon } from '@/lib/icons';
 import type { DirectoryOrganization as Organization, DirectoryPlant as Tenant } from '@/api/v2/types/plant-directory';
 import type { MasterUnitView } from '../api/master-data-types';
 import { HierarchyEditLink } from './hierarchy-edit-link';
 import { HierarchyNode } from './hierarchy-node';
+import { TreeError } from './tree-error';
 import { UnitNode } from './unit-node';
 
 /** records opened from the hierarchy return to it (Back, Cancel) */
@@ -27,9 +29,8 @@ function PlantUnits({ level, canWrite }: { level: number; canWrite: boolean }) {
   if (units.isLoading) return <li className="py-1 text-sm text-muted-foreground" style={indent}>Loading units…</li>;
   if (units.isError) {
     return (
-      <li className="text-sm text-destructive" style={indent}>
-        Could not load the units.{' '}
-        <Button size="sm" variant="link" onClick={() => void units.refetch()}>Try again</Button>
+      <li>
+        <TreeError text="The units could not be loaded." onRetry={() => void units.refetch()} indent={indent.paddingLeft} />
       </li>
     );
   }
@@ -88,7 +89,7 @@ export function PlantNode({ organization, plant, acting, level, canWrite, onSwit
       icon={EntityIcon.plant}
       kind="Plant"
       label={plant.name}
-      badge={acting ? 'Selected plant' : undefined}
+      badge={acting ? <StatusBadge tone="neutral">Selected plant</StatusBadge> : undefined}
       expandable={acting}
       expanded={acting && expanded}
       onToggle={() => setExpanded((open) => !open)}

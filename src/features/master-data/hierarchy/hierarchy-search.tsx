@@ -4,6 +4,7 @@ import { useUnitNames } from '@/features/ux-kit/labels';
 import { EntityIcon } from '@/lib/icons';
 import type { MasterAssetView, MasterUnitView } from '../api/master-data-types';
 import { codeAndName } from './record-label';
+import { TreeError } from './tree-error';
 
 const LIMIT = 20;
 
@@ -28,7 +29,13 @@ export function HierarchySearchResults({ q }: { q: string }) {
   const unitRows = flattenPages(units.data?.pages);
   const assetRows = flattenPages(assets.data?.pages);
   if (units.isLoading || assets.isLoading) return <p className="text-sm text-muted-foreground">Searching…</p>;
-  if (units.isError || assets.isError) return <p className="text-sm text-destructive">The search could not be completed. Try again.</p>;
+  if (units.isError || assets.isError) {
+    const retry = () => {
+      void units.refetch();
+      void assets.refetch();
+    };
+    return <TreeError text="The search could not be completed." onRetry={retry} />;
+  }
   if (unitRows.length + assetRows.length === 0) return <p className="text-sm text-muted-foreground">No unit or asset matches “{q}”.</p>;
   return (
     <ul className="space-y-1" aria-label="Search results">

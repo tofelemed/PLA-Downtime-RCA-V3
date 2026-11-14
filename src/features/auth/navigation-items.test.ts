@@ -64,7 +64,8 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Equipment setup guide': NOT_OPERATOR,
   // owner 22 Oct 2026: moved from the Admin panel (its tab was shown to the plant's administrators)
   'Organizations & plants': ADMINS,
-  'Plant & equipment': [...ADMINS, 'Manager'],
+  // page 48 Ask 48.3: period writers (Analyst / Engineer = production_engineer) open Plant flow
+  'Plant & equipment': [...ADMINS, 'Manager', 'Analyst', 'Engineer'],
   'Codes & failures': ALL,
   'Production rules': [...ADMINS, 'Manager', 'Operator'],
   'Calendars & crews': NOT_OPERATOR,
@@ -123,7 +124,8 @@ describe('navigation items by capability', () => {
   it('a master_data_admin (legacy Analyst) gains the setup pages it administers', () => {
     const charlotte: RoleSubject = { ...legacyUser('Analyst'), scopes: [{ tenantId: HOME, role: 'production_engineer' }, { tenantId: HOME, role: 'master_data_admin' }] };
     const gained = menuFor(charlotte).filter((name) => !menuFor(legacyUser('Analyst')).includes(name));
-    expect(gained).toEqual(['Work-order operations', 'Plant & equipment', 'Production rules', 'RCA library']);
+    // page 48 Ask 48.3: the production engineer already reaches Plant & equipment (Plant flow, buffer levels)
+    expect(gained).toEqual(['Work-order operations', 'Production rules', 'RCA library']);
   });
 
   it('an integration_admin (legacy Engineer) gains no Integration item: the section is SuperAdmin-only (owner 18 Oct 2026)', () => {
@@ -201,8 +203,8 @@ describe('navigation items by capability', () => {
       organizationId: 'org-demo',
       scopes: [{ tenantId: 'plant-demo-2', role: 'operator' }, { tenantId: HOME, role: 'viewer' }],
     };
-    // a viewer decides no approval (QA re-test 19 Oct, W-OP)
-    expect(menuFor(grace, HOME)).toEqual(menuFor(legacyUser('Engineer')).filter((name) => name !== 'Pending approvals'));
+    // a viewer decides no approval (QA re-test 19 Oct, W-OP) and records no buffer level (page 48 Ask 48.3: Plant & equipment)
+    expect(menuFor(grace, HOME)).toEqual(menuFor(legacyUser('Engineer')).filter((name) => name !== 'Pending approvals' && name !== 'Plant & equipment'));
     expect(menuFor(grace, 'plant-demo-2')).toEqual(menuFor(legacyUser('Operator')));
     expect(menuFor(grace, 'plant-partner')).toEqual([]);
   });
@@ -333,6 +335,11 @@ describe('sidebar entry targets', () => {
   it('a manager approver: Production rules opens Stop and plan policy; Plant & equipment opens Assets (units stay closed to him)', () => {
     expect(hrefOf(['manager_approver'], 'Production rules')).toBe('/master-data/stop-policy');
     expect(hrefOf(['manager_approver'], 'Plant & equipment')).toBe('/master-data/assets');
+  });
+
+  // page 48 Ask 48.3: period writers open Plant flow, the one Plant & equipment page they may open
+  it.each([['production_engineer'], ['production_accountant']])('%s: Plant & equipment is listed and opens Plant flow', (role) => {
+    expect(hrefOf([role], 'Plant & equipment')).toBe('/master-data/plant-flow');
   });
 
   it('a master-data administrator keeps the entries’ own pages', () => {

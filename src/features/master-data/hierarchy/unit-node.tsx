@@ -7,8 +7,9 @@ import { EntityIcon } from '@/lib/icons';
 import type { MasterAssetView, MasterUnitView } from '../api/master-data-types';
 import { HierarchyNode } from './hierarchy-node';
 import { codeAndName } from './record-label';
+import { TreeError } from './tree-error';
 
-/** records opened from the hierarchy return to it (Back, Cancel) */
+/** records opened from the hierarchy return to it (the band's way back, Cancel) */
 const HIERARCHY_PATH = '/master-data/hierarchy';
 
 const PAGE = 50;
@@ -21,16 +22,16 @@ function UnitAssets({ unitId, level }: { unitId: string; level: number }) {
     key: { filters: { kind: '/assets', tree: unitId } },
   });
   const rows = flattenPages(assets.data?.pages);
-  if (assets.isLoading) return <li className="py-1 text-sm text-muted-foreground" style={{ paddingLeft: level * 20 + 28 }}>Loading assets…</li>;
+  const indent = level * 20 + 28;
+  if (assets.isLoading) return <li className="py-1 text-sm text-muted-foreground" style={{ paddingLeft: indent }}>Loading assets…</li>;
   if (assets.isError) {
     return (
-      <li className="text-sm text-destructive" style={{ paddingLeft: level * 20 + 28 }}>
-        Could not load the assets.{' '}
-        <Button size="sm" variant="link" onClick={() => void assets.refetch()}>Try again</Button>
+      <li>
+        <TreeError text="The assets could not be loaded." onRetry={() => void assets.refetch()} indent={indent} />
       </li>
     );
   }
-  if (rows.length === 0) return <li className="py-1 text-sm text-muted-foreground" style={{ paddingLeft: level * 20 + 28 }}>No active assets</li>;
+  if (rows.length === 0) return <li className="py-1 text-sm text-muted-foreground" style={{ paddingLeft: indent }}>No active assets</li>;
   return (
     <>
       {rows.map((asset) => (
@@ -40,18 +41,15 @@ function UnitAssets({ unitId, level }: { unitId: string; level: number }) {
           icon={EntityIcon.asset}
           kind="Asset"
           label={codeAndName(asset.code, asset.name)}
+          to={withReturnTo(`/master-data/assets/${asset.id}`, HIERARCHY_PATH)}
+          linkLabel={`Open asset ${asset.name}`}
           expandable={false}
           expanded={false}
           onToggle={() => undefined}
-          actions={
-            <Button size="sm" variant="ghost" asChild>
-              <Link to={withReturnTo(`/master-data/assets/${asset.id}`, HIERARCHY_PATH)} aria-label={`Open asset ${asset.name}`}>Open</Link>
-            </Button>
-          }
         />
       ))}
       {assets.hasNextPage && (
-        <li style={{ paddingLeft: level * 20 + 28 }}>
+        <li style={{ paddingLeft: indent }}>
           <Button size="sm" variant="link" disabled={assets.isFetchingNextPage} onClick={() => void assets.fetchNextPage()}>
             Show more assets
           </Button>
@@ -61,27 +59,28 @@ function UnitAssets({ unitId, level }: { unitId: string; level: number }) {
   );
 }
 
-/** A unit of the acting plant; its assets load when it is expanded (pages of 50, "Show more"). */
+/**
+ * A unit of the acting plant (page 48 ruling 5): its name opens the unit, returning here; "Add asset" for writers; its
+ * assets load when it is expanded (pages of 50, "Show more").
+ */
 export function UnitNode({ unit, level, canWrite }: { unit: MasterUnitView; level: number; canWrite: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const actions = (
-    <>
-      {canWrite && (
-        <Button size="sm" variant="ghost" asChild>
-          <Link to={withReturnTo(`/master-data/assets/new?unitId=${unit.id}`, HIERARCHY_PATH)} aria-label={`Add asset to ${unit.name}`}>Add asset</Link>
-        </Button>
-      )}
-      <Button size="sm" variant="ghost" asChild>
-        <Link to={withReturnTo(`/master-data/units/${unit.id}`, HIERARCHY_PATH)} aria-label={`Open unit ${unit.name}`}>Open</Link>
-      </Button>
-    </>
-  );
+  const label = codeAndName(unit.code, unit.name);
+  const actions = canWrite ? (
+    <Button size="sm" variant="ghost" asChild>
+      <Link to={withReturnTo(`/master-data/assets/new?unitId=${unit.id}`, HIERARCHY_PATH)} aria-label={`Add asset to ${unit.name}`}>
+        Add asset
+      </Link>
+    </Button>
+  ) : undefined;
   return (
     <HierarchyNode
       level={level}
       icon={EntityIcon.unit}
       kind="Unit"
-      label={codeAndName(unit.code, unit.name)}
+      label={label}
+      to={withReturnTo(`/master-data/units/${unit.id}`, HIERARCHY_PATH)}
+      linkLabel={`Open unit ${label}`}
       expandable
       expanded={expanded}
       onToggle={() => setExpanded((open) => !open)}

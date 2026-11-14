@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { Input } from '@/components/ui/input';
 import { useRecordBufferLevel } from '@/api/v2/queries/plant-model';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { FormField } from '@/features/plans-profiles-calendars/components/form-field';
-import { NativeSelect, type Option } from '@/features/plans-profiles-calendars/components/native-select';
+import { NativeSelect } from '@/features/plans-profiles-calendars/components/native-select';
 import type { FieldErrors } from '@/features/plans-profiles-calendars/model/profile-form';
 import { refusalOf } from '@/features/plans-profiles-calendars/model/refusal';
 import { FlowDateTimeField } from './flow-date-time-field';
 import { PlantFlowSaveAlert } from './plant-flow-save-alert';
-import { bufferLevelCreateBody, type BufferLevelFormValues, emptyBufferLevelForm, validateBufferLevelForm } from './plant-flow-form-model';
+import { bufferLevelCreateBody, type BufferLevelFormValues, type BufferOption, emptyBufferLevelForm, uomOfBuffer, validateBufferLevelForm } from './plant-flow-form-model';
 
 export interface BufferLevelDialogProps {
-  bufferOptions: Option[];
+  bufferOptions: BufferOption[];
   timezone: string;
   onClose: () => void;
 }
@@ -35,41 +35,40 @@ function useBufferLevelSave(timezone: string, onClose: () => void) {
     const saved = await feedback.run(() => record.submit(bufferLevelCreateBody(values, timezone)), 'Buffer level recorded').catch(() => null);
     if (saved) onClose();
   };
-  return { values, set, fieldError, save, failure: feedback.failure, busy: record.isPending };
+  return { values, set, setValues, fieldError, save, failure: feedback.failure, busy: record.isPending };
 }
 
 /**
- * "Record buffer level" dialog: a level read at an instant (used as cover by stops starting within 24 h of it).
- * A recorded level ends in a toast and the dialog closes; a refusal is the red alert at the top, the input kept.
+ * "Record buffer level" dialog (page 48 ruling 22): Buffer* · Read at*; Level* · Unit* at 40 px. Choosing a buffer fills
+ * Unit with its route's inventory unit, still editable (the server refuses another one). A recorded level ends in a toast
+ * and the dialog closes; a refusal is the red alert at the top, the input kept.
  */
 export function BufferLevelDialog({ bufferOptions, timezone, onClose }: BufferLevelDialogProps) {
-  const { values, set, fieldError, save, failure, busy } = useBufferLevelSave(timezone, onClose);
+  const { values, set, setValues, fieldError, save, failure, busy } = useBufferLevelSave(timezone, onClose);
+  const chooseBuffer = (routeKey: string) => setValues((prev) => ({ ...prev, routeKey, uom: uomOfBuffer(bufferOptions, routeKey) ?? prev.uom }));
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="sm:max-w-[560px]" aria-describedby={undefined} onOpenAutoFocus={focusFirstFieldOf}>
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
-            <DialogTitle>Record buffer level</DialogTitle>
-            <KpiInfo label="Record buffer level" text="A level read within 24 h before an upstream stop replaces the configured usable inventory." />
-          </div>
+          <DialogTitle>Record buffer level</DialogTitle>
         </DialogHeader>
-        <form noValidate className="space-y-3 [&_input]:h-9" data-testid="buffer-level-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <form noValidate className="space-y-4" data-testid="buffer-level-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <PlantFlowSaveAlert error={failure} timezone={timezone} />
-          <FormField id="levelRoute" label="Buffer" error={fieldError('fromUnitId')}>
-            <NativeSelect id="levelRoute" value={values.routeKey} options={bufferOptions} placeholder="Choose…" onChange={(v) => set('routeKey', v)} />
-          </FormField>
-          <FlowDateTimeField id="levelAt" label="Read at" value={values.observedAt} timezone={timezone} error={fieldError('observedAt')} onChange={(v) => set('observedAt', v)} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="levelValue" label="Level" error={fieldError('level')}>
+          <FormPart>
+            <FormField id="levelRoute" label="Buffer" error={fieldError('fromUnitId')} required>
+              <NativeSelect id="levelRoute" size="form" value={values.routeKey} options={bufferOptions} placeholder="Choose…" onChange={chooseBuffer} />
+            </FormField>
+            <FlowDateTimeField id="levelAt" label="Read at" required value={values.observedAt} timezone={timezone} error={fieldError('observedAt')} onChange={(v) => set('observedAt', v)} />
+            <FormField id="levelValue" label="Level" error={fieldError('level')} required>
               <DecimalInput id="levelValue" value={values.level} onChange={(v) => set('level', v)} aria-label="Buffer level" />
             </FormField>
-            <FormField id="levelUom" label="Unit" error={fieldError('uom')}>
+            <FormField id="levelUom" label="Unit" error={fieldError('uom')} required>
               <Input id="levelUom" value={values.uom} onChange={(e) => set('uom', e.target.value)} />
             </FormField>
-          </div>
+          </FormPart>
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-9" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" className="h-9" disabled={busy}>Record level</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+            <Button type="submit" disabled={busy}>{busy ? 'Recording…' : 'Record level'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

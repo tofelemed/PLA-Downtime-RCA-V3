@@ -5,6 +5,7 @@ import {
   emptyFlowRouteForm,
   flowRouteCreateBody,
   routeKeyOf,
+  uomOfBuffer,
   validateBufferLevelForm,
   validateFlowRouteForm,
 } from './plant-flow-form-model';
@@ -31,5 +32,12 @@ describe('plant flow forms (SME E2)', () => {
     const values = { ...emptyBufferLevelForm(), routeKey: routeKeyOf({ fromUnitId: 'u1', toUnitId: 'u2' }), observedAt: '2026-10-01T06:00', level: '60' };
     expect(validateBufferLevelForm(values, TZ)).toEqual({});
     expect(bufferLevelCreateBody(values, TZ)).toEqual({ fromUnitId: 'u1', toUnitId: 'u2', observedAt: '2026-10-01T02:30:00.000Z', level: '60', uom: 't', source: 'manual' });
+  });
+
+  // page 48 ruling 22: choosing a buffer prefills its route's inventory unit
+  it('the inventory unit of a chosen buffer, none for an unknown one', () => {
+    const options = [{ value: 'u1|u2', label: 'Reactor → Extruder', uom: 'm3' }];
+    expect(uomOfBuffer(options, 'u1|u2')).toBe('m3');
+    expect(uomOfBuffer(options, 'u9|u2')).toBeNull();
   });
 });
