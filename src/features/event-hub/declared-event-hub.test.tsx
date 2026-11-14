@@ -109,7 +109,9 @@ describe('production loss form', () => {
     expect(screen.getByLabelText(/^Shortfall \(t\)/)).toBeInTheDocument();
     expect(screen.queryByTestId('declared-identity-hint')).toBeNull();
     rerender(<DeclaredFields form={{ values: { ...base, declaredShortfall: '9' }, errors: {}, setField }} />);
-    expect(screen.getByTestId('declared-identity-hint').textContent).toContain('The server will flag this for review');
+    // UI review 31.12: what happens, in the reader's words; never "server"
+    expect(screen.getByTestId('declared-identity-hint')).toHaveTextContent(/^Planned − actual does not equal the shortfall\. The day’s accounting flags this for review\.$/);
+    expect(screen.getByTestId('declared-identity-hint').textContent).not.toMatch(/server/i);
     fireEvent.change(screen.getByLabelText('OT status'), { target: { value: 'DETECTED' } });
     expect(setField).toHaveBeenCalledWith('declaredStatus', 'DETECTED');
   });

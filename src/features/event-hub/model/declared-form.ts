@@ -39,11 +39,11 @@ export function declaredErrors(values: DeclaredValues & { physicalType: string; 
   return errors;
 }
 
-/** Not a block: planned - actual differs from the shortfall (beyond rounding), the server flags it for review. */
+/** Not a block: planned - actual differs from the shortfall (beyond rounding); the day's accounting flags it for review (UI review 31.12: plain words). */
 export function declaredIdentityHint(values: DeclaredValues): string | null {
   if (![values.declaredPlanned, values.declaredActual, values.declaredShortfall].every(isNumber)) return null;
   const gap = Number(values.declaredPlanned) - Number(values.declaredActual) - Number(values.declaredShortfall);
-  return Math.abs(gap) > 1e-9 ? 'Planned − actual does not equal the shortfall. The server will flag this for review.' : null;
+  return Math.abs(gap) > 1e-9 ? 'Planned − actual does not equal the shortfall. The day’s accounting flags this for review.' : null;
 }
 
 /** The form-owned part of `declaredFigures`; an emptied planned / actual / status is sent as null. */
