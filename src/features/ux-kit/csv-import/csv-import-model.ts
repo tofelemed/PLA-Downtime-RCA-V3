@@ -45,10 +45,13 @@ export function downloadCsvTemplate(fileName: string, columns: readonly string[]
   saveBlob(new Blob([csvTemplateText(columns)], { type: 'text/csv;charset=utf-8' }), fileName);
 }
 
+/** Why Check and Import are disabled while there is nothing to read (pages 47 and 50: one reason beside both buttons). */
+export const NO_ROWS_REASON = 'Choose a file or paste the rows first.';
+
 /** Why Import is disabled, or null when it may run. */
 export function importBlockedReason(text: string, accepted: string | null, pending: boolean, problemsListed = false): string | null {
   if (pending) return null;
-  if (!text.trim()) return 'Choose a CSV file or paste the rows first.';
+  if (!text.trim()) return NO_ROWS_REASON;
   if (accepted !== null && accepted === text) return 'These rows were imported. Change the file or the rows to import again.';
   return problemsListed ? 'Fix the rows listed above, then check again.' : null;
 }

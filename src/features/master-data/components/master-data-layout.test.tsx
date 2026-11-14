@@ -45,10 +45,19 @@ describe('MasterDataLayout / MasterDataGate eyebrow (page 26 rulings 1, 20; opt-
     expect(screen.queryByText('Body')).toBeNull();
   });
 
-  it('a refusal without an eyebrow is unchanged', () => {
+  it('pages 43–63 C-1: a refusal without its own eyebrow reads the shared "Configuration", with no breadcrumb', () => {
     actAs('production_accountant');
     wrap(<MasterDataGate title="Assets"><p>Body</p></MasterDataGate>, '/master-data/assets');
     expect(screen.getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
+    expect(screen.getByText('Configuration')).toBeInTheDocument();
     expect(screen.queryByText('Asset reliability')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Your roles in this plant do not include Assets.')).toBeInTheDocument();
+  });
+
+  it('the page header itself keeps its breadcrumb until the page opts into an eyebrow', () => {
+    wrap(<MasterDataLayout title="Assets"><p>Body</p></MasterDataLayout>, '/master-data/assets');
+    expect(screen.queryByText('Configuration')).toBeNull();
+    expect(screen.getByText('Body')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { useSelectedInView } from '../use-selected-in-view';
+import { TAB_ROW_CLASSES, tabLinkClass } from './tab-link-class';
 
 /** One page of a Setup area: a list page, or a tab of one kept in the query (`/finance?tab=fx`). */
 export interface AreaTab {
@@ -13,30 +16,43 @@ export interface AreaTabsProps {
   tabs: readonly AreaTab[];
   /** key of the highlighted tab: the list page, or on a sub-page the list its record belongs to */
   current: string | null;
+  /**
+   * opt-in (pages 43–63 C-2): a link at the row's far end, outside the tabs (e.g. Valuation's "Valuation rates ↗");
+   * the row and the link then share one bottom rule
+   */
+  end?: ReactNode;
 }
 
-const linkClass = (active: boolean) =>
-  cn(
-    'rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-  );
-
 /**
- * The one tab row of a Setup area (DECISIONS 2026-10-22): a wrapping row of links under the page header, on
- * the list pages and on their record / form sub-pages alike. Nothing when the area has a single page.
+ * The one tab row of a Setup area (DECISIONS 2026-10-22), in the app's shared tab look (pages 43–63 C-2,
+ * `TAB_ROW_CLASSES` / `tabLinkClass`): one row of links under the page header that scrolls sideways on a phone with the
+ * current tab brought into view, on the list pages and on their record / form sub-pages alike. Nothing when the area
+ * has a single page.
  */
-export function AreaTabs({ tabs, current }: AreaTabsProps) {
+export function AreaTabs({ tabs, current, end }: AreaTabsProps) {
+  const ref = useSelectedInView<HTMLElement>(current ?? '');
   if (tabs.length < 2) return null;
-  return (
-    <nav aria-label="Pages of this setup area" className="flex flex-wrap items-center gap-1 border-b pb-2">
-      {tabs.map((tab) => {
-        const active = tab.key === current;
-        return (
-          <Link key={tab.key} to={tab.to} aria-current={active ? 'page' : undefined} className={linkClass(active)} data-testid={tab.testId}>
-            {tab.label}
-          </Link>
-        );
-      })}
+  const nav = (
+    <nav ref={ref} aria-label="Pages of this setup area" className={cn(TAB_ROW_CLASSES.nav, end && 'min-w-0 flex-1 border-b-0')}>
+      <ul className={TAB_ROW_CLASSES.list}>
+        {tabs.map((tab) => {
+          const active = tab.key === current;
+          return (
+            <li key={tab.key} className={TAB_ROW_CLASSES.item}>
+              <Link to={tab.to} aria-current={active ? 'page' : undefined} className={tabLinkClass(active)} data-testid={tab.testId}>
+                {tab.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
+  );
+  if (!end) return nav;
+  return (
+    <div className="flex items-center gap-3 border-b" data-testid="area-tabs-row">
+      {nav}
+      <div className="ms-auto shrink-0 pb-2 text-sm">{end}</div>
+    </div>
   );
 }

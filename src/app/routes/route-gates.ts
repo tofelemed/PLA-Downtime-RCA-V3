@@ -16,6 +16,18 @@ export function withMenuGates(routes: readonly AppRoute[], items: readonly Navig
   });
 }
 
+/** Whether `path` is `prefix` or a page under it (whole segments: `/admin` is not `/administration`). */
+const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+/**
+ * Gives the routes under a section's path prefixes that section's refusal eyebrow ("Configuration", pages 43–63 C-1),
+ * so a refused user sees the section above the page's title with no breadcrumb (UI review 9.17). A route that names
+ * its own eyebrow keeps it (work orders: "Asset reliability"); who may open a page is unchanged.
+ */
+export function withGateEyebrow(routes: readonly AppRoute[], eyebrow: string, prefixes: readonly string[]): AppRoute[] {
+  return routes.map((route) => (route.gateEyebrow || !prefixes.some((prefix) => isUnder(route.path, prefix)) ? route : { ...route, gateEyebrow: eyebrow }));
+}
+
 /** Static segments rank before `:params`, so `/connectivity/connections/new` is not read as `:connectionId`. */
 function specificity(path: string): number {
   return path.split('/').filter((segment) => segment && !segment.startsWith(':') && segment !== '*').length;

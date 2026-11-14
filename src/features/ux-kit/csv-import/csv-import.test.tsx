@@ -33,9 +33,53 @@ const importButton = () => screen.getByRole('button', { name: 'Import' });
 describe('shared CSV import (SETUP_UX_FIXES Phase 4)', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('pages 47 and 50: two framed cards; the format sentence sits in the Expected columns help with the caller’s parts', async () => {
+    render(
+      <MemoryRouter>
+        <CsvImportForm id="codes" columns={COLUMNS} columnHelp="code and name" templateName="codes.csv" importer={importer()} listPath="/list" help={{ eyebrow: 'Import failure dictionary', sections: [{ heading: 'Versions', text: 'Changed entries get a new version.' }] }} />
+      </MemoryRouter>,
+    );
+    const columns = screen.getByRole('region', { name: 'Expected columns' });
+    const rows = screen.getByRole('region', { name: 'Rows to import' });
+    for (const card of [columns, rows]) expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(columns.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(columns).queryByText(/their order does not matter/)).toBeNull();
+    expect(within(columns).getByText('code,name')).toBeInTheDocument();
+    expect(within(columns).getByText('code and name')).toBeInTheDocument();
+    expect(within(columns).getByTestId('codes-template')).toBeInTheDocument();
+    expect(within(rows).queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
+    fireEvent.click(within(columns).getByRole('button', { name: 'About this card: Expected columns' }));
+    const help = await screen.findByRole('dialog', { name: 'About expected columns' });
+    expect(help).toHaveTextContent('The first line of the file names the columns exactly as the card shows them; their order does not matter.');
+    expect(help).toHaveTextContent('Changed entries get a new version.');
+    expect(help).toHaveTextContent('Import failure dictionary');
+  });
+
+  it('without the caller’s help the card still has its one help button with the format sentence', async () => {
+    show(importer());
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Expected columns' }));
+    expect(await screen.findByRole('dialog', { name: 'About expected columns' })).toHaveTextContent('their order does not matter');
+  });
+
+  it('while empty, Check and Import are disabled and both say why beside them, once; the file input and Cancel stay', () => {
+    show(importer());
+    const check = screen.getByRole('button', { name: 'Check' });
+    expect(check).toBeDisabled();
+    expect(importButton()).toBeDisabled();
+    expect(screen.getAllByTestId('disabled-reason')).toHaveLength(1);
+    expect(check).toHaveAccessibleDescription('Choose a file or paste the rows first.');
+    expect(importButton()).toHaveAccessibleDescription('Choose a file or paste the rows first.');
+    expect(screen.getByLabelText('CSV file')).toHaveAttribute('type', 'file');
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/list');
+    fireEvent.change(box(), { target: { value: ROWS } });
+    expect(check).toBeEnabled();
+    expect(check).not.toHaveAccessibleDescription();
+    expect(screen.queryByTestId('disabled-reason')).toBeNull();
+  });
+
   it('builds the template from the header row only and explains a disabled Import', () => {
     expect(csvTemplateText(['code', 'name', 'a,b'])).toBe('code,name,"a,b"\r\n');
-    expect(importBlockedReason('', null, false)).toMatch(/Choose a CSV file/);
+    expect(importBlockedReason('', null, false)).toBe('Choose a file or paste the rows first.');
     expect(importBlockedReason(ROWS, ROWS, false)).toMatch(/were imported/);
     expect(importBlockedReason(ROWS, null, false)).toBeNull();
   });

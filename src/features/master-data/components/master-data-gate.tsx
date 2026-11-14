@@ -8,7 +8,10 @@ export interface MasterDataGateProps {
   title: string;
   /** admit the roles that write this page's records besides the master-data administrators */
   alsoAllowed?: boolean;
-  /** opt-in: the menu section as the refusal's eyebrow, with no breadcrumb (UI review 9.17, page 26 ruling 20) */
+  /**
+   * the menu section as the refusal's eyebrow, with no breadcrumb (UI review 9.17, page 26 ruling 20); default
+   * "Configuration", the section of every master-data page without its own (pages 43–63 C-1)
+   */
   eyebrow?: string;
   children: ReactNode;
 }
@@ -19,12 +22,12 @@ export interface MasterDataGateProps {
  * engineers on the work-order page). Anyone else reaching a master-data URL gets the standard "No access"
  * page with the page's own heading and document title (QA M4, same layout as `RouteCapabilityGate`).
  */
-export function MasterDataGate({ title, children, alsoAllowed = false, eyebrow }: MasterDataGateProps) {
+export function MasterDataGate({ title, children, alsoAllowed = false, eyebrow = 'Configuration' }: MasterDataGateProps) {
   const { canManageMasterData } = useCapabilities();
   if (canManageMasterData || alsoAllowed) return <>{children}</>;
   return (
     <Page>
-      {eyebrow ? <PageHeader eyebrow={eyebrow} title={title} breadcrumbs={false} /> : <PageHeader title={title} />}
+      <PageHeader eyebrow={eyebrow} title={title} breadcrumbs={false} />
       <DataState state="no-permission" detail={`Your roles in this plant do not include ${title}.`} />
     </Page>
   );

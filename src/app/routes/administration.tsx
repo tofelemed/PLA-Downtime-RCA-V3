@@ -1,6 +1,7 @@
 import { AdministrationRedirect } from '@/features/admin/shared/administration-redirect';
 import { lazyNamedWithPreload } from '@/lib/lazy-with-preload';
 import { UserManagementRedirect } from '@/features/users/user-management-redirect';
+import { withGateEyebrow } from './route-gates';
 import type { AppRoute } from './route-types';
 
 /** Master data on v2: overview, units, assets, products, plant hierarchy and RCA settings as sub-pages. */
@@ -122,11 +123,23 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/codes-admin/*', element: <AdministrationRedirect kind="codes" /> },
 ];
 
+/** Pages 43–55: the Configuration section (setup guide, master data, codes, organizations and plants, valuation). */
+const CONFIGURATION_PATHS = ['/master-data', '/equipment-setup', '/setup/plants', '/finance', '/codes-admin'] as const;
+/** Pages 60–63: the Administration section (users, delegations, the Admin panel, the audit log). */
+const ADMINISTRATION_PATHS = ['/users', '/permissions', '/delegations', '/admin', '/audit', '/settings'] as const;
+
 /**
  * The pages keep the gate they had under the one "Master data" menu entry (`canReachMasterData`; each page
  * checks its own writers): since 21 Oct 2026 they are listed under several Setup entries with narrower menu
- * capabilities, which must not narrow who may open them by link.
+ * capabilities, which must not narrow who may open them by link. A refusal carries its section's eyebrow (pages
+ * 43–63 C-1); work orders keep their own.
  */
-export const ADMINISTRATION_ROUTES: readonly AppRoute[] = ROUTES.map((route) =>
+const GATED_ROUTES: readonly AppRoute[] = ROUTES.map((route) =>
   route.path.startsWith('/master-data') && !route.requires ? { ...route, requires: 'canReachMasterData' as const } : route,
+);
+
+export const ADMINISTRATION_ROUTES: readonly AppRoute[] = withGateEyebrow(
+  withGateEyebrow(GATED_ROUTES, 'Configuration', CONFIGURATION_PATHS),
+  'Administration',
+  ADMINISTRATION_PATHS,
 );

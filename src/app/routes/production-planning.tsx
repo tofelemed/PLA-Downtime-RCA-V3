@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { lazyNamedWithPreload } from '@/lib/lazy-with-preload';
+import { withGateEyebrow } from './route-gates';
 import type { AppRoute } from './route-types';
 
 const Approvals = lazyNamedWithPreload(() => import('@/features/approvals/approval-inbox-page'), 'ApprovalInboxPage');
@@ -39,11 +40,14 @@ const PLANS_GATE = { gateEyebrow: 'Daily operations' } as const;
 /** The denied page of Period accounting (page 9): the PLA section as eyebrow and one way onward (owner D16 for 7.9). */
 const PERIOD_ACCOUNTING_GATE = { gateEyebrow: 'Production loss analysis', gateBack: { to: '/pla-analytics', label: 'PLA overview' } } as const;
 
+/** The Setup pages here (Profiles & rates, Calendars & crews; pages 52, 53): their refusals read "Configuration" (C-1). */
+const SETUP_PATHS = ['/setup/profiles', '/setup/calendars', '/planning/profiles', '/planning/calendars'] as const;
+
 /**
  * Planning routes of the production area (owned by the planning track; spread into `PRODUCTION_ROUTES`).
  * The old `/production-plans` list now lives in `/planning`; its links keep working.
  */
-export const PLANNING_ROUTES: readonly AppRoute[] = [
+const planningRoutes: readonly AppRoute[] = [
   { path: '/approvals', element: <Approvals />, preload: Approvals.preload },
   { path: '/approvals/:kind/:id', element: <ApprovalDetail />, preload: ApprovalDetail.preload },
   { path: '/production-plans', element: <Navigate to="/planning" replace />, preload: Planning.preload },
@@ -73,3 +77,5 @@ export const PLANNING_ROUTES: readonly AppRoute[] = [
   { path: '/my-queue', element: <MyQueue />, preload: MyQueue.preload },
   { path: '/measurement-uncertainty', element: <MeasurementUncertainty />, preload: MeasurementUncertainty.preload, ...PLANS_GATE },
 ];
+
+export const PLANNING_ROUTES: readonly AppRoute[] = withGateEyebrow(planningRoutes, 'Configuration', SETUP_PATHS);

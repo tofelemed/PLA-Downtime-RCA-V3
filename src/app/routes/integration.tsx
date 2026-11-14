@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { IntegrationPageGate } from '@/features/integration-console/integration-page-gate';
 import { lazyNamedWithPreload } from '@/lib/lazy-with-preload';
+import { withGateEyebrow } from './route-gates';
 import type { AppRoute } from './route-types';
 
 const ConsolePage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/console-page'), 'ConsolePage');
@@ -37,9 +38,10 @@ function gated(path: string, page: ReactNode, preload: () => Promise<unknown>, g
 /**
  * Integration area: Connectivity (the integration console and its sub-pages) and the historian (track T4).
  * Owner 18 Oct 2026: SuperAdmin only. The Source Priority and Source Status Rules pages also open for
- * their maker-checker approvers, who reach them from the approvals inbox (the menu stays hidden).
+ * their maker-checker approvers, who reach them from the approvals inbox (the menu stays hidden). A refusal
+ * carries the section's eyebrow "Integration" (pages 43–63 C-1).
  */
-export const INTEGRATION_ROUTES: readonly AppRoute[] = [
+const integrationRoutes: readonly AppRoute[] = [
   gated('/connectivity', <ConsolePage />, ConsolePage.preload),
   gated('/connectivity/connections/new', <ConnectionEditorPage />, ConnectionEditorPage.preload),
   gated('/connectivity/connections/:connectionId', <ConnectionPage />, ConnectionPage.preload),
@@ -52,3 +54,5 @@ export const INTEGRATION_ROUTES: readonly AppRoute[] = [
   gated('/connectivity/source-authority', <SourceAuthorityPage />, SourceAuthorityPage.preload, SOURCE_PRIORITY),
   gated('/enhanced-historian', <HistorianPage />, HistorianPage.preload, HISTORIAN),
 ];
+
+export const INTEGRATION_ROUTES: readonly AppRoute[] = withGateEyebrow(integrationRoutes, 'Integration', ['/connectivity', '/enhanced-historian']);

@@ -1,6 +1,6 @@
-import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { RecordStatusBadge } from '@/features/master-data/components/record-status-badge';
 
-/** Active / Retired as a word (colour is never the only signal). */
+/** Active / Retired of a code, in the one record-status look (Active info with its glyph, Retired neutral; pages 43–63 C-2). */
 export function CodeStatusBadge({ active }: { active: boolean }) {
-  return <StatusBadge tone={active ? 'success' : 'neutral'}>{active ? 'Active' : 'Retired'}</StatusBadge>;
+  return <RecordStatusBadge retired={!active} />;
 }

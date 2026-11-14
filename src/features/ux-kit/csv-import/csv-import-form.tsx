@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionIcon } from '@/lib/icons';
+import type { CardHelpContent, HelpSection } from '../card-help';
 import { DisabledReason } from '../disabled-reason';
 import { FormField } from '../form-field';
 import { Section } from '../page-layout';
@@ -17,7 +18,7 @@ export interface CsvImportFormProps {
   id: string;
   /** the header row of the file, exactly as the import reads it */
   columns: readonly string[];
-  /** the columns in plain words (what each one holds, formats, choices) */
+  /** the columns in plain words (what each one holds, formats, choices); stays visible on the card */
   columnHelp: ReactNode;
   /** file name of the downloadable template, e.g. `failure-dictionary-template.csv` */
   templateName: string;
@@ -26,6 +27,21 @@ export interface CsvImportFormProps {
   importer: CsvImporter;
   /** the list the import belongs to: Cancel goes back there */
   listPath: string;
+  /**
+   * opt-in: more of the "Expected columns" card's help (its eyebrow, title and parts); the file-format sentence is
+   * always its first part (pages 47 and 50)
+   */
+  help?: CardHelpContent;
+}
+
+const FORMAT_PART: HelpSection = {
+  heading: 'The file',
+  text: 'The first line of the file names the columns exactly as the card shows them; their order does not matter.',
+};
+
+/** The card's one help: the file-format sentence first, then the caller's parts. */
+function columnsHelp(help: CardHelpContent | undefined): CardHelpContent {
+  return { eyebrow: help?.eyebrow, title: help?.title ?? 'About expected columns', sections: [FORMAT_PART, ...(help?.sections ?? [])] };
 }
 
 function ProblemList({ problems, label }: { problems: readonly CsvRowProblem[]; label: string }) {
@@ -38,9 +54,11 @@ function ProblemList({ problems, label }: { problems: readonly CsvRowProblem[]; 
   );
 }
 
-function ExpectedColumns({ id, columns, columnHelp, templateName }: Pick<CsvImportFormProps, 'id' | 'columns' | 'columnHelp' | 'templateName'>) {
+type ExpectedColumnsProps = Pick<CsvImportFormProps, 'id' | 'columns' | 'columnHelp' | 'templateName' | 'help'>;
+
+function ExpectedColumns({ id, columns, columnHelp, templateName, help }: ExpectedColumnsProps) {
   return (
-    <Section title="Expected columns" description="The first line of the file names the columns exactly as below; their order does not matter.">
+    <Section framed title="Expected columns" help={columnsHelp(help)}>
       <div className="space-y-2" id={`${id}-columns`}>
         <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{csvTemplateText(columns).trim()}</code>
         <div className="text-sm text-muted-foreground">{columnHelp}</div>
@@ -54,20 +72,21 @@ function ExpectedColumns({ id, columns, columnHelp, templateName }: Pick<CsvImpo
 }
 
 /**
- * The one CSV import of the Setup pages (SETUP_UX_FIXES Phase 4), for an import sub-page under the list's
- * header, area tabs and Back: the expected columns with a template, a .csv file or pasted rows, "Check"
- * (nothing stored, row problems listed) and "Import" (all rows or none; the result dialog with the counts).
- * A refusal is the red alert at the top with the row problems, the input kept.
+ * The one CSV import of the Setup pages (SETUP_UX_FIXES Phase 4), for an import sub-page: two framed cards (pages 47
+ * and 50) — "Expected columns" (the header line, the columns in words and a template; the format rule in its help) and
+ * "Rows to import" (a .csv file or pasted rows, "Check": nothing stored, row problems listed; "Import": all rows or
+ * none, the result dialog with the counts). A disabled Check or Import says why beside the buttons. A refusal is the
+ * red alert at the top with the row problems, the input kept.
  */
-export function CsvImportForm({ id, columns, columnHelp, templateName, example, importer, listPath }: CsvImportFormProps) {
+export function CsvImportForm({ id, columns, columnHelp, templateName, example, importer, listPath, help }: CsvImportFormProps) {
   const form = useCsvImport(importer);
   const reasonId = useId();
   const label = importer.lineLabel ?? 'Row';
-  const disabled = importer.pending || form.blocked !== null;
+  const empty = !form.text.trim();
   return (
     <>
-      <ExpectedColumns id={id} columns={columns} columnHelp={columnHelp} templateName={templateName} />
-      <Section title="Rows to import">
+      <ExpectedColumns id={id} columns={columns} columnHelp={columnHelp} templateName={templateName} help={help} />
+      <Section framed title="Rows to import">
         <div className="space-y-3" data-testid={`${id}-import`}>
           <SaveFailureAlert error={form.feedback.failure} title="The rows were refused; nothing was stored" />
           {form.checked && <p className="text-sm" role="status">{form.checked.status}</p>}
@@ -79,8 +98,8 @@ export function CsvImportForm({ id, columns, columnHelp, templateName, example, 
             <Textarea id={`${id}-csv`} rows={8} className="whitespace-pre-wrap break-all font-mono text-xs" value={form.text} onChange={(e) => form.setText(e.target.value)} placeholder={example ? `${columns.join(',')}\n${example}` : columns.join(',')} />
           </FormField>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={!form.text.trim() || importer.pending} onClick={() => void form.check()} data-testid={`${id}-check`}>Check</Button>
-            <Button type="button" disabled={disabled} aria-describedby={form.blocked ? reasonId : undefined} onClick={() => void form.submit()} data-testid={`${id}-submit`}>Import</Button>
+            <Button type="button" variant="outline" disabled={empty || importer.pending} aria-describedby={empty && form.blocked ? reasonId : undefined} onClick={() => void form.check()} data-testid={`${id}-check`}>Check</Button>
+            <Button type="button" disabled={importer.pending || form.blocked !== null} aria-describedby={form.blocked ? reasonId : undefined} onClick={() => void form.submit()} data-testid={`${id}-submit`}>Import</Button>
             <Button asChild variant="ghost"><Link to={listPath}>Cancel</Link></Button>
           </div>
           <DisabledReason id={reasonId} reason={form.blocked} />
