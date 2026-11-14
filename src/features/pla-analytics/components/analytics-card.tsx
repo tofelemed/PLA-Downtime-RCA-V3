@@ -43,6 +43,8 @@ export interface AnalyticsCardProps {
   sharedNote?: boolean;
   /** the card's own clause in the incomplete note (e.g. the slices its figures leave out); none by default */
   incompleteExtra?: string | null;
+  /** opt-in (Reports' OEE by day, page 40 ruling 9): a link at the end of the incomplete note, once for the card */
+  noteLink?: ReactNode;
   /** the card's one basis line on its header line (Capacity gap's rates in force, UI review 8.4); none by default */
   basis?: ReactNode;
   /** an OEE card: its data basis names the OEE policy; other cards call it the calculation policy (UI review 1.4) */
@@ -113,7 +115,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
     >
-      <CardBody {...props} refreshing={refreshing} lead={sharedStatus || sharedNote ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} extra={props.incompleteExtra} />} />
+      <CardBody {...props} refreshing={refreshing} lead={sharedStatus || sharedNote ? null : <CalculationDetails response={response} approvedOnly={props.approvedOnly} extra={props.incompleteExtra} link={props.noteLink} />} />
     </ReportCard>
   );
 }
@@ -170,8 +172,8 @@ function hasSnapshot(response: Pick<AnalyticsResponse<unknown>, 'isProvisional'>
  * PLA analysis pages (`AnalysisSnapshotContext` set): the incomplete-data note and the runs / policies behind
  * "Details". Not on the Reports page and not on the PLA overview, whose header says it once for the page.
  */
-function CalculationDetails({ response, approvedOnly, extra }: Pick<AnalyticsCardProps, 'response' | 'approvedOnly'> & { extra?: string | null }) {
+function CalculationDetails({ response, approvedOnly, extra, link }: Pick<AnalyticsCardProps, 'response' | 'approvedOnly'> & { extra?: string | null; link?: ReactNode }) {
   const scope = useContext(AnalysisSnapshotContext);
   if (!scope || !response || !hasSnapshot(response)) return null;
-  return <SnapshotStatus response={response} approvedOnly={approvedOnly} extra={extra} />;
+  return <SnapshotStatus response={response} approvedOnly={approvedOnly} extra={extra} link={link} />;
 }

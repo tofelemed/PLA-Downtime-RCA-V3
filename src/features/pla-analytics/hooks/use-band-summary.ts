@@ -9,10 +9,12 @@ import { useProductionDayStart } from './use-production-day-start';
 export interface BandShown {
   showLedger: boolean;
   showApproved: boolean;
+  /** opt-in (Reports, page 40 ruling 4): false when the band shows no window (one shift, one month); true by default */
+  showWindow?: boolean;
 }
 
 /** The PLA band's summary for its phone button (UI review X2): units, window, and the ledger and revision when shown. */
-export function useBandSummary(scope: AnalyticsScope, { showLedger, showApproved }: BandShown): string {
+export function useBandSummary(scope: AnalyticsScope, { showLedger, showApproved, showWindow = true }: BandShown): string {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const { dayStart } = useProductionDayStart();
@@ -20,7 +22,7 @@ export function useBandSummary(scope: AnalyticsScope, { showLedger, showApproved
   const nameOf = (id: string) => env.units.find((unit) => unit.id === id)?.name ?? env.unitName(id);
   return bandSummaryOf({
     units: unitsSummaryOf(scope.unitIds, nameOf),
-    window: windowSummaryOf(scope.windowLabel, formatShortDateRange(days.start, days.end, pref)),
+    window: showWindow ? windowSummaryOf(scope.windowLabel, formatShortDateRange(days.start, days.end, pref)) : '',
     ledger: showLedger ? scope.ledger : null,
     approvedOnly: showApproved ? scope.approvedOnly : null,
   });

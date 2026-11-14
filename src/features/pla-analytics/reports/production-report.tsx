@@ -1,5 +1,6 @@
 import { useDowntimeReport, useOeeReport } from '@/api/v2/queries/reports';
 import type { DowntimeReportView } from '@/api/v2/types/reports';
+import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
@@ -14,17 +15,33 @@ import { reportText } from '../model/report-text';
 import { windowCrossesYear } from '../model/reconciliation-card';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
 import { ReportCard } from '../components/report-card';
+import { useReportColumns } from './report-columns';
+import { reasonStopsDrill, stopsToCodeDrill } from './report-drill';
+import { cardHelpOf, PLA_REPORT_HELP, ruleHelpOf } from './report-help';
+import { RowLink } from './report-row-link';
 import { useDeclaredCapacity } from './use-declared-capacity';
 
-const OEE_DAY_INFO = 'Operational OEE with its availability, performance and quality per plant date the periods start on.';
+/** The note's clause when some dates have no approved plan: said once, with the Plans link (page 40 ruling 9). */
+const NO_PLAN_CLAUSE = 'no approved plan covers some of these periods';
 
-/** OEE per plant date of a computed plant: the server's rows, dates in the short plant form (page 40 ruling 10). */
-function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
+/** The OEE per plant date, whether a date lacks an approved plan, and the units and runs the end-to-end tests read. */
+function useOeeDays(scope: AnalyticsScope) {
   const env = useEventHubEnv();
-  const pref = useCalendarPreference();
   const query = useOeeReport(oeeQuery(scope, 'day', 'operational'), env.timezone);
   const data = query.data?.data;
+  const noPlan = data?.groups.some((group) => group.noApprovedPlan) ?? false;
   const attributes = { 'data-unit-ids': scope.unitIds.join(','), 'data-run-ids': [...(data?.calculationRunIds ?? [])].sort().join(',') };
+  return { query, data, noPlan, attributes };
+}
+
+/**
+ * OEE per plant date of a computed plant: the server's rows, dates in the short plant form (page 40 ruling 10). A date
+ * no approved plan covers keeps its words, muted; "Plans ↗" sits once in the card's note (ruling 9). Below 640 px each
+ * date stacks (ruling 16).
+ */
+function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
+  const pref = useCalendarPreference();
+  const { query, data, noPlan, attributes } = useOeeDays(scope);
   return (
     <AnalyticsCard
       title={reportText(data?.label ?? 'OEE')}
@@ -34,11 +51,24 @@ function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.groups.length === 0}
       emptyText="No periods start on these dates."
-      info={OEE_DAY_INFO}
+      info={PLA_REPORT_HELP.oeeByDay.shows}
+      help={ruleHelpOf(PLA_REPORT_HELP.oeeByDay)}
       attributes={attributes}
       provisionalRows
+      incompleteExtra={noPlan ? NO_PLAN_CLAUSE : null}
+      noteLink={noPlan ? <NoPlanLink text="" inheritTone /> : undefined}
     >
-      {data && <OeeGroupTable report={data} groupTitle="Plant date" caption={`${reportText(data.label)} by day`} labelOf={(key) => formatShortDate(key, pref, windowCrossesYear(scope))} testId="report-oee-days" />}
+      {data && (
+        <OeeGroupTable
+          report={data}
+          groupTitle="Plant date"
+          caption={`${reportText(data.label)} by day`}
+          labelOf={(key) => formatShortDate(key, pref, windowCrossesYear(scope))}
+          testId="report-oee-days"
+          noPlanLink={false}
+          stacked
+        />
+      )}
     </AnalyticsCard>
   );
 }
@@ -53,7 +83,7 @@ export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
   if (capacity.loading) return null;
   if (!capacity.declared) return <OeeDayTable scope={scope} />;
   return (
-    <ReportCard title="OEE" testId="report-oee">
+    <ReportCard title="OEE" testId="report-oee" help={cardHelpOf(PLA_REPORT_HELP.oeeByDay)}>
       <DeclaredUnavailable />
     </ReportCard>
   );
@@ -61,31 +91,45 @@ export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
 
 type Group = DowntimeReportView['groups'][number];
 
-const DOWNTIME_COLUMNS: Array<DataTableColumn<Group>> = [
-  {
-    id: 'reason',
-    header: 'Reason',
-    cell: (group) => (
-      <span data-testid="report-downtime-row" data-key={group.key ?? ''}>
-        {group.label ?? (group.key ? 'Unknown' : 'Not coded')}
-      </span>
-    ),
-  },
-  { id: 'downtime', header: 'Downtime', align: 'right', nowrap: true, cell: (group) => <DurationText seconds={group.value} /> },
-  { id: 'share', header: 'Share', align: 'right', nowrap: true, cell: (group) => <LocalizedNumber text={shareText(group.share)} /> },
-  { id: 'periods', header: 'Periods', align: 'right', cell: (group) => <NumberText value={group.periods} /> },
-];
+/** A reason opens its stops; "Not coded" the stops still to code (page 40 ruling 15); an unnamed reason stays text. */
+function ReasonName({ group, scope }: { group: Group; scope: AnalyticsScope }) {
+  const name = group.label ?? (group.key ? 'Unknown' : 'Not coded');
+  const to = group.key ? reasonStopsDrill(scope, group.key) : stopsToCodeDrill(scope);
+  return (
+    <span data-testid="report-downtime-row" data-key={group.key ?? ''}>
+      <RowLink to={to}>{name}</RowLink>
+    </span>
+  );
+}
 
-const DOWNTIME_INFO = 'Stopped time per reason over the chosen periods, largest first, with its share and the number of periods it appears in. "Not coded" collects the stops without a reason.';
+function downtimeColumns(scope: AnalyticsScope): Array<DataTableColumn<Group>> {
+  return [
+    { id: 'reason', header: 'Reason', cell: (group) => <ReasonName group={group} scope={scope} /> },
+    { id: 'downtime', header: 'Downtime', align: 'right', nowrap: true, cell: (group) => <DurationText seconds={group.value} /> },
+    { id: 'share', header: 'Share', align: 'right', nowrap: true, cell: (group) => <LocalizedNumber text={shareText(group.share)} /> },
+    { id: 'periods', header: 'Periods', align: 'right', cell: (group) => <NumberText value={group.periods} /> },
+  ];
+}
 
 /** Downtime by reason: the 2.7 report's allocated seconds per reason in server order (Pareto), 20 per page. */
 export function DowntimeReasonCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useDowntimeReport({ ...scopeBase(scope), groupBy: 'reason' }, env.timezone);
   const data = query.data?.data;
+  const columns = useReportColumns(downtimeColumns(scope));
   return (
-    <AnalyticsCard title="Downtime by reason" testId="report-downtime" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data?.groups.length === 0} emptyText="No downtime in these periods." info={DOWNTIME_INFO}>
-      {data && <DataTable caption="Downtime by reason" columns={DOWNTIME_COLUMNS} rows={data.groups} getRowKey={(group) => group.key ?? '-'} density="compact" />}
+    <AnalyticsCard
+      title="Downtime by reason"
+      testId="report-downtime"
+      query={query}
+      response={query.data}
+      approvedOnly={scope.approvedOnly}
+      isEmpty={data?.groups.length === 0}
+      emptyText="No downtime in these periods."
+      info={PLA_REPORT_HELP.downtimeByReason.shows}
+      help={ruleHelpOf(PLA_REPORT_HELP.downtimeByReason)}
+    >
+      {data && <DataTable caption="Downtime by reason" columns={columns} rows={data.groups} getRowKey={(group) => group.key ?? '-'} density="compact" />}
     </AnalyticsCard>
   );
 }

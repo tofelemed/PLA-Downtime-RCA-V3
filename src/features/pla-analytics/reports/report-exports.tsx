@@ -5,6 +5,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { ReportCard } from '../components/report-card';
 import { ScopeExport } from '../components/scope-export';
 import { exportBlockedReason, exportRequestOf, oeeQuery, type AnalyticsScope } from '../model/analytics-scope';
+import { cardHelpOf, PLA_REPORT_HELP } from './report-help';
 import { REVISION_OPTIONS } from './revision-options';
 
 const EXPORTS = [
@@ -20,7 +21,7 @@ export function ReportExports({ scope }: { scope: AnalyticsScope }) {
   const reason = exportBlockedReason(scope, provisional, REVISION_OPTIONS.approved);
   const reasonId = useId();
   return (
-    <ReportCard title="Period summary and loss lines" testId="report-exports">
+    <ReportCard title="Period summary and loss lines" testId="report-exports" help={cardHelpOf(PLA_REPORT_HELP.exports)}>
       <DisabledReason id={reasonId} reason={reason} />
       {EXPORTS.map((entry) => (
         <div key={entry.reportType} className="flex flex-wrap gap-4">

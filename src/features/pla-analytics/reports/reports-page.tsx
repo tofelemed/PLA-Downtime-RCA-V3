@@ -110,7 +110,7 @@ function ReportsBody({ dayStart }: { dayStart: string }) {
       <ReportExportProvider>
         <div className="space-y-4" data-testid="reports-v2">
           <div className="print:hidden">
-            <ReportBand scope={scope} onChange={change} view={allowed ? view : OPERATOR_VIEW} types={types} onView={chooseView} />
+            <ReportBand scope={scope} onChange={change} view={allowed ? view : OPERATOR_VIEW} types={types} onView={chooseView} dayStart={dayStart} />
           </div>
           {/* the snapshot context: each card states incomplete data once and its help holds the data basis (page 40 ruling 7) */}
           <AnalysisSnapshotContext.Provider value={snapshot}>

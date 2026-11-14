@@ -23,7 +23,7 @@ export interface AnalyticsFiltersProps {
    * its summary joins the band's phone summary ("All units · 14 Oct – 12 Nov · Approved only · Daily production")
    */
   second?: BandSecondLine;
-  /** opt-in (Reports, page 40 ruling 4): the page reads no window (one shift, one month): line 1 drops it */
+  /** opt-in (Reports, page 40 ruling 4): the page reads no window (one shift, one month): line 1 and the phone summary drop it */
   hideWindow?: boolean;
   /** opt-in (Reports): the test ids of the units field and the revision select ("filter-units", "pla-approved" by default) */
   testIds?: { units: string; revision: string };
@@ -39,7 +39,7 @@ export interface AnalyticsFiltersProps {
  */
 export function AnalyticsFilters({ scope, onChange, showLedger = true, showApproved = true, picker, end, label = 'Analytics scope', second, hideWindow = false, testIds }: AnalyticsFiltersProps) {
   const env = useEventHubEnv();
-  const scopeSummary = useBandSummary(scope, { showLedger, showApproved });
+  const scopeSummary = useBandSummary(scope, { showLedger, showApproved, showWindow: !hideWindow });
   const summary = second ? `${scopeSummary} · ${second.summary}` : scopeSummary;
   return (
     <PageBand label={label} testId="analytics-filters" end={end} summary={summary} second={second}>

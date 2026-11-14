@@ -3,7 +3,8 @@ import type { OeeReportView, ReportGroupView } from '@/api/v2/types/reports';
 import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { NO_PLAN_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { useReportColumns } from '../reports/report-columns';
 import { findKpi, inSentence, kpiText, OEE_METRIC_LABELS } from '../model/display';
 import { oeeColumnOrder } from '../model/oee-column-order';
 import { reportText } from '../model/report-text';
@@ -22,6 +23,13 @@ export interface OeeGroupTableProps {
   rowMarks?: boolean;
   /** where a group's name leads (e.g. a unit's loss events); without it, or when it returns null, the name is plain text */
   rowLink?: (key: string | null) => To | null;
+  /**
+   * default true: a row no approved plan covers says so with its "Plans ↗" link. Opt-in false (Reports, page 40 ruling 9):
+   * the words stay, muted, and the card's note carries the link once
+   */
+  noPlanLink?: boolean;
+  /** opt-in (Reports, page 40 ruling 16): below 640 px each group stacks (its name, then every figure by name) */
+  stacked?: boolean;
 }
 
 const metricLabel = (metric: string) => OEE_METRIC_LABELS[metric.replace('reconciled_', '')] ?? metric;
@@ -37,9 +45,10 @@ function GroupName({ label, to }: { label: string; to: To | null }) {
   );
 }
 
-function RowNote({ note }: { note: OeeRowNote }) {
+function RowNote({ note, noPlanLink }: { note: OeeRowNote; noPlanLink: boolean }) {
   if (!note) return null;
-  return <span className="block whitespace-normal text-xs" data-testid="oee-row-note">{note.kind === 'no-plan' ? <NoPlanLink /> : <span className="text-muted-foreground">{note.text}</span>}</span>;
+  const noPlan = noPlanLink ? <NoPlanLink /> : <span className="text-muted-foreground">{NO_PLAN_TEXT}</span>;
+  return <span className="block whitespace-normal text-xs" data-testid="oee-row-note">{note.kind === 'no-plan' ? noPlan : <span className="text-muted-foreground">{note.text}</span>}</span>;
 }
 
 interface ColumnsInput {
@@ -49,9 +58,10 @@ interface ColumnsInput {
   digits: DigitSystem;
   rowMarks: boolean;
   rowLink?: OeeGroupTableProps['rowLink'];
+  noPlanLink: boolean;
 }
 
-function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink }: ColumnsInput): Array<DataTableColumn<OeeGroup>> {
+function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink, noPlanLink }: ColumnsInput): Array<DataTableColumn<OeeGroup>> {
   return [
     {
       id: 'group',
@@ -61,7 +71,7 @@ function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink }: 
         <span data-testid="oee-group" data-key={group.key ?? ''}>
           <GroupName label={labelOf(group.key)} to={rowLink?.(group.key) ?? null} />
           <ProvisionalMark when={rowMarks && anyProvisional(group.metrics)} />
-          <RowNote note={oeeRowNote(group, metrics, digits)} />
+          <RowNote note={oeeRowNote(group, metrics, digits)} noPlanLink={noPlanLink} />
         </span>
       ),
     },
@@ -87,18 +97,21 @@ function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink }: 
  * said once per row when the whole row shares it or no approved plan covers the row (QA re-test N4). On the
  * Reports page and the PLA pages (`ReportChrome`) the columns read OEE, Availability, Performance, Quality and,
  * with Revision = Provisional, a row the server marks provisional says so (unless `rowMarks` is false). A host may
- * pass `rowLink` so each group's name opens the records behind it (page 4 ruling 9, page 5 ruling 6).
+ * pass `rowLink` so each group's name opens the records behind it (page 4 ruling 9, page 5 ruling 6). Reports opts in to
+ * stacked phone rows and a no-plan row without its link (page 40 rulings 9, 16); the PLA pages use neither.
  */
-export function OeeGroupTable({ report, groupTitle, labelOf, testId, caption, rowMarks = true, rowLink }: OeeGroupTableProps) {
+export function OeeGroupTable({ report, groupTitle, labelOf, testId, caption, rowMarks = true, rowLink, noPlanLink = true, stacked = false }: OeeGroupTableProps) {
   const { digits } = useCalendarPreference();
   const onReports = useReportChrome();
   const serverOrder = report.total.map((t) => t.metric);
   const metrics = onReports ? oeeColumnOrder(serverOrder) : serverOrder;
+  const columns = columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink, noPlanLink });
+  const phoneColumns = useReportColumns(columns);
   return (
     <div data-testid={testId}>
       <DataTable
         caption={caption ?? `${onReports && report.label ? reportText(report.label) : report.label} by ${inSentence(groupTitle)}`}
-        columns={columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink })}
+        columns={stacked ? phoneColumns : columns}
         rows={report.groups}
         getRowKey={(group) => group.key ?? '-'}
         empty={{ text: 'No groups in this scope.' }}
