@@ -17,7 +17,7 @@ const EMPTY_FILTERED = 'No plan matches these filters.';
 
 /**
  * The plans list (page 33): the band (unit, version state, in the URL), then the "Plan list" card — "New plan" or the
- * Read-only hint and the help in its head — with the plans newest first, 20 per page. A row opens the plan at
+ * Read-only hint and the help in its head — with the plans newest window first (owner D25), 20 per page. A row opens the plan at
  * `/planning/plans/:planId?back=<this list>`; "Periods ↗" opens its period accounting at `/plans/:planId`.
  */
 export function PlansTab() {

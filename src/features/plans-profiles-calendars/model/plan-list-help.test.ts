@@ -13,7 +13,7 @@ describe('planListHelp (page 33 ruling 9)', () => {
 
   it('names the order, the page size and the excluded window end', () => {
     const text = textOf(planListHelp({ inForceKnown: true }));
-    expect(text).toMatch(/newest first/);
+    expect(text).toMatch(/with its latest version, newest window first, 20 per page/);
     expect(text).toMatch(/20 per page/);
     expect(text).toMatch(/its end excluded/);
   });

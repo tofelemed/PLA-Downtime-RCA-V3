@@ -8,7 +8,7 @@ export interface PlanListHelpInput {
 const IN_FORCE_SHOWN = 'While the latest version is still open, a second line names the approved version in force: it stays the plan of record until the latest one is approved.';
 const IN_FORCE_UNKNOWN = 'Current version shows the latest version; an earlier approved version stays in force until the latest one is approved.';
 
-/** The help of the Plan list card (page 33 ruling 9): what it shows, its columns, the version states, a plan's use and who changes it. */
+/** The help of the Plan list card (page 33 ruling 9; order: owner D25, UI review 33.1): what it shows, its columns, the version states, a plan's use and who changes it. */
 export function planListHelp({ inForceKnown }: PlanListHelpInput): CardHelpContent {
   return {
     eyebrow: 'Plans',
@@ -16,7 +16,7 @@ export function planListHelp({ inForceKnown }: PlanListHelpInput): CardHelpConte
     sections: [
       {
         heading: 'What it shows',
-        text: 'Every plan of the plant with its latest version, newest first, 20 per page. A row opens the plan; "Periods" opens its period accounting.',
+        text: 'Every plan of the plant with its latest version, newest window first, 20 per page. A row opens the plan; "Periods" opens its period accounting.',
       },
       {
         heading: 'Columns',
