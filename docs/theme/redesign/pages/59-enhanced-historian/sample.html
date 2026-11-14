@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enhanced historian sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.state = pick('state', ['empty', 'none', 'error', 'long'], 'live');
+  S.help = pick('help', ['trend', 'samples'], 'none');
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; max-width: 100%; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.bad { border-color: var(--traverse-status-danger-fg); box-shadow: 0 0 0 1px var(--traverse-status-danger-fg); }
+  .field.w64 { width: 16rem; } .field.w36 { width: 9.5rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .ib { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.dis { opacity: 0.55; }
+  .reason { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .alert { font-size: 0.875rem; color: var(--traverse-status-danger-fg); }
+  .chart { width: 100%; height: 320px; display: block; }
+  .chart text { font-size: 11px; fill: var(--traverse-chart-tick); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .legend-row i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+  .tip { position: absolute; padding: 6px 10px; border: 1px solid var(--traverse-chart-tooltip-border); border-radius: 6px; background: var(--traverse-chart-tooltip-bg); color: var(--traverse-chart-tooltip-fg); font-size: 0.8125rem; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  td.r, th.r { text-align: right; }
+  .stack { display: grid; gap: 3px; }
+  .muted { color: var(--traverse-text-secondary); }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { padding: 40px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); } .legend p a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); } .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; } .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); } .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow .chart { height: 240px; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .chart { height: 240px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Enhanced historian (selected)"></i></nav>
+  <main id="main"></main>
+</div>
+<div id="dialog"></div>
+<script>
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const ic = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const nb = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const chosen = S.state === 'empty' || S.state === 'none' ? 0 : 2;
+  const loaded = chosen > 0 && S.state !== 'error' && S.state !== 'long';
+  const long = S.state === 'long';
+  const fieldText = chosen === 0 ? 'Choose signals' : '2 signals';
+  const from = long ? '2026-10-01' : '2026-11-13';
+  const to = '2026-11-14';
+  const exportBtn = loaded ? `<span class="btn">${ic('export')}Export CSV</span>` : `<span class="btn dis">${ic('export')}Export CSV</span><span class="reason">Choose a signal first.</span>`;
+
+  // band
+  let band;
+  if (S.narrow) {
+    band = `<section class="card rel" role="group" aria-label="Trend scope" style="padding:8px"><button class="summary" type="button">${ic('sliders')}<span>${fieldText} · 13 Nov 10:00 – 14 Nov 10:00</span><span style="margin-left:auto">▾</span></button>${nb(2, 'left:-12px;top:-12px')}</section>`;
+  } else {
+    band = `<section class="card band rel" role="group" aria-label="Trend scope" style="display:flex"><span class="field w64" role="combobox" aria-label="Signals">${ic('search')}${fieldText}<span class="chev">▾</span></span><span class="field w36${long ? ' bad' : ''}" aria-label="From">${from}</span><span class="ib">${ic('cal')}</span><span class="field w36${long ? ' bad' : ''}" aria-label="To">${to}</span><span class="ib">${ic('cal')}</span><span class="end rel">${exportBtn}${nb(3, 'right:-12px;top:-14px')}</span>${nb(2, 'left:-12px;top:-12px')}</section>`;
+  }
+  const alert = long ? `<p class="alert rel" role="alert" style="margin:0">Choose a period of at most 31 days.${nb(4, 'left:-28px;top:-2px')}</p>` : '';
+
+  // chart: an illustrative step trend with one gap (Ask 59.2)
+  function chart() {
+    const W = 1000, H = 300, L = 48, R = 12, T = 12, B = 30;
+    const x = (h) => L + (h / 24) * (W - L - R);
+    const y = (v) => T + (1 - (v - 8) / 8) * (H - T - B);
+    const seg = (pts) => pts.map(([h, v], i) => (i === 0 ? `M${x(h)},${y(v)}` : `H${x(h)}V${y(v)}`)).join('');
+    const A1 = [[0, 12.4], [1.5, 12.6], [3, 12.1], [4.5, 12.8], [6, 12.5], [7.5, 12.9], [9, 12.7]];
+    const A2 = [[10.4, 11.2], [12, 12.2], [13.5, 12.6], [15, 12.4], [16.5, 12.9], [18, 13.1], [19.5, 12.8], [21, 12.6], [22.5, 12.7], [24, 12.7]];
+    const B1 = [[0, 9.6], [3, 9.8], [6, 9.7], [9, 9.9], [12, 9.8], [15, 10.1], [18, 10.0], [21, 9.9], [24, 9.9]];
+    const grid = [9, 11, 13, 15].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--traverse-chart-grid)" stroke-dasharray="3 3"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+    const ticks = [0, 4, 8, 12, 16, 20, 24].map((h) => `<text x="${x(h)}" y="${H - 8}" text-anchor="middle">${String((10 + h) % 24).padStart(2, '0')}:00</text>`).join('');
+    return `<div class="rel"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Step trend of the stored samples of 2 signals (EXT1 throughput, EXT1 throughput (redundant)) on the plant clock.">${grid}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--traverse-chart-axis)"/>${ticks}
+      <path d="${seg(A1)}" fill="none" stroke="var(--traverse-chart-series-1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="${seg(A2)}" fill="none" stroke="var(--traverse-chart-series-1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="${seg(B1)}" fill="none" stroke="var(--traverse-chart-series-2)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <rect x="${x(9)}" y="${T}" width="${x(10.4) - x(9)}" height="${H - T - B}" fill="var(--traverse-chart-cursor)" opacity="0.12"/></svg>
+      <span class="tip" style="left:${(x(9) / W) * 100}%;top:20px">No samples 19:00 – 20:25</span>${nb(12, `left:calc(${(x(9.6) / W) * 100}% - 11px);top:-12px`)}</div>
+      <div class="legend-row"><span><i style="background:var(--traverse-chart-series-1)"></i>EXT1 throughput</span><span><i style="background:var(--traverse-chart-series-2)"></i>EXT1 throughput (redundant)</span></div>`;
+  }
+  let trendBody;
+  if (S.state === 'error') trendBody = '<div class="errbox" role="alert"><span style="flex:1"><b>EXT1 throughput could not be loaded</b> Try again; the other signal stays drawn.</span><span class="btn">Retry</span></div>';
+  else if (S.state === 'none') trendBody = `<div class="message">${ic('inbox', 24)}<span class="t">No signals are defined yet. A SuperAdmin defines them on a connection under Connectivity.</span></div>`;
+  else if (chosen === 0 || long) trendBody = `<div class="message">${ic('inbox', 24)}<span class="t">Choose one or more signals to trend.</span></div>`;
+  else trendBody = chart();
+
+  const help = (title, key) => `<a class="help" href="${href({ help: key })}" aria-label="About this card: ${title}"><span class="ring">?</span></a>`;
+  let html = `<header class="rel"><div class="eyebrow">Integration</div><h1>Enhanced historian</h1>${nb(1, 'left:-28px;top:4px')}</header>${band}${alert}`;
+  html += `<section class="card"><div class="head rel"><h2>Trend</h2>${nb(5, 'left:-28px;top:4px')}<span class="acts rel">${help('Trend', 'trend')}${nb(6, 'right:-10px;top:-12px')}</span></div>${trendBody}</section>`;
+  if (loaded) {
+    const ROWS = [['13 Nov 10:00:00', '12.40', 'Good', '1'], ['13 Nov 10:01:00', '12.42', 'Good', '1'], ['13 Nov 10:02:00', '12.38', 'Good', '2'], ['13 Nov 10:03:00', '12.51', 'Questionable', '1'], ['13 Nov 10:04:00', '12.47', 'Good', '1']];
+    const table = S.narrow
+      ? `<table><thead><tr><th>Sample</th></tr></thead><tbody>${ROWS.map((r) => `<tr><td><div class="stack"><span>${r[0]} · <b>${r[1]} t/h</b></span><span class="muted">${r[2]} · ${r[3]} revision${r[3] === '1' ? '' : 's'}</span></div></td></tr>`).join('')}</tbody></table>`
+      : `<table><thead><tr><th>Time</th><th class="r">Value (t/h)</th><th>Quality</th><th class="r">Revisions</th></tr></thead><tbody>${ROWS.map((r) => `<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td>${r[2]}</td><td class="r">${r[3]}</td></tr>`).join('')}</tbody></table>`;
+    html += `<section class="card"><div class="head rel"><h2>Samples</h2><span class="acts"><span class="field rel" role="combobox" aria-label="Samples of">EXT1 throughput<span class="chev">▾</span>${nb(7, 'right:-12px;top:-12px')}</span>${help('Samples', 'samples')}</span></div><div class="rel">${table}${nb(8, 'left:-12px;top:30px')}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div></section>`;
+  }
+  html += `<span class="ill">${loaded ? 'Illustrative trend and samples (signal names, values and the 85-minute gap are made up for the sample). ' : ''}HDPE-TRAIN as captured: no signal chosen (add <code>&amp;state=empty</code>).</span>`;
+  html += `<section class="legend"><h2>Changes on page 59 (Enhanced historian) · ?w=390 · &amp;state=empty | none | error | long · &amp;help=trend | samples · &amp;theme=night</h2>
+    <p>Width: <a href="${href({ w: null })}">1440</a> · <a href="${href({ w: '390' })}">390</a>. States: <a href="${href({ state: null })}">trend</a> · <a href="${href({ state: 'empty' })}">nothing chosen</a> · <a href="${href({ state: 'none' })}">no signal defined</a> · <a href="${href({ state: 'error' })}">error</a> · <a href="${href({ state: 'long' })}">over 31 days</a>. Shows the Recommended answers (Ask 59.1: SuperAdmin only, words aligned; Ask 59.2: the line breaks at gaps). Every other persona gets the refusal with the eyebrow "Integration" (not drawn).</p>
+    <ol>
+      <li>Header: eyebrow "Integration" and the title; no action.</li>
+      <li>Band: the signals search field (tick up to five; "At most 5 signals per trend." in its list) and the period, unlabelled; one summary button at 390, so nothing scrolls sideways (add <code>?w=390</code>).</li>
+      <li>"Export CSV" at the band's far end; "Choose a signal first." when disabled (add <code>&amp;state=empty</code>).</li>
+      <li>Over 31 days: danger borders on the dates and the alert under the band (add <code>&amp;state=long</code>).</li>
+      <li>Report cards "Trend" and "Samples".</li>
+      <li>One help button per card; the ⓘ text, thinning, state signals and gaps in it (add <code>&amp;help=trend</code>).</li>
+      <li>"Samples of" unlabelled in the Samples card head.</li>
+      <li>Times "13 Nov 10:00:00"; at 390 each sample stacks.</li>
+      <li>Not drawn: an empty-catalog text naming a SuperAdmin (add <code>&amp;state=none</code>); a failed series with Retry (add <code>&amp;state=error</code>).</li>
+      <li>Not drawn: the chosen-signal chips and "Add to trend" go; the field and the legend name the signals.</li>
+      <li>Not drawn: the refusal gets the eyebrow; the page's own analysis gate stays with corrected words.</li>
+      <li>The line breaks where samples are missing for longer than the signal's longest bridged gap; the tooltip names the gap (Ask 59.2 (a)).</li>
+      <li class="kept">Kept: route, gate and width; <code>signal</code>, <code>from</code>, <code>to</code> in the URL and the last 24 h default; five signals and 31 days; the chart's step lines, series colours, legend, tooltip and time scale; thinning for drawing only; the table's columns, 2 decimals, state names and pager of 20; the CSV unchanged (UTC); the empty and loading words.</li>
+    </ol></section>`;
+  document.getElementById('main').innerHTML = html;
+
+  if (S.help !== 'none') {
+    const H = S.help === 'trend'
+      ? ['About the trend', [['What it shows', 'Stored samples of up to 5 signals your connections deliver, over at most 31 days, on the plant clock. Signals are defined on a connection under Connectivity.'], ['How lines are drawn', 'Each line steps to the next stored sample. It breaks where samples are missing for longer than the signal\'s longest bridged gap, and the tooltip names the gap. Above 2000 samples per signal the line is thinned for drawing only; every sample stays in the table and the export.'], ['What is not drawn', 'State signals (machine state) are not drawn; the Samples table names their states. Samples of every quality are drawn; the table names each quality.']]]
+      : ['About the samples', [['What it shows', 'Stored samples in the period (newest revision of each), 20 per page. Export CSV carries every sample with UTC times.'], ['Columns', 'Quality: as the source delivered it. Revisions: how many versions of this sample the source sent; the newest is shown.'], ['Left out', 'Samples just outside the period, sent to draw the edges, are not listed or exported.']]];
+    document.getElementById('dialog').innerHTML = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h"><header><div class="eyebrow">Enhanced historian</div><h2 id="h-h">${H[0]}</h2></header><div class="body">${H[1].map(([h, t]) => `<h3>${h}</h3><p>${t}</p>`).join('')}</div><footer><a class="btn" href="${href({ help: null })}">Close</a></footer></div></div>`;
+  }
+</script>
+</body>
+</html>

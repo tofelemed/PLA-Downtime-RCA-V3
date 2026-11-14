@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Units list sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.status = pick('status', ['active', 'retired', 'all'], 'active');
+  S.q = q.get('q') || '';
+  S.sites = q.get('sites') === '2' ? 'two' : 'one';
+  S.role = pick('role', ['admin', 'tenantadmin', 'reza', 'farid'], 'admin');
+  S.state = pick('state', ['empty', 'nomatch', 'error'], 'rows');
+  S.help = q.get('help') === 'units' ? 'units' : 'none';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = ['reza', 'farid'].includes(S.role) ? 'refused' : 'list';
+  S.writer = S.role === 'admin' ? 'yes' : 'no';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); flex-shrink: 0; }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; max-width: 1200px; margin: 0 auto; padding: 24px 40px; display: grid; gap: 16px; align-content: start; }
+  html.narrow body { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--traverse-border-subtle); }
+  html.narrow .rail, html.narrow .zone { display: none; }
+  html.narrow main { padding: 16px; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; overflow-x: auto; }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .field.ph { color: var(--traverse-text-muted); }
+  .w72 { width: 18rem; } .w56 { width: 14rem; } .w44 { width: 11rem; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .hintro { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; table-layout: auto; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .mono { font-family: var(--traverse-font-mono, ui-monospace, monospace); font-size: 0.8125rem; }
+  .name { font-weight: 600; color: var(--traverse-text-primary); }
+  .desc { display: block; max-width: 34rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .muted { color: var(--traverse-text-secondary); }
+  .absent { color: var(--traverse-text-muted); }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .stack { display: grid; gap: 3px; padding: 8px 0; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .stack .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--traverse-text-secondary); }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .foot { display: flex; justify-content: flex-end; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .foot a { font-weight: 600; }
+  .nogo { padding: 14px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  html.narrow .dlg dl { grid-template-columns: minmax(0, 1fr); }
+  .dlg footer { padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); display: flex; justify-content: flex-end; }
+  .dlg footer a { height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span class="zone" style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i></i><i class="on" title="Plant &amp; equipment (selected)"></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Configuration</div><h1>Production units</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <div class="nogo rel" data-if="page=refused"><b><svg width="14" height="14" style="vertical-align:-2px"><use href="#lock"/></svg> No access</b><br><span class="muted">Your roles in this plant do not include Production units.</span><span class="n" style="left:-12px;top:-12px">12</span><br><span class="ill" data-if="role=reza">With Ask 45.2 (a) reza's "Plant &amp; equipment" opens Plant flow instead; this refusal stays for a typed address.</span></div>
+
+  <nav class="tabs" aria-label="Pages of this setup area" data-if="page=list"><a href="#" aria-current="page">Production units</a><a href="#">Assets</a><a href="#">Products</a><a href="#">Plant hierarchy</a><a href="#">Plant flow</a><span class="n" style="right:4px;top:4px">2</span></nav>
+
+  <section class="card band rel" role="group" aria-label="Units scope" data-if="page=list narrow=no">
+    <span class="field w72" role="searchbox" aria-label="Search units"><svg width="16" height="16"><use href="#search"/></svg><span id="q-text">Search units</span></span>
+    <span class="field w56" role="combobox" aria-label="Status"><span id="status-text">Active units</span><span class="chev">▾</span></span>
+    <span class="field w44" role="combobox" aria-label="Sort">Code (A–Z)<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Units scope" data-if="page=list narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary">Active units · Code (A–Z)</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-list" data-if="page=list">
+    <div class="head rel"><h2 id="h-list">Unit list</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="acts"><a class="btn primary" href="#" data-if="writer=yes"><svg width="16" height="16"><use href="#plus"/></svg>Add unit</a><span class="hintro" data-if="writer=no">Read-only</span><a class="help rel" href="#" id="help-link" aria-label="About this card: Unit list"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">5</span></a></span></div>
+    <div class="rel" data-if="state=rows"><div id="rows"></div><span class="n" style="left:-14px;top:30px">6</span></div>
+    <div class="pager" data-if="state=rows"><span>‹ Previous</span><span>Next ›</span></div>
+    <div class="message rel" data-if="state=empty|nomatch"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No units<span class="t" id="empty-text">No units in this plant yet.</span><span class="n" style="left:calc(50% - 120px);top:18px">9</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The units could not be loaded</b>Try again; the filters are kept.</span><span class="btn">Retry</span></div>
+    <span class="ill rel" data-if="state=rows">A row opens the unit with this list's address in <code>?back=</code>: the unit page's way back and Cancel return here as left.<span class="n" style="left:-30px;top:-4px">8</span></span>
+    <span class="ill" data-if="state=rows">Rows: HDPE-TRAIN's two units (before capture); "PEL-1" (no unit of measure, no description), the retired "EXT-Line1" and the second site "North yard" are illustrative.</span>
+  </section>
+  <div class="foot rel" data-if="page=list"><a href="#">Next: Assets →</a><span class="n" style="left:-12px;top:-12px">10</span></div>
+
+  <section class="legend">
+    <h2>Changes on page 45 (Units list) · this sample: ?w=390 · &amp;status=all | retired · &amp;q=line · &amp;sites=2 · &amp;role=tenantadmin | reza | farid · &amp;state=empty | nomatch | error · &amp;help=units · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a> · <a id="t-all" href="#">Active and retired</a> · <a id="t-sites" href="#">two sites</a>. Shows the Recommended answers: Ask 45.1 (a) a Site column when the plant has more than one site (add <code>&amp;sites=2</code>); Ask 45.2 (a) manager approvers' "Plant &amp; equipment" opens Plant flow (not drawn: it is the sidebar).</p>
+    <p>Figures: HDPE-TRAIN's two units as the before capture shows them. HDPE-TRAIN has one site, so it shows no Site column. Personas: only admin (and bahram, master-data administrator) can open this page; <code>&amp;role=tenantadmin</code> reads it; reza and farid are refused.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; no breadcrumb; "Add unit" leaves the header.</li>
+      <li>The area tabs take the shared tab look (selected surface, primary text) and scroll sideways on phones; shared by every Setup area (pages 47–55).</li>
+      <li>The filters move to the band, unlabelled, named by their options ("Search units", "Active units", "Code (A–Z)"); at 390 one summary button (add <code>?w=390</code>).</li>
+      <li>One framed card "Unit list" with "Add unit" (writers) or "Read-only" (add <code>&amp;role=tenantadmin</code>).</li>
+      <li>One help button (add <code>&amp;help=units</code>): what a unit is for, each column, active and retired, who changes units.</li>
+      <li>Codes in the monospace identifier style; "Not set" and "No description" instead of "—"; a long description on one line, whole on hover; Status column only with "Active and retired units" (add <code>&amp;status=all</code>); Site column with two sites (Ask 45.1).</li>
+      <li>At 390 each unit stacks: name, code · unit of measure, description (two lines).</li>
+      <li>A row opens the unit with the list's address, so the way back keeps the search, status and sort.</li>
+      <li>Empty texts give the reason: "No units in this plant yet.", "No retired units.", "No unit matches the search." (add <code>&amp;state=empty</code>, <code>&amp;status=retired&amp;state=empty</code>, <code>&amp;state=nomatch</code>); an error shows Retry only (<code>&amp;state=error</code>).</li>
+      <li>Foot strip "Next: Assets →", in the setup work order.</li>
+      <li class="kept">Kept: the route and both gates, "Add unit" for code writers, the read-only hint, the URL keys and defaults, the debounce, keyset pages of 20, prefetch on hover, every column and value, the Active / Retired badges, the area tabs' pages, sizes and density, the names tests read.</li>
+      <li class="kept">12 (<code>&amp;role=reza | farid</code>): the refusal gets the eyebrow; its words stay.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" data-if="help=units">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-help">About production units</h2></header>
+    <div class="body">
+      <h3>What a unit is</h3>
+      <p>The scope that plans, profiles, periods, events, assets and source mappings refer to. For loss accounting, the unit whose production is accounted, by its site's production day.</p>
+      <h3>Columns</h3>
+      <dl><dt>Code</dt><dd>Unique in this plant; rate import files name the unit by it</dd><dt>Name</dt><dd>Opens the unit</dd><dt>Unit of measure</dt><dd>The quantity unit of the unit's production, e.g. t; profiles, products and output signals should use the same</dd><dt>Description</dt><dd>Free text; the whole text on hover</dd><dt>Status</dt><dd>Shown with "Active and retired units"</dd><dt>Site</dt><dd>When the plant has more than one site: it sets the unit's time zone and production day start</dd></dl>
+      <h3>Active and retired</h3>
+      <p>A retired unit keeps its history and can no longer be chosen for new records; a unit with active assets cannot be retired. Restore a retired unit on its page.</p>
+      <h3>Order and paging</h3>
+      <p>20 per page, in the band's sort order.</p>
+      <h3>Who changes units</h3>
+      <p>Master-data administrators add and change units; plant administrators read them.</p>
+    </div>
+    <footer><a href="#" class="close">Close</a></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-all').href = href({ status: 'all' });
+  document.getElementById('t-sites').href = href({ sites: '2' });
+  document.getElementById('help-link').href = href({ help: 'units' });
+  document.querySelector('.close').href = href({ help: null });
+
+  const STATUS = { active: 'Active units', retired: 'Retired units', all: 'Active and retired units' };
+  document.getElementById('status-text').textContent = STATUS[S.status];
+  if (S.q) { document.getElementById('q-text').textContent = S.q; }
+  document.getElementById('band-summary').textContent = `${S.q ? `“${S.q}” · ` : ''}${STATUS[S.status]} · Code (A–Z)`;
+
+  const UNITS = [
+    { code: 'EXT-Line1', name: 'Extruder line 1 (old)', uom: 't', desc: '', retired: true, site: 'HDPE plant (default)' },
+    { code: 'EXT-Line2', name: 'EXT-Line2', uom: 't', desc: 'test', retired: false, site: 'North yard' },
+    { code: 'Extruder1', name: 'HDPE Extruder 1', uom: 't', desc: 'Extruder production function; owns the production account (pellet output at the extruder outlet)', retired: false, site: 'HDPE plant (default)' },
+    { code: 'PEL-1', name: 'Pelletizer 1', uom: '', desc: '', retired: false, site: 'HDPE plant (default)' },
+  ];
+  const shown = UNITS.filter((u) => (S.status === 'all' ? true : S.status === 'retired' ? u.retired : !u.retired)).filter((u) => !S.q || `${u.code} ${u.name}`.toLowerCase().includes(S.q.toLowerCase()));
+  const showStatus = S.status === 'all';
+  const showSite = S.sites === 'two';
+  const uom = (u) => (u.uom ? u.uom : '<span class="absent">Not set</span>');
+  const desc = (u) => (u.desc ? `<span class="desc" title="${u.desc}">${u.desc}</span>` : '<span class="absent">No description</span>');
+  const status = (u) => (u.retired ? '<span class="badge b-neutral">Retired</span>' : '<span class="badge b-success"><svg aria-hidden="true"><use href="#ok"/></svg>Active</span>');
+  const rows = document.getElementById('rows');
+  if (S.narrow === 'no') {
+    rows.innerHTML = `<div class="tbl"><table aria-label="Production units"><thead><tr><th>Code</th><th>Name</th><th>Unit of measure</th><th>Description</th>${showStatus ? '<th>Status</th>' : ''}${showSite ? '<th>Site</th>' : ''}</tr></thead><tbody>${shown.map((u) => `<tr><td class="mono">${u.code}</td><td><a class="name" href="#">${u.name}</a></td><td>${uom(u)}</td><td>${desc(u)}</td>${showStatus ? `<td>${status(u)}</td>` : ''}${showSite ? `<td>${u.site}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  } else {
+    rows.innerHTML = shown.map((u) => `<div class="stack"><div class="line"><a class="name" href="#">${u.name}</a>${showStatus ? status(u) : ''}</div><div class="line"><span class="mono">${u.code}</span> · ${uom(u)}</div><div class="clamp">${u.desc || '<span class="absent">No description</span>'}</div>${showSite ? `<div class="line muted">Site: ${u.site}</div>` : ''}</div>`).join('');
+  }
+  if (!shown.length && S.state === 'rows') S.state = S.q ? 'nomatch' : 'empty';
+  if (S.state === 'nomatch') document.getElementById('empty-text').textContent = 'No unit matches the search.';
+  else if (S.status === 'retired') document.getElementById('empty-text').textContent = 'No retired units.';
+  document.querySelectorAll('[data-if]').forEach((el) => { if (!el.dataset.if.split(' ').every(has)) el.hidden = true; });
+</script>
+</body>
+</html>

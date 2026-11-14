@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval delegations sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.as = pick('as', ['reza', 'admin', 'leila'], 'reza');
+  S.plant = pick('plant', ['demo', 'hdpe'], 'demo');
+  S.show = q.get('show') === 'all' ? 'all' : 'inforce';
+  S.dialog = pick('dialog', ['new', 'revoke'], 'none');
+  S.err = q.get('err') === '1' ? 'yes' : 'no';
+  S.help = pick('help', ['list', 'form'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = S.as === 'leila' ? 'refused' : S.as === 'admin' ? 'tab' : 'own';
+  S.list = S.plant === 'hdpe' ? 'empty' : 'rows';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .shell .warn { color: var(--traverse-status-warning-fg); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; overflow-x: auto; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--traverse-border-strong); border-radius: 8px; }
+  .seg a { height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .seg a[aria-pressed="true"] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { background: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); color: var(--traverse-surface-panel); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn.h40 { height: 40px; }
+  .btn[aria-disabled="true"] { opacity: 0.55; }
+  .why { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); margin-top: 2px; }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager > span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .refusal { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  fieldset { margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .fld { display: grid; gap: 4px; font-size: 0.875rem; }
+  .fld label { font-weight: 500; }
+  .req { color: var(--traverse-status-danger-fg); }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .input.empty { color: var(--traverse-text-muted); }
+  .input.invalid { border-color: var(--traverse-status-danger-fg); }
+  .input.text { border-color: transparent; background: transparent; padding-left: 0; }
+  .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .dt { display: grid; grid-template-columns: minmax(0, 1fr) 40px 6.5rem; gap: 6px; }
+  .cal { height: 40px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .err { font-size: 0.75rem; color: var(--traverse-status-danger-fg); }
+  .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { display: flex; align-items: center; gap: 8px; padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg header .help { margin-left: auto; }
+  .dlg .body { padding: 14px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow .grid2 { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="plantname"></span><span id="zone" style="margin-left:auto;font-size:0.75rem"></span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Approval delegations (selected)"></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Administration</div><h1 id="h1">Approval delegations</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <nav class="tabs rel" aria-label="User management" data-if="page=tab"><a class="tab" href="#">Users</a><a class="tab on" aria-current="page" href="#">Delegations</a><span class="n" style="left:200px;top:2px">2</span></nav>
+  <section class="refusal rel" data-if="page=refused" role="status"><span class="n" style="right:-10px;top:-10px">13</span><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#lock"/></svg><span><b>No access</b><br><span class="muted">Your roles in this plant do not include Approval delegations.</span></span></section>
+
+  <section class="card band rel" role="group" aria-label="Delegations scope" data-if="page=own|tab" style="display:flex">
+    <span class="seg" role="group" aria-label="Show"><a id="seg-in" href="#">In force</a><a id="seg-all" href="#">All</a></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-list" data-if="page=own|tab">
+    <div class="head rel">
+      <h2 id="h-list">Delegation list</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="acts"><a class="btn primary" href="#">New delegation</a><button class="help rel" type="button" aria-label="About this card: Delegation list"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">12</span></button></span>
+    </div>
+    <div class="rel" data-if="list=rows"><div class="tbl" id="rows"></div><span class="n" style="left:-12px;top:30px">7</span></div>
+    <div class="pager" data-if="list=rows"><span>‹ Previous</span><span>Next ›</span><i class="rel" style="display:inline-block;width:22px;height:32px"><span class="n" style="left:0;top:5px">11</span></i></div>
+    <div class="message" data-if="list=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg><span id="empty-text"></span></div>
+    <span class="ill" data-if="list=rows" id="ill"></span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 61 (Approval delegations) · this sample: ?as=reza | admin | leila · &amp;plant=demo | hdpe · &amp;show=all · &amp;dialog=new | revoke · &amp;err=1 · &amp;help=list | form · ?w=390 · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (61.1: who recorded and who revoked, when and why; 61.2: the list stays plant-wide).</p>
+    <p>Figures: the in-force row is the demo plant's, as captured (Jonas Weber → Fatima Haddad, unit100, 12 – 26 Nov, UTC). The planned, ended and revoked rows (<code>&amp;show=all</code>), the recorder and the revoke reason are illustrative. HDPE-TRAIN has no delegation (<code>&amp;plant=hdpe</code>).</p>
+    <ol>
+      <li>Header: the eyebrow "Administration" and the title; administrators keep User management's header (<code>&amp;as=admin</code>).</li>
+      <li>Administrators: the route tab "Delegations" of User management (page 60), the last tab.</li>
+      <li>"Show" becomes the band's segmented control "In force · All" (selected surface, primary text), in the URL as <code>?show=all</code>.</li>
+      <li>Card "Delegation list": no count; "New delegation" the one primary; the help last.</li>
+      <li>Where names the unit ("unit100") instead of "One unit".</li>
+      <li>When in the short plant form ("12 Nov 02:30 – 26 Nov 02:30").</li>
+      <li>Status badges: In force info with its glyph; Planned, Ended, Revoked neutral. At 390 each delegation stacks, Revoke on its own line.</li>
+      <li>"Recorded by …" on every row, and "Revoked by … · date: reason" on a revoked row (Ask 61.1; add <code>&amp;show=all</code>).</li>
+      <li>New delegation in titled parts Who · What · When · Why, 40 px, plant-format date and time fields, one help (add <code>&amp;dialog=new</code>).</li>
+      <li>Role offers only the roles the person handing over holds; dates are checked before sending, with the danger border and the reason beside "Delegate" (add <code>&amp;err=1</code>).</li>
+      <li>Every delegation in pages of 20 with the shared pager (was the newest 100).</li>
+      <li>One help per card with the rules: 90 days, own role only, no passing on, the delegate's separation of duties, "as delegate of", who revokes, who sees the list (add <code>&amp;help=list</code>).</li>
+      <li>Refusal with the eyebrow at the page width (<code>&amp;as=leila</code>).</li>
+      <li class="kept">Kept: the route, gate and the two homes; every request and rule; every column and value; who sees New delegation and Revoke…; the revoke confirmation's words, required reason and "Enter the reason." (add <code>&amp;dialog=revoke</code>); the dialog's fields and words; the empty texts; the SuperAdmin sentence for SuperAdmin only; the plant zone and calendar; sizes and density; the test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- New delegation -->
+<div class="overlay" role="presentation" data-if="dialog=new">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-new">
+    <header class="rel"><h2 id="h-new">New delegation</h2><span class="n" style="left:2px;top:2px">9</span><button class="help" type="button" aria-label="About a new delegation"><span class="ring">?</span></button></header>
+    <div class="body">
+      <fieldset><legend>Who</legend><div class="grid2">
+        <div class="fld"><label>Hands over</label><span class="input text" id="me"></span></div>
+        <div class="fld"><label>To (delegate) <span class="req">*</span></label><span class="input">Fatima Haddad<span class="chev">▾</span></span></div>
+      </div></fieldset>
+      <fieldset><legend>What</legend><div class="grid2">
+        <div class="fld rel"><span class="n" style="right:-8px;top:-8px">10</span><label>Role <span class="req">*</span></label><span class="input">Manager (approver)<span class="chev">▾</span></span><span class="hint">The only delegable role you hold here.</span></div>
+        <div class="fld"><label>Where</label><span class="input">unit100<span class="chev">▾</span></span></div>
+      </div></fieldset>
+      <fieldset><legend>When</legend><div class="grid2">
+        <div class="fld"><label>From <span class="req">*</span></label><div class="dt"><span class="input">2026-11-12</span><span class="cal"><svg width="16" height="16"><use href="#cal"/></svg></span><span class="input">02:30</span></div></div>
+        <div class="fld"><label>Until (at most 90 days) <span class="req">*</span></label><div class="dt"><span class="input" id="until">2026-11-26</span><span class="cal"><svg width="16" height="16"><use href="#cal"/></svg></span><span class="input">02:30</span></div><span class="err" data-if="err=yes">A delegation lasts at most 90 days.</span></div>
+      </div></fieldset>
+      <fieldset><legend>Why</legend>
+        <div class="fld" style="clear:both"><label>Reason <span class="req">*</span></label><span class="input">Demo: planned shutdown leave cover for unit100</span></div>
+      </fieldset>
+    </div>
+    <footer><span class="why" data-if="err=yes">A delegation lasts at most 90 days.</span><span class="btn h40">Cancel</span><span class="btn primary h40" id="b-delegate">Delegate</span></footer>
+  </div>
+</div>
+<!-- Revoke -->
+<div class="overlay" role="presentation" data-if="dialog=revoke">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="h-rev" style="width:min(480px,100%)">
+    <header><h2 id="h-rev">End this delegation now?</h2></header>
+    <div class="body"><p>The delegate loses the role at once; decisions already taken stay recorded.</p>
+      <div class="fld" style="margin-top:12px"><label>Reason</label><span class="input"></span></div></div>
+    <footer><span class="why">Enter the reason.</span><span class="btn h40">Cancel</span><span class="btn danger h40" aria-disabled="true">Revoke delegation</span></footer>
+  </div>
+</div>
+<!-- help: list -->
+<div class="overlay" role="presentation" data-if="help=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div><div class="eyebrow">Approval delegations</div><h2 id="h-help">About approval delegations</h2></div></header>
+    <div class="body"><h3>What it shows</h3><p>Hand an approval role to a delegate for an absence (at most 90 days). The delegate approves like the role holder and must stay independent of the work they approve.</p>
+      <h3>Rules</h3><p>A holder delegates their own role; a plant administrator records a delegation for anyone. The person handing over must hold the role on that scope themselves, so a delegated role cannot be passed on. The delegate must be an active member of the plant. Separation of duties applies to the delegate as to the role holder.</p>
+      <h3>What it does</h3><p>While it is in force, the delegate approves like the role holder, and each decision records "as delegate of &lt;name&gt;".</p>
+      <h3>Ending early</h3><p>The person handing over, the delegate or a plant administrator revokes it, with a reason. Decisions already taken stay recorded.</p>
+      <h3>Who sees the list</h3><p>Every holder of a delegable role in this plant, so keep reasons short and factual.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=form">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-f"><header><div><div class="eyebrow">Approval delegations</div><h2 id="h-help-f">About a new delegation</h2></div></header>
+    <div class="body"><h3>Who</h3><p>You hand over your own role; a plant administrator chooses who hands over. The delegate is an active member of the plant.</p>
+      <h3>What</h3><p>Only an approval role the person handing over holds, for the whole plant or one unit.</p>
+      <h3>When</h3><p>At most 90 days, in the plant's time zone and calendar.</p>
+      <h3>Why</h3><p>Every holder of a delegable role reads the reason.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  const segIn = document.getElementById('seg-in'); const segAll = document.getElementById('seg-all');
+  segIn.href = href({ show: null }); segAll.href = href({ show: 'all' });
+  segIn.setAttribute('aria-pressed', String(S.show === 'inforce')); segAll.setAttribute('aria-pressed', String(S.show === 'all'));
+  const demo = S.plant === 'demo';
+  document.getElementById('plantname').innerHTML = demo ? 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>' : 'Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b>';
+  document.getElementById('zone').innerHTML = demo ? '<span class="warn">Plant timezone unknown — times in UTC</span>' : 'Asia/Tehran · UTC+03:30';
+  document.getElementById('h1').textContent = S.page === 'tab' ? 'User management' : 'Approval delegations';
+  document.getElementById('me').textContent = S.as === 'admin' ? 'HDPE-TRAIN administrator' : demo ? 'Jonas Weber' : 'Reza';
+  document.getElementById('empty-text').textContent = S.show === 'all' ? 'No delegation was recorded in this plant.' : 'Nobody acts as a delegate right now.';
+  if (S.err === 'yes') { document.getElementById('until').classList.add('invalid'); document.getElementById('until').textContent = '2027-02-20'; document.getElementById('b-delegate').setAttribute('aria-disabled', 'true'); }
+  document.getElementById('ill').textContent = S.show === 'all' ? 'The first row is the demo plant\'s, as captured; the other three rows and every "Recorded by" / "Revoked by" line are illustrative.' : 'The demo plant\'s delegation in force, as captured; its "Recorded by" line is illustrative (Ask 61.1).';
+  const info = '<svg><use href="#info"/></svg>';
+  // [role, from, to, where, when, reason, status, recorded, revoked, mayRevoke]
+  const ROWS = [
+    ['Manager (approver)', 'Jonas Weber', 'Fatima Haddad', 'unit100', '12 Nov 02:30 – 26 Nov 02:30', 'Demo: planned shutdown leave cover for unit100', 'In force', 'Recorded by Jonas Weber · 11 Nov 09:12', '', true],
+    ['Production accountant', 'Charlotte Evans', 'Jonas Weber', 'Whole plant', '1 Dec 00:00 – 15 Dec 00:00', 'Annual leave', 'Planned', 'Recorded by Anna · 13 Nov 10:05', '', false],
+    ['Metrology / Instrumentation approver', 'Fatima Haddad', 'Jonas Weber', 'unit200', '2 Nov 00:00 – 30 Nov 00:00', 'Site audit cover', 'Revoked', 'Recorded by Fatima Haddad · 1 Nov 16:20', 'Revoked by Fatima Haddad · 5 Nov 08:40: back early', false],
+    ['Manager (approver)', 'Jonas Weber', 'Charlotte Evans', 'Whole plant', '20 Oct 00:00 – 27 Oct 00:00', 'Training course', 'Ended', 'Recorded by Jonas Weber · 19 Oct 14:02', '', false],
+  ];
+  const rows = S.show === 'all' ? ROWS : ROWS.slice(0, 1);
+  const status = (s) => (s === 'In force' ? `<span class="badge b-info">${info}In force</span>` : `<span class="badge b-neutral">${s}</span>`);
+  const lines = (r) => `<span class="sub">${r[7]}</span>${r[8] ? `<span class="sub">${r[8]}</span>` : ''}`;
+  const revoke = (r, cls) => (r[9] ? `<span class="btn sm${cls}">Revoke…</span>` : '');
+  const mark = (i, n, html) => (i === 0 ? `<span class="rel" style="display:inline-block">${html}<span class="n" style="right:-24px;top:-10px">${n}</span></span>` : html);
+  const wide = () => `<table><caption class="sr">Delegations of approval roles</caption><thead><tr><th>Role</th><th>Hands over</th><th>Delegate</th><th>Where</th><th>When</th><th>Reason</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="nw">${mark(i, 5, r[3])}</td><td class="nw">${mark(i, 6, r[4])}</td><td>${r[5]}${i === 0 ? `<span class="rel" style="display:block">${lines(r)}<span class="n" style="right:-24px;top:-6px">8</span></span>` : lines(r)}</td><td>${status(r[6])}</td><td>${revoke(r, '')}</td></tr>`).join('')}</tbody></table>`;
+  const stacked = () => `<table><caption class="sr">Delegations of approval roles</caption><thead><tr><th>Delegation</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr><td><div class="stack"><span class="line"><b style="font-weight:500">${r[0]}</b> ${status(r[6])}</span><span>${r[1]} → ${r[2]}</span><span class="muted">${r[3]} · ${r[4]}</span><span>${r[5]}</span>${lines(r)}${r[9] ? `<span class="line">${revoke(r, '')}</span>` : ''}</div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('rows').innerHTML = S.narrow === 'yes' ? stacked() : wide();
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant structure sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['hierarchy', 'flow'], 'hierarchy');
+  S.role = pick('role', ['admin', 'reza', 'bahram', 'leila', 'sara'], 'admin');
+  S.plant = pick('plant', ['hdpe', 'demo'], S.view === 'flow' ? 'demo' : 'hdpe');
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.dialog = pick('dialog', ['route', 'level', 'retire'], 'none');
+  S.help = pick('help', ['hierarchy', 'routes', 'levels'], 'none');
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  S.q = q.get('q') || '';
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; max-width: 1200px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  #page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } #page > * { min-width: 0; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 12px; min-height: 36px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; max-width: 100%; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .w72 { width: 18rem; color: var(--traverse-text-muted); }
+  .narrow .band .w72 { width: 100%; } .narrow .band .end { margin-left: 0; }
+  .lbl { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn[aria-disabled="true"] { opacity: 0.55; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .sub { display: block; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .strong { font-weight: 600; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .tree { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .node { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 36px; padding: 2px 4px; border-radius: 6px; font-size: 0.875rem; }
+  .node:hover { background: var(--traverse-surface-hover); }
+  .node .chev { width: 22px; text-align: center; color: var(--traverse-text-secondary); }
+  .node .ico { width: 14px; height: 14px; border: 1.5px solid var(--traverse-text-secondary); border-radius: 3px; flex-shrink: 0; }
+  .node .acts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px; }
+  .narrow .node .acts { margin-left: 28px; flex-basis: 100%; }
+  .refuse { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .notice { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  fieldset { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 400; overflow: hidden; white-space: nowrap; }
+  .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .hint { font-size: 0.75rem; font-weight: 400; color: var(--traverse-text-secondary); }
+  .req { color: var(--traverse-status-danger-fg); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.sm { width: min(480px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg .body.form { padding-top: 16px; gap: 16px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .grid2 { grid-template-columns: 1fr; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } .dlg dl { grid-template-columns: 1fr; } .node .acts { margin-left: 28px; flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="plantname"></span><span id="zone" style="margin-left:auto;font-size:0.75rem"></span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Plant & equipment (selected)"></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Configuration</div><h1 id="title">Plant hierarchy</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <div id="page"></div>
+
+  <section class="legend">
+    <h2>Changes on page 48 (Plant structure) · this sample: ?view=hierarchy | flow · &amp;w=390 · &amp;role=reza | bahram | leila | sara · &amp;plant=hdpe | demo · &amp;q=ext · &amp;state=empty | error · &amp;dialog=route | level | retire · &amp;help=hierarchy | routes | levels · &amp;theme=night</h2>
+    <p class="toggle">Views: <a data-v="hierarchy" href="#">Plant hierarchy</a> · <a data-v="flow" href="#">Plant flow</a>. Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>.</p>
+    <p>Shows the Recommended answer of each Ask:
+      Ask 48.1, yield, levels and notes shown;
+      Ask 48.2, "Review and decide ↗" on drafts;
+      Ask 48.3, leila and sara read the routes and record levels;
+      Ask 47.2, reza opens the hierarchy.</p>
+    <p>Figures: the hierarchy's organizations and plants are HDPE-TRAIN's as captured on 14 Nov; the opened units and assets follow the asset list's capture. Plant flow opens on the demo plant (Demo Org › HDPE, times in UTC), whose draft route is the showcase seeder's, as page 42 captured it. The approved and retired routes and every level are illustrative. <code>&amp;plant=hdpe</code> shows HDPE-TRAIN, which has no route.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; no breadcrumb.</li>
+      <li>The Setup tab row takes the shared tab look, in one row.</li>
+      <li>Hierarchy band: "Search units and assets" first, unlabelled; "Organizations &amp; plants ↗" at the far end (administrators).</li>
+      <li>The tree is one framed card, titleless under the h1, with one help button.</li>
+      <li>Unit and asset names are the links; "Open" goes. Edit, Add unit, Add asset and Switch to this plant stay.</li>
+      <li>"Selected plant" is one neutral badge.</li>
+      <li>At 390 the row's actions move to a second line, so names stay whole (today "HDPE plant" read "H").</li>
+      <li>Errors say what failed and offer Retry (add <code>&amp;state=error</code>); the search keeps its words (add <code>&amp;q=ext</code>).</li>
+      <li>Plant flow: no band. "Routes" is a framed card with "Add route" and one help; the notice from approval links stays.</li>
+      <li>Route facts: the notes under the route, the operating levels under the buffer, and a Yield column (Ask 48.1).</li>
+      <li>Effective "From 26 Nov 02:30"; a buffered route without a value reads "Not set"; a direct route leaves its buffer figures empty.</li>
+      <li>Actions: a draft reads "Review and decide ↗", opening the approval detail and returning to this row (Ask 48.2). An approved route keeps "Retire". A retired one shows only its badge.</li>
+      <li>At 390 each route and level stacks; no sideways scroll.</li>
+      <li>"Buffer levels": the buffer's name with its units; Source "Manual" / "Signal" as neutral badges; the disabled reason stays beside the button.</li>
+      <li>Add route: titled parts Route · Buffer between them · Validity; 40 px; required marks; one line instead of the ⓘ (add <code>&amp;dialog=route</code>).</li>
+      <li>Record buffer level: the unit follows the chosen route's inventory unit (add <code>&amp;dialog=level</code>).</li>
+      <li>Roles: leila and sara open Plant flow read-only and record levels (Ask 48.3); bahram adds routes but decides nothing; reza opens the hierarchy (Ask 47.2) and decides other people's drafts.</li>
+      <li class="kept">Kept:
+        <ul>
+          <li>both routes and the tree's levels, lazy loading, actions, gates and the return to the hierarchy; <code>?q=</code> and the search words;</li>
+          <li>the routes' requests, order, pager, <code>#flow-route-&lt;id&gt;</code> anchors and focused notice;</li>
+          <li>every column and value, every dialog field, message, payload and toast; the refusal notice with overlapping versions;</li>
+          <li>the approval rules: the deciding role, separation of duties, both units, supersede, retire, no loop;</li>
+          <li><code>VersionActions</code> for the other workflows; sizes and density.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+</main></div>
+<div id="dialogs"></div>
+
+<script>
+  const icon = (id, size) => `<svg ${size ? `width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const n = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const helpBtn = (title) => `<button class="help" type="button" aria-label="About this card: ${title}"><span class="ring">?</span></button>`;
+  const neutral = (t) => `<span class="badge b-neutral">${t}</span>`;
+  const refusal = (title) => `<div class="refuse" role="status">${icon('lock', 18)}<span><b>No access</b><br>Your roles in this plant do not include ${title}.</span></div>`;
+  const demo = S.plant === 'demo';
+  document.getElementById('plantname').innerHTML = demo ? 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>' : 'Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b>';
+  document.getElementById('zone').textContent = demo ? 'Plant timezone unknown — times in UTC' : 'Asia/Tehran · UTC+03:30';
+  const tabs = () => {
+    const names = S.role === 'leila' || S.role === 'sara' ? ['Plant flow'] : ['Production units', 'Assets', 'Products', 'Plant hierarchy', 'Plant flow'];
+    if (names.length < 2) return '';
+    const cur = S.view === 'flow' ? 'Plant flow' : 'Plant hierarchy';
+    return `<div class="rel"><nav class="tabs" aria-label="Pages of this setup area">${names.map((t) => `<a href="#" class="${t === cur ? 'on' : ''}">${t}</a>`).join('')}</nav>${n(2, 'left:-28px;top:6px')}</div>`;
+  };
+
+  /* ---------- hierarchy ---------- */
+  const writer = ['admin', 'reza', 'bahram'].includes(S.role);
+  const plantsAdmin = S.role === 'admin';
+  const ghost = (t, label) => `<span class="btn ghost sm" ${label ? `aria-label="${label}"` : ''}>${t}</span>`;
+  const node = (level, chev, name, acts, extra = '') => `<li><div class="node" style="padding-left:${level * 20 + 4}px"><span class="chev" aria-hidden="true">${chev}</span><span class="ico" aria-hidden="true"></span><span>${name}</span>${extra}<span class="acts">${acts}</span></div></li>`;
+  function treeHtml() {
+    if (S.state === 'error') return `<ul class="tree" aria-label="Plant hierarchy">${node(0, '⌄', 'Marun', plantsAdmin ? ghost('Edit') : '')}${node(1, '⌄', 'HDPE plant', '', ` ${neutral('Selected plant')}`)}<li style="padding-left:52px" class="errline rel">The units could not be loaded.<span class="btn sm">Retry</span>${n(8, 'left:20px;top:4px')}</li></ul>`;
+    const orgs = [['ASPC', ['HDPE']], ['Demo Org', ['Demo Plant 2', 'HDPE']], ['Marun', ['HDPE plant']], ['Partner Org', ['Partner Plant']]];
+    let rows = '';
+    let first = true;
+    for (const [org, plants] of orgs) {
+      rows += node(0, '⌄', org, plantsAdmin ? ghost('Edit', `Edit organization ${org}`) : '');
+      for (const p of plants) {
+        const selected = org === 'Marun';
+        const acts = `${plantsAdmin ? ghost('Edit', `Edit plant ${p}`) : ''}${selected ? (writer ? ghost('Add unit', `Add unit to ${p}`) : '') : ghost('Switch to this plant')}`;
+        rows += node(1, selected ? '⌄' : '', p, acts, selected ? ` <span class="rel">${neutral('Selected plant')}${n(6, 'right:-26px;top:-10px')}</span>` : '');
+        if (selected) {
+          rows += node(2, '⌄', `<a class="lnk rel" href="#" aria-label="Open unit Extruder1 — HDPE Extruder 1">Extruder1 — HDPE Extruder 1${first ? n(5, 'right:-28px;top:-10px') : ''}</a>`, writer ? ghost('Add asset', 'Add asset to HDPE Extruder 1') : '');
+          rows += node(3, '', '<a class="lnk" href="#" aria-label="Open asset Main drive and gearbox">EXT1-Main — Main drive and gearbox</a>', '');
+          rows += node(2, '›', '<a class="lnk" href="#" aria-label="Open unit EXT-Line2">EXT-Line2</a>', writer ? ghost('Add asset', 'Add asset to EXT-Line2') : '');
+          first = false;
+        }
+      }
+    }
+    return `<ul class="tree rel" aria-label="Plant hierarchy">${rows}${S.narrow ? n(7, 'right:-6px;top:180px') : ''}</ul><span class="ill">The opened units and asset of HDPE plant are illustrative (from the asset list's capture).</span>`;
+  }
+  function searchHtml() {
+    if (S.state === 'error') return `<p class="errline rel">The search could not be completed.<span class="btn sm">Retry</span>${n(8, 'left:-30px;top:4px')}</p>`;
+    return `<ul class="tree" aria-label="Search results">
+      <li class="node"><span class="ico"></span><span class="sr">Unit: </span><a class="lnk" href="#">Extruder1 — HDPE Extruder 1</a></li>
+      <li class="node"><span class="ico"></span><span class="sr">Unit: </span><a class="lnk" href="#">EXT-Line2</a></li>
+      <li class="node"><span class="ico"></span><span class="sr">Asset: </span><a class="lnk" href="#">EXT1-Main — Main drive and gearbox</a><span class="muted">in HDPE Extruder 1</span></li>
+      <li class="node"><span class="ico"></span><span class="sr">Asset: </span><a class="lnk" href="#">EXT2 — Extruder2</a><span class="muted">in EXT-Line2</span></li></ul>`;
+  }
+  function hierarchyView() {
+    if (!['admin', 'reza', 'bahram'].includes(S.role)) return refusal('Plant hierarchy');
+    const search = S.q ? `<span class="field w72" style="color:var(--traverse-text-primary)" role="searchbox" aria-label="Search units and assets">${icon('search', 16)}${esc(S.q)}</span>` : `<span class="field w72" role="searchbox" aria-label="Search units and assets">${icon('search', 16)}Search units and assets</span>`;
+    return `${tabs()}<section class="card band rel" role="group" aria-label="Hierarchy scope">${search}${plantsAdmin ? `<span class="end"><a class="btn" href="#">Organizations &amp; plants${exit}</a></span>` : ''}${n(3, 'left:-12px;top:-12px')}</section>
+      <section class="card" aria-labelledby="h-tree"><div class="head rel"><h2 id="h-tree" class="sr">Plant hierarchy</h2><span class="acts">${helpBtn('Plant hierarchy')}</span>${n(4, 'left:-28px;top:4px')}</div>${S.q ? searchHtml() : treeHtml()}</section>`;
+  }
+
+  /* ---------- plant flow ---------- */
+  const approver = ['admin', 'reza'].includes(S.role);
+  const routeWriter = ['admin', 'reza', 'bahram'].includes(S.role);
+  const levelWriter = ['admin', 'reza', 'leila', 'sara'].includes(S.role);
+  // [route, role, notes, buffer, levels, usable, draw, yield, effective, state]
+  const ROUTES = [
+    ['unit100 → unit200', 'Alternate', 'Demo: proposed off-grade reprocessing campaign from unit100 to unit200; awaits engineering approval. Normal trains are independent.', 'Demo: segregated off-grade silo S-120', 'Levels 5–65 t', '40 t', '2 t', '0.98', 'From 26 Nov 02:30', 'draft', 'fr-1'],
+    ['unit200 → unit300', 'Feed', null, 'Silo S-1', 'Levels 20–140 t', null, '20 t', '1', 'From 1 Nov 06:00', 'approved', 'fr-2'],
+    ['unit100 → unit300', 'Feed', null, null, null, null, null, '1', '1 Oct 06:00 – 1 Nov 06:00', 'retired', 'fr-3'],
+  ];
+  const STATE = { draft: neutral('Draft'), approved: `<span class="badge b-success">${icon('ok')}Approved</span>`, retired: neutral('Retired') };
+  const buffered = (r) => r[3] !== null;
+  const qty = (r, v) => (!buffered(r) ? '' : v === null ? '<span class="muted">Not set</span>' : `<span class="nw">${v}</span>`);
+  const action = (r, phone) => {
+    if (r[9] === 'draft') return approver ? `<a class="lnk" href="#" title="/approvals/flow-route/${r[10]}?back=%2Fmaster-data%2Fplant-flow%23flow-route-${r[10]}">Review and decide${exit}</a>` : '';
+    if (r[9] === 'approved') return approver ? `<span class="btn ghost sm">Retire</span>` : '';
+    return '';
+  };
+  function routeTable() {
+    return `<table><caption class="sr">Material-flow routes</caption><thead><tr><th>Route</th><th>Role</th><th>Buffer</th><th style="white-space:normal">Usable inventory</th><th style="white-space:normal">Downstream draw / h</th><th>Yield</th><th>Effective</th><th>State</th><th>Actions</th></tr></thead><tbody>${ROUTES.map((r, i) =>
+      `<tr id="flow-route-${r[10]}"><td><span class="strong nw">${r[0]}</span>${r[2] ? `<span class="sub" title="${r[2]}">${r[2]}</span>` : ''}</td><td>${r[1]}</td><td style="min-width:9rem">${buffered(r) ? `${r[3]}${r[4] ? `<span class="sub">${r[4]}</span>` : ''}` : 'Direct (no buffer)'}</td><td>${qty(r, r[5])}</td><td>${qty(r, r[6])}</td><td>${r[7]}</td><td style="min-width:7rem">${r[8]}</td><td>${STATE[r[9]]}</td><td class="rel">${action(r)}${i === 0 ? n(12, 'left:-14px;top:-10px') : ''}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function routeStack() {
+    return `<table><caption class="sr">Material-flow routes</caption><thead><tr><th>Route</th></tr></thead><tbody>${ROUTES.map((r) =>
+      `<tr><td><div class="stack"><span class="strong">${r[0]} · ${r[1]}</span>${r[2] ? `<span class="sub" style="max-width:100%">${r[2]}</span>` : ''}<span class="line">${buffered(r) ? `${r[3]} · usable ${r[5] || 'not set'} · draw ${r[6]}/h` : 'Direct (no buffer)'}</span><span class="line muted">${[r[4], `yield ${r[7]}`].filter(Boolean).join(' · ')}</span><span class="line">${r[8]} ${STATE[r[9]]}</span>${action(r) ? `<span class="line">${action(r)}</span>` : ''}</div></td></tr>`).join('')}</tbody></table>`;
+  }
+  const LEVELS = [['Silo S-1', 'unit200 → unit300', '14 Nov 06:10', '96 t', 'Manual'], ['Silo S-1', 'unit200 → unit300', '13 Nov 18:00', '102 t', 'Signal']];
+  function levelTable() {
+    return `<table><caption class="sr">Buffer levels</caption><thead><tr><th>Buffer</th><th>Read at</th><th>Level</th><th>Source</th></tr></thead><tbody>${LEVELS.map((l) =>
+      `<tr><td>${l[0]} · <span class="muted">${l[1]}</span></td><td class="nw">${l[2]}</td><td class="nw">${l[3]}</td><td>${neutral(l[4])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function levelStack() {
+    return `<table><caption class="sr">Buffer levels</caption><thead><tr><th>Level</th></tr></thead><tbody>${LEVELS.map((l) =>
+      `<tr><td><div class="stack"><span class="strong">${l[0]} <span class="muted" style="font-weight:400">· ${l[1]}</span></span><span class="line">Read ${l[2]} · ${l[3]}</span><span class="line">${neutral(l[4])}</span></div></td></tr>`).join('')}</tbody></table>`;
+  }
+  function flowView() {
+    if (S.role === 'leila' || S.role === 'sara' ? false : !['admin', 'reza', 'bahram'].includes(S.role)) return refusal('Plant flow');
+    const empty = !demo || S.state === 'empty';
+    const routes = S.state === 'error'
+      ? `<div class="errline">The routes could not be loaded.<span class="btn sm">Retry</span></div>`
+      : empty ? `<div class="message">${icon('inbox', 24)}No routes<span class="t">Without routes no stop propagates between units: each unit counts its own losses only.</span></div>`
+      : `<div class="tbl rel">${S.narrow ? routeStack() : routeTable()}${n(S.narrow ? 13 : 10, 'left:150px;top:-8px')}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div><span class="ill rel">The draft is the demo plant's; the approved and retired routes are illustrative.${n(11, 'left:-30px;top:-4px')}</span>`;
+    const noBuffer = empty;
+    const levelAct = levelWriter ? `${noBuffer ? '<span class="reason" id="r-lvl">Approve a route with a buffer first.</span>' : ''}<span class="btn primary" ${noBuffer ? 'aria-disabled="true" aria-describedby="r-lvl"' : ''}>${icon('plus', 16)}Record buffer level</span>` : '';
+    const levels = empty ? `<div class="message">${icon('inbox', 24)}No levels recorded<span class="t">The configured usable inventory of each buffer applies.</span></div>`
+      : `<div class="tbl rel">${S.narrow ? levelStack() : levelTable()}${n(14, 'right:6px;top:30px')}</div><span class="ill">Illustrative levels.</span>`;
+    return `${tabs()}
+      <section class="card" aria-labelledby="h-routes"><div class="head rel"><h2 id="h-routes">Routes</h2><span class="acts">${routeWriter ? `<span class="btn primary">${icon('plus', 16)}Add route</span>` : ''}${helpBtn('Routes')}</span>${n(9, 'left:-28px;top:4px')}</div>${routes}</section>
+      <section class="card" aria-labelledby="h-levels"><div class="head"><h2 id="h-levels">Buffer levels</h2><span class="acts">${levelAct}${helpBtn('Buffer levels')}</span></div>${levels}</section>`;
+  }
+
+  /* ---------- assembly ---------- */
+  document.getElementById('title').textContent = S.view === 'flow' ? 'Plant flow' : 'Plant hierarchy';
+  let html = S.view === 'flow' ? flowView() : hierarchyView();
+  if (S.role !== 'admin') html = `<p class="ill rel" style="margin:0">Signed in as ${S.role}.${S.role === 'reza' ? ' Ask 47.2: reza opens the hierarchy.' : ''}${['leila', 'sara'].includes(S.role) ? ' Ask 48.3: routes read-only, levels recorded; the hierarchy still refuses.' : ''}${S.role === 'bahram' ? ' Adds routes; decides nothing (no Review and decide, no Retire).' : ''}${n(17, 'left:-30px;top:-4px')}</p>${html}`;
+  document.getElementById('page').innerHTML = html;
+  document.querySelectorAll('.legend [data-v]').forEach((a) => { a.href = href({ view: a.dataset.v, dialog: null, help: null, plant: null, q: null }); });
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+
+  /* ---------- dialogs ---------- */
+  const field = (label, value, opts = {}) => `<label class="lbl"><span>${label}${opts.req ? '<span class="req" aria-hidden="true"> *</span>' : ''}</span><span class="input">${value}${opts.select ? '<span class="chev">▾</span>' : ''}</span>${opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</label>`;
+  const HELP = {
+    hierarchy: ['Plant hierarchy', 'About the plant hierarchy', [
+      ['What it shows', '<p>Organizations, plants, units and assets of the plants you can work in. Units and assets are those of the plant selected in the header; another plant shows its units after "Switch to this plant".</p>'],
+      ['Actions', '<dl><dt>Edit</dt><dd>Opens the organization or plant on Organizations &amp; plants, and comes back here</dd><dt>Add unit · Add asset</dt><dd>Open their forms, preset to this plant or unit, and come back here</dd><dt>Switch to this plant</dt><dd>Changes the plant for the whole app</dd></dl>'],
+      ['Search', '<p>The header plant\'s active units and assets, by code or name; the first 20 of each.</p>'],
+      ['Not listed here', '<p>Retired units and assets: their lists show them with the status "Retired".</p>']]],
+    routes: ['Plant flow', 'About plant flow routes', [
+      ['What it shows', '<p>Which unit feeds which and the buffers between them: a stop upstream uses the buffer\'s cover before it costs the unit downstream. Every version, oldest effective first, 20 per page.</p>'],
+      ['How a stop travels', '<div class="eq"><span>Cover = usable inventory ÷ downstream draw</span><span>Example: 100 t at 20 t/h covers 5 h; a 7 h upstream stop starves the unit downstream for 2 h</span></div><p>The starved time is an external availability loss of the downstream unit, caused by the upstream stop. It ends when the upstream stop ends.</p>'],
+      ['Columns', '<dl><dt>Role</dt><dd>Feed: needed supply. Alternate: can keep the unit fed alone; the unit starves only while every alternate\'s upstream unit is stopped too</dd><dt>Usable inventory</dt><dd>A level recorded within 24 h before the stop, minus the lowest level, replaces it; "Not set" means highest − lowest level applies; no buffer means immediate starvation</dd><dt>Yield</dt><dd>Recorded on the map; no calculation uses it yet</dd><dt>Effective</dt><dd>The version\'s period on the plant clock</dd></dl>'],
+      ['Declared units', '<p>A unit whose losses are declared adds no loss lines from stops, so routes change nothing in its accounting. The plant\'s loss counts each stop once, where it reaches the plant\'s last units.</p>'],
+      ['Approval', '<p>A draft is approved by a manager approver other than its author, with both units in their scope, on Pending approvals ("Review and decide"). Approving may close the approved version before it. A route may not close a loop. Retiring is final; a retired route stays as history.</p>']]],
+    levels: ['Plant flow', 'About buffer levels', [
+      ['What it shows', '<p>Levels read in the buffers of approved routes, latest first. A level read within 24 h before an upstream stop replaces the configured usable inventory.</p>'],
+      ['Source', '<dl><dt>Manual</dt><dd>Typed here</dd><dt>Signal</dt><dd>Read from a plant signal</dd><dt>Import</dt><dd>Loaded from a file</dd></dl>'],
+      ['Who records levels', '<p>Production engineers, production accountants and manager approvers. The unit must be the route\'s inventory unit.</p>']]],
+  };
+  let dlg = '';
+  if (S.help !== 'none') {
+    const [eyebrow, title, parts] = HELP[S.help];
+    dlg = `<div class="overlay" role="presentation"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">${eyebrow}</div><h2 id="h-help">${title}</h2></header><div class="body">${parts.map(([h, b]) => `<h3>${h}</h3>${b}`).join('')}</div><footer><span class="btn">Close</span></footer></div></div>`;
+  } else if (S.dialog === 'route') {
+    dlg = `<div class="overlay" role="presentation"><div class="dlg rel" role="dialog" aria-modal="true" aria-labelledby="h-rd"><header><h2 id="h-rd">Add route</h2></header><div class="body form">
+      <fieldset><legend>Route</legend><div class="grid2">${field('From unit (supplies)', '<span class="muted">Choose…</span>', { req: true, select: true })}${field('To unit (is supplied)', '<span class="muted">Choose…</span>', { req: true, select: true })}${field('Role', 'Feed (required supply)', { select: true })}</div></fieldset>
+      <fieldset><legend>Buffer between them</legend><div class="grid2">${field('Buffer (optional)', '<span class="muted">Silo S-1</span>')}${field('Inventory unit', 't')}${field('Usable inventory', '')}${field('Downstream draw per hour', '')}${field('Lowest operating level', '')}${field('Highest operating level', '')}</div></fieldset>
+      <fieldset><legend>Validity</legend><div class="grid2">${field('Effective from', '<span class="muted">dd Mmm yyyy hh:mm</span>', { req: true })}${field('Effective to (optional)', '<span class="muted">dd Mmm yyyy hh:mm</span>')}</div></fieldset>
+      <p class="reason">Saved as a draft: a manager approver other than you approves it before stops propagate along it.</p></div>
+      <footer><span class="btn">Cancel</span><span class="btn primary">Add draft route</span></footer>${n(15, 'right:14px;top:14px')}</div></div>`;
+  } else if (S.dialog === 'level') {
+    dlg = `<div class="overlay" role="presentation"><div class="dlg rel" role="dialog" aria-modal="true" aria-labelledby="h-ld" style="width:min(560px,100%)"><header><h2 id="h-ld">Record buffer level</h2></header><div class="body form"><div class="grid2">${field('Buffer', 'unit200 → unit300 (Silo S-1)', { req: true, select: true })}${field('Read at', '14 Nov 2026 06:10', { req: true })}${field('Level', '96', { req: true })}${field('Unit', 't', { req: true, hint: "The route's inventory unit" })}</div></div><footer><span class="btn">Cancel</span><span class="btn primary">Record level</span></footer>${n(16, 'right:14px;top:14px')}</div></div>`;
+  } else if (S.dialog === 'retire') {
+    dlg = `<div class="overlay" role="presentation"><div class="dlg sm" role="alertdialog" aria-modal="true" aria-labelledby="h-ret"><header><h2 id="h-ret">Retire this flow route?</h2></header><div class="body" style="padding-top:12px"><p>It stays in the history and in the figures already calculated with it, but new plans and calculations cannot use it. This cannot be undone.</p></div><footer><span class="btn">Cancel</span><span class="btn" style="color:var(--traverse-status-danger-fg);border-color:var(--traverse-status-danger-fg)">Retire flow route</span></footer></div></div>`;
+  }
+  document.getElementById('dialogs').innerHTML = dlg;
+</script>
+</body>
+</html>

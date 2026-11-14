@@ -1123,3 +1123,189 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Adoption confirmation | — | "Note (optional)" |
 | Form | "Unit"; legends "Components (standard uncertainty, one standard deviation, in t)", "Correlations (optional; components are independent unless stated)" | "Unit of measure"; parts Boundary · Components (hint "Standard uncertainty is one standard deviation, in t") · Correlations (optional) (hint "Components are independent unless stated") · Result · Evidence and dates; "A budget needs at least one component."; "Add a second component first." |
 | Dates | "2026-10-13 02:30" | "13 Oct 02:30"; the year outside the current plant year |
+
+## Page 39 — Dashboard (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Dashboard header | "Dashboard" + time period buttons | eyebrow "Overview", title "Dashboard"; the period in the band |
+| Dashboard plan tiles | Shortfall · Explained loss · Unexplained | Below plan · Explained by causes · Not explained by a cause |
+| Dashboard plan notes | "x % of shortfall", "above target" (red text) | "x % of below plan", "Above target" (danger badge) |
+| Dashboard plan trend legend | Explained loss · Unexplained | Explained by causes · Not explained by a cause |
+| Dashboard card links | "Details →", "All events →", "Investigations →", "All repeat causes" | "Reconciliation & data quality ↗", "Event Hub ↗", "RCA analysis ↗", "Repeat causes ↗" |
+| Dashboard reliability chart | "MTBF and MTTR", "monthly · last 6 months", legend "MTTR" | "MTBF and mean active repair time (MTTR)", "Monthly · last 6 months", "Mean active repair time (MTTR)" |
+| Dashboard reason groups | "Not categorised" | "Not coded" |
+| Dashboard OEE on a declared plant | five tiles and a trend | "Not available: this plant declares its losses, so capacity figures are not computed" |
+| Dashboard empty under approved only | "No downtime in this window." | "No approved period in this window yet." + "Totals are incomplete: …" |
+| Dashboard Latest loss events | "2026-10-29 09:30" | "29 Oct 09:30" |
+| Dashboard Most stopped assets | "—" (no downtime) | "No downtime recorded" |
+| Dashboard organization note | "Showing X — organisation-wide figures are not available yet" | "Organization-wide figures are not available yet: showing X." |
+| Dashboard Reconciliation | (none) | "n periods no approved plan covers are not counted · Plans ↗" |
+| RCA analysis › Actions band | Unit · Status · Mine · Overdue | … · Overdue · Effectiveness pending |
+
+## Page 40 — Reports (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Reports header | "Reports" | eyebrow "Overview", title "Reports" |
+| Reports top bar | "Units: All", "Report type", "Report", "From", "To", "Revision" labels | the PLA band, unlabelled; report type and report on line 2 |
+| Default report | OEE and downtime | Daily production |
+| Operators | "No access · Your roles in this plant do not include Reports." | Shift handover; other reports: "Your roles in this plant include only the Shift handover." |
+| Daily production sections | "Chosen days", "Production by product · chosen days" | "Chosen days · <dates>", "Production by product" |
+| Production rows | "Actuals are incomplete for one product: …"; "—" plan; "Unknown product" | "Actuals incomplete" badge on the row; "No plan"; "Not recorded" |
+| Coding table | "Still running" | "Ongoing" |
+| Handover | "07:00 – running", "running", "No reason yet", "?", "—" unit / asset, red "Not coded", "Unknown author", "Showing the first 100 events; …" | "07:00 – ongoing", "Ongoing", "Not coded" (warning badge), "Not recorded", "No asset recorded", "Author not recorded", "The first 100 events of the shift; …" |
+| Reliability | "MTTR (repair evidence)", "Mean time to restore", red "MTBF falling" | "Mean active repair time (MTTR)", "Mean time to restore production", warning "MTBF falling" |
+| Chronic | red "Major", hover advice, "—" pattern | neutral badge, advice in the help, "Not classified" |
+| Certification | plain badge, "not yet" | month-close status badge, "Not yet" |
+| RCA actions | "Open cases", "Cases past target date", "Cases by age", "Cases by status" (raw keys), "Cases closed" | "Open investigations", "Investigations past target date", "Investigations by age", "Investigations by status" (RCA words), "Investigations closed", "No investigation closed on these dates" |
+| Scorecard | "—" loss value | "Not valued" |
+| OEE by day | "2026-10-17" | "17 Oct" |
+| Capacity figures on a declared plant | shown | "Not available: this plant declares its losses, so capacity figures are not computed" (cards), "<columns> · Not available: …" (tables) |
+
+| Where | Was | Now |
+|---|---|---|
+| Chronic vs sporadic | "Group by" label with "Reason" / "Asset" in the card | band select "By reason" / "By asset" |
+| Shift handover | "Plant date" and "Shift" labels above the report | band fields, unlabelled (accessible names kept) |
+| OEE by day | "No approved plan covers this period · Plans ↗" per row | "No approved plan covers this period" per row; "Plans ↗" once in the note ("… no approved plan covers some of these periods.") |
+| Handover truncation | "The first 100 events of the shift; the Event Hub lists all of them." | "The first 100 events of the shift; Event Hub ↗ lists all of them." |
+| Handover note form | "Note for the next shift" label, small "Add note" | part "Note for the next shift", field "Note" (hint "Up to 2,000 characters."), "Add note"; empty: "Write the note for the next shift." |
+| Handover notes, non-writers | (nothing) | "Roles that record events add handover notes." |
+| Handover notes | full plant date-time with zone, empty unit | "12 Nov 09:20", "Not recorded" unit |
+| Transitions | full start date-time with zone, "?" grade, "—" unit, "Running", red "+1 h" | "17 Oct 11:30", "Not recorded", "Not recorded", "Ongoing", neutral "+1 h" |
+| Prime yield | "2026-10-17", "Unknown product" | "17 Oct", "Not recorded" |
+| Plan adherence | "Unknown product" | "Not recorded" |
+| Restatements | "— · 2026-10-21 · A" | "Not recorded · 21 Oct · A" |
+| Lot dispositions | "—" product, "(oldest since <full date-time with zone>)" | "Not recorded", "(oldest since 1 Nov 07:30)" |
+| Chronic by asset | "Not coded" for a stop without an asset | "No asset recorded" |
+| RCA statuses | plain words | status badges in the RCA tones |
+| Scorecard | (no basis) | "Twelve months to <month>" |
+| Every report card | ⓘ on six cards, nothing on the rest | one "About this card" help, eyebrow "Reports" |
+
+## Page 41 — Pending approvals (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | "Pending approvals" | eyebrow "Overview", title "Pending approvals" |
+| Filters | label "Workflow" + select; checkbox; Refresh; "Period preparation & escalations" | band: select "All my approval roles", switch "Only what I can decide", Refresh / "Refreshing…"; "My work ↗" |
+| Default | all records | "Only what I can decide" on (`?decidable=0` off) |
+| Groups | one card per group, "Restatement posting (5)" | one card; h3 "Restatement posting" + "Awaiting posting" badge |
+| State | grey badge per row; "Stale" | once per group, or a column when mixed; "In review (inputs changed)" |
+| Row actions | "Review & decide" / "View", filled quick decisions, "Open workspace" | title link; outline quick decisions; "Profile ↗", "Review & close ↗", "Period history ↗", "Event ↗", "Plant flow ↗", … |
+| Created | "2026-10-18 19:39" | "18 Oct 19:39" |
+| Headline | "15.00 t → 56.0667 t"; "(+03:30 Asia/Tehran)"; "—" | "15.00 t → 56.07 t"; no zone; "Not set" |
+| Empty (switch off) | "There are no matching records in your approval scope. Try another workflow or check your plant selection and assigned roles in User management." | "No record waits in your approval roles in this plant." / "No exchange rates wait in your approval roles." |
+| Dialog | "<workflow> · <unit> · <state> · version n"; raw summary; "Current record details"; "This record changed. Close this dialog and refresh the inbox before deciding."; "Open full workspace" | "<workflow> · <unit> · Version n"; What changes; "This record changed since the list loaded. Refresh before deciding." + Refresh |
+| Dialog, disabled Confirm | (no reason) | "Enter a reason to reject.", "Refresh the record first.", "Reading the record…", "Read the record again first." |
+| Plan approve reason | "Reason (optional)" | "Approval reason (optional)" |
+
+## Page 42 — Approval detail (14 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Header | breadcrumb; h1 "alternate route"; "Plant flow route waiting for your decision"; "Open in workspace" | eyebrow "Overview"; h1 "Alternate route" |
+| Band | none | "Plant flow route" · Version 1 · unit100 · Draft; "Plant flow ↗", "Pending approvals ↗" |
+| What changes | "What needs your approval" + description; "This record has no approved predecessor: everything below is new and needs your approval."; "1 field differ from the approved version." | "What changes"; "New record: no approved version before it, so every field needs your approval."; "Against the approved version: 1 field changes." |
+| Changed row | tinted row, outline "Changed" | neutral "Changed" badge, no tint |
+| Absent value | "—" | "Not set" |
+| Times | "2026-11-26 02:30 (+00:00 UTC)" | "26 Nov 02:30" |
+| Your decision | "You can decide here: Approve, Retire."; "Separation of duties: a different approver must decide a request you made. The server checks every rule again when you decide."; "You are acting as SuperAdmin: …" | "Requested by … · created … · decided by …"; "A request is never decided by the person who made it."; "You requested this. As SuperAdmin you may decide it; the record will show “Self-approved (SuperAdmin)”." |
+| Refusal | "Approve is not available to you: …" per action | "Approve and Reject are not open to you: …"; "You can still retire your draft." |
+| Request | Workflow · Record · State · Unit · Requested by · Submitted · Approval roles · Summary | the band and the decision card; the summary only where it is words ("Trigger: Correction proposed", "Suggested because both from the same source", "Inputs changed after submission: loss event changed") |
+| Record content | collapsible raw dump | gone (Ask 42.2) |
+| Dialog stale line | "This record changed. Close this dialog and refresh the inbox before deciding." | "This record changed since you opened it. Refresh before deciding." + Refresh |
+| Plan approval reason | "Reason (optional)" | "Approval reason (optional)" (+ "Replaces the change reason in the history." while the version keeps no approval reason) |
+| No longer pending | empty state + "Back to Pending approvals" | framed notice + the record's own page when known + "Pending approvals ↗" |
+| Decided record | (404, "No longer pending") | band outcome ("Approved", "Rejected", "Returned to author", "Retired", "Posted", …) + "Decision" card: Decided by "name · time", Reason / "Not stated", "Self-approved (SuperAdmin)", Requested by |
+
+## Fix round — Daily operations pages 29–38 (14 Nov 2026)
+
+### Page 29
+
+| Where | Was | Now |
+|---|---|---|
+| Event Hub and stop lists, table head | "Start ↓", "Duration ↕" (sentence case) | "START ↓", "DURATION ↕" (case only; accessible names unchanged) |
+| Event Hub, 640–1279 px, Kind cell | "Production loss" / "External", with a Source column "MQTT" | "Production loss" / "External · MQTT", no Source column |
+| Event Hub, 640–1279 px, Declared loss (t) | "Planned 240.00 · Actual 215.00" on one line | "Planned 240.00" over "Actual 215.00" |
+| Window figures badge | warning triangle + "Provisional" | pending (dashed circle) glyph + "Provisional" |
+
+### Page 30
+
+| Where | Was | Now |
+|---|---|---|
+| Coding verification, HDPE-TRAIN gearbox stop | "Coded by Maryam, 18 Oct 18:11" | "Coded by Omid, 18 Oct 16:22" (same words, the right person and time) |
+| Values at 390 | badges beside the field name; "From the source" out of view ("FR…") | badges under the field name; "From the source" in view (may wrap) |
+| Attributed losses status | warning triangle + "Provisional · revision 1" | pending glyph + "Provisional · revision 1" |
+| Investigation › Similar past investigations, empty | empty-state block (icon, larger semibold "No similar past investigation found.") | one muted line "No similar past investigation found." |
+
+### Page 31
+
+| Where | Was | Now |
+|---|---|---|
+| Failure detail hint (edit, source event) | "Already overridden · source State engine" | "Already overridden · source State engine (Failure mode)" |
+| Quantity hint (source output event, overridden) | "Already overridden · source PI" | "Already overridden · source PI (Quantity, Quantity unit)" |
+| Time part, source interval | "Stored duration: 1 h" (a sentence under the rows) | row "Stored duration" · "1 h" |
+| Failure detail while the dictionary loads | free text ("e.g. mechanical seal", "e.g. wear" …) | disabled selects "— not known yet —" + "Loading the failure dictionary…" |
+| Failure detail when the dictionary fails | free text | "Could not load" with Retry (the shared error words) |
+| Edit title | "… Stop from 17 Oct 08:00" (could break inside the date) | the same words, with non-breaking spaces inside the date |
+
+### Page 32
+
+| Where | Was | Now |
+|---|---|---|
+| RCA trigger settings › In force › Investigation rules › Methods by consequence, stacked row (below 640 px) | Minor · team 0 | Minor · minimum team 0 |
+
+### Page 34
+
+| Where | Was | Now |
+|---|---|---|
+| Plan page › band, beside the version select | "Approved" badge | (removed; the select says "Approved (current)" and the Version card's head keeps the badge) |
+| Plan page › band summary below 640 px | … · Version 1 (plain space, could break as "Version / 1") | … · Version 1 (no-break space) |
+
+### Page 35
+
+| Where | Was | Now |
+|---|---|---|
+| Plan form › last part title | Change reason (part title) over the field "Change reason" | (part title removed; the field label "Change reason" stays) |
+| New version › "Plan" part | "Plan" part with the disabled "Unit" select and the hint "A new version keeps the unit of the plan" | (removed; the band names the unit) |
+| Plan form › Products › product head | "A plan needs at least one product." then "Remove product 1" | "Remove product 1" then "A plan needs at least one product." |
+
+### Page 36
+
+| Where | Was | Now |
+|---|---|---|
+| My work, Periods row whose unit has no plan | "No approved plan covers this period · Plans ↗" | "This unit has no plan to open the period from · Plans ↗" |
+| Periods help, Which periods | "… in your units, covered by an approved plan; a period no plan covers waits for one. …" | "… in your units, covered by an approved plan or declared target; a period with neither waits for one. …" |
+| Periods help, Where a row leads | (two targets only) | + "A period opens under its unit’s plan; “This unit has no plan to open the period from” leads to Plans instead." |
+| To do, an escalation past the reader's role (sara) | "Escalated to Manager (approver)" | "Escalated to you" (Due: "Escalated to Manager (approver)") |
+| Periods help, term "Escalated to …" | "Late enough to reach the role named, or rejected three times. You hold that role, so the period is yours to move." | "Late enough to reach the role named, which you hold, so the period is yours to move." |
+| Periods help, new term "Escalated to you" | — | "Rejected three times, or late enough to pass your role: Due names the role it reached, and the period is still yours to move." |
+| Tab row, readers without a period role | Periods · RCA actions · Tasks | RCA actions · Periods · Tasks |
+| Foot strip on RCA actions, same readers | "Next: Tasks →" | "Next: Periods →" (Periods: "Next: Tasks →") |
+
+### Page 37
+
+| Where | Was | Now |
+|---|---|---|
+| Overview note | "Not in this close: 27 production days have no approved plan, so their periods are not counted above. Days ↗ · Plans ↗" | "Not in this close: 27 production days have no approved plan or declared target, so their periods are not counted above. Days ↗ · Plans ↗" |
+| Periods tile caption (none counted) | "No period has an approved plan" | "No period has an approved plan or declared target" |
+| Periods empty, none counted | "No period of this month has an approved plan, so none is counted here." | "No period of this month has an approved plan or declared target, so none is counted here." |
+| Periods empty, all approved | "Every period with an approved plan is approved." | "Every period with an approved plan or declared target is approved." |
+| Days empty, none counted | "No production day of this month has an approved plan, so none is counted here." | "No production day of this month has an approved plan or declared target, so none is counted here." |
+| Days empty, all certified | "Every production day with an approved plan is certified." | "Every production day with an approved plan or declared target is certified." |
+| Days card title, table caption, in-page link | "Days without an approved plan" | "Days without a plan or target" |
+| Days card help title | "About days without an approved plan" | "About days without a plan or target" |
+| Days card help, What it shows | "The month’s production days whose periods and scheduled shifts no approved plan covers. …" | "The month’s production days whose periods and scheduled shifts have no approved plan or declared target. …" |
+| Close quantities and Lock confirmations | "27 production days have no approved plan and are not part of this close." | "27 production days have no approved plan or declared target and are not part of this close." |
+| Periods / Proposals row whose unit has no plan (37.2) | "No approved plan covers this period · Plans ↗" | "This unit has no plan to open the period from · Plans ↗" |
+| Periods help, Period column | "“Open period” opens its page; “No approved plan covers this period · Plans” when no plan links it" | "“Open period” opens its page; “This unit has no plan to open the period from · Plans” when its unit has no plan" |
+| Refusal (omid) | "Month close" / "No access" | "Daily operations" eyebrow above "Month close" / "No access" |
+
+### Page 38
+
+| Where | Was | Now |
+|---|---|---|
+| Components table headings (uppercase header) | "STANDARD UNCERTAINTY U (T)", "SENSITIVITY C", "CONTRIBUTION \|C·U\| (T)" | "STANDARD UNCERTAINTY u (t)", "SENSITIVITY c", "CONTRIBUTION \|c·u\| (t)" (screen readers: "Standard uncertainty u (t)", "Sensitivity c", "Contribution \|c·u\| (t)") |
+| Tolerance line, the plant's default version | "none (zero) · plant-wide version 1 since 1 Jan 1970 03:30" | "none (zero) · plant-wide version 1" |
+| "Use as tolerance…" on the adopted budget | enabled, no reason | disabled; beside it "This budget is already the unit's tolerance." |
+| Refusal (omid) | "Measurement uncertainty" / "No access" | "Daily operations" eyebrow above "Measurement uncertainty" / "No access" |

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User management sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['list', 'user', 'new'], 'list');
+  S.as = pick('as', ['admin', 'reza', 'leila'], 'admin');
+  S.help = pick('help', ['list', 'details', 'access', 'pages', 'status'], 'none');
+  S.dialog = pick('dialog', ['role'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = S.as === 'reza' ? 'redirect' : S.as === 'leila' ? 'refused' : S.view;
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  main.narrowpage { max-width: 1000px; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; overflow-x: auto; }
+  .tab { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .tab.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .field.w64 { width: 16rem; color: var(--traverse-text-muted); } .field.w48 { width: 12rem; }
+  .field .chev, .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { color: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); }
+  .btn.h40 { height: 40px; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn[aria-disabled="true"] { opacity: 0.55; }
+  .why { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .ibtn { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .title { font-weight: 500; }
+  .sub { display: block; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-outline { color: var(--traverse-text-secondary); background: transparent; border-color: var(--traverse-border-strong); font-weight: 500; }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .foot { display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .foot a { font-weight: 600; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--traverse-status-info-fg); border-radius: 8px; background: var(--traverse-status-info-bg); color: var(--traverse-text-primary); font-size: 0.875rem; }
+  .notice svg { color: var(--traverse-status-info-fg); flex-shrink: 0; margin-top: 2px; }
+  .refusal { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  fieldset { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; max-width: 46rem; }
+  .fld { display: grid; gap: 4px; font-size: 0.875rem; }
+  .fld label { font-weight: 500; }
+  .fld .req { color: var(--traverse-status-danger-fg); }
+  .input { height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .input.empty { color: var(--traverse-text-muted); }
+  .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .apart { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .reach { display: grid; gap: 8px; font-size: 0.875rem; margin: 0; }
+  .reach div { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 12px; }
+  .reach dt { font-weight: 600; } .reach dd { margin: 0; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .head .acts { display: contents; } .narrow .head .help { order: 1; margin-left: auto; } .narrow .head .acts::before { content: ''; flex-basis: 100%; order: 2; } .narrow .head .btn { order: 3; }
+  .narrow .grid2 { grid-template-columns: 1fr; } .narrow .reach div { grid-template-columns: 1fr; gap: 2px; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } .reach div { grid-template-columns: 1fr; gap: 2px; } .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="User management (selected)"></i></nav>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Administration</div><h1 id="h1">User management</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <!-- holders of a delegable role: redirected -->
+  <section class="card" data-if="page=redirect">
+    <p style="margin:0" class="muted">reza (Manager (approver)) opening <code>/users</code> is sent to <code>/delegations</code>: the page "Approval delegations" (see <code>../61-approval-delegations/sample.html</code>). Unchanged; the menu lists that page for him.</p>
+  </section>
+  <!-- no access -->
+  <section class="refusal rel" data-if="page=refused" role="status"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#lock"/></svg><span><b>No access</b><br><span class="muted">You do not have permission to manage users or approval delegations.</span></span><span class="n" style="right:-10px;top:-10px">16</span></section>
+
+  <!-- LIST -->
+  <nav class="tabs rel" aria-label="User management" data-if="page=list"><a class="tab on" aria-current="page" href="#">Users</a><a class="tab" href="#">Delegations</a><span class="n" style="left:180px;top:2px">2</span></nav>
+  <section class="card band rel" role="group" aria-label="Users scope" data-if="page=list narrow=no" style="display:flex">
+    <span class="field w64" role="searchbox" aria-label="Search users by name or e-mail"><svg width="16" height="16"><use href="#search"/></svg>Search users by name or e-mail</span>
+    <span class="field w48 rel" role="combobox" aria-label="Role">All plant roles<span class="chev">▾</span><span class="n" style="right:-12px;top:-14px">4</span></span>
+    <span class="field w48" role="combobox" aria-label="Status">Active users<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Users scope" data-if="page=list narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg>All plant roles · Active users<span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <section class="card" aria-labelledby="h-list" data-if="page=list">
+    <div class="head rel">
+      <h2 id="h-list">User list</h2><span class="n" style="left:-28px;top:4px">5</span>
+      <span class="acts">
+        <a class="btn" href="#"><svg width="16" height="16"><use href="#plus"/></svg>Grant access by e-mail</a>
+        <a class="btn primary" href="#"><svg width="16" height="16"><use href="#plus"/></svg>Add user</a>
+        <button class="help rel" type="button" aria-label="About this card: User list"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">6</span></button>
+      </span>
+    </div>
+    <div class="rel"><div class="tbl" id="users"></div><span class="n" style="left:-12px;top:30px">8</span></div>
+    <div class="pager"><span>‹ Previous</span><span>Next ›</span></div>
+    <span class="ill">Users and plant roles as in the before shot (HDPE-TRAIN, 14 members). "Grace", from Demo Plant 2, is illustrative (test fixture). A row opens <code>/users/:id?back=&lt;this list's address&gt;</code>.</span>
+  </section>
+  <footer class="foot" data-if="page=list"><a href="#">Next: Delegations →</a></footer>
+
+  <!-- USER PAGE -->
+  <section class="card band rel" role="group" aria-label="User" data-if="page=user" style="display:flex">
+    <span class="field w48" role="combobox" aria-label="Choose a user"><svg width="16" height="16"><use href="#search"/></svg>Reza<span class="chev">▾</span></span>
+    <span class="badge b-info"><svg><use href="#info"/></svg>Active</span>
+    <span class="end"><a class="btn" href="#">User management<svg class="exit"><use href="#exit"/></svg></a></span>
+    <span class="n" style="left:-12px;top:-12px">9</span>
+  </section>
+  <section class="card" aria-labelledby="h-details" data-if="page=user|new">
+    <div class="head rel"><h2 id="h-details">Details</h2><span class="n" style="left:-28px;top:4px">10</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Details"><span class="ring">?</span></button></span></div>
+    <fieldset><legend>Profile</legend>
+      <div class="grid2">
+        <div class="fld"><label>Name <span class="req">*</span></label><span class="input" id="f-name">Reza</span></div>
+        <div class="fld"><label>E-mail <span class="req">*</span></label><span class="input" id="f-mail">reza@hdpe-train.mpc</span></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Sign-in</legend>
+      <div class="grid2">
+        <div class="fld rel"><label>Sign-in type <span class="req" data-if="page=new">*</span></label><span class="input" id="f-type">Manager<span class="chev">▾</span></span><span class="hint">Gives the user a plant role in the home plant while no other role is granted there.</span><span class="n" style="right:-10px;top:-6px" data-if="page=user">11</span></div>
+        <div class="fld" data-if="page=user"><label>New password</label><span class="input"></span><span class="hint">Leave empty to keep the current password.</span></div>
+        <div class="fld" data-if="page=new"><label>Password <span class="req">*</span></label><span class="input"></span><span class="hint">At least 8 characters.</span></div>
+        <div class="fld" data-if="page=new"><label>Plant</label><span class="input empty">The selected plant<span class="chev">▾</span></span></div>
+      </div>
+    </fieldset>
+    <div class="buttons"><span class="btn primary h40" id="b-save">Save changes</span><span class="btn h40">Cancel</span></div>
+  </section>
+  <section class="card" aria-labelledby="h-access" data-if="page=user">
+    <div class="head rel"><h2 id="h-access">Access in this plant</h2><span class="n" style="left:-28px;top:4px">12</span>
+      <span class="acts"><span class="btn"><svg width="16" height="16"><use href="#plus"/></svg>Grant access</span><button class="help" type="button" aria-label="About this card: Access in this plant"><span class="ring">?</span></button></span></div>
+    <div class="tbl" id="access"></div>
+  </section>
+  <section class="card" aria-labelledby="h-pages" data-if="page=user">
+    <div class="head rel"><h2 id="h-pages">Pages reached</h2><span class="n" style="left:-28px;top:4px">13</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Pages reached"><span class="ring">?</span></button></span></div>
+    <dl class="reach" id="reach"></dl>
+    <span class="ill">Reza's menu as <code>reachableModules</code> derives it from Manager (approver) (illustrative, read from the code, not the app).</span>
+  </section>
+  <section class="card" aria-labelledby="h-status" data-if="page=user">
+    <div class="head rel"><h2 id="h-status">Status</h2><span class="n" style="left:-28px;top:4px">14</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Status"><span class="ring">?</span></button></span></div>
+    <div class="apart">
+      <span class="btn"><svg width="16" height="16"><use href="#lock"/></svg>Deactivate user</span>
+      <span class="buttons"><span class="btn danger" aria-disabled="true"><svg width="16" height="16"><use href="#trash"/></svg>Delete user</span><span class="why">This user has recorded actions; deactivate instead.</span></span>
+    </div>
+  </section>
+  <span class="ill" data-if="page=new">Add user: the same card and parts; the Plant field shows for super and organization administrators only. <span class="rel" style="display:inline-block;width:22px;height:14px"><span class="n" style="left:0;top:-4px">15</span></span></span>
+
+  <section class="legend">
+    <h2>Changes on page 60 (User management) · this sample: ?view=list | user | new · &amp;as=admin | reza | leila · &amp;help=list | details | access | pages | status · &amp;dialog=role · ?w=390 · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Views: <a id="v-list" href="#">list</a> · <a id="v-user" href="#">Reza's page</a> · <a id="v-new" href="#">Add user</a>. Shows the Recommended answer of each Ask (60.1 "Pages reached" on the user page; 60.2 plant-role filter; 60.3 confirm a sign-in type change; 60.4 Delete only for users without recorded actions).</p>
+    <p>Figures: users, roles and Reza's grant from the before shots; Grace, the disabled Delete reason and "Pages reached" are illustrative. Every role but the administrators is either sent to Approval delegations (<code>&amp;as=reza</code>) or refused (<code>&amp;as=leila</code>).</p>
+    <ol>
+      <li>Header: the eyebrow "Administration" and the title only ("User management", the user's name, "Add user").</li>
+      <li>Route tabs "Users · Delegations" with "Next: Delegations →"; no Permissions tab (Ask 60.1).</li>
+      <li>The filters move to the band "Users scope", unlabelled; at 390 one summary button (add <code>?w=390</code>).</li>
+      <li>The role select filters plant roles, "All plant roles" (Ask 60.2; "All sign-in types" until the backend ships).</li>
+      <li>Card "User list": "Add user" primary, "Grant access by e-mail" outline, the help last.</li>
+      <li>One help button per card (add <code>&amp;help=list</code>, <code>details</code>, <code>access</code>, <code>pages</code> or <code>status</code>); the ⓘ texts move into them word for word.</li>
+      <li>Status badge: Active info with its glyph; Deactivated neutral.</li>
+      <li>At 390 each user stacks into lines; no sideways scroll.</li>
+      <li>User page band: the user search, the status badge, "User management ↗" back to the list as left; the description goes.</li>
+      <li>Details in titled parts "Profile" and "Sign-in", 40 px controls, a one-line hint.</li>
+      <li>Changing the sign-in type asks first and says the plant role changes too (Ask 60.3; add <code>&amp;dialog=role</code>).</li>
+      <li>Access: "Not recorded", "18 Oct 15:59", "Given by the sign-in type"; stacked at 390.</li>
+      <li>"Pages reached" replaces the Permissions tab (Ask 60.1).</li>
+      <li>Status: Delete apart at the far end, disabled with its reason for a user with recorded actions (Ask 60.4).</li>
+      <li>Add user: the same card and parts; the title's ⓘ moves into the help (add <code>?view=new</code>).</li>
+      <li>Refusal with the eyebrow at the page width (<code>&amp;as=leila</code>); holders of a delegable role still go to Approval delegations (<code>&amp;as=reza</code>).</li>
+      <li class="kept">Kept: the routes, gates and redirects; every request, query key and URL key (<code>q</code>, <code>role</code>, <code>status</code>, <code>tab</code>); keyset pages of 20; every column and value (the "From &lt;home plant&gt;" badge, e-mail, plant roles); Add user and Grant access by e-mail with the lookup; the user page's fields, hints, validations, read-only profile and note, unsaved-changes guard; Grant access, Remove with its confirm, the lock reasons; Deactivate / Activate, Delete and their confirms; "You cannot deactivate or delete your own account."; sizes and density; the names tests read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- confirm: sign-in type change (Ask 60.3) -->
+<div class="overlay" role="presentation" data-if="dialog=role">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="h-role" style="width:min(480px,100%)">
+    <header><h2 id="h-role">Change the sign-in type of Reza?</h2></header>
+    <div class="body"><p style="margin-top:12px">It also replaces the plant role it gave in HDPE plant. The change is recorded in the audit log.</p></div>
+    <footer><span class="btn">Cancel</span><span class="btn primary">Change sign-in type</span></footer>
+  </div>
+</div>
+<!-- helps -->
+<div class="overlay" role="presentation" data-if="help=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-list"><header><div class="eyebrow">User management</div><h2 id="h-help-list">About the user list</h2></header>
+    <div class="body"><h3>What it shows</h3><p>Members of the selected plant. A user granted access from another plant shows a "From &lt;home plant&gt;" badge.</p>
+      <h3>Order</h3><p>By name, 20 per page.</p>
+      <h3>Columns</h3><dl><dt>Name</dt><dd>The name and e-mail. "From &lt;home plant&gt;": access granted here from another plant; their profile is changed there. An organization or "All plants": a user without a home plant</dd><dt>Plant roles</dt><dd>The roles that decide what the user sees and may do in this plant</dd><dt>Status</dt><dd>Active, or Deactivated (cannot sign in)</dd></dl>
+      <h3>Who can change users</h3><p>Plant and organization administrators and super administrators. A user of your rank or higher is read only to you. Nobody deactivates or deletes their own account.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=details">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-details"><header><div class="eyebrow">Reza</div><h2 id="h-help-details">About the details</h2></header>
+    <div class="body"><h3>Sign-in type</h3><p>Counts as a plant role only while the user holds none in the home plant. Changing it also changes the plant role it gave there; plant roles are managed under Access. Saving a new sign-in type asks first.</p>
+      <h3>Password</h3><p>At least 8 characters. Leave it empty to keep the current password.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=access">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-access"><header><div class="eyebrow">Reza</div><h2 id="h-help-access">About access in this plant</h2></header>
+    <div class="body"><h3>What it shows</h3><p>Roles the user holds here, for the whole plant or one unit. You can grant roles up to your own; nobody changes their own access.</p>
+      <h3>Given by the sign-in type</h3><p>Comes from the user's sign-in type; change the sign-in type in Details instead.</p>
+      <h3>Recorded</h3><p>Every grant and every removal is recorded in the audit log as an access grant.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=pages">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-pages"><header><div class="eyebrow">Reza</div><h2 id="h-help-pages">About pages reached</h2></header>
+    <div class="body"><h3>What it shows</h3><p>The menu Reza sees in this plant, worked out from his plant roles exactly as the menu is.</p>
+      <h3>Nothing to save</h3><p>Per-user permission overrides are not stored. What a user may do changes only through the access grants above.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=status">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help-status"><header><div class="eyebrow">Reza</div><h2 id="h-help-status">About the status</h2></header>
+    <div class="body"><h3>Deactivate</h3><p>Deactivated users cannot sign in; their history keeps their name. You can activate them again.</p>
+      <h3>Delete</h3><p>Only a user with no recorded actions can be deleted: the user and their access grants are removed for good.</p></div>
+    <footer><span class="btn">Close</span></footer></div></div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('v-list').href = href({ view: null, as: null });
+  document.getElementById('v-user').href = href({ view: 'user', as: null });
+  document.getElementById('v-new').href = href({ view: 'new', as: null });
+  const h1 = { list: 'User management', user: 'Reza', new: 'Add user', redirect: 'Approval delegations', refused: 'User management' };
+  document.getElementById('h1').textContent = h1[S.page];
+  if (S.page === 'new') {
+    ['f-name', 'f-mail'].forEach((id) => { const el = document.getElementById(id); el.textContent = ''; });
+    const t = document.getElementById('f-type'); t.classList.add('empty'); t.innerHTML = 'Choose a sign-in type<span class="chev">▾</span>';
+    document.getElementById('b-save').textContent = 'Create user';
+  }
+  const active = '<span class="badge b-info"><svg><use href="#info"/></svg>Active</span>';
+  const USERS = [
+    ['Arman', 'arman@hdpe-train.mpc', 'Metrology / Instrumentation approver'], ['Bahram', 'bahram@hdpe-train.mpc', 'Master data administrator'],
+    ['Darya', 'darya@hdpe-train.mpc', 'Finance (rates)'], ['Farid', 'farid@hdpe-train.mpc', 'Reliability engineer'],
+    ['Grace', 'grace@demo.acme.com', 'Viewer', 'From Demo Plant 2'], ['HDPE-TRAIN administrator', 'admin@hdpe-train.mpc', 'Super administrator'],
+    ['Kamran', 'kamran@hdpe-train.mpc', 'Finance approver'], ['Leila', 'leila@hdpe-train.mpc', 'Production engineer'],
+    ['Maryam', 'maryam@hdpe-train.mpc', 'Manager (approver)'], ['Mina', 'mina@hdpe-train.mpc', 'Integration administrator'],
+    ['Neda', 'neda@hdpe-train.mpc', 'Quality / Lab approver'], ['Omid', 'omid@hdpe-train.mpc', 'Operator'],
+    ['Reza', 'reza@hdpe-train.mpc', 'Manager (approver)'], ['Sara', 'sara@hdpe-train.mpc', 'Production accountant'], ['Shirin', 'shirin@hdpe-train.mpc', 'Production engineer'],
+  ];
+  const from = (u) => (u[3] ? ` <span class="badge b-outline">${u[3]}</span>` : '');
+  const nb = (i, num) => (i === 0 ? `<span class="n" style="right:-24px;top:-10px">${num}</span>` : '');
+  const wideUsers = () => `<table><caption class="sr">Users</caption><thead><tr><th>Name</th><th>Plant roles</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead><tbody>${USERS.map((u, i) =>
+    `<tr><td><span class="title">${u[0]}</span>${from(u)}<span class="sub">${u[1]}</span></td><td>${u[2]}</td><td><span class="rel" style="display:inline-block">${active}${nb(i, 7)}</span></td><td class="muted">›</td></tr>`).join('')}</tbody></table>`;
+  const stackedUsers = () => `<table><caption class="sr">Users</caption><thead><tr><th>Name</th></tr></thead><tbody>${USERS.map((u) =>
+    `<tr><td><div class="stack"><span class="line"><span class="title">${u[0]}</span>${from(u)}</span><span class="muted" style="font-size:0.8125rem">${u[1]}</span><span>${u[2]}</span><span class="line">${active}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('users').innerHTML = S.narrow === 'yes' ? stackedUsers() : wideUsers();
+  // access (Reza's grant from the before shot)
+  const lock = '<span class="muted" title="Comes from the user’s role; change the role instead">Given by the sign-in type</span>';
+  document.getElementById('access').innerHTML = S.narrow === 'yes'
+    ? `<table><caption class="sr">Access of Reza</caption><thead><tr><th>Role</th></tr></thead><tbody><tr><td><div class="stack"><span class="title">Manager (approver) · Whole plant</span><span class="muted">Granted by HDPE-TRAIN administrator · 18 Oct 15:59</span>${lock}</div></td></tr></tbody></table>`
+    : `<table><caption class="sr">Access of Reza</caption><thead><tr><th>Role</th><th>Where</th><th>Granted by</th><th>Granted on</th><th><span class="sr">Change</span></th></tr></thead><tbody><tr><td>Manager (approver)</td><td>Whole plant</td><td>HDPE-TRAIN administrator</td><td class="nw">18 Oct 15:59</td><td>${lock}</td></tr></tbody></table>`;
+  const REACH = [
+    ['Overview', 'Dashboard · Reports · Pending approvals'], ['Daily operations', 'Event Hub · Plans · My work · Month close · Measurement uncertainty'],
+    ['Production loss analysis (PLA)', 'PLA overview · Accounting statement · Loss breakdown · Trends · OEE · Reconciliation & data quality · Loss valuation · Capacity gap · Period accounting'],
+    ['Downtime analysis', 'Downtime overview · Stops & timeline · Causes & Pareto · Trends & comparisons · Reliability (MTBF/MTTR)'],
+    ['Asset reliability', 'RCA analysis · Bad actors · Recurring causes · Cause portfolio · Knowledge base · Work-order operations · Tasks'],
+    ['Configuration', 'Setup guide · Plant & equipment · Codes & failures · Production rules · Calendars & crews · Profiles & rates · Valuation'],
+    ['Administration', 'Approval delegations · Admin panel · Audit log'],
+  ];
+  document.getElementById('reach').innerHTML = REACH.map(([s, p]) => `<div><dt>${s}</dt><dd>${p}</dd></div>`).join('');
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

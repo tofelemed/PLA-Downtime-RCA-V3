@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendars and crews sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.page = pick('page', ['list', 'crews', 'version', 'edit'], 'list');
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'train';
+  S.unit = q.get('unit') === '1' ? 'yes' : 'no';
+  S.role = pick('role', ['reader', 'viewer', 'drafter'], 'writer');
+  S.state = pick('state', ['empty', 'error'], 'rows');
+  S.help = q.get('help') === '1' ? 'yes' : 'no';
+  S.confirm = q.get('confirm') === '1' ? 'yes' : 'no';
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); flex-shrink: 0; }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  main.narrowpage { max-width: 1152px; margin: 0 auto; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field, [data-theme="night"] .inp { background: var(--traverse-surface-raised); }
+  .field.w56 { width: 14rem; } .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .field.ro { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-primary); }
+  .views { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .views a { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .views a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .headline { margin: -4px 0 0; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.f40 { height: 40px; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--traverse-text-secondary); }
+  .btn[aria-disabled="true"] { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .why { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .hint { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody.click tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .title { font-weight: 600; } .muted { color: var(--traverse-text-secondary); } .nw { white-space: nowrap; } .small { font-size: 0.8125rem; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warning { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; } .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .message { margin: 0; padding: 24px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--traverse-status-warning-fg); border-radius: 6px; background: var(--traverse-status-warning-bg); color: var(--traverse-status-warning-fg); font-size: 0.875rem; }
+  .facts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
+  .facts dt { font-size: 0.8125rem; color: var(--traverse-text-secondary); } .facts dd { margin: 2px 0 0; font-size: 0.875rem; }
+  .part { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .part:first-of-type { border-top: 0; padding-top: 0; }
+  .part h3 { margin: 0; font-size: 0.875rem; font-weight: 600; } .part .ph { margin: -6px 0 0; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .grid4 { display: grid; grid-template-columns: 1.2fr 1fr 1fr 2.4fr auto; gap: 10px 12px; align-items: end; }
+  .fld { display: grid; gap: 4px; font-size: 0.8125rem; } .fld .lab { font-weight: 500; } .fld .lab b { color: var(--traverse-status-danger-fg); }
+  .inp { height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .inp.empty { color: var(--traverse-text-muted); }
+  .days { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 40px; }
+  .day { height: 28px; min-width: 40px; display: inline-grid; place-items: center; padding: 0 6px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; font-size: 0.75rem; font-weight: 600; color: var(--traverse-text-secondary); }
+  .day.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); border-color: var(--traverse-action-primary); }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; margin-right: 6px; }
+  .chk i { width: 16px; height: 16px; border: 1.5px solid var(--traverse-border-strong); border-radius: 4px; display: inline-grid; place-items: center; font-style: normal; font-size: 0.6875rem; }
+  .chk i.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .foot .next { margin-left: auto; font-weight: 600; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; } .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; } .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); } .legend p a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); } .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .facts, .narrow .grid2 { grid-template-columns: 1fr; } .narrow .grid4 { grid-template-columns: 1fr 1fr; } .narrow .grid4 .wide { grid-column: 1 / -1; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .facts, .grid2 { grid-template-columns: 1fr; } .grid4 { grid-template-columns: 1fr 1fr; } .grid4 .wide { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span id="plant-name">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem" id="zone">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Calendars &amp; crews (selected)"></i><i></i><i></i></nav>
+<main id="main">
+
+  <!-- ===================== LIST: header, views, band ===================== -->
+  <header class="rel" data-if="page=list|crews"><div class="eyebrow">Configuration</div><h1>Calendars &amp; crews</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <nav class="views rel" aria-label="Views" data-if="page=list|crews">
+    <a id="v-list" href="#">Calendar versions</a><a id="v-crews" href="#">Crews</a><span class="n" style="left:-28px;top:4px">2</span>
+  </nav>
+
+  <section class="card band rel" role="group" aria-label="Calendar" data-if="page=list narrow=no">
+    <span class="field w56" role="combobox" aria-label="Calendar of" id="cal-field">Site calendar<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Calendar" data-if="page=list narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="cal-summary">Site calendar</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <!-- versions card -->
+  <section class="card" aria-labelledby="h-versions" data-if="page=list">
+    <div class="head rel">
+      <h2 id="h-versions">Calendar versions</h2>
+      <span class="acts">
+        <a class="btn primary rel" href="#" data-if="role=writer|drafter"><svg width="16" height="16"><use href="#plus"/></svg>New calendar version<span class="n" style="right:-12px;top:-12px">4</span></a>
+        <span class="hint" data-if="role=viewer"><svg width="14" height="14"><use href="#lock"/></svg>Read-only</span>
+        <button class="help rel" type="button" aria-label="About this card: Calendar versions"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">9</span></button>
+      </span>
+    </div>
+    <p class="headline rel" data-if="unit=no state=rows" id="own-line"></p>
+    <div class="rel" data-if="state=rows"><div class="tbl" id="versions"></div><span class="n" style="left:-12px;top:30px">5</span></div>
+    <div class="message rel" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No calendar versions<span class="t" id="empty-text"></span><span class="n" style="left:calc(50% - 150px);top:16px">7</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The calendar versions could not be loaded</b>Try again; the calendar chosen is kept.</span><span class="btn">Retry</span></div>
+    <span class="ill" id="list-ill"></span>
+  </section>
+  <div class="foot rel" data-if="page=list"><span class="muted" id="foot-summary">Site calendar</span><a class="next" href="#" id="foot-next">Next: Crews →</a><span class="n" style="right:-10px;top:-12px">2</span></div>
+
+  <!-- crews view -->
+  <section class="card band rel" role="group" aria-label="Crew" data-if="page=crews narrow=no">
+    <span class="field w56" role="combobox" aria-label="Crew">Crew A<span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">8</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Crew" data-if="page=crews narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg>Crew A<span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">8</span>
+  </section>
+  <section class="card" aria-labelledby="h-rot" data-if="page=crews">
+    <div class="head rel">
+      <h2 id="h-rot" class="sr">Rotations</h2>
+      <span class="acts">
+        <span class="btn" data-if="role=writer|drafter"><svg width="16" height="16"><use href="#plus"/></svg>Add crew</span>
+        <span class="btn primary rel" data-if="role=writer|drafter"><svg width="16" height="16"><use href="#plus"/></svg>Add rotation<span class="n" style="right:-12px;top:-12px">8</span></span>
+        <span class="hint" data-if="role=viewer"><svg width="14" height="14"><use href="#lock"/></svg>Read-only</span>
+        <button class="help" type="button" aria-label="About this card: Rotations"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <div class="tbl" id="rotations"></div>
+    <span class="ill">Crews A, B and C and their cycles are the seed's (<code>train-catalog.ts</code> <code>CREWS</code>); the crew chosen is in the address (<code>?crewId=</code>).</span>
+  </section>
+
+  <!-- ===================== VERSION PAGE (read-only) ===================== -->
+  <header class="rel" data-if="page=version"><div class="eyebrow">Configuration</div><h1>Calendar version</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <header class="rel" data-if="page=edit"><div class="eyebrow">Configuration</div><h1>Edit draft</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <section class="card band rel" role="group" aria-label="Calendar version" data-if="page=version narrow=no">
+    <span class="field ro">HDPE Extruder 1 · own calendar</span>
+    <span class="field w56" role="combobox" aria-label="Version">Version 2 · Published<span class="chev">▾</span></span>
+    <span class="end"><a class="lnk" href="#">All calendars<svg class="exit"><use href="#exit"/></svg></a></span>
+    <span class="n" style="left:-12px;top:-12px">10</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Calendar version" data-if="page=version narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg>HDPE Extruder 1 · Version&nbsp;2<span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">10</span>
+  </section>
+  <section class="card band rel" role="group" aria-label="Calendar version" data-if="page=edit">
+    <span class="field ro">Site calendar</span><span class="field ro">Version 2 · Draft</span>
+    <span class="n" style="left:-12px;top:-12px">10</span>
+  </section>
+
+  <section class="card" aria-labelledby="h-v2" data-if="page=version">
+    <div class="head rel">
+      <h2 id="h-v2">Version 2</h2>
+      <span class="badge b-success"><svg><use href="#ok"/></svg>Published</span>
+      <span class="badge b-info"><svg><use href="#info"/></svg>In force</span>
+      <span class="acts">
+        <span class="btn primary" data-if="role=writer|drafter">New version from this</span>
+        <button class="help rel" type="button" aria-label="About this card: Version 2"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">9</span></button>
+      </span>
+    </div>
+    <p class="headline rel">Drafted by Bahram · Published by Reza · 28 Oct 2026 10:05<span class="n" style="right:-30px;top:-6px">11</span></p>
+    <dl class="facts"><div><dt>Time zone</dt><dd>Asia/Tehran</dd></div><div><dt>Production day starts</dt><dd>00:00</dd></div><div><dt>Effective</dt><dd>28 Oct 2026 – open-ended</dd></div></dl>
+    <span class="ill">Version 2, its time zone, day start and dates as captured (<code>version/before/1440-day.png</code>); "Drafted by", "Published by" and the time are illustrative (Ask 52.1).</span>
+  </section>
+  <section class="card" aria-labelledby="h-shifts" data-if="page=version">
+    <div class="head"><h2 id="h-shifts">Shifts</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Shifts"><span class="ring">?</span></button></span></div>
+    <div class="tbl" id="shifts"></div>
+  </section>
+  <section class="card" aria-labelledby="h-hol" data-if="page=version">
+    <div class="head rel"><h2 id="h-hol">Holidays and exclusions</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Holidays and exclusions"><span class="ring">?</span></button></span></div>
+    <div class="grid2 rel"><div><div class="small title">Holidays</div><p class="muted small" style="margin:4px 0 0">No holidays.</p></div><div><div class="small title">Exclusions <span class="muted" style="font-weight:400">· on the calendar's clock (Asia/Tehran)</span></div><p class="muted small" style="margin:4px 0 0">No exclusions.</p></div><span class="n" style="right:-10px;top:-10px">11</span></div>
+  </section>
+
+  <!-- ===================== EDIT PAGE (draft) ===================== -->
+  <section class="card" aria-labelledby="h-details" data-if="page=edit">
+    <div class="head rel"><h2 id="h-details">Details</h2><span class="badge b-neutral">Draft</span><span class="acts"><button class="help" type="button" aria-label="About this card: Details"><span class="ring">?</span></button></span><span class="n" style="right:-10px;top:-12px">12</span></div>
+    <div class="part"><h3>Calendar</h3>
+      <div class="grid2">
+        <label class="fld"><span class="lab">Time zone <b>*</b></span><span class="inp">Asia/Tehran</span></label>
+        <label class="fld"><span class="lab">Production day starts at <b>*</b></span><span class="inp">06:00</span><span class="muted">Start of each production day, on the calendar's clock.</span></label>
+        <label class="fld"><span class="lab">Effective from <b>*</b></span><span class="inp">1 Dec 2026</span></label>
+        <label class="fld"><span class="lab">Effective to</span><span class="inp empty">Day, month, year</span><span class="muted">The calendar stops before this production day.</span></label>
+      </div>
+    </div>
+    <div class="part rel"><h3>Shifts</h3><span class="n" style="right:-10px;top:-8px">12</span><div id="shift-rows" style="display:grid;gap:12px"></div><span><span class="btn f40">Add shift</span></span></div>
+    <div class="part"><h3>Holidays</h3>
+      <div class="grid4"><label class="fld"><span class="lab">Date</span><span class="inp">20 Mar 2027</span></label><label class="fld wide" style="grid-column:span 2"><span class="lab">Name</span><span class="inp">Nowruz</span></label><label class="fld"><span class="lab">Treatment</span><span class="inp">No production ▾</span></label><span class="btn ghost f40">Remove</span></div>
+      <span><span class="btn f40">Add holiday</span></span>
+    </div>
+    <div class="part"><h3>Exclusions</h3><p class="ph">On the calendar's clock (Asia/Tehran).</p>
+      <div class="grid4"><label class="fld"><span class="lab">Start</span><span class="inp">15 Dec 06:00</span></label><label class="fld"><span class="lab">End</span><span class="inp">18 Dec 06:00</span></label><label class="fld"><span class="lab">Kind</span><span class="inp">Turnaround ▾</span></label><label class="fld wide"><span class="lab">Reason</span><span class="inp">Extruder screw change</span></label><span class="btn ghost f40">Remove</span></div>
+      <span><span class="btn f40">Add exclusion</span></span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="btn primary f40">Save draft</span><span class="btn f40">Cancel</span></div>
+    <span class="ill">Illustrative draft (version 2 of the site calendar, a fourth shift D on chosen days, a holiday and an exclusion); the seeded shifts A, B, C are the seed's.</span>
+  </section>
+
+  <!-- preview (version and edit) -->
+  <section class="card" aria-labelledby="h-prev" data-if="page=version|edit">
+    <div class="head rel"><h2 id="h-prev">Preview</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Preview"><span class="ring">?</span></button></span><span class="n" style="right:-10px;top:-12px">13</span></div>
+    <div class="grid4" style="grid-template-columns:1.4fr 1fr 1fr auto"><label class="fld"><span class="lab">Unit</span><span class="inp" id="prev-unit">HDPE Extruder 1 ▾</span></label><label class="fld"><span class="lab">First production day</span><span class="inp">28 Oct 2026</span></label><label class="fld"><span class="lab">Last production day</span><span class="inp">30 Oct 2026</span></label><span class="btn f40">Preview</span></div>
+    <p class="small" style="margin:0" id="prev-line">Scheduled 3 d over 3 shifts (Asia/Tehran, +03:30) · No change from what is stored</p>
+    <div class="tbl" id="preview"></div>
+    <span class="ill">Illustrative preview; durations through <code>DurationText</code>; the UTC offset column is left out because the offset does not change in these days.</span>
+  </section>
+
+  <!-- publish (edit) -->
+  <section class="card" aria-labelledby="h-pub" data-if="page=edit">
+    <div class="head rel"><h2 id="h-pub">Publish</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Publish"><span class="ring">?</span></button></span><span class="n" style="right:-10px;top:-12px">14</span></div>
+    <p class="small" style="margin:0">Draft: not published yet.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <span class="btn primary f40" data-if="role=writer">Publish…</span>
+      <span class="btn f40" aria-disabled="true" data-if="role=drafter">Publish…</span><span class="why" data-if="role=drafter">You drafted this version: another calendar writer publishes it (separation of duties).</span>
+    </div>
+    <span class="ill">Add <code>&amp;role=drafter</code> for reza on a draft he wrote (Ask 52.3 (b)); <code>&amp;confirm=1</code> for the confirmation.</span>
+  </section>
+
+  <!-- ===================== LEGEND ===================== -->
+  <section class="legend">
+    <h2>Changes on page 52 (Calendars &amp; crews) · ?page=list | crews | version | edit · &amp;w=390 · &amp;plant=demo · &amp;unit=1 · &amp;role=reader | viewer | drafter · &amp;state=empty | error · &amp;help=1 · &amp;confirm=1 · &amp;theme=night</h2>
+    <p>Screens: <a id="p-list" href="#">list</a> · <a id="p-crews" href="#">crews</a> · <a id="p-version" href="#">version page</a> · <a id="p-edit" href="#">draft edit</a>. Width: <a id="t-wide" href="#">1440</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answers: Ask 52.1 (a) "In force" and the drafter / publisher line; Ask 52.2 (a) the own-calendar line; Ask 52.3 (b) the drafter cannot publish.</p>
+    <p>Roles: admin, reza and bahram see the add, edit and publish controls; sara, leila, farid and neda the same pages read-only (<code>&amp;role=reader</code>); a read-only role sees the Read-only hint (<code>&amp;role=viewer</code>); omid gets the route gate under the eyebrow "Configuration".</p>
+    <ol>
+      <li>Headers: the eyebrow "Configuration" and the title only ("Calendars &amp; crews", "Calendar version", "New calendar version", "Edit draft"); the ⓘ note, the buttons, the back button and the breadcrumb leave them.</li>
+      <li>Two views, "Calendar versions · Crews" (<code>?view=crews</code>), with the foot strip "Next: Crews →".</li>
+      <li>The calendar select moves into the band, unlabelled: "Site calendar" or a unit; one summary button at 390.</li>
+      <li>"New calendar version" (or the Read-only hint) in the card head, the help last.</li>
+      <li>Columns Version (with the state and "In force", Ask 52.1) · Effective ("17 Oct – open-ended") · Shifts; the time zone only when it differs from the plant zone; stacked rows at 390.</li>
+      <li>On the site calendar, "Own calendar: HDPE Extruder 1 ↗" (Ask 52.2).</li>
+      <li>Empty texts say what applies: "HDPE Extruder 1 has no calendar of its own: the site calendar applies." (<code>&amp;unit=1&amp;state=empty</code>).</li>
+      <li>Crews view: the crew select in the band; one card with "Add crew" and "Add rotation"; cycles read "A, B, C", "off" for a day off.</li>
+      <li>One help button per card (<code>&amp;help=1</code>); no ⓘ on titles or dialogs.</li>
+      <li>Version page band: the calendar as a read-only field, the version select, "All calendars ↗" at the end.</li>
+      <li>A published version reads as facts and tables, not disabled inputs; "Drafted by … · Published by …" (Ask 52.1); "No holidays." / "No exclusions.".</li>
+      <li>A draft is one "Details" card with titled parts, 40 px controls, "Every day" or day toggles in the plant week order (Saturday first), one primary.</li>
+      <li>Preview: one "Preview" button in its card; only non-zero differences ("No change from what is stored"); the UTC offset once unless it changes.</li>
+      <li>Publish: its own card, the reason beside a disabled button, a confirmation that says what publishing does (<code>&amp;confirm=1</code>); with Ask 52.3 (b) the drafter cannot publish.</li>
+      <li class="kept">Kept: the routes, gates and widths; <code>?unitId=</code> and <code>?back=</code>; every column's fact, the pager and the states; crews, rotations and both dialogs (40 px now); every editor field, default, validation, the stored ISO weekdays, <code>If-Match</code>, idempotency keys and the unsaved-changes guard; "New version from this"; the server preview and its warnings; the publish result dialog; the test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- help dialogs -->
+<div class="overlay" role="presentation" data-if="help=yes page=list">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help1">
+    <header><div class="eyebrow">Calendars &amp; crews</div><h2 id="h-help1">About calendar versions</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>The versions of the calendar chosen in the band, 20 per page. A row opens the version.</p>
+      <h3>Which calendar a unit uses</h3><p>A unit uses its own calendar where one is published for the day, otherwise the site calendar. The newest published version in force wins; "In force" marks it.</p>
+      <h3>States</h3><p>Draft → Published. A published version never changes: a change is a new version.</p>
+      <h3>Production day</h3><p>The day start (06:00 on the site calendar) decides which production day a shift belongs to. Dates are production days; the end day is not included.</p>
+      <h3>Holidays and exclusions</h3><p>"No production" takes the day out of the schedule. "Reduced hours" keeps only the working windows entered; an older reduced-hours holiday without windows keeps its shifts and is flagged in the preview. Planned shutdowns, turnarounds and no-demand periods leave the schedule.</p>
+      <h3>What it feeds</h3><p>Scheduled time is the basis of sustained capacity (approved sustained rate × scheduled time), of operational availability (stops inside the schedule count against it) and of time-based plan targets.</p>
+      <h3>Who can change it</h3><p>Master-data administrators and manager approvers draft and publish versions; another calendar writer publishes a draft (separation of duties).</p>
+    </div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=yes page=crews">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help2">
+    <header><div class="eyebrow">Calendars &amp; crews</div><h2 id="h-help2">About crews and rotations</h2></header>
+    <div class="body"><h3>What crews do</h3><p>Crews only label shifts: they never change shift times or scheduled time. Crews belong to the whole site.</p><h3>Rotations</h3><p>A rotation is a cycle of shift names from cycle day 1; "off" is a day off. Adding a rotation re-assigns the crew's future shifts. The preview flags "Crew assigned twice" when two crews rotate onto one shift.</p></div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=yes page=edit">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help4">
+    <header><div class="eyebrow">Calendar version</div><h2 id="h-help4">About this draft</h2></header>
+    <div class="body"><h3>Parts</h3><p>Calendar (time zone, production day start, effective days), shifts with their days, holidays and exclusions on the calendar's clock.</p><h3>Checks</h3><p>Saving checks two weeks of shifts: overlapping shifts, duplicate names, an unknown time zone or a bad exclusion are refused and named on their fields.</p><h3>Days</h3><p>"Every day", or the days chosen, in the plant week order (Saturday first).</p></div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=yes page=version">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help3">
+    <header><div class="eyebrow">Calendar version</div><h2 id="h-help3">About calendar version 2</h2></header>
+    <div class="body"><h3>What it is</h3><p>One version of HDPE Extruder 1's own calendar: its time zone, production day start, effective days, shifts, holidays and exclusions.</p><h3>Frozen</h3><p>Published versions cannot be changed; "New version from this" starts a draft from it.</p><h3>Who</h3><p>Drafted and published by calendar writers; the publisher is not the drafter.</p></div>
+    <footer><span class="btn">Close</span></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="confirm=yes page=edit">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-conf">
+    <header><h2 id="h-conf">Publish calendar version 2?</h2></header>
+    <div class="body"><p style="margin-top:12px">Version 2 becomes the site calendar from 1 Dec 2026. Shifts are generated up to 90 days ahead; past days keep their shifts. A published version never changes.</p></div>
+    <footer><span class="btn">Cancel</span><span class="btn primary">Publish version</span></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  ['list', 'crews', 'version', 'edit'].forEach((p) => { document.getElementById(`p-${p}`).href = href({ page: p, help: null, confirm: null }); });
+  document.getElementById('v-list').href = href({ page: 'list' });
+  document.getElementById('v-crews').href = href({ page: 'crews' });
+  document.getElementById('foot-next').href = href({ page: 'crews' });
+  document.getElementById(S.page === 'crews' ? 'v-crews' : 'v-list').classList.add('on');
+  const demo = S.plant === 'demo';
+  if (demo) {
+    document.getElementById('plant-name').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+    document.getElementById('zone').textContent = 'Plant time zone unknown: times in UTC';
+  }
+  const unitName = demo ? 'unit100' : 'HDPE Extruder 1';
+  if (S.unit === 'yes') { document.getElementById('cal-field').firstChild.textContent = unitName; document.getElementById('cal-summary').textContent = unitName; document.getElementById('foot-summary').textContent = unitName; }
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const pub = `<span class="badge b-success">${icon('ok')}Published</span>`;
+  const force = `<span class="badge b-info">${icon('info')}In force</span>`;
+  const draft = '<span class="badge b-neutral">Draft</span>';
+  const narrow = S.narrow === 'yes';
+  // versions: [version, badges, effective, effective full, shifts]
+  const SITE = [[1, pub + ' ' + force, '17 Oct – open-ended', '17 Oct 2026 – open-ended (end excluded)', 3]];
+  const OWN = [[2, pub + ' ' + force, '28 Oct – open-ended', '28 Oct 2026 – open-ended', 1], [1, pub, '17 Oct – 28 Oct', '17 Oct 2026 – 28 Oct 2026 (end excluded)', 1]];
+  const DEMO_OWN = [[1, pub + ' ' + force, '1 Aug – open-ended', '1 Aug 2026 – open-ended', 3]];
+  const rows = S.unit === 'yes' ? (demo ? DEMO_OWN : OWN) : (demo ? [] : SITE);
+  if (S.page === 'list' && S.unit === 'no' && demo && S.state === 'rows') S.state = 'empty';
+  const shiftsWord = (n) => `${n} ${n === 1 ? 'shift' : 'shifts'}`;
+  const wideV = () => `<table><caption class="sr">Calendar versions</caption><thead><tr><th>Version</th><th>Effective</th><th>Shifts</th></tr></thead><tbody class="click">${rows.map((r) => `<tr><td><span class="nw">Version ${r[0]}</span> ${r[1]}</td><td class="nw" title="${r[3]}">${r[2]}</td><td>${shiftsWord(r[4])}</td></tr>`).join('')}</tbody></table>`;
+  const stackV = () => `<table><caption class="sr">Calendar versions</caption><thead><tr><th>Version</th></tr></thead><tbody class="click">${rows.map((r) => `<tr><td><div class="stack"><span class="line"><span class="title">Version ${r[0]}</span>${r[1]}</span><span class="line">${r[2]}</span><span class="line muted">${shiftsWord(r[4])}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('versions').innerHTML = narrow ? stackV() : wideV();
+  document.getElementById('own-line').innerHTML = demo
+    ? `<span class="rel">Own calendar: <a class="lnk" href="${href({ unit: '1' })}">unit100${exit}</a> · <a class="lnk" href="#">unit200${exit}</a><span class="n" style="right:-30px;top:-6px">6</span></span>`
+    : `<span class="rel">Own calendar: <a class="lnk" href="${href({ unit: '1' })}">HDPE Extruder 1${exit}</a><span class="n" style="right:-30px;top:-6px">6</span></span>`;
+  document.getElementById('empty-text').textContent = S.unit === 'yes' ? `${unitName} has no calendar of its own: the site calendar applies.` : 'No site calendar version yet: shifts cannot be generated until one is published.';
+  document.getElementById('list-ill').innerHTML = S.state !== 'rows' ? '' : (S.unit === 'yes'
+    ? (demo ? 'Illustrative: the demo plant\'s units were not captured.' : 'Version 2 as captured; version 1 of Extruder 1\'s own calendar is illustrative. "In force" needs Ask 52.1 (a).')
+    : 'Site calendar version 1 as captured (Asia/Tehran, from 17 Oct 2026, 3 shifts); the time zone column is left out because it is the plant zone. Add <code>&amp;unit=1</code> for Extruder 1\'s own calendar.');
+  // rotations
+  const ROT = [['17 Oct – open-ended', '17 Oct', 'A, B, C']];
+  document.getElementById('rotations').innerHTML = narrow
+    ? `<table><caption class="sr">Rotations of Crew A</caption><thead><tr><th>Rotation</th></tr></thead><tbody>${ROT.map((r) => `<tr><td><div class="stack"><span class="title">${r[0]}</span><span class="line">Cycle day 1 · ${r[1]}</span><span class="line">Shift cycle · ${r[2]}</span></div></td></tr>`).join('')}</tbody></table>`
+    : `<table><caption class="sr">Rotations of Crew A</caption><thead><tr><th>Effective</th><th>Cycle day 1</th><th>Shift cycle</th></tr></thead><tbody>${ROT.map((r) => `<tr><td class="nw">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
+  // shifts (version page)
+  const SH = [['Day', '00:00', '00:00 next day (24 h)', 'Every day']];
+  document.getElementById('shifts').innerHTML = narrow
+    ? `<table><caption class="sr">Shifts</caption><thead><tr><th>Shift</th></tr></thead><tbody>${SH.map((r) => `<tr><td><div class="stack"><span class="title">${r[0]}</span><span class="line">${r[1]} – ${r[2]}</span><span class="line muted">${r[3]}</span></div></td></tr>`).join('')}</tbody></table>`
+    : `<table><caption class="sr">Shifts</caption><thead><tr><th>Name</th><th>Start</th><th>End</th><th>Days</th></tr></thead><tbody>${SH.map((r) => `<tr><td class="title">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>`;
+  // shift rows (edit)
+  const WEEK = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  const dayToggles = (on) => WEEK.map((d) => `<span class="day${on.includes(d) ? ' on' : ''}">${d}</span>`).join('');
+  const EDIT = [['A', '06:00', '14:00', null], ['B', '14:00', '22:00', null], ['C', '22:00', '06:00', null], ['D', '08:00', '16:00', ['Sat', 'Sun', 'Mon', 'Tue', 'Wed']]];
+  document.getElementById('shift-rows').innerHTML = EDIT.map((r, i) => `<div class="grid4"><label class="fld"><span class="lab">Name <b>*</b></span><span class="inp">${r[0]}</span></label><label class="fld"><span class="lab">Start <b>*</b></span><span class="inp">${r[1]}</span></label><label class="fld"><span class="lab">End <b>*</b></span><span class="inp">${r[2]}</span>${r[2] <= r[1] ? '<span class="muted">Next day</span>' : ''}</label><div class="fld wide"><span class="lab">Days</span><span class="days"><span class="chk"><i class="${r[3] ? '' : 'on'}">${r[3] ? '' : '✓'}</i>Every day</span>${r[3] ? dayToggles(r[3]) : ''}</span></div><span class="btn ghost f40" aria-label="Remove shift ${i + 1}">Remove</span></div>`).join('');
+  // preview
+  const PV = demo ? [['1 Nov', 'A', '1 Nov 06:00 – 1 Nov 14:00', '8 h', 'Yes']] : [['28 Oct', 'Day', '28 Oct 00:00 – 29 Oct 00:00', '1 d', 'Yes'], ['29 Oct', 'Day', '29 Oct 00:00 – 30 Oct 00:00', '1 d', 'Yes'], ['30 Oct', 'Day', '30 Oct 00:00 – 31 Oct 00:00', '1 d', 'Yes']];
+  if (S.page === 'edit') document.getElementById('prev-line').textContent = 'Preview of the unsaved edits · Scheduled 3 d over 9 shifts (Asia/Tehran, +03:30) · 3 added';
+  document.getElementById('preview').innerHTML = narrow
+    ? `<table><caption class="sr">Previewed shifts</caption><thead><tr><th>Shift</th></tr></thead><tbody>${PV.map((r) => `<tr><td><div class="stack"><span class="title">${r[0]} · ${r[1]}</span><span class="line">${r[2]}</span><span class="line muted">${r[3]} · ${r[4] === 'Yes' ? 'Scheduled' : r[4]}</span></div></td></tr>`).join('')}</tbody></table>`
+    : `<table><caption class="sr">Previewed shifts</caption><thead><tr><th>Production day</th><th>Shift</th><th>Interval</th><th>Duration</th><th>Scheduled</th></tr></thead><tbody>${PV.map((r) => `<tr><td class="nw">${r[0]}</td><td>${r[1]}</td><td class="nw">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

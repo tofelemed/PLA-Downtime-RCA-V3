@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets and standby sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['list', 'asset', 'new', 'standby', 'measures', 'import'], 'list');
+  S.role = pick('role', ['admin', 'reza', 'farid', 'omid', 'sara'], 'admin');
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.dialog = pick('dialog', ['register', 'retire'], 'none');
+  S.help = pick('help', ['list', 'details', 'registrations', 'measures', 'log'], 'none');
+  S.drill = q.get('drill') === '1';
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; max-width: 1200px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  #page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } #page > * { min-width: 0; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { position: relative; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .views { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--traverse-surface-raised); width: max-content; max-width: 100%; }
+  .views a { padding: 6px 14px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); white-space: nowrap; }
+  .views a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 12px; min-height: 36px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .w80 { width: 20rem; } .w72 { width: 18rem; color: var(--traverse-text-muted); } .w64 { width: 16rem; } .w48 { width: 12rem; } .w40 { width: 10rem; } .w36 { width: 9rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .lbl { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 500; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; min-width: 0; }
+  .summary span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn.h40 { height: 40px; }
+  .btn[aria-disabled="true"] { opacity: 0.55; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-danger { color: var(--traverse-status-danger-fg); background: var(--traverse-status-danger-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .strong { font-weight: 600; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  fieldset { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .full { grid-column: 1 / -1; }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 400; overflow: hidden; white-space: nowrap; }
+  .input.area { height: 72px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .input.ro { border-color: transparent; background: transparent; padding-left: 0; }
+  .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .hint { font-size: 0.75rem; font-weight: 400; color: var(--traverse-text-secondary); }
+  .req { color: var(--traverse-status-danger-fg); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .collapsed .head h2::before { content: '›'; display: inline-block; width: 12px; color: var(--traverse-text-secondary); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { margin-left: auto; font-weight: 600; }
+  .filterline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .codeline { display: block; padding: 8px 12px; border-radius: 6px; background: var(--traverse-surface-raised); overflow-wrap: anywhere; }
+  .refuse { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.sm { width: min(480px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg .body.form { padding-top: 16px; gap: 12px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .eq { display: grid; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .grid2 { grid-template-columns: 1fr; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Configuration entry (selected)"></i><i></i></nav>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Configuration</div><h1 id="title">Assets</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <div id="page"></div>
+
+  <section class="legend">
+    <h2>Changes on page 47 (Assets and standby equipment) · this sample: ?view=list | asset | new | standby | measures | import · &amp;w=390 · &amp;role=reza | farid | omid | sara · &amp;state=empty | error · &amp;dialog=register | retire · &amp;help=list | details | registrations | measures | log · &amp;drill=1 · &amp;theme=night</h2>
+    <p class="toggle">Views: <a data-v="list" href="#">Assets</a> · <a data-v="asset" href="#">Asset</a> · <a data-v="new" href="#">Create asset</a> · <a data-v="standby" href="#">Standby › Registrations</a> · <a data-v="measures" href="#">Standby › Measures</a> · <a data-v="import" href="#">Import standby log</a>. Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>.</p>
+    <p>Shows the Recommended answer of each Ask:
+      Ask 47.1, "Critical" added and a new asset at "Not set";
+      Ask 47.2, reza opens and edits assets;
+      Ask 47.3, "Log ↓" and the Stop column;
+      Ask 47.4, farid and omid reach Standby equipment from the sidebar.</p>
+    <p>Figures: the two HDPE-TRAIN assets are as captured on 14 Nov. P-101B and every standby figure are illustrative, from the import sample line and the measure rules; HDPE-TRAIN has no standby equipment (<code>&amp;state=empty</code> draws it). The demo plant reads the same: nothing here depends on the accounting mode.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; no breadcrumb, back button or header actions. On the asset page the h1 is "Asset" and the band names the asset.</li>
+      <li>The Setup tab row takes the shared tab look: selected surface, primary text, one row that scrolls sideways at 390.</li>
+      <li>List band: "All units", "Search assets", "Active", "Code (A–Z)", unlabelled and named by their options. At 390 it is one summary button.</li>
+      <li>The list card is titleless under the h1. "Add asset" and the one help button sit in its head.</li>
+      <li>Code in monospace; Criticality as one neutral badge; "Not set" instead of "—"; the record badge gets its glyph.</li>
+      <li>At 390 each asset stacks: name, unit · type, badges. No sideways scroll.</li>
+      <li>Asset page band: the asset field first, the record badge, and the way back "Assets ↗" (or "Production unit ↗" / "Plant hierarchy ↗") at the far end.</li>
+      <li>"Details" is a framed card: "Retire asset" and one help in its head, titled parts, 40 px fields, one primary at the foot.</li>
+      <li>A stored empty value stays empty: the third asset shows "Not set" and a save writes only what was changed.</li>
+      <li>Criticality: Critical · High · Medium · Low; a new asset starts at "Not set" (Ask 47.1).</li>
+      <li>Custom attributes and Data source mappings: framed, still collapsed. "Integration console ↗" for SuperAdmin; the source system as a neutral badge; State with tone and glyph.</li>
+      <li>Create asset: no band; "Plant" first, its ⓘ moved into the card help; Create · Cancel.</li>
+      <li>Standby: two views, Registrations and Measures, with "Next: Measures →".</li>
+      <li>Registrations: "Register standby" and one help in the card head; dates "12 Oct 06:30"; Retire stays per row.</li>
+      <li>Measures band: the window (From / To (inclusive)), kept in the URL.</li>
+      <li>Measures: a Running time column; "No failures in the window"; durations through the shared format, exact seconds on hover.</li>
+      <li>"Log ↓" opens that asset's log entries below (Ask 47.3; add <code>&amp;drill=1</code>).</li>
+      <li>Log entries: "Import log CSV" in its head; "Still running"; outcome badges; a Stop column, "Open ↗" or "Not linked" (Ask 47.3).</li>
+      <li>Register dialog: 40 px fields; "Standby from" with the hint "Leave empty to start now."; Register says "Choose an asset first." (add <code>&amp;dialog=register</code>).</li>
+      <li>Import: two framed cards; the order sentence moves into the help; Check says "Choose a file or paste the rows first.".</li>
+      <li>Roles: reza opens Assets (Ask 47.2). farid and omid reach Standby equipment from the sidebar's Production rules (Ask 47.4); omid sees no tab row (one page). sara gets the refusal under the eyebrow.</li>
+      <li class="kept">Kept:
+        <ul>
+          <li>the routes and their gates (except Asks 47.2 and 47.4), the sidebar entries and tab labels;</li>
+          <li>the URL keys <code>unitId</code>, <code>q</code>, <code>status</code>, <code>sort</code>, <code>back</code>; keyset pages of 20 and the pager;</li>
+          <li>every column, field, validation, payload and new-record default (except criticality); the save toast, the red refusal alert, the result dialogs and the unsaved-changes guard;</li>
+          <li>Retire / Restore and their confirmations; the standby retire confirmation; the empty texts by role;</li>
+          <li>the import format, template, file input, paste box, Check / Import rules and refused rows;</li>
+          <li>sizes and density, and the test ids.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+</main></div>
+
+<div id="dialogs"></div>
+
+<script>
+  const icon = (id, size) => `<svg ${size ? `width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const n = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const helpBtn = (title, num) => `<button class="help rel" type="button" aria-label="About this card: ${title}"><span class="ring">?</span>${num ? n(num, 'right:-10px;top:-12px') : ''}</button>`;
+  const neutral = (t) => `<span class="badge b-neutral">${t}</span>`;
+  const active = `<span class="badge b-success">${icon('ok')}Active</span>`;
+  const writerStandby = ['admin', 'reza', 'farid', 'omid'].includes(S.role);
+  const assetsAllowed = ['admin', 'reza'].includes(S.role);
+  const standbyAllowed = S.role !== 'sara';
+
+  // illustrative assets: [code, name, unit, type, criticality]
+  const ASSETS = [
+    ['EXT1-Main', 'Main drive and gearbox', 'HDPE Extruder 1', 'Equipment', 'High'],
+    ['EXT2', 'Extruder2', 'EXT-Line2', 'Equipment', 'High'],
+    ['P-101B', 'Standby feed pump', 'HDPE Extruder 1', null, null],
+  ];
+  const notSet = '<span class="muted">Not set</span>';
+
+  function tabsPlant(cur) {
+    const names = ['Production units', 'Assets', 'Products', 'Plant hierarchy', 'Plant flow'];
+    return `<div class="rel"><nav class="tabs" aria-label="Pages of this setup area">${names.map((t) => `<a href="#" class="${t === cur ? 'on' : ''}" ${t === cur ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>${n(2, 'left:-28px;top:6px')}</div>`;
+  }
+  function tabsRules() {
+    const byRole = { admin: ['Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Unit state'], reza: ['Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Unit state'], farid: ['Standby equipment', 'Unit impact rules'], omid: ['Standby equipment'] };
+    const names = byRole[S.role] || [];
+    if (names.length < 2) return '';
+    return `<div class="rel"><nav class="tabs" aria-label="Pages of this setup area">${names.map((t) => `<a href="#" class="${t === 'Standby equipment' ? 'on' : ''}">${t}</a>`).join('')}</nav>${n(2, 'left:-28px;top:6px')}</div>`;
+  }
+  const refusal = (title) => `<div class="refuse" role="status">${icon('lock', 18)}<span><b>No access</b><br>Your roles in this plant do not include ${title}.</span></div>`;
+
+  /* ---------- assets list ---------- */
+  function listView() {
+    const band = S.narrow
+      ? `<section class="card rel" role="group" aria-label="Assets scope" style="padding:8px"><button class="summary" type="button">${icon('sliders', 16)}<span class="t">All units · Active · Code (A–Z)</span><span style="margin-left:auto">▾</span></button>${n(3, 'left:-12px;top:-12px')}</section>`
+      : `<section class="card band rel" role="group" aria-label="Assets scope">
+          <span class="field w64" role="combobox" aria-label="Unit">All units<span class="chev">▾</span></span>
+          <span class="field w72" role="searchbox" aria-label="Search assets">${icon('search', 16)}Search assets</span>
+          <span class="field w48" role="combobox" aria-label="Status">Active<span class="chev">▾</span></span>
+          <span class="field w40" role="combobox" aria-label="Sort">Code (A–Z)<span class="chev">▾</span></span>
+          ${n(3, 'left:-12px;top:-12px')}</section>`;
+    let body;
+    if (S.state === 'error') body = `<div class="errbox" role="alert">${icon('err', 16)}<span style="flex:1"><b>The assets could not be loaded</b>Try again; the filters are kept.</span><span class="btn sm">Retry</span></div>`;
+    else if (S.state === 'empty') body = `<div class="message">${icon('inbox', 24)}No assets<span class="t">This plant has no assets with this status yet.</span></div>`;
+    else body = `<div class="tbl rel">${S.narrow ? assetStack() : assetTable()}${n(S.narrow ? 6 : 5, 'right:6px;top:30px')}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div><span class="ill">EXT1-Main and EXT2 as captured; P-101B is illustrative (no type and no criticality stored).</span>`;
+    return `${tabsPlant('Assets')}${band}
+      <section class="card" aria-labelledby="h-assets"><div class="head rel"><h2 id="h-assets" class="sr">Assets</h2>
+        <span class="acts"><a class="btn primary rel" href="${href({ view: 'new' })}">${icon('plus', 16)}Add asset${n(4, 'right:-12px;top:-12px')}</a>${helpBtn('Assets')}</span></div>${body}</section>`;
+  }
+  const crit = (c) => (c ? neutral(c) : notSet);
+  function assetTable() {
+    return `<table><caption class="sr">Assets</caption><thead><tr><th>Code</th><th>Name</th><th>Unit</th><th>Type</th><th>Criticality</th></tr></thead><tbody>${ASSETS.map((a) =>
+      `<tr><td class="mono nw">${a[0]}</td><td><a class="lnk" href="${href({ view: 'asset' })}">${a[1]}</a></td><td>${a[2]}</td><td>${a[3] || notSet}</td><td>${crit(a[4])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function assetStack() {
+    return `<table><caption class="sr">Assets</caption><thead><tr><th>Asset</th></tr></thead><tbody>${ASSETS.map((a) =>
+      `<tr><td><div class="stack"><a class="strong" href="${href({ view: 'asset' })}"><span class="mono">${a[0]}</span> — ${a[1]}</a><span class="line muted">${[a[2], a[3]].filter(Boolean).join(' · ')}</span><span class="line">${a[4] ? neutral(a[4]) : '<span class="muted">Criticality not set</span>'}</span></div></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ---------- asset page ---------- */
+  const field = (label, value, opts = {}) => `<label class="lbl${opts.full ? ' full' : ''}"><span>${label}${opts.req ? '<span class="req" aria-hidden="true"> *</span>' : ''}</span><span class="input${opts.area ? ' area' : ''}${opts.ro ? ' ro' : ''}">${value}${opts.select ? '<span class="chev">▾</span>' : ''}</span>${opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</label>`;
+  function detailsForm(isNew) {
+    const plant = isNew ? field('Plant', 'Marun › HDPE plant', { select: true }) : field('Plant', 'Marun › HDPE plant', { ro: true });
+    const critValue = isNew ? '<span class="muted">Not set</span>' : 'High';
+    return `<form class="rel" aria-label="${isNew ? 'Create asset' : 'Edit asset'}" style="display:grid;gap:16px">
+      <fieldset><legend>Identity</legend><div class="grid2">${isNew ? plant : ''}${field('Name', isNew ? '' : 'Main drive and gearbox', { req: true })}${field('Code', isNew ? '' : 'EXT1-Main', { req: true, hint: 'Unique in this plant.' })}${field('Production unit', isNew ? 'Extruder1 — HDPE Extruder 1' : 'Extruder1 — HDPE Extruder 1', { req: true, select: true })}${isNew ? '' : plant}</div></fieldset>
+      <fieldset class="rel"><legend>Classification</legend><div class="grid2">${field('Asset type', 'Equipment', { select: true })}${field('Criticality', critValue, { select: true, hint: 'Critical · High · Medium · Low' })}${field('Operating status', 'Active', { select: true })}</div>${n(10, 'right:-8px;top:10px')}</fieldset>
+      <fieldset><div class="grid2">${field('Description', isNew ? '' : 'Main drive and gearbox of HDPE Extruder 1', { area: true, full: true })}</div></fieldset>
+      <fieldset><legend>Make and location</legend><div class="grid2">${field('Manufacturer', '')}${field('Model', '')}${field('Serial number', '')}${field('Location', isNew ? '' : 'Polymer / Line 1')}</div></fieldset>
+      <div class="actions rel">${isNew ? '<span class="btn primary h40">Create</span>' : '<span class="btn primary h40" aria-disabled="true" aria-describedby="r-save">Save changes</span>'}<span class="btn h40">Cancel</span>${isNew ? '' : '<span class="reason" id="r-save">No changes to save.</span>'}</div>
+      ${n(isNew ? 12 : 8, 'left:-30px;top:0')}</form>`;
+  }
+  function assetView() {
+    const band = S.narrow
+      ? `<section class="card rel" role="group" aria-label="Asset" style="padding:8px"><button class="summary" type="button">${icon('sliders', 16)}<span class="t">EXT1-Main — Main drive and gearbox · Active</span><span style="margin-left:auto">▾</span></button>${n(7, 'left:-12px;top:-12px')}</section>`
+      : `<section class="card band rel" role="group" aria-label="Asset"><span class="field w80" role="combobox" aria-label="Asset">${icon('search', 16)}<span class="mono">EXT1-Main</span>&nbsp;— Main drive and gearbox<span class="chev">▾</span></span>${active}<span class="end"><a class="lnk" href="${href({ view: 'list' })}">Assets${exit}</a></span>${n(7, 'left:-12px;top:-12px')}</section>`;
+    const mapLink = S.role === 'admin' ? `<a class="lnk" href="#">Integration console${exit}</a>` : '';
+    return `${tabsPlant('Assets')}${band}
+      <section class="card" aria-labelledby="h-det"><div class="head rel"><h2 id="h-det">Details</h2><span class="acts"><span class="btn" style="${S.dialog === 'retire' ? 'outline:2px solid var(--traverse-focus)' : ''}">Retire asset</span>${helpBtn('Details')}</span></div>${detailsForm(false)}
+        <span class="ill rel">Open the third asset (P-101B) and its Asset type and Criticality read "Not set"; a save sends only the changed fields.${n(9, 'left:-30px;top:-4px')}</span></section>
+      <section class="card collapsed" aria-labelledby="h-attr"><div class="head rel"><h2 id="h-attr">Custom attributes</h2><span class="acts">${helpBtn('Custom attributes')}</span>${n(11, 'left:-28px;top:4px')}</div></section>
+      <section class="card collapsed" aria-labelledby="h-map"><div class="head"><h2 id="h-map">Data source mappings</h2><span class="acts">${mapLink}${helpBtn('Data source mappings')}</span></div>
+        <span class="ill">Opened: Source system ${neutral('PI')} · Matched by "AF element" · Source value <span class="mono">\\\\PI-AF\\HDPE\\EXT1\\Main drive</span> · State ${active} (illustrative row).</span></section>`;
+  }
+  function newView() {
+    return `${tabsPlant('Assets')}
+      <section class="card" aria-labelledby="h-new"><div class="head"><h2 id="h-new">Details</h2><span class="acts">${helpBtn('Details')}</span></div>${detailsForm(true)}</section>`;
+  }
+
+  /* ---------- standby ---------- */
+  const viewRow = (cur) => `<nav class="views rel" aria-label="Standby views"><a href="${href({ view: 'standby' })}" class="${cur === 'standby' ? 'on' : ''}">Registrations</a><a href="${href({ view: 'measures' })}" class="${cur === 'measures' ? 'on' : ''}">Measures</a>${n(13, 'right:-26px;top:-8px')}</nav>`;
+  // registrations: [asset, evaluated, from, until]
+  const REGS = [['P-101B — Standby feed pump', 'On demand (failed starts per demand)', '12 Oct 06:30', null], ['K-201B — Spare recycle compressor', 'On demand and on running', '1 Sep 06:00', '30 Oct 18:00']];
+  const until = (u) => (u ? `<span class="nw">${u}</span>` : 'In duty');
+  function standbyView() {
+    let body;
+    if (S.state === 'error') body = `<div class="errbox" role="alert">${icon('err', 16)}<span style="flex:1"><b>The registrations could not be loaded</b>Try again.</span><span class="btn sm">Retry</span></div>`;
+    else if (S.state === 'empty') body = `<div class="message">${icon('inbox', 24)}No standby equipment<span class="t">${writerStandby ? 'Register spare pumps or standby compressors to measure failures on demand.' : 'No spare pumps or standby compressors are registered yet. Reliability engineers register them to measure failures on demand.'}</span></div>`;
+    else body = `<div class="tbl rel">${S.narrow ? regStack() : regTable()}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div><span class="ill">Illustrative registrations (HDPE-TRAIN has none: <code>&amp;state=empty</code>).</span>`;
+    return `${tabsRules()}${viewRow('standby')}
+      <section class="card" aria-labelledby="h-reg"><div class="head rel"><h2 id="h-reg">Registrations</h2><span class="acts">${writerStandby ? `<span class="btn primary rel">${icon('plus', 16)}Register standby${n(14, 'right:-12px;top:-12px')}</span>` : ''}${helpBtn('Registrations')}</span></div>${body}</section>
+      <footer class="foot rel"><a href="${href({ view: 'measures' })}">Next: Measures →</a>${n(13, 'left:-12px;top:-12px')}</footer>`;
+  }
+  function regTable() {
+    return `<table><caption class="sr">Standby registrations</caption><thead><tr><th>Asset</th><th>Evaluated</th><th>Standby from</th><th>Until</th>${writerStandby ? '<th><span class="sr">Actions</span></th>' : ''}</tr></thead><tbody>${REGS.map((r) =>
+      `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="nw">${r[2]}</td><td>${until(r[3])}</td>${writerStandby ? `<td style="text-align:right">${r[3] ? '' : `<span class="btn ghost sm" aria-label="Retire standby duty of ${r[0]}">Retire</span>`}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  }
+  function regStack() {
+    return `<table><caption class="sr">Standby registrations</caption><thead><tr><th>Registration</th></tr></thead><tbody>${REGS.map((r) =>
+      `<tr><td><div class="stack"><span class="strong">${r[0]}</span><span class="line muted">${r[1]}</span><span class="line">From ${r[2]} · ${r[3] ? `until ${r[3]}` : 'In duty'}</span>${writerStandby && !r[3] ? '<span class="line"><span class="btn sm">Retire</span></span>' : ''}</div></td></tr>`).join('')}</tbody></table>`;
+  }
+  // measures: [asset, evaluated, demand, tests, mtbf, running, standby]
+  const dur = (text, secs) => `<span title="${secs} s" class="nw">${text}</span>`;
+  const MEAS = [
+    ['P-101B — Standby feed pump', 'On demand (failed starts per demand)', '5.0 % (1 of 20)', '0.0 % (0 of 4)', '<span class="muted">No failures in the window</span>', dur('50 h', '180,000'), dur('29 d 4 h', '2,520,000')],
+    ['K-201B — Spare recycle compressor', 'On demand and on running', '<span class="muted">No start demands</span>', '<span class="muted">No tests</span>', dur('250 h', '900,000'), dur('500 h', '1,800,000'), dur('8 d 6 h', '712,800')],
+  ];
+  // log: [asset, entry, start, end, outcome, ref, stop]
+  const LOG = [
+    ['P-101B — Standby feed pump', 'Start demand', '1 Nov 08:00', '1 Nov 08:00:30', 'success', 'LOG-1', null],
+    ['P-101B — Standby feed pump', 'Start demand', '4 Nov 14:12', '4 Nov 14:12:20', 'failed_start', 'LOG-7', 'e1'],
+    ['P-101B — Standby feed pump', 'Running period', '4 Nov 14:20', null, 'success', null, null],
+    ['K-201B — Spare recycle compressor', 'Proof test', '6 Nov 09:00', '6 Nov 09:40', 'success', 'PT-20', null],
+  ];
+  const OUT = { success: `<span class="badge b-success">${icon('ok')}Success</span>`, failed_start: `<span class="badge b-danger">${icon('err')}Failed to start</span>` };
+  const stopCell = (s, phone) => (s ? `<a class="lnk" href="#" aria-label="Open the stop">${phone ? 'Open the stop' : 'Open'}${exit}</a>` : '<span class="muted">Not linked</span>');
+  function measuresView() {
+    const band = S.narrow
+      ? `<section class="card rel" role="group" aria-label="Standby window" style="padding:8px"><button class="summary" type="button">${icon('sliders', 16)}<span class="t">16 Oct – 14 Nov</span><span style="margin-left:auto">▾</span></button>${n(15, 'left:-12px;top:-12px')}</section>`
+      : `<section class="card band rel" role="group" aria-label="Standby window"><label class="lbl">From<span class="field w36">2026-10-16</span></label><label class="lbl">To (inclusive)<span class="field w36">2026-11-14</span></label>${n(15, 'left:-12px;top:-12px')}</section>`;
+    const logRows = S.drill ? LOG.filter((r) => r[0].startsWith('P-101B')) : LOG;
+    const measBody = S.state === 'empty' ? `<div class="message">${icon('inbox', 24)}No standby equipment in this window<span class="t">No standby equipment in this window.</span></div>` : `<div class="tbl rel">${S.narrow ? measStack() : measTable()}${n(16, 'right:6px;top:30px')}</div><span class="ill">Illustrative figures, as the server would send them.</span>`;
+    const logBody = S.state === 'empty' ? `<div class="message">${icon('inbox', 24)}No log entries in this window<span class="t">No log entries in this window.</span></div>` : `${S.drill ? `<div class="filterline rel"><span>P-101B — Standby feed pump only</span><a class="btn ghost sm" href="${href({ drill: null })}">Show every asset</a>${n(17, 'left:-30px;top:2px')}</div>` : ''}<div class="tbl rel">${S.narrow ? logStack(logRows) : logTable(logRows)}${n(18, 'right:6px;top:30px')}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div>`;
+    return `${tabsRules()}${viewRow('measures')}${band}
+      <section class="card" aria-labelledby="h-meas"><div class="head"><h2 id="h-meas">Measures</h2><span class="acts">${helpBtn('Measures')}</span></div>${measBody}</section>
+      <section class="card" aria-labelledby="h-log" id="log"><div class="head"><h2 id="h-log">Log entries</h2><span class="acts">${writerStandby ? `<a class="btn" href="${href({ view: 'import' })}">${icon('upload', 16)}Import log CSV</a>` : ''}${helpBtn('Log entries')}</span></div>${logBody}</section>`;
+  }
+  const drillLink = (asset) => `<a class="lnk" href="${href({ drill: '1' })}#log" aria-label="Show the log of ${asset.split(' — ')[0]}">Log${icon('down', 14).replace('<svg', '<svg class="exit"')}</a>`;
+  function measTable() {
+    return `<table><caption class="sr">Standby measures per asset</caption><thead><tr><th>Asset</th><th>Evaluated</th><th>Failure on demand</th><th>Test failures</th><th>Operating MTBF</th><th>Running time</th><th>Time on standby</th><th><span class="sr">Log</span></th></tr></thead><tbody>${MEAS.map((m) =>
+      `<tr><td>${m[0]}</td><td>${m[1]}</td><td class="nw">${m[2]}</td><td class="nw">${m[3]}</td><td>${m[4]}</td><td>${m[5]}</td><td>${m[6]}</td><td>${drillLink(m[0])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function measStack() {
+    return `<table><caption class="sr">Standby measures per asset</caption><thead><tr><th>Asset</th></tr></thead><tbody>${MEAS.map((m) =>
+      `<tr><td><div class="stack"><span class="strong">${m[0]}</span><span class="line muted">${m[1]}</span><span class="line">Failure on demand ${m[2]}</span><span class="line">Test failures ${m[3]}</span><span class="line">MTBF ${m[4]} · running ${m[5]}</span><span class="line">On standby ${m[6]}</span><span class="line">${drillLink(m[0])}</span></div></td></tr>`).join('')}</tbody></table>`;
+  }
+  const endCell = (e) => (e ? `<span class="nw">${e}</span>` : 'Still running');
+  const refCell = (r) => (r ? `<span class="mono">${r}</span>` : '<span class="muted">Not recorded</span>');
+  function logTable(rows) {
+    return `<table><caption class="sr">Standby log entries</caption><thead><tr><th>Asset</th><th>Entry</th><th>Start</th><th>End</th><th>Outcome</th><th>Log reference</th><th>Stop</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="nw">${r[2]}</td><td>${endCell(r[3])}</td><td>${OUT[r[4]]}</td><td>${refCell(r[5])}</td><td>${stopCell(r[6])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function logStack(rows) {
+    return `<table><caption class="sr">Standby log entries</caption><thead><tr><th>Entry</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr><td><div class="stack"><span class="strong">${r[0].split(' — ')[0]} · ${r[1]}</span><span class="line">${r[2]} – ${r[3] ? r[3].replace(/^\d+ \w+ /, '') : 'Still running'}</span><span class="line">${OUT[r[4]]} ${refCell(r[5])}</span><span class="line">${stopCell(r[6], true)}</span></div></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ---------- import ---------- */
+  function importView() {
+    if (!writerStandby) return `${tabsRules()}${refusal('the standby log').replace('Your roles in this plant do not include the standby log.', 'Your role does not record the standby log.')}`;
+    return `${tabsRules()}
+      <section class="card rel" aria-labelledby="h-cols"><div class="head"><h2 id="h-cols">Expected columns</h2><span class="acts">${helpBtn('Expected columns')}</span></div>
+        <code class="codeline mono">assetCode,kind,startedAt,endedAt,outcome,externalRef,notes</code>
+        <p class="muted" style="margin:0;font-size:0.875rem">Columns: asset code, kind (demand, test or run), start and end time (ISO 8601 with offset), outcome (success, failed to start or failed while running), external reference and notes. The asset may be named by assetId instead of assetCode. An entry whose external reference is already stored is replaced. A JSON list of rows with the same names also works in the paste box.</p>
+        <span><span class="btn sm">Download template</span></span>${n(20, 'left:-12px;top:-12px')}</section>
+      <section class="card" aria-labelledby="h-rows"><div class="head"><h2 id="h-rows">Rows to import</h2></div>
+        <label class="lbl">CSV file<span class="input">Choose file · No file chosen</span></label>
+        <label class="lbl">Or paste the rows<span class="input area mono" style="height:120px;color:var(--traverse-text-muted)">assetCode,kind,startedAt,endedAt,outcome,externalRef,notes<br>P-101B,demand,2026-10-01T08:00:00Z,2026-10-01T08:00:30Z,success,LOG-1,Duty pump tripped</span><span class="hint">CSV with the header line first.</span></label>
+        <div class="actions"><span class="btn" aria-disabled="true" aria-describedby="r-check">Check</span><span class="btn primary" aria-disabled="true">Import</span><span class="btn ghost">Cancel</span></div>
+        <span class="reason" id="r-check">Choose a file or paste the rows first.</span></section>`;
+  }
+
+  /* ---------- page assembly ---------- */
+  const TITLES = { list: 'Assets', asset: 'Asset', new: 'Create asset', standby: 'Standby equipment', measures: 'Standby equipment', import: 'Import standby log' };
+  document.getElementById('title').textContent = TITLES[S.view];
+  const assetViews = ['list', 'asset', 'new'];
+  let html;
+  if (assetViews.includes(S.view) && !assetsAllowed) html = refusal('Assets');
+  else if (!assetViews.includes(S.view) && !standbyAllowed) html = refusal('Standby equipment');
+  else html = { list: listView, asset: assetView, new: newView, standby: standbyView, measures: measuresView, import: importView }[S.view]();
+  if (S.role !== 'admin') html = `<p class="ill rel" style="margin:0">Signed in as ${S.role}. ${S.role === 'reza' ? 'Ask 47.2: reza opens and edits assets.' : ''}${['farid', 'omid'].includes(S.role) ? 'Ask 47.4: the sidebar\'s Production rules opens Standby equipment for this role.' : ''}${n(21, 'left:-30px;top:-4px')}</p>${html}`;
+  document.getElementById('page').innerHTML = html;
+  document.querySelectorAll('.legend [data-v]').forEach((a) => { a.href = href({ view: a.dataset.v, drill: null, dialog: null, help: null }); });
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+
+  /* ---------- dialogs ---------- */
+  const HELP = {
+    list: ['Assets', 'About the asset list', [
+      ['What it shows', '<p>The plant\'s assets, active ones by default, 20 per page in the chosen order. A row opens the asset.</p>'],
+      ['Columns', '<dl><dt>Code · Name</dt><dd>The asset\'s code, unique in the plant, and its name</dd><dt>Unit</dt><dd>The production unit it belongs to; left out when the band shows one unit</dd><dt>Type</dt><dd>The asset\'s class. The stop policy\'s micro-stop thresholds per asset class and the failure dictionary\'s classes use it</dd><dt>Criticality</dt><dd>The RCA trigger policy treats the criticalities it names as critical and halves their production limits ("critical" in the policy in force)</dd><dt>Status</dt><dd>Active or retired; shown when both are listed</dd></dl>'],
+      ['Filters', '<p>Unit, search (code or name), status and order; they stay in the address.</p>'],
+      ['Who may change assets', '<p>Master-data administrators and manager approvers.</p>']]],
+    details: ['Asset', 'About assets', [
+      ['What an asset is', '<p>A piece of equipment under one production unit. Stops, failures and investigations may name it.</p>'],
+      ['Fields', '<dl><dt>Code</dt><dd>Unique in this plant</dd><dt>Production unit</dt><dd>Required; an asset belongs to one unit of the plant</dd><dt>Plant</dt><dd>The plant selected in the header. A new asset can be created in another plant: choosing it switches the whole app after a confirmation. An asset never moves plant</dd><dt>Asset type</dt><dd>The asset\'s class for micro-stop thresholds and the failure dictionary</dd><dt>Criticality</dt><dd>Critical, High, Medium or Low, or not set. The RCA trigger policy names which of them count as critical</dd><dt>Operating status</dt><dd>Recorded as text; no calculation reads it</dd></dl>'],
+      ['When a value is missing', '<p>"Not set": the value was never recorded. Saving keeps it empty until someone chooses one.</p>'],
+      ['Retiring', '<p>Events and investigations keep the asset; it can no longer be chosen for new records. "Restore asset" brings it back.</p>']]],
+    registrations: ['Standby equipment', 'About standby registrations', [
+      ['What it shows', '<p>Every standby registration of the units you may see, whatever the window: equipment that waits on standby is judged on failed starts per demand, not on calendar time.</p>'],
+      ['Columns', '<dl><dt>Evaluated</dt><dd>Which measure counts for the asset: on demand (failed starts per demand), on running (operating MTBF), or both</dd><dt>Standby from · Until</dt><dd>The duty\'s start, and its end or "In duty"</dd></dl>'],
+      ['Retiring', '<p>Retire ends the duty now. Its demands and failures stay in the log and in the measures.</p>'],
+      ['Who registers', '<p>Operators, reliability engineers, integration administrators and manager approvers.</p>']]],
+    measures: ['Standby equipment', 'About standby measures', [
+      ['What it shows', '<p>Failed starts per start demand and test failures are counted separately; the operating MTBF uses the asset\'s own running time. With no failure the running time is shown, never infinity.</p>'],
+      ['How the figures fit together', '<div class="eq"><span>Failure on demand = failed starts ÷ start demands</span><span>Test failures = failed proof tests ÷ proof tests</span><span>Operating MTBF = running time ÷ failures while running</span></div>'],
+      ['Columns', '<dl><dt>Running time</dt><dd>The asset\'s own running periods in the window, merged; an open run counts to now. It is the MTBF\'s exposure</dd><dt>Time on standby</dt><dd>Time on standby duty inside the window</dd><dt>Log ↓</dt><dd>Shows that asset\'s log entries below</dd></dl>'],
+      ['Data basis', '<p>The log entries of the window in the band; the registrations in force during it · as of 14 Nov 10:42 <span class="ill">(illustrative)</span>.</p>'],
+      ['When values are missing', '<p>"No start demands", "No tests", "No running time", "No failures in the window": the figure cannot be worked out, and the reason is said instead of 0 % or ∞.</p>']]],
+    log: ['Standby equipment', 'About the standby log', [
+      ['What it shows', '<p>Start demands, proof tests and running periods of standby equipment that overlap the window, latest first, 20 per page.</p>'],
+      ['Columns', '<dl><dt>Entry</dt><dd>Start demand, Proof test or Running period</dd><dt>End</dt><dd>"Still running" while a running period has no end</dd><dt>Outcome</dt><dd>Success, Failed to start or Failed while running</dd><dt>Log reference</dt><dd>The external reference; an import replaces the entry with the same reference</dd><dt>Stop</dt><dd>The stop the entry belongs to, when one is linked</dd></dl>'],
+      ['Importing', '<p>"Import log CSV" opens the import page. Every row is stored, or none.</p>']]],
+  };
+  let dlg = '';
+  if (S.help !== 'none') {
+    const [eyebrow, title, parts] = HELP[S.help];
+    dlg = `<div class="overlay" role="presentation"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">${eyebrow}</div><h2 id="h-help">${title}</h2></header><div class="body">${parts.map(([h, b]) => `<h3>${h}</h3>${b}`).join('')}</div><footer><span class="btn">Close</span></footer></div></div>`;
+  } else if (S.dialog === 'register') {
+    dlg = `<div class="overlay" role="presentation"><div class="dlg rel" role="dialog" aria-modal="true" aria-labelledby="h-regd"><header><h2 id="h-regd">Register standby equipment</h2></header><div class="body form"><div class="grid2">${field('Asset', '<span class="muted">Choose an asset</span>', { req: true, select: true })}${field('Evaluated', 'On demand (failed starts per demand)', { select: true })}${field('Standby from', '<span class="muted">dd Mmm yyyy hh:mm</span>', { hint: 'Leave empty to start now.' })}</div></div><footer style="align-items:center"><span class="reason" id="r-reg">Choose an asset first.</span><span class="btn">Cancel</span><span class="btn primary" aria-disabled="true" aria-describedby="r-reg">Register</span></footer>${n(19, 'right:14px;top:14px')}</div></div>`;
+  } else if (S.dialog === 'retire') {
+    dlg = `<div class="overlay" role="presentation"><div class="dlg sm" role="alertdialog" aria-modal="true" aria-labelledby="h-ret"><header><h2 id="h-ret">Retire Main drive and gearbox?</h2></header><div class="body" style="padding-top:12px"><p>Events and investigations keep this asset; it can no longer be chosen for new records.</p></div><footer><span class="btn">Cancel</span><span class="btn" style="color:var(--traverse-status-danger-fg);border-color:var(--traverse-status-danger-fg)">Retire asset</span></footer></div></div>`;
+  }
+  document.getElementById('dialogs').innerHTML = dlg;
+</script>
+</body>
+</html>

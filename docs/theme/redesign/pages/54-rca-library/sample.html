@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCA library sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.page = pick('page', ['templates', 'template', 'causes', 'checklists', 'checklist'], 'templates');
+  S.role = pick('role', ['writer', 'reader', 'refused'], 'writer');
+  S.state = pick('state', ['empty', 'error', 'all', 'search', 'retired', 'new'], 'live');
+  S.dialog = pick('dialog', ['node', 'cause', 'move', 'retire'], 'none');
+  S.help = pick('help', ['list', 'details', 'tree', 'items'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.kind = ['template', 'checklist'].includes(S.page) ? 'record' : 'list';
+  S.isNew = S.kind === 'record' && S.state === 'new';
+  S.retired = S.kind === 'record' && S.state === 'retired';
+  S.write = S.role === 'writer';
+  S.editable = S.write && !S.retired;
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px 112px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; overflow-wrap: anywhere; }
+  .tabs { position: relative; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding-bottom: 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+  [data-theme="night"] .field, [data-theme="night"] .inp { background: var(--traverse-surface-raised); }
+  .w72 { width: 18rem; } .w48 { width: 12rem; } .w44 { width: 11rem; } .w80 { width: 20rem; }
+  .field.ph { color: var(--traverse-text-muted); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.dis { background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); color: var(--traverse-text-muted); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .ibtn { width: 32px; height: 32px; display: inline-grid; place-items: center; flex-shrink: 0; border: 0; border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); font-size: 1rem; }
+  .ibtn.dis { color: var(--traverse-text-muted); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  th.r, td.r { text-align: right; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .mono { font-family: var(--traverse-font-mono, ui-monospace, monospace); font-size: 0.8125rem; }
+  .muted { color: var(--traverse-text-secondary); }
+  .lnk { color: var(--traverse-action-primary); font-weight: 500; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .chk { width: 16px; height: 16px; flex-shrink: 0; border: 1.5px solid var(--traverse-border-strong); border-radius: 4px; display: inline-grid; place-items: center; font-size: 0.6875rem; color: var(--traverse-action-on); }
+  .chk.on { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .note { font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  /* trees */
+  .tree { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .tree li { list-style: none; }
+  .node { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; padding: 4px 4px 4px 0; border-radius: 4px; }
+  .node:hover { background: var(--traverse-surface-hover); }
+  .node .tw { width: 24px; flex-shrink: 0; height: 32px; display: grid; place-items: center; color: var(--traverse-text-secondary); }
+  .node .body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 6px; }
+  .node .name { font-weight: 500; font-size: 0.875rem; }
+  .node .sub { flex-basis: 100%; font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .node .acts { display: flex; flex-shrink: 0; }
+  /* forms */
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 20rem)); gap: 16px; }
+  .fld { display: grid; gap: 6px; align-content: start; }
+  .fld label, .fld .lab { font-size: 0.875rem; font-weight: 500; }
+  .req { color: var(--traverse-status-danger-fg); }
+  .inp { height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; min-width: 0; }
+  .inp.area { height: 72px; align-items: flex-start; padding-top: 10px; }
+  .inp.off { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .facts { margin: 0; display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 4px 16px; font-size: 0.875rem; }
+  .facts dt { color: var(--traverse-text-secondary); } .facts dd { margin: 0; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .items li { display: flex; align-items: center; gap: 4px; }
+  .items .no { width: 24px; text-align: right; font-size: 0.875rem; color: var(--traverse-text-secondary); flex-shrink: 0; }
+  .items .inp { flex: 1; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.wide { width: min(672px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 12px 20px 16px; display: grid; gap: 12px; }
+  .dlg h3 { margin: 10px 0 2px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .grid2, .narrow .facts, .narrow .dlg dl { grid-template-columns: minmax(0, 1fr); }
+  .narrow .w80 { width: 100%; }
+  @media (max-width: 1100px) { main { padding: 24px; } }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2, .facts, .dlg dl { grid-template-columns: minmax(0, 1fr); } .w80 { width: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i></i><i class="on" title="RCA library (selected)"></i></nav>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Configuration</div><h1 id="title">RCA templates</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <div id="body"></div>
+
+  <section class="legend">
+    <h2>Changes on page 54 (RCA library) · this sample: ?page=templates | template | causes | checklists | checklist · &amp;w=390 · &amp;role=writer | reader | refused · &amp;state=empty | error | all | search | retired | new · &amp;dialog=node | cause | move | retire · &amp;help=list | details | tree | items · &amp;theme=night</h2>
+    <p class="toggle">Pages: <a data-go="templates" href="#">RCA templates</a> · <a data-go="template" href="#">a template</a> · <a data-go="causes" href="#">Cause library</a> · <a data-go="checklists" href="#">Verification checklists</a> · <a data-go="checklist" href="#">a checklist</a>. Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (54.1 RCA writers open the library, manager approvers change it; 54.2 the helps say checklists are not used by investigations yet; 54.3 no color dot, the field disabled; 54.4 a node's description and note under its name).</p>
+    <p>Figures: the eight causes are HDPE-TRAIN's (before capture, admin). HDPE-TRAIN has no template and no checklist (<code>&amp;state=empty</code> draws that); every template, node and checklist shown is illustrative, named after the test fixtures and HDPE-TRAIN's gearbox causes. Roles: writer = admin, bahram, and reza under Ask 54.1; reader = farid under Ask 54.1, or a TenantAdmin; refused = sara, leila, neda, omid.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; the breadcrumb "RCA library ›" and the header buttons go. New pages read "New RCA template", "New verification checklist".</li>
+      <li>The tab row in the shared tab look (selected surface, primary text); names and order unchanged; no foot strip.</li>
+      <li>Lists: a band with the search, the status and the sort, unlabelled and named by their options; at 390 one summary button.</li>
+      <li>The report card with one help button in its head; the ⓘ sentence opens the help word for word (add <code>&amp;help=list</code>). The record pages have two cards each: Details and Logic tree, Details and Items.</li>
+      <li>Export, Import, Retire selected (n) and the primary Add … in the list card's head (writers; Export for every reader). They ignore the band, so they are not in it.</li>
+      <li>The Status column only when the band reads "Active and retired" (<code>&amp;state=all</code>).</li>
+      <li>Absence in words: "Not set", "Not stated", "None", "No items".</li>
+      <li>Codes as monospace identifiers; categories as the neutral classification badge.</li>
+      <li>At 390 the tables stack and the tree rows wrap (name on line 1, code and category on line 2, actions at the end): today the cause rows cut names to one letter.</li>
+      <li>Empty texts follow the band and the reader (<code>&amp;state=empty</code>, <code>&amp;state=search</code>); a failed request shows the error and Retry only (<code>&amp;state=error</code>).</li>
+      <li>Rows open the record with the list's address in <code>?back=</code>; Cancel returns to the list as left (not drawn).</li>
+      <li>Record pages: a band with the record selector; the header's Back link goes (the tab row and Cancel cover it).</li>
+      <li>The Active / Retired badge and Retire / Restore in the Details card's head; a retired record says once why it cannot change (<code>&amp;state=retired</code>).</li>
+      <li>"Add top-level node" in the Logic tree card's head; each node shows its description and its older-format note, read-only (Ask 54.4).</li>
+      <li>A retired checklist still named by the template shows ticked, with "Retired" and the reason a save is refused.</li>
+      <li>40 px controls in forms and dialogs; the dialogs' ⓘ become field hints; disabled buttons say why (<code>&amp;dialog=node | cause | move</code>).</li>
+      <li>Access (Ask 54.1): farid reads (<code>&amp;role=reader</code>), reza changes (as <code>writer</code>); sara, leila, neda and omid keep the refusal (<code>&amp;role=refused</code>).</li>
+      <li>No color dot; "Badge color" disabled with its reason (Ask 54.3).</li>
+      <li>The checklist helps say no investigation reads checklists yet (Ask 54.2; add <code>?page=checklists&amp;help=list</code>).</li>
+      <li>Words: "Investigations that named it keep it" (<code>?page=causes&amp;dialog=retire</code>), template import "already used name", "sub-causes" / "sub-nodes", "Badge color".</li>
+      <li>Active is the info status badge (design system §13 rule 5), shared by every master-data list.</li>
+      <li>The refusal page shows the eyebrow and the title, no breadcrumb.</li>
+      <li class="kept">Kept: the routes, the menu entry, the tabs and their order, the page width; the URL keys <code>q</code>, <code>status</code>, <code>sort</code> and their defaults; keyset pages of 20; every column and value; the select column, Retire selected and its confirmation; the cause tree (top-level pager, sub-causes on expand, the flat search table, add / edit / move / retire / restore); export and import files and counts; every form field, hint and validation; the logic-tree actions and Apply-then-Save; retire and restore words; the result dialog after a create; the unsaved-changes guard; "No changes to save."; readers' facts; the server's refusals; the requests and payloads (the color stops being sent under Ask 54.3).</li>
+    </ol>
+  </section>
+</main></div>
+<div id="overlay"></div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.querySelectorAll('[data-go]').forEach((a) => { a.href = href({ page: a.dataset.go, state: null, dialog: null, help: null }); });
+  const N = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const neutral = (word) => `<span class="badge b-neutral">${word}</span>`;
+  const status = (retired) => (retired ? neutral('Retired') : `<span class="badge b-info">${icon('info', 12)}Active</span>`);
+  const helpBtn = (title, num) => `<button class="help rel" type="button" aria-label="About this card: ${title}"><span class="ring">?</span>${num ? N(num, 'right:-10px;top:-12px') : ''}</button>`;
+  const narrow = S.narrow === 'yes';
+
+  // ---------- data (illustrative except the causes) ----------
+  const TEMPLATES = [
+    ['Gearbox overheating', 'Equipment failure', 14, 2, false],
+    ['Pump failure', 'Equipment failure', 9, 1, false],
+    ['Pelletizer cutter trip', 'Equipment failure', 7, 0, false],
+    ['Screen-pack pressure rise', 'Process deviation', 6, 1, false],
+    ['Old extruder trip tree', null, 11, 0, true],
+  ];
+  const CAUSES = [ // HDPE-TRAIN, before capture
+    ['EN-DUST-HEAT', 'Dust ingress or high ambient temperature', 'Environment'],
+    ['EQ-COMPONENT-WEAR', 'Gear or bearing wear beyond service limit', 'Equipment'],
+    ['EQ-COOLING-RESTRICT', 'Gearbox cooling restriction', 'Equipment'],
+    ['MAT-LUBE-CONTAM', 'Lubricant contamination degraded gearbox lubrication', 'Material'],
+    ['ME-INSPECTION-GAP', 'Inspection plan did not detect progressive contamination', 'Method'],
+    ['ME-OIL-LIMITS', 'Lubricant condition limits and response not defined', 'Method'],
+    ['PE-INSPECTION-SKILL', 'Inspection skill or training gap', 'Personnel'],
+    ['PR-OVERLOAD', 'Gearbox operated above rated load', 'Process'],
+  ];
+  const CHECKLISTS = [
+    ['VC-BRG', 'Bearing checks', 2, false],
+    ['VC-GB-OIL', 'Gearbox oil checks', 3, false],
+    ['VC-LUBE-ROUTE', 'Lubrication route checks', 4, false],
+    ['VC-VIB-OLD', 'Old vibration route', 5, true],
+  ];
+  const TREE = [
+    { n: 'Gearbox temperature above limit', c: 'GB-TEMP', k: 'Equipment', d: 'Bearing or oil temperature over the alarm limit for 10 min', kids: [
+      { n: 'Cooling restricted', c: 'GB-COOL', k: 'Equipment', kids: [{ n: 'Oil cooler fouled', c: 'GB-COOL-FOUL', k: 'Equipment' }] },
+      { n: 'Lubrication degraded', c: 'GB-LUBE', k: 'Material', kids: [{ n: 'Oil contaminated', c: 'GB-LUBE-CONTAM', k: 'Material', d: 'Water or particles in the last oil sample', note: 'Check the oil analysis of the last 3 months' }] },
+      { n: 'Load above rating', c: 'GB-LOAD', k: 'Process' },
+      { n: 'Ambient heat and dust', c: 'GB-AMB', k: 'Environment' },
+    ] },
+  ];
+
+  // ---------- shared pieces ----------
+  const TAB_NAMES = [['templates', 'RCA templates'], ['causes', 'Cause library'], ['checklists', 'Verification checklists']];
+  const tabOf = { templates: 'templates', template: 'templates', causes: 'causes', checklists: 'checklists', checklist: 'checklists' };
+  const tabs = () => `<nav class="tabs rel" aria-label="Pages of this setup area">${TAB_NAMES.map(([k, l]) => `<a href="${href({ page: k, state: null, dialog: null, help: null })}" class="${tabOf[S.page] === k ? 'on' : ''}"${tabOf[S.page] === k ? ' aria-current="page"' : ''}>${l}</a>`).join('')}${N(2, 'right:-6px;top:-6px')}</nav>`;
+  const LIST = {
+    templates: { what: 'templates', search: 'Search templates', sort: 'Name (A–Z)', scope: 'Templates scope', q: '“pump”' },
+    causes: { what: 'causes', search: 'Search causes', sort: 'Code (A–Z)', scope: 'Causes scope', q: '“lub”' },
+    checklists: { what: 'checklists', search: 'Search checklists', sort: 'Code (A–Z)', scope: 'Checklists scope', q: '“oil”' },
+  };
+  const statusWord = S.state === 'all' ? 'Active and retired' : 'Active';
+  const band = (cfg) => {
+    const searching = S.state === 'search';
+    if (narrow) return `<section class="card rel" role="group" aria-label="${cfg.scope}" style="padding:8px"><button class="summary" type="button" aria-haspopup="dialog">${icon('sliders')}<span>${searching ? `${cfg.q} · ` : ''}${statusWord} · ${cfg.sort}</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>${N(3, 'left:-12px;top:-12px')}</section>`;
+    return `<section class="card band rel" role="group" aria-label="${cfg.scope}" style="display:flex"><span class="field w72${searching ? '' : ' ph'}" role="searchbox" aria-label="${cfg.search}">${icon('search')}${searching ? cfg.q.replace(/[“”]/g, '') : cfg.search}</span><span class="field w48" role="combobox" aria-label="Status">${statusWord}<span class="chev">▾</span></span><span class="field w44" role="combobox" aria-label="Sort">${cfg.sort}<span class="chev">▾</span></span>${N(3, 'left:-12px;top:-12px')}</section>`;
+  };
+  const listHead = (title, addLabel, transfer) => `<div class="head rel"><h2>${title}</h2>${N(4, 'left:-28px;top:4px')}${S.role === 'reader' ? N(17, 'left:110px;top:-12px') : ''}<span class="acts rel">${transfer ? `<span class="btn">Export</span>${S.write ? '<span class="btn">Import</span>' : ''}` : ''}${S.write ? `<span class="btn primary">+ ${addLabel}</span>` : ''}${helpBtn(title)}${N(5, 'left:-14px;top:-12px')}</span></div>`;
+  const errorBox = (what) => `<div class="errbox" role="alert">${icon('err')}<span style="flex:1"><b>The ${what} could not be loaded</b>Try again; the band is kept.</span><span class="btn sm">Retry</span></div>`;
+  const message = (text, num) => `<div class="message rel">${icon('inbox', 24)}<span>${text}</span>${num ? N(num, 'left:calc(50% - 130px);top:18px') : ''}</div>`;
+  const pager = '<div class="pager"><span>‹ Previous</span><span>Next ›</span></div>';
+  const selectCell = (on) => (S.write ? `<td style="width:32px"><span class="chk${on ? ' on' : ''}">${on ? '✓' : ''}</span></td>` : '');
+  const selectHead = S.write ? '<th style="width:32px"><span class="sr">Select</span></th>' : '';
+
+  // ---------- list pages ----------
+  function templatesPage() {
+    const cfg = LIST.templates;
+    const rows = S.state === 'search' ? TEMPLATES.filter((t) => t[0].toLowerCase().includes('pump')) : TEMPLATES.filter((t) => S.state === 'all' || !t[4]);
+    const withStatus = S.state === 'all';
+    let inner;
+    if (S.state === 'error') inner = errorBox('templates');
+    else if (S.state === 'empty') inner = message('No active template yet.', 10);
+    else if (narrow) inner = `<div class="rel"><table><caption class="sr">RCA templates</caption><thead><tr>${selectHead}<th>Template</th></tr></thead><tbody>${rows.map((t, i) => `<tr>${selectCell(false)}<td><div class="stack rel"><span class="line"><a class="lnk" href="${href({ page: 'template', state: t[4] ? 'retired' : null })}">${t[0]}</a>${withStatus ? status(t[4]) : ''}</span><span class="line muted">${t[1] ?? 'Not set'}</span><span class="line">${t[2]} nodes · ${t[3] === 1 ? '1 checklist' : `${t[3]} checklists`}</span>${i === 0 ? N(9, 'right:-6px;top:0') : ''}</div></td></tr>`).join('')}</tbody></table></div>${pager}`;
+    else inner = `<div class="tbl rel"><table><caption class="sr">RCA templates</caption><thead><tr>${selectHead}<th>Name</th><th>Category</th><th class="r">Logic tree nodes</th><th class="r">Checklists</th>${withStatus ? '<th>Status</th>' : ''}</tr></thead><tbody>${rows.map((t, i) => `<tr>${selectCell(false)}<td><a class="lnk" href="${href({ page: 'template', state: t[4] ? 'retired' : null })}">${t[0]}</a></td><td>${t[1] ?? '<span class="muted">Not set</span>'}${t[1] === null ? N(7, 'margin-left:6px;position:relative;display:inline-grid') : ''}</td><td class="r">${t[2]}</td><td class="r">${t[3]}</td>${withStatus ? `<td class="rel">${status(t[4])}${i === 0 ? N(6, 'right:-14px;top:-4px') : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>${pager}`;
+    return `${band(cfg)}<section class="card">${listHead('Templates', 'Add template', true)}${inner}${['empty', 'error'].includes(S.state) ? '' : `<span class="ill">Illustrative templates (HDPE-TRAIN has none: add <code>&amp;state=empty</code>). A row opens the template with this list in <code>?back=</code>.</span>`}</section>`;
+  }
+
+  function causeRow(c, i, retired) {
+    const acts = !S.write ? '' : retired ? `<span class="acts"><button class="ibtn" aria-label="Restore ${c[1]}">↺</button></span>` : `<span class="acts"><button class="ibtn" aria-label="Add a sub-cause to ${c[1]}">+</button><button class="ibtn" aria-label="Edit ${c[1]}">✎</button><button class="ibtn" aria-label="More actions for ${c[1]}">⋯</button></span>`;
+    const code = `<span class="mono muted">${c[0]}</span>`;
+    const body = narrow ? `<span class="name">${c[1]}</span><span class="sub" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${code}${neutral(c[2])}${retired ? status(true) : ''}</span>` : `${code}<span class="name">${c[1]}</span>${neutral(c[2])}${retired ? status(true) : ''}`;
+    return `<li><div class="node rel"><span class="tw" aria-hidden="true"></span><span class="body">${body}</span>${acts}${i === 0 ? N(8, 'left:-16px;top:6px') : ''}${i === 1 && narrow ? N(9, 'right:-6px;top:-6px') : ''}</div></li>`;
+  }
+  function causesPage() {
+    const cfg = LIST.causes;
+    let inner;
+    if (S.state === 'error') inner = errorBox('causes');
+    else if (S.state === 'empty') inner = message('No active cause yet.', 10);
+    else if (S.state === 'search') {
+      const found = CAUSES.filter((c) => /lub/i.test(c[1]));
+      inner = narrow
+        ? `<table><caption class="sr">Matching causes</caption><thead><tr><th>Cause</th></tr></thead><tbody>${found.map((c) => `<tr><td><div class="stack"><span class="line"><b>${c[1]}</b></span><span class="line"><span class="mono muted">${c[0]}</span>${neutral(c[2])}</span>${S.write ? '<span class="line"><button class="ibtn" aria-label="Add a sub-cause">+</button><button class="ibtn" aria-label="Edit">✎</button><button class="ibtn" aria-label="More actions">⋯</button></span>' : ''}</div></td></tr>`).join('')}</tbody></table>`
+        : `<div class="tbl"><table><caption class="sr">Matching causes</caption><thead><tr><th>Code</th><th>Name</th><th>Category</th>${S.write ? '<th><span class="sr">Actions</span></th>' : ''}</tr></thead><tbody>${found.map((c) => `<tr><td class="mono">${c[0]}</td><td>${c[1]}</td><td>${neutral(c[2])}</td>${S.write ? '<td class="r"><button class="ibtn">+</button><button class="ibtn">✎</button><button class="ibtn">⋯</button></td>' : ''}</tr>`).join('')}</tbody></table></div>`;
+    } else {
+      const rows = CAUSES.map((c, i) => causeRow(c, i, false)).join('') + (S.state === 'all' ? causeRow(['PE-OPERATOR-ERR', 'Operator error during start-up', 'Personnel'], 9, true) : '');
+      inner = `<ul class="tree" aria-label="Cause library">${rows}</ul>${pager}`;
+    }
+    const note = S.state === 'all' ? '<span class="ill">The retired row is illustrative (HDPE-TRAIN has no retired cause); its name is the kind the help asks writers to avoid.</span>' : S.state === 'search' ? '<span class="ill">The search lists matches at any level as a flat table; the Status column shows only for "Active and retired".</span>' : '<span class="ill">HDPE-TRAIN\'s eight causes (before capture); none has a sub-cause, so no row has a chevron.</span>';
+    return `${band(cfg)}<section class="card">${listHead('Causes', 'Add cause', true)}${inner}${note}</section>`;
+  }
+
+  function checklistsPage() {
+    const cfg = LIST.checklists;
+    const rows = CHECKLISTS.filter((c) => S.state === 'all' || !c[3]).filter((c) => S.state !== 'search' || /oil/i.test(c[1]));
+    const withStatus = S.state === 'all';
+    let inner;
+    if (S.state === 'error') inner = errorBox('checklists');
+    else if (S.state === 'empty') inner = message('No active checklist yet.', 10);
+    else if (narrow) inner = `<table><caption class="sr">Verification checklists</caption><thead><tr>${selectHead}<th>Checklist</th></tr></thead><tbody>${rows.map((c) => `<tr>${selectCell(false)}<td><div class="stack"><span class="line"><a class="lnk" href="${href({ page: 'checklist', state: c[3] ? 'retired' : null })}">${c[1]}</a>${withStatus ? status(c[3]) : ''}</span><span class="line"><span class="mono muted">${c[0]}</span> · ${c[2]} items</span></div></td></tr>`).join('')}</tbody></table>${pager}`;
+    else inner = `<div class="tbl rel"><table><caption class="sr">Verification checklists</caption><thead><tr>${selectHead}<th>Code</th><th>Name</th><th class="r">Items</th>${withStatus ? '<th>Status</th>' : ''}</tr></thead><tbody>${rows.map((c, i) => `<tr>${selectCell(i === 1)}<td class="mono">${c[0]}</td><td class="rel"><a class="lnk" href="${href({ page: 'checklist', state: c[3] ? 'retired' : null })}">${c[1]}</a>${i === 0 ? N(18, 'left:-30px;top:2px') : ''}</td><td class="r">${c[2]}</td>${withStatus ? `<td>${status(c[3])}</td>` : ''}</tr>`).join('')}</tbody></table></div>${pager}`;
+    const head = `<div class="head rel"><h2>Checklists</h2>${N(4, 'left:-28px;top:4px')}<span class="acts">${S.write && S.state !== 'empty' && S.state !== 'error' && !narrow ? '<span class="btn">Retire selected (1)</span>' : ''}${S.write ? '<span class="btn primary">+ Add checklist</span>' : ''}${helpBtn('Checklists', 19)}</span></div>`;
+    return `${band(cfg)}<section class="card">${head}${inner}${['empty', 'error'].includes(S.state) ? '' : '<span class="ill">Illustrative checklists (HDPE-TRAIN has none: add <code>&amp;state=empty</code>); "Bearing checks" is the test fixture. No color dot (Ask 54.3).</span>'}</section>`;
+  }
+
+  // ---------- record pages ----------
+  const recordBand = (label) => (S.isNew ? '' : `<section class="card band rel" role="group" aria-label="${label}" style="display:flex"><span class="field w80" role="combobox" aria-label="${label}">${icon('search')}${document.getElementById('title').textContent}<span class="chev">▾</span></span>${N(12, 'left:-12px;top:-12px')}</section>`);
+  const detailsHead = (kind) => `<div class="head rel"><h2>Details</h2>${S.isNew ? '' : status(S.retired)}${N(13, 'left:-28px;top:4px')}${N(21, 'left:110px;top:-12px')}<span class="acts">${S.write && !S.isNew ? `<span class="btn">${S.retired ? `Restore ${kind}` : `Retire ${kind}`}</span>` : ''}${helpBtn('Details')}</span></div>`;
+  const lockLine = (kind) => (S.retired ? `<p class="note rel" style="margin:0">${icon('lock', 14)} Retired ${kind}s cannot be changed; restore it to change it.</p>` : '');
+  const fld = (label, value, opts = {}) => `<div class="fld"><span class="lab">${label}${opts.req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><span class="inp${opts.area ? ' area' : ''}${opts.off ? ' off' : ''}${value ? '' : ' muted'}">${value}</span>${opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</div>`;
+  const foot = (createLabel) => (S.editable ? `<div class="foot rel"><span class="btn ${S.isNew ? 'primary' : 'dis'}" aria-describedby="r-save">${S.isNew ? createLabel : 'Save changes'}</span><span class="btn">Cancel</span>${S.isNew ? '' : '<span id="r-save" class="hint">No changes to save.</span>'}${N(11, 'left:-28px;top:8px')}</div>` : '');
+
+  function nodeHtml(node, depth, first) {
+    const kids = node.kids ?? [];
+    const pad = depth * (narrow ? 12 : 20);
+    const acts = S.editable ? `<span class="acts"><button class="ibtn" aria-label="Add a sub-node to ${node.n}">+</button><button class="ibtn" aria-label="Edit ${node.n}">✎</button><button class="ibtn" aria-label="More actions for ${node.n}">⋯</button></span>` : '';
+    const meta = `<span class="mono muted">${node.c}</span>${neutral(node.k)}`;
+    const lines = `${node.d ? `<span class="sub">${node.d}</span>` : ''}${node.note ? `<span class="sub">Note: ${node.note}</span>` : ''}`;
+    const body = narrow ? `<span class="name" style="flex-basis:100%">${node.n}</span><span style="display:flex;gap:6px;align-items:center">${meta}</span>${lines}` : `<span class="name">${node.n}</span>${meta}${lines}`;
+    const badge = node.note ? N(14, 'right:-10px;top:4px') : '';
+    return `<li><div class="node rel" style="padding-left:${pad}px"><span class="tw">${kids.length ? '▾' : ''}</span><span class="body">${body}</span>${acts}${badge}</div>${kids.length ? `<ul class="tree" style="border:0;padding:0">${kids.map((k) => nodeHtml(k, depth + 1, false)).join('')}</ul>` : ''}</li>`;
+  }
+
+  function templatePage() {
+    const name = 'Gearbox overheating';
+    const facts = S.retired ? '<dl class="facts" data-testid="template-facts"><dt>Category</dt><dd class="muted">Not set</dd><dt>Description</dt><dd class="muted">Not stated</dd><dt>Verification checklists</dt><dd class="muted">None</dd></dl>' : '<dl class="facts" data-testid="template-facts"><dt>Category</dt><dd>Equipment failure</dd><dt>Description</dt><dd>Start from the gearbox temperature trip and work down to the cause.</dd><dt>Verification checklists</dt><dd>Bearing checks, Gearbox oil checks, Old vibration route (retired)</dd></dl>';
+    const pickerRow = (on, label, extra = '') => `<span class="line" style="display:flex;gap:8px;align-items:center;font-size:0.875rem"><span class="chk${on ? ' on' : ''}">${on ? '✓' : ''}</span>${label}${extra}</span>`;
+    const fields = `<div class="grid2">${fld('Name', S.isNew ? '' : name, { req: true })}${fld('Category', S.isNew ? '' : 'Equipment failure', { req: true, hint: 'e.g. Equipment failure' })}</div><div style="max-width:41rem">${fld('Description', S.isNew ? '' : 'Start from the gearbox temperature trip and work down to the cause.', { area: true })}</div>
+      <fieldset class="rel" style="border:0;margin:0;padding:0;display:grid;gap:8px"><legend class="lab" style="font-size:0.875rem;font-weight:500;margin-bottom:8px">Verification checklists</legend>${pickerRow(!S.isNew, 'Bearing checks <span class="muted">(2 items)</span>')}${pickerRow(!S.isNew, 'Gearbox oil checks <span class="muted">(3 items)</span>')}${pickerRow(false, 'Lubrication route checks <span class="muted">(4 items)</span>')}${S.isNew ? '' : `${pickerRow(true, 'Old vibration route <span class="muted">(5 items)</span>', ` ${neutral('Retired')}`)}<span class="hint" style="margin-left:24px">Retired checklists cannot stay on a template: untick it to save.</span>${N(15, 'left:-28px;bottom:2px')}`}</fieldset>`;
+    const details = `<section class="card">${detailsHead('template')}${lockLine('template')}${S.editable ? fields : facts}${S.editable ? '' : N(7, 'right:8px;top:56px')}</section>`;
+    const treeHead = `<div class="head rel"><h2>Logic tree</h2><span class="acts rel">${S.editable ? '<span class="btn">+ Add top-level node</span>' : ''}${helpBtn('Logic tree')}${N(14, 'left:-14px;top:-12px')}</span></div>`;
+    const tree = S.isNew ? `<p class="note" style="margin:0">The tree is empty. Add a top-level node to start.</p>` : `<ul class="tree" aria-label="Logic tree">${TREE.map((n) => nodeHtml(n, 0, true)).join('')}</ul>`;
+    const treeCard = `<section class="card">${treeHead}${tree}${S.isNew ? '' : '<span class="ill">Illustrative tree (HDPE-TRAIN has no template), named after its gearbox causes. Every node opens closed except the top level; here two levels are open.</span>'}</section>`;
+    return `${recordBand('Template')}${details}${treeCard}${foot('Create')}`;
+  }
+
+  function checklistPage() {
+    const name = 'Bearing checks';
+    const facts = S.retired ? '<dl class="facts" data-testid="checklist-facts"><dt>Code</dt><dd class="mono">VC-VIB-OLD</dd><dt>Description</dt><dd class="muted">Not stated</dd><dt>Badge color</dt><dd class="muted">Not shown: colors come from the Traverse design system.</dd></dl>' : `<dl class="facts" data-testid="checklist-facts"><dt>Code</dt><dd class="mono">VC-BRG</dd><dt>Description</dt><dd class="muted">Not stated</dd><dt>Badge color</dt><dd class="muted">Not shown: colors come from the Traverse design system.</dd></dl>`;
+    const colorReason = 'Colors come from the Traverse design system.';
+    const fields = `<div class="grid2">${fld('Name', S.isNew ? '' : name, { req: true })}${fld('Code', S.isNew ? '' : '<span class="mono">VC-BRG</span>', { req: true, hint: 'Unique, e.g. VC-BEARING.' })}</div><div style="max-width:41rem">${fld('Description', '', { area: true })}</div><div class="rel" style="max-width:20rem">${fld('Badge color', 'Not used', { off: true, hint: colorReason })}${N(18, 'right:-28px;top:20px')}</div>`;
+    const details = `<section class="card">${detailsHead('checklist')}${lockLine('checklist')}${S.editable ? fields : facts}</section>`;
+    const ITEMS = S.isNew ? [] : ['Vibration below limit', 'Temperature normal'];
+    const itemsEdit = `${ITEMS.length ? '' : '<p class="note" style="margin:0">No items yet.</p>'}<ol class="items">${ITEMS.map((t, i) => `<li><span class="no">${i + 1}.</span><span class="inp">${t}</span><button class="ibtn${i === 0 ? ' dis' : ''}" aria-label="Move item ${i + 1} up"${i === 0 ? ' title="Already the first item"' : ''}>↑</button><button class="ibtn${i === ITEMS.length - 1 ? ' dis' : ''}" aria-label="Move item ${i + 1} down"${i === ITEMS.length - 1 ? ' title="Already the last item"' : ''}>↓</button><button class="ibtn" aria-label="Remove item ${i + 1}">✕</button></li>`).join('')}</ol>
+      <div class="foot rel" style="align-items:flex-end"><div class="fld" style="flex:1;min-width:12rem"><span class="lab">New item</span><span class="inp"></span></div><span class="btn dis">Add item</span><span class="hint">Type the item first.</span>${N(16, 'right:-10px;top:-10px')}</div>`;
+    const itemsRead = ITEMS.length ? `<ol class="items">${ITEMS.map((t, i) => `<li><span class="no">${i + 1}.</span>${t}</li>`).join('')}</ol>` : '<p class="note" style="margin:0">No items</p>';
+    const itemsCard = `<section class="card"><div class="head rel"><h2>Items</h2><span class="acts">${helpBtn('Items')}</span></div>${S.editable ? itemsEdit : itemsRead}</section>`;
+    return `${recordBand('Checklist')}${details}${itemsCard}${foot('Create')}<span class="ill">Illustrative checklist: the test fixture VC-BRG "Bearing checks" (HDPE-TRAIN has none).</span>`;
+  }
+
+  // ---------- refusal ----------
+  const refusal = () => `<section class="card rel" style="grid-template-columns:auto minmax(0,1fr);align-items:start">${icon('lock')}<div><b>No access</b><div class="note">Your roles in this plant do not include ${document.getElementById('title').textContent}.</div></div>${N(22, 'left:-12px;top:-12px')}${N(17, 'right:-12px;top:-12px')}</section><span class="ill">sara, leila, neda and omid (Ask 54.1 (c) admits the RCA writers farid, reza and maryam).</span>`;
+
+  // ---------- title and body ----------
+  const TITLES = { templates: 'RCA templates', causes: 'Cause library', checklists: 'Verification checklists', template: S.isNew ? 'New RCA template' : (S.retired ? 'Old extruder trip tree' : 'Gearbox overheating'), checklist: S.isNew ? 'New verification checklist' : (S.retired ? 'Old vibration route' : 'Bearing checks') };
+  document.getElementById('title').textContent = TITLES[S.page];
+  const PAGES = { templates: templatesPage, causes: causesPage, checklists: checklistsPage, template: templatePage, checklist: checklistPage };
+  document.getElementById('body').innerHTML = `<div style="display:grid;gap:16px">${tabs()}${S.role === 'refused' ? refusal() : PAGES[S.page]()}</div>`;
+
+  // ---------- dialogs ----------
+  const DIALOGS = {
+    node: `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-node"><header><h2 id="d-node">Add a sub-node to Lubrication degraded</h2></header><div class="body">${fld('Name', '', { req: true })}${fld('Code', '', { req: true, hint: 'Unique in this template.' })}<div class="fld"><span class="lab">Category</span><span class="inp">Equipment<span style="margin-left:auto" class="muted">▾</span></span></div>${fld('Description', '', { area: true })}</div><footer class="rel"><span class="btn">Cancel</span><span class="btn primary">Apply</span>${N(16, 'left:8px;top:-10px')}</footer></div>`,
+    cause: `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-cause"><header><h2 id="d-cause">Add a sub-cause to Gearbox cooling restriction</h2></header><div class="body">${fld('Code', '', { req: true, hint: 'Unique in the cause library.' })}${fld('Name', '', { req: true })}<div class="fld"><span class="lab">Category</span><span class="inp">Equipment<span style="margin-left:auto" class="muted">▾</span></span></div>${fld('Description', '', { area: true })}</div><footer class="rel"><span class="btn">Cancel</span><span class="btn primary">Create</span>${N(16, 'left:8px;top:-10px')}</footer></div>`,
+    retire: `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="d-retire"><header><h2 id="d-retire">Retire Gearbox cooling restriction?</h2></header><div class="body rel"><p>Investigations that named it keep it; it can no longer be picked. A cause with active sub-causes cannot be retired.</p>${N(20, 'left:-10px;top:4px')}</div><footer><span class="btn">Cancel</span><span class="btn" style="background:var(--traverse-status-danger-fg);border-color:var(--traverse-status-danger-fg);color:var(--traverse-action-on)">Retire cause</span></footer></div>`,
+    move: `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-move"><header><h2 id="d-move">Move Gearbox cooling restriction</h2></header><div class="body"><div class="fld"><span class="lab">Move under</span><span class="inp">Top level<span style="margin-left:auto" class="muted">▾</span></span><span class="hint">Its sub-causes move with it.</span></div></div><footer class="rel" style="flex-wrap:wrap"><span class="hint" style="margin-right:auto;align-self:center">Choose another place first.</span><span class="btn">Cancel</span><span class="btn dis">Move</span>${N(16, 'left:8px;top:-10px')}</footer></div>`,
+  };
+
+  // ---------- helps ----------
+  const helpDlg = (eyebrow, title, html) => `<div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">${eyebrow}</div><h2 id="h-help">${title}</h2></header><div class="body" style="gap:4px">${html}</div><footer><span class="btn">Close</span></footer></div>`;
+  const HELP_LIST = {
+    templates: helpDlg('Configuration', 'About RCA templates', `<h3>What it shows</h3><p>Logic trees and verification checklists an RCA can start from. Active templates by default, 20 per page; the band chooses active, retired or both.</p>
+      <h3>Columns</h3><dl><dt>Name</dt><dd>Opens the template</dd><dt>Category</dt><dd>The template's own grouping, e.g. Equipment failure; "Not set" on older templates</dd><dt>Logic tree nodes</dt><dd>Every node at any level</dd><dt>Checklists</dt><dd>How many verification checklists it names</dd><dt>Status</dt><dd>Active or Retired; shown when the band lists both</dd></dl>
+      <h3>In an investigation</h3><p>New investigation lists the active templates by name and node count. The new investigation receives a copy of the tree: each node is an open, unverified candidate that the team verifies or rules out. "Reset to template" in its logic tree replaces the nodes with a fresh copy of the template as it is now, even after the template was retired. Changing a template never changes an investigation until someone resets it.</p>
+      <h3>Retiring</h3><p>New investigations can no longer start from a retired template; investigations keep their tree. A retired template can be restored at any time.</p>
+      <h3>Export and import</h3><p>Export saves every template, active and retired, with its tree, whatever the band shows; checklists are not in the file. Import creates one template per entry; an entry without a name, or with a name already used, is skipped and counted.</p>
+      <h3>Who changes templates</h3><p>Master-data administrators and manager approvers change templates; reliability engineers read them (Ask 54.1). Every change is in the audit log.</p>`),
+    causes: helpDlg('Configuration', 'About the cause library', `<h3>What it shows</h3><p>Causes RCAs pick from, by category and as a tree. Top-level causes 20 per page, in the band's order; sub-causes open under their parent, by code. A search lists matches at any level.</p>
+      <h3>Fields</h3><dl><dt>Code</dt><dd>Unique in the library</dd><dt>Name</dt><dd>The condition, in words</dd><dt>Category</dt><dd>Equipment, Process, Material, Personnel, Environment or Method</dd></dl>
+      <h3>In an investigation</h3><p>A root, direct or contributing cause takes an active code. A code is never a verified cause: the investigation decides that with its evidence. Recurring causes and Cause portfolio rank investigations by code.</p>
+      <h3>Naming</h3><p>Name the condition, not a person. "Operator error" is not a root cause: human error is a symptom, and the investigation policy refuses such root causes.</p>
+      <h3>Retiring and moving</h3><p>A retired code stays on the investigations that named it, with "Retired", still counts in Recurring causes, and can no longer be assigned. A cause with active sub-causes cannot be retired; restoring needs an active parent. A cause moves with its sub-causes, never under one of them.</p>
+      <h3>Export and import</h3><p>Export saves every cause, active and retired, with its parent's code. Import creates parents first; an unknown category becomes Equipment; an entry without code or name, with a code in use, or whose parent cannot be found is skipped and counted.</p>`),
+    checklists: helpDlg('Configuration', 'About verification checklists', `<h3>What it shows</h3><p>Checks that confirm an RCA's fix worked; templates name the ones they need. Active checklists by default, 20 per page.</p>
+      <h3>Columns</h3><dl><dt>Code</dt><dd>Unique in the plant</dd><dt>Name</dt><dd>Opens the checklist</dd><dt>Items</dt><dd>How many checks it lists</dd><dt>Status</dt><dd>Active or Retired; shown when the band lists both</dd></dl>
+      <h3>How they are used today</h3><p>A template names the checklists it needs. No investigation reads them yet: an action's effectiveness is its verdict (Effective, Not effective, Not enough evidence yet), and its completion evidence is checked by its verifier.</p>
+      <h3>Retiring</h3><p>Templates keep naming a retired checklist, but it can no longer be added to one, and a template that still names it cannot be saved until it is removed.</p>`),
+  };
+  const HELPS = {
+    list: HELP_LIST[tabOf[S.page]],
+    details: helpDlg(S.page === 'checklist' ? 'Verification checklist' : 'RCA template', S.page === 'checklist' ? "About the checklist's details" : "About the template's details", S.page === 'checklist'
+      ? '<h3>Fields</h3><dl><dt>Name</dt><dd>Required</dd><dt>Code</dt><dd>Required, unique in the plant</dd><dt>Description</dt><dd>Optional</dd><dt>Badge color</dt><dd>Stored from earlier; not shown. Colors come from the Traverse design system</dd></dl><h3>Retiring</h3><p>Templates keep naming it; it can no longer be added to a template. Restore it to change it.</p>'
+      : '<h3>Fields</h3><dl><dt>Name</dt><dd>Required; how New investigation lists it</dd><dt>Category</dt><dd>Required; the template\'s own grouping, e.g. Equipment failure</dd><dt>Description</dt><dd>Optional</dd><dt>Verification checklists</dt><dd>The active checklists it names; a retired one must be unticked before the template can be saved</dd></dl><h3>Retiring</h3><p>Investigations that used it keep it; new investigations can no longer start from it. Restore it to change it.</p>'),
+    tree: helpDlg('RCA template', 'About the logic tree', '<h3>What it shows</h3><p>Possible causes, from the failure down to root causes. Each node has a name, a code unique in this template, a category and an optional description; nodes from older templates can carry a note.</p><h3>Changing it</h3><p>Add, edit, move and delete nodes here; Apply keeps the change in the form, and "Save changes" stores the template. Deleting a node removes its sub-nodes when you save. At most 500 nodes, 12 levels and 100 nodes under one parent.</p><h3>In an investigation</h3><p>A new investigation receives a copy: every node, with its description and note, starts open and not verified. The team verifies or rules out each one with evidence.</p>'),
+    items: helpDlg('Verification checklist', 'About the items', '<h3>What it shows</h3><p>The checks in order. Type a check and press Enter or Add item; an edit is kept when you leave the field. ↑ and ↓ change the order.</p><h3>Limits</h3><p>At most 100 items of 500 characters each.</p>'),
+  };
+  const overlay = document.getElementById('overlay');
+  const open = S.dialog !== 'none' ? DIALOGS[S.dialog] : S.help !== 'none' ? HELPS[S.help] : '';
+  if (open && S.role !== 'refused') overlay.innerHTML = `<div class="overlay" role="presentation">${open}</div>`;
+</script>
+</body>
+</html>

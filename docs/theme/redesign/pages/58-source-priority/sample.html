@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source priority sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.role = pick('role', ['admin', 'sara', 'author', 'reader'], 'admin');
+  S.draft = q.get('draft') !== '0';
+  S.sheet = q.get('sheet') === 'new';
+  S.help = q.get('help') === '1';
+  S.state = pick('state', ['error'], 'live');
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; width: 20rem; max-width: 100%; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--traverse-status-info-fg); border-radius: 8px; background: var(--traverse-status-info-bg); color: var(--traverse-text-primary); font-size: 0.875rem; }
+  .note svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: var(--traverse-status-info-fg); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.dis { opacity: 0.55; } .btn.ghost { border-color: transparent; background: transparent; } .btn.tall { height: 40px; }
+  .lnk { color: var(--traverse-action-primary); font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .applies { font-size: 0.9375rem; font-weight: 500; }
+  .ver { position: relative; display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .ver.hl { box-shadow: inset 3px 0 0 var(--traverse-action-primary); padding-left: 12px; background: var(--traverse-surface-selected); }
+  .ver ol { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .muted { color: var(--traverse-text-secondary); } .small { font-size: 0.8125rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .reason { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); } .legend p a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .scrim { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; z-index: 71; width: min(672px, 100%); overflow-y: auto; border-left: 1px solid var(--traverse-border-strong); background: var(--traverse-surface-panel); padding: 20px; display: grid; gap: 14px; align-content: start; }
+  .sheet h2 { margin: 0; font-size: 1.125rem; }
+  .fpart { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .fpart h4 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .fld { display: grid; gap: 4px; font-size: 0.875rem; } .fld label { font-weight: 500; } .fld .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .input { height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--traverse-border-strong); position: relative; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--traverse-surface-panel); }
+  .sw.on { background: var(--traverse-action-primary); } .sw.on::after { left: 18px; }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); } .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; }
+  .dlg .body { padding: 4px 20px 16px; } .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); } .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow .grid2 { grid-template-columns: 1fr; } .narrow .field { width: 100%; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } .field { width: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Source priority (selected)"></i></nav>
+  <main id="main"></main>
+</div>
+<div id="overlay"></div>
+<script>
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const ic = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const nb = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const badge = (tone, word) => { const g = { info: 'info', success: 'ok' }[tone]; return `<span class="badge b-${tone}">${g ? ic(g) : ''}${word}</span>`; };
+  const writer = S.role !== 'reader';
+  const approver = S.role === 'admin' || S.role === 'sara' || S.role === 'author';
+  const VERSIONS = [
+    S.draft && { v: 2, scope: 'This unit', state: ['info', 'Waiting for production accounting'], interval: '', hl: true, sources: ['PI counter · <span class="mono">FT-101.TOT</span> — Calibrated primary totalizer', 'PI counter · <span class="mono">FT-102.TOT</span> — Redundant measurement'], boundary: 'Boundary: <span class="mono">reactor_outlet</span> · A lower rank stands in when the better one is missing or stale', who: 'Drafted by Sara · 14 Nov 09:40 · from version 1', backdate: '', note: 'Second totalizer installed on the extruder outlet; keep it as the stand-in.', draft: true },
+    { v: 1, scope: 'This unit', state: ['success', 'In force'], interval: 'From 17 Oct 05:30 · no end', sources: ['MQTT · <span class="mono">EXT1-Throughput</span> — Calibrated primary totalizer'], boundary: 'Boundary: <span class="mono">extruder_outlet</span> · A lower rank stands in when the better one is missing', who: 'Drafted by Mina · 18 Oct 15:59 · approved by Sara · 18 Oct 16:20', backdate: 'Commissioning backdate to 17 Oct 05:30: Commissioning of HDPE-TRAIN before the first calculated period', note: 'MQTT tonne counter EXT1-Throughput at the extruder outlet is the authoritative output of Extruder1' },
+    { v: 1, scope: 'Whole plant', state: ['success', 'In force'], interval: 'Built-in default (from the start)', overridden: true, sources: [], plain: 'Primary PI output events, fallback PI counter (when the primary is missing, stale or of bad quality)', who: 'Drafted by System', backdate: '', note: 'Built-in default; change it by recording a new version.' },
+  ].filter(Boolean);
+  const actions = (ver) => {
+    if (!ver.draft || !approver) return '';
+    const own = S.role === 'author';
+    return own ? `<div class="row rel">${nb(11, 'left:-30px;top:6px')}<span class="btn primary dis">Approve version ${ver.v}</span><span class="btn dis">Reject…</span><span class="reason">You authored this: another approver must approve it (separation of duties).</span></div>` : `<div class="row"><span class="btn primary">Approve version ${ver.v}</span><span class="btn">Reject…</span></div>`;
+  };
+  const block = (ver, i) => `<div class="ver${ver.hl ? ' hl' : ''}">
+      <div class="head rel"><h3>Version ${ver.v}</h3><span class="badge b-neutral">${ver.scope}</span>${badge(...ver.state)}${ver.interval ? `<span class="muted small">${ver.interval}</span>` : ''}${i === 0 ? nb(7, 'left:-30px;top:-2px') : ''}</div>
+      ${ver.overridden ? `<span class="muted small rel">Not used for HDPE Extruder 1: this unit has its own version.${nb(8, 'right:-26px;top:-4px')}</span>` : ''}
+      ${ver.sources.length ? `<ol class="rel">${ver.sources.map((s) => `<li>${s}</li>`).join('')}${i === 0 ? nb(10, 'right:-8px;top:-4px') : ''}</ol>` : `<span>${ver.plain}</span>`}
+      ${ver.boundary ? `<span class="muted small rel">${ver.boundary}${i === 0 ? nb(9, 'right:-26px;top:-4px') : ''}</span>` : ''}
+      <span class="muted small">${ver.who}</span>
+      ${ver.backdate ? `<span class="small">${ver.backdate}</span>` : ''}
+      ${ver.note ? `<span class="small">${ver.note}</span>` : ''}
+      ${actions(ver)}</div>`;
+  let html = `<header class="rel"><div class="eyebrow">Integration</div><h1>Source priority</h1>${nb(1, 'left:-28px;top:4px')}</header>`;
+  html += `<section class="card band rel" role="group" aria-label="Source priority scope" style="display:flex"><span class="field" role="combobox" aria-label="Unit">${ic('search').replace('<svg', '<svg width="16" height="16"')}HDPE Extruder 1<span class="chev">▾</span></span>${S.role === 'admin' ? `<span class="end"><a class="lnk" href="#">Connectivity${exit}</a></span>` : ''}${nb(2, 'left:-12px;top:-12px')}</section>`;
+  html += `<div class="note rel">${ic('info')}<span>Declared unit: period accounting takes the actual the OT system declares. This priority gives the measured output only when that actual is missing, and the period is then flagged.</span>${nb(3, 'left:-12px;top:-12px')}</div>`;
+  const list = S.state === 'error'
+    ? '<div class="errbox" role="alert"><span style="flex:1"><b>The versions could not be loaded</b> Try again.</span><span class="btn">Retry</span></div>'
+    : VERSIONS.map(block).join('');
+  html += `<section class="card"><div class="head rel"><h2>Versions</h2>${nb(4, 'left:-28px;top:4px')}<span class="acts">${writer ? `<a class="btn primary rel" href="${href({ sheet: 'new' })}">New version${nb(5, 'right:-12px;top:-12px')}</a>` : ''}<span class="rel"><a class="help" href="${href({ help: '1' })}" aria-label="About this card: Versions"><span class="ring">?</span></a>${nb(6, 'right:-10px;top:-12px')}</span></span></div>
+    <p class="applies" style="margin:0">Applies to HDPE Extruder 1: version 1 of this unit, since 17 Oct 05:30</p>${list}
+    <span class="ill">Version 1 of the unit and the plant-wide default are HDPE-TRAIN's as captured; their approval time and boundary name are illustrative. Version 2 is illustrative (test fixture ranks), highlighted as if opened from the approvals inbox; add <code>&amp;draft=0</code> for HDPE-TRAIN as captured.</span></section>`;
+  html += `<section class="legend"><h2>Changes on page 58 (Source priority) · ?w=390 · &amp;role=admin | sara | author | reader · &amp;draft=0 · &amp;sheet=new · &amp;help=1 · &amp;state=error · &amp;theme=night</h2>
+    <p>Width: <a href="${href({ w: null })}">1440</a> · <a href="${href({ w: '390' })}">390</a>. Role: <a href="${href({ role: null })}">admin</a> · <a href="${href({ role: 'sara' })}">sara (another accountant)</a> · <a href="${href({ role: 'author' })}">author</a>. Shows the Recommended answers (Ask 58.1: the audit facts shown; Ask 58.2: gates as today). reza, leila, farid, neda and omid get the refusal with the eyebrow "Integration" (not drawn).</p>
+    <ol>
+      <li>Header: eyebrow "Integration" and the title; back link, ⓘ and "New version" leave it.</li>
+      <li>Band: the unit search field (page 38's unit band); "Connectivity ↗" at its end for SuperAdmin only.</li>
+      <li>On a declared unit, one note: this priority gives the measured output only when the declared actual is missing.</li>
+      <li>One card "Versions"; its first line names the version that applies; the "In force now" card goes.</li>
+      <li>"New version" in the card head, the one primary; it opens the same side sheet (add <code>&amp;sheet=new</code>).</li>
+      <li>One help button; the ⓘ text and how a version is used move into it (add <code>&amp;help=1</code>).</li>
+      <li>Scope as a neutral badge and one state badge: Waiting for production accounting · In force · Approved, not yet in force · Ended · Rejected.</li>
+      <li>The plant-wide version in force says it is not used for this unit.</li>
+      <li>Boundary and step-down conditions, decision times and "from version n" shown (Ask 58.1 (a)).</li>
+      <li>Source classes with the editor's labels ("Calibrated primary totalizer"); short plant dates.</li>
+      <li>On the author's own draft, Approve and Reject… are disabled with the shared reason beside them (add <code>&amp;role=author</code>).</li>
+      <li class="kept">Kept: route, gates, width, <code>?unitId=</code> and the anchors <code>source-authority-version-&lt;id&gt;</code>; both requests; every version, scope, source, signal key, author, decider, rejection reason, self-decision badge, backdate and note; Approve and Reject… with their separation-of-duties rule (add <code>&amp;role=author</code>); the editor's fields, checks, defaults and body in the side sheet; "No version yet / The plant default applies.".</li>
+    </ol></section>`;
+  document.getElementById('main').innerHTML = html;
+
+  if (S.sheet) {
+    document.getElementById('overlay').innerHTML = `<div class="scrim"></div><aside class="sheet" role="dialog" aria-modal="true" aria-label="New source priority version">
+      <div><h2>New source priority version</h2><p class="muted small" style="margin:4px 0 0">Saved as a draft; it applies once production accounting approves it.</p></div>
+      <div class="fpart" style="border-top:0;padding-top:0"><h4>Applies to</h4><div class="fld"><span class="input">This unit ▾</span></div></div>
+      <div class="fpart"><h4>Boundary and step-down</h4><div class="fld"><label>Measurement boundary</label><span class="input mono">extruder_outlet</span><span class="hint">The boundary the ranked sources stand for.</span></div><div class="row"><span class="small" style="font-weight:500">A lower rank stands in when the better one is</span><label class="switch"><span class="sw on"></span>Missing</label><label class="switch"><span class="sw"></span>Stale</label><label class="switch"><span class="sw"></span>Incomplete / bad quality</label><label class="switch"><span class="sw"></span>In conflict with another source</label></div></div>
+      <div class="fpart"><h4>Sources, best first</h4><div class="fpart" style="border-top:0;padding-top:0"><h4 class="muted">Rank 1</h4><div class="grid2"><div class="fld"><label>Kind</label><span class="input">Calibrated primary totalizer ▾</span></div><div class="fld"><label>Source</label><span class="input">MQTT ▾</span></div><div class="fld"><label>Signal (optional)</label><span class="input mono">EXT1-Throughput</span></div><div class="fld"><label>Boundary of this source</label><span class="input mono">extruder_outlet</span></div></div><label class="switch"><span class="sw"></span>Measured at another boundary</label><div class="row"><span class="btn ghost dis">Move up</span><span class="reason">Already first.</span><span class="btn ghost dis">Move down</span><span class="reason">Already last.</span><span class="btn ghost dis">Remove</span><span class="reason">A version needs at least one source.</span></div></div><div><span class="btn">Add source</span></div></div>
+      <div class="fpart"><h4>Commissioning backdate</h4><span class="muted small">The shared backdate fields, unchanged.</span></div>
+      <div class="fpart"><h4>Notes</h4><div class="fld"><label>Notes (optional)</label><span class="input muted">Why this version</span></div></div>
+      <div class="row" style="justify-content:flex-end"><a class="btn tall" href="${href({ sheet: null })}">Cancel</a><span class="btn primary tall">Save draft</span></div>
+      <span class="ill">Closing with typed values asks first (the shared guard).</span></aside>`;
+  } else if (S.help) {
+    document.getElementById('overlay').innerHTML = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h"><header><div class="eyebrow">Source priority</div><h2 id="h-h">About source priority</h2></header><div class="body">
+      <h3>What it shows</h3><p>Which measurement source counts for a unit's output, best first. A new version is a draft by the integration owner or production accounting; it applies only once production accounting approves it. As SuperAdmin you may approve your own version. Periods already calculated keep their version until they are recalculated.</p>
+      <h3>How a version is used</h3><p>The best-ranked source with usable samples counts. A lower rank stands in only under the stated conditions, and the period's actuals then carry a substitution flag. A source at another boundary stands in only when its record already includes the stock change.</p>
+      <h3>Scope</h3><p>A unit's own version overrides the plant-wide version for that unit.</p>
+      <h3>Declared units</h3><p>Period accounting takes the actual the OT system declares; this priority gives the measured output only when that actual is missing.</p>
+    </div><footer><a class="btn" href="${href({ help: null })}">Close</a></footer></div></div>`;
+  }
+</script>
+</body>
+</html>

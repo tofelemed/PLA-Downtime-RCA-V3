@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production rules sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.page = pick('page', ['stop-policy', 'impact', 'state'], 'stop-policy');
+  S.role = pick('role', ['writer', 'reader', 'farid'], 'writer');
+  S.plant = q.get('plant') === 'demo' ? 'demo' : 'train';
+  S.unit = q.get('unit') === '1' ? 'yes' : 'no';
+  S.state = pick('state', ['error', 'empty', 'choose', 'backdated', 'nomapping'], 'live');
+  S.form = pick('form', ['engine', 'micro', 'allowance', 'preview', 'add', 'mapping'], 'none');
+  S.help = pick('help', ['engine', 'micro', 'allowance', 'rules', 'versions', 'coverage'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  // who writes on the page in view: policy and mappings = manager approvers; impact rules = writers (farid drafts, reza approves)
+  S.writes = S.role === 'writer' || (S.role === 'farid' && S.page === 'impact') ? 'yes' : 'no';
+  S.approves = S.role === 'writer' ? 'yes' : 'no';
+  S.chosen = S.page === 'state' ? (S.state === 'choose' ? 'no' : 'yes') : S.unit;
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); flex-shrink: 0; }
+  .shell .plant { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px 176px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a[aria-current="page"] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .field.w80 { width: 20rem; max-width: 100%; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-primary); }
+  .strip { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .strip .note { min-width: 0; max-width: 40rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--traverse-text-secondary); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--traverse-text-secondary); }
+  .btn[disabled] { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .why { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  dl.rows { margin: 0; display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 16px; row-gap: 4px; font-size: 0.875rem; max-width: 48rem; }
+  dl.rows dt { color: var(--traverse-text-secondary); }
+  dl.rows dd { margin: 0; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .muted { color: var(--traverse-text-secondary); }
+  .small { font-size: 0.75rem; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; }
+  .nw { white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .bar { display: flex; height: 24px; width: 100%; overflow: hidden; border: 1px solid var(--traverse-border-subtle); border-radius: 4px; }
+  .seg-run { background: var(--traverse-chart-series-1); } .seg-stop { background: var(--traverse-chart-series-4); } .seg-plan { background: var(--traverse-chart-series-3); }
+  .seg-unk { background: repeating-linear-gradient(45deg, var(--traverse-surface-raised) 0 4px, var(--traverse-border-strong) 4px 6px); }
+  .legendrow { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--traverse-text-secondary); list-style: none; margin: 0; padding: 0; }
+  .legendrow i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 26px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -26px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .overlay.side { justify-content: flex-end; align-items: stretch; padding: 0; }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .side .dlg { width: min(600px, 100%); max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px; }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .part { display: grid; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .part:last-child { border-bottom: 0; }
+  .part > b { font-size: 0.875rem; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ff { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 500; }
+  .ff .hint { font-size: 0.75rem; font-weight: 400; color: var(--traverse-text-secondary); }
+  .ff .err { font-size: 0.75rem; font-weight: 400; color: var(--traverse-status-danger-fg); }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-weight: 400; overflow: hidden; white-space: nowrap; }
+  .input.bad { border-color: var(--traverse-status-danger-fg); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .check .box { width: 16px; height: 16px; border: 1px solid var(--traverse-border-strong); border-radius: 4px; display: grid; place-items: center; background: var(--traverse-action-primary); color: var(--traverse-action-on); font-size: 0.6875rem; }
+  .radio { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.875rem; }
+  .radio .dot { width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--traverse-border-strong); border-radius: 50%; }
+  .radio.on .dot { border: 5px solid var(--traverse-action-primary); }
+  .row-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  details.dis { border: 1px solid var(--traverse-border-subtle); border-radius: 6px; padding: 10px 12px; font-size: 0.875rem; }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow dl.rows, .narrow .dlg dl { grid-template-columns: 1fr; } .narrow dl.rows dd { margin-bottom: 6px; }
+  .narrow .cols { grid-template-columns: 1fr; } .narrow .shell .zone { display: none; }
+  @media (max-width: 1200px) { main { padding: 24px; } }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } dl.rows, .dlg dl { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } .shell .zone { display: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span class="plant" id="plant-name">Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span class="zone" id="zone" style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Production rules (selected)"></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Configuration</div><h1 id="title">Stop and plan policy</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <nav class="tabs" aria-label="Pages of this setup area" id="tabs"></nav>
+
+  <!-- band: wide -->
+  <section class="card band rel" role="group" aria-label="Scope" data-if="narrow=no" style="display:flex">
+    <span class="field w80" role="combobox" id="scope-field"><svg width="16" height="16"><use href="#search"/></svg><span id="scope-text">Whole plant</span><span class="chev">▾</span></span>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <!-- band: phone, one summary button -->
+  <section class="card rel" role="group" aria-label="Scope" data-if="narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="band-summary">Whole plant</span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <!-- ===== Stop and plan policy ===== -->
+  <div class="strip" data-if="page=stop-policy" id="strip"></div>
+
+  <section class="card" data-if="page=stop-policy" aria-labelledby="h-engine">
+    <div class="head rel">
+      <h2 id="h-engine">Stop-engine settings</h2><span class="n" style="left:-28px;top:4px">4</span>
+      <span class="acts">
+        <span class="rel" style="display:inline-flex;align-items:center;gap:8px"><span class="why" data-if="chosen=no" id="preview-why">Choose a unit first.</span><button class="btn" type="button" id="preview-btn" aria-describedby="preview-why"><svg width="16" height="16"><use href="#eye"/></svg>Preview derived stops</button><span class="n" style="left:-14px;top:-12px">9</span></span>
+        <button class="btn" type="button" data-if="writes=yes" aria-label="Record new version of Stop-engine settings"><svg width="16" height="16"><use href="#edit"/></svg>Record new version</button>
+        <button class="help rel" type="button" aria-label="About this card: Stop-engine settings"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <dl class="rows" id="engine-rows" data-if="state=live|backdated|empty|choose|nomapping"></dl>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The stop-engine settings could not be loaded</b>Try again; the scope is kept.</span><span class="btn sm">Retry</span></div>
+  </section>
+
+  <section class="card" data-if="page=stop-policy" aria-labelledby="h-micro">
+    <div class="head">
+      <h2 id="h-micro">Micro-stops and trips</h2>
+      <span class="acts">
+        <button class="btn" type="button" data-if="writes=yes" aria-label="Record new version of Micro-stops and trips"><svg width="16" height="16"><use href="#edit"/></svg>Record new version</button>
+        <button class="help" type="button" aria-label="About this card: Micro-stops and trips"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <dl class="rows rel" id="micro-rows"></dl>
+  </section>
+
+  <section class="card" data-if="page=stop-policy" aria-labelledby="h-allow">
+    <div class="head">
+      <h2 id="h-allow">Grade-change allowance</h2>
+      <span class="acts">
+        <button class="btn" type="button" data-if="writes=yes" aria-label="Record new version of Grade-change allowance"><svg width="16" height="16"><use href="#edit"/></svg>Record new version</button>
+        <button class="help" type="button" aria-label="About this card: Grade-change allowance"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <dl class="rows rel"><dt>Grade changes</dt><dd id="allow-value">Plans already allow for standard grade changes</dd><span class="n" style="right:-10px;top:-10px">10</span></dl>
+  </section>
+
+  <!-- ===== Unit impact rules ===== -->
+  <section class="card" data-if="page=impact" aria-labelledby="h-rules">
+    <div class="head rel">
+      <h2 id="h-rules">Rules</h2>
+      <span class="acts">
+        <a class="btn primary rel" href="#" data-if="writes=yes"><svg width="16" height="16"><use href="#plus"/></svg>Add rule<span class="n" style="right:-12px;top:-12px">14</span></a>
+        <button class="help" type="button" aria-label="About this card: Rules"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <div class="rel" data-if="state=live|backdated|choose|nomapping"><div class="tbl" id="rules"></div></div>
+    <div class="pager" data-if="state=live|backdated|choose|nomapping"><span>‹ Previous</span><span>Next ›</span></div>
+    <div class="message" data-if="state=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No rules<span class="t" id="rules-empty">Every equipment stop stops its unit unless a person records another impact on the stop.</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The rules could not be loaded</b>Try again; the unit is kept.</span><span class="btn sm">Retry</span></div>
+    <span class="ill" data-if="state=live|backdated">Illustrative: the first row is HDPE-TRAIN's rule as captured; who drafted and approved it, and the other two rows, are illustrative (test fixture and Ask 51.3).</span>
+  </section>
+
+  <!-- ===== Unit state ===== -->
+  <div class="card message" data-if="page=state chosen=no"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>Choose a unit to see its state mapping and coverage.</div>
+
+  <section class="card" data-if="page=state chosen=yes" aria-labelledby="h-versions">
+    <div class="head rel">
+      <h2 id="h-versions">Mapping versions</h2>
+      <span class="acts">
+        <a class="btn primary" href="#" data-if="writes=yes"><svg width="16" height="16"><use href="#plus"/></svg>New mapping version</a>
+        <button class="help" type="button" aria-label="About this card: Mapping versions"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <div class="rel" data-if="state=live|backdated|empty"><div class="tbl" id="versions"></div><span class="n" style="left:-12px;top:30px">19</span></div>
+    <div class="message" data-if="state=nomapping"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No state mapping yet<span class="t">No state mapping yet; without one the unit has no state timeline or availability bounds.</span></div>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The mapping versions could not be loaded</b>Try again; the unit is kept.</span><span class="btn sm">Retry</span></div>
+  </section>
+
+  <section class="card" data-if="page=state chosen=yes" aria-labelledby="h-coverage">
+    <div class="head rel">
+      <h2 id="h-coverage">Coverage</h2><span class="n" style="left:-28px;top:4px">20</span>
+      <span class="acts">
+        <span class="field" role="group" aria-label="Window" style="height:36px">8 Nov – 14 Nov<span class="chev">▾</span></span>
+        <button class="help" type="button" aria-label="About this card: Coverage"><span class="ring">?</span></button>
+      </span>
+    </div>
+    <div data-if="state=live|backdated|empty">
+      <dl class="rows">
+        <dt>Scheduled availability</dt><dd>between 75.0 % and 87.5 %</dd>
+        <dt>Data covers</dt><dd>87.5 % of the scheduled time</dd>
+        <dt>On observed time only</dt><dd>85.7 % (not the certified availability)</dd>
+        <dt>Scheduled time</dt><dd>7 d</dd>
+        <dt>Running · known stopped · unknown</dt><dd>5 d 6 h · 21 h · 21 h</dd>
+      </dl>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <div class="bar" role="img" aria-label="State timeline of the window"><span class="seg-run" style="width:52%"></span><span class="seg-unk" style="width:12.5%" title="Unknown (stale): 11 Nov 18:00 – 12 Nov 15:00"></span><span class="seg-stop" style="width:6%"></span><span class="seg-run" style="width:23%"></span><span class="seg-stop" style="width:6.5%"></span></div>
+        <ul class="legendrow" aria-label="Legend"><li><i class="seg-run"></i>Running</li><li><i class="seg-unk"></i>Unknown (no data, stale, bad quality, unmapped)</li><li><i class="seg-stop"></i>Stopped (internal)</li></ul>
+      </div>
+      <span class="ill">Illustrative figures (fixture shares over a 7-day window). Sketch colours: the build keeps the app's unit-state colours (D4-C).</span>
+    </div>
+    <p class="muted" style="margin:0;font-size:0.875rem" data-if="state=nomapping">The unit has no state mapping in this window.</p>
+    <div class="errbox" role="alert" data-if="state=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The coverage could not be loaded</b>Try again; the window is kept.</span><span class="btn sm">Retry</span></div>
+  </section>
+
+  <!-- legends -->
+  <section class="legend" id="legend">
+    <h2>Changes on page 51 (Production rules) · this sample: ?page=stop-policy | impact | state · &amp;w=390 · &amp;role=writer | reader | farid · &amp;plant=demo · &amp;unit=1 · &amp;state=error | empty | choose | backdated | nomapping · &amp;form=engine | micro | allowance | preview | add | mapping · &amp;help=engine | micro | allowance | rules | versions | coverage · &amp;theme=night</h2>
+    <p class="toggle">Page: <a id="t-p1" href="#">Stop and plan policy</a> · <a id="t-p2" href="#">Unit impact rules</a> · <a id="t-p3" href="#">Unit state</a>. Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of every Ask (51.1 landing, 51.2 readers, 51.3 rule audit line, 51.4 policy recorded as today, 51.5 backdate in the strip, 51.6 hidden values shown, 51.7 trip-reason picker).</p>
+    <p>Figures: HDPE-TRAIN's policy version and its one impact rule as captured on 14 Nov (admin, 1440). Illustrative and marked: names on the audit line, the other rules, the mapping versions and coverage (test fixtures), the backdated version 2 with trip reasons and asset-class thresholds (<code>&amp;state=backdated</code>), the preview rows. Readers (<code>&amp;role=reader</code>) are bahram today and leila, sara, farid, neda under Ask 51.2.</p>
+    <ol>
+      <li value="1">Header: the eyebrow "Configuration" and the title; the breadcrumb goes (all three pages, and the refusal).</li>
+      <li value="2">The area's tab row in the shared tab look (selected surface, primary text); Standby equipment stays page 47's; no foot strip.</li>
+      <li value="3">The band: the scope as an unlabelled search field first ("Whole plant", "All units", "Choose a unit"); at 390 one summary button.</li>
+      <li value="4">One card look, one help button per card, every ⓘ sentence inside it (add <code>&amp;help=…</code>).</li>
+      <li value="5">Forms: titled parts, 40 px controls, a message and danger border on the wrong field, disabled reasons beside the button (add <code>&amp;form=…</code>).</li>
+      <li value="6">Dates in the short plant form ("17 Oct 06:00"); durations through the shared duration text ("within 1 min").</li>
+      <li value="7" data-if="page=stop-policy">The version in force once, in the strip under the band, with its note; the cards lose "In force" and "Notes".</li>
+      <li value="8" data-if="page=stop-policy">A backdated version shows its instant and reason in the strip (Ask 51.5; <code>&amp;state=backdated</code>).</li>
+      <li value="9" data-if="page=stop-policy">The State engine preview card folds into Stop-engine settings: "Preview derived stops", disabled with "Choose a unit first." on the whole plant (<code>&amp;unit=1</code> enables it; <code>&amp;form=preview</code>).</li>
+      <li value="10" data-if="page=stop-policy">The grade-change explanation moves from the ⓘ by the value into the card help.</li>
+      <li value="11" data-if="page=stop-policy">Trip reasons read "CODE · Name" and are picked from the reason-code tree (Ask 51.7; <code>&amp;state=backdated</code>, <code>&amp;form=micro</code>).</li>
+      <li value="12" data-if="page=stop-policy">Readers: "Manager approvers record new versions." once, at the end of the strip (<code>&amp;role=reader</code>).</li>
+      <li value="13" data-if="page=stop-policy">Preview results as a table with each stop's class and each slowdown's share lost (Ask 51.6; <code>&amp;unit=1&amp;form=preview</code>).</li>
+      <li value="14" data-if="page=impact">"Add rule" moves from the header into the Rules card head (writers; farid drafts too).</li>
+      <li value="15" data-if="page=impact">The Unit column is hidden while one unit is chosen (<code>&amp;unit=1</code>).</li>
+      <li value="16" data-if="page=impact">Effective as "From 17 Oct 06:00"; "No standby"; takeover through the duration text.</li>
+      <li value="17" data-if="page=impact">The State cell adds "Version · drafted by · approved by, when" and the self-decision badge (Ask 51.3).</li>
+      <li value="18" data-if="page=impact">At 390 each rule stacks into lines with its actions on their own line; the Actions column is for approvers only.</li>
+      <li value="19" data-if="page=state">Mapping versions show the signal, the analog bands and the staleness detail (Ask 51.6); "Not stated" for no notes.</li>
+      <li value="20" data-if="page=state">Coverage: the window in the card head; "Scheduled availability: between …", "Data covers … of the scheduled time"; the "Provisional" badge goes.</li>
+      <li value="21" data-if="page=state">At 390 the versions table stacks; the state bar stays full width.</li>
+      <li value="22" data-if="page=state">The editor's refusal reads "The mapping was not recorded" (<code>&amp;form=mapping</code>).</li>
+      <li value="23">Not drawn (Ask 51.1): "Production rules" opens the first page of the entry the user may open (omid, mina: Standby equipment), and a refusal keeps the area's tab row.</li>
+      <li class="kept">Kept: the routes, gates and writers (policy: manager approvers, recorded and in force at once, Ask 51.4; impact rules: drafted by three roles, approved by another manager approver; mappings: integration administrators and manager approvers); every setting, value word and check; the Commissioning disclosure and backdate refusals; "Record new version" per card; Approve with its separation-of-duties reason, Supersede, Retire with its confirmation; the result dialogs; keyset pages of 20; the coverage figures and the state bar's colours; the test ids and e2e names.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- side panel: stop-engine form -->
+<div class="overlay side" role="presentation" data-if="form=engine page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-engine">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-engine">Stop-engine settings: new version</h2></header>
+    <div class="body">
+      <div class="part"><b>Derived stops</b>
+        <label class="check"><span class="box">✓</span>Derive stops from unit state</label>
+        <div class="cols"><label class="ff">Stop debounce (seconds)<span class="input">5</span></label><label class="ff">Restart confirmation (seconds)<span class="input bad" aria-invalid="true">-10</span><span class="err">Whole seconds from 0 to 86400</span></label></div>
+      </div>
+      <div class="part"><b>Duplicates and incidents</b>
+        <div class="cols"><label class="ff">Duplicate merge tolerance (seconds)<span class="input">120</span></label><label class="ff">Incident grouping window (seconds)<span class="input">120</span></label></div>
+        <label class="check"><span class="box">✓</span>Automatically merge unique cross-source duplicates</label>
+      </div>
+      <div class="part"><b>Notes</b><label class="ff"><span class="sr">Notes</span><span class="input"></span></label></div>
+      <div class="part"><details class="dis"><summary>Commissioning</summary></details></div>
+    </div>
+    <footer><span class="why" id="engine-why">Correct the marked fields first.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button" disabled aria-describedby="engine-why">Record stop-engine settings (effective from now)</button></footer>
+  </div>
+</div>
+
+<!-- side panel: micro-stop form -->
+<div class="overlay side" role="presentation" data-if="form=micro page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-micro">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-micro">Micro-stops and trips: new version</h2></header>
+    <div class="body">
+      <div class="part"><b>Thresholds</b>
+        <label class="ff">Micro-stop threshold (s)<span class="input" style="max-width:12rem">60</span><span class="hint">Shorter stops stay in running time and reduce performance.</span></label>
+        <div class="ff">Threshold per asset class
+          <div class="row-ed"><span class="input" style="width:12rem">Bagger</span><span class="input" style="width:7rem">120</span><span class="muted">s</span><span class="btn ghost">Remove</span></div>
+          <div class="row-ed"><span class="btn">Add an asset class</span></div>
+        </div>
+      </div>
+      <div class="part"><b>Trip reasons</b>
+        <div class="row-ed"><span class="input" style="flex:1;min-width:12rem"><span class="mono">TRIP-01</span> · Extruder trip (process)<span style="margin-left:auto">▾</span></span><span class="btn ghost">Remove</span></div>
+        <div class="row-ed"><span class="input" style="flex:1;min-width:12rem"><span class="mono">XTRP</span> · Not in the code library</span><span class="btn ghost">Remove</span></div>
+        <div class="row-ed"><span class="btn">Add a trip reason</span></div>
+        <span class="why">A process trip is always an availability event, never a micro-stop.</span>
+      </div>
+      <div class="part"><b>Notes</b><label class="ff"><span class="sr">Notes</span><span class="input"></span></label></div>
+      <div class="part"><details class="dis"><summary>Commissioning</summary></details></div>
+      <span class="ill">Illustrative codes and names (Ask 51.7).</span>
+    </div>
+    <footer><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Record new version (effective now)</button></footer>
+  </div>
+</div>
+
+<!-- side panel: grade-change form -->
+<div class="overlay side" role="presentation" data-if="form=allowance page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-allow">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-allow">Grade-change allowance: new version</h2></header>
+    <div class="body" style="gap:10px;padding-top:16px">
+      <div class="radio on"><span class="dot"></span><span><b>Plans already allow for standard grade changes</b><br><span class="muted">The plan target already leaves time for grade changes within their standard. Only the time a change runs over its standard counts against the plan; the allowance is shown as information.</span></span></div>
+      <div class="radio"><span class="dot"></span><span><b>Count the allowance against the plan</b><br><span class="muted">The plan does not deduct grade changes. The standard grade-change time is a loss against the plan, like any other stop.</span></span></div>
+    </div>
+    <footer><span class="why" id="allow-why">Choose the other option first.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button" disabled aria-describedby="allow-why">Record (effective from now)</button></footer>
+  </div>
+</div>
+
+<!-- side panel: preview -->
+<div class="overlay side" role="presentation" data-if="form=preview page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-prev">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-prev">State engine preview</h2></header>
+    <div class="body" style="gap:10px;padding-top:12px">
+      <div class="row-ed" style="align-items:flex-end"><label class="ff">State preview period<span class="input" style="min-width:16rem">13 Nov 10:00 – 14 Nov 10:00</span></label><span class="btn">Preview derived stops and slowdowns</span></div>
+      <p aria-live="polite">2 stops, 1 slowdown</p>
+      <div class="tbl" id="preview-rows"></div>
+      <span class="ill">Illustrative rows; class and share lost under Ask 51.6. Nothing is written.</span>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+
+<!-- dialog: add impact rule -->
+<div class="overlay" role="presentation" data-if="form=add page=impact">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-add">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-add">Add unit impact rule</h2></header>
+    <div class="body">
+      <div class="part"><b>Rule</b><div class="cols">
+        <label class="ff">Unit<span class="input">HDPE Extruder 1<span style="margin-left:auto">▾</span></span></label>
+        <label class="ff">Asset<span class="input">P-101 — Feed pump<span style="margin-left:auto">▾</span></span></label>
+        <label class="ff">Impact on the unit<span class="input">Partial (the unit loses a share of its rate)<span style="margin-left:auto">▾</span></span></label>
+        <label class="ff">Share of the rate lost (%)<span class="input">50</span></label>
+      </div></div>
+      <div class="part"><b>Standby</b><div class="cols">
+        <label class="ff">Standby that takes over (optional)<span class="input">P-101B — Spare feed pump<span style="margin-left:auto">▾</span></span></label>
+        <label class="ff">Takeover window (s)<span class="input">60</span></label>
+      </div></div>
+      <div class="part"><b>Why</b><label class="ff"><span class="sr">Why</span><span class="input bad" aria-invalid="true"></span><span class="err">Say why (e.g. one of two trains, installed spare)</span></label></div>
+      <div class="part"><b>Validity</b><div class="cols">
+        <label class="ff">Effective from<span class="input">2026-11-20 &nbsp; 06:00</span></label>
+        <label class="ff">Effective to (optional)<span class="input muted">YYYY-MM-DD</span></label>
+      </div></div>
+    </div>
+    <footer><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add draft rule</button></footer>
+  </div>
+</div>
+
+<!-- side panel: new mapping version -->
+<div class="overlay side" role="presentation" data-if="form=mapping page=state">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-f-map">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-f-map">New mapping version</h2></header>
+    <div class="body">
+      <div class="errbox" role="alert" style="margin-top:12px"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The mapping was not recorded</b>signalId must be a state signal</span></div>
+      <div class="part"><b>Signal</b><label class="ff">State signal<span class="input">Line state (L1.STATE) · version 1<span style="margin-left:auto">▾</span></span></label></div>
+      <div class="part"><b>Signal value → state</b><span class="why">A value not listed here counts as unknown time, never as running or stopped.</span>
+        <div class="row-ed"><span class="input" style="width:10rem">RUN</span><span class="input" style="width:14rem">Running<span style="margin-left:auto">▾</span></span><span class="btn ghost">Remove</span></div>
+        <div class="row-ed"><span class="input" style="width:10rem">STOP</span><span class="input" style="width:14rem">Stopped (internal)<span style="margin-left:auto">▾</span></span><span class="btn ghost">Remove</span></div>
+        <div class="row-ed"><span class="btn">Add a value</span></div>
+      </div>
+      <div class="part"><b>Analog signal</b><label class="check"><span class="box" style="background:transparent"></span>Band numeric values (throughput, motor current) by thresholds</label></div>
+      <div class="part"><b>Staleness</b><div class="cols">
+        <label class="ff">Expected interval (s)<span class="input">10</span></label>
+        <label class="ff">Known jitter (s)<span class="input">2</span></label>
+        <label class="ff">Stale after (intervals)<span class="input">3</span><span class="hint">Pilot: 3 intervals + jitter</span></label>
+      </div>
+        <label class="check"><span class="box">✓</span>Heartbeat source</label><span class="hint why">A quiet signal means lost communication. Off for exception-based sources.</span>
+      </div>
+      <div class="part"><b>When and why</b><div class="cols">
+        <label class="ff">Effective from<span class="input muted">YYYY-MM-DD &nbsp; HH:MM</span><span class="hint">Empty: now</span></label>
+        <label class="ff">Notes<span class="input"></span></label>
+      </div></div>
+    </div>
+    <footer><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Record new version</button></footer>
+  </div>
+</div>
+
+<!-- help dialogs -->
+<div class="overlay" role="presentation" data-if="help=engine page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-engine">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-engine">About stop-engine settings</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>How stops are derived from the unit state. Existing derived events keep their recorded settings.</p>
+      <h3>Settings</h3>
+      <dl>
+        <dt>Derive stops from unit state</dt><dd>The state engine turns the mapped unit state into stops (Unit state tab)</dd>
+        <dt>Stop debounce</dt><dd>Shorter stop occurrences are chatter, not stops</dd>
+        <dt>Restart confirmation</dt><dd>Shorter running between two stops is not a restart</dd>
+        <dt>Duplicate merge tolerance</dt><dd>Two records of one stop whose start and end differ by less than this are one stop</dd>
+        <dt>Merge duplicates automatically</dt><dd>A unique pair from two sources is merged; others are suggested on the Event Hub</dd>
+        <dt>Incident grouping window</dt><dd>Repeat stops of one asset and reason within this time form one incident, counted once in MTBF</dd>
+      </dl>
+      <h3>How stops are derived</h3><p>Stopped (internal) → unplanned · Planned stop → planned · Starved or blocked → external · Standby → planned. Running and not scheduled give no stop. Unknown time is never a stop.</p>
+      <h3>Preview</h3><p>"Preview derived stops" tries the settings in force on the chosen unit's stored state samples, over at most 7 days. Nothing is written.</p>
+      <h3>Recording a version</h3><p>A new version of the whole policy for the scope chosen; the settings of the other cards are kept. Manager approvers record it. It is in force from now, or from a past instant while commissioning when no figure of the scope was calculated from then on. Periods already calculated keep the version they used.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=micro page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-micro">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-micro">About micro-stops and trips</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>Stops shorter than the threshold stay in running time and reduce performance; a process trip is always an availability event.</p>
+      <h3>How the threshold is chosen</h3><p>A threshold for an asset class replaces the unit's threshold for the assets of that class; 0 makes every stop of the class an event. The whole stop is measured, never only the part inside a report's window.</p>
+      <h3>Where it shows</h3><p>A micro-stop is not in the stop count and is not an MTBF failure. Total downtime on the Downtime pages includes micro-stop time; their breakdowns leave it out unless "Micro-stops" is ticked.</p>
+      <h3>Trip reasons</h3><p>Stops coded with a trip reason are availability events whatever their length.</p>
+      <h3>Declared plants</h3><p>Stops add no loss line; the threshold still decides the stop count and MTBF.</p>
+      <h3>Recording a version</h3><p>A new version of the whole policy for the scope chosen; the settings of the other cards are kept. Manager approvers record it, in force from now or from a commissioning instant. Periods already calculated keep the version they used.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=allowance page=stop-policy">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-allow">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-allow">About the grade-change allowance</h2></header>
+    <div class="body">
+      <h3>The two choices</h3>
+      <dl>
+        <dt>Plans already allow for standard grade changes</dt><dd>The plan target already leaves time for grade changes within their standard. Only the time a change runs over its standard counts against the plan; the allowance is shown as information.</dd>
+        <dt>Count the allowance against the plan</dt><dd>The plan does not deduct grade changes. The standard grade-change time is a loss against the plan, like any other stop.</dd>
+      </dl>
+      <h3>Where it shows</h3><p>The accounting statement's "Transition loss" row of computed periods.</p>
+      <h3>Declared plants</h3><p>The day's loss is the shortfall the OT system declares; this choice applies to computed periods only.</p>
+      <h3>Recording a version</h3><p>A new version of the whole policy for the scope chosen, recorded by a manager approver and in force from now. Periods already calculated keep the version they used.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=rules page=impact">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-rules">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-rules">About unit impact rules</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>How a stop of one piece of equipment affects its unit: without a rule the unit stops; a standby that starts in time holds the output.</p>
+      <h3>Impact on the unit</h3>
+      <dl>
+        <dt>Full stop</dt><dd>The unit stops: the stop is stopped time</dd>
+        <dt>Partial</dt><dd>The unit loses the share of its rate given: a performance loss shown as equivalent downtime, never added to stopped time</dd>
+        <dt>None</dt><dd>The unit keeps running: no production loss, e.g. the standby started within the takeover window</dd>
+      </dl>
+      <h3>Approval</h3><p>A draft applies after another manager approver approves it; the author cannot. Approving resolves the asset's stops in the rule's validity again; a stop whose impact a person stated keeps it. Retiring an approved rule sends those stops back to full stop unless another rule is in force. Drafts also wait in Pending approvals.</p>
+      <h3>Declared plants</h3><p>Stops add no loss line; the rule still decides stopped time and equivalent downtime on the Downtime pages.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=versions page=state">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-ver">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-ver">About mapping versions</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>How the unit's state signal becomes running, stopped or unknown time; each version keeps its own rules and staleness. The version in force ends when the new one starts.</p>
+      <h3>Signal values</h3><p>Physical state only: schedule status comes from the calendar, causes from events. A value not listed, stale data, bad quality or no data is unknown time, never running or stopped.</p>
+      <h3>Analog bands</h3><p>A numeric value no rule matches is banded stopped, reduced rate or running by thresholds; a lower band is left only above its threshold plus the hysteresis. Reduced-rate spans become slowdowns; with a rated value a slowdown loses 1 − mean ÷ rated.</p>
+      <h3>Staleness</h3><p>A heartbeat source that stays quiet longer than the stale-after time means lost communication; an exception-based source is never stale.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+<div class="overlay" role="presentation" data-if="help=coverage page=state">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h-cov">
+    <header><div class="eyebrow">Configuration</div><h2 id="h-h-cov">About coverage</h2></header>
+    <div class="body">
+      <h3>What it shows</h3><p>Unknown time is never filled: availability is shown as lower and upper bounds with the share of the scheduled time the data covers. The window is whole production days, at most 31. Each production day runs from 06:00 to 06:00 the next day.</p>
+      <h3>Figures</h3>
+      <dl>
+        <dt>Scheduled availability</dt><dd>Lower bound running ÷ scheduled time; upper bound (running + unknown) ÷ scheduled time. One value when no time is unknown</dd>
+        <dt>Data covers</dt><dd>The share of the scheduled time with known state</dd>
+        <dt>On observed time only</dt><dd>Running ÷ known time; not the certified availability</dd>
+        <dt>Running · known stopped · unknown</dt><dd>Time in each, "none" when there is none</dd>
+      </dl>
+      <h3>Data basis</h3><p>The mapping versions in force over the window; coverage starts when the first mapping came into force.</p>
+    </div>
+    <footer><button class="btn" type="button">Close</button></footer>
+  </div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-p1').href = href({ page: null, form: null, help: null });
+  document.getElementById('t-p2').href = href({ page: 'impact', form: null, help: null });
+  document.getElementById('t-p3').href = href({ page: 'state', form: null, help: null });
+  const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const narrow = S.narrow === 'yes';
+  const demo = S.plant === 'demo';
+  if (demo) {
+    document.getElementById('plant-name').innerHTML = 'Demo Org › <b style="color:var(--traverse-text-primary)">HDPE</b>';
+    document.getElementById('zone').textContent = 'Plant timezone unknown — times in UTC';
+  }
+
+  // title and tab row (the shared tab look; the area's four pages, Standby equipment is page 47's)
+  const TITLES = { 'stop-policy': 'Stop and plan policy', impact: 'Unit impact rules', state: 'Unit state' };
+  document.getElementById('title').textContent = TITLES[S.page];
+  const TABS = [['stop-policy', 'Stop and plan policy'], ['standby', 'Standby equipment'], ['impact', 'Unit impact rules'], ['state', 'Unit state']];
+  document.getElementById('tabs').innerHTML = TABS.map(([k, label]) => `<a href="${k === 'standby' ? '#' : href({ page: k, form: null, help: null })}"${k === S.page ? ' aria-current="page"' : ''}>${label}</a>`).join('') + '<span class="n" style="right:4px;top:4px">2</span>';
+
+  // band
+  const unitName = 'HDPE Extruder 1';
+  const scope = S.page === 'stop-policy' ? (S.unit === 'yes' ? unitName : 'Whole plant') : S.page === 'impact' ? (S.unit === 'yes' ? unitName : 'All units') : (S.chosen === 'yes' ? unitName : 'Choose a unit');
+  const scopeName = S.page === 'stop-policy' ? 'Applies to' : 'Unit';
+  document.getElementById('scope-text').textContent = scope;
+  document.getElementById('scope-field').setAttribute('aria-label', scopeName);
+  document.getElementById('band-summary').textContent = scope;
+  if (S.page === 'state' && S.chosen === 'no') document.getElementById('scope-text').style.color = 'var(--traverse-text-muted)';
+
+  // ===== Stop and plan policy =====
+  const backdated = S.state === 'backdated';
+  const reader = S.role !== 'writer';
+  const versionText = backdated
+    ? `Version 2 · ${S.unit === 'yes' ? 'plant-wide (this unit has no override of its own)' : 'plant-wide'} · in force since 1 Nov 06:00`
+    : `Version 1 · ${S.unit === 'yes' ? 'plant-wide (this unit has no override of its own)' : 'plant-wide'} · Built-in default (from the start)`;
+  const demoNote = 'Demo: the showcase plans do not deduct scheduled grade transitions from their targets, so the transition allowance stays a plan-ledger loss (transitionAllowanceInPlan = loss)';
+  const note = demo ? demoNote : backdated ? 'Bagger and conveyor stops cleared by operators' : '';
+  document.getElementById('strip').innerHTML =
+    `<span class="n" style="left:-12px;top:-12px">7</span><b style="font-weight:600">${versionText}</b>` +
+    (backdated ? ` <span class="badge b-neutral rel">Backdated<span class="n" style="right:-14px;top:-14px">8</span></span><span class="muted">Commissioning of the new bagging line</span>` : '') +
+    (note ? `<span class="muted">·</span><span class="note" title="${note}">${note}</span>` : '') +
+    (reader ? `<span class="muted rel">· Manager approvers record new versions.<span class="n" style="right:-24px;top:-10px">12</span></span>` : '') +
+    (backdated ? '<span class="ill" style="flex-basis:100%">Illustrative backdated version (Ask 51.5).</span>' : '');
+  const yes = (b) => (b ? 'Yes' : 'No');
+  document.getElementById('engine-rows').innerHTML = [
+    ['Derive stops from unit state', yes(true)], ['Stop debounce', '5 s'], ['Restart confirmation', '10 s'],
+    ['Duplicate merge tolerance', '2 min'], ['Merge duplicates automatically', yes(true)], ['Incident grouping window', '2 min'],
+  ].map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('');
+  const trips = backdated ? '<span class="mono">TRIP-01</span> · Extruder trip (process)<br><span class="mono">TRIP-03</span> · Pelletizer cutter trip<br><span class="mono">XTRP</span> · Not in the code library' : 'None';
+  document.getElementById('micro-rows').innerHTML =
+    `<dt>Threshold</dt><dd>1 min</dd><dt>Per asset class</dt><dd>${backdated ? 'Bagger: 2 min · Conveyor: 2 min' : 'None (the threshold applies to every asset)'}</dd>` +
+    `<dt>Trip reasons</dt><dd class="rel" style="width:fit-content">${trips}<span class="n" style="right:-30px;top:-4px">11</span></dd>`;
+  document.getElementById('allow-value').textContent = demo ? 'Count the allowance against the plan' : 'Plans already allow for standard grade changes';
+  const pbtn = document.getElementById('preview-btn');
+  if (S.chosen === 'no') pbtn.setAttribute('disabled', ''); else pbtn.removeAttribute('aria-describedby');
+
+  // preview rows (Ask 51.6: class and share)
+  const PREV = [['13 Nov 14:05', '13 Nov 14:41', 'Stop · Unplanned'], ['13 Nov 22:10', '13 Nov 22:40', 'Stop · Planned'], ['14 Nov 08:30', 'Open at window end', 'Slowdown · 35 % of the rate lost']];
+  document.getElementById('preview-rows').innerHTML = narrow
+    ? `<table><caption class="sr">Derived stops and slowdowns</caption><thead><tr><th>Derived</th></tr></thead><tbody>${PREV.map((r) => `<tr><td><div class="stack"><span class="line"><b>${r[2]}</b></span><span class="line">${r[0]} – ${r[1]}</span></div></td></tr>`).join('')}</tbody></table>`
+    : `<table><caption class="sr">Derived stops and slowdowns</caption><thead><tr><th>Start</th><th>End</th><th>Derived as</th></tr></thead><tbody>${PREV.map((r) => `<tr><td class="nw">${r[0]}</td><td class="nw">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
+
+  // ===== Unit impact rules =====
+  // [asset, unit, impact, standby, why, effective, state, audit, selfDecided]
+  const RULES = [
+    ['EXT1-Main — Main drive and gearbox', unitName, 'Full stop (the unit stops)', 'No standby', 'Main drive and gearbox failure stops extrusion', 'From 17 Oct 06:00', 'approved', 'Version 1 · drafted by Farid · approved by Reza, 17 Oct 10:12', false],
+    ['P-101 — Feed pump', unitName, 'Partial: 50 % of the rate', 'P-101B — Spare feed pump · within 1 min', 'One of two feed trains', 'From 20 Nov 06:00', 'draft', 'Version 1 · drafted by Farid', false],
+    ['EXT1-Cut — Pelletizer cutter', unitName, 'None (the unit keeps running)', 'EXT1-CutB — Standby cutter · within 1 min', 'Installed spare starts automatically', '1 Nov 06:00 – 30 Nov 06:00', 'approved', 'Version 2 · drafted by HDPE-TRAIN administrator · approved by HDPE-TRAIN administrator, 1 Nov 07:02', true],
+  ];
+  const STATE = { approved: `<span class="badge b-success">${icon('ok')}Approved</span>`, draft: '<span class="badge b-neutral">Draft</span>' };
+  const selfBadge = `<span class="badge b-warn">${icon('warn')}Self-approved (SuperAdmin)</span>`;
+  const stateCell = (r, i) => `<div class="stack rel">${STATE[r[6]]}${r[8] ? ` ${selfBadge}` : ''}<span class="muted small">${r[7]}</span>${i === 0 ? '<span class="n" style="right:-14px;top:-12px">17</span>' : ''}</div>`;
+  const actions = (r) => (r[6] === 'draft'
+    ? '<div class="stack"><span class="line"><span class="btn sm">Approve</span><span class="btn sm ghost">Retire</span></span><label class="check small"><span class="box" style="background:transparent;width:14px;height:14px"></span>Supersede the approved predecessor</label></div>'
+    : '<span class="btn sm ghost">Retire</span>');
+  const withUnit = S.unit !== 'yes';
+  const wideRules = () => `<table><caption class="sr">Unit impact rules</caption><thead><tr><th>Asset</th>${withUnit ? '<th class="rel">Unit</th>' : ''}<th>Impact on the unit</th><th>Standby</th><th>Why</th><th>Effective</th><th>State</th>${S.approves === 'yes' ? '<th>Actions</th>' : ''}</tr></thead><tbody>${RULES.map((r, i) =>
+    `<tr><td><b style="font-weight:500">${r[0]}</b></td>${withUnit ? `<td>${r[1]}</td>` : ''}<td>${r[2]}</td><td class="rel">${r[3]}${i === 0 ? '<span class="n" style="right:-6px;top:-10px">16</span>' : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td>${stateCell(r, i)}</td>${S.approves === 'yes' ? `<td>${actions(r)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  const stackedRules = () => `<table><caption class="sr">Unit impact rules</caption><thead><tr><th>Rule</th></tr></thead><tbody>${RULES.map((r, i) =>
+    `<tr><td><div class="stack rel"><b style="font-weight:600">${r[0]}</b>${withUnit ? `<span class="line">${r[1]}</span>` : ''}<span class="line">${r[2]}</span><span class="line">${r[3]}</span><span class="line muted">Why: ${r[4]}</span><span class="line">${r[5]}</span><span class="line">${STATE[r[6]]}${r[8] ? selfBadge : ''}</span><span class="line muted small">${r[7]}</span>${S.approves === 'yes' ? `<span class="line">${actions(r)}</span>` : ''}${i === 0 ? '<span class="n" style="right:0;top:0">18</span>' : ''}</div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('rules').innerHTML = narrow ? stackedRules() : wideRules();
+  if (!withUnit) document.getElementById('rules-empty').textContent = 'Every equipment stop of this unit stops it unless a person records another impact on the stop.';
+  if (withUnit === false && !narrow) document.getElementById('rules').insertAdjacentHTML('beforeend', '<span class="n" style="left:-12px;top:30px;position:absolute">15</span>');
+
+  // ===== Unit state =====
+  // [version, signal, tag, rules[], analog, stale, staleDetail, from, until, notes]
+  const VERSIONS = [
+    ['2', 'Line state', 'L1.STATE', ['RUN → Running', 'STOP → Stopped (internal)', 'PLAN → Planned stop'], 'Analog: stopped below 5 · reduced rate below 40 · hysteresis 2 · rated 60 · an analog stop is Stopped (internal)', 'Stale after 32 s', 'every 10 s · jitter 2 s · 3 intervals · heartbeat', '20 Oct 06:00', 'In force', 'Added the planned-stop value'],
+    ['1', 'Line state', 'L1.STATE', ['RUN → Running'], '', 'Stale after 32 s', 'every 10 s · jitter 2 s · 3 intervals · heartbeat', '1 Oct 03:30', '20 Oct 06:00', '<span class="muted">Not stated</span>'],
+  ];
+  const wideVersions = () => `<table><caption class="sr">State mapping versions</caption><thead><tr><th>Version</th><th>Signal</th><th>Signal value → state</th><th>Staleness</th><th>From</th><th>Until</th><th>Notes</th></tr></thead><tbody>${VERSIONS.map((v) =>
+    `<tr><td>${v[0]}</td><td>${v[1]}<br><span class="mono muted">${v[2]}</span></td><td>${v[3].join('<br>')}${v[4] ? `<br><span class="muted small">${v[4]}</span>` : ''}</td><td>${v[5]}<br><span class="muted small">${v[6]}</span></td><td class="nw">${v[7]}</td><td class="nw">${v[8]}</td><td>${v[9]}</td></tr>`).join('')}</tbody></table>`;
+  const stackedVersions = () => `<table><caption class="sr">State mapping versions</caption><thead><tr><th>Version</th></tr></thead><tbody>${VERSIONS.map((v) =>
+    `<tr><td><div class="stack"><b style="font-weight:600">Version ${v[0]} · ${v[7]} – ${v[8]}</b><span class="line">${v[1]} <span class="mono muted">${v[2]}</span></span><span class="line">${v[3].join(' · ')}</span>${v[4] ? `<span class="line muted small">${v[4]}</span>` : ''}<span class="line">${v[5]} <span class="muted small">(${v[6]})</span></span><span class="line">Notes: ${v[9]}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('versions').innerHTML = (narrow ? stackedVersions() : wideVersions()) + '<span class="ill">Illustrative versions (test fixture; Ask 51.6 adds the signal, analog line and staleness detail).</span>';
+
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

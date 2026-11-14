@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  // every parameter is picked from a fixed list: nothing from the address is written into the page as text
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['list', 'product', 'shared', 'new'], 'list');
+  S.role = pick('role', ['admin', 'reza', 'sara'], 'admin');
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.help = pick('help', ['list', 'details'], 'none');
+  S.submitted = q.get('submitted') === '1';
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; max-width: 1200px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  #page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } #page > * { min-width: 0; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; align-items: center; gap: 12px; min-height: 36px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; overflow: hidden; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .w80 { width: 20rem; } .w72 { width: 18rem; color: var(--traverse-text-muted); } .w48 { width: 12rem; } .w40 { width: 10rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; min-width: 0; }
+  .summary .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .btn.h40 { height: 40px; }
+  .btn[aria-disabled="true"] { opacity: 0.55; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; }
+  .muted { color: var(--traverse-text-secondary); }
+  .strong { font-weight: 600; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .refuse { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  fieldset { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  fieldset.invalid { border-left: 3px solid var(--traverse-status-danger-fg); padding-left: 12px; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .full { grid-column: 1 / -1; }
+  .lbl { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 500; }
+  .input { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 400; overflow: hidden; white-space: nowrap; }
+  .input.area { height: 72px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .input.ro { border-color: transparent; background: transparent; padding-left: 0; }
+  .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .hint { font-size: 0.75rem; font-weight: 400; color: var(--traverse-text-secondary); }
+  .req { color: var(--traverse-status-danger-fg); }
+  .err { font-size: 0.8125rem; color: var(--traverse-status-danger-fg); clear: both; }
+  .radio { display: flex; gap: 10px; align-items: flex-start; font-size: 0.875rem; }
+  .radio i { width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--traverse-border-strong); border-radius: 50%; flex-shrink: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .reason { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .note { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .fold { font-size: 0.875rem; font-weight: 600; }
+  .fold::before { content: '›'; display: inline-block; width: 14px; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); overflow-wrap: anywhere; }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); line-height: 1.45; }
+  .dlg dl > :nth-last-child(-n+2) { border-bottom: 0; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .grid2 { grid-template-columns: 1fr; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .grid2 { grid-template-columns: 1fr; } .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Plant &amp; equipment (selected)"></i><i></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Configuration</div><h1 id="title">Products</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <div id="page"></div>
+
+  <section class="legend">
+    <h2>Changes on page 49 (Products) · this sample: ?view=list | product | shared | new · &amp;w=390 · &amp;role=reza | sara · &amp;state=empty | error · &amp;submitted=1 (new) · &amp;help=list | details · &amp;theme=night</h2>
+    <p class="toggle">Views: <a data-v="list" href="#">Products</a> · <a data-v="product" href="#">HD5502 (plant product)</a> · <a data-v="shared" href="#">ple1 (organization product)</a> · <a data-v="new" href="#">Create product</a>. Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>.</p>
+    <p>Shows the Recommended answer of each Ask:
+      Ask 49.1, the legacy standard cost read-only;
+      Ask 49.2, no preselected availability on Create;
+      Ask 47.2, reza opens and edits products.</p>
+    <p>Figures: HDPE-TRAIN's three products as captured on 14 Nov; the fourth row without a unit is illustrative. The demo plant reads the same: nothing here depends on the accounting mode.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; no breadcrumb, back button or header actions. The product page's h1 is "Product"; the band names the product.</li>
+      <li>The Setup tab row takes the shared tab look, in one row.</li>
+      <li>List band: "Search products", "Active", "Code (A–Z)", unlabelled. At 390 it is one summary button.</li>
+      <li>The list card is titleless under the h1. "Add product" and one help (today's ⓘ sentence and which products can be planned) sit in its head.</li>
+      <li>Code in monospace; "Available to" as one neutral badge; "Not set" instead of "—". At 390 each product stacks.</li>
+      <li>Product band: the product field, the record badge, the availability badge, and "Products ↗". The form's "Available to:" line goes.</li>
+      <li>"Details" is a framed card: "Retire product" and one help in its head, titled parts, 40 px fields, one primary at the foot.</li>
+      <li>An organization product reads "Organization: Marun (all plants)", and writers see "Changes apply to every plant of Marun." above the buttons.</li>
+      <li>"Legacy values" is the form's last part, folded. Opened, "Standard cost (unconfirmed)" reads as text, not as a field (Ask 49.1).</li>
+      <li>Create: "Available to" has no preselection. Create marks the part and says "Choose who can use the product." until one is chosen (Ask 49.2; add <code>&amp;submitted=1</code>). No legacy part on Create.</li>
+      <li>Roles: reza opens and edits products (Ask 47.2); sara gets the refusal under the eyebrow.</li>
+      <li class="kept">Kept:
+        <ul>
+          <li>the routes, gates (apart from Ask 47.2), sidebar entry and tab labels;</li>
+          <li><code>q</code>, <code>status</code>, <code>sort</code>, <code>includeOrganization</code>; keyset pages of 20 and the pager;</li>
+          <li>every column and value, the availability words and their two hints;</li>
+          <li>every field, validation and payload; Retire / Restore with both notes; the save toast, the red refusal alert, the result dialog and the unsaved-changes guard;</li>
+          <li>sizes and density.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+</main></div>
+<div id="dialogs"></div>
+
+<script>
+  const icon = (id, size) => `<svg ${size ? `width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const n = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const helpBtn = (title) => `<button class="help" type="button" aria-label="About this card: ${title}"><span class="ring">?</span></button>`;
+  const neutral = (t) => `<span class="badge b-neutral">${t}</span>`;
+  const active = `<span class="badge b-success">${icon('ok')}Active</span>`;
+  const allowed = ['admin', 'reza'].includes(S.role);
+  const tabs = () => `<div class="rel"><nav class="tabs" aria-label="Pages of this setup area">${['Production units', 'Assets', 'Products', 'Plant hierarchy', 'Plant flow'].map((t) => `<a href="#" class="${t === 'Products' ? 'on' : ''}">${t}</a>`).join('')}</nav>${n(2, 'left:-28px;top:6px')}</div>`;
+  // [code, name, uom, availability]
+  const PRODUCTS = [['HD5502', 'HDPE grade A', 't', 'This plant only'], ['TRAIN-B', 'HDPE grade B', 't', 'This plant only'], ['ple1', 'ple', 't', 'All plants of the organization'], ['GR-OFF', 'Off-grade', null, 'This plant only']];
+  const notSet = '<span class="muted">Not set</span>';
+
+  function listView() {
+    const band = S.narrow
+      ? `<section class="card rel" role="group" aria-label="Products scope" style="padding:8px"><button class="summary" type="button">${icon('sliders', 16)}<span class="t">Active · Code (A–Z)</span><span style="margin-left:auto">▾</span></button>${n(3, 'left:-12px;top:-12px')}</section>`
+      : `<section class="card band rel" role="group" aria-label="Products scope"><span class="field w72" role="searchbox" aria-label="Search products">${icon('search', 16)}Search products</span><span class="field w48" role="combobox" aria-label="Status">Active<span class="chev">▾</span></span><span class="field w40" role="combobox" aria-label="Sort">Code (A–Z)<span class="chev">▾</span></span>${n(3, 'left:-12px;top:-12px')}</section>`;
+    let body;
+    if (S.state === 'error') body = `<div class="errbox" role="alert">${icon('err', 16)}<span style="flex:1"><b>The products could not be loaded</b>Try again; the filters are kept.</span><span class="btn sm">Retry</span></div>`;
+    else if (S.state === 'empty') body = `<div class="message">${icon('inbox', 24)}No products<span class="t">No product with this status yet.</span></div>`;
+    else {
+      const wide = `<table><caption class="sr">Products</caption><thead><tr><th>Code</th><th>Name</th><th>Unit of measure</th><th>Available to</th></tr></thead><tbody>${PRODUCTS.map((p) => `<tr><td class="mono">${p[0]}</td><td><a class="lnk" href="${href({ view: p[0] === 'ple1' ? 'shared' : 'product' })}">${p[1]}</a></td><td>${p[2] || notSet}</td><td>${neutral(p[3])}</td></tr>`).join('')}</tbody></table>`;
+      const phone = `<table><caption class="sr">Products</caption><thead><tr><th>Product</th></tr></thead><tbody>${PRODUCTS.map((p) => `<tr><td><div class="stack"><a class="strong" href="${href({ view: p[0] === 'ple1' ? 'shared' : 'product' })}"><span class="mono">${p[0]}</span> — ${p[1]}</a><span class="line">${p[2] ? `<span class="muted">${p[2]}</span>` : '<span class="muted">Unit not set</span>'} ${neutral(p[3])}</span></div></td></tr>`).join('')}</tbody></table>`;
+      body = `<div class="tbl rel">${S.narrow ? phone : wide}${n(5, 'right:6px;top:30px')}</div><div class="pager"><span>‹ Previous</span><span>Next ›</span></div><span class="ill">The first three rows as captured; GR-OFF (no unit) is illustrative.</span>`;
+    }
+    return `${tabs()}${band}<section class="card" aria-labelledby="h-p"><div class="head rel"><h2 id="h-p" class="sr">Products</h2><span class="acts"><a class="btn primary rel" href="${href({ view: 'new' })}">${icon('plus', 16)}Add product${n(4, 'right:-12px;top:-12px')}</a>${helpBtn('Products')}</span></div>${body}</section>`;
+  }
+
+  const field = (label, value, opts = {}) => `<label class="lbl${opts.full ? ' full' : ''}"><span>${label}${opts.req ? '<span class="req" aria-hidden="true"> *</span>' : ''}</span><span class="input${opts.area ? ' area' : ''}${opts.ro ? ' ro' : ''}">${value}${opts.select ? '<span class="chev">▾</span>' : ''}</span>${opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</label>`;
+  function productView(shared) {
+    const p = shared ? PRODUCTS[2] : PRODUCTS[0];
+    const label = `<span class="mono">${p[0]}</span>&nbsp;— ${p[1]}`;
+    const band = S.narrow
+      ? `<section class="card rel" role="group" aria-label="Product" style="padding:8px"><button class="summary" type="button">${icon('sliders', 16)}<span class="t">${p[0]} — ${p[1]} · Active · ${p[3]}</span><span style="margin-left:auto">▾</span></button>${n(6, 'left:-12px;top:-12px')}</section>`
+      : `<section class="card band rel" role="group" aria-label="Product"><span class="field w80" role="combobox" aria-label="Product">${icon('search', 16)}${label}<span class="chev">▾</span></span>${active}${neutral(p[3])}<span class="end"><a class="lnk" href="${href({ view: 'list' })}">Products${exit}</a></span>${n(6, 'left:-12px;top:-12px')}</section>`;
+    const owner = shared ? field('Organization', 'Marun (all plants)', { ro: true }) : field('Plant', 'Marun › HDPE plant', { ro: true });
+    const desc = shared ? '' : 'Planned and measured grade of the production day';
+    return `${tabs()}${band}
+      <section class="card" aria-labelledby="h-d"><div class="head"><h2 id="h-d">Details</h2><span class="acts"><span class="btn">Retire product</span>${helpBtn('Details')}</span></div>
+        <form class="rel" aria-label="Edit product" style="display:grid;gap:16px">
+          <fieldset><legend>Identity</legend><div class="grid2">${field('Name', p[1], { req: true })}${field('Code', p[0], { req: true, hint: "Unique across the organization's products." })}${field('Unit of measure', p[2])}<span class="rel">${owner}${shared ? n(8, 'right:-8px;top:-6px') : ''}</span></div></fieldset>
+          <fieldset><div class="grid2">${field('Description', desc, { area: true, full: true })}</div></fieldset>
+          <fieldset class="rel"><div class="fold" role="button" aria-expanded="true">Legacy values</div><div class="grid2" style="margin-top:8px"><div role="group" aria-label="Standard cost (unconfirmed)" class="lbl"><span>Standard cost (unconfirmed)</span><span class="muted" style="font-weight:400">Not set</span></div></div>${n(9, 'right:-8px;top:10px')}</fieldset>
+          ${shared ? '<p class="note" style="margin:0">Changes apply to every plant of Marun.</p>' : ''}
+          <div class="actions"><span class="btn primary h40" aria-disabled="true" aria-describedby="r-save">Save changes</span><span class="btn h40">Cancel</span><span class="reason" id="r-save">No changes to save.</span></div>
+          ${n(7, 'left:-30px;top:0')}</form></section>`;
+  }
+  function newView() {
+    const err = S.submitted;
+    return `${tabs()}<section class="card" aria-labelledby="h-n"><div class="head"><h2 id="h-n">Details</h2><span class="acts">${helpBtn('Details')}</span></div>
+      <form aria-label="Create product" style="display:grid;gap:16px">
+        <fieldset><legend>Identity</legend><div class="grid2">${field('Plant', 'Marun › HDPE plant', { select: true })}<span></span>${field('Name', err ? 'HDPE grade C' : '', { req: true })}${field('Code', err ? 'HD6000' : '', { req: true, hint: "Unique across the organization's products." })}${field('Unit of measure', '<span class="muted">e.g. t</span>')}</div></fieldset>
+        <fieldset><div class="grid2">${field('Description', '', { area: true, full: true })}</div></fieldset>
+        <fieldset class="rel${err ? ' invalid' : ''}" aria-invalid="${err}"><legend>Available to <span class="req" aria-hidden="true">*</span></legend><div style="clear:both;display:grid;gap:10px">
+          <div class="radio"><i></i><span>All plants of the organization<span class="hint" style="display:block">Every plant of the organization sees this product. Production profiles and plans need a product of their own plant.</span></span></div>
+          <div class="radio"><i></i><span>This plant only<span class="hint" style="display:block">Only this plant sees the product; it can be used in production profiles and plans.</span></span></div>
+          ${err ? '<p class="err" style="margin:0">Choose who can use the product.</p>' : ''}</div>${n(10, 'right:-8px;top:-6px')}</fieldset>
+        <div class="actions"><span class="btn primary h40">Create</span><span class="btn h40">Cancel</span></div></form></section>`;
+  }
+
+  const TITLES = { list: 'Products', product: 'Product', shared: 'Product', new: 'Create product' };
+  document.getElementById('title').textContent = TITLES[S.view];
+  let html = !allowed
+    ? `<div class="refuse" role="status">${icon('lock', 18)}<span><b>No access</b><br>Your roles in this plant do not include Products.</span></div>`
+    : S.view === 'list' ? listView() : S.view === 'new' ? newView() : productView(S.view === 'shared');
+  if (S.role !== 'admin') html = `<p class="ill rel" style="margin:0">Signed in as ${S.role}.${S.role === 'reza' ? ' Ask 47.2: reza opens and edits products.' : ''}${n(11, 'left:-30px;top:-4px')}</p>${html}`;
+  document.getElementById('page').innerHTML = html;
+  document.querySelectorAll('.legend [data-v]').forEach((a) => { a.href = href({ view: a.dataset.v, help: null, submitted: null }); });
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+
+  const HELP = {
+    list: ['Products', 'About the product list', [
+      ['What it shows', '<p>Products belong to the organization and are shared by its plants, unless kept to one plant. Production profiles and plans use the plant\'s own products.</p>'],
+      ['Columns', '<dl><dt>Unit of measure</dt><dd>As recorded</dd><dt>Available to</dt><dd>"This plant only" products can be used in production profiles and plans. "All plants of the organization" products are seen by every plant and cannot be used there</dd><dt>Status</dt><dd>Active or retired; shown when both are listed</dd></dl>'],
+      ['Filters', '<p>Search (code or name), status and order; they stay in the address.</p>'],
+      ['Who may change products', '<p>Master-data administrators and manager approvers.</p>']]],
+    details: ['Product', 'About products', [
+      ['What a product is', '<p>A grade the plant makes, named in production profiles, rates, plans and periods.</p>'],
+      ['Available to', '<p>Set when the product is created and never changed afterwards.</p><dl><dt>This plant only</dt><dd>Only this plant sees the product; it can be used in production profiles and plans</dd><dt>All plants of the organization</dt><dd>Every plant of the organization sees this product. Production profiles and plans need a product of their own plant</dd></dl>'],
+      ['Fields', '<dl><dt>Code</dt><dd>Unique across the organization\'s products</dd><dt>Unit of measure</dt><dd>Recorded as text, for example "t"</dd></dl>'],
+      ['Legacy values', '<p>Kept from the previous version; calculations do not use them. Rates and ideal times come from production profiles, and money values from the valuation rates on Profiles &amp; rates. The standard cost\'s currency was never recorded.</p>'],
+      ['Retiring', '<p>Profiles, plans and periods keep the product; it can no longer be chosen for new records (in any plant of the organization, for a shared product).</p>']]],
+  };
+  if (S.help !== 'none') {
+    const [eyebrow, title, parts] = HELP[S.help];
+    document.getElementById('dialogs').innerHTML = `<div class="overlay" role="presentation"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">${eyebrow}</div><h2 id="h-help">${title}</h2></header><div class="body">${parts.map(([h, b]) => `<h3>${h}</h3>${b}`).join('')}</div><footer><span class="btn">Close</span></footer></div></div>`;
+  }
+</script>
+</body>
+</html>

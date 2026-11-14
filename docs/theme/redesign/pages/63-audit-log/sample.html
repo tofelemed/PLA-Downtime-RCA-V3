@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit log sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['entries', 'summary', 'entry'], 'entries');
+  S.as = pick('as', ['admin', 'reza', 'leila'], 'admin');
+  S.signins = q.get('signins') === '1' ? 'yes' : 'no';
+  S.charts = q.get('charts') === '1' ? 'yes' : 'no';
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.help = pick('help', ['activity', 'entries', 'entry', 'summary'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = S.as === 'leila' ? 'refused' : S.view;
+  S.list = S.state === 'error' ? 'error' : S.state === 'empty' ? 'empty' : 'rows';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .views { display: flex; gap: 4px; flex-wrap: wrap; }
+  .views a { padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); border: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  .views a.on { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; border-color: transparent; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: grid; gap: 12px; }
+  .bline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .bline .end { margin-left: auto; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; }
+  [data-theme="night"] .field { background: var(--traverse-surface-raised); }
+  .field.w64 { width: 16rem; color: var(--traverse-text-muted); } .field.w48 { width: 12rem; } .field.date { width: 8rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .calb { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; color: var(--traverse-text-secondary); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; height: 36px; font-size: 0.875rem; font-weight: 500; }
+  .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--traverse-border-strong); position: relative; flex-shrink: 0; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--traverse-surface-panel); }
+  .sw.on { background: var(--traverse-action-primary); } .sw.on::after { left: 18px; }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.flat { border-color: transparent; background: transparent; color: var(--traverse-action-primary); padding: 0 4px; }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  tbody tr:hover { background: var(--traverse-surface-hover); cursor: pointer; }
+  .summ { display: block; max-width: 30rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .muted { color: var(--traverse-text-secondary); }
+  .nw { white-space: nowrap; }
+  .lnk { color: var(--traverse-action-primary); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--traverse-text-primary); background: var(--traverse-surface-raised); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; } .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span.b { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message { margin: 0; padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .errbox b { display: block; }
+  .foot { display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .foot a { font-weight: 600; }
+  .refusal { display: flex; gap: 10px; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .facts { margin: 0; display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 8px 16px; font-size: 0.875rem; }
+  .facts dt { color: var(--traverse-text-secondary); } .facts dd { margin: 0; }
+  .charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .chart { height: 150px; display: grid; align-content: space-between; padding: 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
+  .bars i { flex: 1; background: var(--traverse-chart-series-1, var(--traverse-action-primary)); opacity: 0.75; border-radius: 2px 2px 0 0; }
+  .ws { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .counts { display: grid; gap: 6px; font-size: 0.875rem; }
+  .counts .k { display: inline-block; width: 5.5rem; color: var(--traverse-text-secondary); }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .charts, .narrow .ws { grid-template-columns: 1fr; } .narrow .facts { grid-template-columns: 1fr; gap: 2px; } .narrow .facts dd { margin-bottom: 8px; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .charts, .ws { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Audit log (selected)"></i></nav>
+<main>
+  <header class="rel"><div class="eyebrow">Administration</div><h1 id="h1">Audit log</h1><span class="n" style="left:-28px;top:4px">1</span></header>
+  <section class="refusal rel" data-if="page=refused" role="status"><svg width="16" height="16" style="flex-shrink:0;margin-top:2px"><use href="#lock"/></svg><span><b>No access</b><br><span class="muted">Your roles in this plant do not include Audit log.</span></span><span class="n" style="right:-10px;top:-10px">12</span></section>
+
+  <nav class="views rel" aria-label="Audit log views" data-if="page=entries|summary"><a id="v-entries" href="#">Entries</a><a id="v-summary" href="#">Work summary</a><span class="n" style="left:230px;top:6px">2</span></nav>
+
+  <!-- band (wide) -->
+  <section class="card band rel" role="group" aria-label="Audit scope" data-if="page=entries|summary narrow=no">
+    <div class="bline"><span class="muted" style="font-size:0.875rem">From</span><span class="field date">2026-10-15</span><span class="calb"><svg width="16" height="16"><use href="#cal"/></svg></span><span class="muted" style="font-size:0.875rem">To</span><span class="field date">2026-11-14</span><span class="calb"><svg width="16" height="16"><use href="#cal"/></svg></span>
+      <span class="end" data-if="page=entries"><span class="btn"><svg width="16" height="16"><use href="#dl"/></svg>Export CSV</span></span></div>
+    <div class="bline rel" data-if="page=entries">
+      <span class="field w64" role="searchbox" aria-label="Search actions, records and details"><svg width="16" height="16"><use href="#search"/></svg>Search actions, records and details</span>
+      <span class="field w48" role="combobox" aria-label="Action">All actions<span class="chev">▾</span></span>
+      <span class="field w48" role="combobox" aria-label="Record">All records<span class="chev">▾</span></span>
+      <label class="switch rel"><span class="sw" id="sw"></span>Include sign-ins and views<span class="n" style="right:-26px;top:-8px">4</span></label>
+    </div>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+  <section class="card rel" role="group" aria-label="Audit scope" data-if="page=entries|summary narrow=yes" style="padding:8px">
+    <button class="summary" type="button" aria-haspopup="dialog"><svg width="16" height="16"><use href="#sliders"/></svg><span id="bsum"></span><span style="margin-left:auto;color:var(--traverse-text-secondary)">▾</span></button>
+    <span class="n" style="left:-12px;top:-12px">3</span>
+  </section>
+
+  <!-- ENTRIES -->
+  <section class="card" aria-labelledby="h-act" data-if="page=entries">
+    <div class="head rel"><h2 id="h-act">Activity</h2><span class="n" style="left:-28px;top:4px">5</span>
+      <span class="acts"><span class="btn" id="charts-btn">Show charts</span><button class="help" type="button" aria-label="About this card: Activity"><span class="ring">?</span></button></span></div>
+    <p style="margin:0;font-size:0.875rem"><b>2,206</b> entries in this period</p>
+    <div class="charts" data-if="charts=yes">
+      <div class="chart">By day<div class="bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:80%"></i><i style="height:65%"></i><i style="height:95%"></i><i style="height:70%"></i></div></div>
+      <div class="chart">By action<div class="bars"><i style="height:95%"></i><i style="height:12%"></i><i style="height:9%"></i><i style="height:6%"></i><i style="height:3%"></i></div></div>
+      <div class="chart">By record type<div class="bars"><i style="height:92%"></i><i style="height:14%"></i><i style="height:10%"></i><i style="height:7%"></i></div></div>
+    </div>
+    <span class="ill" data-if="charts=yes">Chart sketches only: the three charts keep today's design (D4-C).</span>
+  </section>
+  <section class="card" aria-labelledby="h-ent" data-if="page=entries">
+    <div class="head rel"><h2 id="h-ent" class="sr">Entries</h2><span class="n" style="left:-28px;top:4px">6</span>
+      <span class="acts"><button class="help" type="button" aria-label="About this card: Entries"><span class="ring">?</span></button></span></div>
+    <div class="rel" data-if="list=rows"><div class="tbl" id="rows"></div><span class="n" style="left:-12px;top:30px">9</span></div>
+    <div class="pager" data-if="list=rows"><span>Rows per page <span class="b">20 ▾</span></span><span><span class="b">«</span> <span class="b">‹</span> 1–20 <span class="b">›</span></span></div>
+    <div class="message" data-if="list=empty"><svg width="24" height="24" style="color:var(--traverse-text-secondary)"><use href="#inbox"/></svg>No entries<span class="t">Nothing was recorded for these filters.</span></div>
+    <div class="errbox" role="alert" data-if="list=error"><svg width="16" height="16"><use href="#err"/></svg><span style="flex:1"><b>The audit entries could not be loaded</b>Try again; the filters are kept.</span><span class="btn sm">Retry</span></div>
+    <span class="ill" data-if="list=rows" id="ill"></span>
+  </section>
+  <footer class="foot" data-if="page=entries"><a href="#">Next: Work summary →</a></footer>
+
+  <!-- WORK SUMMARY -->
+  <div class="ws rel" data-if="page=summary">
+    <section class="card" aria-labelledby="h-inv">
+      <div class="head"><h2 id="h-inv">Investigations</h2><span class="acts"><a class="btn flat" href="#">RCA analysis<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Investigations"><span class="ring">?</span></button></span></div>
+      <p style="margin:0;font-size:0.875rem"><b>3</b> created · <b>2</b> still open · <b>1</b> past their target date</p>
+      <div class="counts"><span><span class="k">Status</span>Draft 1 · In progress 2</span><span><span class="k">Priority</span>High 1 · Medium 2</span></div>
+      <div class="chart" style="height:110px">Created by day<div class="bars" style="height:60px"><i style="height:40%"></i><i style="height:0"></i><i style="height:80%"></i><i style="height:40%"></i></div></div>
+    </section>
+    <section class="card" aria-labelledby="h-tsk">
+      <div class="head"><h2 id="h-tsk">Tasks</h2><span class="acts"><a class="btn flat" href="#">Tasks<svg class="exit"><use href="#exit"/></svg></a><button class="help" type="button" aria-label="About this card: Tasks"><span class="ring">?</span></button></span></div>
+      <p style="margin:0;font-size:0.875rem"><b>5</b> created · <b>3</b> still open · <b>1</b> overdue</p>
+      <div class="counts"><span><span class="k">Status</span>Open 2 · In progress 1 · Completed 2</span><span><span class="k">Priority</span>Critical 1 · High 1 · Medium 3</span></div>
+      <div class="chart" style="height:110px">Created by day<div class="bars" style="height:60px"><i style="height:20%"></i><i style="height:60%"></i><i style="height:20%"></i><i style="height:100%"></i></div></div>
+    </section>
+    <span class="n" style="left:-12px;top:-12px">11</span>
+  </div>
+  <section class="card" aria-labelledby="h-aa" data-if="page=summary">
+    <div class="head"><h2 id="h-aa">Audit activity</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Audit activity"><span class="ring">?</span></button></span></div>
+    <p style="margin:0;font-size:0.875rem"><b>2,206</b> entries in this period</p>
+    <span class="ill">Counts illustrative; the charts and the two count tables (by action, by record type) stay as today.</span>
+  </section>
+
+  <!-- ENTRY -->
+  <section class="card band rel" role="group" aria-label="Audit entry" data-if="page=entry">
+    <div class="bline"><span class="end" style="display:flex;gap:12px;align-items:center"><a class="btn flat" href="#">Task<svg class="exit"><use href="#exit"/></svg></a><a class="btn" href="#">Audit log<svg class="exit"><use href="#exit"/></svg></a></span></div>
+    <span class="n" style="left:-12px;top:-12px">10</span>
+  </section>
+  <section class="card" aria-labelledby="h-entry" data-if="page=entry">
+    <div class="head"><h2 id="h-entry">Entry</h2><span class="acts"><button class="help" type="button" aria-label="About this card: Entry"><span class="ring">?</span></button></span></div>
+    <dl class="facts"><dt>Time</dt><dd>2026-11-13 19:40</dd><dt>User</dt><dd>Leila</dd><dt>Action</dt><dd>Created</dd><dt>Record type</dt><dd>Task</dd><dt>Summary</dt><dd>Created task · Replace seal on the gear pump</dd></dl>
+    <span class="ill">Illustrative entry (the before shot is a sign-in: Time 2026-11-14 08:07, Omid, Signed in, User session, "User logged in").</span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 63 (Audit log) · this sample: ?view=entries | summary | entry · &amp;signins=1 · &amp;charts=1 · &amp;state=empty | error · &amp;as=admin | reza | leila · &amp;help=activity | entries | entry | summary · ?w=390 · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a>. Shows the Recommended answer of each Ask (63.1 records linked; 63.2 changes first, sign-ins behind a switch; 63.3 append-only, backend).</p>
+    <p>Figures: the 2,206 entries of 15 Oct – 14 Nov and the sign-in rows (<code>&amp;signins=1</code>) are from the before shots; the change entries, the Work summary counts and the entry page are illustrative. reza reads the same page (<code>&amp;as=reza</code>); leila, sara, farid, neda and omid are refused (<code>&amp;as=leila</code>).</p>
+    <ol>
+      <li>Header: the eyebrow "Administration" and the title; "Export CSV" leaves the header.</li>
+      <li>The shared view row "Entries · Work summary"; Entries ends with "Next: Work summary →".</li>
+      <li>The band: line 1 the period, line 2 search, Action and Record, unlabelled; Export at the far end; at 390 one summary button.</li>
+      <li>The list opens on changes; sign-ins, sign-outs and views come back with the switch "Include sign-ins and views" (Ask 63.2; add <code>&amp;signins=1</code>).</li>
+      <li>Activity: "2,206 entries in this period" inside the card, "Show charts", one help that says plant days (add <code>&amp;charts=1</code>).</li>
+      <li>The entries card has no visible title (the view row names it) and one help: what is recorded, kept 30 days, export, record histories (add <code>&amp;help=entries</code>).</li>
+      <li>Action as one neutral classification badge; "Not recorded" for an entry without a summary; the full summary on hover.</li>
+      <li>Record links its page with the exit glyph where the record type has one (Ask 63.1); a sign-in stays text.</li>
+      <li>At 390 each entry stacks into lines; no sideways scroll.</li>
+      <li>Entry page: "Audit entry", a band with "Audit log ↗" (back to the list as left) and the record's link, one framed card, each fact once (add <code>?view=entry</code>).</li>
+      <li>Work summary: status and priority words from the label maps, "None" when empty, one help each (it says why counts open no list), the lists' exits (add <code>?view=summary</code>).</li>
+      <li>Refusal with the eyebrow at the page width (<code>&amp;as=leila</code>).</li>
+      <li>Not drawn (backend, Ask 63.3): audit entries can no longer be edited or deleted, by anyone.</li>
+      <li class="kept">Kept: the routes and gate (audit readers, this plant only); every request, query key and URL key (<code>q</code>, <code>action</code>, <code>entity</code>, <code>from</code>, <code>to</code>, <code>view</code>); the rolling 30-day default; keyset pages of 20 and the shared pager; every column (Time with the full date, User, Action, Record, Summary); the charts as designed; the export (≤ 10,000 rows, its file name); Work summary's cards, figures and words; the entry's facts without ids; the empty and error states; sizes and density; the names tests read.</li>
+    </ol>
+  </section>
+</main></div>
+
+<div class="overlay" role="presentation" data-if="help=activity"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ha"><header><div class="eyebrow">Audit log</div><h2 id="ha">About activity</h2></header>
+  <div class="body"><h3>What it shows</h3><p>Entries per day (plant days), by action and by record type in the selected period. Search, action and record filters apply to the entries list and the export only.</p><h3>Data basis</h3><p>Every entry of this plant in the period · as of 14 Nov 13:15 <span class="ill">(illustrative)</span>.</p></div><footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=entries"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hb"><header><div class="eyebrow">Audit log</div><h2 id="hb">About the entries</h2></header>
+  <div class="body"><h3>What is recorded</h3><p>Every change made through the app to this plant's records, sign-ins and sign-outs, refused requests and reads of raw source deliveries, each with who, when and the record. Newest first, 20 per page. Sign-ins, sign-outs and views show when "Include sign-ins and views" is on.</p>
+    <h3>Kept for</h3><p>Entries older than 30 days are deleted.</p>
+    <h3>Record histories</h3><p>Periods, approvals and investigations keep their own trail, with reasons, on each record's History.</p>
+    <h3>Export</h3><p>The filtered entries as CSV, at most 10,000 rows, with UTC and plant times.</p>
+    <h3>Who reads it</h3><p>Plant and organization administrators, super administrators and manager approvers, for this plant only.</p></div><footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=entry"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hc"><header><div class="eyebrow">Audit log</div><h2 id="hc">About the entry</h2></header>
+  <div class="body"><h3>Facts</h3><p>Time on the plant clock; the person who acted; the action; the type of record; the summary the app recorded. The record's own page opens from the band when it has one.</p></div><footer><span class="btn">Close</span></footer></div></div>
+<div class="overlay" role="presentation" data-if="help=summary"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hd"><header><div class="eyebrow">Audit log</div><h2 id="hd">About work summary</h2></header>
+  <div class="body"><h3>What it shows</h3><p>Records created on the chosen dates, for every unit you can see. Counts follow your access in the selected plant.</p><h3>Why the counts open no list</h3><p>The Tasks and RCA lists do not filter by creation date, so their totals would differ. Open the lists from the card heads.</p></div><footer><span class="btn">Close</span></footer></div></div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  const ve = document.getElementById('v-entries'); const vs = document.getElementById('v-summary');
+  ve.href = href({ view: null }); vs.href = href({ view: 'summary' });
+  (S.view === 'summary' ? vs : ve).classList.add('on');
+  document.getElementById('h1').textContent = S.page === 'entry' ? 'Audit entry' : 'Audit log';
+  if (S.signins === 'yes') document.getElementById('sw').classList.add('on');
+  if (S.charts === 'yes') document.getElementById('charts-btn').textContent = 'Hide charts';
+  document.getElementById('bsum').textContent = S.view === 'summary' ? '15 Oct – 14 Nov' : `15 Oct – 14 Nov · All actions · All records${S.signins === 'yes' ? ' · With sign-ins' : ''}`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  // [time, user, action, record, link, summary]
+  const CHANGES = [
+    ['2026-11-14 13:40', 'HDPE-TRAIN administrator', 'Changed', 'Plant', false, 'Changed plant settings of Marun HDPE: week start monday → saturday'],
+    ['2026-11-14 11:02', 'HDPE-TRAIN administrator', 'Created', 'Access grant', false, 'Created access grant · Viewer'],
+    ['2026-11-13 19:40', 'Leila', 'Created', 'Task', true, 'Created task · Replace seal on the gear pump'],
+    ['2026-11-13 16:05', 'Reza', 'Changed', 'Production plan', true, 'Changed production plan · Extruder1 HD5502 — 17 Oct 2026'],
+    ['2026-11-13 10:12', 'Reza', 'Created', 'Role delegation', false, 'Created role delegation'],
+    ['2026-11-12 08:31', 'Omid', 'Access refused', 'Export', false, null],
+  ];
+  const SIGNINS = ['Omid', 'Neda', 'Farid', 'Leila', 'Sara', 'Reza', 'HDPE-TRAIN administrator'].map((u, i) => [`2026-11-14 13:${i < 4 ? '11' : '10'}`, u, 'Signed in', 'User session', false, 'User logged in']);
+  const rows = S.signins === 'yes' ? [...SIGNINS, ...CHANGES] : CHANGES;
+  document.getElementById('ill').textContent = S.signins === 'yes' ? 'Sign-ins as in the before shot (all of its first page); the change entries below them are illustrative.' : 'Illustrative change entries (summaries follow the server\'s wording rules); with the switch on, the sign-ins of the before shot come first.';
+  const rec = (r) => (r[4] ? `<a class="lnk" href="#">${r[3]}${exit}</a>` : r[3]);
+  const sum = (r) => (r[5] ? `<span class="summ" title="${r[5]}">${r[5]}</span>` : '<span class="summ">Not recorded</span>');
+  const mark = (i, n, html) => (i === 0 ? `<span class="rel" style="display:inline-block">${html}<span class="n" style="right:-24px;top:-10px">${n}</span></span>` : html);
+  const firstLink = rows.findIndex((r) => r[4]);
+  const wide = () => `<table><caption class="sr">Audit entries</caption><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Summary</th><th><span class="sr">Open</span></th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr><td class="nw">${r[0]}</td><td>${r[1]}</td><td>${mark(i, 7, `<span class="badge">${r[2]}</span>`)}</td><td>${i === firstLink ? `<span class="rel" style="display:inline-block">${rec(r)}<span class="n" style="right:-24px;top:-10px">8</span></span>` : rec(r)}</td><td>${sum(r)}</td><td class="muted">›</td></tr>`).join('')}</tbody></table>`;
+  const stacked = () => `<table><caption class="sr">Audit entries</caption><thead><tr><th>Entry</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr><td><div class="stack"><span class="nw">${r[0]}</span><span class="line">${r[1]} <span class="badge">${r[2]}</span></span><span>${rec(r)}</span><span class="muted" style="font-size:0.8125rem">${r[5] || 'Not recorded'}</span></div></td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('rows').innerHTML = S.narrow === 'yes' ? stacked() : wide();
+  document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !el.dataset.if.split(' ').every(has); });
+</script>
+</body>
+</html>

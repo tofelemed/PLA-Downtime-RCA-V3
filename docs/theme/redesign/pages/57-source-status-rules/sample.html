@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source status rules sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.role = pick('role', ['admin', 'sara', 'author'], 'admin');
+  S.dialog = pick('dialog', ['new', 'version', 'retire'], 'none');
+  S.help = q.get('help') === '1';
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { color: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); }
+  .btn.dis { opacity: 0.55; }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.tall { height: 40px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-unknown { color: var(--traverse-status-unknown-fg); background: var(--traverse-status-unknown-bg); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .part { display: grid; gap: 0; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .ver { position: relative; display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; }
+  .ver.hl { box-shadow: inset 3px 0 0 var(--traverse-action-primary); padding-left: 12px; background: var(--traverse-surface-selected); }
+  .ver .head { min-height: 0; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin: 0; }
+  .facts dt { font-size: 0.75rem; color: var(--traverse-text-secondary); } .facts dd { margin: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; }
+  .muted { color: var(--traverse-text-secondary); }
+  .small { font-size: 0.8125rem; }
+  .reason { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .message { padding: 28px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend p a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 12px 20px 16px; display: grid; gap: 14px; }
+  .dlg h3 { margin: 6px 0 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  .fpart { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .fpart:first-child { border-top: 0; padding-top: 0; }
+  .fpart h4 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+  .fld { display: grid; gap: 4px; font-size: 0.875rem; } .fld label { font-weight: 500; } .fld .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .input { height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+  .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--traverse-border-strong); position: relative; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--traverse-surface-panel); }
+  .sw.on { background: var(--traverse-action-primary); } .sw.on::after { left: 18px; }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; } .narrow .facts { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .facts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="unk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i class="on" title="Source status rules (selected)"></i></nav>
+  <main id="main"></main>
+</div>
+<div id="dialog"></div>
+<script>
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const ic = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const nb = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const badge = (tone, word, extra = '') => { const g = { info: 'info', success: 'ok', unknown: 'unk' }[tone]; return `<span class="badge b-${tone}"${extra}>${g ? ic(g) : ''}${word}</span>`; };
+  const writer = true; // admin and sara both draft
+  const SOURCES = [
+    { title: 'API and file imports (import)', id: 'import', versions: [
+      { v: 2, state: ['success', 'In force'], from: '1 Oct 03:30', to: 'no end', rel: ['COMPLETED', 'RELEASED'], not: [], who: 'Drafted by Sara · approved by HDPE-TRAIN administrator · 1 Oct 09:10', self: false, draft: false },
+      { v: 1, state: ['neutral', 'Ended'], from: 'Built-in default (from the start)', to: 'until 1 Oct 03:30', rel: ['COMPLETED', 'RELEASED'], not: [], who: 'Drafted by System', self: false, draft: false },
+    ] },
+    { title: 'lims', id: 'lims', versions: [
+      { v: 2, state: ['info', 'Waiting for the source owner'], from: '20 Nov 03:30', to: 'no end', rel: ['AUTHORIZED'], not: ['COMPLETED', 'REVIEWED'], who: 'Drafted by Sara', self: false, draft: true, hl: true },
+      { v: 1, state: ['success', 'In force'], from: '1 Jan 03:30', to: 'no end', rel: ['AUTHORIZED'], not: ['COMPLETED'], who: 'Drafted by Mina · approved by Sara · 2 Jan 03:30', self: false, draft: false },
+    ] },
+  ];
+  const actions = (ver) => {
+    if (!ver.draft) return '';
+    const own = S.role === 'author';
+    const approve = own ? `<span class="btn primary dis" aria-describedby="sod">Approve version ${ver.v}</span><span class="reason" id="sod">You authored this: another approver must approve it (separation of duties).</span>` : `<span class="btn primary">Approve version ${ver.v}</span>`;
+    return `<div class="row rel">${approve}<a class="btn rel" href="${href({ dialog: 'retire' })}">Retire…${nb(10, 'right:-12px;top:-12px')}</a>${nb(9, 'left:-30px;top:6px')}</div>`;
+  };
+  const list = (xs) => (xs.length ? xs.map((s) => `<span class="mono">${s}</span>`).join(', ') : 'None');
+  const version = (ver, first) => `<div class="ver${ver.hl ? ' hl' : ''}" id="status-mapping-${ver.v}">
+      <div class="head rel"><h4 style="margin:0;font-size:0.875rem">Version ${ver.v}</h4>${badge(...ver.state)}${first ? nb(7, 'left:-30px;top:-2px') : ''}</div>
+      <span class="muted">${ver.from.startsWith('Built') ? ver.from : `From ${ver.from}`} · ${ver.to}</span>
+      <dl class="facts rel"><div><dt>Released</dt><dd>${list(ver.rel)}</dd></div><div><dt>Not released</dt><dd>${list(ver.not)}</dd></div>${first ? nb(8, 'left:-30px;top:0') : ''}</dl>
+      <span class="muted small">${ver.who}</span>${actions(ver)}</div>`;
+  const parts = SOURCES.map((src, si) => `<div class="part"><div class="head rel"><h3>${src.title}</h3>${si === 0 ? nb(6, 'left:-30px;top:4px') : ''}${writer ? `<span class="acts"><a class="btn" href="${href({ dialog: 'version' })}">New version</a></span>` : ''}</div>${src.versions.map((v, vi) => version(v, si === 1 && vi === 0)).join('')}</div>`).join('');
+  const body = S.state === 'error'
+    ? '<div class="errbox" role="alert"><span style="flex:1"><b>The source status rules could not be loaded</b> Try again.</span><span class="btn">Retry</span></div>'
+    : S.state === 'empty'
+      ? `<div class="message rel">${'No source status rules yet'}<span class="t">Without an approved version a source releases nothing.</span>${nb(4, 'left:calc(50% - 130px);top:20px')}</div>`
+      : `${parts}<span class="ill">Illustrative versions: the lims pair is the test fixture of status-mappings-page.test.tsx; the import pair follows the seeded default (COMPLETED and RELEASED released). HDPE-TRAIN has no rule (add <code>&amp;state=empty</code>). Version 2 of lims is highlighted as if opened from the approvals inbox.</span>`;
+  let html = `<header class="rel"><div class="eyebrow">Integration</div><h1>Source status rules</h1>${nb(1, 'left:-28px;top:4px')}</header>`;
+  html += `<section class="card"><div class="head rel"><h2>Source status rules</h2>${nb(3, 'left:-28px;top:4px')}<span class="acts">${writer ? `<a class="btn primary" href="${href({ dialog: 'new' })}">${ic('plus').replace('<svg', '<svg width="16" height="16"')}New source</a>` : ''}<span class="rel"><a class="help" href="${href({ help: '1' })}" aria-label="About this card: Source status rules"><span class="ring">?</span></a>${nb(5, 'right:-10px;top:-12px')}</span></span></div>${body}</section>`;
+  html += `<section class="legend"><h2>Changes on page 57 (Source status rules) · ?w=390 · &amp;state=empty | error · &amp;role=admin | sara | author · &amp;dialog=new | version | retire · &amp;help=1 · &amp;theme=night</h2>
+    <p>Width: <a href="${href({ w: null })}">1440</a> · <a href="${href({ w: '390' })}">390</a>. Role: <a href="${href({ role: null })}">admin</a> · <a href="${href({ role: 'sara' })}">sara (another source owner)</a> · <a href="${href({ role: 'author' })}">author of the draft</a>. Shows the Recommended answers (Ask 57.1: "Retire…"; Ask 57.2: gates as today). reza, leila, farid, neda and omid get the refusal with the eyebrow "Integration" (not drawn).</p>
+    <ol>
+      <li>Header: eyebrow "Integration" and the title; the back link, ⓘ and "New source" leave it.</li>
+      <li>No band: nothing to choose or filter; admin reaches Connectivity from the sidebar.</li>
+      <li>One report card "Source status rules" with "New source" (primary) and one help button.</li>
+      <li>The empty state inside the card (HDPE-TRAIN today; add <code>&amp;state=empty</code>).</li>
+      <li>The ⓘ text moves into the card help, with what the rules gate and who does what (add <code>&amp;help=1</code>).</li>
+      <li>Each source is a titled part with "New version"; "import" reads "API and file imports (import)".</li>
+      <li>One state badge per version: Waiting for the source owner · In force · Approved, not yet in force · Ended · Retired.</li>
+      <li>Rules as two facts, "Released" and "Not released"; short plant dates; versions divided by rules, no frames.</li>
+      <li>Approve is the shared approve button; its author sees it disabled with the reason (add <code>&amp;role=author</code>).</li>
+      <li>"Retire…" with a required reason for the author and source owners (Ask 57.1 (a), backend; add <code>&amp;dialog=retire</code>).</li>
+      <li>The draft form: titled parts, 40 px fields, the plant date field, the guard (add <code>&amp;dialog=new</code>).</li>
+      <li class="kept">Kept: the route, gates and width; the anchors <code>status-mapping-&lt;id&gt;</code>; every version, rule, interval, author, approver, approval time, self-approval badge and note; Approve and its separation of duties; the draft fields, defaults, checks and body; the empty-state words; the version block is also the approvals page's inline decision (page 42 changes with it).</li>
+    </ol></section>`;
+  document.getElementById('main').innerHTML = html;
+
+  const close = `<a class="btn" href="${href({ dialog: null, help: null })}">Cancel</a>`;
+  let dlg = '';
+  if (S.dialog === 'new' || S.dialog === 'version') {
+    const src = S.dialog === 'new' ? '<div class="fld"><label>Source system</label><span class="input muted">e.g. lims</span><span class="hint">Use import for API and file imports of production reports.</span></div>' : '<div class="fld"><label>Source system</label><span class="input" style="background:var(--traverse-surface-raised)">lims</span></div>';
+    dlg = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-d"><header><h2 id="h-d">${S.dialog === 'new' ? 'New source' : 'New version of lims'}</h2></header><div class="body">
+      <div class="fpart"><h4>Source</h4>${src}</div>
+      <div class="fpart"><h4>When it applies</h4><div class="row"><div class="fld"><label>Effective from</label><span class="input" style="width:9rem">2026-11-20</span></div><div class="fld"><label>&nbsp;</label><span class="input" style="width:6rem">06:00</span></div></div></div>
+      <div class="fpart"><h4>Statuses</h4><div class="row"><span class="input mono" style="width:12rem">AUTHORIZED</span><label class="switch"><span class="sw on"></span>Released (authorised final record)</label><span class="btn ghost dis">Remove</span><span class="reason">A version needs at least one status.</span></div><div><span class="btn">Add status</span></div></div>
+      <div class="fpart"><h4>Notes</h4><div class="fld"><label>Notes (optional)</label><span class="input muted">The source workflow documentation this follows</span></div></div>
+    </div><footer>${close}<span class="btn primary tall">Save draft</span></footer></div></div>`;
+  } else if (S.dialog === 'retire') {
+    dlg = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-r" style="width:min(460px,100%)"><header><h2 id="h-r">Retire version 2 of lims?</h2></header><div class="body"><p>It never applies. The version in force stays as it is. Your reason is kept with the version.</p><div class="fld"><label>Reason</label><span class="input muted">Required</span></div></div><footer>${close}<span class="btn danger dis">Retire version</span></footer></div></div>`;
+  } else if (S.help) {
+    dlg = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-h"><header><div class="eyebrow">Source status rules</div><h2 id="h-h">About source status rules</h2></header><div class="body">
+      <h3>What it shows</h3><p>Which status of each source system marks its released (authorised final) record. Imports use the approved version in force when the record arrives; a later version never re-evaluates stored records. Production accounting approves as the source owner, never the author.</p>
+      <h3>How it is used</h3><p>When a production record is imported, the version in force for its source decides whether it is released. Only released records can become period actuals.</p>
+      <h3>States</h3><p>Waiting for the source owner · In force · Approved, not yet in force · Ended · Retired.</p>
+      <h3>Who does what</h3><p>Integration administrators and production accountants draft; production accounting approves, never the author. A SuperAdmin may approve its own draft, marked "Self-approved (SuperAdmin)". The author or a source owner may retire a draft, with a reason.</p>
+      <h3>The first version for imports</h3><p>Plants got a first version for API and file imports (COMPLETED and RELEASED released); the source owner should replace it if the source's own workflow says otherwise.</p>
+    </div><footer><a class="btn" href="${href({ help: null })}">Close</a></footer></div></div>`;
+  }
+  document.getElementById('dialog').innerHTML = dlg;
+</script>
+</body>
+</html>

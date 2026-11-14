@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connectivity sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['console', 'connection', 'exception', 'mapping'], 'console');
+  S.tab = S.view === 'console' ? pick('tab', ['connections', 'quarantine', 'mappings'], 'connections') : pick('tab', ['subscription', 'quarantine', 'profile', 'signals', 'setup'], 'subscription');
+  S.state = pick('state', ['empty', 'error'], 'live');
+  S.help = q.get('help') === '1';
+  S.narrow = q.get('w') === '390' || window.matchMedia('(max-width: 639px)').matches;
+  if (q.get('w') === '390') root.classList.add('narrow');
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  .rel { position: relative; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .band .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .field { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; white-space: nowrap; max-width: 100%; }
+  [data-theme="night"] .field, [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .field.w44 { width: 11rem; } .field.w56 { width: 14rem; } .field.w80 { width: 20rem; }
+  .field .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .ro { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; font-weight: 500; }
+  .facts { font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; height: 36px; font-size: 0.875rem; font-weight: 500; }
+  .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--traverse-border-strong); position: relative; flex-shrink: 0; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--traverse-surface-panel); }
+  .summary { width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; font-weight: 500; }
+  .tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--traverse-border-subtle); padding-bottom: 8px; }
+  .tabs a { flex-shrink: 0; white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; color: var(--traverse-text-secondary); }
+  .tabs a[aria-current] { background: var(--traverse-surface-selected); color: var(--traverse-action-primary); font-weight: 600; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.danger { color: var(--traverse-status-danger-fg); border-color: var(--traverse-status-danger-fg); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.dis { opacity: 0.55; }
+  .btn.tall { height: 40px; }
+  .apart { margin-left: 12px; }
+  .lnk { color: var(--traverse-action-primary); font-weight: 500; white-space: nowrap; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg { width: 12px; height: 12px; }
+  .b-neutral { color: var(--traverse-text-primary); background: var(--traverse-surface-raised); border-color: var(--traverse-border-subtle); }
+  .b-unknown { color: var(--traverse-status-unknown-fg); background: var(--traverse-status-unknown-bg); }
+  .b-info { color: var(--traverse-status-info-fg); background: var(--traverse-status-info-bg); }
+  .b-success { color: var(--traverse-status-success-fg); background: var(--traverse-status-success-bg); }
+  .b-warn { color: var(--traverse-status-warning-fg); background: var(--traverse-status-warning-bg); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .muted { color: var(--traverse-text-secondary); }
+  .stack { display: grid; gap: 3px; padding: 2px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .tile { min-width: 0; display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; background: var(--traverse-surface-page); }
+  .tile .t { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .tile .v { margin-top: 6px; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .d { margin-top: auto; padding-top: 6px; font-size: 0.8125rem; }
+  dl.fl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; font-size: 0.875rem; }
+  dl.fl dt { color: var(--traverse-text-secondary); font-size: 0.75rem; } dl.fl dd { margin: 2px 0 0; }
+  .note { padding: 10px 12px; border-radius: 6px; background: var(--traverse-surface-raised); font-size: 0.875rem; }
+  .part { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--traverse-border-subtle); }
+  .part:first-of-type { border-top: 0; padding-top: 0; }
+  .part h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .fld { display: grid; gap: 4px; font-size: 0.875rem; }
+  .fld label { font-weight: 500; }
+  .fld .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); }
+  .input { height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); }
+  .reason { font-size: 0.8125rem; color: var(--traverse-text-secondary); }
+  .foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .foot a { margin-left: auto; font-weight: 600; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .pager span { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--traverse-border-subtle); border-radius: 6px; }
+  .errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--traverse-status-danger-fg); border-radius: 8px; background: var(--traverse-status-danger-bg); color: var(--traverse-status-danger-fg); font-size: 0.875rem; }
+  .message { padding: 24px 12px; display: grid; place-items: center; gap: 6px; text-align: center; font-weight: 500; }
+  .message .t { font-weight: 400; color: var(--traverse-text-secondary); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend p a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  .dlg dd { color: var(--traverse-text-secondary); }
+  .dlg footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); }
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .narrow .layout { width: 390px; margin: 0 auto; border-left: 1px solid var(--traverse-border-subtle); border-right: 1px solid var(--traverse-border-subtle); }
+  .narrow .rail { display: none; } .narrow main { padding: 16px; overflow-x: clip; }
+  .narrow .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .narrow dl.fl, .narrow .grid2 { grid-template-columns: 1fr; } .narrow .dlg dl { grid-template-columns: 1fr; }
+  @media (max-width: 639px) { .rail { display: none; } main { padding: 16px; overflow-x: clip; } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } dl.fl, .grid2, .dlg dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="unk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Connectivity (selected)"></i></nav>
+  <main id="main"></main>
+</div>
+<div id="dialog"></div>
+<script>
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  const ic = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const nb = (num, pos) => `<span class="n" style="${pos}">${num}</span>`;
+  const badge = (tone, word) => { const glyph = { info: 'info', success: 'ok', warn: 'warn', unknown: 'unk' }[tone]; return `<span class="badge b-${tone}">${glyph ? ic(glyph) : ''}${word}</span>`; };
+  const help = (title) => `<button class="help" type="button" aria-label="About this card: ${title}"><span class="ring">?</span></button>`;
+  const card = (title, body, { acts = '', badges = '', num = '' } = {}) => `<section class="card"><div class="head rel"><h2>${title}</h2>${badges}${num}<span class="acts">${acts}${help(title)}</span></div>${body}</section>`;
+  const sel = (text, cls, label) => `<span class="field ${cls}" role="combobox" aria-label="${label}">${text}<span class="chev">▾</span></span>`;
+  const sw = (label) => `<label class="switch"><span class="sw"></span>${label}</label>`;
+  const band = (inner, summary, end = '', num = '', fold = true) => S.narrow && fold
+    ? `<section class="card rel" role="group" style="padding:8px"><button class="summary" type="button">${ic('sliders').replace('<svg', '<svg width="16" height="16"')}<span>${summary}</span><span style="margin-left:auto">▾</span></button>${num}</section>`
+    : `<section class="card band rel" role="group" style="display:flex">${inner}${end ? `<span class="end">${end}</span>` : ''}${num}</section>`;
+  const tabRow = (items, current, label, num) => `<div class="rel"><nav class="tabs" aria-label="${label}">${items.map(([key, word]) => `<a href="${href({ tab: key === items[0][0] ? null : key, inactive: null })}"${key === current ? ' aria-current="page"' : ''}>${word}</a>`).join('')}</nav>${num}</div>`;
+  const foot = (next) => (next ? `<footer class="foot"><a href="${href({ tab: next[0] })}">Next: ${next[1]} →</a></footer>` : '');
+  const table = (heads, rows, stacked) => (S.narrow
+    ? `<table><thead><tr><th>${heads[0]}</th></tr></thead><tbody>${rows.map((r) => `<tr><td><div class="stack">${stacked(r)}</div></td></tr>`).join('')}</tbody></table>`
+    : `<div class="tbl"><table><thead><tr>${heads.map((h) => `<th${h.endsWith(' ') ? ' class="r"' : ''}>${h.trim()}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.cells.map((c, i) => `<td${heads[i].endsWith(' ') ? ' class="r"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+  const err = (what) => `<div class="errbox" role="alert"><span style="flex:1"><b>${what} could not be loaded</b> Try again; the filters are kept.</span><span class="btn">Retry</span></div>`;
+
+  // ---------- console ----------
+  const CONNS = [
+    { name: 'Extruder1 MQTT measurements', source: 'MQTT', feed: ['success', 'Connected'], state: ['info', 'Active'], ver: 1, cred: 'Stored', facts: 'mqtt://broker.marun:8883 · 3 topic filters' },
+    { name: 'Marun OT feeds (UI e2e)', source: 'MQTT', feed: ['success', 'Connected'], state: ['info', 'Active'], ver: 1, cred: 'Stored', facts: 'mqtt://broker.marun:8883 · 2 feeds (PLA, downtime)' },
+  ];
+  function consoleConnections() {
+    const rows = CONNS.map((c, i) => ({ c, cells: [`<a class="lnk" href="${href({ view: 'connection', tab: null })}">${c.name}</a>`, `<span class="badge b-neutral">${c.source}</span>`, `<span class="rel" style="display:inline-block">${badge(...c.feed)}${i === 0 ? nb(22, 'right:-26px;top:-10px') : ''}</span>`, `<span class="rel" style="display:inline-block">${badge(...c.state)}${i === 0 ? nb(10, 'right:-26px;top:-10px') : ''}</span>`, String(c.ver), c.cred] }));
+    const body = S.state === 'error' ? err('The connections') : S.state === 'empty' ? `<div class="message">No active connections<span class="t">Turn on Show inactive, or create one with New connection.</span></div>` : `${table(['Name', 'Source', 'Feed', 'State', 'Settings version ', 'Credential'], rows, (r) => `<span class="line"><a class="lnk" href="#">${r.c.name}</a> ${badge(...r.c.state)}</span><span class="line">${badge(...r.c.feed)} <span class="muted">${r.c.source} · ${r.c.facts}</span></span><span class="line muted">Settings version ${r.c.ver} · Credential ${r.c.cred.toLowerCase()}</span>`)}<div class="pager"><span>‹ Previous</span><span>Next ›</span></div>`;
+    return band(sw('Show inactive'), 'Active connections', '', nb(3, 'left:-12px;top:-12px'))
+      + card('Connections', body, { acts: `<a class="btn primary rel" href="#">${ic('plus').replace('<svg', '<svg width="16" height="16"')}New connection${nb(6, 'right:-12px;top:-12px')}</a>`, num: nb(8, 'left:-28px;top:4px') })
+      + '<span class="ill">Rows as the before capture shows them (HDPE-TRAIN, admin). The Feed column is Ask 56.2 (a); its values are illustrative.</span>';
+  }
+  function consoleQuarantine() {
+    const ITEMS = [
+      ['Source not mapped to a unit', 'Marun OT feeds (UI e2e)', 'Pelletizer1', 'Element path Pelletizer1; delivered unit Pelletizer1', '1', '28 Oct 16:30', ['warn', 'Open']],
+      ['Unknown reason / impact code', 'Marun OT feeds (UI e2e)', 'MARUN-HDPE-EXT1-20261028-1700', '"SCREEN-CHANGE" is not a code of this plant; the stop was created uncoded', '1', '28 Oct 17:00', ['success', 'Resolved']],
+    ];
+    const rows = ITEMS.map((it, i) => ({ it, cells: [`<a class="lnk" href="${href({ view: 'exception', tab: null })}">${it[0]}</a>`, it[1], `<span class="mono">${it[2].length > 24 ? `${it[2].slice(0, 24)}…` : it[2]}</span> ${ic('copy').replace('<svg', '<svg width="14" height="14"')}`, `<span class="muted" title="${it[3]}">${it[3].slice(0, 34)}…</span>`, it[4], `<span class="rel" style="display:inline-block">${it[5]}${i === 0 ? nb(11, 'right:-26px;top:-10px') : ''}</span>`, badge(...it[6])] }));
+    const body = S.state === 'error' ? err('The quarantine') : S.state === 'empty' ? `<div class="message">Nothing quarantined<span class="t">Nothing is waiting for these filters.</span></div>` : table(['Problem', 'Connection', 'Source object', 'Detail', 'Occurrences ', 'Last seen', 'State'], rows, (r) => `<span class="line"><a class="lnk" href="#">${r.it[0]}</a> ${badge(...r.it[6])}</span><span class="line muted">${r.it[1]}</span><span class="line mono">${r.it[2]}</span><span class="line muted">${r.it[3]}</span><span class="line muted">${r.it[4]} occurrence · last ${r.it[5]}</span>`);
+    return band(`${sel('All connections', 'w44', 'Connection')}${sel('All problems', 'w56', 'Problem')}${sel('All states', 'w44', 'State')}${nb(4, 'left:180px;top:-12px')}`, 'All states · All problems', '', nb(3, 'left:-12px;top:-12px'))
+      + card('Quarantined items', body, { acts: '<span class="btn">Refresh</span>' })
+      + '<span class="ill">Items from the 28 Oct 2026 MQTT run (docs/DOWNTIME_MQTT_E2E_REPORT.md), shown with "All states"; illustrative today.</span>';
+  }
+  function consoleMappings() {
+    const rows = [{ v: 'Pelletizer1', m: 'Exact path', t: 'Unit · HDPE Extruder 1', c: 'Marun OT feeds (UI e2e)', p: 0, ver: 'Version 1', inact: false }, { v: 'HDPE\\Extruder1\\*', m: 'Pattern', t: 'Unit · HDPE Extruder 1', c: 'Every connection', p: 10, ver: 'Version 2', inact: true }]
+      .map((r) => ({ r, cells: [`<a class="lnk mono" href="${href({ view: 'mapping', tab: null })}">${r.v}</a>`, r.m, r.t, r.c, String(r.p), `${r.ver}${r.inact ? ` ${badge('unknown', 'Inactive')}` : ''}`] }));
+    return band(`${sel('All match kinds', 'w44', 'Match')}${sw('Show inactive')}`, 'All match kinds · Show inactive', '', nb(3, 'left:-12px;top:-12px'))
+      + card('Source mappings', table(['Source value', 'Match', 'Maps to', 'Connection', 'Precedence ', 'Version'], rows, (x) => `<span class="line"><a class="lnk mono" href="#">${x.r.v}</a>${x.r.inact ? badge('unknown', 'Inactive') : ''}</span><span class="line">${x.r.m} → ${x.r.t}</span><span class="line muted">${x.r.c}</span><span class="line muted">Precedence ${x.r.p} · ${x.r.ver}</span>`), { acts: '<a class="btn primary" href="#">New mapping</a>' })
+      + '<span class="ill">The first rule is the binding made in the 28 Oct run; the pattern rule is illustrative.</span>';
+  }
+
+  // ---------- connection ----------
+  function connectionBand() {
+    const inner = `${sel('Marun OT feeds (UI e2e)', 'w80', 'Connection')}<span class="facts">MQTT 5 · mqtt://broker.marun:8883 · 2 feeds (PLA, downtime) · Settings version 1 · Credential stored (write-only)</span>${badge('info', 'Active')}`;
+    const end = `<span class="btn">Edit</span><span class="btn danger apart">Deactivate</span><a class="lnk rel" href="#">Production loss events${exit}${nb(7, 'right:-14px;top:-14px')}</a><a class="lnk" href="${href({ view: 'console', tab: null })}">All connections${exit}</a>`;
+    return band(inner, 'Marun OT feeds (UI e2e) · Active', end, nb(5, 'left:-12px;top:-12px'));
+  }
+  function subscriptionTab() {
+    const facts = [['Last observation', '28 Oct 19:40 (3 min ago)'], ['Last message (since the data intake last restarted)', '28 Oct 19:40 (3 min ago)'], ['Last persist (since the data intake last restarted)', '28 Oct 19:40 (3 min ago)'], ['Heartbeat', '28 Oct 19:43 (8 s ago)'], ['In flight', '0'], ['Reconnects', '0']];
+    const health = card('Subscription health', `<div class="head" style="min-height:0"><span class="badge b-neutral">Job running</span>${badge('success', 'Source available')}</div><dl class="fl rel">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}${nb(13, 'right:-6px;top:-6px')}</dl><details><summary>Technical connection details</summary><p class="muted">Effective client id · Session present on last connect · Lease · Subscribed filters <span class="mono">proact/marun/hdpe/pla, proact/marun/hdpe/downtime</span></p></details>`, { badges: badge('success', 'Connected'), acts: '<span class="btn">Pause</span><span class="btn">Drain</span><span class="btn danger apart">Stop</span><span class="btn ghost">Audit trail</span>', num: nb(8, 'left:-28px;top:4px') });
+    const COUNTS = [['Received', 15], ['Accepted', 14], ['Duplicate', 1], ['Stale', 0], ['Conflict', 0], ['Rejected at decode', 0], ['Quarantined (open)', 0, 'the open quarantined items'], ['Parked (open)', 1, 'the parked items']];
+    const tiles = `<div class="tiles rel">${COUNTS.map(([t, v, drill]) => `<div class="tile"><span class="t">${t}</span><span class="v">${v}</span>${drill ? `<span class="d"><a href="${href({ tab: 'quarantine' })}" aria-label="List ${drill}">List<svg class="exit" aria-hidden="true"><use href="#down"/></svg></a></span>` : ''}</div>`).join('')}${nb(16, 'right:-8px;top:-10px')}</div>`;
+    const test = card('Connection test', `<p class="muted" style="margin:0">Tested 28 Oct 19:20 · Broker reachable, credentials accepted, TLS mode system.</p>`, { badges: badge('success', 'Broker answered'), acts: '<span class="btn primary">Test connection</span>' });
+    return `${health}${card('Counters', tiles)}${test}<span class="ill">Counters from the 28 Oct 2026 run; times illustrative.</span>`;
+  }
+  function profileTab() {
+    const feed = (n, id, purpose, topic, extra) => `<div class="part"><h3>Feed ${n} <span class="muted" style="font-weight:400">(${id})</span></h3><div class="grid2"><div class="fld"><label>Purpose</label><span class="input">${purpose} ▾</span></div><div class="fld"><label>Topic</label><span class="input mono">${topic}</span><span class="hint">The topic OT publishes on (+ matches one level, # the rest).</span></div>${extra}</div><details><summary>Example message for OT</summary></details></div>`;
+    const body = `<div class="note rel">Unsaved changes · <span class="btn primary">Save profile</span> <span class="btn">Discard changes</span>${nb(21, 'right:-8px;top:-10px')}</div>${feed(1, 'pla-extruder1', 'PLA', 'proact/marun/hdpe/pla', '<div class="fld"><label>Unit</label><span class="input">HDPE Extruder 1 ▾</span></div>')}${feed(2, 'downtime-hdpe', 'Downtime', 'proact/marun/hdpe/downtime', '<div class="fld"><label>Duration unit</label><span class="input">Minutes ▾</span></div>')}<div class="head"><span class="btn">Add PLA feed</span><span class="btn">Add downtime feed</span></div>`;
+    return card('Message profile', body, { num: nb(13, 'left:-28px;top:4px') }) + '<span class="ill">Two feeds as in the 28 Oct run; field values illustrative. The help says the feed belongs to the data engineering team and Traverse Forge only subscribes (ruling 14).</span>';
+  }
+  function signalsTab() {
+    const rows = [{ n: 'EXT1 throughput', k: 'Rate', u: 't/h', p: 'HDPE Extruder 1', v: 'Version 1 · current' }, { n: 'EXT1 machine state', k: 'State', u: 'Not set', p: 'HDPE Extruder 1', v: 'Version 1 · current' }]
+      .map((r) => ({ r, cells: [`<a class="lnk" href="#">${r.n}${exit}</a>`, r.k, r.u, r.p, r.v, '<span class="btn">Preview</span>'] }));
+    return card('Signals', table(['Signal', 'Type', 'Unit of measure', 'Production unit', 'Version', '<span class="sr">Stored samples and quantity</span>'], rows, (x) => `<span class="line"><a class="lnk" href="#">${x.r.n}${exit}</a></span><span class="line muted">${x.r.k} · ${x.r.u} · ${x.r.p}</span><span class="line muted">${x.r.v}</span><span class="line"><span class="btn">Preview</span></span>`), { acts: '<a class="btn primary" href="#">New signal</a>', num: nb(24, 'left:-28px;top:4px') })
+      + card('EXT1 throughput', `<p class="muted" style="margin:0">MQTT has no source backfill. Correct the settings, then replay the retained raw messages from the quarantine, or ask the data engineering team to publish the data again. <span class="ill">(the card help, shown here)</span></p><span class="muted">The first 50 of 312 samples (boundary neighbours marked)</span>`, { num: nb(14, 'left:-28px;top:4px') })
+      + '<span class="ill">Signal names illustrative.</span>';
+  }
+  function setupTab() {
+    return band(sel('HDPE Extruder 1', 'w80', 'Production unit'), 'HDPE Extruder 1')
+      + card('Approved output source', `<p style="margin:0">MQTT, version 1 of this unit. <a class="lnk" href="#">Source priority${exit}</a></p>`)
+      + card('Remaining setup', `<p style="margin:0" class="band"><a class="lnk" href="#">Stop-engine settings${exit}</a><a class="lnk" href="#">Profiles and approved rates${exit}</a><a class="lnk" href="#">Published calendars${exit}</a><a class="lnk" href="#">Plans and period accounting${exit}</a><a class="lnk" href="#">Valuation and FX${exit}</a></p>`)
+      + '<span class="ill">Signals of the unit, stored state coverage and the derived-stop preview keep their content as framed cards (not drawn).</span>';
+  }
+  function quarantineTabOfConnection() {
+    return band(`${sel('All problems', 'w56', 'Problem')}${sel('Open', 'w44', 'State')}`, 'Open · All problems', '', nb(23, 'left:-12px;top:-12px'))
+      + card('Quarantined items', '<div class="message">Nothing quarantined<span class="t">Nothing is waiting for these filters.</span></div>', { acts: '<span class="btn">Refresh</span>' });
+  }
+
+  // ---------- quarantined item, mapping rule ----------
+  function exceptionView() {
+    const bandHtml = band(`<span class="ro" role="textbox" aria-readonly="true" aria-label="Problem">Source not mapped to a unit</span><span class="facts">Marun OT feeds (UI e2e) · Pelletizer1</span>${badge('warn', 'Open')}`, 'Source not mapped to a unit · Open', `<a class="lnk" href="${href({ view: 'console', tab: 'quarantine' })}">Quarantine${exit}</a>`, nb(17, 'left:-12px;top:-12px'), false);
+    const what = card('What happened', `<p style="margin:0">Bind the source element to a unit, or add a rule under Source mappings; then replay this record. If the element is not accounted in Traverse Forge, mark it irrecoverable.</p><dl class="fl"><div><dt>Connection</dt><dd>Marun OT feeds (UI e2e)</dd></div><div><dt>Source object</dt><dd class="mono">Pelletizer1 ${ic('copy').replace('<svg', '<svg width="14" height="14"')}</dd></div><div><dt>Element path</dt><dd>Pelletizer1</dd></div><div><dt>Occurrences</dt><dd>1</dd></div><div><dt>First seen</dt><dd>28 Oct 16:30</dd></div><div><dt>Last seen</dt><dd>28 Oct 16:30</dd></div></dl>`);
+    const resolve = card('Resolve', `<div><span class="btn">Bind source to a unit</span></div><div class="fld"><label>Reason <span class="muted">(required)</span></label><span class="input muted">Why this item is resolved or closed</span><span class="hint">Kept in the audit trail.</span></div><div class="head rel" style="min-height:0"><span class="btn">Dry-run replay</span><span class="btn primary dis">Replay and resolve</span><span class="reason">Enter the reason and run a dry-run replay first.</span><span class="btn danger dis apart">Mark irrecoverable</span><span class="reason">Enter the reason first.</span>${nb(18, 'right:-8px;top:-12px')}</div>`);
+    const tech = `<section class="card"><div class="head"><h2>▸ Technical detail</h2><span class="acts">${help('Technical detail')}</span></div><span class="muted">Recorded detail · Raw message (credential-like keys redacted)</span></section>`;
+    return `${bandHtml}${what}${resolve}${tech}<span class="ill">Item from the 28 Oct 2026 run, before it was bound; illustrative today.</span>`;
+  }
+  function mappingView() {
+    const bandHtml = band(`<span class="ro" role="textbox" aria-readonly="true" aria-label="Mapping rule">Pelletizer1 → Unit · HDPE Extruder 1</span><span class="facts">Version 1</span>`, 'Pelletizer1 → HDPE Extruder 1', `<a class="lnk" href="${href({ view: 'console', tab: 'mappings' })}">Source mappings${exit}</a>`, nb(20, 'left:-12px;top:-12px'), false);
+    const fld = (l, v, h = '') => `<div class="fld"><label>${l}</label><span class="input">${v}</span>${h ? `<span class="hint">${h}</span>` : ''}</div>`;
+    const form = `<section class="card rel">${nb(19, 'left:-12px;top:-12px')}<div class="part"><h3>Source</h3><div class="grid2">${fld('Match', 'Exact path ▾')}${fld('Source value', 'Pelletizer1', 'Paths and patterns use backslash or slash as separators and ignore case; * matches any run, ? one character.')}${fld('Connection', 'Marun OT feeds (UI e2e) ▾')}${fld('Precedence (higher wins among patterns)', '0')}</div></div><div class="part"><h3>Target</h3><div class="grid2">${fld('Maps to', 'Unit ▾')}${fld('Unit', 'HDPE Extruder 1 ▾')}</div></div><div class="part"><h3>Validity</h3><div class="grid2">${fld('Valid from (optional)', 'Not set')}${fld('Valid until (optional)', 'Not set')}</div><label class="switch"><span class="sw"></span>Active</label></div><div class="part"><h3>Description</h3>${fld('Description (optional)', 'Bound from the quarantine on 28 Oct')}</div><div class="head"><span class="btn primary tall">Save as next version</span><span class="btn tall">Cancel</span></div></section>`;
+    return `${bandHtml}${form}${card('▸ Test resolution', '<span class="muted">Collapsed by default: a path or id, "Test resolution", the result lines.</span>', { num: nb(25, 'left:-28px;top:4px') })}<span class="ill">The rule from the 28 Oct run; description illustrative.</span>`;
+  }
+
+  // ---------- page ----------
+  const TITLE = { console: 'Connectivity', connection: 'Connection', exception: 'Quarantined item', mapping: 'Mapping rule' }[S.view];
+  let html = `<header class="rel"><div class="eyebrow">Integration</div><h1>${TITLE}</h1>${nb(1, 'left:-28px;top:4px')}</header>`;
+  if (S.view === 'console') {
+    const TABS = [['connections', 'Connections'], ['quarantine', 'Quarantine'], ['mappings', 'Source mappings']];
+    html += tabRow(TABS, S.tab, 'Connectivity tabs', nb(2, 'left:-12px;top:-6px'));
+    html += { connections: consoleConnections, quarantine: consoleQuarantine, mappings: consoleMappings }[S.tab]();
+    html += foot({ connections: ['quarantine', 'Quarantine'], quarantine: ['mappings', 'Source mappings'], mappings: null }[S.tab]);
+  } else if (S.view === 'connection') {
+    const TABS = [['subscription', 'Subscription'], ['quarantine', 'Quarantine'], ['profile', 'Message profile'], ['signals', 'Signals'], ['setup', 'Setup readiness']];
+    html += connectionBand() + tabRow(TABS, S.tab, 'Connection tabs', nb(7, 'left:-12px;top:-6px'));
+    html += { subscription: subscriptionTab, quarantine: quarantineTabOfConnection, profile: profileTab, signals: signalsTab, setup: setupTab }[S.tab]();
+    const i = TABS.findIndex((t) => t[0] === S.tab);
+    html += foot(TABS[i + 1] ?? null);
+  } else {
+    html += S.view === 'exception' ? exceptionView() : mappingView();
+  }
+  html += `<section class="legend"><h2>Changes on page 56 (Connectivity) · ?view=console | connection | exception | mapping · &amp;tab=… · ?w=390 · &amp;state=empty | error · &amp;help=1 · &amp;theme=night</h2>
+    <p>Views: <a href="${href({ view: 'console', tab: null })}">Console</a> (<a href="${href({ view: 'console', tab: 'quarantine' })}">Quarantine</a>, <a href="${href({ view: 'console', tab: 'mappings' })}">Source mappings</a>) · <a href="${href({ view: 'connection', tab: null })}">Connection</a> (<a href="${href({ view: 'connection', tab: 'quarantine' })}">Quarantine</a>, <a href="${href({ view: 'connection', tab: 'profile' })}">Message profile</a>, <a href="${href({ view: 'connection', tab: 'signals' })}">Signals</a>, <a href="${href({ view: 'connection', tab: 'setup' })}">Setup readiness</a>) · <a href="${href({ view: 'exception', tab: null })}">Quarantined item</a> · <a href="${href({ view: 'mapping', tab: null })}">Mapping rule</a>. Width: <a href="${href({ w: null })}">1440</a> · <a href="${href({ w: '390' })}">390</a>. Help: <a href="${href({ help: '1' })}">open</a>. Shows the Recommended answers (Ask 56.1: SuperAdmin only, words corrected; Ask 56.2: the Feed column).</p>
+    <p>Figures: the two connections are HDPE-TRAIN's as captured; topics, counters, quarantine items and the mapping rule come from the 28 Oct 2026 MQTT run report and are illustrative today. Every other persona gets the refusal with the eyebrow "Integration" (not drawn).</p>
+    <ol>
+      <li>Headers: eyebrow "Integration" and a title on every route; no back link, description or action.</li>
+      <li>Console tabs as the shared tab row of links, today's order; a tab link carries only its own tab; foot strip "Next: …".</li>
+      <li>Each tab's filters in a band under the tab row; one summary button at 390.</li>
+      <li>Selects named by their options ("All connections", "All problems", "All states", "All match kinds").</li>
+      <li>Connection page: title "Connection", object band (selector, facts, state; Edit, Deactivate apart, exits at the end).</li>
+      <li>"New connection", "New mapping", "New signal" in their card heads, the card's one primary.</li>
+      <li>MQTT tabs in work order: Subscription · Quarantine · Message profile · Signals · Setup readiness; "Production loss events ↗" at the band end.</li>
+      <li>Report cards (X20), no nested frames; the feeds are titled parts of one card.</li>
+      <li>One help button per card; every ⓘ sentence in it (add <code>&amp;help=1</code>).</li>
+      <li>States as status badges from one map (Active info, Inactive unknown, Open warning, Resolved success); classification neutral.</li>
+      <li>Dates "28 Oct 16:30"; ages through the duration format.</li>
+      <li>At 390 every wide table stacks, every fact kept (add <code>?w=390</code>).</li>
+      <li>No "server", "payload", "worker" or code names: "Message profile", "since the data intake last restarted", "Raw message".</li>
+      <li>Project rule: republish texts name the data engineering team; Traverse Forge only subscribes.</li>
+      <li>Not drawn: role texts say "Only a SuperAdmin …" (Ask 56.1 (a)); refusals get the eyebrow.</li>
+      <li>Counters as the shared tiles; the two open counts list their quarantine items.</li>
+      <li>Quarantined item: title "Quarantined item", band with the problem once; cards What happened · Resolve · Technical detail (collapsed).</li>
+      <li>Disabled controls say why, the reason after the button.</li>
+      <li>Forms: titled parts, 40 px controls, one primary.</li>
+      <li>Edit pages: a read-only band naming the object and its exit.</li>
+      <li>Not drawn: the shared unsaved-changes guard on the wizard, signal, mapping and message profile.</li>
+      <li>The Feed column on the connection list (Ask 56.2 (a), backend field).</li>
+      <li>A connection's Quarantine tab drops the disabled Connection select.</li>
+      <li>Signals: "Preview", the preview card titled with the signal, the truncation said; the name links to the historian ↗.</li>
+      <li>The rule's help says it is changed in place and replays use it as it is now.</li>
+      <li class="kept">Kept: every route, URL key and test id; the gates (SuperAdmin only) and the server's role rules; every column, value, command, confirmation and audit reason; the eight counters and every subscription fact; the source type picker with Kafka and OPC UA disabled; the MQTT wizard's four steps; the profile merge patch; setup readiness and its links; the quarantine suggestions (reworded where needed); keyset pages of 20; 36 px band controls and compact rows.</li>
+    </ol></section>`;
+  document.getElementById('main').innerHTML = html;
+
+  if (S.help) {
+    const HELP = {
+      console: ['Connectivity', 'About connections', [['What it shows', 'Connections to plant sources (PI Web API, MQTT). Credentials are stored encrypted and never shown.'], ['Columns', 'Feed: whether the subscription is receiving (Connected, Disconnected, Parked: duplicate feed, Paused, Stopped, Failed, No subscription yet). Settings version: how many times the settings were saved. Credential: Stored or Not stored.'], ['Who changes connections', 'Only a SuperAdmin changes connections here. The MQTT feed belongs to the data engineering team; Traverse Forge only subscribes to it.']]],
+      connection: ['Connection', 'About the subscription', [['What it shows', 'Whether this connection is receiving: the status, the job that holds the subscription, and when the last message, persist and heartbeat arrived.'], ['Basis', 'Message and persist times and the counters restart when the data intake restarts; the last observation is stored.'], ['When values are missing', '"Never" or "None since the data intake last restarted"; "No subscription yet" until the subscription starts, within 10 s of activating the connection.']]],
+      exception: ['Quarantined item', 'About this item', [['What it shows', 'One source record that could not be placed or decoded, what the source sent, and how often.'], ['Resolving', 'Fix the cause first (bind the source, add a rule, add the code), run a dry-run replay, then replay and resolve. Marking it irrecoverable closes it for good. Every command keeps its reason in the audit trail.']]],
+      mapping: ['Mapping rule', 'About mapping rules', [['What it shows', 'Where records of a source land: a unit or an asset, matched by exact id, exact path, pattern or AF binding, in that order.'], ['Changes', 'The rule keeps one current form; earlier forms are in the audit log, and a replay of older records uses the rule as it is now.']]],
+    }[S.view];
+    document.getElementById('dialog').innerHTML = `<div class="overlay"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-help"><header><div class="eyebrow">${HELP[0]}</div><h2 id="h-help">${HELP[1]}</h2></header><div class="body">${HELP[2].map(([h, t]) => `<h3>${h}</h3><p>${t}</p>`).join('')}</div><footer><a class="btn" href="${href({ help: null })}">Close</a></footer></div></div>`;
+  }
+</script>
+</body>
+</html>

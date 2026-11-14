@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizations and plants sample</title>
+<link rel="stylesheet" href="../../../../../.claude/skills/traverse-design-system/references/tokens.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (q.get('theme') === 'night') root.setAttribute('data-theme', 'night');
+  const pick = (key, values, fallback) => (values.includes(q.get(key)) ? q.get(key) : fallback);
+  const S = {};
+  S.view = pick('view', ['list', 'plant-new', 'plant-edit', 'org-new', 'org-edit'], 'list');
+  S.role = pick('role', ['admin', 'tenantadmin', 'orgadmin', 'reza'], 'admin');
+  S.dialog = pick('dialog', ['site-add', 'site-rename'], 'none');
+  S.state = pick('state', ['locked', 'conflict', 'open'], 'locked');
+  S.help = pick('help', ['organizations', 'plants', 'sites', 'plant', 'organization'], 'none');
+  S.narrow = q.get('w') === '390' ? 'yes' : (window.matchMedia('(max-width: 639px)').matches ? 'yes' : 'no');
+  if (q.get('w') === '390') root.classList.add('narrow');
+  S.page = S.role === 'reza' ? 'refused' : S.view;
+  S.kind = S.view.startsWith('org') ? 'org' : 'plant';
+  S.sa = S.role === 'admin' ? 'yes' : 'no';
+  S.addplant = ['admin', 'orgadmin'].includes(S.role) ? 'yes' : 'no';
+  S.sites = ['admin', 'tenantadmin', 'orgadmin'].includes(S.role) ? 'yes' : 'no';
+</script>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; color: var(--traverse-text-primary); background: var(--traverse-surface-page); }
+  a { color: var(--traverse-action-primary); text-decoration: none; }
+  .n { position: absolute; z-index: 60; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 ui-sans-serif, system-ui; background: var(--traverse-text-primary); color: var(--traverse-surface-panel); box-shadow: 0 0 0 2px var(--traverse-surface-page); }
+  .shell { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--traverse-border-subtle); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .brand { width: 30px; height: 30px; border-radius: 12px; display: grid; place-items: center; font: 700 0.75rem/1 ui-sans-serif; background: var(--traverse-action-primary); color: var(--traverse-action-on); flex-shrink: 0; }
+  .layout { display: flex; }
+  .rail { width: 64px; flex-shrink: 0; min-height: calc(100vh - 56px); border-right: 1px solid var(--traverse-border-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; }
+  .rail i { width: 36px; height: 36px; border-radius: 8px; display: block; border: 1px dashed var(--traverse-border-subtle); }
+  .rail i.on { border: 0; background: var(--traverse-surface-selected); box-shadow: inset 3px 0 0 var(--traverse-action-primary); }
+  main { position: relative; flex: 1; min-width: 0; padding: 24px; display: grid; gap: 16px; align-content: start; }
+  main.form { max-width: 900px; margin: 0 auto; }
+  html.narrow body { max-width: 390px; margin: 0 auto; border-inline: 1px solid var(--traverse-border-subtle); }
+  html.narrow .rail, html.narrow .zone { display: none; }
+  html.narrow main { padding: 16px; }
+  .rel { position: relative; }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  h1 { margin: 2px 0 0; font-size: 1.5rem; font-weight: 600; display: inline; }
+  .titleline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .card { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
+  .head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  .head .acts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .help { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: transparent; color: var(--traverse-text-secondary); cursor: pointer; }
+  .help .ring { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; font: 600 0.6875rem/1 ui-sans-serif, system-ui; }
+  .btn { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--traverse-action-primary); border-color: var(--traverse-action-primary); color: var(--traverse-action-on); }
+  .btn.f { height: 40px; }
+  .ghost { height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 6px; color: var(--traverse-text-primary); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+  .ibtn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--traverse-text-secondary); }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); background: var(--traverse-surface-raised); padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--traverse-border-subtle); vertical-align: middle; }
+  td.acts { text-align: right; white-space: nowrap; }
+  .mono { font-family: var(--traverse-font-mono, ui-monospace, monospace); font-size: 0.8125rem; }
+  .muted { color: var(--traverse-text-secondary); }
+  .small { font-size: 0.75rem; }
+  .ill { font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid var(--traverse-border-subtle); border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--traverse-text-primary); background: var(--traverse-surface-raised); }
+  .stack { display: grid; gap: 3px; padding: 4px 0; }
+  .stack .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .stack .acts { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
+  .exit { width: 14px; height: 14px; vertical-align: -2px; margin-left: 3px; }
+  /* forms */
+  .parts { display: grid; gap: 16px; }
+  fieldset { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--traverse-border-subtle); min-width: 0; }
+  fieldset:first-child { border-top: 0; padding-top: 0; }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 600; }
+  .grid2 { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  html.narrow .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .span2 { grid-column: 1 / -1; }
+  .fld { display: grid; gap: 6px; font-size: 0.875rem; }
+  .fld label, .fld .lbl { font-weight: 500; }
+  .req { color: var(--traverse-status-danger-fg); }
+  .input { height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--traverse-border-strong); border-radius: 6px; background: var(--traverse-surface-panel); font-size: 0.875rem; overflow: hidden; white-space: nowrap; }
+  [data-theme="night"] .input { background: var(--traverse-surface-raised); }
+  .input.area { height: 80px; align-items: flex-start; padding-top: 10px; white-space: normal; }
+  .input.dis { background: var(--traverse-surface-raised); color: var(--traverse-text-muted); border-color: var(--traverse-border-subtle); }
+  .input .chev { margin-left: auto; color: var(--traverse-text-secondary); }
+  .input.ph { color: var(--traverse-text-muted); }
+  .hint { font-size: 0.75rem; color: var(--traverse-text-secondary); line-height: 1.4; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note { padding: 12px 14px; border: 1px solid var(--traverse-status-info-fg); border-radius: 8px; background: var(--traverse-status-info-bg); font-size: 0.875rem; }
+  .nogo { padding: 14px 16px; border: 1px solid var(--traverse-border-subtle); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; }
+  .legend { padding: 16px; border: 1px dashed var(--traverse-border-strong); border-radius: 8px; background: var(--traverse-surface-panel); font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .legend h2 { margin: 0 0 8px; font-size: 1rem; color: var(--traverse-text-primary); overflow-wrap: anywhere; }
+  .legend ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
+  .legend li::marker { font-weight: 600; color: var(--traverse-text-primary); }
+  .legend .kept { list-style: none; margin-left: -22px; }
+  .legend p { margin: 0 0 8px; font-size: 0.75rem; color: var(--traverse-text-muted); }
+  .legend .toggle a { font-weight: 600; }
+  code { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--traverse-surface-page) 60%, transparent); }
+  .dlg { width: min(672px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--traverse-border-strong); border-radius: 12px; background: var(--traverse-surface-panel); }
+  .dlg.sm { width: min(420px, 100%); }
+  .dlg header { padding: 16px 20px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg header h2 { margin: 2px 0 0; font-size: 1.125rem; font-weight: 600; }
+  .dlg header p { margin: 6px 0 0; font-size: 0.875rem; color: var(--traverse-text-secondary); }
+  .dlg .body { padding: 4px 20px 16px; display: grid; gap: 4px; }
+  .dlg.sm .body { padding: 16px 20px; gap: 14px; }
+  .dlg h3 { margin: 14px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--traverse-text-secondary); }
+  .dlg p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+  .dlg dl { margin: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); border: 1px solid var(--traverse-border-subtle); border-radius: 6px; overflow: hidden; font-size: 0.875rem; }
+  .dlg dt, .dlg dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--traverse-border-subtle); }
+  .dlg dt { font-weight: 600; background: var(--traverse-surface-raised); }
+  html.narrow .dlg dl { grid-template-columns: minmax(0, 1fr); }
+  .dlg footer { padding: 12px 20px; border-top: 1px solid var(--traverse-border-subtle); display: flex; justify-content: flex-end; gap: 8px; }
+  .dlg footer a.btn { color: var(--traverse-text-primary); }
+  .dlg footer a.btn.primary { color: var(--traverse-action-on); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+</svg>
+<div class="shell"><span class="brand">TF</span><span>Marun › <b style="color:var(--traverse-text-primary)">HDPE plant</b></span><span class="zone" style="margin-left:auto;font-size:0.75rem">Asia/Tehran · UTC+03:30</span></div>
+<div class="layout">
+  <nav class="rail" aria-label="Sidebar (sketch)"><i></i><i></i><i></i><i></i><i class="on" title="Organizations &amp; plants (selected)"></i><i></i></nav>
+<main id="main">
+  <header class="rel"><div class="eyebrow">Configuration</div><div class="titleline"><h1 id="title">Organizations &amp; plants</h1><span class="badge" id="kind" hidden></span></div><span class="n" style="left:-28px;top:4px">1</span></header>
+
+  <div class="nogo rel" data-if="page=refused"><b><svg width="14" height="14" style="vertical-align:-2px"><use href="#lock"/></svg> No access</b><br><span class="muted">Your roles in this plant do not include Organizations &amp; plants.</span><span class="n" style="left:-12px;top:-12px">13</span></div>
+
+  <!-- list -->
+  <section class="card" aria-labelledby="h-org" data-if="page=list">
+    <div class="head rel"><h2 id="h-org">Organizations</h2><span class="n" style="left:-28px;top:4px">2</span>
+      <span class="acts"><a class="btn" href="#" data-if="sa=yes"><svg width="16" height="16"><use href="#plus"/></svg>Add organization</a><a class="help rel" href="#" id="help-org" aria-label="About this card: Organizations"><span class="ring">?</span><span class="n" style="right:-10px;top:-12px">3</span></a></span></div>
+    <div id="orgs"></div>
+  </section>
+  <section class="card" aria-labelledby="h-pl" data-if="page=list">
+    <div class="head"><h2 id="h-pl">Plants</h2>
+      <span class="acts"><a class="btn" href="#" data-if="addplant=yes"><svg width="16" height="16"><use href="#plus"/></svg>Add plant</a><a class="help" href="#" id="help-pl" aria-label="About this card: Plants"><span class="ring">?</span></a></span></div>
+    <div id="plants" class="rel"></div>
+    <div class="pager small muted" style="text-align:right">‹ Previous · Next ›</div>
+  </section>
+  <section class="card" aria-labelledby="h-si" data-if="page=list">
+    <div class="head rel"><h2 id="h-si">Sites of HDPE plant</h2><span class="n" style="left:150px;top:4px">5</span>
+      <span class="acts"><a class="btn" href="#" id="add-site" data-if="sites=yes"><svg width="16" height="16"><use href="#plus"/></svg>Add site</a><a class="help" href="#" id="help-si" aria-label="About this card: Sites of HDPE plant"><span class="ring">?</span></a></span></div>
+    <div id="sites"></div>
+  </section>
+
+  <!-- forms -->
+  <section class="card" aria-labelledby="h-det" data-if="page=plant-new|plant-edit|org-new|org-edit">
+    <div class="head rel"><h2 id="h-det">Details</h2><span class="n" style="left:-28px;top:4px">8</span>
+      <span class="acts"><a class="help" href="#" id="help-form" aria-label="About this card: Details"><span class="ring">?</span></a></span></div>
+    <div class="note" role="alert" data-if="page=plant-edit state=conflict"><b>Someone else saved this plant while you were editing</b><br>The latest version is loaded (name “HDPE plant”). Your changes are kept below; review them and save again.</div>
+    <div class="parts" id="form"></div>
+    <div class="actions rel"><span class="btn primary f" id="primary">Create plant</span><a class="btn f" href="#" id="cancel">Cancel</a><span class="n" style="left:-28px;top:8px">11</span></div>
+    <span class="ill" id="form-ill"></span>
+  </section>
+
+  <section class="legend">
+    <h2>Changes on page 44 (Organizations &amp; plants) · this sample: ?w=390 · &amp;view=list | plant-new | plant-edit | org-new | org-edit · &amp;role=tenantadmin | orgadmin | reza · &amp;dialog=site-add | site-rename · &amp;state=locked | open | conflict · &amp;help=organizations | plants | sites | plant | organization · &amp;theme=night</h2>
+    <p class="toggle">Width: <a id="t-wide" href="#">1440 (wide)</a> · <a id="t-narrow" href="#">390 (phone frame)</a> · <a id="t-new" href="#">Add plant</a> · <a id="t-edit" href="#">Edit HDPE plant</a> · <a id="t-site" href="#">Add site</a>. Shows the Recommended answers: Ask 44.1 (a) Plant settings stays in the Admin panel, linked from the Plants help (<code>&amp;help=plants</code>); Ask 44.2 (a) a site's time zone and day start stay set-once, said in the Sites help (<code>&amp;help=sites</code>).</p>
+    <p>Figures: the organizations, plants and site are HDPE-TRAIN's administrator view (before capture). The OrgAdmin and TenantAdmin views are drawn from the code with the same records (illustrative). New-plant values are empty, as the form opens.</p>
+    <ol>
+      <li>Header: the eyebrow "Configuration" and the title; forms keep their titles ("Add plant", "Edit HDPE plant" with the neutral kind badge).</li>
+      <li>Three framed report cards in work order, each with its add action (outline) and one help button last.</li>
+      <li>One help per card: the ⓘ sentences, the menu words fixed ("Configuration › Plant &amp; equipment", "Administration › User management"), the delete and lock rules (add <code>&amp;help=organizations | plants | sites</code>).</li>
+      <li>Codes in the monospace identifier style.</li>
+      <li>The count "1" beside "Sites of HDPE plant" goes.</li>
+      <li>At 390 every table stacks, every action in reach (add <code>?w=390</code>).</li>
+      <li>Site dialog: one description line instead of the ⓘ, 40 px fields, the zone list as suggestions, the day start's sentence as its hint (add <code>&amp;dialog=site-add | site-rename</code>).</li>
+      <li>Forms: one framed card "Details" with titled parts in two aligned columns and one help (add <code>&amp;view=plant-new | org-new</code>).</li>
+      <li>"First day of the week" reads "Automatic"; its rule moves to the hint; the value no longer cuts.</li>
+      <li>Edit: the code as read-only text in monospace with its hint; the locked time zone keeps its disabled field and the server's reason (add <code>&amp;view=plant-edit</code>; <code>&amp;state=open</code> before the lock, <code>&amp;state=conflict</code> after a 412).</li>
+      <li>No back button or breadcrumb: Cancel returns where the form was opened (the list, or Plant hierarchy).</li>
+      <li>Not drawn: the create forms get the shared unsaved-changes prompt.</li>
+      <li>Refusals carry the eyebrow (add <code>&amp;role=reza</code>).</li>
+      <li>Ask 44.1 (a): "Plant settings ↗" in the Plants help; not drawn: <code>/admin/organizations</code> redirects to this page instead of a 404.</li>
+      <li>Not drawn: a plant whose organization has no name reads "Not recorded" (none on HDPE-TRAIN).</li>
+      <li class="kept">Kept: the routes, gates and the server's row flags; every column and value ("From its sites", calendars, week starts, "Default", units); Edit, Add plant on organization rows, Delete with its confirmation and rules; the site dialog's fields, blank defaults, validation and rename-only rule; every form field, validation, payload, the time-zone lock, the 412 conflict, the save dialogs ("Switch to &lt;plant&gt;", "Add a plant"); the redirects; sizes and density; test ids.</li>
+    </ol>
+  </section>
+</main></div>
+
+<!-- site dialog -->
+<div class="overlay" role="presentation" data-if="dialog=site-add|site-rename">
+  <div class="dlg sm rel" role="dialog" aria-modal="true" aria-labelledby="h-site">
+    <header><h2 id="h-site">Add site to HDPE plant</h2><p id="site-desc">Leave time zone and day start empty to use the plant's.</p><span class="n" style="left:-10px;top:-10px">7</span></header>
+    <div class="body">
+      <div class="fld"><label>Name <span class="req">*</span></label><span class="input" id="site-name"></span></div>
+      <div class="fld" data-if="dialog=site-add"><label>Time zone</label><span class="input ph">e.g. Asia/Tehran<span class="chev">▾</span></span><span class="hint">IANA zone, e.g. Asia/Tehran.</span></div>
+      <div class="fld" data-if="dialog=site-add"><label>Day start</label><span class="input ph">HH:MM</span><span class="hint">When the production day starts (HH:MM), e.g. 06:00.</span></div>
+    </div>
+    <footer><a class="btn" href="#" id="site-cancel">Cancel</a><span class="btn primary" id="site-primary">Add site</span></footer>
+  </div>
+</div>
+
+<!-- help dialogs -->
+<div class="overlay" role="presentation" data-if="help=organizations">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Configuration</div><h2>About organizations</h2></header>
+    <div class="body"><h3>What it shows</h3><p>Companies that own plants: the organizations you can see.</p>
+      <h3>Who changes them</h3><dl><dt>Add</dt><dd>Super administrators</dd><dt>Edit</dt><dd>Super administrators and the organization's administrator; the code never changes after creation</dd><dt>Delete</dt><dd>Super administrators, only an organization without plants; it cannot be undone</dd><dt>Add plant</dt><dd>On a row: opens the new plant with this organization chosen</dd></dl></div>
+    <footer><a class="btn close" href="#">Close</a></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=plants">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Configuration</div><h2>About plants</h2></header>
+    <div class="body"><h3>What it shows</h3><p>Plants you administer. Units, assets and products are managed under Configuration › Plant &amp; equipment; people under Administration › User management. New units, assets and products go to the plant selected in the header.</p>
+      <h3>Columns</h3><dl><dt>Time zone</dt><dd>Times of the plant are shown in it. "From its sites" when the plant has none of its own</dd><dt>Calendar · Week starts</dt><dd>Set in Admin panel › Plant settings, with the digits and loss accounting</dd></dl>
+      <h3>Time zone lock</h3><p>The time zone can change until the plant has production events, signal samples, calculated periods, published shift calendars or generated shifts: their local dates were worked out in it.</p>
+      <h3>Who changes them</h3><p>Super administrators and organization administrators add and edit plants; super administrators delete them, only an empty plant (no units, no users).</p>
+      <h3>Settings of the selected plant</h3><p><a href="#">Plant settings<svg class="exit"><use href="#exit"/></svg></a> <span class="ill">(Ask 44.1 (a))</span></p></div>
+    <footer><a class="btn close" href="#">Close</a></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=sites">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow">Configuration</div><h2>About sites</h2></header>
+    <div class="body"><h3>What it shows</h3><p>Units are placed on a site; a site can have its own time zone and production day start. Switch plant in the header to see another plant's sites.</p>
+      <dl><dt>Default</dt><dd>Carries the units that name no other site</dd><dt>Time zone · Day starts</dt><dd>Blank ones use the plant's. The day start decides where each production day of the site's units begins</dd><dt>Units</dt><dd>Units placed on the site</dd></dl>
+      <h3>Changing a site</h3><p>Time zone and day start are set when the site is added; afterwards only the name changes. To change them, add a new site and move the units to it. <span class="ill">(Ask 44.2 (a))</span></p>
+      <h3>Who changes them</h3><p>The plant's administrators, the organization's administrator and super administrators.</p></div>
+    <footer><a class="btn close" href="#">Close</a></footer></div>
+</div>
+<div class="overlay" role="presentation" data-if="help=plant|organization">
+  <div class="dlg" role="dialog" aria-modal="true"><header><div class="eyebrow" id="hf-eyebrow">Plant</div><h2 id="hf-title">About plants</h2></header>
+    <div class="body"><h3>Fields</h3><dl><dt>Code</dt><dd>Short and unique, e.g. HDPE-1. It never changes after creation: history and integrations refer to it</dd><dt data-if="help=plant">Time zone</dt><dd data-if="help=plant">Times of this plant are shown in it; it locks once the plant has data</dd><dt data-if="help=plant">First day of the week</dt><dd data-if="help=plant">Automatic: Saturday for Asia/Tehran, otherwise Monday. Weekly trends and reports group the days from it</dd></dl>
+      <h3>After saving</h3><p data-if="help=plant">The result offers "Switch to &lt;plant&gt;": units, assets and products are created in the plant selected in the header.</p><p data-if="help=organization">The result offers "Add a plant": plants hold the units, users and data.</p></div>
+    <footer><a class="btn close" href="#">Close</a></footer></div>
+</div>
+
+<script>
+  const has = (tok) => { const [k, v] = tok.split('='); return v.split('|').includes(S[k]); };
+  const href = (patch) => { const p = new URLSearchParams(location.search); Object.entries(patch).forEach(([k, v]) => (v === null ? p.delete(k) : p.set(k, v))); return `?${p}`; };
+  document.getElementById('t-wide').href = href({ w: null });
+  document.getElementById('t-narrow').href = href({ w: '390' });
+  document.getElementById('t-new').href = href({ view: 'plant-new' });
+  document.getElementById('t-edit').href = href({ view: 'plant-edit' });
+  document.getElementById('t-site').href = href({ view: null, dialog: 'site-add' });
+  document.querySelectorAll('.close').forEach((a) => { a.href = href({ help: null }); });
+  ['org', 'pl', 'si'].forEach((k, i) => { document.getElementById(`help-${k}`).href = href({ help: ['organizations', 'plants', 'sites'][i] }); });
+  document.getElementById('help-form').href = href({ help: S.kind === 'org' ? 'organization' : 'plant' });
+  document.getElementById('add-site').href = href({ dialog: 'site-add' });
+  document.getElementById('site-cancel').href = href({ dialog: null });
+  const wide = S.narrow === 'no';
+  const exit = '<svg class="exit" aria-hidden="true"><use href="#exit"/></svg>';
+  const edit = (what, name) => `<a class="ghost" href="#" aria-label="Edit ${what} ${name}"><svg width="16" height="16"><use href="#edit"/></svg>Edit</a>`;
+  const del = (what, name) => `<a class="ibtn" href="#" aria-label="Delete ${what} ${name}"><svg width="16" height="16"><use href="#trash"/></svg></a>`;
+
+  // rows by role (OrgAdmin of Marun and TenantAdmin of HDPE plant: illustrative)
+  let ORGS = [['ASPC', 'ASPC'], ['Demo Org', 'demo-org'], ['Marun', 'MPC-TRAIN'], ['Partner Org', 'partner-org']];
+  let PLANTS = [['Demo Plant 2', 'demo-plant-2', 'Demo Org', 'From its sites', 'Monday'], ['HDPE', 'HDPE1', 'ASPC', 'Asia/Tehran', 'Saturday'], ['HDPE', 'demo-plant', 'Demo Org', 'From its sites', 'Monday'], ['HDPE plant', 'HDPE-TRAIN', 'Marun', 'Asia/Tehran', 'Saturday'], ['Partner Plant', 'partner-plant', 'Partner Org', 'From its sites', 'Monday']];
+  if (S.role !== 'admin') { ORGS = [['Marun', 'MPC-TRAIN']]; PLANTS = [PLANTS[3]]; }
+  const orgActs = (o) => S.role === 'admin' ? `${edit('organization', o[0])}<a class="ghost" href="#">Add plant</a>${del('organization', o[0])}` : S.role === 'orgadmin' ? `${edit('organization', o[0])}<a class="ghost" href="#">Add plant</a>` : '';
+  const plantActs = (p) => S.role === 'admin' ? `${edit('plant', p[0])}${del('plant', p[0])}` : S.role === 'orgadmin' ? edit('plant', p[0]) : '';
+  const siteActs = S.sites === 'yes' ? `<a class="ghost" href="${href({ dialog: 'site-rename' })}" aria-label="Rename site HDPE plant"><svg width="16" height="16"><use href="#edit"/></svg>Rename</a>` : '';
+  const mark = (n, style) => `<span class="n" style="${style}">${n}</span>`;
+
+  if (wide) {
+    document.getElementById('orgs').innerHTML = `<div class="tbl rel"><table><caption class="sr" hidden>Organizations</caption><thead><tr><th>Organization</th><th>Code</th><th><span hidden>Actions</span></th></tr></thead><tbody>${ORGS.map((o) => `<tr><td>${o[0]}</td><td class="mono">${o[1]}</td><td class="acts">${orgActs(o)}</td></tr>`).join('')}</tbody></table>${mark(4, 'left:30%;top:-10px')}</div>`;
+    document.getElementById('plants').innerHTML = `<div class="tbl"><table><thead><tr><th>Plant</th><th>Code</th><th>Organization</th><th>Time zone</th><th>Calendar</th><th>Week starts</th><th><span hidden>Actions</span></th></tr></thead><tbody>${PLANTS.map((p) => `<tr><td>${p[0]}</td><td class="mono">${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>Gregorian</td><td>${p[4]}</td><td class="acts">${plantActs(p)}</td></tr>`).join('')}</tbody></table></div>`;
+    document.getElementById('sites').innerHTML = `<div class="tbl"><table><thead><tr><th>Site</th><th>Time zone</th><th>Day starts</th><th style="text-align:right">Units</th><th><span hidden>Actions</span></th></tr></thead><tbody><tr><td>HDPE plant <span class="badge">Default</span></td><td>Asia/Tehran</td><td>06:00</td><td style="text-align:right">2</td><td class="acts">${siteActs}</td></tr></tbody></table></div>`;
+  } else {
+    const stack = (lines, acts) => `<div class="stack" style="border-bottom:1px solid var(--traverse-border-subtle)">${lines.map((l) => `<div class="line">${l}</div>`).join('')}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+    document.getElementById('orgs').innerHTML = `<div class="rel">${ORGS.map((o) => stack([`<b>${o[0]}</b> <span class="mono muted">${o[1]}</span>`], orgActs(o))).join('')}${mark(6, 'left:-14px;top:-6px')}</div>`;
+    document.getElementById('plants').innerHTML = PLANTS.map((p) => stack([`<b>${p[0]}</b> <span class="mono muted">${p[1]}</span>`, p[2], `<span class="muted">${p[3]} · Gregorian · Week starts ${p[4]}</span>`], plantActs(p))).join('');
+    document.getElementById('sites').innerHTML = stack(['<b>HDPE plant</b> <span class="badge">Default</span>', '<span class="muted">Asia/Tehran · Day starts 06:00 · 2 units</span>'], siteActs);
+  }
+
+  // forms
+  const main = document.getElementById('main');
+  const title = document.getElementById('title');
+  const fld = (label, value, opts = {}) => `<div class="fld${opts.span ? ' span2' : ''}${opts.rel ? ' rel' : ''}"><span class="lbl">${label}${opts.req ? ' <span class="req">*</span>' : ''}</span>${opts.text ? `<span class="${opts.mono ? 'mono' : ''}">${value}</span>` : `<span class="input${opts.area ? ' area' : ''}${opts.dis ? ' dis' : ''}${opts.ph ? ' ph' : ''}">${value}${opts.chev ? '<span class="chev">▾</span>' : ''}</span>`}${opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}${opts.mark || ''}</div>`;
+  const LOCK = 'The time zone can no longer change: this plant already has production events, signal samples, calculated periods, published shift calendars and generated shifts, whose local dates and shifts were worked out in the current time zone.';
+  const IMM = 'Codes can’t change after creation (referenced by history and integrations).';
+  if (S.view !== 'list' && S.page !== 'refused') {
+    main.classList.add('form');
+    const f = document.getElementById('form');
+    const prim = document.getElementById('primary');
+    if (S.view === 'plant-new') {
+      title.textContent = 'Add plant';
+      f.innerHTML = `<fieldset><legend>Plant</legend><div class="grid2">${fld('Organization', 'Choose the organization', { req: true, ph: true, chev: true })}${fld('Code', '', { req: true, hint: 'Short and unique, e.g. HDPE-1.' })}${fld('Name', '', { req: true })}${fld('Time zone', 'e.g. Asia/Tehran', { req: true, ph: true, chev: true, hint: 'Times of this plant are shown in this zone.' })}${fld('Description', '', { area: true, span: true })}</div></fieldset>
+        <fieldset class="rel"><legend>Reporting week</legend><div class="grid2">${fld('First day of the week', 'Automatic', { chev: true, hint: 'Automatic: Saturday for Asia/Tehran, otherwise Monday. Weekly trends and reports group the days from it; it can be changed later in Plant settings.', rel: true, mark: mark(9, 'right:-12px;top:-4px') })}</div></fieldset>`;
+      document.getElementById('form-ill').textContent = 'After "Create plant": the result dialog with "Switch to <plant>" (kept).';
+    } else if (S.view === 'org-new') {
+      title.textContent = 'Add organization'; prim.textContent = 'Create organization';
+      f.innerHTML = `<div class="grid2">${fld('Code', '', { req: true, hint: 'Short and unique, e.g. HDPE-1.' })}${fld('Name', '', { req: true })}${fld('Description', '', { area: true, span: true })}</div>`;
+      document.getElementById('form-ill').textContent = 'After "Create organization": "Organization created" with "Add a plant" (kept).';
+    } else {
+      const plant = S.view === 'plant-edit';
+      title.textContent = plant ? 'Edit HDPE plant' : 'Edit Marun';
+      const kind = document.getElementById('kind'); kind.hidden = false; kind.textContent = plant ? 'Plant' : 'Organization';
+      prim.textContent = 'Save changes';
+      const tz = S.state === 'open' ? fld('Time zone', 'Asia/Tehran', { req: true, chev: true, hint: 'Times of this plant are shown in this zone.' }) : fld('Time zone', 'Asia/Tehran', { dis: true, hint: LOCK });
+      f.innerHTML = `<div class="grid2">${fld('Code', plant ? 'HDPE-TRAIN' : 'MPC-TRAIN', { text: true, mono: true, hint: IMM, rel: true, mark: mark(10, 'left:-30px;top:0') })}${fld('Name', plant ? 'HDPE plant' : 'Marun', { req: true })}${plant ? tz : ''}${fld('Description', plant ? 'Single-extruder HDPE plant set up from the Marun PLA and downtime guide' : '', { area: true, span: true })}</div>`;
+      document.getElementById('form-ill').textContent = plant ? 'Values and lock reason from the plant-edit before capture.' : 'Organization values: Marun from the before capture; its description is illustrative (empty).';
+    }
+  }
+  if (S.dialog === 'site-rename') { document.getElementById('h-site').textContent = 'Rename HDPE plant'; document.getElementById('site-desc').textContent = 'Units on this site keep it; only the name changes.'; document.getElementById('site-name').textContent = 'HDPE plant'; document.getElementById('site-primary').textContent = 'Rename site'; }
+  if (S.help === 'organization') { document.getElementById('hf-eyebrow').textContent = 'Organization'; document.getElementById('hf-title').textContent = 'About organizations'; }
+
+  document.querySelectorAll('[data-if]').forEach((el) => { if (!el.dataset.if.split(' ').every(has)) el.hidden = true; });
+</script>
+</body>
+</html>
