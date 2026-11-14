@@ -71,5 +71,5 @@ export const PLANNING_ROUTES: readonly AppRoute[] = [
   { path: '/plans/:planId/periods/:periodId/dispositions/new', element: <RecordDisposition />, preload: RecordDisposition.preload, requires: 'canReachPeriodQuality', gateTitle: 'Record a product disposition', gateEyebrow: 'Production loss analysis' },
   { path: '/month-close', element: <MonthClose />, preload: MonthClose.preload, ...PLANS_GATE },
   { path: '/my-queue', element: <MyQueue />, preload: MyQueue.preload },
-  { path: '/measurement-uncertainty', element: <MeasurementUncertainty />, preload: MeasurementUncertainty.preload },
+  { path: '/measurement-uncertainty', element: <MeasurementUncertainty />, preload: MeasurementUncertainty.preload, ...PLANS_GATE },
 ];

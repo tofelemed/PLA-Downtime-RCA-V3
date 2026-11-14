@@ -13,6 +13,7 @@ import { AdoptConfirm } from './adopt-confirm';
 
 const ADOPT_OWN = 'You wrote this budget: someone else adopts it as the tolerance.';
 const ADOPT_OVERDUE = 'The review date has passed: review the budget before using it as the tolerance.';
+const ADOPTED = "This budget is already the unit's tolerance.";
 
 interface StepProps {
   budget: UncertaintyBudgetView;
@@ -41,14 +42,23 @@ function DecisionSteps({ budget, busy, decide }: StepProps & { decide: ReturnTyp
   );
 }
 
-/** "Use as tolerance…" on a budget in force for adopters; disabled with its reason for the author or after the review date. */
-function AdoptionStep({ budget, busy, adopt }: StepProps & { adopt: ReturnType<typeof useAdoptBudgetAsTolerance> }) {
+interface AdoptionProps extends StepProps {
+  adopt: ReturnType<typeof useAdoptBudgetAsTolerance>;
+  /** the unit's tolerance in force names this budget (UI review 38.3) */
+  adopted: boolean;
+}
+
+/**
+ * "Use as tolerance…" on a budget in force for adopters; disabled with its reason when it already is the tolerance
+ * (38.3), for the author, or after the review date.
+ */
+function AdoptionStep({ budget, busy, adopt, adopted }: AdoptionProps) {
   const reasonId = useId();
   const userId = useCurrentUserId();
   const { canAdoptTolerance, isSuperAdmin } = useCapabilities();
   const access = approvalAccess(canAdoptTolerance, budget.authorId, userId, isSuperAdmin);
   if (!budget.inForce || access === 'hidden') return null;
-  const why = access === 'own' ? ADOPT_OWN : budget.reviewOverdue ? ADOPT_OVERDUE : null;
+  const why = adopted ? ADOPTED : access === 'own' ? ADOPT_OWN : budget.reviewOverdue ? ADOPT_OVERDUE : null;
   return (
     <div className="space-y-1">
       <AdoptConfirm budget={budget} adopt={adopt} disabled={busy || why !== null} describedBy={why ? reasonId : undefined} />
@@ -61,14 +71,14 @@ function AdoptionStep({ budget, busy, adopt }: StepProps & { adopt: ReturnType<t
  * A budget's steps (page 38 ruling 12): approve / reject by the metrology approver (never the author) and the explicit
  * adoption of a budget in force as the unit's absolute tolerance. Every step is outline (one primary per card, ruling 13).
  */
-export function BudgetActions({ budget }: { budget: UncertaintyBudgetView }) {
+export function BudgetActions({ budget, adopted }: { budget: UncertaintyBudgetView; adopted: boolean }) {
   const decide = useDecideUncertaintyBudget();
   const adopt = useAdoptBudgetAsTolerance();
   const busy = decide.isPending || adopt.isPending;
   return (
     <div className="space-y-2">
       <DecisionSteps budget={budget} busy={busy} decide={decide} />
-      <AdoptionStep budget={budget} busy={busy} adopt={adopt} />
+      <AdoptionStep budget={budget} busy={busy} adopt={adopt} adopted={adopted} />
       {decide.error !== null && <FriendlyErrorAlert error={decide.error} title="The decision was not saved" />}
       {adopt.error !== null && <FriendlyErrorAlert error={adopt.error} title="The tolerance was not changed" />}
       {adopt.data && <p className="text-xs text-muted-foreground" data-testid="budget-adopted">Tolerance version {adopt.data.version} is in force for the unit.</p>}

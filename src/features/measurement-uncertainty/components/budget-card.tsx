@@ -47,7 +47,7 @@ export function BudgetCard({ budget, timezone, adopted }: BudgetCardProps) {
       <EvidenceLine budget={budget} timezone={timezone} />
       <DecisionLine budget={budget} timezone={timezone} />
       {budget.notes && <p className="text-sm">{budget.notes}</p>}
-      <BudgetActions budget={budget} />
+      <BudgetActions budget={budget} adopted={adopted} />
     </article>
   );
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
+import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { actAs } from '@/test/acting-user';
 import { IN_FORCE, NO_TOLERANCE, PROPOSED, renderUncertainty, stubUncertainty, viewport, type Call } from './page38-test-kit';
 
@@ -12,12 +12,13 @@ const SOD = 'You authored this: another approver must approve it (separation of 
 
 describe('page 38 — steps, the new budget and phones', () => {
   let budgets: UncertaintyBudgetView[];
+  let tolerance: ToleranceInForceView;
   let calls: Call[];
   let unconfigure: () => void;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-13T08:00:00Z'));
-    budgets = [PROPOSED]; calls = []; actAs('production_engineer', 'leila');
-    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => NO_TOLERANCE }, calls);
+    budgets = [PROPOSED]; tolerance = NO_TOLERANCE; calls = []; actAs('production_engineer', 'leila');
+    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => tolerance }, calls);
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); actAs('SuperAdmin'); });
 
@@ -64,6 +65,18 @@ describe('page 38 — steps, the new budget and phones', () => {
     budgets = [PROPOSED];
     renderUncertainty(); await screen.findByTestId('budget-card');
     expect(screen.queryByTestId('budget-adopt')).toBeNull();
+  });
+
+  it('adopt (UI review 38.3): disabled with its reason on the budget that is already the unit’s tolerance', async () => {
+    actAs('production_accountant', 'sara');
+    budgets = [IN_FORCE];
+    tolerance = { ...NO_TOLERANCE, policyId: 'p3', version: 3, scope: 'unit', mode: 'absolute', value: 8.48528137, effectiveFrom: '2026-10-14T02:30:00Z', uncertaintyBudgetId: 'b2', justification: null };
+    renderUncertainty();
+    await screen.findByTestId('budget-adopted-badge');
+    const adopt = screen.getByTestId('budget-adopt');
+    expect(adopt).toBeDisabled();
+    expect(screen.getByText("This budget is already the unit's tolerance.")).toBeVisible();
+    expect(adopt).toHaveAccessibleDescription("This budget is already the unit's tolerance.");
   });
 
   it.each([['Calibration renewed', { notes: 'Calibration renewed' }], ['', {}]])('adoption note (Ask 3) "%s" posts %o', async (note, body) => {

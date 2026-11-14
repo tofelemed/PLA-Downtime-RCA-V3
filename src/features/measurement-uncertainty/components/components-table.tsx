@@ -1,6 +1,7 @@
 import type { UncertaintyContributionView } from '@/api/v2/types/uncertainty';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { StackedCell } from '@/features/ux-kit/data-table/stacked-cell';
+import { unitHeading } from '@/features/ux-kit/data-table/unit-heading';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat, type NumberFormat } from '@/features/ux-kit/use-number-format';
 import { COMPONENT_KIND_LABELS } from '../model/budget-form';
@@ -46,9 +47,9 @@ function wideColumns(cells: Cells, uom: string): DataTableColumn<UncertaintyCont
   return [
     { id: 'component', header: 'Component', cell: (c) => <span className="break-words">{c.label}</span> },
     { id: 'kind', header: 'Kind', cell: cells.kind },
-    { id: 'u', header: `Standard uncertainty u (${uom})`, align: 'right', wrapHeader: true, cell: cells.u },
-    { id: 'c', header: 'Sensitivity c', align: 'right', cell: cells.sensitivity },
-    { id: 'contribution', header: `Contribution |c·u| (${uom})`, align: 'right', wrapHeader: true, cell: cells.contribution },
+    { id: 'u', ...unitHeading('Standard uncertainty', uom, 'u'), align: 'right', wrapHeader: true, cell: cells.u },
+    { id: 'c', ...unitHeading('Sensitivity', null, 'c'), align: 'right', cell: cells.sensitivity },
+    { id: 'contribution', ...unitHeading('Contribution', uom, '|c·u|'), align: 'right', wrapHeader: true, cell: cells.contribution },
     { id: 'share', header: 'Share of variance', align: 'right', cell: cells.share },
   ];
 }
@@ -82,7 +83,7 @@ function CorrelationLines({ correlations, contributions }: Required<Pick<Compone
   );
 }
 
-/** The components table (page 38 ruling 8): the shared table look, units in the headings, each input (Ask 1). */
+/** The components table (page 38 ruling 8): the shared table look, units and symbols in their own case (38.1), each input (Ask 1). */
 export function ComponentsTable({ contributions, inputs, uom, correlations = [] }: ComponentsTableProps) {
   const format = useNumberFormat();
   const wide = useMediaQuery('(min-width: 640px)', true);

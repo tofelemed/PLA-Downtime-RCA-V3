@@ -81,6 +81,11 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     expect(within(block).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Component', 'Kind', 'Standard uncertainty u (t)', 'Sensitivity c', 'Contribution |c·u| (t)', 'Share of variance',
     ]);
+    // UI review 38.1: the uppercase header keeps the symbols and the tonne in their own case
+    const symbols = within(block).getAllByRole('columnheader').map((h) => h.querySelector('span.normal-case')?.textContent ?? null);
+    expect(symbols).toEqual([null, null, 'u (t)', 'c', '|c·u| (t)', null]);
+    expect(within(block).getByRole('columnheader', { name: 'Standard uncertainty u (t)' })).toBeInTheDocument();
+    expect(within(block).getByRole('columnheader', { name: 'Contribution |c·u| (t)' })).toBeInTheDocument();
     const scale = within(block).getAllByRole('row')[2];
     expect(within(scale).getByRole('cell', { name: '−1' })).toBeInTheDocument();
     expect(within(scale).getByText('Not available')).toBeInTheDocument();
@@ -113,6 +118,13 @@ describe('page 38 — Measurement uncertainty: header, band, card, budgets', () 
     tolerance = { ...NO_TOLERANCE, policyId: 'p2', version: 2, scope: 'plant', mode: 'percent', value: 5, effectiveFrom: '2026-10-14T02:30:00Z' };
     renderUncertainty();
     expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent('Tolerance in force: 5 % · not from a budget · plant-wide version 2 since 14 Oct 06:00');
+  });
+
+  it('tolerance in force (UI review 38.2): a version in force from the start reads without "since"', async () => {
+    tolerance = { ...NO_TOLERANCE, policyId: 'p1', version: 1, scope: 'plant', effectiveFrom: '1970-01-01T00:00:00.000Z' };
+    renderUncertainty();
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: none \(zero\) · plant-wide version 1$/);
+    expect(screen.getByTestId('tolerance-in-force')).not.toHaveTextContent(/since|1970/);
   });
 
   it('empty: says what is missing and how a budget becomes the tolerance; a failure shows Retry, not the empty text', async () => {

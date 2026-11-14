@@ -32,4 +32,11 @@ describe('Daily operations refusals keep the section eyebrow', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Month close' })).toBeInTheDocument();
     expect(screen.queryByText('Page')).toBeNull();
   });
+
+  it('Measurement uncertainty: "Daily operations" above "Measurement uncertainty"', () => {
+    expect(refuse('/measurement-uncertainty')).toMatchObject({ requires: 'canViewAnalysis', gateTitle: 'Measurement uncertainty', gateEyebrow: 'Daily operations' });
+    expect(screen.getByText('Daily operations')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Measurement uncertainty' })).toBeInTheDocument();
+    expect(screen.queryByText('Page')).toBeNull();
+  });
 });
