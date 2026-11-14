@@ -541,7 +541,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version history of a code, oldest first */
+        /**
+         * Version history of a code, oldest first
+         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
+         */
         get: operations["ReasonCodesV2Controller_versions_v2"];
         put?: never;
         post?: never;
@@ -643,7 +646,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version history of a code, oldest first */
+        /**
+         * Version history of a code, oldest first
+         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
+         */
         get: operations["ImpactCodesV2Controller_versions_v2"];
         put?: never;
         post?: never;
@@ -745,7 +751,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version history of a code, oldest first */
+        /**
+         * Version history of a code, oldest first
+         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
+         */
         get: operations["OeeCodesV2Controller_versions_v2"];
         put?: never;
         post?: never;
@@ -847,7 +856,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version history of a code, oldest first */
+        /**
+         * Version history of a code, oldest first
+         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
+         */
         get: operations["FailureCodeGroupsV2Controller_versions_v2"];
         put?: never;
         post?: never;
@@ -949,7 +961,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version history of a code, oldest first */
+        /**
+         * Version history of a code, oldest first
+         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
+         */
         get: operations["LossCategoryDefsV2Controller_versions_v2"];
         put?: never;
         post?: never;
@@ -1008,7 +1023,7 @@ export interface paths {
         };
         /**
          * List versioned code mapping rules
-         * @description All versions by default; `asOf` keeps the version in force per (kind, source code).
+         * @description All versions by default; `asOf` keeps the version in force per (kind, source code). Each version names who saved it (`createdBy`) and whether it is the one in force now (`inForce`).
          */
         get: operations["CodeMappingRulesV2Controller_list_v2"];
         put?: never;
@@ -6910,7 +6925,7 @@ export interface paths {
         put?: never;
         /**
          * Add an entry to the dictionary
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. 409 DICTIONARY_CODE_EXISTS when the kind + class + code is in force; 422 INVALID_REFERENCE for an equipment class that is not in the dictionary.
+         * @description Master-data administrators and manager approvers only. Requires `Idempotency-Key` and a tenant-wide grant. 409 DICTIONARY_CODE_EXISTS when the kind + class + code is in force; 422 INVALID_REFERENCE for an equipment class that is not in the dictionary.
          */
         post: operations["FailureDictionaryV2Controller_create_v2"];
         delete?: never;
@@ -6935,7 +6950,7 @@ export interface paths {
         head?: never;
         /**
          * Change an entry: its version ends and the next version starts
-         * @description Requires `If-Match: "<rowVersion>"` of the entry in force (428 / 412). Returns the new version. 409 DICTIONARY_ENTRY_CLOSED for an ended entry; 422 when effectiveFrom is not after the version start.
+         * @description Master-data administrators and manager approvers only. Requires `If-Match: "<rowVersion>"` of the entry in force (428 / 412). Returns the new version. 409 DICTIONARY_ENTRY_CLOSED for an ended entry; 422 when effectiveFrom is not after the version start.
          */
         patch: operations["FailureDictionaryV2Controller_change_v2"];
         trace?: never;
@@ -6951,7 +6966,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk upsert entries from JSON rows or CSV (all or nothing)
-         * @description Requires `Idempotency-Key`. New entries are created, changed ones get a new version from `effectiveFrom`, equal ones stay; entries missing from the document are kept. 422 DICTIONARY_IMPORT_INVALID lists the row problems (`details.errors`). `dryRun` counts without storing.
+         * @description Master-data administrators and manager approvers only. Requires `Idempotency-Key`. New entries are created, changed ones get a new version from `effectiveFrom`, equal ones stay; entries missing from the document are kept. 422 DICTIONARY_IMPORT_INVALID lists the row problems (`details.errors`). `dryRun` counts without storing.
          */
         post: operations["FailureDictionaryV2Controller_importEntries_v2"];
         delete?: never;
@@ -6971,7 +6986,7 @@ export interface paths {
         put?: never;
         /**
          * End an entry (history and coded events stay)
-         * @description Requires `Idempotency-Key`. 409 DICTIONARY_CLASS_IN_USE for an equipment class with open items or modes; 409 DICTIONARY_ENTRY_CLOSED when already ended.
+         * @description Master-data administrators and manager approvers only. Requires `Idempotency-Key`. 409 DICTIONARY_CLASS_IN_USE for an equipment class with open items or modes; 409 DICTIONARY_ENTRY_CLOSED when already ended.
          */
         post: operations["FailureDictionaryV2Controller_retire_v2"];
         delete?: never;

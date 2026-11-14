@@ -2397,6 +2397,7 @@
     },
     "/api/v2/reason-codes/{id}/versions": {
       "get": {
+        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
         "operationId": "ReasonCodesV2Controller_versions_v2",
         "parameters": [
           {
@@ -2744,6 +2745,7 @@
     },
     "/api/v2/impact-codes/{id}/versions": {
       "get": {
+        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
         "operationId": "ImpactCodesV2Controller_versions_v2",
         "parameters": [
           {
@@ -3091,6 +3093,7 @@
     },
     "/api/v2/oee-codes/{id}/versions": {
       "get": {
+        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
         "operationId": "OeeCodesV2Controller_versions_v2",
         "parameters": [
           {
@@ -3438,6 +3441,7 @@
     },
     "/api/v2/failure-code-groups/{id}/versions": {
       "get": {
+        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
         "operationId": "FailureCodeGroupsV2Controller_versions_v2",
         "parameters": [
           {
@@ -3785,6 +3789,7 @@
     },
     "/api/v2/loss-category-defs/{id}/versions": {
       "get": {
+        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
         "operationId": "LossCategoryDefsV2Controller_versions_v2",
         "parameters": [
           {
@@ -3892,7 +3897,7 @@
     },
     "/api/v2/code-mapping-rules": {
       "get": {
-        "description": "All versions by default; `asOf` keeps the version in force per (kind, source code).",
+        "description": "All versions by default; `asOf` keeps the version in force per (kind, source code). Each version names who saved it (`createdBy`) and whether it is the one in force now (`inForce`).",
         "operationId": "CodeMappingRulesV2Controller_list_v2",
         "parameters": [
           {
@@ -23848,7 +23853,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key` and a tenant-wide grant. 409 DICTIONARY_CODE_EXISTS when the kind + class + code is in force; 422 INVALID_REFERENCE for an equipment class that is not in the dictionary.",
+        "description": "Master-data administrators and manager approvers only. Requires `Idempotency-Key` and a tenant-wide grant. 409 DICTIONARY_CODE_EXISTS when the kind + class + code is in force; 422 INVALID_REFERENCE for an equipment class that is not in the dictionary.",
         "operationId": "FailureDictionaryV2Controller_create_v2",
         "parameters": [
           {
@@ -23915,7 +23920,7 @@
         ]
       },
       "patch": {
-        "description": "Requires `If-Match: \"<rowVersion>\"` of the entry in force (428 / 412). Returns the new version. 409 DICTIONARY_ENTRY_CLOSED for an ended entry; 422 when effectiveFrom is not after the version start.",
+        "description": "Master-data administrators and manager approvers only. Requires `If-Match: \"<rowVersion>\"` of the entry in force (428 / 412). Returns the new version. 409 DICTIONARY_ENTRY_CLOSED for an ended entry; 422 when effectiveFrom is not after the version start.",
         "operationId": "FailureDictionaryV2Controller_change_v2",
         "parameters": [
           {
@@ -23963,7 +23968,7 @@
     },
     "/api/v2/failure-dictionary/import": {
       "post": {
-        "description": "Requires `Idempotency-Key`. New entries are created, changed ones get a new version from `effectiveFrom`, equal ones stay; entries missing from the document are kept. 422 DICTIONARY_IMPORT_INVALID lists the row problems (`details.errors`). `dryRun` counts without storing.",
+        "description": "Master-data administrators and manager approvers only. Requires `Idempotency-Key`. New entries are created, changed ones get a new version from `effectiveFrom`, equal ones stay; entries missing from the document are kept. 422 DICTIONARY_IMPORT_INVALID lists the row problems (`details.errors`). `dryRun` counts without storing.",
         "operationId": "FailureDictionaryV2Controller_importEntries_v2",
         "parameters": [
           {
@@ -24003,7 +24008,7 @@
     },
     "/api/v2/failure-dictionary/{id}/retire": {
       "post": {
-        "description": "Requires `Idempotency-Key`. 409 DICTIONARY_CLASS_IN_USE for an equipment class with open items or modes; 409 DICTIONARY_ENTRY_CLOSED when already ended.",
+        "description": "Master-data administrators and manager approvers only. Requires `Idempotency-Key`. 409 DICTIONARY_CLASS_IN_USE for an equipment class with open items or modes; 409 DICTIONARY_ENTRY_CLOSED when already ended.",
         "operationId": "FailureDictionaryV2Controller_retire_v2",
         "parameters": [
           {
