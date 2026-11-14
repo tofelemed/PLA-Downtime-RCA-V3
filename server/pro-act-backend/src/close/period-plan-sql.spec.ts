@@ -4,6 +4,10 @@ import {
   RequestContext,
 } from '../common/context/request-context';
 import { RECONCILIATION_SLA_DEFAULT } from '../domain/close/sla-policy';
+import { SlaEscalationNotifier } from '../notifications/sla-escalation-notifier';
+import { PlanVersion } from '../plans/entities/plan-version.entity';
+import { WORKFLOW_APPROVALS } from '../v2/approvals/approval-workflows';
+import { exceptionsQuery } from '../v2/reconciliation/exceptions-sql';
 import { monthPrerequisites } from './month-prerequisites';
 import { periodPlanIdSql } from './period-plan-sql';
 import { ReconciliationQueueService } from './reconciliation-queue.service';
@@ -53,6 +57,36 @@ async function queueSql(): Promise<string> {
   });
   return sql[0];
 }
+
+/** The statements of one SLA notification run (due reminders, then escalations) over an empty plant. */
+async function slaNotificationSql(): Promise<string[]> {
+  const sql: string[] = [];
+  const manager = {
+    query: jest.fn((text: string) => {
+      sql.push(text);
+      return Promise.resolve([]);
+    }),
+  } as unknown as EntityManager;
+  const dataSource = {
+    transaction: (work: (m: EntityManager) => Promise<number>) => work(manager),
+  } as unknown as DataSource;
+  const policies = {
+    sla: () => Promise.resolve({ policy: RECONCILIATION_SLA_DEFAULT }),
+  } as unknown as WorkflowPoliciesService;
+  await new SlaEscalationNotifier(dataSource, policies).notify(
+    TENANT,
+    new Date('2026-11-14T06:00:00Z'),
+  );
+  return sql;
+}
+
+/** Pending approvals whose record belongs to a period (they open a section of the period page). */
+const PERIOD_KINDS = [
+  'adjustment',
+  'period-review',
+  'finance-posting',
+  'change-proposal',
+];
 
 /**
  * UI review 36.1 / 37.2 (page 36 and 37 fix round, owner D21): a declared period has no selected plan version, so its
@@ -124,5 +158,52 @@ describe('lists that open a period take its plan from the same source', () => {
     });
     const proposals = sql.find((text) => text.includes('cp."trigger"'));
     expect(proposals).toContain(`${periodPlanIdSql('p')} AS "plan_id"`);
+  });
+});
+
+/**
+ * The same defect in three more places (Daily operations and Overview reviews, 14 Nov): the SLA notifications, the
+ * Pending approvals period records and the month close Exceptions tab took the plan from the period's own plan
+ * version only, so a declared period's reminder had no link, its approval opened My work and its exception no page.
+ */
+describe('the other lists and links that open a period use the same rule', () => {
+  it('SLA notifications: due reminders and escalations name the period’s plan', async () => {
+    const [reminders, escalations, ...rest] = await slaNotificationSql();
+    expect(rest).toEqual([]);
+    for (const sql of [reminders, escalations]) {
+      expect(sql).toContain(`${periodPlanIdSql('s')} AS "plan_id"`);
+      expect(sql).not.toContain('pv."plan_id"');
+    }
+  });
+
+  it('Pending approvals: a period record opens under the period’s plan, My work only when its unit has none', () => {
+    for (const kind of PERIOD_KINDS) {
+      const definition = WORKFLOW_APPROVALS.find((item) => item.kind === kind);
+      expect(definition?.target?.planId).toBe(periodPlanIdSql('p'));
+      expect(definition?.href).toMatch(/^COALESCE\('\/plans\/' \|\| /);
+      expect(definition?.href).toContain(
+        `'/plans/' || ${periodPlanIdSql('p')} || '/periods/' || r.periodId || '/`,
+      );
+      expect(definition?.href.endsWith(", '/my-queue')")).toBe(true);
+      expect(definition?.joins?.map((join) => join.alias)).toEqual(['p']);
+      expect(
+        definition?.joins?.some((join) => join.entity === PlanVersion),
+      ).toBe(false);
+    }
+  });
+
+  it('month close Exceptions: each row carries its period’s plan', () => {
+    const { sql } = exceptionsQuery({
+      tenantId: TENANT,
+      unitIds: null,
+      fromDate: '2026-10-23',
+      toDate: '2026-11-22',
+      types: ['stale_submission'],
+      workflows: ['none', 'draft', 'in_review', 'stale'],
+      after: null,
+      limit: 50,
+    });
+    expect(sql).toContain(`${periodPlanIdSql('o')} AS "plan_id"`);
+    expect(sql).not.toContain('pv."plan_id"');
   });
 });

@@ -25,6 +25,7 @@ export interface ReconciliationExceptionView {
   periodId: string;
   unitId: string;
   unitName: string | null;
+  /** the plan the period page opens under: its plan version's, else its unit's (a declared period too); null when the unit has no plan */
   planId: string | null;
   localDate: string;
   shiftName: string | null;

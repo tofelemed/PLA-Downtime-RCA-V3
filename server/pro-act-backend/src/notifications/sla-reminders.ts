@@ -2,6 +2,7 @@ import { EntityManager } from 'typeorm';
 import { QUEUE_WINDOW_DAYS } from '../close/reconciliation-queue.service';
 import { slaPeriodsCte, SqlParams } from '../close/sla-sql';
 import { closeCoveredSql } from '../close/plan-coverage-sql';
+import { periodPlanIdSql } from '../close/period-plan-sql';
 import { DueReminder, dueReminder } from '../domain/close/due-reminders';
 import { ReconciliationSlaPolicy } from '../domain/close/sla-policy';
 import { REVISION_APPROVERS } from '../v2/periods/period-roles';
@@ -40,11 +41,10 @@ function dueRows(
   const cte = slaPeriodsCte(params, { where, ...at });
   return manager.query(
     `${cte}
-     SELECT s."id", s."unit_id", u."name" AS "unit_name", pv."plan_id"::text AS "plan_id",
+     SELECT s."id", s."unit_id", u."name" AS "unit_name", ${periodPlanIdSql('s')} AS "plan_id",
             to_char(s."local_date", 'YYYY-MM-DD') AS "local_date", s."shift_name", s."rev_id"::text AS "rev_id",
             s."workflow", s."rejections", s."due", pu."id"::text AS "preparer_id"
        FROM s LEFT JOIN "units" u ON u."id" = s."unit_id"
-       LEFT JOIN "plan_versions" pv ON pv."id" = s."selected_plan_version_id"
        LEFT JOIN "accounting_revisions" ar ON ar."id" = s."rev_id"
        LEFT JOIN LATERAL (SELECT a."actor_id" FROM "approval_actions" a
                            WHERE a."revision_id" = s."rev_id" AND a."action" = 'submit' AND a."actor_id" IS NOT NULL

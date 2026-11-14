@@ -70,7 +70,7 @@ describe('Month close → Exceptions (plan 2.4)', () => {
     expect(screen.getAllByTestId('exception-row')).toHaveLength(4);
   });
 
-  it('each row links to the screen that fixes it; a period without a plan says so', async () => {
+  it('each row links to the screen that fixes it; a period whose unit has no plan says so', async () => {
     mount();
     await screen.findByText('2 stops without a reason in this period');
     const links = screen.getAllByTestId('exception-link').map((a) => a.getAttribute('href'));
@@ -78,7 +78,7 @@ describe('Month close → Exceptions (plan 2.4)', () => {
     expect(links[1]).toMatch(/^\/events\?/);
     expect(links[2]).toBe('/events/ev-1?tab=related#stop-merge-sr-1');
     const rows = screen.getAllByRole('row');
-    expect(within(rows[rows.length - 1]).getByTestId('no-plan')).toBeInTheDocument();
+    expect(within(rows[rows.length - 1]).getByTestId('no-plan')).toHaveTextContent(/^This unit has no plan to open the period from · Plans$/);
   });
 
   it('filters by problem type and unit on the server and keeps them in the URL', async () => {

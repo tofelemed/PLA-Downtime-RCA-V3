@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { QUEUE_WINDOW_DAYS } from '../close/reconciliation-queue.service';
 import { slaPeriodsCte, SqlParams } from '../close/sla-sql';
 import { closeCoveredSql } from '../close/plan-coverage-sql';
+import { periodPlanIdSql } from '../close/period-plan-sql';
 import { WorkflowPoliciesService } from '../close/workflow-policies.service';
 import { enqueueOutbox } from '../common/outbox/outbox-writer';
 import {
@@ -116,11 +117,10 @@ export class SlaEscalationNotifier {
     const at = params.add(asOf);
     return manager.query(
       `${cte}
-       SELECT s."id", s."unit_id", u."name" AS "unit_name", pv."plan_id"::text AS "plan_id",
+       SELECT s."id", s."unit_id", u."name" AS "unit_name", ${periodPlanIdSql('s')} AS "plan_id",
               to_char(s."local_date", 'YYYY-MM-DD') AS "local_date", s."shift_name", s."rev_id"::text AS "rev_id",
               s."escalation_level", s."rejection_escalated", s."rejections"
          FROM s LEFT JOIN "units" u ON u."id" = s."unit_id"
-         LEFT JOIN "plan_versions" pv ON pv."id" = s."selected_plan_version_id"
         WHERE s."workflow" <> 'approved' AND s."day_end" <= ${at}::timestamptz
           AND (s."escalation_level" > 0 OR s."rejection_escalated")
         ORDER BY s."local_date", s."id"`,

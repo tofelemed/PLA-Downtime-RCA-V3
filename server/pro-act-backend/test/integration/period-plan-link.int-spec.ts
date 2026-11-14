@@ -1,4 +1,8 @@
+import { randomUUID } from 'crypto';
 import { periodPlanIdSql } from '../../src/close/period-plan-sql';
+import { SlaEscalationNotifier } from '../../src/notifications/sla-escalation-notifier';
+import { ApprovalInboxView } from '../../src/v2/approvals/approval-inbox-v2.dto';
+import { ReconciliationExceptionV2View } from '../../src/v2/reconciliation/exceptions-v2.view';
 import { A, B } from './support/actuals-world';
 import { DAY1, DAY2, DAY3 } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
@@ -12,6 +16,10 @@ interface MonthBody {
 interface QueueBody {
   items: Array<{ periodId: string; planId: string | null; task: string }>;
   nextCursor: string | null;
+}
+
+interface ExceptionsBody {
+  items: ReconciliationExceptionV2View[];
 }
 
 /** Esfand 1405 (20 Feb – 20 Mar 2027) holds the world's 1 Mar 2027 periods; the tenant is Asia/Tehran. */
@@ -34,7 +42,9 @@ const DECLARED_POLICY = {
  * was selected for it. A3 has an approved plan on 2 Mar and a draft plan on 28 Feb, neither covering the period; the
  * month close Periods row and the My work row now carry the approved plan, so the period page opens under it
  * (`/plans/<plan>/periods/<period>`, as HDPE-TRAIN's declared days open under their unit's plan). A planned period
- * keeps its own plan, and a period whose unit has no plan stays without one. Test data only.
+ * keeps its own plan, and a period whose unit has no plan stays without one. The SLA notifications, the Pending
+ * approvals period records and the month close Exceptions tab take the plan from the same rule (Daily operations and
+ * Overview reviews, 14 Nov). Test data only.
  */
 describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2)', () => {
   const env = new ReconciliationWorld();
@@ -49,6 +59,19 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
       [periodId],
     );
     return row.plan_id;
+  };
+
+  /** Fixture: the queue and the SLA notifications read ended periods of the last 62 days; the declared period ends four days ago. */
+  const endDeclaredFourDaysAgo = async (): Promise<string> => {
+    const start = new Date(
+      Math.floor(Date.now() / DAY_MS) * DAY_MS - 4 * DAY_MS,
+    );
+    const localDate = start.toISOString().slice(0, 10);
+    await env.rows(
+      `UPDATE production_periods SET utc_start = $2, utc_end = $3, local_date = $4::date WHERE id = $1`,
+      [declared, start, new Date(start.getTime() + 8 * 3_600_000), localDate],
+    );
+    return localDate;
   };
 
   beforeAll(async () => {
@@ -136,19 +159,7 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
   });
 
   it('My work (36.1): the declared period’s queue row carries its unit’s plan', async () => {
-    // fixture: the queue lists ended periods of the last 62 days; move the declared period four days back
-    const start = new Date(
-      Math.floor(Date.now() / DAY_MS) * DAY_MS - 4 * DAY_MS,
-    );
-    await env.rows(
-      `UPDATE production_periods SET utc_start = $2, utc_end = $3, local_date = $4::date WHERE id = $1`,
-      [
-        declared,
-        start,
-        new Date(start.getTime() + 8 * 3_600_000),
-        start.toISOString().slice(0, 10),
-      ],
-    );
+    await endDeclaredFourDaysAgo();
     const accountant = await env.scopedUser('production_accountant');
     const body = (
       await env.get('reconciliation-queue?limit=200', accountant).expect(200)
@@ -156,5 +167,72 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     const row = body.items.find((item) => item.periodId === declared);
     expect(row).toMatchObject({ planId: unitPlan });
     expect(row?.task).toBeDefined();
+  });
+
+  it('SLA notifications: the declared period’s reminder and escalations link under its unit’s plan', async () => {
+    await endDeclaredFourDaysAgo();
+    await env.scopedUser('production_accountant');
+    await env.scopedUser('manager_approver');
+    await env.app
+      .get(SlaEscalationNotifier)
+      .notify(env.world.tenantA, new Date());
+    const notices = await env.rows<{ kind: string; plan_id: string | null }>(
+      `SELECT kind, detail->>'planId' AS plan_id FROM user_notifications WHERE entity_id = $1`,
+      [declared],
+    );
+    expect([...new Set(notices.map((notice) => notice.kind))].sort()).toEqual([
+      'sla_escalation',
+      'sla_reminder',
+    ]);
+    expect(notices.filter((notice) => notice.plan_id !== unitPlan)).toEqual([]);
+  });
+
+  it('Pending approvals and month close Exceptions: the declared period’s stale review opens under its unit’s plan', async () => {
+    const localDate = await endDeclaredFourDaysAgo();
+    // fixture: someone else submitted the declared period's revision, then its inputs changed (a stale submission)
+    const submitter = randomUUID();
+    await env.rows(
+      `INSERT INTO users (id, name, email, password_hash, role, tenant_id) VALUES ($1, 'Submitter', $2, 'x', 'Operator', $3)`,
+      [submitter, `${submitter}@test.local`, env.world.tenantA],
+    );
+    await env.rows(
+      `UPDATE accounting_revisions SET lifecycle = 'in_review', submitted_by = $2, submitted_at = now(),
+              is_stale = true, stale_reason = 'actuals changed after submission'
+        WHERE id = (SELECT id FROM accounting_revisions WHERE period_id = $1 AND lifecycle <> 'cancelled'
+                     ORDER BY revision DESC LIMIT 1)`,
+      [declared, submitter],
+    );
+    const manager = await env.scopedUser('manager_approver');
+    const inbox = (
+      await env
+        .get('approval-inbox?kind=period-review&limit=100', manager)
+        .expect(200)
+    ).body as ApprovalInboxView;
+    const review = inbox.items.find(
+      (item) => item.target.periodId === declared,
+    );
+    expect(review).toMatchObject({
+      reviewHref: `/plans/${unitPlan}/periods/${declared}/review#period-review`,
+      target: { periodId: declared, planId: unitPlan },
+    });
+    const next = new Date(Date.parse(`${localDate}T00:00:00Z`) + DAY_MS);
+    const exceptions = (
+      await env
+        .get(
+          `reconciliation/exceptions?fromDate=${localDate}&toDate=${next.toISOString().slice(0, 10)}&types=stale_submission`,
+        )
+        .expect(200)
+    ).body as ExceptionsBody;
+    expect(
+      exceptions.items.find((item) => item.periodId === declared),
+    ).toMatchObject({
+      planId: unitPlan,
+      target: {
+        screen: 'period',
+        planId: unitPlan,
+        periodId: declared,
+        section: 'review',
+      },
+    });
   });
 });

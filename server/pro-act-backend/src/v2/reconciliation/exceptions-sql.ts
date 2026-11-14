@@ -1,3 +1,4 @@
+import { periodPlanIdSql } from '../../close/period-plan-sql';
 import { SqlParams } from '../../close/sla-sql';
 import { ExceptionType, ExceptionWorkflow } from './exceptions-v2.dto';
 
@@ -17,6 +18,7 @@ export interface ExceptionRow {
   ref_event_id: string | null;
   unit_id: string;
   unit_name: string | null;
+  /** the plan the period page opens under (`periodPlanIdSql`, a declared period's included); null when the unit has no plan */
   plan_id: string | null;
   local_date: string;
   shift_name: string | null;
@@ -160,12 +162,11 @@ export function exceptionsQuery(filter: ExceptionsFilter): {
   const parts = filter.types.map((type) => PARTS[type](params));
   const after = afterSql(params, filter);
   const sql = `${cte}, problems AS (${parts.join('\n UNION ALL \n')})
-  SELECT f.*, o."unit_id", u."name" AS "unit_name", pv."plan_id"::text AS "plan_id",
+  SELECT f.*, o."unit_id", u."name" AS "unit_name", ${periodPlanIdSql('o')} AS "plan_id",
          to_char(o."local_date", 'YYYY-MM-DD') AS "local_date", o."shift_name", o."utc_start", o."utc_end",
          o."workflow", o."revision"
     FROM problems f JOIN open_periods o ON o."period_id" = f."period_id"
     LEFT JOIN "units" u ON u."id" = o."unit_id"
-    LEFT JOIN "plan_versions" pv ON pv."id" = o."selected_plan_version_id"
    ${after}
    ORDER BY o."utc_start", o."period_id", f."type"
    LIMIT ${params.add(filter.limit + 1)}::int`;

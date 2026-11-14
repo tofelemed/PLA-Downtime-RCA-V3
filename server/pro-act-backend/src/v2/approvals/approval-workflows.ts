@@ -4,6 +4,7 @@ import { ActualsAdjustment } from '../../periods/entities/actuals-adjustment.ent
 import { LotDisposition } from '../../quality-dispositions/entities/lot-disposition.entity';
 import { UncertaintyBudget } from '../../uncertainty/entities/uncertainty-budget.entity';
 import { PlanVersion } from '../../plans/entities/plan-version.entity';
+import { periodPlanIdSql } from '../../close/period-plan-sql';
 import { ProductionPlan } from '../../production-plan/production-plan.entity';
 import { AccountingRevision } from '../../accounting/entities/accounting-revision.entity';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
@@ -32,15 +33,12 @@ const PERIOD_JOIN = {
   alias: 'p',
   on: 'p.id = r.periodId AND p.tenantId = r.tenantId',
 };
-const VERSION_JOIN = {
-  entity: PlanVersion,
-  alias: 'v',
-  on: 'v.id = p.selectedPlanVersionId AND v.tenantId = r.tenantId',
-};
-/** The period workspace section of a record (`/plans/:planId/periods/:periodId/<section>#<anchor>`). */
+/** The plan the period page opens under: its plan version's, else its unit's (a declared period's too, UI review 36.1). */
+const PERIOD_PLAN = periodPlanIdSql('p');
+/** The period workspace section of a record (`/plans/:planId/periods/:periodId/<section>#<anchor>`); My work without a plan. */
 const periodHref = (section: string, anchor: string) =>
-  `CASE WHEN v.planId IS NOT NULL THEN '/plans/' || v.planId || '/periods/' || r.periodId || '${section}#' || ${anchor} ELSE '/my-queue' END`;
-const PERIOD_TARGET = { periodId: 'r.periodId', planId: 'v.planId' };
+  `COALESCE('/plans/' || ${PERIOD_PLAN} || '/periods/' || r.periodId || '${section}#' || ${anchor}, '/my-queue')`;
+const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
 /** The period of a disposition's production start on its unit (dispositions are listed per period). */
 const DISPOSITION_PERIOD = (column: string) =>
@@ -143,7 +141,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     summary: "concat(r.quantity, ' ', r.uom, ' · ', r.reason)",
     href: periodHref('/actuals', "'adjustment-' || r.id"),
     target: PERIOD_TARGET,
-    joins: [PERIOD_JOIN, VERSION_JOIN],
+    joins: [PERIOD_JOIN],
     resource: 'actuals/adjustments',
     actions: ['approve', 'reject'],
   },
@@ -209,7 +207,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     summary: "concat('Revision ', r.revision, ' · ', r.staleReason)",
     href: periodHref('/review', "'period-review'"),
     target: REVISION_TARGET,
-    joins: [PERIOD_JOIN, VERSION_JOIN],
+    joins: [PERIOD_JOIN],
   },
   {
     kind: 'finance-posting',
@@ -229,7 +227,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     target: REVISION_TARGET,
     requester: CORRECTION_PROPOSER,
     ownReason: POSTING_PROPOSER_REASON,
-    joins: [PERIOD_JOIN, VERSION_JOIN],
+    joins: [PERIOD_JOIN],
   },
   {
     kind: 'change-proposal',
@@ -243,7 +241,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     summary: 'r.trigger',
     href: periodHref('/history', "'change-proposal-' || r.id"),
     target: PERIOD_TARGET,
-    joins: [PERIOD_JOIN, VERSION_JOIN],
+    joins: [PERIOD_JOIN],
   },
   {
     kind: 'rca-closure',

@@ -19,7 +19,7 @@ export type ExceptionTarget =
     }
   | { screen: 'stop_merge'; eventId: string; reconciliationId: string }
   | { screen: 'stop_merges'; unitId: string; from: string; to: string }
-  /** a period no plan covers: the period workspace is not reachable yet */
+  /** a period whose unit has no plan: the period workspace is not reachable yet */
   | { screen: 'none' };
 
 /** One open problem of one period (plan 2.4). */
