@@ -1,3 +1,11 @@
+import { randomUUID } from 'crypto';
+import { independenceConflict } from '../../src/domain/rca/case-workflow';
+import { RCA } from '../../src/rca/rca.entity';
+import {
+  caseParticipantSql,
+  CLOSURE_INDEPENDENCE_REASON,
+  partiesOf,
+} from '../../src/rca-case/case-transition-rules';
 import { HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { addCodedRootCause } from './support/rca-causes';
@@ -17,13 +25,16 @@ interface Person {
  * Closure requests reach the approval inbox (defect: the inbox looked for `closure_review`, the workflow stores
  * `Closure Review`): a case in closure review is listed to manager approvers with its separation-of-duties rule
  * (the requester sees it, cannot decide it, and it is not in their decidable list) and leaves the inbox once
- * an independent approver closes it. Isolated proact_test only.
+ * an independent approver closes it. The rule is the closure's own (overview closure-inbox concern 1): a manager
+ * approver on the investigation team cannot decide it either and is told why, as the closure refuses them (403).
+ * Isolated proact_test only.
  */
 describe('RCA closure requests in the approval inbox (isolated proact_test)', () => {
   const env = new RcaWorld();
   let caseId = '';
   let lead: Person = { id: '', token: '' };
   let approver: Person = { id: '', token: '' };
+  let member: Person = { id: '', token: '' };
 
   async function manager(): Promise<Person> {
     const id = await env.member();
@@ -91,6 +102,7 @@ describe('RCA closure requests in the approval inbox (isolated proact_test)', ()
     await env.start();
     lead = await manager();
     approver = await manager();
+    member = await manager();
     const created = await env.createCase({
       title: 'Extruder gearbox bearing',
       unitId: env.world.unitA1,
@@ -98,7 +110,7 @@ describe('RCA closure requests in the approval inbox (isolated proact_test)', ()
       consequenceClass: 'minor',
       rootCause: 'Lubrication interval too long for the duty',
       teamLeadId: lead.id,
-      teamMemberIds: [],
+      teamMemberIds: [member.id],
       logicTree: [
         {
           id: 'n1',
@@ -170,10 +182,46 @@ describe('RCA closure requests in the approval inbox (isolated proact_test)', ()
   it('the requester sees the request but may not decide it (separation of duties)', async () => {
     expect(await listed(lead.token)).toMatchObject({
       canDecide: false,
-      decisionBlockedReason:
-        'A different approver must decide your own request.',
+      decisionBlockedReason: CLOSURE_INDEPENDENCE_REASON,
     });
     expect(await listed(lead.token, '&decidable=true')).toBeUndefined();
+  });
+
+  it('a manager approver on the investigation team may not decide it either, is told why, and the closure agrees', async () => {
+    expect(await listed(member.token)).toMatchObject({
+      canDecide: false,
+      decisionBlockedReason:
+        'Whoever requested the closure or took part in the investigation cannot approve it.',
+    });
+    expect(await listed(member.token, '&decidable=true')).toBeUndefined();
+    const refused = await transition({ to: 'Closed' }, member.token);
+    expect({
+      status: refused.status,
+      code: (refused.body as { code?: string }).code,
+    }).toEqual({ status: 403, code: 'SEPARATION_OF_DUTIES' });
+  });
+
+  it('the inbox rule and the closure agree on who took part in the case', async () => {
+    const rca = await env.harness.dataSource
+      .getRepository(RCA)
+      .findOneByOrFail({ id: caseId });
+    const people = [lead.id, member.id, approver.id, randomUUID()];
+    if (rca.createdBy) people.push(rca.createdBy);
+    for (const person of people) {
+      const [row] = await env.harness.dataSource
+        .getRepository(RCA)
+        .createQueryBuilder('r')
+        .select(caseParticipantSql('r', ':person::uuid'), 'took_part')
+        .where('r.id = :id', { id: caseId })
+        .setParameter('person', person)
+        .getRawMany<{ took_part: boolean }>();
+      expect({ person, tookPart: row.took_part }).toEqual({
+        person,
+        tookPart: independenceConflict(person, partiesOf(rca)) !== null,
+      });
+    }
+    expect(independenceConflict(member.id, partiesOf(rca))).toBe('team_member');
+    expect(independenceConflict(approver.id, partiesOf(rca))).toBeNull();
   });
 
   it('is not listed to a role that does not approve closures', async () => {

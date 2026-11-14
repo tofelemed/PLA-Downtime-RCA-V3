@@ -51,6 +51,12 @@ export interface ApprovalDefinition {
    * row's `author`, e.g. the proposer of the correction behind a restatement; null = no conflict
    */
   requester?: string;
+  /**
+   * A multi-person requester rule: SQL that is true when `user` (SQL of a uuid) is one of the people this decision
+   * must be independent of (e.g. everyone who took part in an RCA investigation). Replaces `requester` / `author` for
+   * `canDecide` and the decidable filter.
+   */
+  requesters?: (user: string) => string;
   /** this step has no separation-of-duties rule: the requester may decide it too */
   ownMayDecide?: boolean;
   /** why a requester may not decide this step (default: a different approver decides) */

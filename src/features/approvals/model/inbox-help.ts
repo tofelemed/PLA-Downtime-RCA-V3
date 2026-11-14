@@ -12,7 +12,7 @@ export function inboxHelp({ asOf }: { asOf: string | null }): CardHelpContent {
     },
     {
       heading: 'Only what I can decide',
-      text: 'On, it leaves out your own requests, which a different approver decides. A draft’s author may still retire it, so your own drafts stay listed. Month lock has no requester rule.',
+      text: 'On, it leaves out your own requests, which a different approver decides, and the closure of an investigation you took part in. A draft’s author may still retire it, so your own drafts stay listed. Month lock has no requester rule.',
     },
     {
       heading: 'Who sees what',

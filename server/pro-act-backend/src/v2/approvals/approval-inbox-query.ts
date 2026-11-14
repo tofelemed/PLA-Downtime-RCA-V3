@@ -28,6 +28,8 @@ export interface InboxRow {
   authorId: string | null;
   authorName: string | null;
   requesterId: string | null;
+  /** the reader is one of the step's requesters (its `requesters` rule); read only for a step with that rule */
+  requesterConflict?: boolean | null;
   href: string;
   commandId: string;
   version: number | null;
@@ -60,7 +62,20 @@ type InboxQuery = SelectQueryBuilder<ObjectLiteral>;
 /** Whom the decision must be independent of: the requester rule of the step, else the record's author. */
 const requesterOf = (definition: ApprovalDefinition) =>
   definition.requester ?? definition.author ?? 'r.createdBy';
-function selectRow(qb: InboxQuery, definition: ApprovalDefinition): void {
+/** The reader in a step's multi-person requester rule (`requesters`). */
+const READER = ':inboxUserId::uuid';
+/** The single requester, and whether the reader is one of the requesters when the step has that rule. */
+const requesterColumns = (definition: ApprovalDefinition): string[] => [
+  `${requesterOf(definition)} AS "requesterId"`,
+  ...(definition.requesters
+    ? [`${definition.requesters(READER)} AS "requesterConflict"`]
+    : []),
+];
+function selectRow(
+  qb: InboxQuery,
+  context: RequestContext,
+  definition: ApprovalDefinition,
+): void {
   const author = definition.author ?? 'r.createdBy';
   qb.leftJoin(
     Unit,
@@ -78,7 +93,7 @@ function selectRow(qb: InboxQuery, definition: ApprovalDefinition): void {
     'u.name AS "unitName"',
     `${author} AS "authorId"`,
     'a.name AS "authorName"',
-    `${requesterOf(definition)} AS "requesterId"`,
+    ...requesterColumns(definition),
     `${definition.href} AS "href"`,
     `${definition.commandId ?? 'r.id'} AS "commandId"`,
     `${definition.version ?? (definition.actions?.length ? 'r.version' : 'NULL::int')} AS "version"`,
@@ -88,6 +103,7 @@ function selectRow(qb: InboxQuery, definition: ApprovalDefinition): void {
         `(${definition.target?.[fact] ?? 'NULL'})::${TARGET_CAST[fact]} AS "${targetAlias(fact)}"`,
     ),
   ]);
+  if (definition.requesters) qb.setParameter('inboxUserId', context.userId);
 }
 /** The decision columns of a decided record and the decider's name (one join, same tenant). */
 function selectOutcome(qb: InboxQuery, outcome: ApprovalOutcomeSql): void {
@@ -138,6 +154,12 @@ function decidableOnly(
 ): void {
   if (context.isSuperAdmin || definition.ownMayDecide) return;
   if (definition.actions?.includes('retire')) return;
+  if (definition.requesters) {
+    qb.andWhere(`NOT ${definition.requesters(READER)}`, {
+      inboxUserId: context.userId,
+    });
+    return;
+  }
   qb.andWhere(
     `(${requesterOf(definition)}) IS DISTINCT FROM :inboxUserId::uuid`,
     { inboxUserId: context.userId },
@@ -183,7 +205,7 @@ export async function queryInboxRows(
   if (page.query.decidable === 'true') decidableOnly(qb, context, definition);
   if (page.recordId)
     qb.andWhere('r.id = :recordId', { recordId: page.recordId });
-  selectRow(qb, definition);
+  selectRow(qb, context, definition);
   if (page.outcome) selectOutcome(qb, page.outcome);
   if (page.cursor)
     qb.andWhere(
@@ -222,12 +244,22 @@ function decision(
       : null,
   };
 }
+/** The reader is whom the decision must be independent of: one of the step's requesters, else its requester. */
+const isRequester = (
+  definition: ApprovalDefinition,
+  row: InboxRow,
+  userId: string | null,
+) =>
+  definition.requesters
+    ? row.requesterConflict === true
+    : row.requesterId === userId;
 export function toApprovalItem(
   context: RequestContext,
   definition: ApprovalDefinition,
   row: InboxRow,
 ): ApprovalItemView {
-  const own = !context.isSuperAdmin && row.requesterId === context.userId;
+  const own =
+    !context.isSuperAdmin && isRequester(definition, row, context.userId);
   const actions = (definition.actions ?? []).map((action) => ({
     action,
     disabledReason: own && action !== 'retire' ? OWN_REQUEST : null,

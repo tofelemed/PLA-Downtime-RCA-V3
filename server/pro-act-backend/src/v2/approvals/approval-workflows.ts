@@ -12,6 +12,10 @@ import { PeriodChangeProposal } from '../../reconciliation/entities/period-chang
 import { Rule } from '../../rules/entities/rule.entity';
 import { RCA } from '../../rca/rca.entity';
 import { RcaStatus } from '../../domain/rca/case-workflow';
+import {
+  caseParticipantSql,
+  CLOSURE_INDEPENDENCE_REASON,
+} from '../../rca-case/case-transition-rules';
 import { MonthClose } from '../../close/entities/month-close.entity';
 import { StopReconciliation } from '../../stop-events/entities/stop-reconciliation.entity';
 import { PLAN_APPROVERS } from '../plans/plan-roles';
@@ -252,6 +256,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     pending: `r.status = '${CLOSURE_REVIEW}'`,
     unit: 'r.unitId',
     author: 'r.closureRequestedBy',
+    // CA1: everyone who took part in the investigation, as the closure refuses them (403 SEPARATION_OF_DUTIES)
+    requesters: (user) => caseParticipantSql('r', user),
+    ownReason: CLOSURE_INDEPENDENCE_REASON,
     title: 'r.title',
     summary: 'r.closureNote',
     href: "'/rca/' || r.id || '#rca-workflow'",

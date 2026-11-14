@@ -16,6 +16,12 @@ describe('inboxHelp (page 41 ruling 16)', () => {
     expect(textOf(help)).toContain('Self-approved (SuperAdmin)');
   });
 
+  it('the switch also leaves out the closure of an investigation the reader took part in (closure-inbox concern 1)', () => {
+    const help = inboxHelp({ asOf: null });
+    const decidable = help.sections.find((section) => section.heading === 'Only what I can decide');
+    expect(decidable?.text).toContain('your own requests, which a different approver decides, and the closure of an investigation you took part in.');
+  });
+
   it('says "As of" only with the list’s time', () => {
     const help = inboxHelp({ asOf: null });
     expect(help.sections.some((section) => section.heading === 'Data basis')).toBe(false);

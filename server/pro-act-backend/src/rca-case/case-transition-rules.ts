@@ -91,6 +91,35 @@ export function partiesOf(rca: RCA): CaseParties {
   };
 }
 
+/**
+ * `partiesOf` + `independenceConflict` in SQL, for lists that cannot read every case (the approval inbox, overview
+ * closure-inbox concern 1): true when `user` (SQL of a uuid) took part in the case, read from the same fields, so
+ * Pending approvals refuses a closure to exactly whom `assertIndependentApprover` refuses. `alias` is a query builder
+ * alias of `RCA` (property names). Team members are JSON text of ids (`readIds`): the quoted id is looked for in that
+ * text, never parsed, so a malformed stored value never fails a list. Typed per party: a new party breaks the build.
+ */
+const PARTY_SQL: Readonly<
+  Record<keyof CaseParties, (alias: string, user: string) => string>
+> = {
+  createdBy: (r, user) => `${r}.createdBy = ${user}`,
+  teamLeadId: (r, user) => `${r}.teamLeadId = ${user}`,
+  teamMemberIds: (r, user) =>
+    `strpos(${r}.teamMemberIds, '"' || ${user}::text || '"') > 0`,
+  closureRequestedBy: (r, user) => `${r}.closureRequestedBy = ${user}`,
+  pastInvestigators: (r, user) => `${r}.investigatorIds ? ${user}::text`,
+};
+
+export function caseParticipantSql(alias: string, user: string): string {
+  const parts = Object.values(PARTY_SQL).map(
+    (part) => `(${part(alias, user)})`,
+  );
+  return `coalesce(${parts.join(' OR ')}, false)`;
+}
+
+/** Why someone who took part in the investigation does not decide its closure (approval inbox; CA1). */
+export const CLOSURE_INDEPENDENCE_REASON =
+  'Whoever requested the closure or took part in the investigation cannot approve it.';
+
 const CONFLICT_WORDS = {
   creator: 'opened the case',
   team_lead: 'leads the investigation',
