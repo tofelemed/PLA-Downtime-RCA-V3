@@ -17,6 +17,9 @@ import { twelveMonthWindow } from '../model/month-to-date';
 import { ReportExportBar } from '../components/report-export-bar';
 import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 /** The scorecard columns that stand on capacity: they leave on a declared plant (owner D22, page 40 Ask 1). */
 const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', 'utilisation', 'lossShare']);
@@ -48,6 +51,13 @@ function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView
   return declared ? columns.filter((column) => !CAPACITY_COLUMNS.has(column.id)) : columns;
 }
 
+/** The card's basis line (page 40 ruling 4): the twelve months it covers, named by the last one ("Twelve months to Aban 1405"). */
+function useTwelveMonthsBasis(data: { months: readonly ScorecardMonthView[] } | undefined): string | undefined {
+  const { calendar, digits } = useCalendarPreference();
+  const last = data?.months[data.months.length - 1]?.month;
+  return last ? `Twelve months to ${monthLabelOf(last, calendar, digits)}` : undefined;
+}
+
 /**
  * Monthly executive scorecard (R12, plant manager, executives): twelve months of OEE and its components,
  * utilisation of capacity, the share of capacity lost, plan attainment and the money lost, then the three
@@ -56,16 +66,17 @@ function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView
 export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
   const env = useEventHubEnv();
   const { declared } = useDeclaredCapacity();
-  const columns = useColumns(declared);
+  const columns = useReportColumns(useColumns(declared));
   const { calendar } = useCalendarPreference();
   const span = twelveMonthWindow(scope, { dayStart, timeZone: env.timezone, calendar });
   const months = span ? { ...scope, ...span, windowLabel: '12 months' } : null;
   const query = useMonthlyScorecard(months ? scopeBase(months) : null, env.timezone);
   const data = query.data?.data;
+  const basis = useTwelveMonthsBasis(data);
   return (
     <div className="space-y-4" data-testid="monthly-scorecard">
       <ReportExportBar kind="scorecard" query={months ? scopeBase(months) : null} timezone={env.timezone} />
-      <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." provisionalRows>
+      <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." info={OPS_REPORT_HELP.scorecard.shows} help={ruleHelpOf(OPS_REPORT_HELP.scorecard)} basis={basis} provisionalRows>
         {data && <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />}
         {data && declared && <CapacityUnavailableNote columns="OEE, Availability, Performance, Quality, Utilisation and Capacity lost" />}
       </AnalyticsCard>

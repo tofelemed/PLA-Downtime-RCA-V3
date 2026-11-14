@@ -12,6 +12,9 @@ import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
 import { useCalendarPreference } from '@/lib/dates';
 import { EventStatusCard } from '../daily/event-status-card';
 import { ReportExportBar } from '../components/report-export-bar';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 const delay = (seconds: string | null) => (seconds === null ? '—' : <DurationText seconds={seconds} />);
 
@@ -29,8 +32,9 @@ function useColumns(groupTitle: string): Array<DataTableColumn<ComplianceRowView
   ];
 }
 
+/** Coding per crew or shift; below 640 px each crew or shift stacks (page 40 ruling 16). */
 function ComplianceTable({ rows, title }: { rows: readonly ComplianceRowView[]; title: string }) {
-  const columns = useColumns(title);
+  const columns = useReportColumns(useColumns(title));
   return <DataTable caption={`Coding by ${title.toLowerCase()}`} columns={columns} rows={[...rows]} getRowKey={(r) => r.key ?? '-'} density="compact" />;
 }
 
@@ -47,7 +51,7 @@ export function CodingComplianceReport({ scope }: { scope: AnalyticsScope }) {
   return (
     <div className="space-y-4" data-testid="coding-compliance">
       <ReportExportBar kind="compliance" query={scopeBase(scope)} timezone={env.timezone} />
-      <AnalyticsCard title="Coding by crew and shift" testId="coding-compliance-tables" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={empty} emptyText="No stops or calculated periods on these dates." info="Coding delay: from the end of a stop to its first coding with a reason." provisionalRows>
+      <AnalyticsCard title="Coding by crew and shift" testId="coding-compliance-tables" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={empty} emptyText="No stops or calculated periods on these dates." info={OPS_REPORT_HELP.compliance.shows} help={ruleHelpOf(OPS_REPORT_HELP.compliance)} provisionalRows>
         {data && (
           <div className="space-y-4">
             <ComplianceTable rows={data.byCrew} title="Crew" />

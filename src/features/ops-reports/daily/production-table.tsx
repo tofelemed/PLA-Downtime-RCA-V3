@@ -4,10 +4,9 @@ import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-car
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
 import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 import { ProductionRows } from './production-rows';
-
-const PRODUCTION_INFO =
-  'Output per product: plan, actual and plan attainment, prime, wide spec, off-grade and prime yield beside the capacity, from the shown runs. A product marked "Actuals incomplete" may still change; "No plan" when no plan target covers it.';
 
 /**
  * Output per product (R1): plan, actual and attainment, prime, wide spec and off-grade beside the capacity —
@@ -20,7 +19,7 @@ export function ProductionTable({ scope, title, testId }: { scope: AnalyticsScop
   const rows = query.data?.data.rows ?? [];
   const { declared } = useDeclaredCapacity();
   return (
-    <AnalyticsCard title={title} testId={testId} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText="No production periods start on these dates." info={PRODUCTION_INFO}>
+    <AnalyticsCard title={title} testId={testId} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText="No production periods start on these dates." info={OPS_REPORT_HELP.production.shows} help={ruleHelpOf(OPS_REPORT_HELP.production)}>
       <ProductionRows rows={rows} caption={title} withoutCapacity={declared} />
       {declared && <CapacityUnavailableNote columns="Capacity" />}
     </AnalyticsCard>

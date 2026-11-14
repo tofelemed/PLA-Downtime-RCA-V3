@@ -2,6 +2,7 @@ import type { EventStatusRowView } from '@/api/v2/types/ops-reports';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { NumberText } from '@/features/ux-kit/number-text';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
 import { EVENT_TYPE_LABELS } from '../model/labels';
 
 const COLUMNS: Array<DataTableColumn<EventStatusRowView>> = [
@@ -14,7 +15,8 @@ const COLUMNS: Array<DataTableColumn<EventStatusRowView>> = [
   { id: 'uncodedSeconds', header: 'Not coded duration', align: 'right', nowrap: true, cell: (row) => <DurationText seconds={row.uncodedSeconds} /> },
 ];
 
-/** Coding and verification counts per event type (server rows). */
+/** Coding and verification counts per event type (server rows); below 640 px each type stacks (page 40 ruling 16). */
 export function EventStatusRows({ rows }: { rows: readonly EventStatusRowView[] }) {
-  return <DataTable caption="Events: coding and verification" columns={COLUMNS} rows={[...rows]} getRowKey={(row) => row.physicalType} density="compact" />;
+  const columns = useReportColumns(COLUMNS);
+  return <DataTable caption="Events: coding and verification" columns={columns} rows={[...rows]} getRowKey={(row) => row.physicalType} density="compact" />;
 }

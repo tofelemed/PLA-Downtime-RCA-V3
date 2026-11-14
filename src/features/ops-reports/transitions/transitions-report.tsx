@@ -7,6 +7,8 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { TransitionPairsTable, TransitionsTable } from './transition-tables';
 import { ReportExportBar } from '../components/report-export-bar';
+import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 /**
  * Grade transition performance (R5, process engineer, planner): each product change against the approved
@@ -24,10 +26,10 @@ export function TransitionsReport({ scope }: { scope: AnalyticsScope }) {
       <DataState state={state} error={query.error} detail={state === 'empty' ? 'No grade transitions start on these dates.' : undefined} onRetry={() => void query.refetch()}>
         {data && (
           <>
-            <ReportCard title="By product change" testId="transition-pairs">
+            <ReportCard title="By product change" testId="transition-pairs" help={cardHelpOf(OPS_REPORT_HELP.transitionPairs)}>
               <TransitionPairsTable pairs={data.pairs} />
             </ReportCard>
-            <ReportCard title="Transitions" testId="transition-list" provisional>
+            <ReportCard title="Transitions" testId="transition-list" provisional help={cardHelpOf(OPS_REPORT_HELP.transitionList)}>
               <TransitionsTable rows={data.transitions} timeZone={env.timezone} />
               {data.truncated && <p className="text-xs text-muted-foreground">Showing the 500 latest transitions; choose fewer dates for the rest.</p>}
             </ReportCard>

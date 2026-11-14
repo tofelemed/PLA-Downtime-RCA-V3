@@ -12,14 +12,24 @@ import { ProvisionalMark } from '@/features/ux-kit/report-look';
 import { monthLabelOf } from '@/features/month-close/model/month-label';
 import { useCalendarPreference } from '@/lib/dates';
 import { ReportExportBar } from '../components/report-export-bar';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { ruleHelpOf, type ReportHelpEntry } from '@/features/pla-analytics/reports/report-help';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 type Metric = 'mtbf' | 'meanDowntimeToRestore' | 'mttr';
 
-const METRICS: ReadonlyArray<{ key: Metric; label: string }> = [
-  { key: 'mtbf', label: 'MTBF' },
-  { key: 'meanDowntimeToRestore', label: 'Mean time to restore production' },
-  { key: 'mttr', label: 'Mean active repair time (MTTR)' },
+const METRICS: ReadonlyArray<{ key: Metric; label: string; help: ReportHelpEntry }> = [
+  { key: 'mtbf', label: 'MTBF', help: OPS_REPORT_HELP.reliabilityMtbf },
+  { key: 'meanDowntimeToRestore', label: 'Mean time to restore production', help: OPS_REPORT_HELP.reliabilityRestore },
+  { key: 'mttr', label: 'Mean active repair time (MTTR)', help: OPS_REPORT_HELP.reliabilityMttr },
 ];
+
+/** A card's help (page 40 ruling 13): the MTBF card adds the failure definition the report counts by. */
+function helpOf(entry: ReportHelpEntry, failureDefinition: string | undefined): CardHelpContent {
+  const help = ruleHelpOf(entry);
+  return failureDefinition ? { ...help, sections: [{ heading: 'Failures', text: failureDefinition }, ...help.sections] } : help;
+}
 
 function Figure({ view }: { view: KpiAggregateView | undefined }) {
   if (view?.value == null) return <span className="text-muted-foreground">—</span>;
@@ -59,7 +69,7 @@ function useColumns(months: readonly string[], metric: Metric, labelOf: (s: Reli
 }
 
 function SeriesTable({ rows, months, metric, labelOf, caption }: { rows: readonly ReliabilitySeriesView[]; months: readonly string[]; metric: Metric; labelOf: (s: ReliabilitySeriesView) => string; caption: string }) {
-  const columns = useColumns(months, metric, labelOf);
+  const columns = useReportColumns(useColumns(months, metric, labelOf));
   return <DataTable caption={caption} columns={columns} rows={[...rows]} getRowKey={(s) => `${s.unitId}|${s.assetId ?? '-'}`} density="compact" />;
 }
 
@@ -78,7 +88,7 @@ export function ReliabilityTrendReport({ scope }: { scope: AnalyticsScope }) {
     <div className="space-y-4" data-testid="reliability-trend">
       <ReportExportBar kind="reliability" query={scopeBase(scope)} timezone={env.timezone} />
       {METRICS.map((metric) => (
-        <AnalyticsCard key={metric.key} title={`${metric.label} by month`} testId={`reliability-trend-${metric.key}`} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.units.length === 0} emptyText="No calculated periods on these dates." info={metric.key === 'mtbf' ? data?.failureDefinition : undefined} provisionalRows>
+        <AnalyticsCard key={metric.key} title={`${metric.label} by month`} testId={`reliability-trend-${metric.key}`} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.units.length === 0} emptyText="No calculated periods on these dates." info={metric.help.shows} help={helpOf(metric.help, metric.key === 'mtbf' ? data?.failureDefinition : undefined)} provisionalRows>
           {data && (
             <div className="space-y-3">
               <SeriesTable rows={data.units} months={data.months} metric={metric.key} labelOf={unitLabel} caption={`${metric.label} by unit and month`} />

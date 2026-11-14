@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import type { TransitionRowView } from '@/api/v2/types/ops-reports';
 import { TransitionsTable } from './transition-tables';
 
@@ -31,10 +32,12 @@ const row: TransitionRowView = {
 describe('TransitionsTable (R5)', () => {
   it('marks an overrun and says when a transition has no standard or is not calculated', () => {
     render(
-      <TransitionsTable
-        rows={[row, { ...row, eventId: 'e2', standardId: null, noStandard: true, excessSeconds: null }, { ...row, eventId: 'e3', calculated: false }]}
-        timeZone="Asia/Tehran"
-      />,
+      <MemoryRouter>
+        <TransitionsTable
+          rows={[row, { ...row, eventId: 'e2', standardId: null, noStandard: true, excessSeconds: null }, { ...row, eventId: 'e3', calculated: false }]}
+          timeZone="Asia/Tehran"
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByTestId('transition-excess')).toHaveAttribute('data-over', 'true');
     expect(screen.getByText('No standard')).toBeInTheDocument();

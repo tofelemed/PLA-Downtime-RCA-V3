@@ -9,14 +9,22 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { NumberText } from '@/features/ux-kit/number-text';
-import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
+import { formatOperationalDate, formatShortDate, useCalendarPreference } from '@/lib/dates';
+import { windowCrossesYear } from '@/features/pla-analytics/model/reconciliation-card';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 const treatmentOf = (row: RestatementRowView) => (row.treatment ? (POSTING_TREATMENT_OPTIONS[row.treatment as PostingTreatment] ?? row.treatment) : 'Not decided yet');
 
-function useColumns(): Array<DataTableColumn<RestatementRowView>> {
+/**
+ * The period in the short plant form (page 40 ruling 10); the posting date, a recorded value of finance's decision, keeps
+ * its full date (the audit-trail exception).
+ */
+function useColumns(withYear: boolean): Array<DataTableColumn<RestatementRowView>> {
   const pref = useCalendarPreference();
   return [
-    { id: 'period', header: 'Period', cell: (r) => <span data-testid="restatement-row">{`${r.unitName ?? '—'} · ${formatOperationalDate(r.localDate, pref)}${r.shiftName ? ` · ${r.shiftName}` : ''}`}</span> },
+    { id: 'period', header: 'Period', cell: (r) => <span data-testid="restatement-row">{`${r.unitName ?? 'Not recorded'} · ${formatShortDate(r.localDate, pref, withYear)}${r.shiftName ? ` · ${r.shiftName}` : ''}`}</span> },
     { id: 'revision', header: 'Revision', align: 'right', cell: (r) => <NumberText value={r.revision} /> },
     { id: 'afterClose', header: 'After close', cell: (r) => (r.afterClose ? 'Yes' : 'No') },
     { id: 'before', header: 'Good before', align: 'right', nowrap: true, cell: (r) => <NumberText value={r.goodBefore} fractionDigits={1} /> },
@@ -30,11 +38,11 @@ function useColumns(): Array<DataTableColumn<RestatementRowView>> {
 export function RestatementsCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useRestatements(scopeBase(scope), env.timezone);
-  const columns = useColumns();
+  const columns = useReportColumns(useColumns(windowCrossesYear(scope)));
   const rows = query.data?.rows ?? [];
   const state = dataStateOf(query, { isEmpty: query.data !== undefined && rows.length === 0 });
   return (
-    <ReportCard title="Restatements" testId="statement-restatements">
+    <ReportCard title="Restatements" testId="statement-restatements" help={cardHelpOf(OPS_REPORT_HELP.restatements)}>
       <DataState state={state} error={query.error} detail={state === 'empty' ? 'No period of this month was restated after approval.' : undefined} onRetry={() => void query.refetch()}>
         <div className="space-y-2">
           <DataTable caption="Restatements" columns={columns} rows={rows} getRowKey={(r) => `${r.periodId}-${r.revision}`} density="compact" />

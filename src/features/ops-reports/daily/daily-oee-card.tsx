@@ -9,8 +9,8 @@ import { oeeQuery, type AnalyticsScope } from '@/features/pla-analytics/model/an
 import { reportText } from '@/features/pla-analytics/model/report-text';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
 import { DataState } from '@/features/ux-kit/data-state';
-
-const OEE_INFO = 'The operational OEE of the chosen days with its availability, performance and quality, over the same periods (the reconciled OEE is not part of this report).';
+import { cardHelpOf, ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 /**
  * The operational OEE of the report's days with its availability, performance and quality, in a card titled with the
@@ -26,13 +26,13 @@ export function DailyOeeCard({ scope }: { scope: AnalyticsScope }) {
   if (capacity.loading) return <DataState state="loading" />;
   if (capacity.declared) {
     return (
-      <ReportCard title="OEE" testId="dashboard-oee-operational">
+      <ReportCard title="OEE" testId="dashboard-oee-operational" help={cardHelpOf(OPS_REPORT_HELP.dailyOee)}>
         <DeclaredUnavailable />
       </ReportCard>
     );
   }
   return (
-    <AnalyticsCard title={reportText(query.data?.data.label ?? OPERATIONAL_LABEL)} testId="dashboard-oee-operational" query={query} response={query.data} provisionalRows info={OEE_INFO}>
+    <AnalyticsCard title={reportText(query.data?.data.label ?? OPERATIONAL_LABEL)} testId="dashboard-oee-operational" query={query} response={query.data} provisionalRows info={OPS_REPORT_HELP.dailyOee.shows} help={ruleHelpOf(OPS_REPORT_HELP.dailyOee)}>
       <OeeTiles scope={scope} operationalOnly />
     </AnalyticsCard>
   );

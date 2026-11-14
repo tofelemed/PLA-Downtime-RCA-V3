@@ -11,9 +11,12 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { ReportExportBar } from '../components/report-export-bar';
-import { statusLabel } from '@/features/rca/model/rca-labels';
+import { caseStatusTone, statusLabel } from '@/features/rca/model/rca-labels';
 import { RCA_LIST_LINKS } from '@/features/pla-analytics/dashboard/dashboard-links';
+import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 const AGE_LABELS: Readonly<Record<string, string>> = { '0-30': 'Up to 30 days', '31-60': '31–60 days', '61-90': '61–90 days', '90+': 'Over 90 days' };
 const DUE_LABELS: Readonly<Record<string, string>> = { overdue: 'Overdue', due_7_days: 'Due within 7 days', later: 'Due later', no_due_date: 'No due date' };
@@ -21,19 +24,39 @@ const DUE_LABELS: Readonly<Record<string, string>> = { overdue: 'Overdue', due_7
 interface CountsProps {
   title: string;
   counts: readonly CountView[];
-  /** a key in words (age buckets, due groups, the RCA status words) */
+  /** a key in words (age groups, due groups, the RCA status words) */
   labelOf?: (key: string) => string;
+  /** opt-in: the key is a state, shown as its status badge (the RCA statuses, page 40 ruling 12) */
+  badge?: (key: string, label: string) => ReactNode;
+  /** opt-in: the list a count opens, when one exists (page 40 ruling 15) */
+  linkOf?: (key: string) => string | null;
   testId: string;
 }
 
-function Counts({ title, counts, labelOf, testId }: CountsProps) {
+/** One count's words: as a link to its list, as its status badge, or plain. */
+function CountName({ name, keyOf, badge, linkOf }: { name: string; keyOf: string } & Pick<CountsProps, 'badge' | 'linkOf'>) {
+  const to = linkOf?.(keyOf) ?? null;
+  if (to) {
+    return (
+      <Link to={to} className="text-primary hover:underline">
+        {name}
+        <ExitGlyph />
+      </Link>
+    );
+  }
+  return <>{badge ? badge(keyOf, name) : name}</>;
+}
+
+function Counts({ title, counts, labelOf, badge, linkOf, testId }: CountsProps) {
   return (
     <div data-testid={testId}>
       <p className="mb-1 text-sm font-medium">{title}</p>
       <ul className="space-y-0.5 text-sm">
         {counts.map((c) => (
           <li key={c.key} className="flex justify-between gap-4">
-            <span>{labelOf ? labelOf(c.key) : c.key}</span>
+            <span>
+              <CountName name={labelOf ? labelOf(c.key) : c.key} keyOf={c.key} badge={badge} linkOf={linkOf} />
+            </span>
             <NumberText value={c.count} />
           </li>
         ))}
@@ -41,6 +64,10 @@ function Counts({ title, counts, labelOf, testId }: CountsProps) {
     </div>
   );
 }
+
+const statusBadge = (key: string, label: string) => <StatusBadge tone={caseStatusTone(key)}>{label}</StatusBadge>;
+/** Only the overdue actions have a list of their own (the actions tab, every owner, overdue). */
+const dueLink = (key: string) => (key === 'overdue' ? RCA_LIST_LINKS.overdueActions : null);
 
 function Figure({ label, children, testId, to }: { label: string; children: ReactNode; testId: string; to?: string }) {
   return (
@@ -81,7 +108,7 @@ export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
       <DataState state={dataStateOf(query, { isEmpty: data !== undefined && isEmptyTracker(data) })} error={query.error} onRetry={() => void query.refetch()} detail="No open investigations or actions, and none closed on these dates.">
         {data && (
           <div className="grid gap-4 lg:grid-cols-2" data-testid="rca-action-tracker">
-            <ReportCard title="Open now">
+            <ReportCard title="Open now" help={cardHelpOf(OPS_REPORT_HELP.rcaOpen)}>
               <div className="grid grid-cols-3 gap-2">
                 <Figure label="Open investigations" testId="rca-open-cases" to={RCA_LIST_LINKS.open}><NumberText value={data.openCases.total} /></Figure>
                 <Figure label="Investigations past target date" testId="rca-overdue-cases" to={RCA_LIST_LINKS.overdue}><NumberText value={data.openCases.overdue} /></Figure>
@@ -89,12 +116,12 @@ export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Counts title="Investigations by age" counts={data.openCases.byAge} labelOf={ageOf} testId="rca-cases-age" />
-                <Counts title="Investigations by status" counts={data.openCases.byStatus} labelOf={statusLabel} testId="rca-cases-status" />
-                <Counts title="Actions by due date" counts={data.openActions.byDue} labelOf={dueOf} testId="rca-actions-due" />
+                <Counts title="Investigations by status" counts={data.openCases.byStatus} labelOf={statusLabel} badge={statusBadge} testId="rca-cases-status" />
+                <Counts title="Actions by due date" counts={data.openActions.byDue} labelOf={dueOf} linkOf={dueLink} testId="rca-actions-due" />
                 <Counts title="Actions by age" counts={data.openActions.byAge} labelOf={ageOf} testId="rca-actions-age" />
               </div>
             </ReportCard>
-            <ReportCard title="Closed on these dates">
+            <ReportCard title="Closed on these dates" help={cardHelpOf(OPS_REPORT_HELP.rcaClosed)}>
               <div className="grid grid-cols-2 gap-2">
                 <Figure label="Actions done" testId="rca-actions-done"><NumberText value={data.closedActions.done} /></Figure>
                 <Figure label="Done on time (of those with a due date)" testId="rca-on-time">

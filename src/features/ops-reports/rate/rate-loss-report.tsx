@@ -15,6 +15,8 @@ import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { ReportExportBar } from '../components/report-export-bar';
 import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 const seconds = (view: KpiAggregateView) => (view.value === null ? '—' : <DurationText seconds={view.value} />);
 
@@ -32,7 +34,7 @@ function RateLossTrend({ scope }: { scope: AnalyticsScope }) {
   ];
   const columns = declared ? all.filter((column) => column.id !== 'performance') : all;
   return (
-    <AnalyticsCard title="Running below rate, by month" testId="rate-loss-trend" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods on these dates." info="Equivalent downtime: the rate lost by slowdowns as time at the reference rate." provisionalRows>
+    <AnalyticsCard title="Running below rate, by month" testId="rate-loss-trend" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods on these dates." info={OPS_REPORT_HELP.rateLoss.shows} help={ruleHelpOf(OPS_REPORT_HELP.rateLoss)} provisionalRows>
       {data && (
         <div className="space-y-2">
           <DataTable caption="Running below rate, by month" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />

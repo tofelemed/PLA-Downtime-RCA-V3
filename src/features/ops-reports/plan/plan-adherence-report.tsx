@@ -9,6 +9,9 @@ import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { PrimeYieldTrend } from '../quality/prime-yield-trend';
 import { ReportExportBar } from '../components/report-export-bar';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 const share = (value: string | null) => <LocalizedNumber text={shareText(value)} />;
 
@@ -18,7 +21,7 @@ const COLUMNS: Array<DataTableColumn<PlanAdherenceRowView>> = [
     header: 'Product',
     cell: (r) => (
       <span data-testid="adherence-row">
-        {r.productCode ?? 'Unknown product'}
+        {r.productCode ?? 'Not recorded'}
         {r.uom && <span className="ml-1 text-xs text-muted-foreground">({r.uom})</span>}
       </span>
     ),
@@ -43,6 +46,7 @@ export function PlanAdherenceReport({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = usePlanAdherence(scopeBase(scope), env.timezone);
   const rows = query.data?.data.rows ?? [];
+  const columns = useReportColumns(COLUMNS);
   return (
     <div className="space-y-4" data-testid="plan-adherence">
       <ReportExportBar kind="plan" query={scopeBase(scope)} timezone={env.timezone} />
@@ -54,9 +58,10 @@ export function PlanAdherenceReport({ scope }: { scope: AnalyticsScope }) {
         approvedOnly={scope.approvedOnly}
         isEmpty={query.data !== undefined && rows.length === 0}
         emptyText="No production periods start on these dates."
-        info="Volume adherence counts each day's output only up to that day's plan."
+        info={OPS_REPORT_HELP.planAdherence.shows}
+        help={ruleHelpOf(OPS_REPORT_HELP.planAdherence)}
       >
-        <DataTable caption="Plan adherence by grade" columns={COLUMNS} rows={rows} getRowKey={(r) => `${r.productId ?? '-'}|${r.uom ?? '-'}`} density="compact" />
+        <DataTable caption="Plan adherence by grade" columns={columns} rows={rows} getRowKey={(r) => `${r.productId ?? '-'}|${r.uom ?? '-'}`} density="compact" />
       </AnalyticsCard>
       <PrimeYieldTrend scope={scope} />
     </div>

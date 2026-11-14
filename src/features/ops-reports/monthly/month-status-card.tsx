@@ -7,6 +7,8 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { PlantTime } from '@/features/ux-kit/plant-time';
+import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
+import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 function SignOff({ label, who, at, timezone }: { label: string; who: PersonRef | null; at: string | null; timezone: string }) {
   return (
@@ -49,6 +51,7 @@ export function MonthStatusCard({ view }: { view: MonthCloseView }) {
     <ReportCard
       title="Certification"
       testId="statement-status"
+      help={cardHelpOf(OPS_REPORT_HELP.certification)}
       attributes={{ 'data-state': view.state }}
       badge={
         <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="statement-state">

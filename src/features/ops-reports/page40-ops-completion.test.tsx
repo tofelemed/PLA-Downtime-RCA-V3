@@ -1,0 +1,174 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import type { HandoverEventView, ProductionRowView, ShiftHandoverView } from '@/api/v2/types/ops-reports';
+import type { MonthCloseView } from '@/api/v2/types/month-close';
+import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
+
+vi.mock('@/features/pla-analytics/reports/use-declared-capacity', () => ({ useDeclaredCapacity: () => ({ declared: false, loading: false }) }));
+vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: true, canViewMoney: true, canWriteEvents: false }) }));
+vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'Asia/Tehran', unitName: (id: string) => id }) }));
+vi.mock('@/features/downtime-analysis/model/use-shift-options', () => ({ useShiftOptions: () => [{ value: 'A', label: 'A' }] }));
+vi.mock('./components/report-export-bar', () => ({ ReportExportBar: () => null }));
+vi.mock('./components/loss-breakdown-cards', () => ({ LossBreakdownCards: () => null }));
+
+const ready = (data: unknown) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined });
+const product: ProductionRowView = {
+  key: '2026-10-17', productId: 'p1', productCode: 'HD5218', productName: 'Film', uom: 't', capacity: '20', target: '41', actual: '38', gross: '40', good: '38', prime: '37.2', wideSpec: '0.3',
+  downgrade: null, transitionOffGrade: null, scrap: null, rework: null, unclassified: null, recovered: null, offGrade: '0.5', primeYield: '0.979', planAttainment: '0.927', slices: 2, completeSlices: 1,
+} as ProductionRowView;
+const event: HandoverEventView = {
+  id: 'e1', unitId: 'u1', unitName: 'Extruder 1', physicalType: 'downtime', open: true, codingState: 'uncoded', verified: false, start: '2026-11-12T03:30:00.000Z', end: null, seconds: null,
+  reason: null, asset: 'Main drive', fromProduct: null, toProduct: null, description: null,
+};
+const handover: ShiftHandoverView = {
+  localDate: '2026-11-12', shiftName: 'A', from: '2026-11-12T02:30:00.000Z', to: '2026-11-12T14:30:00.000Z',
+  instances: [{ unitId: 'u1', unitName: 'Extruder 1', crewName: 'A', from: '', to: '', excluded: false }],
+  production: [product],
+  eventStatus: [{ physicalType: 'downtime', events: 6, open: 1, uncoded: 2, coded: 4, verified: 3, seconds: '5820', uncodedSeconds: '2400', oldestUncodedEnd: null }],
+  events: [event], eventsTruncated: true,
+  notes: [{ id: 'n1', unitId: 'u1', localDate: '2026-11-12', shiftName: 'A', body: 'Screen pack changed', createdAt: '2026-11-12T05:50:00.000Z', createdBy: 'x', authorName: 'Omid' }],
+  calculationRunIds: [],
+};
+const transition = {
+  eventId: 'e7', unitId: 'u1', unitName: null, start: '2026-10-17T08:00:00Z', end: null, seconds: null, fromProductId: 'p1', fromProduct: null, toProductId: 'p2', toProduct: 'EX3',
+  catalystFamily: null, operatingMode: null, standardId: 's1', referenceSeconds: '3600', referenceOffgrade: null, excessSeconds: null, uom: 't', allowanceLoss: '1', excessLoss: '2', offGrade: '0', noStandard: false, calculated: true,
+};
+const tracker = {
+  openCases: { total: 3, overdue: 1, byStatus: [{ key: 'Closure Review', count: 1 }], byAge: [{ key: '0-30', count: 3 }] },
+  openActions: { total: 4, byDue: [{ key: 'overdue', count: 2 }], byAge: [{ key: '0-30', count: 4 }] },
+  closedActions: { done: 1, withDueDate: 1, onTime: 1, late: 0, onTimeRate: '1' },
+  closedCases: { closed: 0, meanDaysToClose: null },
+  asOf: '2026-11-13T00:00:00.000Z',
+};
+vi.mock('@/api/v2/queries/shift-handover', () => ({ useShiftHandover: () => ready({ data: handover, isProvisional: false }), useCreateShiftNote: () => ({ submit: vi.fn(), isPending: false, isError: false, error: null }) }));
+vi.mock('@/api/v2/queries/ops-reports', () => ({
+  useEventStatus: () => ready({ rows: handover.eventStatus, asOf: '' }),
+  useRestatements: () => ready({ rows: [{ periodId: 'p9', unitId: 'u1', unitName: null, localDate: '2026-10-21', shiftName: 'A', revision: 2, approvedAt: null, afterClose: false, treatment: null, postingDate: null, uom: 't', goodBefore: '10', goodAfter: '9', goodDelta: '-1' }], truncated: false }),
+  useQualityDispositions: () => ready({ groups: [{ dispositionClass: 'downgrade', state: 'approved', productId: null, productCode: null, uom: 't', lots: 2, quantity: '12.5' }], pending: 1, oldestPendingAt: '2026-11-01T04:00:00.000Z' }),
+  useTransitionPerformance: () => ready({ transitions: [transition], truncated: false, pairs: [] }),
+  useRcaActionTracker: () => ready(tracker),
+  useProductionByProduct: () => ready({ data: { rows: [product] }, isProvisional: false, coverage: { from: '', to: '', ratio: 1 } }),
+}));
+
+const { ReportChrome } = await import('@/features/pla-analytics/components/report-chrome');
+const { EventStatusCard } = await import('./daily/event-status-card');
+const { ProductionRows } = await import('./daily/production-rows');
+const { MonthStatusCard } = await import('./monthly/month-status-card');
+const { RestatementsCard } = await import('./monthly/restatements-card');
+const { DispositionsCard } = await import('./quality/dispositions-card');
+const { PrimeYieldTrend } = await import('./quality/prime-yield-trend');
+const { TransitionsReport } = await import('./transitions/transitions-report');
+const { RcaActionTrackerReport } = await import('./rca/rca-action-tracker-report');
+const { ShiftHandoverReport } = await import('./shift/shift-handover-report');
+const { HandoverEventsTable } = await import('./shift/handover-events-table');
+
+const SCOPE = { unitIds: ['u1'], from: '2026-10-14T02:30:00.000Z', to: '2026-11-13T02:30:00.000Z', approvedOnly: true, windowLabel: 'Last 30 days', ledger: 'plan' } as Parameters<typeof EventStatusCard>[0]['scope'];
+const MONTH = {
+  monthKey: '1405-08', calendar: 'persian', state: 'open', deadlines: { timezone: 'Asia/Tehran' },
+  prerequisites: { approved: 1, periods: 2, certifiedDays: 0, days: 30, missingPeriodCount: 0, openProposalCount: 0 },
+  signOffs: { quantitiesClosedBy: null, quantitiesClosedAt: null, materialityRequired: false, financeSignedOffBy: null, financeSignedOffAt: null, lockedBy: null, lockedAt: null },
+} as unknown as MonthCloseView;
+
+const onReports = (node: ReactNode) => render(<MemoryRouter><ReportChrome approvedOnly ownEmpty>{node}</ReportChrome></MemoryRouter>);
+const hrefOf = (name: string | RegExp) => screen.getByRole('link', { name }).getAttribute('href');
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('page 40 Reports: one help on every card of the report look (ruling 8)', () => {
+  it.each([
+    ['Events: coding and verification', () => <EventStatusCard scope={SCOPE} />],
+    ['Certification', () => <MonthStatusCard view={MONTH} />],
+    ['Restatements', () => <RestatementsCard scope={SCOPE} />],
+    ['Lot dispositions', () => <DispositionsCard scope={SCOPE} />],
+  ])('%s: one "About this card" button under "Reports"', (title, card) => {
+    onReports(card());
+    expect(screen.getAllByRole('button', { name: /^About this card/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: `About this card: ${title}` }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/^Reports/);
+    expect(within(screen.getByRole('dialog')).getByText('What it shows')).toBeInTheDocument();
+  });
+
+  it('grade transitions, RCA actions and the shift handover: one help per card', () => {
+    const { unmount } = onReports(<TransitionsReport scope={SCOPE} />);
+    for (const title of ['By product change', 'Transitions']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    unmount();
+    const rca = onReports(<RcaActionTrackerReport scope={SCOPE} />);
+    for (const title of ['Open now', 'Closed on these dates']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    rca.unmount();
+    onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    for (const title of ['Production by product', 'Events of the shift', 'Handover notes']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+  });
+});
+
+describe('page 40 Reports: row drills (ruling 15)', () => {
+  it('a handover event and a grade transition open their event page', () => {
+    const { unmount } = onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    expect(hrefOf(/07:00 – ongoing/)).toBe('/events/e1');
+    expect(within(screen.getByTestId('handover-events')).getByRole('link', { name: /Event Hub/ }).getAttribute('href')).toMatch(/^\/events\?/);
+    unmount();
+    onReports(<TransitionsReport scope={SCOPE} />);
+    expect(within(screen.getByTestId('transition-list')).getByRole('link').getAttribute('href')).toBe('/events/e7');
+  });
+
+  it('RCA actions: the overdue actions open the actions tab; statuses read the RCA words in their tones', () => {
+    onReports(<RcaActionTrackerReport scope={SCOPE} />);
+    expect(hrefOf(/Overdue/)).toBe('/rca?tab=actions&mine=false&overdue=true');
+    const status = within(screen.getByTestId('rca-cases-status')).getByText('Closure review');
+    expect(status.closest('[data-tone]')).not.toBeNull();
+  });
+});
+
+describe('page 40 Reports: words and short plant dates (rulings 10, 11, 12, 20)', () => {
+  it('a transition reads "Ongoing" and "Not recorded", its start in the short form, its excess sign neutral', () => {
+    onReports(<TransitionsReport scope={SCOPE} />);
+    const list = screen.getByTestId('transition-list');
+    expect(list).toHaveTextContent('Not recorded → EX3');
+    expect(within(list).getAllByText('Ongoing').length).toBeGreaterThan(0);
+    expect(list).not.toHaveTextContent(/Running|\d{4}-\d{2}-\d{2}/);
+    expect(list).toHaveTextContent('17 Oct 11:30');
+  });
+
+  it('prime yield, handover notes, restatements and dispositions read short dates', () => {
+    const yieldCard = onReports(<PrimeYieldTrend scope={SCOPE} />);
+    expect(screen.getByTestId('quality-yield-trend')).toHaveTextContent('17 Oct');
+    expect(screen.getByTestId('quality-yield-trend')).not.toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
+    yieldCard.unmount();
+    const notes = onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    expect(screen.getByTestId('shift-note')).toHaveTextContent('12 Nov 09:20');
+    notes.unmount();
+    const restated = onReports(<RestatementsCard scope={SCOPE} />);
+    expect(screen.getByTestId('restatement-row')).toHaveTextContent('Not recorded · 21 Oct · A');
+    restated.unmount();
+    onReports(<DispositionsCard scope={SCOPE} />);
+    expect(screen.getByTestId('quality-pending')).toHaveTextContent('1 Nov 07:30');
+    expect(screen.getByTestId('quality-dispositions')).toHaveTextContent('Not recorded');
+  });
+});
+
+describe('page 40 Reports: tables of more than three columns stack below 640 px (ruling 16)', () => {
+  it('production rows: the product with its badge, then every figure by name', () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    onReports(<ProductionRows rows={[product]} caption="Production by product" />);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(1);
+    const row = screen.getByTestId('report-stacked');
+    expect(row).toHaveTextContent('HD5218 · Film');
+    expect(within(row).getByText('Actuals incomplete')).toBeInTheDocument();
+    for (const name of ['Plan', 'Actual', 'Plan attainment', 'Prime', 'Wide spec', 'Off-grade', 'Prime yield', 'Capacity']) expect(row).toHaveTextContent(name);
+  });
+
+  it('handover events: the time with its event link first, then every fact', () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    onReports(<HandoverEventsTable events={[event]} timeZone="Asia/Tehran" />);
+    const row = screen.getByTestId('report-stacked');
+    expect(within(row).getByRole('link', { name: /07:00 – ongoing/ })).toHaveAttribute('href', '/events/e1');
+    for (const fact of ['Extruder 1', 'Stop', 'Not coded', 'Main drive', 'Ongoing']) expect(row).toHaveTextContent(fact);
+  });
+
+  it('at 1440 the tables keep their columns', () => {
+    onReports(<ProductionRows rows={[product]} caption="Production by product" />);
+    expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(3);
+    expect(screen.queryByTestId('report-stacked')).toBeNull();
+  });
+});

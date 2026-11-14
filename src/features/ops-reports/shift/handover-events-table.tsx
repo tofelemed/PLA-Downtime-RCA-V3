@@ -4,6 +4,9 @@ import { toneIcon } from '@/features/ux-kit/status-tone';
 import { formatTime, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
+import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
+import { eventPagePath } from '@/features/pla-analytics/reports/report-drill';
+import { RowLink } from '@/features/pla-analytics/reports/report-row-link';
 import { CODING_STATE_LABELS, EVENT_TYPE_LABELS } from '../model/labels';
 
 const causeOf = (event: HandoverEventView) => {
@@ -28,12 +31,24 @@ function Coding({ event }: { event: HandoverEventView }) {
   );
 }
 
-/** The loss events of a shift (R2), oldest first: time on the plant clock, cause, duration, coding; an open event reads "Ongoing" (page 40 ruling 11). */
+/**
+ * The loss events of a shift (R2), oldest first: time on the plant clock, cause, duration, coding; an open event reads
+ * "Ongoing" (page 40 ruling 11). Each event's time opens its event page (ruling 15); below 640 px each event stacks (16).
+ */
 export function HandoverEventsTable({ events, timeZone }: { events: readonly HandoverEventView[]; timeZone: string }) {
   const pref = useCalendarPreference();
   const time = (iso: string) => formatTime(iso, { timeZone, ...pref });
-  const columns: Array<DataTableColumn<HandoverEventView>> = [
-    { id: 'time', header: 'Time', nowrap: true, cell: (e) => <span data-testid="handover-event" data-type={e.physicalType}>{`${time(e.start)} – ${e.end ? time(e.end) : 'ongoing'}`}</span> },
+  const all: Array<DataTableColumn<HandoverEventView>> = [
+    {
+      id: 'time',
+      header: 'Time',
+      nowrap: true,
+      cell: (e) => (
+        <span data-testid="handover-event" data-type={e.physicalType}>
+          <RowLink to={eventPagePath(e.id)}>{`${time(e.start)} – ${e.end ? time(e.end) : 'ongoing'}`}</RowLink>
+        </span>
+      ),
+    },
     { id: 'unit', header: 'Unit', cell: (e) => e.unitName ?? 'Not recorded' },
     { id: 'type', header: 'Event', cell: (e) => EVENT_TYPE_LABELS[e.physicalType] ?? e.physicalType },
     { id: 'cause', header: 'Reason / grades', cell: (e) => causeOf(e) },
@@ -41,5 +56,6 @@ export function HandoverEventsTable({ events, timeZone }: { events: readonly Han
     { id: 'duration', header: 'Duration', align: 'right', nowrap: true, cell: (e) => (e.seconds === null ? 'Ongoing' : <DurationText seconds={e.seconds} />) },
     { id: 'coding', header: 'Coding', cell: (e) => <Coding event={e} /> },
   ];
+  const columns = useReportColumns(all);
   return <DataTable caption="Events of the shift" columns={columns} rows={[...events]} getRowKey={(e) => e.id} density="compact" />;
 }
