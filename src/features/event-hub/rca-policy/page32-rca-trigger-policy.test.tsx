@@ -186,11 +186,12 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
     expect(screen.getByTestId('read-only-hint')).toBeInTheDocument();
   });
 
-  it('phone: the methods table stacks and the definition rows are one column', async () => {
+  it('phone: the methods table stacks with the column word "minimum team" (32.2) and the definition rows are one column', async () => {
     narrow();
     renderPage();
     const card = await screen.findByRole('region', { name: 'Investigation rules' });
-    expect(within(card).getByText('Significant · team 2')).toBeInTheDocument();
+    expect(within(card).getByText('Significant · minimum team 2')).toBeInTheDocument();
+    expect(within(card).queryByText('Significant · team 2')).toBeNull();
     for (const list of document.querySelectorAll('dl')) expect(list).toHaveClass('grid-cols-1');
   });
 });

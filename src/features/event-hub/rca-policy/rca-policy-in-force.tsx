@@ -69,7 +69,7 @@ const METHOD_COLUMNS: DataTableColumn<MethodRow>[] = [
 ];
 
 const METHOD_STACKED: DataTableColumn<MethodRow>[] = [
-  { id: 'class', header: 'Class', cell: (row) => <StackedCell lines={[{ parts: [`${row.label} · team ${row.team}`], tone: 'strong' }, { parts: [row.methods] }]} /> },
+  { id: 'class', header: 'Class', cell: (row) => <StackedCell lines={[{ parts: [`${row.label} · minimum team ${row.team}`], tone: 'strong' }, { parts: [row.methods] }]} /> },
 ];
 
 /** Methods by consequence class: Class · Methods needed · Minimum team, stacked on a phone (ruling 7). */
