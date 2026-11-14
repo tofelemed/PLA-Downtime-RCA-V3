@@ -1,5 +1,11 @@
-import { Repository, SelectQueryBuilder } from 'typeorm';
+import {
+  getMetadataArgsStorage,
+  QueryRunner,
+  Repository,
+  SelectQueryBuilder,
+} from 'typeorm';
 import { RequestContext } from '../../common/context/request-context';
+import { PlanVersionsWindowIndex1794242531000 } from '../../database/migrations/1794242531000-PlanVersionsWindowIndex';
 import { scopedQuery } from '../../common/query/scoped-query';
 import { ProductionPlan } from '../../production-plan/production-plan.entity';
 import { PlanVersion } from '../../plans/entities/plan-version.entity';
@@ -97,18 +103,18 @@ describe('PlansV2Service.listPlans (page 33, owner D21)', () => {
     pageMock.mockReset();
   });
 
-  it('lists plans newest first: keyset descending on the current version creation', async () => {
+  it('lists plans newest window first: keyset descending on the window start, ties on the plan id (owner D25)', async () => {
     scopedMock.mockReturnValueOnce(builder()).mockReturnValueOnce(builder());
     pageMock.mockResolvedValue({ items: [], nextCursor: null });
-    await serviceWith([]).listPlans(CONTEXT, { limit: 20 });
-    expect(pageMock).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        alias: 'v',
-        property: 'createdAt',
-        direction: 'DESC',
-      }),
-    );
+    await serviceWith([]).listPlans(CONTEXT, { limit: 20, cursor: 'c1' });
+    expect(pageMock).toHaveBeenCalledWith(expect.anything(), {
+      alias: 'v',
+      property: 'validFrom',
+      tiebreak: 'planId',
+      direction: 'DESC',
+      cursor: 'c1',
+      limit: 20,
+    });
   });
 
   it('names the version in force: the approved version, null without one', async () => {
@@ -157,5 +163,37 @@ describe('PlansV2Service.inForceVersionOf', () => {
     await expect(
       serviceWith([]).inForceVersionOf(CONTEXT, 'p1'),
     ).resolves.toBeNull();
+  });
+});
+
+describe('the plans list order has its index (owner D25, UI review 33.1)', () => {
+  const sent = async (step: 'up' | 'down') => {
+    const statements: string[] = [];
+    const runner = {
+      query: (sql: string) => {
+        statements.push(sql);
+        return Promise.resolve();
+      },
+    } as unknown as QueryRunner;
+    await new PlanVersionsWindowIndex1794242531000()[step](runner);
+    return statements;
+  };
+
+  it('the migration indexes (tenant, window start, plan) and down drops it', async () => {
+    expect(await sent('up')).toEqual([
+      'CREATE INDEX "IDX_plan_versions_tenant_window" ON "plan_versions" ("tenant_id", "valid_from", "plan_id")',
+    ]);
+    expect(await sent('down')).toEqual([
+      'DROP INDEX "public"."IDX_plan_versions_tenant_window"',
+    ]);
+  });
+
+  it('the entity declares the same index, so the schema matches the metadata', () => {
+    const index = getMetadataArgsStorage().indices.find(
+      (item) =>
+        item.target === PlanVersion &&
+        item.name === 'IDX_plan_versions_tenant_window',
+    );
+    expect(index?.columns).toEqual(['tenantId', 'validFrom', 'planId']);
   });
 });

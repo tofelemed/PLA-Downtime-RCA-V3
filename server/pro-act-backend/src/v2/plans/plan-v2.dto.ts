@@ -282,9 +282,13 @@ export class PlanReturnDto {
 }
 
 export class PlanListQueryDto extends ListQueryDto {
-  @ApiPropertyOptional({ enum: ['createdAt'] })
+  @ApiPropertyOptional({
+    enum: ['-validFrom'],
+    description:
+      'The one order: newest window first (current version window start, then plan id, descending)',
+  })
   @IsOptional()
-  @IsIn(['createdAt'])
+  @IsIn(['-validFrom'])
   sort?: string = undefined;
 
   @ApiPropertyOptional({ format: 'uuid' })

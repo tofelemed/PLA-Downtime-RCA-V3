@@ -69,7 +69,7 @@ export class ProductionPlansV2Controller {
   @Get()
   @ApiOperation({
     summary:
-      'List plans with their current version, newest first (keyset on createdAt, id)',
+      'List plans with their current version, newest window first (keyset on the window start, plan id)',
     description:
       'Each plan names its approved version in force (`inForceVersion`, null when none is approved).',
   })

@@ -140,21 +140,21 @@ describe('v2 reads for the plans / profiles UI (plan 3.4)', () => {
       .set(bearer(env.admin))
       .expect(422);
   });
-  it('lists plans newest first, each with its approved version in force (owner D21, page 33)', async () => {
-    const older = await env.createPlan({
-      name: 'in force older',
+  it('lists plans newest window first, each with its approved version in force (owner D21, D25; page 33)', async () => {
+    const later = await env.createPlan({
+      name: 'in force later window',
       validFrom: DAY2,
       validTo: DAY3,
     });
-    await env.generate(older.id, 1);
+    await env.generate(later.id, 1);
     await env
       .post(
-        `production-plans/${older.id}/approve`,
+        `production-plans/${later.id}/approve`,
         { expectedVersion: 1 },
         env.approver,
       )
       .expect(200);
-    const newer = await env.createPlan({ name: 'in force newer' });
+    const earlier = await env.createPlan({ name: 'earlier window' });
     type Row = {
       id: string;
       currentVersion: number;
@@ -165,23 +165,61 @@ describe('v2 reads for the plans / profiles UI (plan 3.4)', () => {
         (await env.get('production-plans?limit=200').expect(200))
           .body as ListBody<Row>
       ).items
-        .filter((p) => p.id === older.id || p.id === newer.id)
+        .filter((p) => p.id === later.id || p.id === earlier.id)
         .map((p) => [p.id, p.currentVersion, p.inForceVersion]);
+    // the later window leads although its plan was created first
     expect(await listed()).toEqual([
-      [newer.id, 1, null],
-      [older.id, 1, 1],
+      [later.id, 1, 1],
+      [earlier.id, 1, null],
     ]);
     await env
-      .post(`production-plans/${older.id}/versions`, {
+      .post(`production-plans/${later.id}/versions`, {
         headerTarget: '900',
         changeReason: 'less demand',
       })
       .expect(201);
+    // a new version of the same window keeps the plan's place
     expect(await listed()).toEqual([
-      [older.id, 2, 1],
-      [newer.id, 1, null],
+      [later.id, 2, 1],
+      [earlier.id, 1, null],
     ]);
-    const one = await env.get(`production-plans/${older.id}`).expect(200);
+    const one = await env.get(`production-plans/${later.id}`).expect(200);
     expect(one.body).toMatchObject({ currentVersion: 2, inForceVersion: 1 });
+  });
+
+  it('pages plans by window start, ties on the plan id, each plan once (owner D25)', async () => {
+    const unitId = env.world.unitA2;
+    const created = [
+      await env.createPlan({
+        name: 'tie one',
+        unitId,
+        validFrom: DAY2,
+        validTo: DAY3,
+      }),
+      await env.createPlan({
+        name: 'tie two',
+        unitId,
+        validFrom: DAY2,
+        validTo: DAY3,
+      }),
+      await env.createPlan({ name: 'first day', unitId }),
+    ];
+    const ties = created
+      .slice(0, 2)
+      .map((plan) => plan.id)
+      .sort()
+      .reverse();
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = `production-plans?unitId=${unitId}&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const page = (await env.get(query).expect(200)).body as ListBody<{
+        id: string;
+      }>;
+      seen.push(...page.items.map((plan) => plan.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual([...ties, created[2].id]);
+    await env.get(`production-plans?sort=createdAt`).expect(422);
   });
 });

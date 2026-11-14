@@ -48,8 +48,9 @@ export class PlansV2Service {
   ) {}
 
   /**
-   * Plans with their current version, newest first (keyset on the current version's createdAt, id; owner
-   * D21, page 33), each with the number of its approved version in force.
+   * Plans with their current version, newest window first: keyset on the current version's window start, ties on
+   * the plan id, so a plan keeps its place when it gets a new version (owner D25, UI review 33.1). Each plan names
+   * its approved version in force (owner D21, page 33).
    */
   async listPlans(
     context: RequestContext,
@@ -66,7 +67,8 @@ export class PlansV2Service {
     applyPlanFilters(qb, query);
     const page = await keysetPage(qb, {
       alias: 'v',
-      property: 'createdAt',
+      property: 'validFrom',
+      tiebreak: 'planId',
       direction: 'DESC',
       cursor: query.cursor,
       limit: query.limit,

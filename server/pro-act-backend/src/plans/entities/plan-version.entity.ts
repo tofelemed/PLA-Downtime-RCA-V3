@@ -58,6 +58,7 @@ export interface GenerationFailure {
   where: `"approval_state" = 'approved'`,
 })
 @Index('IDX_plan_versions_tenant_unit', ['tenantId', 'unitId'])
+@Index('IDX_plan_versions_tenant_window', ['tenantId', 'validFrom', 'planId'])
 @Index('IDX_plan_versions_scenario', ['scenarioId'])
 @Index('IDX_plan_versions_unit', ['unitId'])
 @Index('IDX_plan_versions_calendar_version', ['calendarVersionId'])
