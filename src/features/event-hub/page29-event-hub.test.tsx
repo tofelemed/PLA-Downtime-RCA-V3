@@ -273,11 +273,12 @@ describe('page 29: empty, error and roles', () => {
     expect(within(listCard()).queryByText(/No events/)).toBeNull();
   });
 
+  // page 32 Ask 1 (owner D21): every role that reaches the Event Hub gets the link; the policy page is read-only for most
   it.each([
-    ['Operator', false],
-    ['production_engineer', false],
+    ['Operator', true],
+    ['production_engineer', true],
     ['manager_approver', true],
-    ['reliability_engineer', false],
+    ['reliability_engineer', true],
   ])('roles: %s writes; RCA trigger settings %s', async (role, settings) => {
     actAs(role);
     openHub();
