@@ -20026,6 +20026,8 @@ export interface operations {
                 /** @description Case-insensitive search in name and e-mail */
                 q?: string;
                 roles?: ("SuperAdmin" | "OrgAdmin" | "TenantAdmin" | "Manager" | "Analyst" | "Engineer" | "Operator")[];
+                /** @description Plant roles held in the acting plant: a grant there, or, without any grant there, the role the sign-in type gives in the home plant (the roles the list shows as plantRoles) */
+                plantRoles?: ("manager_approver" | "production_accountant" | "quality_approver" | "metrology_approver" | "finance_approver" | "finance_maintainer" | "production_engineer" | "reliability_engineer" | "integration_admin" | "master_data_admin" | "operator" | "viewer")[];
                 /** @description true = active only, false = deactivated only */
                 isActive?: boolean;
                 /** @description plant (default): members of the acting plant, plus organization-level users for organization and super administrators; everyone: every user (super administrators only) */
