@@ -26,6 +26,8 @@ import { ImpactCode } from '../impact-code/impact-code.entity';
 @Unique('UQ_reason_codes_tenant_code', ['tenantId', 'code'])
 @Index('IDX_reason_codes_tenant_parent', ['tenantId', 'parentId'])
 @Index('IDX_reason_codes_tenant_path', ['tenantId', 'path'])
+@Index('IDX_reason_codes_default_impact_code_id', ['defaultImpactCodeId'])
+@Index('IDX_reason_codes_parent_id', ['parentId'])
 export class ReasonCode {
   @PrimaryGeneratedColumn('uuid')
   id: string;

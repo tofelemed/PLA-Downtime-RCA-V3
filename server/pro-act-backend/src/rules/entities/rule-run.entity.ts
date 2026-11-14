@@ -15,6 +15,7 @@ export interface RuleRunScope {
  */
 @Entity('rule_runs')
 @Index('IDX_rule_runs_tenant_rule_ran', ['tenantId', 'ruleId', 'ranAt'])
+@Index('IDX_rule_runs_rule_id', ['ruleId'])
 export class RuleRun extends TenantScopedEntity {
   @Column({ name: 'rule_id', type: 'uuid' })
   ruleId: string;

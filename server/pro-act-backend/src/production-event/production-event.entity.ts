@@ -165,6 +165,8 @@ export const DURATION_SECONDS_EXPRESSION =
 @Index('IDX_production_events_tenant_event_id', ['tenantId', 'eventId'], {
   where: '"event_id" IS NOT NULL',
 })
+@Index('IDX_production_events_reason_code_id', ['reasonCodeId'])
+@Index('IDX_production_events_asset_id', ['assetId'])
 export class ProductionEvent {
   @PrimaryGeneratedColumn('uuid')
   id: string;

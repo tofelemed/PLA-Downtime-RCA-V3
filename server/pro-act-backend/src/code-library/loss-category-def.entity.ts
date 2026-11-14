@@ -9,6 +9,7 @@ import { TenantScopedEntity } from '../common/entities/tenant-scoped.entity';
 @Unique('UQ_loss_category_defs_tenant_code', ['tenantId', 'code'])
 @Index('IDX_loss_category_defs_tenant_parent', ['tenantId', 'parentId'])
 @Index('IDX_loss_category_defs_tenant_path', ['tenantId', 'path'])
+@Index('IDX_loss_category_defs_parent_id', ['parentId'])
 export class LossCategoryDef extends TenantScopedEntity {
   @Column({ type: 'varchar', length: 50 })
   code: string;

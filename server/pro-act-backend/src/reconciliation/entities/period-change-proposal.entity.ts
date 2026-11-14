@@ -49,6 +49,7 @@ export interface AffectedReport {
 ])
 @Index('IDX_period_change_proposals_approved_revision', ['approvedRevisionId'])
 @Index('IDX_period_change_proposals_created_revision', ['createdRevisionId'])
+@Index('IDX_period_change_proposals_period_id', ['periodId'])
 export class PeriodChangeProposal extends TenantScopedEntity {
   @Column({ name: 'period_id', type: 'uuid' })
   periodId: string;

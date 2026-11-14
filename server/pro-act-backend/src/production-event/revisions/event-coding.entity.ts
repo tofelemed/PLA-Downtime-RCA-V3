@@ -34,6 +34,9 @@ import { EventFacts } from './event-facts';
 )
 @Unique('UQ_event_coding_event_revision', ['eventId', 'revision'])
 @Index('IDX_event_coding_tenant_event', ['tenantId', 'eventId'])
+@Index('IDX_event_coding_reason_code_version_id', ['reasonCodeVersionId'])
+@Index('IDX_event_coding_oee_code_version_id', ['oeeCodeVersionId'])
+@Index('IDX_event_coding_impact_code_version_id', ['impactCodeVersionId'])
 export class EventCoding extends TenantScopedEntity {
   @Column({ name: 'event_id', type: 'uuid' })
   eventId: string;

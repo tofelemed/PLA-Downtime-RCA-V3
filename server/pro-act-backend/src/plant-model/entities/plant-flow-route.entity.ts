@@ -64,6 +64,7 @@ const decimal = (name: string, precision = 24, scale = 8) => ({
   'CHK_plant_flow_routes_approved_at',
   `"state" <> 'approved' OR "approved_at" IS NOT NULL`,
 )
+@Index('IDX_plant_flow_routes_to_unit_id', ['toUnitId'])
 export class PlantFlowRoute extends TenantScopedEntity {
   @Column({ name: 'from_unit_id', type: 'uuid' })
   fromUnitId: string;

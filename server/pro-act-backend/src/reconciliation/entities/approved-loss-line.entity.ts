@@ -14,6 +14,7 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
 @Index('IDX_approved_loss_lines_tenant_revision', ['tenantId', 'revisionId'])
 @Index('IDX_approved_loss_lines_tenant_cause', ['tenantId', 'causeEventId'])
 @Index('IDX_approved_loss_lines_tenant_source', ['tenantId', 'sourceId'])
+@Index('IDX_approved_loss_lines_revision_id', ['revisionId'])
 export class ApprovedLossLine extends TenantOwnedEntity {
   @Column({ name: 'revision_id', type: 'uuid' })
   revisionId: string;

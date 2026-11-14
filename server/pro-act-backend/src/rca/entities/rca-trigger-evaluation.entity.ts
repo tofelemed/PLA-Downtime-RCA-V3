@@ -30,6 +30,7 @@ export type RecommendationState = (typeof RECOMMENDATION_STATES)[number];
 @Index('IDX_rca_trigger_evaluations_event', ['tenantId', 'eventId'])
 @Index('IDX_rca_trigger_evaluations_state', ['tenantId', 'state', 'firedAt'])
 @Index('IDX_rca_trigger_evaluations_rca', ['tenantId', 'rcaId', 'trigger'])
+@Index('IDX_rca_trigger_evaluations_rca_id', ['rcaId'])
 export class RcaTriggerEvaluation extends TenantScopedEntity {
   @Column({ name: 'idempotency_key', type: 'varchar', length: 200 })
   idempotencyKey: string;

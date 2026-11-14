@@ -62,6 +62,7 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
   'CHK_unit_impact_rules_approved_at',
   `"state" <> 'approved' OR "approved_at" IS NOT NULL`,
 )
+@Index('IDX_unit_impact_rules_asset_id', ['assetId'])
 export class UnitImpactRule extends TenantScopedEntity {
   @Column({ name: 'unit_id', type: 'uuid' })
   unitId: string;

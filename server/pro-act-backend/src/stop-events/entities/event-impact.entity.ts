@@ -18,6 +18,7 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
   'CHK_event_impacts_basis',
   `"basis" IN ('default', 'stated', 'unit_rule', 'standby_takeover')`,
 )
+@Index('IDX_event_impacts_rule_id', ['ruleId'])
 export class EventImpact extends TenantOwnedEntity {
   @Column({ name: 'event_id', type: 'uuid' })
   eventId: string;

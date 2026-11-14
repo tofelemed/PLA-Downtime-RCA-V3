@@ -52,6 +52,8 @@ export type ReconciliationMode = (typeof RECONCILIATION_MODES)[number];
   'CHK_stop_reconciliations_not_self',
   '"kept_event_id" <> "evidence_event_id"',
 )
+@Index('IDX_stop_reconciliations_kept_event_id', ['keptEventId'])
+@Index('IDX_stop_reconciliations_evidence_event_id', ['evidenceEventId'])
 export class StopReconciliation extends TenantScopedEntity {
   @Column({ name: 'unit_id', type: 'uuid' })
   unitId: string;

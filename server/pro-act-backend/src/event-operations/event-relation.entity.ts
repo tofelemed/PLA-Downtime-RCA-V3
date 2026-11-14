@@ -33,6 +33,7 @@ export type EventRelationType = (typeof EVENT_RELATION_TYPES)[number];
 ])
 @Index('IDX_event_relations_tenant_from', ['tenantId', 'fromEventId'])
 @Index('IDX_event_relations_tenant_to', ['tenantId', 'toEventId'])
+@Index('IDX_event_relations_to_event_id', ['toEventId'])
 export class EventRelation extends TenantScopedEntity {
   @Column({ name: 'from_event_id', type: 'uuid' })
   fromEventId: string;

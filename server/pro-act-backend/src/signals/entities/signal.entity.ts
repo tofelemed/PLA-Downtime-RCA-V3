@@ -57,6 +57,8 @@ export interface SignalQualityPolicy {
   '"effective_to" IS NULL OR "effective_to" > "effective_from"',
 )
 @Check('CHK_signals_max_gap_positive', '"max_gap_seconds" > 0')
+@Index('IDX_signals_connection_id', ['connectionId'])
+@Index('IDX_signals_unit_id', ['unitId'])
 export class Signal extends TenantScopedEntity {
   @Column({ name: 'connection_id', type: 'uuid' })
   connectionId: string;

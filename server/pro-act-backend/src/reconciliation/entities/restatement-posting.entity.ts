@@ -24,6 +24,7 @@ export type PostingTreatment = (typeof POSTING_TREATMENTS)[number];
   'CHK_restatement_postings_treatment',
   `"treatment" IN ('correction', 'estimate_change', 'other_adjustment', 'no_posting')`,
 )
+@Index('IDX_restatement_postings_period_id', ['periodId'])
 export class RestatementPosting extends TenantScopedEntity {
   @Column({ name: 'revision_id', type: 'uuid' })
   revisionId: string;

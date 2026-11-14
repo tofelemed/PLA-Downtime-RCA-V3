@@ -32,6 +32,7 @@ export interface ReplayCounts {
 @Entity('replay_runs')
 @Index('IDX_replay_runs_state_created', ['state', 'createdAt'])
 @Index('IDX_replay_runs_tenant_connection', ['tenantId', 'connectionId'])
+@Index('IDX_replay_runs_connection_id', ['connectionId'])
 export class ReplayRun extends TenantScopedEntity {
   @Column({ name: 'connection_id', type: 'uuid' })
   connectionId: string;

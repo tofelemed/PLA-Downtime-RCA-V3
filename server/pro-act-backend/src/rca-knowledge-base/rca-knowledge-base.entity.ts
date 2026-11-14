@@ -33,6 +33,7 @@ import { ApiProperty } from '@nestjs/swagger';
   'CHK_rca_knowledge_base_lesson_status',
   `"lesson_status" IS NULL OR "lesson_status" IN ('verified_practice', 'caution', 'unverified')`,
 )
+@Index('IDX_rca_knowledge_base_rca_id', ['rcaId'])
 export class RCAKnowledgeBase {
   @ApiProperty({ description: 'Primary key UUID' })
   @PrimaryGeneratedColumn('uuid')

@@ -15,6 +15,7 @@ import { FAILURE_GROUP_KINDS, FailureGroupKind } from './code-library-kind';
 ])
 @Index('IDX_failure_code_groups_tenant_parent', ['tenantId', 'parentId'])
 @Index('IDX_failure_code_groups_tenant_path', ['tenantId', 'path'])
+@Index('IDX_failure_code_groups_parent_id', ['parentId'])
 export class FailureCodeGroup extends TenantScopedEntity {
   @Column({
     name: 'group_kind',

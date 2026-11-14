@@ -24,6 +24,7 @@ export type LineSetOrigin = (typeof LINE_SET_ORIGINS)[number];
 ])
 @Index('IDX_reconciliation_line_sets_base_run', ['baseRunId'])
 @Index('IDX_reconciliation_line_sets_tenant_period', ['tenantId', 'periodId'])
+@Index('IDX_reconciliation_line_sets_period_id', ['periodId'])
 export class ReconciliationLineSet extends TenantScopedEntity {
   @Column({ name: 'revision_id', type: 'uuid' })
   revisionId: string;

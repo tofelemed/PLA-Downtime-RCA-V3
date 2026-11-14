@@ -16,6 +16,7 @@ export const SHIFT_NOTE_MAX = 2000;
   'shiftName',
 ])
 @Check('CHK_shift_notes_body', `length("body") BETWEEN 1 AND 2000`)
+@Index('IDX_shift_notes_unit_id', ['unitId'])
 export class ShiftNote extends TenantOwnedEntity {
   @Column({ name: 'unit_id', type: 'uuid' })
   unitId: string;

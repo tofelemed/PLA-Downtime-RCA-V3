@@ -16,6 +16,8 @@ export type RcaCauseKind = (typeof RCA_CAUSE_KINDS)[number];
 @Index('IDX_rca_causes_tenant_rca', ['tenantId', 'rcaId'])
 @Index('IDX_rca_causes_tenant_code', ['tenantId', 'causeCodeId'])
 @Check('CHK_rca_causes_kind', `"kind" IN ('direct', 'contributing', 'root')`)
+@Index('IDX_rca_causes_cause_code_id', ['causeCodeId'])
+@Index('IDX_rca_causes_rca_id', ['rcaId'])
 export class RcaCause extends TenantOwnedEntity {
   @Column({ name: 'rca_id', type: 'uuid' })
   rcaId: string;

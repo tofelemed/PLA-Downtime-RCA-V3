@@ -80,6 +80,7 @@ export interface StoredPostAction extends PostActionObservation {
   'CHK_rca_actions_window',
   '"verification_window_end" IS NULL OR "verification_window_end" > "verification_window_start"',
 )
+@Index('IDX_rca_actions_rca_id', ['rcaId'])
 export class RcaAction extends TenantScopedEntity {
   @Column({ name: 'rca_id', type: 'uuid' })
   rcaId: string;

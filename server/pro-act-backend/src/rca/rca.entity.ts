@@ -27,6 +27,9 @@ import { RCATemplate } from '../rca-template/rca-template.entity';
 )
 @Entity('rcas')
 @Index('IDX_approval_inbox_rcas', { synchronize: false })
+@Index('IDX_rcas_template_id', ['templateId'])
+@Index('IDX_rcas_event_id', ['eventId'])
+@Index('IDX_rcas_team_lead_id', ['teamLeadId'])
 export class RCA {
   @PrimaryGeneratedColumn('uuid')
   id: string;

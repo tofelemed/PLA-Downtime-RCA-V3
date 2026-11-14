@@ -23,6 +23,7 @@ import { Unit } from '../unit/unit.entity';
 @Index('IDX_production_plans_scenario', ['scenarioId'])
 @Index('IDX_production_plans_unit_ref', ['unitRefId'])
 @Index('IDX_production_plans_product_ref', ['productRefId'])
+@Index('IDX_production_plans_tenant_id', ['tenantId'])
 export class ProductionPlan {
   @PrimaryGeneratedColumn('uuid')
   id: string;

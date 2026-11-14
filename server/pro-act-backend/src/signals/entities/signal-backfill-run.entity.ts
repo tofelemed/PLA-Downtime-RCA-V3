@@ -27,6 +27,7 @@ export type BackfillReason = (typeof BACKFILL_REASONS)[number];
 ])
 @Index('IDX_signal_backfill_runs_job', ['ingestionJobId'])
 @Check('CHK_signal_backfill_runs_interval', '"to_time" > "from_time"')
+@Index('IDX_signal_backfill_runs_signal_id', ['signalId'])
 export class SignalBackfillRun extends TenantScopedEntity {
   @Column({ name: 'signal_id', type: 'uuid' })
   signalId: string;
