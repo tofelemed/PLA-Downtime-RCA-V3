@@ -1,4 +1,5 @@
 import { versionSelfApproved } from '../../domain/approvals/self-decision';
+import { versionInForce } from '../../domain/profiles/version-in-force';
 import { DemandStatus } from '../../valuation/entities/demand-status.entity';
 import { RevaluationRequested } from '../../valuation/valuation-events';
 
@@ -19,6 +20,8 @@ export interface DemandStatusV2View {
   approvedAt: string | null;
   /** item 1.3: approved by its own author — a SuperAdmin self-approval (owner decision 2026-10-16) */
   selfDecided: boolean;
+  /** an approved status whose validity contains now (X-4, page 55 Ask 55.1) */
+  inForce: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -43,6 +46,7 @@ export function toDemandStatusView(row: DemandStatus): DemandStatusV2View {
     approvedBy: row.approvedBy,
     approvedAt: iso(row.approvedAt),
     selfDecided: versionSelfApproved(row),
+    inForce: versionInForce(row, new Date()),
     rowVersion: row.rowVersion,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

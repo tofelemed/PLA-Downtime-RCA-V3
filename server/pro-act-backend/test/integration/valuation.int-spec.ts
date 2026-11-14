@@ -205,6 +205,7 @@ describe('valuation (plan 2.6)', () => {
         'fx-rates',
         {
           fromCurrency: 'USD',
+          source: 'treasury fixing (test data)',
           toCurrency: 'IRR',
           rate: '500000',
           effectiveFrom: '2027-01-01T00:00:00Z',
@@ -365,6 +366,7 @@ describe('valuation (plan 2.6)', () => {
         'fx-rates',
         {
           fromCurrency: 'USD',
+          source: 'treasury fixing (test data)',
           toCurrency: 'IRR',
           rate: '600000',
           effectiveFrom: '2027-02-01T00:00:00Z',

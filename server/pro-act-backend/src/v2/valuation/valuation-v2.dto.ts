@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsNotEmpty,
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
@@ -70,14 +71,17 @@ export class FxRateCreateDto extends EffectiveDto {
   })
   rate: string;
 
-  @ApiPropertyOptional({
-    description: 'Where the rate comes from (free text)',
-    nullable: true,
+  @ApiProperty({
+    description:
+      'Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); ' +
+      'rates stored before have none ("Not stated").',
+    maxLength: 255,
   })
-  @IsOptional()
   @IsString()
+  @IsNotEmpty()
+  @Matches(/\S/, { message: 'source must name the market or fixing' })
   @MaxLength(255)
-  source?: string | null;
+  source: string;
 
   @ApiPropertyOptional({
     default: false,

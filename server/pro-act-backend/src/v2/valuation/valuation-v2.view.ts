@@ -1,5 +1,6 @@
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import { versionSelfApproved } from '../../domain/approvals/self-decision';
+import { versionInForce } from '../../domain/profiles/version-in-force';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { FxRate } from '../../valuation/entities/fx-rate.entity';
 import { RevaluationRequested } from '../../valuation/valuation-events';
@@ -28,6 +29,8 @@ export interface FxRateV2View {
   approvedAt: string | null;
   /** item 1.3: approved by its own author — a SuperAdmin self-approval (owner decision 2026-10-16) */
   selfDecided: boolean;
+  /** an approved rate whose validity contains now (X-4, page 55 Ask 55.1) */
+  inForce: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -53,6 +56,8 @@ export interface ValuationPolicyV2View {
   createdBy: string | null;
   /** item 1.3: approved by its own author — a SuperAdmin self-approval (owner decision 2026-10-16) */
   selfDecided: boolean;
+  /** the approved policy version whose validity contains now (X-4, page 55 Ask 55.1) */
+  inForce: boolean;
   createdAt: string;
 }
 
@@ -79,6 +84,7 @@ export function toFxRateView(rate: FxRate): FxRateV2View {
     approvedBy: rate.approvedBy,
     approvedAt: iso(rate.approvedAt),
     selfDecided: versionSelfApproved(rate),
+    inForce: versionInForce(rate, new Date()),
     rowVersion: rate.rowVersion,
     createdAt: rate.createdAt.toISOString(),
     updatedAt: rate.updatedAt.toISOString(),
@@ -115,6 +121,14 @@ export function toValuationPolicyView(
     restateApproved: policy.restateApproved,
     createdBy: policy.createdBy,
     selfDecided: versionSelfApproved(policy),
+    inForce: versionInForce(
+      {
+        state: policy.approvedAt ? 'approved' : 'draft',
+        effectiveFrom: policy.effectiveFrom,
+        effectiveTo: policy.effectiveTo,
+      },
+      new Date(),
+    ),
     createdAt: policy.createdAt.toISOString(),
   };
 }

@@ -22,6 +22,7 @@ const codeOf = (response: { body: unknown }) =>
 const WINDOW = 'from=2027-03-01T00:00:00Z&to=2027-03-02T00:00:00Z';
 const MARCH = {
   fromCurrency: 'USD',
+  source: 'treasury fixing (test data)',
   toCurrency: 'IRR',
   effectiveFrom: '2027-03-01T00:00:00Z',
   effectiveTo: '2027-04-01T00:00:00Z',
