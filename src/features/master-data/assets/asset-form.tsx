@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { FormPart } from '@/features/ux-kit/form-part';
 import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { ChoiceField } from '../components/choice-field';
@@ -26,36 +27,50 @@ const TYPE_OPTIONS = ASSET_TYPE_OPTIONS.map((value) => ({ value, label: value })
 const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: value }));
 const CRITICALITY_OPTIONS = Object.entries(ASSET_CRITICALITY_LABELS).map(([value, label]) => ({ value, label }));
 
-/** Identity (name, code, unit), classification (type, criticality, status) and the descriptive fields. */
+type TextOptions = { hint?: string; required?: boolean; multiline?: boolean };
+type Options = ReadonlyArray<{ value: string; label: string }>;
+
+/**
+ * The asset's fields in titled parts (page 47 ruling 11): Identity (the plant first on create, read-only after the unit on
+ * an existing asset), Classification, an untitled part with the description, Make and location; 40 px controls, two
+ * aligned columns from 640 px, Create / Save changes and Cancel at the foot.
+ */
 export function AssetForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, cancelTo = '/master-data/assets' }: AssetFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave();
   };
-  const text = (id: keyof AssetDraft, label: string, extra: { hint?: string; required?: boolean; multiline?: boolean } = {}) => (
+  const text = (id: keyof AssetDraft, label: string, extra: TextOptions = {}) => (
     <TextField id={id} label={label} value={draft[id]} onChange={(value) => onChange({ [id]: value })} error={errors[id]} asText={readOnly} {...extra} />
   );
+  const choice = (id: 'assetType' | 'criticality' | 'status', label: string, options: Options) => (
+    <ChoiceField id={id} label={label} value={draft[id]} onChange={(value) => onChange({ [id]: value })} options={options} asText={readOnly} />
+  );
+  // units belong to the plant: a switch clears the chosen one
+  const plant = <ActingPlantField editable={isNew && !readOnly} onSwitched={() => onChange({ unitId: '' })} />;
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-4" noValidate aria-label={isNew ? 'Create asset' : 'Edit asset'}>
-      {/* units belong to the plant: a switch clears the chosen one */}
-      <ActingPlantField editable={isNew && !readOnly} onSwitched={() => onChange({ unitId: '' })} />
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={submit} className="space-y-4" noValidate aria-label={isNew ? 'Create asset' : 'Edit asset'}>
+      <FormPart title="Identity">
+        {isNew && plant}
         {text('name', 'Name', { required: true })}
         {text('code', 'Code', { required: true, hint: 'Unique in this plant.' })}
-      </div>
-      <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required asText={readOnly} />
-      {text('description', 'Description', { multiline: true })}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <ChoiceField id="assetType" label="Asset type" value={draft.assetType} onChange={(assetType) => onChange({ assetType })} options={TYPE_OPTIONS} asText={readOnly} />
-        <ChoiceField id="criticality" label="Criticality" value={draft.criticality} onChange={(criticality) => onChange({ criticality })} options={CRITICALITY_OPTIONS} asText={readOnly} />
-        <ChoiceField id="status" label="Operating status" value={draft.status} onChange={(status) => onChange({ status })} options={STATUS_OPTIONS} asText={readOnly} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+        <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required asText={readOnly} />
+        {!isNew && plant}
+      </FormPart>
+      <FormPart title="Classification">
+        {choice('assetType', 'Asset type', TYPE_OPTIONS)}
+        {choice('criticality', 'Criticality', CRITICALITY_OPTIONS)}
+        {choice('status', 'Operating status', STATUS_OPTIONS)}
+      </FormPart>
+      <FormPart>
+        <div className="sm:col-span-2">{text('description', 'Description', { multiline: true })}</div>
+      </FormPart>
+      <FormPart title="Make and location">
         {text('manufacturer', 'Manufacturer')}
         {text('model', 'Model')}
         {text('serialNumber', 'Serial number')}
         {text('location', 'Location')}
-      </div>
+      </FormPart>
       {!readOnly && <FormActions isNew={isNew} saving={saving} dirty={dirty} cancelTo={cancelTo} />}
     </form>
   );

@@ -24,8 +24,9 @@ describe('standby measures as text (SME D9)', () => {
     expect(fractionText(m.testFailureFraction, FORMAT)).toBe('No tests');
   });
 
-  it('operating MTBF without a failure shows the exposure, never "infinite"', () => {
-    expect(mtbfText(metrics({}), FORMAT)).toBe('No failures — exposure 50 h');
+  // page 47 ruling 22: the exposure moved to its own Running time column
+  it('operating MTBF without a failure says so, never "infinite"', () => {
+    expect(mtbfText(metrics({}), FORMAT)).toBe('No failures in the window');
     const failed = metrics({ failuresWhileRunning: 2, operatingMtbf: { numerator: 50 * 3600, denominator: 2, value: 25 * 3600, reason: null } });
     expect(mtbfText(failed, FORMAT)).toBe('25 h');
     const idle = metrics({ runningSeconds: 0, operatingMtbf: { numerator: 0, denominator: 0, value: null, reason: 'no_running_exposure' } });

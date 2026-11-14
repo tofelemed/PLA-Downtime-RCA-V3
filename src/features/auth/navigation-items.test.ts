@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FeatureFlagKey } from '@/api/v2/types/flags';
 import { capabilitiesOf } from './capabilities';
 import { effectiveRoles, type RoleSubject } from './effective-roles';
-import { activeNavItem, groupNavigationItems, isNavItemActive, NAV_SECTIONS, NAVIGATION_ITEMS, visibleNavigationItems } from './navigation-items';
+import { activeNavItem, entryHref, groupNavigationItems, isNavItemActive, NAV_SECTIONS, NAVIGATION_ITEMS, visibleNavigationItems } from './navigation-items';
 
 /**
  * The menu of each legacy demo user in its home plant (one legacy-role list per item): the menu
@@ -319,5 +319,38 @@ describe('navigation sections', () => {
 
   it('lists no development-only item without a route', () => {
     expect(NAVIGATION_ITEMS.some((item) => item.href === '/data-seeding')).toBe(false);
+  });
+});
+
+// X-1 / page 47 N1 (owner D24): a sidebar entry opens the first page of its area the reader may open
+describe('sidebar entry targets', () => {
+  const hrefOf = (roles: string[], name: string) => visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON).find((item) => item.name === name)?.href;
+
+  it.each([['reliability_engineer'], ['operator']])('%s: Production rules opens Standby equipment, the first rules page it may open', (role) => {
+    expect(hrefOf([role], 'Production rules')).toBe('/master-data/standby-equipment');
+  });
+
+  it('a manager approver: Production rules opens Stop and plan policy; Plant & equipment opens Assets (units stay closed to him)', () => {
+    expect(hrefOf(['manager_approver'], 'Production rules')).toBe('/master-data/stop-policy');
+    expect(hrefOf(['manager_approver'], 'Plant & equipment')).toBe('/master-data/assets');
+  });
+
+  it('a master-data administrator keeps the entries’ own pages', () => {
+    expect(hrefOf(['master_data_admin'], 'Production rules')).toBe('/master-data/stop-policy');
+    expect(hrefOf(['master_data_admin'], 'Plant & equipment')).toBe('/master-data/units');
+  });
+
+  it('other entries keep their own page; the static list and the route gates keep the fixed href', () => {
+    const plant = NAVIGATION_ITEMS.find((item) => item.name === 'Plant & equipment')!;
+    const events = NAVIGATION_ITEMS.find((item) => item.name === 'Event Hub')!;
+    expect(plant.href).toBe('/master-data/units');
+    expect(entryHref(events, capabilitiesOf(['manager_approver']))).toBe('/events');
+    expect(entryHref(plant, capabilitiesOf(['viewer']))).toBe('/master-data/units');
+  });
+
+  it('Production units stay highlighted under Plant & equipment when the entry opens another page', () => {
+    const visible = visibleNavigationItems(capabilitiesOf(['manager_approver']), FLAGS_ON);
+    expect(activeNavItem(visible, '/master-data/units/u1')?.name).toBe('Plant & equipment');
+    expect(activeNavItem(visible, '/master-data/assets')?.name).toBe('Plant & equipment');
   });
 });

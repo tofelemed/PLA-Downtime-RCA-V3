@@ -29,19 +29,42 @@ export interface AssetBody {
   location: string | null;
 }
 
+/** A new asset's starting classification (ruling 12, Ask 47.1): type and operating status only; criticality is not set. */
+const NEW_ASSET: AssetDraft = {
+  code: '',
+  name: '',
+  unitId: '',
+  description: '',
+  assetType: 'Equipment',
+  manufacturer: '',
+  model: '',
+  serialNumber: '',
+  criticality: '',
+  status: 'Active',
+  location: '',
+};
+
+const text = (value: string | null | undefined): string => value ?? '';
+
+/**
+ * The form's draft. An existing asset opens with exactly its stored values: a stored null reads '' ("Not set") and stays
+ * empty on save (page 47 ruling 12: the type sets micro-stop thresholds, the criticality the RCA triggers). Only a new
+ * asset starts from `NEW_ASSET`.
+ */
 export function assetDraftOf(asset: MasterAssetView | null, unitId = ''): AssetDraft {
+  if (!asset) return { ...NEW_ASSET, unitId };
   return {
-    code: asset?.code ?? '',
-    name: asset?.name ?? '',
-    unitId: asset?.unitId ?? unitId,
-    description: asset?.description ?? '',
-    assetType: asset?.assetType ?? 'Equipment',
-    manufacturer: asset?.manufacturer ?? '',
-    model: asset?.model ?? '',
-    serialNumber: asset?.serialNumber ?? '',
-    criticality: asset?.criticality ?? 'Medium',
-    status: asset?.status ?? 'Active',
-    location: asset?.location ?? '',
+    code: asset.code,
+    name: asset.name,
+    unitId: asset.unitId,
+    description: text(asset.description),
+    assetType: text(asset.assetType),
+    manufacturer: text(asset.manufacturer),
+    model: text(asset.model),
+    serialNumber: text(asset.serialNumber),
+    criticality: text(asset.criticality),
+    status: text(asset.status),
+    location: text(asset.location),
   };
 }
 

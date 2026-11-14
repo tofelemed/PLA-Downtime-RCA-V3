@@ -20,14 +20,15 @@ export interface MasterDataLayoutProps {
    */
   eyebrow?: string;
   /**
-   * opt-in: the browser tab's own words for an object page ("HDPE Extruder 1 · Production unit", page 46 ruling 1),
-   * instead of "<eyebrow> · <title>"; the refusal keeps the page's title
+   * opt-in: the browser tab's own words for an object page, naming the record rather than the page ("HDPE Extruder 1 ·
+   * Production unit", page 46 ruling 1; "EXT1-Main — Main drive and gearbox · Asset", page 47 ruling 1); the header
+   * keeps its title and the refusal keeps the page's title
    */
   tabTitle?: string;
   children: ReactNode;
 }
 
-/** Sets the tab title of an object page (the header's own title is then off). */
+/** Sets the record's tab title from inside the gate, so a refused reader keeps the refusal's own title. */
 function TabTitle({ title }: { title: string }) {
   useDocumentTitle(title);
   return null;
@@ -38,14 +39,15 @@ export function MasterDataLayout({ title, description, actions, titleAside, back
   return (
     <MasterDataGate title={title} alsoAllowed={alsoAllowed} eyebrow={eyebrow}>
       <Page>
+        {tabTitle && <TabTitle title={tabTitle} />}
         <PageHeader
           title={title}
           eyebrow={eyebrow}
+          documentTitle={!tabTitle}
           breadcrumbs={eyebrow ? false : undefined}
           description={description}
           titleAside={titleAside}
           back={back}
-          documentTitle={!tabTitle}
           actions={
             <>
               <ReadOnlyHint />
@@ -53,7 +55,6 @@ export function MasterDataLayout({ title, description, actions, titleAside, back
             </>
           }
         />
-        {tabTitle && <TabTitle title={tabTitle} />}
         <MasterDataNav />
         {children}
       </Page>

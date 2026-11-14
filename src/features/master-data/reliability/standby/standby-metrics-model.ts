@@ -38,13 +38,17 @@ export function fractionText(fraction: Fraction, format: MetricFormat): string {
   return `${format.percent(fraction.value * 100, 1)} (${format.number(fraction.numerator)} of ${format.number(fraction.denominator)})`;
 }
 
+/** The MTBF's words when there is no value: the server's reason, never 0 or "infinite". */
+export const NO_FAILURES = 'No failures in the window';
+
 /**
  * Operating MTBF as the server gives it: running time per failure while running. With running time and no
- * failure it is never "infinite": "No failures — exposure 50 h" names the evidence instead.
+ * failure it is never "infinite": "No failures in the window", the exposure in its own Running time column
+ * (page 47 ruling 22, downtime-sme invariant 7).
  */
 export function mtbfText(metrics: StandbyMetricsView, format: MetricFormat): string {
   const mtbf = metrics.operatingMtbf;
   if (mtbf.value !== null) return format.duration(mtbf.value);
-  if (mtbf.reason === 'no_failures') return `No failures — exposure ${format.duration(metrics.runningSeconds)}`;
+  if (mtbf.reason === 'no_failures') return NO_FAILURES;
   return NO_VALUE[mtbf.reason ?? ''] ?? 'Not computable';
 }

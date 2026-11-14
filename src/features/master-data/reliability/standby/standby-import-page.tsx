@@ -1,8 +1,8 @@
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { CsvImportForm } from '@/features/ux-kit/csv-import';
 import { DataState } from '@/features/ux-kit/data-state';
-import { sectionNameOf } from '../../components/master-data-sections';
 import { MasterDataLayout } from '../../components/master-data-layout';
+import { importColumnsHelp } from './standby-help';
 import { STANDBY_CSV_COLUMNS, STANDBY_CSV_HEADER, STANDBY_CSV_SAMPLE, STANDBY_PATH } from './standby-import-model';
 import { useStandbyImporter } from './use-standby-importer';
 
@@ -17,19 +17,27 @@ function StandbyImportForm() {
     </p>
   );
   return (
-    <CsvImportForm id="standby-log" columns={COLUMNS} columnHelp={help} templateName="standby-log-template.csv" example={STANDBY_CSV_SAMPLE} importer={importer} listPath={STANDBY_PATH} />
+    <CsvImportForm
+      id="standby-log"
+      columns={COLUMNS}
+      columnHelp={help}
+      help={importColumnsHelp()}
+      templateName="standby-log-template.csv"
+      example={STANDBY_CSV_SAMPLE}
+      importer={importer}
+      listPath={STANDBY_PATH}
+    />
   );
 }
 
-/** `/master-data/standby-equipment/import`: the demand / test / running log of standby equipment as CSV. */
+/**
+ * `/master-data/standby-equipment/import`: the demand / test / running log of standby equipment as CSV (page 47 ruling
+ * 25): the eyebrow and the title, the tab row with Standby equipment highlighted, no back button (Cancel returns).
+ */
 export function StandbyImportPage() {
   const { canWriteStandby } = useCapabilities();
   return (
-    <MasterDataLayout
-      title="Import standby log"
-      alsoAllowed={canWriteStandby}
-      back={{ to: STANDBY_PATH, label: sectionNameOf(STANDBY_PATH) }}
-    >
+    <MasterDataLayout title="Import standby log" eyebrow="Configuration" alsoAllowed={canWriteStandby}>
       {canWriteStandby ? <StandbyImportForm /> : <DataState state="no-permission" detail="Your role does not record the standby log." />}
     </MasterDataLayout>
   );

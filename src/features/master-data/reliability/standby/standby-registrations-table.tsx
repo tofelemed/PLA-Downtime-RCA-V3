@@ -1,33 +1,15 @@
 import { useRetireStandby, useStandbyEquipmentPage } from '@/api/v2/queries/reliability-standby';
 import type { StandbyEquipmentView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable } from '@/features/ux-kit/data-table';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
-import { EVALUATION_LABELS } from './standby-metrics-model';
+import { useOperationTimes } from '../work-orders/work-order-times';
+import { registrationColumns } from './standby-columns';
 import { standbyEmptyText } from './standby-empty-text';
-
-interface ColumnInput {
-  format: ReliabilityFormat;
-  assetLabel: (id: string) => string;
-  /** null = the user may not retire (no write capability) */
-  onRetire: ((row: StandbyEquipmentView) => void) | null;
-}
-
-function columnsOf({ format, assetLabel, onRetire }: ColumnInput): DataTableColumn<StandbyEquipmentView>[] {
-  const columns: DataTableColumn<StandbyEquipmentView>[] = [
-    { id: 'asset', header: 'Asset', cell: (r) => assetLabel(r.assetId) },
-    { id: 'evaluation', header: 'Evaluated', cell: (r) => EVALUATION_LABELS[r.evaluation] },
-    { id: 'from', header: 'Standby from', cell: (r) => format.dateTime(r.effectiveFrom), nowrap: true },
-    { id: 'to', header: 'Until', cell: (r) => (r.effectiveTo ? format.dateTime(r.effectiveTo) : 'In duty'), nowrap: true },
-  ];
-  if (!onRetire) return columns;
-  const retire = (r: StandbyEquipmentView) => (r.effectiveTo ? null : <Button size="sm" variant="ghost" onClick={() => onRetire(r)}>Retire</Button>);
-  return [...columns, { id: 'actions', header: '', headerLabel: 'Actions', align: 'right', cell: retire }];
-}
 
 interface RetireDialogProps {
   row: StandbyEquipmentView | null;
@@ -60,16 +42,21 @@ function RetireStandbyDialog({ row, assetLabel, onClose }: RetireDialogProps) {
   );
 }
 
-/** Standby registrations of the caller's scope; retiring (after confirmation) ends the duty now and keeps its log. */
+/**
+ * Standby registrations of the caller's scope, dates in the short plant form (page 47 ruling 20); retiring (after
+ * confirmation) ends the duty now and keeps its log. Below 640 px each registration stacks.
+ */
 export function StandbyRegistrationsTable({ format, canWrite }: { format: ReliabilityFormat; canWrite: boolean }) {
   const page = useStandbyEquipmentPage();
   const { labelOf } = useAssetLookup();
+  const times = useOperationTimes(format.timezone);
+  const wide = useMediaQuery('(min-width: 640px)', true);
   const [retiring, setRetiring] = useState<StandbyEquipmentView | null>(null);
   return (
     <>
       <DataTable
         caption="Standby registrations"
-        columns={columnsOf({ format, assetLabel: labelOf, onRetire: canWrite ? setRetiring : null })}
+        columns={registrationColumns({ times, assetLabel: labelOf, onRetire: canWrite ? setRetiring : null }, wide)}
         rows={page.rows}
         pager={page.pager}
         getRowKey={(r) => r.id}

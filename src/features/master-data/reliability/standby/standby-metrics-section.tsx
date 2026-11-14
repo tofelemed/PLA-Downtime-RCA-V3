@@ -1,80 +1,86 @@
-import { useStandbyMetrics, useStandbyRecordsPage, type StandbyWindow } from '@/api/v2/queries/reliability-standby';
-import type { StandbyMetricsView, StandbyRecordView } from '@/api/v2/types/reliability';
-import { RcaCard } from '@/features/rca/components/rca-card';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { useSearchParams } from 'react-router-dom';
+import { useStandbyMetrics, type StandbyWindow } from '@/api/v2/queries/reliability-standby';
+import { plantDaysText } from '@/features/rca/reliability/window-text';
+import { PageBand } from '@/features/ux-kit/band';
+import { DataTable } from '@/features/ux-kit/data-table';
 import { DateRangeInput } from '@/features/ux-kit/date-inputs';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useCalendarPreference } from '@/lib/dates';
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import { usePlantWindow } from '../shared/use-plant-window';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
-import { EVALUATION_LABELS, fractionText, mtbfText, OUTCOME_LABELS, RECORD_KIND_LABELS } from './standby-metrics-model';
+import { measureColumns } from './standby-columns';
+import { measuresHelp } from './standby-help';
+import { StandbyLogCard } from './standby-log-card';
 
-type Labels = { format: ReliabilityFormat; assetLabel: (id: string) => string };
+/** The log's asset (Ask 47.3) in the URL (`?assetId=`), so reload and Back keep the drill. */
+function useLogAsset(): [string, (assetId: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const set = (assetId: string) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (assetId) next.set('assetId', assetId);
+      else next.delete('assetId');
+      return next;
+    }, { replace: true });
+  return [params.get('assetId') ?? '', set];
+}
 
-const metricColumns = ({ format, assetLabel }: Labels): DataTableColumn<StandbyMetricsView>[] => [
-  { id: 'asset', header: 'Asset', cell: (m) => assetLabel(m.assetId) },
-  { id: 'evaluation', header: 'Evaluated', cell: (m) => EVALUATION_LABELS[m.evaluation] },
-  { id: 'demand', header: 'Failure on demand', cell: (m) => fractionText(m.failureOnDemand, format) },
-  { id: 'tests', header: 'Test failures', cell: (m) => fractionText(m.testFailureFraction, format) },
-  { id: 'mtbf', header: 'Operating MTBF', cell: (m) => mtbfText(m, format) },
-  { id: 'standby', header: 'Time on standby', cell: (m) => format.duration(m.standbySeconds), nowrap: true },
-];
+/** "Log ↓": the log card shows that asset, and comes into view below the measures. */
+const showLogCard = () => document.getElementById('standby-log-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
-const recordColumns = ({ format, assetLabel }: Labels): DataTableColumn<StandbyRecordView>[] => [
-  { id: 'asset', header: 'Asset', cell: (r) => assetLabel(r.assetId) },
-  { id: 'kind', header: 'Entry', cell: (r) => RECORD_KIND_LABELS[r.kind] },
-  { id: 'start', header: 'Start', cell: (r) => format.dateTime(r.startedAt), nowrap: true },
-  { id: 'end', header: 'End', cell: (r) => format.dateTime(r.endedAt), nowrap: true },
-  { id: 'outcome', header: 'Outcome', cell: (r) => OUTCOME_LABELS[r.outcome] },
-  { id: 'ref', header: 'Log reference', cell: (r) => r.externalRef ?? '—' },
-];
+interface MeasuresCardProps {
+  window: StandbyWindow;
+  format: ReliabilityFormat;
+  onDrill: (assetId: string) => void;
+}
 
-const MEASURES_INFO =
-  "Failed starts per start demand and test failures are counted separately; the operating MTBF uses the asset's own running time. With no failure the exposure is shown, never infinity.";
-
-function StandbyTables({ window, labels }: { window: StandbyWindow; labels: Labels }) {
+/** The measures per standby asset (ruling 22), as the server computed them for the window. */
+function MeasuresCard({ window, format, onDrill }: MeasuresCardProps) {
   const metrics = useStandbyMetrics(window);
-  const records = useStandbyRecordsPage(window);
+  const { assets, labelOf } = useAssetLookup();
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const assetCode = (id: string) => assets.find((asset) => asset.id === id)?.code ?? labelOf(id);
   return (
-    <>
-      <RcaCard title="Measures" info={MEASURES_INFO} testId="standby-measures">
-        <DataTable
-          caption="Standby measures per asset"
-          columns={metricColumns(labels)}
-          rows={metrics.data ?? []}
-          getRowKey={(m) => m.assetId}
-          status={{ isLoading: metrics.isLoading, isError: metrics.isError, error: metrics.error, onRetry: () => void metrics.refetch() }}
-          empty={{ title: 'No standby equipment in this window', text: 'No standby equipment in this window.' }}
-        />
-      </RcaCard>
-      <RcaCard title="Log entries" testId="standby-log">
-        <DataTable
-          caption="Standby log entries"
-          columns={recordColumns(labels)}
-          rows={records.rows}
-          pager={records.pager}
-          getRowKey={(r) => r.id}
-          status={records.status}
-          empty={{ title: 'No log entries in this window', text: 'No log entries in this window.' }}
-        />
-      </RcaCard>
-    </>
+    <Section framed title="Measures" help={measuresHelp()} attributes={{ 'data-testid': 'standby-measures' }}>
+      <DataTable
+        caption="Standby measures per asset"
+        columns={measureColumns({ format, assetLabel: labelOf, assetCode, onDrill }, wide)}
+        rows={metrics.data ?? []}
+        getRowKey={(m) => m.assetId}
+        status={{ isLoading: metrics.isLoading, isError: metrics.isError, error: metrics.error, onRetry: () => void metrics.refetch() }}
+        empty={{ title: 'No standby equipment in this window', text: 'No standby equipment in this window.' }}
+      />
+    </Section>
   );
 }
 
 /**
- * SME D9 measures over a window (a labelled h-9 date row above the Measures and Log entries cards): failed
- * starts per start demand and test failures counted separately; the operating MTBF uses the asset's own
- * running time — with no failure the exposure is shown, never infinity.
+ * The Measures view (page 47 rulings 21–23): the band holds the window (default the last 30 plant days, kept in the URL
+ * as `from` / `to`), then the Measures and Log entries cards. Every figure is the server's (SME D9): failed starts per
+ * start demand and test failures counted separately; the operating MTBF on the asset's own running time.
  */
-export function StandbyMetricsSection({ format }: { format: ReliabilityFormat }) {
-  const { range, setRange, window } = usePlantWindow(30, format.timezone);
-  const { labelOf } = useAssetLookup();
+export function StandbyMetricsSection({ format, canWrite }: { format: ReliabilityFormat; canWrite: boolean }) {
+  const { range, setRange, window } = usePlantWindow(30, format.timezone, true);
+  const preference = useCalendarPreference();
+  const [assetId, setAssetId] = useLogAsset();
+  const summary = window ? plantDaysText(window, { timeZone: format.timezone, ...preference }) : 'Choose the window';
+  const drill = (id: string) => {
+    setAssetId(id);
+    showLogCard();
+  };
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3" data-testid="standby-window">
+      <PageBand label="Standby window" summary={summary} testId="standby-window">
         <DateRangeInput label="Window" value={range} timeZone={format.timezone} onChange={setRange} textEntry calendarPicker toolbar />
-      </div>
-      {window && <StandbyTables window={window} labels={{ format, assetLabel: labelOf }} />}
+      </PageBand>
+      {window && (
+        <>
+          <MeasuresCard window={window} format={format} onDrill={drill} />
+          <StandbyLogCard window={window} format={format} assetId={assetId} onShowEvery={() => setAssetId('')} canWrite={canWrite} />
+        </>
+      )}
     </>
   );
 }

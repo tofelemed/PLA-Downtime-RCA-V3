@@ -4,8 +4,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { usePlantDirectory, type PlantDirectory } from '@/features/plant-selector/use-plant-directory';
-import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
+import { ReadOnlyField } from './read-only-field';
 
 export interface ActingPlantFieldProps {
   /** create forms: the plant can be switched here; edit forms show it read-only (a record never moves plant) */
@@ -21,7 +21,6 @@ export interface ActingPlantFieldProps {
 
 const ID = 'acting-plant';
 const HINT_ID = 'acting-plant-hint';
-const PLANT_INFO = 'The record is created in this plant, the one selected in the header.';
 
 /** "Organization › Plant" of the header selection. */
 function usePlantLabel(): string {
@@ -30,14 +29,9 @@ function usePlantLabel(): string {
   return selection?.organization?.name ? `${selection.organization.name} › ${plant}` : plant;
 }
 
+/** An existing record's plant, read-only like the form's other read-only values (page 47 ruling 11). */
 function ReadOnlyPlant() {
-  const label = usePlantLabel();
-  return (
-    <p className="text-sm">
-      <span className="text-muted-foreground">Plant: </span>
-      {label}
-    </p>
-  );
+  return <ReadOnlyField label="Plant" value={usePlantLabel()} />;
 }
 
 function PlantOptions({ directory }: { directory: PlantDirectory }) {
@@ -58,7 +52,8 @@ function PlantOptions({ directory }: { directory: PlantDirectory }) {
 /**
  * The plant a new master-data record is created in: the plant selected in the header (the server takes it
  * from the request). Choosing another plant here switches the header selection after a confirmation, so the
- * form's lookups reload for that plant (owner decision 22 Oct 2026).
+ * form's lookups reload for that plant (owner decision 22 Oct 2026). Its explanation lives in the card's help, not
+ * an ⓘ (page 47 ruling 18); an existing record shows its plant read-only.
  */
 export function ActingPlantField({ editable, onSwitched, hint }: ActingPlantFieldProps) {
   const directory = usePlantDirectory();
@@ -82,12 +77,9 @@ export function ActingPlantField({ editable, onSwitched, hint }: ActingPlantFiel
   const name = target?.name ?? '';
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
-        <Label htmlFor={ID}>Plant</Label>
-        {!hint && <KpiInfo label="Plant" text={PLANT_INFO} />}
-      </div>
+      <Label htmlFor={ID}>Plant</Label>
       <Select value={currentId} onValueChange={choose} disabled={directory.isLoading}>
-        <SelectTrigger id={ID} className="sm:max-w-sm" aria-describedby={hint ? HINT_ID : undefined}>
+        <SelectTrigger id={ID} aria-describedby={hint ? HINT_ID : undefined}>
           <SelectValue placeholder={directory.isLoading ? 'Loading plants…' : 'Choose a plant'} />
         </SelectTrigger>
         <PlantOptions directory={directory} />

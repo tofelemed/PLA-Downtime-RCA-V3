@@ -28,7 +28,8 @@ const managers = (c: Capabilities) => c.canManageMasterData;
 export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data', group: 'overview', label: 'Overview', text: 'Record counts of the plant', end: true, visible: (c) => c.canReachMasterData },
   { to: '/master-data/units', group: 'equipment', label: 'Production units', text: 'Production units and lines', visible: managers },
-  { to: '/master-data/assets', group: 'equipment', label: 'Assets', text: 'Equipment and instruments', visible: managers },
+  // X-2 / Ask 47.2 (owner D24): the server's master-data writers (manager approvers) open and edit assets too
+  { to: '/master-data/assets', group: 'equipment', label: 'Assets', text: 'Equipment and instruments', visible: (c) => c.canManageMasterData || c.canWriteCodes },
   { to: '/master-data/products', group: 'equipment', label: 'Products', text: 'Products of the plant', visible: managers },
   { to: '/master-data/hierarchy', group: 'equipment', label: 'Plant hierarchy', text: 'Organization, plants, units and assets', visible: managers },
   // the page admits every operations reader (QA L1: the tab bar lists every page the user can open)

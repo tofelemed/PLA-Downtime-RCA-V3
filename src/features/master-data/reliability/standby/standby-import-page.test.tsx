@@ -58,6 +58,22 @@ describe('Standby log import page (SETUP_UX_FIXES Phase 4)', () => {
     expect(within(dialog).getByRole('link', { name: 'Back to Standby equipment' }).getAttribute('href')).toBe('/master-data/standby-equipment');
   });
 
+  // page 47 ruling 25: eyebrow header without a back button; two framed cards; the columns' help; Cancel returns
+  it('header and cards: the eyebrow, no back button, one help on Expected columns, Cancel to the list', () => {
+    renderPage(() => undefined);
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Configuration')).toBeInTheDocument();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Import standby log' })).toBeInTheDocument();
+    expect(screen.queryByTestId('page-back')).toBeNull();
+    const columns = screen.getByRole('heading', { level: 2, name: 'Expected columns' }).closest('section') as HTMLElement;
+    expect(columns).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/standby-equipment');
+    fireEvent.click(within(columns).getByRole('button', { name: 'About this card: Expected columns' }));
+    const help = screen.getByRole('dialog');
+    expect(within(help).getByText(/their order does not matter/)).toBeInTheDocument();
+    expect(within(help).getByText(/replaces that entry/)).toBeInTheDocument();
+  });
+
   it('a role that may not write the log gets no import form', () => {
     actAs('master_data_admin');
     renderPage(() => undefined);

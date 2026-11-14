@@ -1,76 +1,72 @@
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { DataTable } from '@/features/ux-kit/data-table';
 import { useUnitNames } from '@/features/ux-kit/labels';
+import { Section } from '@/features/ux-kit/page-layout';
+import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import type { MasterAssetView } from '../api/master-data-types';
 import { ASSETS } from '../api/record-resource';
 import { usePrefetchRecord, useRecordPage } from '../api/use-record-queries';
-import { ListToolbar } from '../components/list-toolbar';
+import { ListBand } from '../components/list-band';
 import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordListCard } from '../components/record-list-card';
-import { RecordLink } from '../components/record-link';
-import { RecordStatusBadge } from '../components/record-status-badge';
-import { UnitSelect } from '../components/unit-select';
+import { UnitScopeField } from '../components/unit-scope-field';
+import { useUnitScope } from '../components/use-unit-scope';
 import { listQueryOf, useListFilters } from '../hooks/use-list-filters';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
+import { assetColumns } from './asset-columns';
+import { assetListHelp } from './asset-help';
 
-/** Unit only across units, Status only across active and retired: otherwise each repeats a filter on every row. */
-function useColumns(show: { unit: boolean; status: boolean }): DataTableColumn<MasterAssetView>[] {
-  const prefetch = usePrefetchRecord(ASSETS);
-  const units = useUnitNames();
-  return [
-    { id: 'code', header: 'Code', cell: (asset) => asset.code, nowrap: true },
-    {
-      id: 'name',
-      header: 'Name',
-      cell: (asset) => (
-        <RecordLink to={`/master-data/assets/${asset.id}`} onPrefetch={() => prefetch(asset.id)}>
-          {asset.name}
-        </RecordLink>
-      ),
-    },
-    ...(show.unit ? [{ id: 'unit', header: 'Unit', cell: (asset: MasterAssetView) => units.nameOf(asset.unitId) }] : []),
-    { id: 'type', header: 'Type', cell: (asset) => asset.assetType ?? '—' },
-    { id: 'criticality', header: 'Criticality', cell: (asset) => asset.criticality ?? '—' },
-    ...(show.status ? [{ id: 'status', header: 'Status', nowrap: true, cell: (asset: MasterAssetView) => <RecordStatusBadge retired={asset.retiredAt !== null} /> }] : []),
-  ];
-}
-
-/** `/master-data/assets`: the plant's assets, 20 per page; filter by unit, search, status. */
-export function AssetsPage() {
-  const navigate = useNavigate();
-  const { filters, update } = useListFilters();
+/** The unit scope in the URL (`?unitId=`), so reload, Back and "Add asset" keep it. */
+function useUnitParam(): [string, (next: string) => void] {
   const [params, setParams] = useSearchParams();
-  const unitId = params.get('unitId') ?? '';
-  const canWrite = useMasterDataWriter();
-  const assets = useRecordPage<MasterAssetView>(ASSETS, { ...listQueryOf(filters), ...(unitId ? { unitIds: unitId } : {}) });
-  const columns = useColumns({ unit: !unitId, status: filters.status === 'all' });
-  const setUnit = (next: string) =>
+  const set = (next: string) =>
     setParams((current) => {
       const copy = new URLSearchParams(current);
       if (next) copy.set('unitId', next);
       else copy.delete('unitId');
       return copy;
     }, { replace: true });
-  const addAsset = canWrite ? (
+  return [params.get('unitId') ?? '', set];
+}
+
+function AddAsset({ unitId }: { unitId: string }) {
+  return (
     <Button asChild>
       <Link to={unitId ? `/master-data/assets/new?unitId=${unitId}` : '/master-data/assets/new'}>
         <ActionIcon.add aria-hidden="true" className="mr-2 h-4 w-4" />
         Add asset
       </Link>
     </Button>
-  ) : undefined;
+  );
+}
+
+/**
+ * `/master-data/assets` (page 47): the band (unit, search, status, sort; all in the URL), then one framed card holding
+ * "Add asset" and the plant's assets, 20 per keyset page. Master-data administrators and the server's master-data writers
+ * (manager approvers, Ask 47.2) open it.
+ */
+export function AssetsPage() {
+  const navigate = useNavigate();
+  const { filters, update } = useListFilters();
+  const [unitId, setUnit] = useUnitParam();
+  const canWrite = useMasterDataWriter();
+  const assets = useRecordPage<MasterAssetView>(ASSETS, { ...listQueryOf(filters), ...(unitId ? { unitIds: unitId } : {}) });
+  const units = useUnitNames();
+  const prefetch = usePrefetchRecord(ASSETS);
+  const wide = useMediaQuery('(min-width: 640px)', true);
+  const unitText = useUnitScope(unitId).text;
+  const columns = assetColumns({ showUnit: !unitId, showStatus: filters.status === 'all', wide, unitName: units.nameOf, prefetch });
   return (
-    <MasterDataLayout title="Assets" actions={addAsset}>
-      <RecordListCard title="Assets" testId="assets-card">
-        <ListToolbar
-          filters={filters}
-          onChange={update}
-          searchLabel="Search assets"
-          compact
-          leading={<UnitSelect id="asset-unit-filter" label="Unit" value={unitId} onChange={setUnit} allowAll compact triggerClassName="w-full sm:w-64" />}
-        />
+    <MasterDataLayout title="Assets" eyebrow="Configuration" alsoAllowed={canWrite}>
+      <ListBand
+        label="Assets scope"
+        filters={filters}
+        onChange={update}
+        searchLabel="Search assets"
+        leading={{ content: <UnitScopeField unitId={unitId} onChange={setUnit} />, summary: unitText }}
+      />
+      <Section framed titleHidden title="Assets" actions={canWrite ? <AddAsset unitId={unitId} /> : undefined} help={assetListHelp()} attributes={{ 'data-testid': 'assets-card' }}>
         <DataTable
           caption="Assets"
           columns={columns}
@@ -82,7 +78,7 @@ export function AssetsPage() {
           status={assets.status}
           empty={{ title: 'No assets', text: filters.q || unitId ? 'No asset matches the filters.' : 'This plant has no assets with this status yet.' }}
         />
-      </RecordListCard>
+      </Section>
     </MasterDataLayout>
   );
 }

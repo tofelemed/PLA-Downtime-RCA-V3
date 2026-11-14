@@ -3,6 +3,7 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { Section } from '@/features/ux-kit/page-layout';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useToast } from '@/hooks/use-toast';
 import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
 import { ActionIcon } from '@/lib/icons';
@@ -21,6 +22,8 @@ export interface CustomAttributesSectionProps {
   defaultOpen?: boolean;
   /** the record page's own name, read above the help's title ("Production unit") */
   helpEyebrow?: string;
+  /** opt-in: the record page's own help instead of the shared one (the asset page, page 47 ruling 14) */
+  help?: CardHelpContent;
 }
 
 function useDisplayValue() {
@@ -38,7 +41,7 @@ function useDisplayValue() {
  * writers one at a time, in a framed card with its help (page 46). Which attributes exist is managed with the
  * attribute definitions.
  */
-export function CustomAttributesSection({ entityType, entityId, canWrite, collapsible = false, defaultOpen, helpEyebrow }: CustomAttributesSectionProps) {
+export function CustomAttributesSection({ entityType, entityId, canWrite, collapsible = false, defaultOpen, helpEyebrow, help }: CustomAttributesSectionProps) {
   const { toast } = useToast();
   const attributes = useCustomAttributes(entityType, entityId);
   const setValue = useSetCustomAttribute(entityType, entityId);
@@ -70,7 +73,7 @@ export function CustomAttributesSection({ entityType, entityId, canWrite, collap
       title="Custom attributes"
       collapsible={collapsible}
       defaultOpen={collapsible ? (defaultOpen ?? false) : undefined}
-      help={customAttributesHelp(entityType, helpEyebrow)}
+      help={help ?? customAttributesHelp(entityType, helpEyebrow)}
     >
       <DataTable
         caption="Custom attributes"

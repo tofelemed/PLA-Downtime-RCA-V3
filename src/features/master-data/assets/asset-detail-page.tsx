@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
@@ -8,24 +9,34 @@ import { useRecordDetail } from '../api/use-record-queries';
 import { CustomAttributesSection } from '../components/custom-attributes-section';
 import { LifecycleActions } from '../components/lifecycle-actions';
 import { MasterDataLayout } from '../components/master-data-layout';
-import { RecordStatusBadge } from '../components/record-status-badge';
 import { SourceMappingsSection } from '../components/source-mappings-section';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { changedFields } from '../model/changed-fields';
+import { AssetBand } from './asset-band';
 import { AssetForm } from './asset-form';
 import { assetBodyOf, assetDraftOf, validateAsset, type AssetBody, type AssetDraft } from './asset-form-model';
+import { assetAttributesHelp, assetDetailsHelp, assetMappingsHelp } from './asset-help';
 
 const LIST = { to: '/master-data/assets', label: 'Assets' };
-/** opened from a unit's asset list or the plant hierarchy: Back and Cancel return there */
+/** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
 const ORIGINS = [
   { prefix: '/master-data/units', label: 'Production unit' },
   { prefix: '/master-data/hierarchy', label: 'Plant hierarchy' },
 ];
+const EYEBROW = 'Configuration';
 
-function AssetEditor({ asset, unitId, back }: { asset: MasterAssetView | null; unitId?: string; back: RecordListLink }) {
+interface AssetEditorProps {
+  asset: MasterAssetView | null;
+  unitId?: string;
+  back: RecordListLink;
+  /** hears whether the form holds unsaved edits (the band asks before opening another asset) */
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+function AssetEditor({ asset, unitId, back, onDirtyChange }: AssetEditorProps) {
   const canWrite = useMasterDataWriter();
   const editor = useRecordEditor<AssetDraft, MasterAssetView, AssetBody, Partial<AssetBody>>({
     source: ASSETS,
@@ -38,6 +49,9 @@ function AssetEditor({ asset, unitId, back }: { asset: MasterAssetView | null; u
     detailPath: (id) => `/master-data/assets/${id}`,
     list: back,
   });
+  useEffect(() => onDirtyChange?.(editor.dirty), [editor.dirty, onDirtyChange]);
+  // leaving the record (another asset chosen) leaves nothing unsaved behind
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   return (
     <div className="space-y-4">
       {editor.alert}
@@ -57,32 +71,23 @@ function AssetEditor({ asset, unitId, back }: { asset: MasterAssetView | null; u
   );
 }
 
-/**
- * `/master-data/assets/new` (optionally `?unitId=`) and `/master-data/assets/:assetId`; `?back=` names the unit or
- * hierarchy page it was opened from.
- */
-export function AssetDetailPage() {
-  const { assetId } = useParams<{ assetId: string }>();
+/** `/master-data/assets/new` (optionally `?unitId=`): no band, nothing is chosen yet (ruling 18). */
+function NewAssetPage({ back }: { back: RecordListLink }) {
   const [params] = useSearchParams();
   const canWrite = useMasterDataWriter();
-  const query = useRecordDetail<MasterAssetView>(ASSETS, assetId ?? null);
-  const asset = query.data ?? null;
-  const back = useRecordBack(LIST, ORIGINS);
-  if (!assetId) {
-    return (
-      <MasterDataLayout title="Create asset" back={back}>
+  return (
+    <MasterDataLayout title="Create asset" eyebrow={EYEBROW} alsoAllowed={canWrite}>
+      <Section framed title="Details" help={assetDetailsHelp({ isNew: true })}>
         <AssetEditor asset={null} unitId={params.get('unitId') ?? ''} back={back} />
-      </MasterDataLayout>
-    );
-  }
-  if (!asset) {
-    return (
-      <MasterDataLayout title="Asset" back={back}>
-        {query.isError ? <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} /> : <DataState state="loading" />}
-      </MasterDataLayout>
-    );
-  }
-  const actions = canWrite ? (
+      </Section>
+    </MasterDataLayout>
+  );
+}
+
+/** The Details card with Retire / Restore in its head, then the two folded cards (rulings 11, 14, 15). */
+function AssetCards({ asset, back, onDirtyChange }: { asset: MasterAssetView; back: RecordListLink; onDirtyChange: (dirty: boolean) => void }) {
+  const canWrite = useMasterDataWriter();
+  const lifecycle = canWrite ? (
     <LifecycleActions
       source={ASSETS}
       id={asset.id}
@@ -93,12 +98,39 @@ export function AssetDetailPage() {
     />
   ) : undefined;
   return (
-    <MasterDataLayout title={asset.name} titleAside={<RecordStatusBadge retired={asset.retiredAt !== null} />} back={back} actions={actions}>
-      <Section title="Details">
-        <AssetEditor asset={asset} back={back} />
+    <>
+      <Section framed title="Details" actions={lifecycle} help={assetDetailsHelp({ isNew: false })}>
+        <AssetEditor asset={asset} back={back} onDirtyChange={onDirtyChange} />
       </Section>
-      <CustomAttributesSection entityType="Asset" entityId={asset.id} canWrite={canWrite} />
-      <SourceMappingsSection targetId={asset.id} />
+      <CustomAttributesSection entityType="Asset" entityId={asset.id} canWrite={canWrite} help={assetAttributesHelp()} collapsible defaultOpen={false} />
+      <SourceMappingsSection targetId={asset.id} help={assetMappingsHelp()} collapsible defaultOpen={false} />
+    </>
+  );
+}
+
+/**
+ * `/master-data/assets/new` and `/master-data/assets/:assetId` (page 47): the eyebrow and "Asset", the object band naming
+ * the asset with its way back (`?back=` names the unit or hierarchy page it was opened from), then the cards.
+ */
+export function AssetDetailPage() {
+  const { assetId } = useParams<{ assetId: string }>();
+  const canWrite = useMasterDataWriter();
+  const query = useRecordDetail<MasterAssetView>(ASSETS, assetId ?? null);
+  const asset = query.data ?? null;
+  const back = useRecordBack(LIST, ORIGINS);
+  const [dirty, setDirty] = useState(false);
+  if (!assetId) return <NewAssetPage back={back} />;
+  const tabTitle = asset ? `${asset.code} — ${asset.name} · Asset` : 'Asset';
+  return (
+    <MasterDataLayout title="Asset" eyebrow={EYEBROW} alsoAllowed={canWrite} tabTitle={tabTitle}>
+      <AssetBand asset={asset} back={back} failed={query.isError} dirty={dirty} />
+      {asset ? (
+        <AssetCards key={asset.id} asset={asset} back={back} onDirtyChange={setDirty} />
+      ) : query.isError ? (
+        <FriendlyErrorAlert error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <DataState state="loading" />
+      )}
     </MasterDataLayout>
   );
 }

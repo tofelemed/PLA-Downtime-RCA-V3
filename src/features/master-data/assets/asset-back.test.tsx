@@ -41,18 +41,23 @@ describe('asset and unit pages return to where they were opened', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('"Add asset" of a unit: Back and Cancel return to the unit; the tab row highlights Assets', () => {
+  // page 47 ruling 1: no header back button; Cancel (and the band's way back on an asset) keep the targets
+  it('"Add asset" of a unit: Cancel returns to the unit; the tab row highlights Assets', () => {
     show(<AssetDetailPage />, `/master-data/assets/new?unitId=u1&${fromUnit}`, '/master-data/assets/new');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/master-data/units/u1');
-    expect(screen.getByTestId('page-back')).toHaveTextContent('Back to Production unit');
+    expect(screen.queryByTestId('page-back')).toBeNull();
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/units/u1');
     expect(within(pagesRow()).getByRole('link', { current: 'page' })).toHaveTextContent('Assets');
   });
 
-  it('without an origin the asset page goes back to the asset list', () => {
+  it('without an origin Cancel and the band go back to the asset list', async () => {
     show(<AssetDetailPage />, '/master-data/assets/new', '/master-data/assets/new');
-    expect(screen.getByTestId('page-back')).toHaveAttribute('href', '/master-data/assets');
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/assets');
+  });
+
+  it('an asset opened from a unit: the band’s way back reads "Production unit"', async () => {
+    show(<AssetDetailPage />, `/master-data/assets/a1?${fromUnit}`, '/master-data/assets/:assetId');
+    const band = screen.getByRole('group', { name: 'Asset' });
+    expect(within(band).getByRole('link', { name: 'Production unit' })).toHaveAttribute('href', '/master-data/units/u1');
   });
 
   it('the unit page hands its address to "Add asset" and to the asset links', async () => {

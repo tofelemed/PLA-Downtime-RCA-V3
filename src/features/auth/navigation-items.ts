@@ -1,6 +1,7 @@
 import { DOWNTIME_PAGES, PLA_PAGES } from '@/features/analysis-navigation/analysis-pages';
 import { EntityIcon, type AppIcon } from '@/lib/icons';
 import type { FeatureFlagKey } from '@/api/v2/types/flags';
+import { visibleMasterDataSections, type MasterDataGroup } from '@/features/master-data/components/master-data-sections';
 import type { Capabilities, CapabilityKey } from './capabilities';
 
 /** Sidebar sections; `NAV_SECTIONS` gives the display order (owner 22 Oct 2026: PLA before Downtime). */
@@ -119,7 +120,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   // owner 22 Oct 2026: organizations and plants moved here from the Admin panel; administrators of the plant read
   // it and manage its sites, creating plants stays with SuperAdmin / OrgAdmin (`canManagePlants`)
   { name: 'Organizations & plants', href: '/setup/plants', icon: EntityIcon.organization, section: 'setup', capability: 'canAdministerTenant', description: 'Organizations, their plants and the sites of the selected plant' },
-  { name: 'Plant & equipment', href: '/master-data/units', icon: EntityIcon.asset, section: 'setup', capability: 'canReachPlantEquipment', activeAlso: ['/master-data/assets', '/master-data/products', '/master-data/hierarchy', '/master-data/plant-flow'], description: 'Production units, assets, products, the plant hierarchy and plant flow' },
+  { name: 'Plant & equipment', href: '/master-data/units', icon: EntityIcon.asset, section: 'setup', capability: 'canReachPlantEquipment', activeAlso: ['/master-data/units', '/master-data/assets', '/master-data/products', '/master-data/hierarchy', '/master-data/plant-flow'], description: 'Production units, assets, products, the plant hierarchy and plant flow' },
   { name: 'Codes & failures', href: '/master-data/codes-rules', icon: EntityIcon.codeLibrary, section: 'setup', capability: 'canReachCodesSetup', activeAlso: ['/master-data/failure-dictionary', '/codes-admin'], description: 'Code libraries, reason codes, automatic rules and the failure dictionary' },
   { name: 'Production rules', href: '/master-data/stop-policy', icon: EntityIcon.productionRules, section: 'setup', capability: 'canReachProductionRules', activeAlso: ['/master-data/unit-impact-rules', '/master-data/standby-equipment', '/master-data/unit-state'], description: 'Stop and plan policy, unit impact rules, standby equipment and unit state' },
   { name: 'Calendars & crews', href: '/setup/calendars', icon: EntityIcon.shiftCalendar, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/planning/calendars'], description: 'Shift calendars, crews and rotations' },
@@ -157,13 +158,35 @@ export function sidebarNameOf(item: Pick<NavigationItem, 'name' | 'label'>): str
   return item.label ?? item.name;
 }
 
-/** The items the user sees: capability held in the selected plant and, when flagged, the flag on. */
+/** The Setup entries whose pages differ by role: the master-data group each one opens (X-1, page 47 N1). */
+const ENTRY_GROUPS: Readonly<Record<string, MasterDataGroup>> = {
+  '/master-data/units': 'equipment',
+  '/master-data/stop-policy': 'rules',
+};
+
+/**
+ * Where a sidebar entry leads the reader (X-1, owner D24): for Plant & equipment and Production rules the first page of
+ * the entry's group the reader may open (the same rule as the page gates), else the entry's own page. Who may open what
+ * is unchanged; the static `href` stays the entry's name for `pageNameOf` and the route gates.
+ */
+export function entryHref(item: Pick<NavigationItem, 'href'>, capabilities: Capabilities): string {
+  const group = ENTRY_GROUPS[item.href];
+  if (!group) return item.href;
+  return visibleMasterDataSections(capabilities).find((section) => section.group === group)?.to ?? item.href;
+}
+
+/** The items the user sees: capability held in the selected plant and, when flagged, the flag on; each leads to its `entryHref`. */
 export function visibleNavigationItems(
   capabilities: Capabilities,
   flagsOn: Partial<Record<FeatureFlagKey, boolean>>,
   items: readonly NavigationItem[] = NAVIGATION_ITEMS,
 ): NavigationItem[] {
-  return items.filter((item) => capabilities[item.capability] && (!item.flag || flagsOn[item.flag] === true));
+  return items
+    .filter((item) => capabilities[item.capability] && (!item.flag || flagsOn[item.flag] === true))
+    .map((item) => {
+      const href = entryHref(item, capabilities);
+      return href === item.href ? item : { ...item, href };
+    });
 }
 
 export interface NavGroup {

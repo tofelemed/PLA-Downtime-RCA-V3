@@ -28,7 +28,9 @@ export const CAUSE_CATEGORY_LABELS: Readonly<
   Method: 'Method',
 };
 
-export const ASSET_CRITICALITY_LABELS: Readonly<Record<'High' | 'Medium' | 'Low', string>> = {
+/** Ask 47.1 (owner D24): "Critical" is the value the RCA trigger policy names (matched without case). */
+export const ASSET_CRITICALITY_LABELS: Readonly<Record<'Critical' | 'High' | 'Medium' | 'Low', string>> = {
+  Critical: 'Critical',
   High: 'High',
   Medium: 'Medium',
   Low: 'Low',

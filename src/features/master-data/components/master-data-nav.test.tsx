@@ -85,12 +85,20 @@ describe('master-data links by capability', () => {
     expect(screen.queryByRole('navigation', LINKS)).toBeNull();
   });
 
+  // X-2 / Ask 47.2 (owner D24): the server lets manager approvers write assets; units stay with the master-data admins
+  it('a manager approver sees Assets and Plant flow in the Plant & equipment row', () => {
+    actAs('manager_approver');
+    wrap(<MasterDataNav />, '/master-data/assets');
+    expect(linkNames()).toEqual(['Assets', 'Plant flow']);
+  });
+
   it('the overview of an approver without master-data rights lists its pages instead of refusing', () => {
     stubV2Fetch(() => undefined);
     actAs('manager_approver');
     wrap(<MasterDataOverviewPage />);
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
-    expect(pages).toEqual(['Codes & rules', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
+    // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too
+    expect(pages).toEqual(['Assets', 'Codes & rules', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 

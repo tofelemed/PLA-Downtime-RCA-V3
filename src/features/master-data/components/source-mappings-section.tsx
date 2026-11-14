@@ -3,6 +3,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { labelOf, MATCH_KIND_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useSourceMappings } from '../api/use-source-mappings';
@@ -34,13 +35,15 @@ export interface SourceMappingsSectionProps {
   defaultOpen?: boolean;
   /** the record page's own name, read above the help's title ("Production unit") */
   helpEyebrow?: string;
+  /** opt-in: the record page's own help instead of the shared one (the asset page, page 47 ruling 14) */
+  help?: CardHelpContent;
 }
 
 /**
  * Which data-source rules point at this unit or asset (PI AF bindings included) — the v2 replacement of the v1 "PI
  * bound" badge, read-only here: a framed card with its help and "Connectivity ↗" for super administrators.
  */
-export function SourceMappingsSection({ targetId, collapsible = false, defaultOpen, helpEyebrow }: SourceMappingsSectionProps) {
+export function SourceMappingsSection({ targetId, collapsible = false, defaultOpen, helpEyebrow, help }: SourceMappingsSectionProps) {
   const { canReachIntegration } = useCapabilities();
   const mappings = useSourceMappings(targetId);
   return (
@@ -49,7 +52,7 @@ export function SourceMappingsSection({ targetId, collapsible = false, defaultOp
       title="Data source mappings"
       collapsible={collapsible}
       defaultOpen={collapsible ? (defaultOpen ?? false) : undefined}
-      help={sourceMappingsHelp(helpEyebrow)}
+      help={help ?? sourceMappingsHelp(helpEyebrow)}
       actions={canReachIntegration ? <ConnectivityLink /> : undefined}
     >
       <DataTable

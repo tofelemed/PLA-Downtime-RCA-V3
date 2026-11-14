@@ -29,13 +29,17 @@ export function useStandbyEquipmentPage() {
   });
 }
 
-/** Demand / test / running log entries overlapping a window (keyset on startedAt). */
-export function useStandbyRecordsPage(window: StandbyWindow) {
+/**
+ * Demand / test / running log entries overlapping a window (keyset on startedAt); with `assetId` only that asset's entries
+ * (the server's `assetIds` filter, page 47 Ask 47.3).
+ */
+export function useStandbyRecordsPage(window: StandbyWindow, assetId?: string) {
+  const asset = assetId ? { assetIds: assetId } : {};
   return usePagedQuery<StandbyRecordView>({
     resource: 'reliability',
     path: '/standby-records',
-    query: { from: window.from, to: window.to },
-    key: { window, filters: { standbyRecords: true } },
+    query: { from: window.from, to: window.to, ...asset },
+    key: { window, filters: { standbyRecords: true, ...asset } },
   });
 }
 

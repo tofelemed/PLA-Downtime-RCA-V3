@@ -76,14 +76,15 @@ describe('Plant & equipment lists', () => {
     expect(await screen.findByText('No unit matches the search.')).toBeTruthy();
   });
 
-  it('assets: the unit filter comes first in the row; the Unit column goes once one unit is chosen', async () => {
+  // page 47 ruling 4: the filters moved from the card into the band, the unit field still first, band controls at h-9
+  it('assets: the unit filter comes first in the band; the Unit column goes once one unit is chosen', async () => {
     show(<AssetsPage />, '/master-data/assets');
     await screen.findByText('Gearbox');
     expect(screen.queryByText('Equipment and instruments of the selected plant, each under a unit.')).toBeNull();
-    const card = screen.getByTestId('assets-card');
-    const unit = within(card).getByRole('combobox', { name: 'Unit' });
-    expect(unit).toHaveClass('h-9');
-    const search = within(card).getByRole('searchbox', { name: 'Search assets' });
+    const band = screen.getByRole('group', { name: 'Assets scope' });
+    const unit = within(band).getByRole('combobox', { name: 'Unit' });
+    expect(unit.parentElement).toHaveClass('h-9');
+    const search = within(band).getByRole('searchbox', { name: 'Search assets' });
     expect(unit.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(headers('Assets')).toContain('Unit');
   });
