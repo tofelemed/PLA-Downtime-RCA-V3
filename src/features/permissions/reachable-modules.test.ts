@@ -15,9 +15,9 @@ describe('permissions: modules the user reaches (QA audit 2026-10-19)', () => {
     expect(reached).toContain('Dashboard');
   });
 
-  it('an operator reaches no Reports and no Loss valuation (no money)', () => {
+  it('an operator reaches Reports (the Shift handover only, owner D22 Ask 40.3) and no Loss valuation (no money)', () => {
     const reached = names(['Operator', 'operator']);
-    expect(reached).not.toContain('Reports');
+    expect(reached).toContain('Reports');
     expect(reached).not.toContain('Loss valuation');
     expect(reached).toContain('Event Hub');
   });
