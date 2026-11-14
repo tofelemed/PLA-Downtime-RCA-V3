@@ -67,15 +67,18 @@ function useColumnContext({ query, selection, onCode, sort, stopList = false }: 
   const dateTime = useListDateTime(query, env.timezone);
   const declaredScope = useDeclaredScope(query.unitIds ?? []);
   const wide = useMediaQuery('(min-width: 640px)', true);
+  const extraWide = useMediaQuery('(min-width: 1280px)', true);
   // below 640 px a row stacks: page 14's stop lists and, page 29 ruling 18, the Event Hub list
   const narrow = !wide;
+  // 640–1279 px: the Event Hub folds Source into Kind and wraps the declared parts (fix round 29.3)
+  const midWidth = wide && !extraWide;
   // a stop carries no declared tonnes (only production-loss events do): never the three empty columns on a stop list
   const declared = !stopList && (declaredScope || rows.some(isProductionLoss));
   const oneUnit = query.unitIds?.length === 1 || env.units.length === 1;
   const oneClass = query.scheduleClasses?.length === 1;
   return useMemo<EventColumnContext>(
-    () => ({ unitName: env.unitName, reasonName: env.reasonName, assetName: assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow }),
-    [env.unitName, env.reasonName, assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow],
+    () => ({ unitName: env.unitName, reasonName: env.reasonName, assetName: assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow, midWidth }),
+    [env.unitName, env.reasonName, assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow, midWidth],
   );
 }
 

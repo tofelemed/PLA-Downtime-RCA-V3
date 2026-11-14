@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -14,30 +15,42 @@ function useDeclaredFigure(event: ProductionEventView) {
   };
 }
 
+/** The muted parts under the shortfall: one line "Planned 240.00 · Actual 215.00", or `stacked`, one part per line. */
+function DeclaredParts({ planned, actual, stacked }: { planned: string | null; actual: string | null; stacked: boolean }) {
+  const parts = [
+    { key: 'planned', text: planned && `Planned ${planned}` },
+    { key: 'actual', text: actual && `Actual ${actual}` },
+  ].filter((part) => Boolean(part.text));
+  if (parts.length === 0) return null;
+  return (
+    <span className="block text-xs text-muted-foreground">
+      {parts.map((part, i) => (
+        <Fragment key={part.key}>
+          {!stacked && i > 0 && ' · '}
+          <span className={stacked ? 'block' : undefined} data-testid={`event-declared-${part.key}`}>
+            {part.text}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 /**
  * The declared loss of a production loss day (page 29 ruling 16): the shortfall, then a muted "Planned 240.00 · Actual
- * 215.00"; parts the day does not have are left out; blank for any other kind of event.
+ * 215.00" (below 1280 px "Planned 240.00" over "Actual 215.00", fix round 29.3); parts the day does not have are left
+ * out; blank for any other kind of event.
  */
-export function DeclaredLossCell({ event }: { event: ProductionEventView }) {
+export function DeclaredLossCell({ event, stacked = false }: { event: ProductionEventView; stacked?: boolean }) {
   const figure = useDeclaredFigure(event);
   const shortfall = figure('shortfall');
   const planned = figure('planned');
   const actual = figure('actual');
-  const parts = [planned && <span key="planned" data-testid="event-declared-planned">Planned {planned}</span>, actual && <span key="actual" data-testid="event-declared-actual">Actual {actual}</span>].filter(Boolean);
-  if (!shortfall && parts.length === 0) return null;
+  if (!shortfall && !planned && !actual) return null;
   return (
     <span className="block whitespace-nowrap">
       {shortfall && <span className="block" data-testid="event-declared-shortfall">{shortfall}</span>}
-      {parts.length > 0 && (
-        <span className="block text-xs text-muted-foreground">
-          {parts.map((part, i) => (
-            <span key={i}>
-              {i > 0 && ' · '}
-              {part}
-            </span>
-          ))}
-        </span>
-      )}
+      <DeclaredParts planned={planned} actual={actual} stacked={stacked} />
     </span>
   );
 }

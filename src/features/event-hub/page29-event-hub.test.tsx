@@ -48,6 +48,10 @@ const openHub = (search = '') =>
 const phone = (narrow: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 640px)' ? !narrow : false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
 
+/** A screen this many px wide: each `(min-width: N px)` query matches when N fits. */
+const screenWidth = (px: number) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: px >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? Infinity), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+
 beforeEach(() => {
   Object.assign(world, { declared: true, rows: DECLARED_ROWS, openStops: [], toCode: 6, listFails: false });
   calls = [];
@@ -126,7 +130,10 @@ describe('page 29: window figures and current stops', () => {
     const card = screen.getByTestId('quick-stats');
     const badge = within(card).getByText('Provisional').closest('[data-tone]') as HTMLElement;
     expect(badge).toHaveAttribute('data-tone', 'warning');
-    expect(badge.querySelector('svg')).not.toBeNull();
+    // fix round 29.2: the app's one "Provisional" (page 13's FigureStatus): the pending glyph, never the warning triangle
+    expect(badge).toBe(within(card).getByTestId('figure-status'));
+    expect(badge.querySelector('svg.lucide-circle-dashed')).not.toBeNull();
+    expect(badge.querySelector('svg.lucide-triangle-alert')).toBeNull();
     expect(within(screen.getByTestId('quick-stats-downtime')).getByText('Total downtime')).toBeInTheDocument();
     expect(screen.getByTestId('quick-stats-downtime')).toHaveTextContent('7 d 16 h');
     expect(within(card).getAllByRole('status')).toHaveLength(1);
@@ -240,6 +247,43 @@ describe('page 29: the Events card', () => {
     expect(output).toHaveTextContent('No reason');
     expect(output).toHaveTextContent('Reviewed');
     expect(within(listCard()).queryByTestId('event-code')).toBeNull();
+  });
+
+  it('sort headers: the head band’s upper case on the Start and Duration buttons; the names keep their words (fix round 29.9)', async () => {
+    openHub();
+    await rowOf(/starting 30 Oct 00:00$/);
+    expect(screen.getByTestId('sort-start')).toHaveClass('uppercase');
+    expect(screen.getByTestId('sort-duration')).toHaveClass('uppercase');
+    expect(screen.getByTestId('sort-start')).toHaveAccessibleName(/^Start, /);
+  });
+
+  it('below 1280 px: Source folds into the Kind cell and the declared parts wrap; nothing is removed (fix round 29.3)', async () => {
+    screenWidth(1000);
+    openHub();
+    const day = await rowOf(/starting 30 Oct 00:00$/);
+    const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
+    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
+    const kind = within(day).getByTestId('event-kind');
+    expect(kind).toHaveTextContent('Production loss');
+    expect(within(kind).getByTestId('event-kind-detail')).toHaveTextContent(/^External · MQTT$/);
+    expect(within(kind).getByTestId('event-origin')).toHaveAttribute('title', 'From a connected source');
+    expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25\.00$/);
+    const planned = within(day).getByTestId('event-declared-planned');
+    const actual = within(day).getByTestId('event-declared-actual');
+    expect(planned).toHaveTextContent(/^Planned 240\.00$/);
+    expect(actual).toHaveTextContent(/^Actual 215\.00$/);
+    expect(planned).toHaveClass('block');
+    expect(actual).toHaveClass('block');
+    expect(day).not.toHaveTextContent('Planned 240.00 · Actual 215.00');
+  });
+
+  it('from 1280 px: the Source column and one declared line stay', async () => {
+    screenWidth(1440);
+    openHub();
+    const day = await rowOf(/starting 30 Oct 00:00$/);
+    expect(within(listCard()).getAllByRole('columnheader').at(-1)).toHaveTextContent('Source');
+    expect(within(day).queryByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
+    expect(day).toHaveTextContent('Planned 240.00 · Actual 215.00');
   });
 
   it('phone rows: a tick box column and one stacked column', async () => {

@@ -21,6 +21,10 @@ const DURATION: SortHeaderSpec = {
   words: { longest: 'longest first', shortest: 'shortest first' },
 };
 
+/**
+ * A sortable heading as a button. The base styles reset `text-transform` on buttons, so it sets the head band's upper case
+ * itself (one table-header look, fix round 29.9); size and tracking inherit. Event Hub and the stop lists share it.
+ */
 function SortHeader({ spec, sort }: { spec: SortHeaderSpec; sort: EventSortControl }) {
   const active = spec.orders.includes(sort.value);
   const next = nextSortOf(sort.value, spec.orders);
@@ -28,7 +32,7 @@ function SortHeader({ spec, sort }: { spec: SortHeaderSpec; sort: EventSortContr
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-1 font-medium uppercase underline-offset-2 hover:underline"
       onClick={() => sort.onChange(next)}
       aria-label={`${spec.label}, ${state}. Sort ${spec.words[next]}`}
       data-testid={spec.testId}

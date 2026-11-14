@@ -44,6 +44,8 @@ export interface EventColumnContext {
   oneClass?: boolean;
   /** below 640 px: each event as stacked lines (UI review X16; page 14 stop lists and, page 29 ruling 18, the Event Hub) */
   narrow?: boolean;
+  /** 640–1279 px (Event Hub, fix round 29.3): Source folds into the Kind cell and the declared parts wrap, so the table fits */
+  midWidth?: boolean;
 }
 
 /** E-1 Origin column: short words; the full label is the tooltip. */
@@ -115,12 +117,18 @@ export function startCell(event: ProductionEventView, context: EventColumnContex
   );
 }
 
-/** The kind with its schedule class under it (page 29 ruling 13: "Kind", the event page's word), keeping the column narrow. */
-export function kindCell(event: ProductionEventView) {
+/**
+ * The kind with its schedule class under it (page 29 ruling 13: "Kind", the event page's word), keeping the column narrow;
+ * `withSource` adds the source to that muted line, as the phone row reads it ("Unplanned · MQTT", fix round 29.3).
+ */
+export function kindCell(event: ProductionEventView, withSource = false) {
   return (
-    <span className="block whitespace-nowrap">
+    <span className="block whitespace-nowrap" data-testid="event-kind">
       {labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)}
-      <span className="block text-xs text-muted-foreground">{labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}</span>
+      <span className="block text-xs text-muted-foreground" data-testid="event-kind-detail">
+        {labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}
+        {withSource && <> · {originCell(event)}</>}
+      </span>
     </span>
   );
 }
@@ -149,25 +157,27 @@ export function unitCell(event: ProductionEventView, context: EventColumnContext
   );
 }
 
-/** Declared mode: one column "Declared loss (t)" (the glossary's word, never "Lost"; page 29 ruling 16). */
-export function declaredLossColumn(): DataTableColumn<ProductionEventView> {
-  return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredLossCell event={event} /> };
+/** Declared mode: one column "Declared loss (t)" (the glossary's word, never "Lost"; page 29 ruling 16); `stacked` wraps its parts. */
+export function declaredLossColumn(stacked = false): DataTableColumn<ProductionEventView> {
+  return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredLossCell event={event} stacked={stacked} /> };
 }
 
 /**
  * Columns of the event list (page 29 ruling 13): start (link, sortable), duration (sortable), unit with asset, kind,
- * reason, the declared loss (declared mode), states, source.
+ * reason, the declared loss (declared mode), states, source. Below 1280 px the source sits in the Kind cell and the
+ * declared parts wrap (fix round 29.3): regrouped, nothing removed.
  */
 export function eventColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
+  const folded = context.midWidth === true;
   return [
     ...selectColumn(context),
     { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context) },
     { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => <EventDuration event={event} /> },
     { id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) },
-    { id: 'kind', header: 'Kind', cell: kindCell },
+    { id: 'kind', header: 'Kind', cell: (event) => kindCell(event, folded) },
     { id: 'reason', header: 'Reason', cell: (event) => reasonCell(event, context) },
-    ...(context.declared ? [declaredLossColumn()] : []),
+    ...(context.declared ? [declaredLossColumn(folded)] : []),
     { id: 'states', header: 'States', cell: (event) => <EventStateCell event={event} variant="hub" /> },
-    { id: 'origin', header: 'Source', nowrap: true, cell: originCell },
+    ...(folded ? [] : [{ id: 'origin', header: 'Source', nowrap: true, cell: originCell }]),
   ];
 }

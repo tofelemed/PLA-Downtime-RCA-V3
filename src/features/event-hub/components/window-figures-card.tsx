@@ -1,14 +1,13 @@
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { DowntimeReportView } from '@/api/v2/types/reports';
+import { FigureStatus } from '@/features/downtime-analysis/components/figure-status';
 import { KpiTile, KpiTileRow } from '@/features/pla-analytics/dashboard/kpi-tile';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { Section } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon } from '@/features/ux-kit/status-tone';
 import { windowStopsFilters, type EventFilterState } from '../model/event-filters';
 import { windowFiguresHelp } from '../model/event-hub-help';
 import { toEventSearchParams } from '../model/event-url';
@@ -26,16 +25,6 @@ function incompleteNote(report: Report | undefined): { lead: string; text: strin
   if (!report || (report.coverage.ratio >= 1 && report.dataQuality.missingCount === 0)) return null;
   if (report.coverage.ratio === 0) return { lead: 'No accounting period starts in this window;', text: 'choose a whole production day or a longer window.' };
   return { lead: 'Total downtime is incomplete:', text: 'only calculated periods are counted.' };
-}
-
-/** "Provisional" (warning) or "Approved" (success), once, beside the card's title (page 29 ruling 6). */
-function FigureStatus({ provisional }: { provisional: boolean }) {
-  const tone = provisional ? 'warning' : 'success';
-  return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="quick-stats-status">
-      {provisional ? 'Provisional' : 'Approved'}
-    </StatusBadge>
-  );
 }
 
 function useWindowDowntime(filters: EventFilterState) {
@@ -56,7 +45,8 @@ function downtimeValue(report: Report | undefined, loading: boolean) {
 /**
  * Page 29 rulings 5–8: the report card "Window figures" — Total downtime of the band's units and window from the server
  * (union seconds of the calculated periods starting in the window, plan 2.7; never summed from loaded rows) with its
- * Provisional / Approved badge, and the to-code count; each tile drills to its rows in the list below.
+ * Provisional / Approved badge (page 13's shared `FigureStatus`, fix round 29.2), and the to-code count; each tile drills
+ * to its rows in the list below.
  */
 export function WindowFiguresCard({ filters, declared = false }: { filters: EventFilterState; declared?: boolean }) {
   const query = useWindowDowntime(filters);
@@ -66,7 +56,7 @@ export function WindowFiguresCard({ filters, declared = false }: { filters: Even
   const stops = { search: `?${toEventSearchParams(windowStopsFilters(filters)).toString()}` };
   const help = windowFiguresHelp({ runs: report?.data.calculationRunIds.length ?? 0, provisional: report?.isProvisional ?? true, declared });
   return (
-    <Section framed title="Window figures" titleAside={report ? <FigureStatus provisional={report.isProvisional} /> : undefined} help={help} attributes={{ 'data-testid': 'quick-stats' }}>
+    <Section framed title="Window figures" titleAside={report ? <FigureStatus provisional={report.isProvisional} testId="quick-stats-status" /> : undefined} help={help} attributes={{ 'data-testid': 'quick-stats' }}>
       <div className="space-y-3">
         <KpiTileRow>
           <KpiTile
