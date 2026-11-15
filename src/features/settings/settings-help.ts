@@ -45,8 +45,7 @@ export function plantHelp(): CardHelpContent {
   };
 }
 
-/** The regime's parts, each in one line, with the tolerance and the cross-check of the version in force. */
-/** The card's help explains the terms; the values in force are the card's rows (UI review 62.8: each fact once). */
+/** The regime's parts, each in one line; the values in force are the card's rows (UI review 62.8: each fact once). */
 export function lossAccountingHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,
