@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -82,10 +82,16 @@ describe('Setup sub-pages keep the list context', () => {
     expect(screen.getByTestId('profile-list-exit')).toHaveAttribute('href', '/setup/profiles');
   });
 
-  it('calendars: the unit is in the URL; a new version returns to the same unit on Back and Cancel', () => {
+  it('calendars: the unit is in the URL; a new version returns to the same unit on Back and Cancel', async () => {
+    // UI review 52.4: the band is page 51's unit search field; the list of units comes from the units read
+    const units = { items: [{ id: 'u1', code: 'U1', name: 'Unit 1', status: 'active' }], nextCursor: null };
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('/units') ? units : EMPTY), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     // page 52 ruling 4: "New calendar version" is in the Calendar versions card head
     const { unmount } = wrap(<CalendarsTab />, '/setup/calendars', '/setup/calendars');
-    fireEvent.change(screen.getByLabelText(/Calendar of/), { target: { value: 'u1' } });
+    const band = screen.getByRole('group', { name: 'Calendar' });
+    fireEvent.click(within(band).getByRole('button', { name: 'Open the calendar of list' }));
+    fireEvent.click(await within(band).findByRole('option', { name: 'U1 — Unit 1' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1'));
     expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1');
     expect(screen.getByTestId('calendar-new')).toHaveAttribute('href', `/planning/calendars/new?unitId=u1&${back('/setup/calendars?unitId=u1')}`);
     unmount();

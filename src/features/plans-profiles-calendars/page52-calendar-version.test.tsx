@@ -68,19 +68,46 @@ describe('page 52 — calendar version page', () => {
     await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(`/planning/calendars/u1-v1?${BACK}`));
   });
 
-  it('version card: state and "In force", who drafted and published and when, the facts with the year, no inputs; New version from this for writers', async () => {
+  it('version card: "In force" in place of its state, who drafted and published and when, the facts with the year, no inputs; New version from this for writers', async () => {
     openAt(`/planning/calendars/u1-v2?${BACK}`);
     await screen.findByRole('heading', { level: 2, name: 'Version 2' });
     const version = card('Version 2');
-    expect(within(version).getByTestId('version-state')).toBeTruthy();
-    expect(within(version).getByTestId('in-force')).toBeTruthy();
+    // UI review 52.5 (51.4): each fact once; a published version not in force keeps "Published"
+    expect(within(version).queryByTestId('version-state')).toBeNull();
+    expect(within(version).getByTestId('in-force')).toHaveAttribute('data-state', 'published');
     expect(within(version).getByTestId('published-line')).toHaveTextContent('Drafted by Bahram · Published by Reza · 28 Oct 2026 10:05');
+    // UI review 52.8: the date and its time never break apart
+    expect(within(version).getByTestId('published-line').textContent).toContain('28 Oct 2026\u00a010:05');
     const facts = within(version).getByTestId('calendar-immutable');
     expect(facts).toHaveTextContent('Asia/Tehran');
     expect(facts).toHaveTextContent('00:00');
     expect(facts).toHaveTextContent('28 Oct 2026 – open-ended');
     expect(version.querySelector('input')).toBeNull();
     expect(within(version).getByTestId('calendar-new-from')).toBeTruthy();
+  });
+
+  it('version card: a published version that is not in force keeps "Published"', async () => {
+    openAt('/planning/calendars/u1-v1');
+    await screen.findByRole('heading', { level: 2, name: 'Version 1' });
+    expect(within(card('Version 1')).getByTestId('version-state')).toHaveTextContent('Published');
+    expect(within(card('Version 1')).queryByTestId('in-force')).toBeNull();
+  });
+
+  // owner D27, UI review 52.2: how the version was published, in words; never the stored code
+  it('version card: a daily calendar reads "with loss accounting policy version 2"; a re-publish adds its reason; no code shows', async () => {
+    vi.unstubAllGlobals();
+    const daily = { ...EXT_V2, createdBy: 'user-reza', republishReason: 'loss_accounting daily calendar', publishedWithPolicyVersion: 2, publishedAgainReason: null };
+    const again = { ...EXT_V2, id: 'u1-v9', republishReason: 'Holiday added after review', publishedWithPolicyVersion: null, publishedAgainReason: 'Holiday added after review' };
+    stubV2Fetch(readsOf(world({ versions: { 'u1-v2': daily, 'u1-v9': again } })));
+    const view = openAt('/planning/calendars/u1-v2');
+    await screen.findByRole('heading', { level: 2, name: 'Version 2' });
+    expect(within(card('Version 2')).getByTestId('published-line')).toHaveTextContent('Drafted by Reza · Published by Reza with loss accounting policy version 2 · 28 Oct 2026 10:05');
+    expect(document.body.textContent).not.toContain('loss_accounting');
+    expect(document.body.textContent).not.toContain('Published again');
+    view.unmount();
+    openAt('/planning/calendars/u1-v9');
+    await screen.findByRole('heading', { level: 2, name: 'Version 2' });
+    expect(within(card('Version 2')).getByTestId('published-line')).toHaveTextContent('Drafted by Bahram · Published by Reza · 28 Oct 2026 10:05 · Published again: Holiday added after review');
   });
 
   it('readers get no "New version from this"', async () => {
@@ -102,12 +129,40 @@ describe('page 52 — calendar version page', () => {
     expect(within(shifts).getByText('Sat, Sun, Mon, Tue, Wed')).toBeTruthy();
   });
 
-  it('holidays card: "No holidays." and "No exclusions." when both lists are empty', async () => {
+  // UI review 52.3: one line instead of two empty panels; a single empty list reads one line under its caption
+  it('holidays card: one muted line when both lists are empty, with no empty-state panel', async () => {
     openAt('/planning/calendars/u1-v2');
     await screen.findByRole('heading', { level: 2, name: 'Holidays and exclusions' });
     const holidays = card('Holidays and exclusions');
-    expect(within(holidays).getByText('No holidays.')).toBeTruthy();
-    expect(within(holidays).getByText('No exclusions.')).toBeTruthy();
+    expect(within(holidays).getByTestId('holidays-none')).toHaveTextContent('No holidays or exclusions.');
+    expect(within(holidays).queryByRole('table')).toBeNull();
+    expect(within(holidays).queryByText('No holidays.')).toBeNull();
+    expect(holidays.querySelector('[data-state="empty"]')).toBeNull();
+  });
+
+  it('holidays card: with exclusions only, "Holidays" captions "No holidays." and the exclusions show as a table', async () => {
+    vi.unstubAllGlobals();
+    const withExclusion = { ...EXT_V2, exclusions: [{ from: '2026-11-01T06:30:00.000Z', to: '2026-11-01T10:30:00.000Z', kind: 'planned_shutdown' as const, reason: 'Inspection' }] };
+    stubV2Fetch(readsOf(world({ versions: { 'u1-v2': withExclusion } })));
+    openAt('/planning/calendars/u1-v2');
+    await screen.findByRole('heading', { level: 2, name: 'Holidays and exclusions' });
+    const holidays = card('Holidays and exclusions');
+    const list = within(holidays).getByTestId('holidays');
+    expect(list).toHaveTextContent('Holidays');
+    expect(within(list).getByText('No holidays.')).toBeTruthy();
+    expect(within(list).queryByRole('table')).toBeNull();
+    expect(within(within(holidays).getByTestId('exclusions')).getByRole('table', { name: 'Exclusions' })).toBeTruthy();
+  });
+
+  // UI review 52.6: the button, then its reason, aligned with it; the days are asked for once
+  it('preview: the disabled reason follows the button; the empty line reads "No preview yet." alone', async () => {
+    openAt('/planning/calendars/u1-v2');
+    const panel = await screen.findByTestId('calendar-preview');
+    const run = within(panel).getByTestId('calendar-preview-run');
+    const reason = within(panel).getByTestId('disabled-reason');
+    expect(run.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reason.parentElement).toHaveClass('sm:justify-end');
+    expect(within(panel).getByTestId('preview-empty').textContent).toBe('No preview yet.');
   });
 
   it('preview: one Preview button posts the stored version; only non-zero differences; the offset once when it never changes', async () => {

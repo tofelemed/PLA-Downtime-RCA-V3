@@ -52,23 +52,31 @@ describe('page 52 — Calendars & crews list', () => {
     expect(screen.queryByTestId('calendars-foot')).toBeNull();
   });
 
-  it('band: a group "Calendar" with the select "Calendar of" reading "Site calendar"; a unit from the address; a phone summary', async () => {
+  // UI review 52.4: page 51's unit search field, "Site calendar" first; the URL key stays `unitId`
+  it('band: a group "Calendar" with the search field "Calendar of" reading "Site calendar"; a unit from the address', async () => {
     start();
     const view = openAt('/setup/calendars');
     const band = await screen.findByRole('group', { name: 'Calendar' });
-    const select = within(band).getByRole('combobox', { name: 'Calendar of' }) as HTMLSelectElement;
-    expect(select.selectedOptions[0].textContent).toBe('Site calendar');
+    expect(within(band).getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'Site calendar');
     view.unmount();
     openAt('/setup/calendars?unitId=u1');
-    const unit = (await screen.findByRole('combobox', { name: 'Calendar of' })) as HTMLSelectElement;
-    expect(unit.selectedOptions[0].textContent).toBe('HDPE Extruder 1');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'EXT1 — HDPE Extruder 1'));
   });
 
-  it('band below 640 px: one button reading the choice', async () => {
+  it('band below 640 px: one control, so the band does not fold; the field shows', async () => {
     narrow();
     start();
     openAt('/setup/calendars');
-    expect(await screen.findByRole('button', { name: /Site calendar/ })).toBeTruthy();
+    expect(await screen.findByRole('combobox', { name: 'Calendar of' })).toBeTruthy();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+  });
+
+  it('crews band below 640 px: the one crew select shows, with no summary button', async () => {
+    narrow();
+    start();
+    openAt('/setup/calendars?view=crews');
+    expect(await screen.findByRole('combobox', { name: 'Crew' })).toBeTruthy();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
   });
 
   it('card: "Calendar versions" with "New calendar version" (unit and back kept) and its help last; viewers get the Read-only hint', async () => {
@@ -87,14 +95,16 @@ describe('page 52 — Calendars & crews list', () => {
     expect(screen.getByTestId('read-only-hint')).toBeTruthy();
   });
 
-  it('columns: Version · Effective · Shifts; "Version 1" with its state and "In force"; short dates; a foreign zone brings Time zone back', async () => {
+  // UI review 52.5 (51.4): "In force" takes the state badge's place; a published version not in force keeps "Published"
+  it('columns: Version · Effective · Shifts; "Version 1" with "In force" in place of its state; short dates; a foreign zone brings Time zone back', async () => {
     start();
     const view = openAt('/setup/calendars');
     const row = await screen.findByTestId('calendar-version-row');
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Effective', 'Shifts']);
     const cell = row.closest('td') as HTMLElement;
-    expect(within(cell).getByTestId('version-state')).toHaveAttribute('data-state', 'published');
+    expect(within(cell).queryByTestId('version-state')).toBeNull();
     expect(within(cell).getByTestId('in-force')).toHaveTextContent('In force');
+    expect(within(cell).getByTestId('in-force')).toHaveAttribute('data-state', 'published');
     const effective = screen.getByText('17 Oct – open-ended');
     expect(effective).toHaveAttribute('title', '17 Oct 2026 – open-ended');
     expect(screen.getByText('3 shifts')).toBeTruthy();
@@ -104,23 +114,27 @@ describe('page 52 — Calendars & crews list', () => {
     expect(await screen.findByRole('columnheader', { name: 'Time zone' })).toBeTruthy();
   });
 
-  it('own calendars (Ask 52.2): the site view names the units on their own calendar; no line without the answer', async () => {
+  it('own calendars (Ask 52.2): the site view names the units on their own calendar; a failed read shows Retry (UI review 52.7)', async () => {
     start();
     const view = openAt('/setup/calendars');
     const line = await screen.findByTestId('own-calendar-line');
     expect(line).toHaveTextContent('Own calendar: HDPE Extruder 1');
     expect(within(line).getByRole('link', { name: 'HDPE Extruder 1' }).getAttribute('href')).toContain('unitId=u1');
     view.unmount();
+    vi.unstubAllGlobals();
     start(world({ own: null }));
     openAt('/setup/calendars');
     await screen.findByTestId('calendar-version-row');
-    expect(screen.queryByTestId('own-calendar-line')).toBeNull();
+    const failed = await screen.findByTestId('own-calendar-line');
+    expect(failed).toHaveTextContent('The units on their own calendar could not be loaded.');
+    expect(within(failed).getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(failed).not.toHaveTextContent('Every unit uses the site calendar.');
   });
 
   it('empty texts say what applies; a failed list shows its error and Retry, never the empty text', async () => {
     start(world({ site: [], unit: {} }));
     const site = openAt('/setup/calendars');
-    expect(await screen.findByText('No site calendar version yet: shifts cannot be generated until one is published.')).toBeTruthy();
+    expect(await screen.findByText('No site calendar version yet: units without their own calendar get no shifts until one is published.')).toBeTruthy();
     site.unmount();
     const unit = openAt('/setup/calendars?unitId=u2');
     expect(await screen.findByText('HDPE Extruder 2 has no calendar of its own: the site calendar applies.')).toBeTruthy();

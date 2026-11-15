@@ -47,11 +47,18 @@ function versionReads(w: CalendarWorld, call: V2Call): Response | undefined {
   return one && w.versions[one] ? jsonResponse(200, w.versions[one]) : undefined;
 }
 
+/** The plant's active units the band's unit field lists (UI review 52.4, page 51's field). */
+const UNITS = [
+  { id: 'u1', code: 'EXT1', name: 'HDPE Extruder 1', status: 'active' },
+  { id: 'u2', code: 'EXT2', name: 'HDPE Extruder 2', status: 'active' },
+];
+
 /** The GET answers of a calendar world (the specs add their command answers before it). */
 export function readsOf(w: CalendarWorld) {
   return (call: V2Call): Response | undefined => {
     if (call.method !== 'GET') return undefined;
     const path = call.url.pathname;
+    if (path.endsWith('/units')) return jsonResponse(200, listPage(UNITS));
     if (path.endsWith('/crews')) return jsonResponse(200, listPage(w.crews));
     if (path.endsWith('/crew-rotations')) return jsonResponse(200, listPage(w.rotations));
     return versionReads(w, call);

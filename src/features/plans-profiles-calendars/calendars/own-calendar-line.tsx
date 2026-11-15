@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useOwnCalendarUnits } from '@/api/v2/queries/calendars';
+import { InlineError } from '@/features/ux-kit/errors';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 
 export interface OwnCalendarLineProps {
@@ -17,12 +18,20 @@ function unitHref(location: { pathname: string; search: string }, unitId: string
 
 /**
  * The site calendar's head line (page 52 Ask 52.2): the units that run on their own calendar today, each opening its
- * calendar, or "Every unit uses the site calendar."; nothing while the server's answer is missing or failed.
+ * calendar, or "Every unit uses the site calendar."; nothing while the answer loads, and the shared inline error with
+ * Retry when the read failed, so a failure never reads like a plant without own calendars (UI review 52.7).
  */
 export function OwnCalendarLine({ siteId, unitName }: OwnCalendarLineProps) {
   const location = useLocation();
   const own = useOwnCalendarUnits(siteId);
   const unitIds = own.data?.unitIds;
+  if (own.isError) {
+    return (
+      <p data-testid="own-calendar-line">
+        <InlineError title="The units on their own calendar could not be loaded." error={own.error} onRetry={() => void own.refetch()} />
+      </p>
+    );
+  }
   if (!unitIds) return null;
   if (unitIds.length === 0) {
     return (

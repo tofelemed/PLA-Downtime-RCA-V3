@@ -98,7 +98,8 @@ export function CrewsView() {
   const ids = ['', ...crewOptions.map((o) => o.value), ...(crewId && !crewOptions.some((o) => o.value === crewId) ? [crewId] : [])];
   return (
     <div className="space-y-6" data-testid="crew-rotations">
-      <PageBand label="Crews" summary={nameOf(crewId)}>
+      {/* one control: the band never folds on a phone (UI review 52.4) */}
+      <PageBand label="Crews">
         <BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} widthClass="sm:w-56" />
       </PageBand>
       <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} onAdd={setAdding} /> : undefined} help={crewsHelp()}>

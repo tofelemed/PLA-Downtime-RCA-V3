@@ -126,6 +126,6 @@ describe('page 52 — editing a draft and a new version', () => {
     expect(within(band).getByRole('textbox', { name: 'Calendar' })).toHaveTextContent('HDPE Extruder 1 · own calendar');
     expect(within(band).queryByRole('combobox')).toBeNull();
     expect(screen.queryByTestId('calendar-publish')).toBeNull();
-    expect(screen.getByTestId('preview-empty')).toHaveTextContent('No preview yet: choose the days and Preview.');
+    expect(screen.getByTestId('preview-empty').textContent).toBe('No preview yet.');
   });
 });

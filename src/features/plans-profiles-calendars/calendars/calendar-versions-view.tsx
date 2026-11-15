@@ -1,8 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useCalendarVersionPage } from '@/api/v2/queries/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { BandSelect } from '@/features/pla-analytics/components/band-select';
-import { PageBand } from '@/features/ux-kit/band';
+import { UnitBandField } from '@/features/master-data/components/unit-band-field';
 import { Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import type { CalendarScope } from '../hooks/use-calendar-editor';
@@ -14,24 +13,22 @@ import { CalendarVersionList } from './calendar-version-list';
 import { CalendarsHeaderActions } from './calendars-header-actions';
 import { OwnCalendarLine } from './own-calendar-line';
 
-const SITE_CALENDAR = 'Site calendar';
-
-/** The view's band (ruling 3): one unlabelled select, "Site calendar" then each unit; a phone reads the choice. */
-function CalendarScopeBand({ refs, unitId, onChange }: { refs: PlanningRefs; unitId: string; onChange: (unitId: string) => void }) {
-  const loaded = refs.unitOptions.map((option) => option.value);
-  // a unit from the address stays chosen while the units load
-  const options = ['', ...loaded, ...(unitId && !loaded.includes(unitId) ? [unitId] : [])];
-  const labelOf = (id: string) => (id ? refs.unitName(id) : SITE_CALENDAR);
-  return (
-    <PageBand label="Calendar" summary={labelOf(unitId)}>
-      <BandSelect id="calendarScope" label="Calendar of" value={unitId} options={options} labelOf={labelOf} onChange={onChange} widthClass="sm:w-56" />
-    </PageBand>
-  );
+/**
+ * The view's band (ruling 3, UI review 52.4): page 51's unit search field, "Site calendar" first ('' keeps the site in
+ * `?unitId=`), named "Calendar of"; a band with one control never folds on a phone.
+ */
+function CalendarScopeBand({ unitId, onChange }: { unitId: string; onChange: (unitId: string) => void }) {
+  return <UnitBandField bandLabel="Calendar" label="Calendar of" allLabel="Site calendar" value={unitId} onChange={onChange} testId="calendar-scope" />;
 }
 
-/** What an empty calendar means (ruling 8): no site version yet, or a unit that uses the site calendar. */
+/**
+ * What an empty calendar means (ruling 8, UI review 52.7): no site version yet, which leaves only the units without
+ * their own calendar without shifts, or a unit that uses the site calendar.
+ */
 const emptyTextOf = (unitId: string, refs: PlanningRefs) =>
-  unitId ? `${refs.unitName(unitId)} has no calendar of its own: the site calendar applies.` : 'No site calendar version yet: shifts cannot be generated until one is published.';
+  unitId
+    ? `${refs.unitName(unitId)} has no calendar of its own: the site calendar applies.`
+    : 'No site calendar version yet: units without their own calendar get no shifts until one is published.';
 
 /**
  * The Calendar versions view (page 52 rulings 3–8): the band chooses the site calendar or a unit's own calendar
@@ -52,7 +49,7 @@ export function CalendarVersionsView() {
   const inForceKnown = versions.rows.some((v) => v.inForce !== undefined);
   return (
     <div className="space-y-6" data-testid="calendars-tab">
-      <CalendarScopeBand refs={refs} unitId={unitId} onChange={setUnitId} />
+      <CalendarScopeBand unitId={unitId} onChange={setUnitId} />
       <Section framed title="Calendar versions" actions={<CalendarsHeaderActions />} help={calendarVersionsHelp({ inForceKnown })}>
         <div className="space-y-3">
           {!unitId && <OwnCalendarLine siteId={refs.defaultSiteId} unitName={(id) => refs.unitName(id)} />}

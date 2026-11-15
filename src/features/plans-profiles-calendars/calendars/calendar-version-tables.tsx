@@ -31,36 +31,58 @@ export function ShiftsCard({ version, weekStart }: { version: CalendarVersionVie
 
 const windowsText = (holiday: Holiday) => (holiday.treatment === 'reduced' ? (holiday.workingIntervals ?? []).map((w) => `${w.startLocal} – ${w.endLocal}`).join(', ') || 'None entered' : '');
 
-/**
- * The Holidays and exclusions card of a stored version (ruling 16): two tables, "No holidays." / "No exclusions." when
- * empty; exclusion times on the calendar's own clock, named once in the card.
- */
-export function HolidaysCard({ version }: { version: CalendarVersionView }) {
+const NONE_CLASS = 'text-sm text-muted-foreground';
+
+function HolidaysTable({ holidays }: { holidays: Holiday[] }) {
   const pref = useCalendarPreference();
-  const at = (iso: string) => formatShortDateTime(iso, { ...pref, timeZone: version.timezone }, true);
-  const holidayColumns: DataTableColumn<Holiday>[] = [
+  const columns: DataTableColumn<Holiday>[] = [
     { id: 'date', header: 'Date', nowrap: true, cell: (h) => formatShortDate(h.date, pref) },
     { id: 'name', header: 'Name', cell: (h) => h.name },
     { id: 'treatment', header: 'Treatment', cell: (h) => labelOf(HOLIDAY_TREATMENT_LABELS, h.treatment) },
     { id: 'windows', header: 'Working windows', cell: windowsText },
   ];
-  const exclusionColumns: DataTableColumn<ScheduleExclusion>[] = [
+  if (holidays.length === 0) return <p className={NONE_CLASS}>No holidays.</p>;
+  return <DataTable caption="Holidays" columns={columns} rows={holidays} getRowKey={(h) => `${h.date}-${h.name}`} />;
+}
+
+function ExclusionsTable({ exclusions, timezone }: { exclusions: ScheduleExclusion[]; timezone: string }) {
+  const pref = useCalendarPreference();
+  const at = (iso: string) => formatShortDateTime(iso, { ...pref, timeZone: timezone }, true);
+  const columns: DataTableColumn<ScheduleExclusion>[] = [
     { id: 'from', header: 'Start', nowrap: true, cell: (e) => at(e.from) },
     { id: 'to', header: 'End', nowrap: true, cell: (e) => at(e.to) },
     { id: 'kind', header: 'Kind', cell: (e) => labelOf(EXCLUSION_KIND_LABELS, e.kind) },
     { id: 'reason', header: 'Reason', cell: (e) => e.reason },
   ];
+  if (exclusions.length === 0) return <p className={NONE_CLASS}>No exclusions.</p>;
+  return <DataTable caption="Exclusions" columns={columns} rows={exclusions} getRowKey={(e) => `${e.from}-${e.kind}`} />;
+}
+
+/**
+ * The Holidays and exclusions card of a stored version (ruling 16, UI review 52.3): one muted line, "No holidays or
+ * exclusions.", when both lists are empty; otherwise each list under its caption ("Holidays"; "Exclusions, on the
+ * calendar's clock (zone)"), an empty one as one muted line instead of an empty-state panel.
+ */
+export function HolidaysCard({ version }: { version: CalendarVersionView }) {
+  const empty = version.holidays.length === 0 && version.exclusions.length === 0;
   return (
     <Section framed title="Holidays and exclusions">
-      <div className="space-y-4">
-        <div data-testid="holidays">
-          <DataTable caption="Holidays" columns={holidayColumns} rows={version.holidays} getRowKey={(h) => `${h.date}-${h.name}`} empty={{ title: 'No holidays', text: 'No holidays.' }} />
+      {empty ? (
+        <p className={NONE_CLASS} data-testid="holidays-none">
+          No holidays or exclusions.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          <div className="space-y-1" data-testid="holidays">
+            <p className={NONE_CLASS}>Holidays</p>
+            <HolidaysTable holidays={version.holidays} />
+          </div>
+          <div className="space-y-1" data-testid="exclusions">
+            <p className={NONE_CLASS}>Exclusions, on the calendar’s clock ({version.timezone})</p>
+            <ExclusionsTable exclusions={version.exclusions} timezone={version.timezone} />
+          </div>
         </div>
-        <div className="space-y-1" data-testid="exclusions">
-          <p className="text-sm text-muted-foreground">Exclusions, on the calendar’s clock ({version.timezone})</p>
-          <DataTable caption="Exclusions" columns={exclusionColumns} rows={version.exclusions} getRowKey={(e) => `${e.from}-${e.kind}`} empty={{ title: 'No exclusions', text: 'No exclusions.' }} />
-        </div>
-      </div>
+      )}
     </Section>
   );
 }

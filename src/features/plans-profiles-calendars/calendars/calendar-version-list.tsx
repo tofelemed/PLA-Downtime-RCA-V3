@@ -1,6 +1,5 @@
 import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import { DataTable, StackedCell, type DataTableColumn, type DataTableStatus, type PagerModel } from '@/features/ux-kit/data-table';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { plantToday } from '@/lib/dates/zoned-time';
@@ -26,14 +25,9 @@ interface CellContext {
   today: string;
 }
 
-/** "Version 1" with its state and, from the server's mark, "In force" (Ask 52.1). */
+/** The version's state or, from the server's mark, "In force" in its place (Ask 52.1, UI review 52.5). */
 function VersionBadges({ version }: { version: CalendarVersionView }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <VersionStateBadge state={version.state} />
-      {version.inForce === true && <InForceBadge />}
-    </span>
-  );
+  return <VersionStateBadge state={version.state} inForce={version.inForce === true} />;
 }
 
 const versionName = (v: CalendarVersionView) => (

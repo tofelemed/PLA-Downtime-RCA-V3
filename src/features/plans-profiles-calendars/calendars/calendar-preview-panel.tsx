@@ -90,7 +90,10 @@ export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, ti
             </Button>
           </span>
         </div>
-        <DisabledReason id={reasonId} reason={blocked} />
+        {/* the button, then its reason, aligned with it at the row's end (UI review 52.6, the 35.2 order) */}
+        <div className="flex justify-start sm:justify-end" data-testid="calendar-preview-reason">
+          <DisabledReason id={reasonId} reason={blocked} />
+        </div>
         <RefusalNotice error={preview.error} timezone={timezone} />
         {preview.data ? (
           <div className="space-y-2">
@@ -100,7 +103,7 @@ export function CalendarPreviewPanel({ candidate, unitOptions, defaultUnitId, ti
           </div>
         ) : (
           <p className="text-sm text-muted-foreground" data-testid="preview-empty">
-            No preview yet: choose the days and Preview.
+            No preview yet.
           </p>
         )}
       </div>

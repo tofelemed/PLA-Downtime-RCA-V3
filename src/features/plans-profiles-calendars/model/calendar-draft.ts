@@ -100,7 +100,7 @@ export function validateCalendarDraft(draft: CalendarDraft): FieldErrors {
   const errors: FieldErrors = { ...templateErrors(draft.templates), ...listErrors(draft) };
   if (!draft.timezone.trim()) errors.timezone = 'Enter the time zone';
   if (!LOCAL_TIME.test(draft.operationalDayStart)) errors.operationalDayStart = 'Use a time like 06:00';
-  if (!LOCAL_DATE.test(draft.effectiveFrom)) errors.effectiveFrom = 'Enter the first operational date';
+  if (!LOCAL_DATE.test(draft.effectiveFrom)) errors.effectiveFrom = 'Enter the first production day';
   if (draft.effectiveTo && !LOCAL_DATE.test(draft.effectiveTo)) errors.effectiveTo = 'Enter a valid date';
   return errors;
 }
