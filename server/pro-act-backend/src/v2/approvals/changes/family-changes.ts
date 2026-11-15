@@ -27,6 +27,14 @@ export interface FamilyKind {
   specs:
     | FieldSpec[]
     | ((after: ChangeRow, before: ChangeRow | null) => FieldSpec[]);
+  /**
+   * the fields the inbox line may show (`ChangeSource.headlineKeys`), from the predecessor and the record's specs;
+   * absent or undefined: any field
+   */
+  headlineKeys?: (
+    before: ChangeRow | null,
+    specs: readonly FieldSpec[],
+  ) => readonly string[] | undefined;
 }
 
 const byIds = (
@@ -102,17 +110,30 @@ export async function loadFamilyChanges(
   );
   await kind.decorate?.(manager, tenantId, [...rows.values()]);
   return pending.map((row) => {
-    const after = rows.get(row.id as string) ?? {};
     const predecessorId = predecessorOf.get(row.id as string);
-    const before = predecessorId ? (rows.get(predecessorId) ?? null) : null;
-    const specs =
-      typeof kind.specs === 'function' ? kind.specs(after, before) : kind.specs;
-    return {
+    return familySource(kind, {
       id: row.id as string,
-      after,
-      before,
-      specs,
-      beforeLabel: kind.beforeLabel,
-    };
+      after: rows.get(row.id as string) ?? {},
+      before: predecessorId ? (rows.get(predecessorId) ?? null) : null,
+    });
   });
+}
+
+/** One pending record of a family kind against its predecessor: its fields and the fields its inbox line may show. */
+export function familySource(
+  kind: FamilyKind,
+  record: { id: string; after: ChangeRow; before: ChangeRow | null },
+): ChangeSource {
+  const { id, after, before } = record;
+  const specs =
+    typeof kind.specs === 'function' ? kind.specs(after, before) : kind.specs;
+  const headlineKeys = kind.headlineKeys?.(before, specs);
+  return {
+    id,
+    after,
+    before,
+    specs,
+    beforeLabel: kind.beforeLabel,
+    ...(headlineKeys ? { headlineKeys } : {}),
+  };
 }

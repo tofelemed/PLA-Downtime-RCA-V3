@@ -44,6 +44,13 @@ const PERIOD_PLAN = periodPlanIdSql('p');
 /** The period workspace section of a record (`/plans/:planId/periods/:periodId/<section>#<anchor>`); My work without a plan. */
 const periodHref = (section: string, anchor: string) =>
   `COALESCE('/plans/' || ${PERIOD_PLAN} || '/periods/' || r.periodId || '${section}#' || ${anchor}, '/my-queue')`;
+/**
+ * The period in words, as every event view names it (UI review 41.2): its operational day, which the page shows short
+ * ("17 Oct"), then "Shift A"; a name that says "shift" or the day-grain "Day" stays as it is, no shift no part.
+ */
+const PERIOD_WORDS = `concat_ws(' · ', p.localDate, CASE WHEN coalesce(p.shiftName, '') = '' THEN NULL WHEN p.shiftName ~* '^day$|shift' THEN p.shiftName ELSE 'Shift ' || p.shiftName END)`;
+/** A suggested duplicate by what stopped (UI review 41.2): the kept stop's asset, else its reason; its line gives the start. */
+const STOP_NAME = `coalesce((SELECT coalesce(sa.name, sr.name) FROM production_events se LEFT JOIN assets sa ON sa.id = se.asset_id LEFT JOIN reason_codes sr ON sr.id = se.reason_code_id WHERE se.id = r.keptEventId AND se.tenant_id = r.tenantId) || ' stop', 'Stop (not coded)')`;
 const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
 /**
@@ -121,7 +128,8 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     pending:
       "r.policyKind = 'loss_accounting' AND r.approvedAt IS NULL AND r.rejectedAt IS NULL",
     unit: 'r.unitId',
-    title: "'Loss accounting'",
+    // UI review 41.10: the title names the version, never only the group's own name
+    title: "concat('Loss accounting · version ', r.version)",
     summary:
       "concat(r.body->>'grain', ' accounting · ', r.body->>'lossBasis', ' · target: ', r.body->>'targetSource')",
     state: "'proposed'",
@@ -215,7 +223,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     author: 'r.submittedBy',
     state: "CASE WHEN r.isStale THEN 'stale' ELSE r.lifecycle::text END",
     version: 'r.revision',
-    title: "concat(p.localDate, ' · ', p.shiftName)",
+    title: PERIOD_WORDS,
     summary: "concat('Revision ', r.revision, ' · ', r.staleReason)",
     href: periodHref('/review', "'period-review'"),
     target: REVISION_TARGET,
@@ -248,7 +256,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     roles: ['production_accountant', 'manager_approver'],
     pending: "r.state = 'open'",
     unit: 'r.unitId',
-    title: "'Approved-period change'",
+    title: PERIOD_WORDS,
     author: "(r.detail->'manual'->>'proposedBy')::uuid",
     summary: 'r.trigger',
     href: periodHref('/history', "'change-proposal-' || r.id"),
@@ -330,7 +338,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     roles: STOP_DECISION_ROLES,
     pending: "r.state = 'suggested'",
     unit: 'r.unitId',
-    title: "'Suggested duplicate stop'",
+    title: STOP_NAME,
     summary: 'r.suggestionReason',
     href: "'/events/' || r.keptEventId || '?tab=related#stop-merge-' || r.id",
     target: { eventId: 'r.keptEventId' },

@@ -67,8 +67,19 @@ const POLICY_EXTRA: FieldSpec[] = [
   { key: 'notes', label: 'Notes' },
 ];
 
+/** Settings of a policy body that carry a unit, by leaf path (UI review 41.10: "Identity tolerance 0 t → 0.5 t"). */
+type BodyUnits = Readonly<Record<string, Pick<FieldSpec, 'format' | 'unit'>>>;
+
+interface PolicyOptions {
+  units?: BodyUnits;
+  headlineKeys?: FamilyKind['headlineKeys'];
+}
+
 /** A policy's settings as leaf paths of its body (`Default view`, `Materiality › threshold`, …). */
-const policyKind = (beforeLabel: string): FamilyKind => ({
+const policyKind = (
+  beforeLabel: string,
+  options: PolicyOptions = {},
+): FamilyKind => ({
   entity: AccountingPolicy,
   family: ['policyKind', 'scopeKey'],
   approved: 'v.approvedAt IS NOT NULL',
@@ -79,14 +90,45 @@ const policyKind = (beforeLabel: string): FamilyKind => ({
     ...jsonSpecs(bodyOf(after), before ? bodyOf(before) : null).map((spec) => ({
       ...spec,
       label: pathLabel(spec.key.slice(BODY.length + 1)),
+      ...options.units?.[spec.key],
     })),
     ...POLICY_EXTRA,
   ],
+  headlineKeys: options.headlineKeys,
 });
 const bodyOf = (row: ChangeRow): ChangeRow =>
   Object.fromEntries(
     Object.entries(row).filter(([key]) => key.startsWith(`${BODY}.`)),
   );
+
+/** The identity tolerance is a quantity in the event's unit, which Plant settings states as tonnes. */
+const LOSS_ACCOUNTING_UNITS: BodyUnits = {
+  [`${BODY}.identityTolerance`]: { format: 'number', unit: 't' },
+};
+
+/** The order of a source priority version: the primary source, the measurement hierarchy, then the fallback. */
+const ORDER_FIRST = ['primarySource', 'measurementHierarchy', 'fallback'].map(
+  (key) => `${BODY}.${key}`,
+);
+const orderRank = (key: string) => {
+  const rank = ORDER_FIRST.findIndex(
+    (prefix) => key === prefix || key.startsWith(`${prefix}.`),
+  );
+  return rank < 0 ? ORDER_FIRST.length : rank;
+};
+
+/**
+ * A source priority's inbox line names what changes in the order, never only its start (UI review 41.10): the body's
+ * settings, order first; a version that keeps the order has no line.
+ */
+const priorityHeadline = (
+  _before: ChangeRow | null,
+  specs: readonly FieldSpec[],
+) =>
+  specs
+    .map((spec) => spec.key)
+    .filter((key) => key.startsWith(`${BODY}.`))
+    .sort((a, b) => orderRank(a) - orderRank(b));
 
 const SOURCE_STATUS: FamilyKind = {
   entity: SourceStatusMapping,
@@ -118,24 +160,33 @@ const statusesOf = (row: ChangeRow): ChangeRow =>
     Object.entries(row).filter(([key]) => key.startsWith('status:')),
   );
 
+const DISPOSITION_SPECS: FieldSpec[] = [
+  { key: 'dispositionClass', label: 'Class' },
+  { key: 'quantity', label: 'Quantity', format: 'quantity', unit: uomOf },
+  { key: 'lotCode', label: 'Lot' },
+  { key: 'productId', label: 'Product', ref: 'product' },
+  { key: 'productionStart', label: 'Produced from', format: 'instant' },
+  { key: 'productionEnd', label: 'Produced until', format: 'instant' },
+  { key: 'labReleasedAt', label: 'Lab released', format: 'instant' },
+  { key: 'remeasured', label: 'Remeasured', format: 'boolean' },
+  { key: 'reason', label: 'Reason' },
+  { key: 'evidenceRef', label: 'Evidence' },
+];
+/** The row's title is "<lot> · <class>": a new disposition's line shows another field (UI review 41.10). */
+const IN_TITLE = new Set(['dispositionClass', 'lotCode']);
+const DISPOSITION_HEADLINE = DISPOSITION_SPECS.map((spec) => spec.key).filter(
+  (key) => !IN_TITLE.has(key),
+);
+
 const DISPOSITION: FamilyKind = {
   entity: LotDisposition,
   family: [],
   approved: "v.state = 'approved'",
   link: 'supersedesId',
   beforeLabel: 'Superseded disposition',
-  specs: [
-    { key: 'dispositionClass', label: 'Class' },
-    { key: 'quantity', label: 'Quantity', format: 'quantity', unit: uomOf },
-    { key: 'lotCode', label: 'Lot' },
-    { key: 'productId', label: 'Product', ref: 'product' },
-    { key: 'productionStart', label: 'Produced from', format: 'instant' },
-    { key: 'productionEnd', label: 'Produced until', format: 'instant' },
-    { key: 'labReleasedAt', label: 'Lab released', format: 'instant' },
-    { key: 'remeasured', label: 'Remeasured', format: 'boolean' },
-    { key: 'reason', label: 'Reason' },
-    { key: 'evidenceRef', label: 'Evidence' },
-  ],
+  specs: DISPOSITION_SPECS,
+  // a superseding disposition may change its class, a change the title does not state
+  headlineKeys: (before) => (before ? undefined : DISPOSITION_HEADLINE),
 };
 
 const ADJUSTMENT: FamilyKind = {
@@ -184,8 +235,12 @@ const BUDGET: FamilyKind = {
 export const WORKFLOW_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
   plan: PLAN,
   'valuation-policy': policyKind('Approved policy'),
-  'source-authority': policyKind('Approved priority'),
-  'loss-accounting': policyKind('Approved loss accounting'),
+  'source-authority': policyKind('Approved priority', {
+    headlineKeys: priorityHeadline,
+  }),
+  'loss-accounting': policyKind('Approved loss accounting', {
+    units: LOSS_ACCOUNTING_UNITS,
+  }),
   'source-status': SOURCE_STATUS,
   disposition: DISPOSITION,
   adjustment: ADJUSTMENT,

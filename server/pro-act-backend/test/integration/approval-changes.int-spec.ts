@@ -189,9 +189,10 @@ describe('approval changes: exactly the value needing approval (isolated test DB
       decisionBlockedReason:
         'A different approver must decide your own request.',
     });
+    // UI review 41.10: the title states the lot and class, so the line shows the quantity
     expect(own.headline).toMatchObject({
-      key: 'dispositionClass',
-      after: 'scrap',
+      key: 'quantity',
+      unit: 't',
       changed: false,
     });
     const decidable = await inbox.list(author, {
