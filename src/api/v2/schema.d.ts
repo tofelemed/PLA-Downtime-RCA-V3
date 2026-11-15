@@ -1067,7 +1067,7 @@ export interface paths {
         };
         /**
          * List connections of the caller tenant (redacted: `hasSecret` only)
-         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job); null for other source types.
+         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types.
          */
         get: operations["ConnectionsV2Controller_list_v2"];
         put?: never;
@@ -6105,7 +6105,7 @@ export interface paths {
         };
         /**
          * Audit entries of the acting plant (newest first, keyset)
-         * @description Filters: from/to (entry time, half-open; from ≥ to is 422 INVALID_RANGE), actions, entityTypes, userIds, entityId, q (action, entity type, details). Actor names are resolved on the server.
+         * @description Filters: from/to (entry time, half-open; from ≥ to is 422 INVALID_RANGE), actions, entityTypes, userIds, entityId, q (action, entity type, details). Actor names are resolved on the server. Each entry carries its one-line `message`, and, so a list shows each fact once, `recordName` (the record’s own name, else null) and `summaryRest` (what the summary says beyond the action, the record type and its name, else null).
          */
         get: operations["AuditLogsV2Controller_list_v2"];
         put?: never;
@@ -7806,7 +7806,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Status mapping versions per source system, newest first, with the version in force now */
+        /**
+         * Status mapping versions per source system, newest first, with the version in force now
+         * @description Each version carries who drafted it and when (`createdBy`, `createdByName`, `createdAt`), who approved it and when, whether it is in force, and who retired it, when and why.
+         */
         get: operations["SourceStatusMappingsV2Controller_list_v2"];
         put?: never;
         /**

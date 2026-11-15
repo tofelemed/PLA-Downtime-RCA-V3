@@ -4071,7 +4071,7 @@
     },
     "/api/v2/connections": {
       "get": {
-        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job); null for other source types.",
+        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types.",
         "operationId": "ConnectionsV2Controller_list_v2",
         "parameters": [
           {
@@ -20626,7 +20626,7 @@
     },
     "/api/v2/audit-logs": {
       "get": {
-        "description": "Filters: from/to (entry time, half-open; from ≥ to is 422 INVALID_RANGE), actions, entityTypes, userIds, entityId, q (action, entity type, details). Actor names are resolved on the server.",
+        "description": "Filters: from/to (entry time, half-open; from ≥ to is 422 INVALID_RANGE), actions, entityTypes, userIds, entityId, q (action, entity type, details). Actor names are resolved on the server. Each entry carries its one-line `message`, and, so a list shows each fact once, `recordName` (the record’s own name, else null) and `summaryRest` (what the summary says beyond the action, the record type and its name, else null).",
         "operationId": "AuditLogsV2Controller_list_v2",
         "parameters": [
           {
@@ -26110,6 +26110,7 @@
     },
     "/api/v2/source-status-mappings": {
       "get": {
+        "description": "Each version carries who drafted it and when (`createdBy`, `createdByName`, `createdAt`), who approved it and when, whether it is in force, and who retired it, when and why.",
         "operationId": "SourceStatusMappingsV2Controller_list_v2",
         "parameters": [
           {
