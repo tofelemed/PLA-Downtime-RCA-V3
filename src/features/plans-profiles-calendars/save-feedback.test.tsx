@@ -15,7 +15,7 @@ const { RateForm } = await import('./profiles/rate-form');
 const { VersionActions } = await import('./profiles/version-actions');
 const { ProfileEditor } = await import('./profiles/profile-editor');
 const { RateImportPage } = await import('./profiles/rate-import-page');
-const { CrewRotationEditor } = await import('./calendars/crew-rotation-editor');
+const { CrewsView } = await import('./calendars/crews-view');
 const { CalendarVersionPage } = await import('./calendars/calendar-editor-page');
 const { EndRunAction } = await import('./streams/end-run-action');
 
@@ -209,7 +209,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
       if (call.path.endsWith('/crews')) return json(200, { items: [{ id: 'crew-1', siteId: 's1', name: 'Crew A', rowVersion: 1, createdAt: '' }], nextCursor: null });
       return json(200, EMPTY);
     };
-    wrap(<CrewRotationEditor />);
+    wrap(<CrewsView />);
     expect(screen.queryByLabelText(/^Crew name/)).toBeNull();
     fireEvent.click(screen.getByTestId('crew-add'));
     const crewDialog = await screen.findByRole('dialog', { name: 'Add crew' });
@@ -239,7 +239,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
       if (call.path.endsWith('/crews')) return json(200, { items: [{ id: 'crew-1', siteId: 's1', name: 'Crew A', rowVersion: 1, createdAt: '' }], nextCursor: null });
       return json(200, EMPTY);
     };
-    wrap(<CrewRotationEditor />);
+    wrap(<CrewsView />);
     await waitFor(() => expect(screen.getByTestId('rotation-add').hasAttribute('disabled')).toBe(false));
     fireEvent.click(screen.getByTestId('rotation-add'));
     const dialog = await screen.findByRole('dialog', { name: 'Add rotation' });

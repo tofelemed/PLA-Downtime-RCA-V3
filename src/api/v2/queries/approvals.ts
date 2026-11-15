@@ -18,7 +18,7 @@ export function useApprovalInbox(kind?: string, decidable = false) {
   useEffect(() => { if (pageIndex > 0 && empty) first(); }, [pageIndex, empty, first]);
   return inbox;
 }
-/** A loss accounting decision also refreshes the plant settings and the periods it re-accounts (what `useDecideLossAccountingVersion` does). */
+/** A loss accounting decision also refreshes the plant settings and the periods it re-accounts (it is decided here since owner D28, 62.8). */
 const LOSS_ACCOUNTING_RESOURCE = 'loss-accounting/versions';
 export function useApprovalDecision() {
   const tenantId = useV2TenantId();

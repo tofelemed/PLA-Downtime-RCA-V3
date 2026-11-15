@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { V2RequestOptions } from '../client';
-import { useDecideLossAccountingVersion, useDraftLossAccountingVersion, useLossAccountingInForce, useLossAccountingVersions } from './loss-accounting';
+import { useDraftLossAccountingVersion, useLossAccountingInForce, useLossAccountingVersions } from './loss-accounting';
 
 const auth = vi.hoisted(() => ({ session: { user: { id: 'u1' }, tenant: { id: 'tenant-a' } } }));
 const requests = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }));
@@ -43,13 +43,11 @@ describe('loss accounting queries', () => {
     expect(client.getQueryCache().getAll()[0].queryKey.slice(0, 4)).toEqual(['v2', 'tenant-a', 'loss-accounting', 'list']);
   });
 
-  it('posts the draft body as given and decides by id', async () => {
+  // a proposed version is decided on its approval page (owner D28, 62.8), not through a hook of this module
+  it('posts the draft body as given', async () => {
     const draft = renderHook(() => useDraftLossAccountingVersion(), { wrapper });
     const body = { unitId: 'u-1', grain: 'day' as const, dayStart: '06:00', lossBasis: 'declared' as const, targetSource: 'declared' as const, accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0.001 };
     await draft.result.current.submit(body);
-    const decide = renderHook(() => useDecideLossAccountingVersion(), { wrapper });
-    await decide.result.current.submit({ id: 'v-7', decision: 'reject', reason: 'not yet' });
     expect(requests.calls[0]).toMatchObject({ method: 'POST', path: '/loss-accounting/versions', body });
-    expect(requests.calls[1]).toMatchObject({ method: 'POST', path: '/loss-accounting/versions/v-7/reject', body: { reason: 'not yet' } });
   });
 });

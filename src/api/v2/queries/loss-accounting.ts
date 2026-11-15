@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { v2Request } from '../client';
 import type { ListResponse } from '../types/envelopes';
 import type {
-  LossAccountingDecisionInput,
   LossAccountingDraftBody,
   LossAccountingInForceView,
   LossAccountingVersionView,
@@ -51,17 +50,6 @@ export function useDraftLossAccountingVersion() {
   const tenantId = useV2TenantId();
   return useV2Command<LossAccountingDraftBody, LossAccountingVersionView>({
     run: async ({ input, idempotencyKey }) => (await v2Request<LossAccountingVersionView>({ method: 'POST', path: '/loss-accounting/versions', body: input, idempotencyKey })).data,
-    changes: () => (tenantId ? { tenantId, entityType: 'loss_accounting' } : null),
-    retries: 0,
-  });
-}
-
-/** Production accounting approves or rejects a draft (never its author: 403 SEPARATION_OF_DUTIES). */
-export function useDecideLossAccountingVersion() {
-  const tenantId = useV2TenantId();
-  return useV2Command<LossAccountingDecisionInput, LossAccountingVersionView>({
-    run: async ({ input, idempotencyKey }) =>
-      (await v2Request<LossAccountingVersionView>({ method: 'POST', path: `/loss-accounting/versions/${input.id}/${input.decision}`, body: input.reason ? { reason: input.reason } : {}, idempotencyKey })).data,
     changes: () => (tenantId ? { tenantId, entityType: 'loss_accounting' } : null),
     retries: 0,
   });

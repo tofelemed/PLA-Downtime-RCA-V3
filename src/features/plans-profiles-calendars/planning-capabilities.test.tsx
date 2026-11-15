@@ -14,7 +14,7 @@ const { VersionActions } = await import('./profiles/version-actions');
 const { ApprovalCard, PeriodsCard } = await import('./plans/open-version-actions');
 const { VersionCardActions } = await import('./plans/version-card-actions');
 const { SEPARATION_OF_DUTIES_HINT } = await import('@/features/auth/approval-gate');
-const { CrewRotationEditor } = await import('./calendars/crew-rotation-editor');
+const { CrewsView } = await import('./calendars/crews-view');
 const { PlansHeaderActions } = await import('./plans/plans-header-actions');
 
 const VERSION = {
@@ -104,10 +104,10 @@ describe('planning screens show only the controls the role can use (owner decisi
 
   it('canWriteCalendars: crews are added by master-data admins, not by engineers', () => {
     actAs('master_data_admin');
-    wrap(<CrewRotationEditor />);
+    wrap(<CrewsView />);
     expect(screen.getByTestId('crew-add')).toBeTruthy();
     actAs('production_engineer');
-    wrap(<CrewRotationEditor />);
+    wrap(<CrewsView />);
     expect(screen.getAllByTestId('crew-add')).toHaveLength(1);
   });
 

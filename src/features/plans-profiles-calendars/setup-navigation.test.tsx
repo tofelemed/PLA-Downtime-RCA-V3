@@ -26,7 +26,7 @@ vi.mock('./hooks/use-profile-reads', async (original) => ({
 
 const { ProfilesTab } = await import('./profiles/profiles-tab');
 const { ProfilePage } = await import('./profiles/profile-page');
-const { CalendarsTab } = await import('./calendars/calendars-tab');
+const { CalendarsView } = await import('./calendars/calendars-view');
 const { NewCalendarVersionPage } = await import('./calendars/calendar-editor-page');
 
 const EMPTY = { items: [], nextCursor: null };
@@ -87,7 +87,7 @@ describe('Setup sub-pages keep the list context', () => {
     const units = { items: [{ id: 'u1', code: 'U1', name: 'Unit 1', status: 'active' }], nextCursor: null };
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('/units') ? units : EMPTY), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     // page 52 ruling 4: "New calendar version" is in the Calendar versions card head
-    const { unmount } = wrap(<CalendarsTab />, '/setup/calendars', '/setup/calendars');
+    const { unmount } = wrap(<CalendarsView />, '/setup/calendars', '/setup/calendars');
     const band = screen.getByRole('group', { name: 'Calendar' });
     fireEvent.click(within(band).getByRole('button', { name: 'Open the calendar of list' }));
     fireEvent.click(await within(band).findByRole('option', { name: 'U1 — Unit 1' }));
