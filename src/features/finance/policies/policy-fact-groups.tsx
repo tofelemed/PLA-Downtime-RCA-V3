@@ -9,7 +9,7 @@ import { Fact } from '../components/fact';
 import { PolicyPerson } from '../components/policy-person';
 import { useFinanceDates } from '../hooks/use-finance-dates';
 import { hiddenPolicySettings, type PolicySetting } from '../model/policy-settings';
-import { currenciesLabel } from '../model/policy-status';
+import { currenciesLabel, validUntilOf } from '../model/policy-status';
 
 const bodyText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
@@ -62,7 +62,7 @@ function RecordGroup({ policy }: { policy: ValuationPolicyView }) {
   const dates = useFinanceDates();
   return (
     <FactGroup title="Record">
-      <Fact label="Valid">{dates.recordValidity(policy.effectiveFrom, policy.effectiveTo)}</Fact>
+      <Fact label="Valid">{dates.recordValidity(policy.effectiveFrom, validUntilOf(policy))}</Fact>
       <Fact label="Author">
         <PolicyPerson id={policy.createdBy} />
       </Fact>

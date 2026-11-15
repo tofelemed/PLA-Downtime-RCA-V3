@@ -26,7 +26,8 @@ const V2 = {
   id: 'pol-2', version: 2, approved: true, inForce: true, reportingCurrencies: ['IRR', 'USD'], body: BODY, effectiveFrom: '2026-10-17T02:30:00.000Z', effectiveTo: null,
   createdBy: 'user-darya', approvedBy: 'user-kamran', approvedAt: '2026-10-18T12:10:00.000Z', selfDecided: false, notes: null, backdateReason: null, restateApproved: false,
 };
-const V1 = { ...V2, id: 'pol-1', version: 1, inForce: false, effectiveFrom: '1970-01-01T00:00:00.000Z', effectiveTo: '2026-10-17T02:30:00.000Z', createdBy: null, approvedBy: null, approvedAt: null };
+// UI review 55.1: as stored, version 1's window stays open; the server's `validUntil` says where its use ends
+const V1 = { ...V2, id: 'pol-1', version: 1, inForce: false, effectiveFrom: '1970-01-01T00:00:00.000Z', effectiveTo: null, validUntil: '2026-10-17T02:30:00.000Z', createdBy: null, approvedBy: null, approvedAt: null };
 const V3 = { ...V2, id: 'pol-3', version: 3, approved: false, inForce: false, approvedBy: null, approvedAt: null, effectiveFrom: '2026-11-01T02:30:00.000Z' };
 const FX = {
   id: 'fx-1', version: 1, state: 'approved', inForce: true, rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '600000', source: null, provisional: false,
@@ -197,5 +198,75 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(details.querySelector('fieldset.rounded-md')).toBeNull();
     for (const id of ['defaultBasis', 'timeBasisRule', 'fxPolicy', 'fxRateType', 'fxDateRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-10');
     expect(screen.getByLabelText('Default valuation view')).toBeInTheDocument();
+  });
+});
+
+/** Fix round 5 (UI review 55.1, 55.5–55.7, owner D28). */
+describe('page 55 — fix round 5', () => {
+  beforeEach(() => {
+    actAs('manager_approver', 'user-reza');
+    stubV2Fetch((call) => {
+      if (call.method !== 'GET') return undefined;
+      const path = call.url.pathname;
+      if (path.endsWith('/valuation-policies/pol-1')) return jsonResponse(200, V1);
+      if (path.endsWith('/valuation-policies')) return jsonResponse(200, listPage([V3, V2, V1]));
+      if (path.endsWith('/fx-rates/fx-1')) return jsonResponse(200, FX);
+      if (path.endsWith('/fx-rates')) return jsonResponse(200, listPage([FX]));
+      if (path.endsWith('/demand-statuses')) return jsonResponse(200, listPage([DEMAND]));
+      if (path.endsWith('/products')) return jsonResponse(200, listPage([{ id: 'p1', code: 'A', name: 'HDPE grade A' }]));
+      return undefined;
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('55.1: version 1, open as stored, reads where its use ends from the server and is not in force; only version 2 is', async () => {
+    open('/finance');
+    const rows = await screen.findAllByTestId('policy-row');
+    const rowOf = (version: string) => rows.find((r) => r.getAttribute('data-version') === version)?.closest('tr') as HTMLElement;
+    expect(rowOf('1')).toHaveTextContent('From the start – 17 Oct 06:00');
+    expect(within(rowOf('1')).queryByTestId('in-force')).toBeNull();
+    expect(within(rowOf('2')).getByTestId('in-force')).toBeInTheDocument();
+    expect(screen.getAllByTestId('in-force')).toHaveLength(1);
+  });
+
+  it('55.1: the policy page’s Record group reads the same end', async () => {
+    open('/finance/policies/pol-1');
+    const version = await waitFor(() => card('Version 1'));
+    expect(version).toHaveTextContent('From the start – 17 Oct 2026 06:00');
+  });
+
+  it('55.5 (owner D28): the three cards show their titles to a reader, the help still last in the head', async () => {
+    for (const [tab, title] of [['policies', 'Policy versions'], ['fx', 'Exchange rates'], ['demand', 'Demand statuses']]) {
+      const { unmount } = open(`/finance?tab=${tab}`);
+      const heading = await screen.findByRole('heading', { level: 2, name: title });
+      expect(heading).not.toHaveClass('sr-only');
+      expect(within(headOf(heading.closest('section') as HTMLElement)).getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('55.6: "Retire…" on the exchange-rate page is the outline button apart at the foot; its confirmation stays destructive', async () => {
+    actAs('finance_approver', 'user-kamran');
+    open('/finance/fx/fx-1');
+    const foot = await screen.findByTestId('fx-retire-foot');
+    const retire = within(foot).getByTestId('fx-retire');
+    expect(retire).toHaveTextContent('Retire…');
+    expect(retire).toHaveAttribute('data-variant', 'outline');
+    fireEvent.click(retire);
+    expect(await screen.findByRole('button', { name: 'Retire rate' })).toBeInTheDocument();
+  });
+
+  it('55.7: below 640 px the one-control bands do not fold: the selector is in the band, with no summary button', async () => {
+    narrow();
+    const { unmount } = open('/finance/fx/fx-1');
+    const band = await screen.findByRole('group', { name: 'Exchange rate' });
+    expect(within(band).getByRole('combobox', { name: 'Exchange rate' })).toBeInTheDocument();
+    expect(within(band).getByRole('link', { name: /All exchange rates/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /USD → IRR · Version/ })).toBeNull();
+    unmount();
+    open('/finance/policies/pol-1');
+    const policyBand = await screen.findByRole('group', { name: 'Valuation policy' });
+    await waitFor(() => expect(within(policyBand).getByRole('combobox', { name: 'Version' })).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /^Version\s1$/ })).toBeNull();
   });
 });

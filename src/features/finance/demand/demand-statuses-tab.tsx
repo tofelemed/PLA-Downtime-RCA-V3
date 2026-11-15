@@ -29,7 +29,7 @@ export function DemandStatusesTab() {
   return (
     <div className="space-y-4" data-testid="demand-statuses-tab">
       <FocusedListNotice anchor={anchor} what="demand statuses" />
-      <Section framed title="Demand statuses" titleHidden actions={<FinanceCardActions tab="demand" />} help={demandHelp()}>
+      <Section framed title="Demand statuses" actions={<FinanceCardActions tab="demand" />} help={demandHelp()}>
         <DataTable
           caption="Demand statuses"
           columns={demandColumns({ dates, productName, withActions: canApproveValuation, wide })}

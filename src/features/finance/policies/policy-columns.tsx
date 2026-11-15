@@ -4,7 +4,7 @@ import { DEFAULT_BASIS_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { PolicyPerson } from '../components/policy-person';
 import { PolicyStatusBadge } from '../components/policy-status-badge';
 import type { FinanceDates } from '../hooks/use-finance-dates';
-import { currenciesLabel, policyStatus } from '../model/policy-status';
+import { currenciesLabel, policyStatus, validUntilOf } from '../model/policy-status';
 
 type Column = DataTableColumn<ValuationPolicyView>;
 
@@ -20,10 +20,10 @@ const versionOf = (policy: ValuationPolicyView) => (
   </span>
 );
 
-/** "17 Oct 06:00 – open-ended" (ruling 17), the full instants in `title`. */
+/** "17 Oct 06:00 – open-ended" (ruling 17), ending where the server says its use ends (UI review 55.1); full instants in `title`. */
 const validOf = (policy: ValuationPolicyView, dates: FinanceDates) => (
-  <span className="whitespace-nowrap" title={dates.fullValidity(policy.effectiveFrom, policy.effectiveTo)}>
-    {dates.listValidity(policy.effectiveFrom, policy.effectiveTo)}
+  <span className="whitespace-nowrap" title={dates.fullValidity(policy.effectiveFrom, validUntilOf(policy))}>
+    {dates.listValidity(policy.effectiveFrom, validUntilOf(policy))}
   </span>
 );
 

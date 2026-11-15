@@ -22,8 +22,8 @@ function NotApprovedBanner() {
 
 /**
  * Valuation policy versions of the plant (plan 2.6, VAL01): the finance sign-off is recorded on a version's page. A
- * change is a new version that is not approved yet (older ones are never rewritten). One framed card, its title for
- * screen readers (the tab names it), with "New policy version" or the Read-only hint and the help in its head (ruling 3).
+ * change is a new version that is not approved yet (older ones are never rewritten). One framed card titled "Policy
+ * versions" (owner D28, UI review 55.5), with "New policy version" or the Read-only hint and the help in its head.
  */
 export function PoliciesTab() {
   const policies = useValuationPolicies();
@@ -31,7 +31,7 @@ export function PoliciesTab() {
   return (
     <div className="space-y-4" data-testid="policies-tab">
       {approved.data === false && <NotApprovedBanner />}
-      <Section framed title="Policy versions" titleHidden actions={<FinanceCardActions tab="policies" />} help={policiesHelp()}>
+      <Section framed title="Policy versions" actions={<FinanceCardActions tab="policies" />} help={policiesHelp()}>
         <PolicyTable policies={policies.rows} pager={policies.pager} status={policies.status} />
       </Section>
     </div>

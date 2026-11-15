@@ -15,7 +15,10 @@ export function policiesHelp(): CardHelpContent {
       { heading: 'What it shows', text: 'Every valuation policy version of the plant, newest first, 20 per page. A row opens the version and its approval.' },
       { heading: 'Default valuation view', text: 'One view at a time values the losses; views are never added together.' },
       { heading: 'Reporting currencies', text: 'Every valued loss is stored in each reporting currency (IRR and USD).' },
-      { heading: 'In force', text: 'Valuation uses the newest approved version in force; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history.' },
+      {
+        heading: 'In force',
+        text: 'Valuation uses the newest approved version whose start has passed, marked "In force". An approved version stays in use until the next approved version starts, where its Valid ends; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history.',
+      },
       { heading: 'Who changes them', text: 'Finance maintainers write a new version; a finance approver who did not write it approves it.' },
       APPROVAL,
     ],

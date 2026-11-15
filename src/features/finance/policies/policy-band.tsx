@@ -21,7 +21,7 @@ export interface PolicyBandProps {
 
 /**
  * The policy version page's band (page 55 ruling 10, F13): the version select (every version newest first, "Version 2 ·
- * Approved"; choosing opens it) and "All policy versions ↗" at the end; below 640 px one summary button ("Version 2").
+ * Approved"; choosing opens it) and "All policy versions ↗" at the end. A one-control band never folds (UI review 55.7).
  */
 export function PolicyBand({ policyId, policy }: PolicyBandProps) {
   const navigate = useNavigate();
@@ -36,7 +36,7 @@ export function PolicyBand({ policyId, policy }: PolicyBandProps) {
     </Link>
   );
   return (
-    <PageBand label="Valuation policy" summary={policy ? `Version\u00a0${policy.version}` : 'Valuation policy'} end={end} testId="policy-band">
+    <PageBand label="Valuation policy" end={end} testId="policy-band">
       {policyId && ids.length > 0 && (
         <BandSelect id="policyVersion" label="Version" value={policyId} options={ids} labelOf={(id) => labels.get(id) ?? 'Version'} onChange={(id) => navigate(`/finance/policies/${id}`)} widthClass="sm:w-56" />
       )}

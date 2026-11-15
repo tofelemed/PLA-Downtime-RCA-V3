@@ -23,6 +23,12 @@ export function authorshipOf(policy: ValuationPolicyView, userId: string | null)
   return userId !== null && policy.createdBy === userId ? 'you' : 'someone-else';
 }
 
+/**
+ * Where a version's use ends, as the server says it (UI review 55.1): `validUntil` (the next approved version's start),
+ * else the stored end for an older server. Approving never rewrites a predecessor's stored window.
+ */
+export const validUntilOf = (policy: ValuationPolicyView): string | null => (policy.validUntil === undefined ? policy.effectiveTo : policy.validUntil);
+
 /** "IRR and USD" (page 55 ruling 15), or "None" for the placeholder. */
 export const currenciesLabel = (policy: ValuationPolicyView): string =>
   policy.reportingCurrencies.length > 0 ? policy.reportingCurrencies.join(' and ') : 'None';

@@ -62,10 +62,22 @@ describe('AreaTabs, the Setup tab row', () => {
     expect(within(nav).queryByRole('link', { name: 'Valuation rates' })).toBeNull();
     expect(nav.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const row = screen.getByTestId('area-tabs-row');
-    expect(row).toHaveClass('border-b');
+    expect(row).toHaveClass('sm:border-b');
     expect(row).toContainElement(nav);
-    expect(nav).not.toHaveClass('border-b');
-    expect(end.parentElement).toHaveClass('ms-auto', 'shrink-0');
+    expect(nav).toHaveClass('sm:border-b-0');
+    expect(end.parentElement).toHaveClass('sm:ms-auto', 'shrink-0');
+  });
+
+  it('opt-in end below 640 px (UI review 55.3): the link drops to its own line under the tabs, right-aligned, so the tabs keep the row', () => {
+    show({ end: <a href="/finance/valuation-rates">Valuation rates</a> });
+    const row = screen.getByTestId('area-tabs-row');
+    const nav = screen.getByRole('navigation', { name: 'Pages of this setup area' });
+    // phone first: a column, the nav full width with its own rule, the link under it at the end
+    expect(row).toHaveClass('flex-col', 'items-end', 'sm:flex-row', 'sm:items-center');
+    expect(row).not.toHaveClass('border-b');
+    expect(nav).toHaveClass('w-full', 'border-b');
+    expect(nav).not.toHaveClass('flex-1');
+    expect(nav).toHaveClass('sm:flex-1');
   });
 
   describe('edges (UI review 47.8): tabs snap to their start; the side with more tabs fades', () => {

@@ -43,7 +43,7 @@ export function FxRatesTab() {
   return (
     <div className="space-y-4" data-testid="fx-rates-tab">
       <FxScopeBand pair={pair} state={state} onPair={setPair} onState={setState} />
-      <Section framed title="Exchange rates" titleHidden actions={<FinanceCardActions tab="fx" />} help={fxRatesHelp()}>
+      <Section framed title="Exchange rates" actions={<FinanceCardActions tab="fx" />} help={fxRatesHelp()}>
         <FxRateTable rates={rates.rows} pager={rates.pager} status={rates.status} empty={{ title: 'No exchange rates', text: pair || state ? FILTERED_EMPTY : NO_RATES }} />
       </Section>
     </div>

@@ -75,14 +75,17 @@ export function FxApproveAction({ rate }: { rate: FxRateView }) {
   );
 }
 
-/** "Retire…" of one exchange rate, apart at the version card's foot in the destructive look (ruling 13, F21). */
+/**
+ * "Retire…" of one exchange rate, apart at the version card's foot (ruling 13, F21) in the outline look, as on units,
+ * assets, the approval page and profiles (UI review 55.6); the confirmation keeps its destructive "Retire rate".
+ */
 export function FxRetireAction({ rate }: { rate: FxRateView }) {
   const { canApproveValuation } = useCapabilities();
   const command = useFxCommand(rate);
   if (rate.state === 'retired' || !canApproveValuation) return null;
   return (
     <div className="flex justify-end border-t pt-3" data-testid="fx-retire-foot">
-      <Button variant="destructive" size="sm" onClick={() => command.setOpen(true)} data-testid="fx-retire">
+      <Button variant="outline" data-variant="outline" size="sm" onClick={() => command.setOpen(true)} data-testid="fx-retire">
         Retire…
       </Button>
       <ConfirmDialog

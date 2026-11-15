@@ -33,8 +33,8 @@ export interface FxRateBandProps {
 
 /**
  * The exchange-rate page's band (page 55 ruling 13, F19): the rate selector (`ObjectSearchSelect` single, every version,
- * the remaining pages read when the field is used; choosing opens it) and "All exchange rates ↗" at the end; below
- * 640 px one summary button.
+ * the remaining pages read when the field is used; choosing opens it) and "All exchange rates ↗" at the end. A
+ * one-control band never folds (UI review 55.7): below 640 px the selector takes the width, the link under it.
  */
 export function FxRateBand({ fxId, rate }: FxRateBandProps) {
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ export function FxRateBand({ fxId, rate }: FxRateBandProps) {
     </Link>
   );
   return (
-    <PageBand label="Exchange rate" summary={name} end={end} testId="fx-band">
+    <PageBand label="Exchange rate" end={end} testId="fx-band">
       <div className="min-w-0 max-w-full" onFocus={() => void loadAll()} onPointerDown={() => void loadAll()}>
         <ObjectSearchSelect
           mode="single"

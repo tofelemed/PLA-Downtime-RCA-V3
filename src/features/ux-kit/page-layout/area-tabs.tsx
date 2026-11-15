@@ -19,7 +19,8 @@ export interface AreaTabsProps {
   current: string | null;
   /**
    * opt-in (pages 43–63 C-2): a link at the row's far end, outside the tabs (e.g. Valuation's "Valuation rates ↗");
-   * the row and the link then share one bottom rule
+   * the row and the link then share one bottom rule. Below 640 px the link drops to its own line under the tabs,
+   * right-aligned, so the tabs keep the whole row (UI review 55.3)
    */
   end?: ReactNode;
   /**
@@ -51,7 +52,7 @@ export function AreaTabs({ tabs, current, end, showSingle = false }: AreaTabsPro
     <nav
       ref={ref}
       aria-label="Pages of this setup area"
-      className={cn(TAB_ROW_CLASSES.nav, TAB_ROW_EDGE_CLASSES.nav, end && 'min-w-0 flex-1 border-b-0')}
+      className={cn(TAB_ROW_CLASSES.nav, TAB_ROW_EDGE_CLASSES.nav, end && 'w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:border-b-0')}
       {...edgeAttributes(edges)}
     >
       <ul className={TAB_ROW_CLASSES.list}>
@@ -70,9 +71,9 @@ export function AreaTabs({ tabs, current, end, showSingle = false }: AreaTabsPro
   );
   if (!end) return nav;
   return (
-    <div className="flex items-center gap-3 border-b" data-testid="area-tabs-row">
+    <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3 sm:border-b" data-testid="area-tabs-row">
       {nav}
-      <div className="ms-auto shrink-0 pb-2 text-sm">{end}</div>
+      <div className="shrink-0 text-sm sm:ms-auto sm:pb-2">{end}</div>
     </div>
   );
 }
