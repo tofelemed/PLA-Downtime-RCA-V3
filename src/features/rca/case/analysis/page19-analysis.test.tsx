@@ -77,7 +77,7 @@ describe('page 19 phase D1: Causes (ruling 31, Ask 3, Ask 5)', () => {
     expect(locked).toHaveAttribute('data-tone', 'neutral');
     expect(locked).toHaveAttribute('tabindex', '0');
     expect(locked).toHaveAttribute('title', expect.stringMatching(/locked once closure is requested/));
-    expect(locked).toHaveAccessibleDescription(/Causes are locked once closure is requested; they can be changed again if the closure is sent back\./);
+    expect(locked).toHaveAccessibleDescription(/Causes are locked once closure is requested; they can be changed again if the closure is rejected\./);
     expect(locked.querySelector('svg')).not.toBeNull();
     expect(screen.queryByTestId('add-cause')).toBeNull();
     expect(screen.queryByTestId('edit-cause')).toBeNull();

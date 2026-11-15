@@ -112,7 +112,8 @@ export const RCA_HISTORY_ACTION_LABELS: Readonly<Record<string, string>> = {
   'rca_case.updated': 'Investigation details changed',
   'rca_case.transitioned': 'Status changed',
   'rca_case.closure_requested': 'Closure requested',
-  'rca_case.closure_rejected': 'Closure sent back',
+  // owner D35: one word for the move everywhere — "Reject the closure", "Closure rejected", the approval page's "Rejected"
+  'rca_case.closure_rejected': 'Closure rejected',
   'rca_case.closed': 'Investigation closed',
   'rca_case.reopened': 'Investigation reopened',
   'rca_case.deleted': 'Investigation deleted',

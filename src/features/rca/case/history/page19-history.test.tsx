@@ -88,4 +88,17 @@ describe('page 19 phase G: History (ruling 42)', () => {
     expect(within(closed).getByTestId('history-when-by')).toHaveTextContent('18 Oct 18:11 · Maryam');
     expect(within(closed).getByTestId('history-value')).toHaveTextContent('Status: Closure review → Closed');
   });
+
+  it('a rejected closure reads "Closure rejected", the word of its button and of the approval page (owner D35)', async () => {
+    const rejected = entryOf({
+      id: 'h9', at: '2026-10-17T10:00:00Z', action: 'rca_case.closure_rejected', actorId: 'u-maryam', actorName: 'Maryam',
+      reason: 'Breakage continues at the old rate', values: { status: { from: 'Closure Review', to: 'Monitoring' } }, changedFields: ['status'],
+    });
+    stubWorkspace({ answers: [[/\/rcas\/c1\/history$/, () => ({ ...listPage([rejected]), totalCount: 1 })]] });
+    renderWorkspace('/rca/c1/history');
+    const [entry] = await within(await list()).findAllByTestId('history-entry');
+    expect(within(entry).getByTestId('history-action')).toHaveTextContent('Closure rejected');
+    expect(within(entry).getByTestId('history-reason')).toHaveTextContent('Reason: Breakage continues at the old rate');
+    expect(entry.textContent).not.toMatch(/sent back|returned/i);
+  });
 });

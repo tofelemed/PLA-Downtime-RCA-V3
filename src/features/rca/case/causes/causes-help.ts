@@ -1,7 +1,7 @@
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 
 /** Why causes cannot be changed from Closure review on (the server answers 422 CAUSES_LOCKED). */
-export const CAUSES_LOCKED_REASON = 'Causes are locked once closure is requested; they can be changed again if the closure is sent back.';
+export const CAUSES_LOCKED_REASON = 'Causes are locked once closure is requested; they can be changed again if the closure is rejected.';
 
 /** The Causes help (page 19 ruling 31): kinds, codes, the two root-cause places, the lock, and what is not verified. */
 export const CAUSES_HELP: CardHelpContent = {
