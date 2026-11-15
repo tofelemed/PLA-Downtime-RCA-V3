@@ -6,6 +6,7 @@ import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
 import { useRecordDetail } from '../api/use-record-queries';
 import { MasterDataLayout } from '../components/master-data-layout';
+import { RecordExtras } from '../components/record-extras';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
@@ -13,7 +14,6 @@ import type { RecordListLink } from '../hooks/record-save-result';
 import { changedFields } from '../model/changed-fields';
 import { UnitAssetsSection } from './unit-assets-section';
 import { UnitBand } from './unit-band';
-import { UnitExtras } from './unit-extras';
 import { UnitForm } from './unit-form';
 import { unitBodyOf, unitDraftOf, validateUnit, type UnitBody, type UnitDraft } from './unit-form-model';
 import { UNIT_PAGE_NAME, unitDetailsHelp } from './unit-help';
@@ -96,7 +96,7 @@ export function UnitDetailPage() {
           {/* keyed: the selector opens another unit on the same route, and the form starts from that unit */}
           <DetailsCard key={unit.id} unit={unit} back={back} />
           <UnitAssetsSection unitId={unit.id} canAdd={canWrite && unit.retiredAt === null} />
-          <UnitExtras key={unit.id} unitId={unit.id} canWrite={canWrite} />
+          <RecordExtras key={unit.id} entityType="Unit" entityId={unit.id} canWrite={canWrite} helps={{ eyebrow: UNIT_PAGE_NAME }} />
         </>
       )}
     </MasterDataLayout>

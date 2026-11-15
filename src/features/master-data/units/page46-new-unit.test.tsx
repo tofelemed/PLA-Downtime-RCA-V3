@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -43,15 +43,17 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 describe('page 46 new unit', () => {
-  it('eyebrow and title, no band, the parts "Plant" (with its hint) and "Unit", no code import hint', async () => {
+  it('eyebrow and title, no band, the untitled plant part (with its hint) and "Unit", no code import hint', async () => {
     show();
     const heading = await screen.findByRole('heading', { level: 1, name: 'Create production unit' });
     expect(heading.previousElementSibling).toHaveTextContent('Configuration');
     expect(screen.queryByRole('group', { name: 'Production unit' })).toBeNull();
-    const plant = screen.getByRole('group', { name: 'Plant' });
-    expect(within(plant).getByRole('combobox', { name: 'Plant' })).toBeInTheDocument();
-    expect(within(plant).getByText('The unit is created in this plant, the one selected in the header.')).toBeInTheDocument();
-    expect(within(plant).queryByRole('button', { name: /^About / })).toBeNull();
+    // UI review 46.6: "Plant" once, the field's label; the part keeps its rule but no title
+    expect(screen.queryByRole('group', { name: 'Plant' })).toBeNull();
+    expect(screen.getAllByText('Plant', { exact: true })).toHaveLength(1);
+    const field = screen.getByRole('combobox', { name: 'Plant' });
+    expect(document.getElementById(field.getAttribute('aria-describedby') ?? '')).toHaveTextContent('The unit is created in this plant, the one selected in the header.');
+    expect(screen.queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
     expect(screen.getByRole('group', { name: 'Unit' })).toBeInTheDocument();
     expect(screen.queryByText(/Rate import files name the unit/)).toBeNull();
   });

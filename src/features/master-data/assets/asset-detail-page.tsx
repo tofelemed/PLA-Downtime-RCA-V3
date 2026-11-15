@@ -6,10 +6,8 @@ import { Section } from '@/features/ux-kit/page-layout';
 import type { MasterAssetView } from '../api/master-data-types';
 import { ASSETS } from '../api/record-resource';
 import { useRecordDetail } from '../api/use-record-queries';
-import { CustomAttributesSection } from '../components/custom-attributes-section';
-import { LifecycleActions } from '../components/lifecycle-actions';
 import { MasterDataLayout } from '../components/master-data-layout';
-import { SourceMappingsSection } from '../components/source-mappings-section';
+import { RecordExtras } from '../components/record-extras';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
@@ -84,26 +82,18 @@ function NewAssetPage({ back }: { back: RecordListLink }) {
   );
 }
 
-/** The Details card with Retire / Restore in its head, then the two folded cards (rulings 11, 14, 15). */
+/**
+ * The Details card (Retire / Restore sit in the band, owner D27), then the record extras (rulings 11, 14, 15): one note
+ * when both are empty, otherwise the two cards, folded only when they have rows (UI review 46.4).
+ */
 function AssetCards({ asset, back, onDirtyChange }: { asset: MasterAssetView; back: RecordListLink; onDirtyChange: (dirty: boolean) => void }) {
   const canWrite = useMasterDataWriter();
-  const lifecycle = canWrite ? (
-    <LifecycleActions
-      source={ASSETS}
-      id={asset.id}
-      retired={asset.retiredAt !== null}
-      kind="asset"
-      name={asset.name}
-      retireNote="Events and investigations keep this asset; it can no longer be chosen for new records."
-    />
-  ) : undefined;
   return (
     <>
-      <Section framed title="Details" actions={lifecycle} help={assetDetailsHelp({ isNew: false })}>
+      <Section framed title="Details" help={assetDetailsHelp({ isNew: false })}>
         <AssetEditor asset={asset} back={back} onDirtyChange={onDirtyChange} />
       </Section>
-      <CustomAttributesSection entityType="Asset" entityId={asset.id} canWrite={canWrite} help={assetAttributesHelp()} collapsible defaultOpen={false} />
-      <SourceMappingsSection targetId={asset.id} help={assetMappingsHelp()} collapsible defaultOpen={false} />
+      <RecordExtras entityType="Asset" entityId={asset.id} canWrite={canWrite} fold helps={{ attributes: assetAttributesHelp(), mappings: assetMappingsHelp() }} />
     </>
   );
 }

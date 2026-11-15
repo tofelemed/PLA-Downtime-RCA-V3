@@ -70,7 +70,12 @@ export function UnitBand({ unit, back, canWrite }: UnitBandProps) {
         onChange={(next) => next[0] && open(next[0])}
         testId="unit-select"
       />
-      {unit && <RecordStatusBadge retired={unit.retiredAt !== null} />}
+      {unit && (
+        // centred on the 40 px field, not on the band's bottom line (UI review 46.8)
+        <span className="self-center" data-testid="record-badge">
+          <RecordStatusBadge retired={unit.retiredAt !== null} />
+        </span>
+      )}
     </PageBand>
   );
 }

@@ -33,7 +33,7 @@ const SITES = [
 ];
 const DEFINITION = { id: 'd1', entityType: 'Unit', name: 'room', displayName: 'Room', description: null, dataType: 'text', isRequired: false, defaultValue: null, validationRules: {}, selectOptions: [], isActive: true };
 const MAPPING = { id: 'm1', targetId: 'u1', targetKind: 'unit', sourceSystem: 'PI', matchKind: 'exact_id', matchValue: 'EXT1.STATE', isActive: true };
-const world = { extras: false, retired: false };
+const world = { extras: false, mappingsOnly: false, retired: false };
 
 let calls: V2Call[];
 function Location() {
@@ -60,7 +60,7 @@ const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 's
 beforeEach(() => {
   actAs('SuperAdmin');
   writer.value = true;
-  Object.assign(world, { extras: false, retired: false });
+  Object.assign(world, { extras: false, mappingsOnly: false, retired: false });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   calls = stubV2Fetch((call) => {
     const path = call.url.pathname;
@@ -72,7 +72,7 @@ beforeEach(() => {
     if (path === '/api/v2/sites') return jsonResponse(200, listPage(SITES));
     if (path === '/api/v2/custom-attribute-definitions') return jsonResponse(200, listPage(world.extras ? [DEFINITION] : []));
     if (path === '/api/v2/custom-attribute-values') return jsonResponse(200, []);
-    if (path === '/api/v2/source-mappings') return jsonResponse(200, listPage(world.extras ? [MAPPING] : []));
+    if (path === '/api/v2/source-mappings') return jsonResponse(200, listPage(world.extras || world.mappingsOnly ? [MAPPING] : []));
     return undefined;
   });
 });
@@ -99,6 +99,8 @@ describe('page 46 unit page', () => {
     await ready();
     expect(within(band()).getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'HDPE Extruder 1');
     expect(within(band()).getByText('Active')).toBeInTheDocument();
+    // UI review 46.8: the badge is centred on the field, not on the band's bottom line
+    expect(within(band()).getByTestId('record-badge')).toHaveClass('self-center');
     expect(within(band()).getByRole('button', { name: 'Retire unit' })).toBeInTheDocument();
     const back = within(band()).getByRole('link', { name: 'Production units' });
     expect(back).toHaveAttribute('href', '/master-data/units');
@@ -126,6 +128,8 @@ describe('page 46 unit page', () => {
     show();
     await ready();
     expect(within(details()).getAllByRole('button', { name: /^About this card: / }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Details']);
+    // owner D27, UI review 46.5: the form spans the card, as the asset form does
+    expect(within(details()).getByRole('form', { name: 'Edit production unit' })).not.toHaveClass('max-w-2xl');
     const part = within(details()).getByRole('group', { name: 'Unit' });
     for (const label of [/^Name/, /^Code/, /^Description/, /^Unit of measure/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
     expect(within(part).getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
@@ -143,6 +147,11 @@ describe('page 46 unit page', () => {
     await ready();
     const toggle = within(details()).getByRole('button', { name: 'Legacy values' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // UI review 46.7: the title has the part legend's look, never more than the main part's
+    const legend = within(details()).getByRole('group', { name: 'Unit' }).querySelector('legend') as HTMLElement;
+    expect(toggle.closest('h3')).toHaveClass('text-sm', 'font-semibold');
+    expect(legend).toHaveClass('text-sm', 'font-semibold');
+    expect(toggle.closest('h3')).not.toHaveClass('text-lg');
     fireEvent.click(toggle);
     expect(await within(details()).findByText('Calculations do not use them; rates and ideal times come from production profiles.')).toBeInTheDocument();
   });
@@ -188,6 +197,31 @@ describe('page 46 unit page', () => {
     expect(await screen.findByText('No custom attributes are defined for units, and no data source rule points at this unit.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Custom attributes' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
+  });
+
+  it('extras: one empty card reads one line, with no empty-state icon block (UI review 46.3)', async () => {
+    world.mappingsOnly = true;
+    show();
+    const attributes = await screen.findByRole('region', { name: 'Custom attributes' });
+    expect(within(attributes).getByText('No custom attribute is defined for units.')).toHaveClass('text-muted-foreground');
+    expect(attributes.querySelector('[data-state="empty"]')).toBeNull();
+    expect(within(attributes).queryByRole('table')).toBeNull();
+    expect(await within(screen.getByRole('region', { name: 'Data source mappings' })).findByText('EXT1.STATE')).toBeInTheDocument();
+  });
+
+  it('extras at 390: the mappings stack in one column, the source value breaking at separators, never break-all (UI review 46.2)', async () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    world.extras = true;
+    show();
+    const mappings = await screen.findByRole('region', { name: 'Data source mappings' });
+    const value = await within(mappings).findByText('EXT1.STATE');
+    expect(within(within(mappings).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
+    expect(value).toHaveClass('font-mono', '[overflow-wrap:anywhere]');
+    expect(value).not.toHaveClass('break-all');
+    const row = value.closest('tr') as HTMLElement;
+    expect(within(row).getByText('PI')).toHaveAttribute('data-tone', 'neutral');
+    expect(within(row).getByText('Active')).toHaveAttribute('data-tone', 'info');
+    expect(within(row).getByText('Exact id')).toBeInTheDocument();
   });
 
   it('extras: two framed open cards; "Connectivity ↗" only for super administrators; the state badge', async () => {

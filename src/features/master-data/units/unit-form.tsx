@@ -65,9 +65,10 @@ function LegacyPart({ draft, errors, onChange, readOnly }: Omit<FieldsProps, 'is
 }
 
 /**
- * The unit form (page 46 rulings 4–6, 12): on a new unit the part "Plant" (the selected plant, its sentence as the
- * hint); then "Unit" and the folded legacy values; "Create" / "Save changes" and Cancel at the card's foot. A unit never
- * moves plant, so the edit form has no plant line.
+ * The unit form (page 46 rulings 4–6, 12): on a new unit a first part with the selected plant, untitled because its one
+ * field is labelled "Plant" (UI review 46.6), its sentence as the hint; then "Unit" and the folded legacy values;
+ * "Create" / "Save changes" and Cancel at the card's foot. A unit never moves plant, so the edit form has no plant line.
+ * The form spans the card, as the asset form does (owner D27, UI review 46.5).
  */
 export function UnitForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, cancelTo = '/master-data/units' }: UnitFormProps) {
   const submit = (event: FormEvent) => {
@@ -75,9 +76,9 @@ export function UnitForm({ draft, errors, onChange, onSave, saving, dirty, isNew
     onSave();
   };
   return (
-    <form onSubmit={submit} className="max-w-2xl space-y-4" noValidate aria-label={isNew ? 'Create production unit' : 'Edit production unit'}>
+    <form onSubmit={submit} className="space-y-4" noValidate aria-label={isNew ? 'Create production unit' : 'Edit production unit'}>
       {isNew && (
-        <FormPart title="Plant">
+        <FormPart>
           {/* sites belong to the plant: a switch clears the chosen one */}
           <ActingPlantField editable={!readOnly} onSwitched={() => onChange({ siteId: '' })} hint={PLANT_HINT} />
         </FormPart>
