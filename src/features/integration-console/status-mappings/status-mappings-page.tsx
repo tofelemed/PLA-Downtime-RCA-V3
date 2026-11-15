@@ -75,7 +75,7 @@ function StatusMappingsScreen() {
           {announcement}
         </p>
         <DraftDialog draft={draft} timezone={timezone} onClose={() => setDraft(null)} />
-        <IntegrationCard title="Source status rules" help={STATUS_RULES_HELP} actions={newSource}>
+        <IntegrationCard title="Sources" help={STATUS_RULES_HELP} actions={newSource}>
           <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
             {groups.length === 0 && <NoSources />}
             {groups.map((group) => (

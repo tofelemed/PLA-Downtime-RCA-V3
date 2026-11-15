@@ -36,7 +36,7 @@ function StatusRow({ row, index, only, onSet, onRemove }: { row: SourceStatusEnt
       <Input aria-label={`Source status ${index + 1}`} className="w-full font-mono sm:w-56" maxLength={64} value={row.status} onChange={(e) => onSet({ status: e.target.value })} data-testid="mapping-status" />
       <div className="flex items-center gap-2">
         <Switch id={switchId} checked={row.released} onCheckedChange={(released) => onSet({ released })} data-testid="mapping-released" />
-        <Label htmlFor={switchId}>Released (authorised final record)</Label>
+        <Label htmlFor={switchId}>Released (authorized final record)</Label>
       </div>
       <Button variant="ghost" onClick={onRemove} disabled={only} aria-describedby={only ? reasonId : undefined}>
         Remove

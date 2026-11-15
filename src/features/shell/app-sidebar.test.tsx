@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { capabilitiesOf } from '@/features/auth/capabilities';
+import { NAVIGATION_ITEMS, activeNavItem } from '@/features/auth/navigation-items';
 import { useNavState } from '@/features/auth/use-nav-state';
 import { AppSidebar } from './app-sidebar';
 
-vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capabilitiesOf(['manager_approver', 'Manager']) }));
+const acting = vi.hoisted(() => ({ roles: ['manager_approver', 'Manager'] as readonly string[] }));
+vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capabilitiesOf(acting.roles) }));
 vi.mock('@/api/v2/queries/feature-flags', () => ({
   useFeatureFlags: () => ({ data: { items: [{ key: 'v2.downtimeAnalysis', enabled: true }, { key: 'v2.codesAdmin', enabled: true }] } }),
 }));
@@ -235,6 +237,48 @@ describe('AppSidebar', () => {
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
     const active = nav.querySelector('a[aria-current="page"]');
     expect(active).toHaveClass('bg-sidebar-active-bg', 'text-sidebar-active-fg');
+  });
+
+  it('UI review 57.1 / 58.2: on a nested page only its own entry is current, and that one is scrolled into view', () => {
+    window.localStorage.clear();
+    acting.roles = ['SuperAdmin'];
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      for (const [path, name] of [['/connectivity/source-status', 'Source status rules'], ['/connectivity/source-authority', 'Source priority']] as const) {
+        const view = renderAt(path);
+        const nav = screen.getByRole('navigation', { name: 'Main menu' });
+        const current = nav.querySelectorAll('a[aria-current="page"]');
+        expect(current).toHaveLength(1);
+        expect(current[0]).toBe(within(nav).getByRole('link', { name }));
+        expect(within(nav).getByRole('link', { name: 'Connectivity' })).not.toHaveAttribute('aria-current');
+        expect(scrollIntoView.mock.contexts.at(-1)).toBe(current[0]);
+        view.unmount();
+      }
+    } finally {
+      acting.roles = ['manager_approver', 'Manager'];
+    }
+  });
+
+  it('UI review 57.1: every sidebar path, and every path under another entry, marks exactly the one entry the menu highlights', () => {
+    window.localStorage.clear();
+    acting.roles = ['SuperAdmin'];
+    // each entry's own path, a page under it, and the pages it claims (`activeAlso`): /planning/calendars sits under Plans
+    const paths = NAVIGATION_ITEMS.flatMap((item) => [item.href, `${item.href}/x`, ...(item.activeAlso ?? []).map((prefix) => (prefix.endsWith('/') ? `${prefix}x` : prefix))]);
+    try {
+      for (const path of [...new Set(paths)]) {
+        const view = renderAt(path);
+        const nav = screen.getByRole('navigation', { name: 'Main menu' });
+        const hrefOf = (link: Element) => link.getAttribute('href')?.split('?')[0];
+        const shown = new Set(Array.from(nav.querySelectorAll('ul a')).map(hrefOf));
+        const expected = activeNavItem(NAVIGATION_ITEMS.filter((item) => shown.has(item.href)), path);
+        const current = Array.from(nav.querySelectorAll('a[aria-current="page"]')).map(hrefOf);
+        expect({ path, current }).toEqual({ path, current: expected ? [expected.href] : [] });
+        view.unmount();
+      }
+    } finally {
+      acting.roles = ['manager_approver', 'Manager'];
+    }
   });
 
   it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {

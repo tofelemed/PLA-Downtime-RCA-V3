@@ -1,5 +1,5 @@
 import { analysisHref } from '@/features/analysis-navigation/analysis-pages';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { preloadRoute } from '@/app/routes';
 import { sidebarNameOf, type NavigationItem } from '@/features/auth/navigation-items';
@@ -42,15 +42,16 @@ function ApprovalsLink(props: SidebarLinkProps) {
 
 /**
  * Expanded, long labels wrap to two lines with the full name as `title` (UX audit B-1). Hover or focus
- * starts downloading the page chunk.
+ * starts downloading the page chunk. A plain `Link`: the current page comes only from the menu's own `active`
+ * (`activeNavItem`, longest match), never from the router's prefix match, which marked "Connectivity" current on its
+ * nested pages and missed the pages an entry claims through `activeAlso` (UI review 57.1).
  */
 function MenuLink({ item, collapsed, active, onNavigate, badge }: SidebarLinkProps & { badge?: string }) {
   const Icon = item.icon;
   const location = useLocation();
   const link = (
-    <NavLink
+    <Link
       to={analysisHref(item.href, location)}
-      end={item.exact}
       onClick={onNavigate}
       aria-label={accessibleNameOf(item, collapsed, badge)}
       title={collapsed ? undefined : item.name}
@@ -68,7 +69,7 @@ function MenuLink({ item, collapsed, active, onNavigate, badge }: SidebarLinkPro
       {/* the icon takes its label's colour in every state (skill §13 rule 2) */}
       {collapsed && <Icon className="h-5 w-5 shrink-0" aria-hidden />}
       {!collapsed && <span className="line-clamp-2 min-w-0 flex-1 break-words leading-snug">{sidebarNameOf(item)}</span>}
-    </NavLink>
+    </Link>
   );
   if (!collapsed) return link;
   return (

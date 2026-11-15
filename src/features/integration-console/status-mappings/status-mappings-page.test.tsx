@@ -114,9 +114,9 @@ describe('source status rules screen (SME R13)', () => {
     actAs('viewer', 'viewer-1');
     renderPage();
     await screen.findAllByTestId('mapping-version');
-    expect(screen.queryByText(/marks its released \(authorised final\) record/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Source status rules' })).toBeInTheDocument();
-    const card = screen.getByRole('region', { name: 'Source status rules' });
+    expect(screen.queryByText(/marks its released \(authorized final\) record/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'About this card: Sources' })).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Sources' });
     expect(card.className).toContain('bg-card');
     expect(within(card).getByRole('region', { name: 'lims' })).toBeInTheDocument();
     expect(screen.queryByText(/Asia\/Tehran/)).toBeNull();
@@ -126,7 +126,7 @@ describe('source status rules screen (SME R13)', () => {
   it('cleanup: no source yet is an empty state inside the card', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: [] })));
     renderPage();
-    const empty = await within(screen.getByRole('region', { name: 'Source status rules' })).findByTestId('mapping-empty');
+    const empty = await within(screen.getByRole('region', { name: 'Sources' })).findByTestId('mapping-empty');
     expect(empty).toHaveTextContent('No source status rules yet');
     expect(empty).toHaveTextContent('Without an approved version a source releases nothing.');
   });

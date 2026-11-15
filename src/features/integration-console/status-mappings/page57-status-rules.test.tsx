@@ -74,17 +74,24 @@ describe('page 57 — Source status rules', () => {
     expect(within(header).getByRole('heading', { level: 1, name: 'Source status rules' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Connectivity/ })).toBeNull();
     expect(within(header).queryByText('New source')).toBeNull();
-    const card = screen.getByRole('region', { name: 'Source status rules' });
+    const card = screen.getByRole('region', { name: 'Sources' });
     expect(within(card).getByTestId('mapping-new-source')).toBeInTheDocument();
     await screen.findAllByTestId('mapping-version');
     expect(screen.getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
   });
 
-  it('one card: two h3 parts in the server order, the import source in words', async () => {
+  it('one card titled "Sources" (UI review 57.3), not the page title again: two h3 parts in the server order, the help keeps its title', async () => {
     show();
     await screen.findAllByTestId('mapping-version');
-    const card = screen.getByRole('region', { name: 'Source status rules' });
+    expect(screen.queryByRole('region', { name: 'Source status rules' })).toBeNull();
+    const card = screen.getByRole('region', { name: 'Sources' });
+    expect(within(card).getByRole('heading', { level: 2, name: 'Sources' })).toBeInTheDocument();
     expect(within(card).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['API and file imports (import)', 'lims']);
+    fireEvent.click(within(card).getByRole('button', { name: /^About this card: / }));
+    const help = await screen.findByRole('dialog');
+    expect(within(help).getByText('About source status rules')).toBeInTheDocument();
+    expect(help).toHaveTextContent('marks its released (authorized final) record');
+    expect(help.textContent).not.toMatch(/authoris/);
   });
 
   it('states: one badge per version, In force success, Waiting info, Ended neutral', async () => {
@@ -169,7 +176,7 @@ describe('page 57 — Source status rules', () => {
     items = [];
     actAs('integration_admin', 'admin-1');
     show();
-    const card = screen.getByRole('region', { name: 'Source status rules' });
+    const card = screen.getByRole('region', { name: 'Sources' });
     expect(await within(card).findByTestId('mapping-empty')).toHaveTextContent('No source status rules yetWithout an approved version a source releases nothing.');
     expect(within(card).getByTestId('mapping-new-source')).toBeInTheDocument();
   });
@@ -182,6 +189,8 @@ describe('page 57 — Source status rules', () => {
     expect(Array.from(dialog.querySelectorAll('legend.float-left')).map((legend) => legend.textContent)).toEqual(['Source', 'When it applies', 'Statuses', 'Notes']);
     expect(within(dialog).getByLabelText('Source system').className).not.toContain('h-9');
     expect(within(dialog).getByTestId('mapping-status').className).not.toContain('h-9');
+    expect(within(dialog).getByText('Released (authorized final record)')).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/authoris/);
     const remove = within(dialog).getByRole('button', { name: 'Remove' });
     expect(remove).toBeDisabled();
     expect(document.getElementById(remove.getAttribute('aria-describedby') ?? '')).toHaveTextContent('A version needs at least one status.');

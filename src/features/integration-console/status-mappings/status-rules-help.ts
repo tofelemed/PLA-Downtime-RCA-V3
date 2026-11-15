@@ -1,12 +1,16 @@
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 
-/** "About source status rules" (page 57 ruling 5): today's ⓘ word for word, then how it is used, the states, the roles. */
+/**
+ * "About source status rules" (page 57 ruling 5): today's ⓘ word for word, then how it is used, the states, the roles.
+ * The card is titled "Sources" (UI review 57.3), so the help names its title itself.
+ */
 export const STATUS_RULES_HELP: CardHelpContent = {
   eyebrow: 'Source status rules',
+  title: 'About source status rules',
   sections: [
     {
       heading: 'What it shows',
-      text: 'Which status of each source system marks its released (authorised final) record. Imports use the approved version in force when the record arrives; a later version never re-evaluates stored records. Production accounting approves as the source owner, never the author.',
+      text: 'Which status of each source system marks its released (authorized final) record. Imports use the approved version in force when the record arrives; a later version never re-evaluates stored records. Production accounting approves as the source owner, never the author.',
     },
     {
       heading: 'How it is used',
