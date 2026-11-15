@@ -1756,3 +1756,12 @@ HDPE-TRAIN was not touched.
   - The valuation stores its reason, for example `demand_not_constrained`, as an additive field. The event card then reads "0.00 USD · no lost sale: demand was not constrained" instead of a bare "0.00 USD" that looks like a missing price.
   - Existing valuations get the reason when they are next recalculated.
   - This is a backend change, with Jest specs and a migration if a column is needed.
+
+## 2026-11-15 — Month close, coverage in reports and stale tolerances (owner, plan.md D31)
+
+- **Days without a plan or target (UI review 37.5):** the month close counts only days that have ended. A day still to come cannot be missing its plan or target yet.
+- **Missing OT target (37.6):** on a declared plant every declared-run period counts, so a missing OT target blocks quantity close, as it already blocks period approval.
+- **Reports and month close (37.7):** data coverage, the OEE uncovered groups and bad actors count declared periods as covered, as the month close does since D21. One coverage rule across the app.
+- **Stale tolerance (38.7):** the tolerance line warns in words:
+  - "No longer matches its budget (U = <value> t): adopt the budget again or set a new tolerance.";
+  - with the budget gone: "Its budget no longer exists: set a new tolerance."
