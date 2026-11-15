@@ -135,7 +135,8 @@ export function bandSummary(filters: BadActorFilters, month: string): string {
 
 /**
  * Which periods the approved figures leave out (QA re-test N7): those still waiting for approval, and apart
- * from them those no approved plan covers (they cannot be approved until planned). Empty when all approved.
+ * from them those no approved plan or declared target covers (the month close's rule, owner D31). Empty when all
+ * approved.
  */
 export function excludedPeriodsNote(report: Pick<BadActorReportView, 'valuationStatus' | 'periods' | 'approvedPeriods' | 'uncoveredPeriods'>): string {
   if (report.valuationStatus !== 'provisional') return '';
@@ -143,7 +144,7 @@ export function excludedPeriodsNote(report: Pick<BadActorReportView, 'valuationS
   const waiting = Math.max(0, report.periods - report.approvedPeriods - uncovered);
   const parts: string[] = [];
   if (waiting > 0) parts.push(`${displayCount(waiting)} of ${plural(report.periods, 'period', 'periods')} not approved yet, so their loss is not included`);
-  if (uncovered > 0) parts.push(`${plural(uncovered, 'period', 'periods')} not included because no approved plan covers ${uncovered === 1 ? 'it' : 'them'}`);
+  if (uncovered > 0) parts.push(`${plural(uncovered, 'period', 'periods')} not included because no approved plan or declared target covers ${uncovered === 1 ? 'it' : 'them'}`);
   return parts.join('; ');
 }
 

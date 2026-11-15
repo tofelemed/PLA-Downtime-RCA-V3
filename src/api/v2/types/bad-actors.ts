@@ -64,7 +64,7 @@ export interface BadActorReportView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
-  /** of the periods not approved, those no approved plan covers (they are not waiting for approval) */
+  /** of the periods not approved, those no approved plan or declared run covers (the month close's rule, owner D31; not waiting for approval) */
   uncoveredPeriods: number;
   basis: string;
   items: BadActorItemView[];

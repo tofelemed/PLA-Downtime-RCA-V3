@@ -35,7 +35,7 @@ const PAGE_15: HelpSection = {
 const WHEN_MISSING: HelpSection = {
   heading: 'When figures are missing',
   terms: [
-    { term: 'Totals are incomplete', text: 'Periods of the window whose loss is not included: not approved yet, or no approved plan covers them.' },
+    { term: 'Totals are incomplete', text: 'Periods of the window whose loss is not included: not approved yet, or no approved plan or declared target covers them.' },
     { term: 'Not valued', text: 'No approved price or exchange rate applies to the asset’s lines; never shown as 0.' },
     { term: 'No approved value', text: 'The asset has no approved loss line to value.' },
     { term: 'No approved loss or stops in this window', text: 'No asset has approved loss or an incident in the window.' },
@@ -50,7 +50,7 @@ function fitOf(report: BadActorReportView): HelpSection {
     heading: 'How the figures fit together',
     lines: [
       'Approved lost quantity and value: approved plan loss lines of approved periods starting in the window, attributed to the asset (and failure mode) of their cause event. On a computed plant the cause event is a stop; on a declared plant it is the production loss event the OT system declares.',
-      'Periods not approved yet, and periods no approved plan covers, add nothing; the note above the table counts them.',
+      'Periods not approved yet, and periods no approved plan or declared target covers, add nothing; the note above the table counts them.',
       'Incidents and unplanned downtime come from the events as they stand now: unplanned stops and failure work orders starting in the window, a repeat incident counted once; downtime is each unplanned stop’s own time, not shared with overlapping stops, counted to the window’s end while a stop is open. Micro-stops are not separated in this count.',
       `Quantity is ranked ${unit} with the most approved loss; lines in other units are not shown here.`,
       `The list is the top ${report.limit}, not every asset, so it has no total. The order and every figure come as calculated; the page adds nothing.`,

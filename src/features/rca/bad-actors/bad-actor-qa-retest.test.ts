@@ -10,11 +10,11 @@ describe('bad-actor review (QA re-test 19 Oct)', () => {
 
   it('N7: periods no approved plan covers are named apart, not counted as "not approved yet" (page 21 ruling 21.4 words)', () => {
     const base = { valuationStatus: 'provisional' as const, periods: 8, approvedPeriods: 3 };
-    expect(excludedPeriodsNote({ ...base, uncoveredPeriods: 5 })).toBe('5 periods not included because no approved plan covers them');
+    expect(excludedPeriodsNote({ ...base, uncoveredPeriods: 5 })).toBe('5 periods not included because no approved plan or declared target covers them');
     expect(excludedPeriodsNote({ ...base, uncoveredPeriods: 4 })).toBe(
-      '1 of 8 periods not approved yet, so their loss is not included; 4 periods not included because no approved plan covers them',
+      '1 of 8 periods not approved yet, so their loss is not included; 4 periods not included because no approved plan or declared target covers them',
     );
-    expect(excludedPeriodsNote({ ...base, approvedPeriods: 7, uncoveredPeriods: 1 })).toBe('1 period not included because no approved plan covers it');
+    expect(excludedPeriodsNote({ ...base, approvedPeriods: 7, uncoveredPeriods: 1 })).toBe('1 period not included because no approved plan or declared target covers it');
     expect(excludedPeriodsNote({ ...base, uncoveredPeriods: 0 })).toBe('5 of 8 periods not approved yet, so their loss is not included');
     expect(excludedPeriodsNote({ valuationStatus: 'approved', periods: 3, approvedPeriods: 3, uncoveredPeriods: 0 })).toBe('');
   });

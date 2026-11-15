@@ -132,7 +132,7 @@ describe('page 21: one card, one help, the warning note (rulings 21.3, 21.4, S6,
     const note = screen.getByTestId('bad-actor-excluded');
     expect(note).toHaveAttribute('role', 'status');
     expect(note.textContent?.startsWith('Totals are incomplete:')).toBe(true);
-    expect(note).toHaveTextContent('20 periods not included because no approved plan covers them');
+    expect(note).toHaveTextContent('20 periods not included because no approved plan or declared target covers them');
     expect(note).not.toHaveTextContent('included: No approved');
   });
 

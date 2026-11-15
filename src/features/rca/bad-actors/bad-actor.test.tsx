@@ -120,7 +120,7 @@ describe('CA8 bad-actor review', () => {
   it('says which periods the approved figures leave out, on the card', async () => {
     report = { ...REPORT, valuationStatus: 'provisional', periods: 30, approvedPeriods: 10, uncoveredPeriods: 20 };
     renderPage();
-    expect(await screen.findByTestId('bad-actor-excluded')).toHaveTextContent('Totals are incomplete: 20 periods not included because no approved plan covers them');
+    expect(await screen.findByTestId('bad-actor-excluded')).toHaveTextContent('Totals are incomplete: 20 periods not included because no approved plan or declared target covers them');
   });
 
   it('when every period is excluded, the excluded-periods line shows with the empty message', async () => {
