@@ -4,6 +4,7 @@ import type { LossTreeGroupView } from '@/api/v2/types/pla-analytics';
 import { currencyDigits } from '@/features/display-currency/money-format';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
+import { TreemapTile } from './treemap-tile';
 
 interface Leaf {
   name: string;
@@ -17,7 +18,8 @@ interface Leaf {
 
 /**
  * Treemap of the server's loss groups (lazy chunk, plan 3.6): tile areas are the server amounts; groups
- * without an amount (unvalued) are not drawn — the table lists them with their reason.
+ * without an amount (unvalued) are not drawn — the table lists them with their reason. Tiles are drawn in chart
+ * series 1 and named only where the name fits (D16 chart pass).
  */
 export function LossTreemap({ groups, unit, linkOf }: { groups: readonly LossTreeGroupView[]; unit: string | null; linkOf?: (group: LossTreeGroupView) => To | null }) {
   const navigate = useNavigate();
@@ -34,8 +36,7 @@ export function LossTreemap({ groups, unit, linkOf }: { groups: readonly LossTre
           data={leaves}
           dataKey="size"
           nameKey="name"
-          stroke="var(--background)"
-          fill="hsl(var(--chart-danger))"
+          content={<TreemapTile />}
           isAnimationActive={false}
           onClick={(node) => {
             // the tile's own leaf, by its name (Recharts hands back its node, not our leaf)
