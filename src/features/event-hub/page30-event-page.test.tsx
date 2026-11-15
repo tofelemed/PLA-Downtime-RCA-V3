@@ -128,6 +128,8 @@ describe('page 30: header, band, strip', () => {
   it('strip: the state facts once; the conflicts link; replaced events', () => {
     const { unmount } = openEvent(GEARBOX, { items: [OPEN_ITEM] });
     const strip = screen.getByRole('region', { name: 'Event state' });
+    // UI review 30.6 (live check 15 Nov): the strip sticks below the 56 px shell header, never under it
+    expect(strip).toHaveClass('sm:sticky', 'sm:top-16');
     expect(within(strip).getByLabelText('Coding state: Coded')).toBeInTheDocument();
     expect(within(strip).getByTestId('verification-chip')).toHaveTextContent(/^Verified$/);
     expect(within(strip).getByText('Investigation completed').closest('a')).toBeNull();

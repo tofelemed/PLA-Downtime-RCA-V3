@@ -23,7 +23,7 @@ export function CaseStrip() {
       role="region"
       aria-label="Investigation state"
       data-testid="case-strip"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border bg-card px-3 py-2 text-sm sm:sticky sm:top-0 sm:z-20"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border bg-card px-3 py-2 text-sm sm:sticky sm:top-16 sm:z-20"
     >
       <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="case-status">
         {statusLabel(rca.status)}

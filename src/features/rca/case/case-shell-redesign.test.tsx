@@ -99,6 +99,8 @@ describe('RCA case shell redesign', () => {
   it('case strip (page 19 ruling 4): status, priority, unit, trigger and approved loss; no timezone', async () => {
     renderInCase(<CaseStrip />);
     const strip = screen.getByTestId('case-strip');
+    // the same sticky strip as the event page (UI review 30.6): below the shell header, never under it
+    expect(strip).toHaveClass('sm:sticky', 'sm:top-16');
     expect(within(strip).getByTestId('case-status')).toHaveTextContent('Analysis');
     expect(within(strip).getByText('High priority')).toBeInTheDocument();
     expect(await within(strip).findByTestId('case-trigger')).toBeInTheDocument();

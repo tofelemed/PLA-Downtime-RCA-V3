@@ -57,7 +57,7 @@ export interface EventStripProps {
 export function EventStrip({ event, reviewItems }: EventStripProps) {
   const open = reviewItems.filter((item) => item.state === 'open').length;
   return (
-    <div role="region" aria-label="Event state" className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-4 py-2 sm:sticky sm:top-0 sm:z-20" data-testid="event-strip">
+    <div role="region" aria-label="Event state" className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-4 py-2 sm:sticky sm:top-16 sm:z-20" data-testid="event-strip">
       <CodingBadge event={event} />
       <VerificationChip event={event} variant="strip" />
       <EventRcaChip rcaState={event.states.rca} caseId={null} />
