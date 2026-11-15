@@ -1798,3 +1798,21 @@ HDPE-TRAIN was not touched.
 
   HDPE-TRAIN is not touched. Each item is recorded here once created.
 - **Closed as "Kept: proven by tests":** the unseen states that would need HDPE-TRAIN record changes (approving periods, closing a month, retiring units, deactivating users), forced errors, typing or file downloads. Each review row names its proving test.
+
+## 2026-11-15 — Demo-plant data created for the last unseen states (owner D33)
+
+Phase A, created through the app's own v2 API on Demo Org › HDPE, all marked "Demo:":
+- **Plan 3e1db6b5, version 3:** its periods generated and the version submitted, by aisha.bello.
+- **New draft plan `eaad581d`:** "Demo: unit100 late November (manual)", manual basis, version 1, by aisha.bello.
+- **RCA library**, by charlotte.evans (master-data administrator):
+  - template "Demo: Pump seal failure", with a three-node logic tree;
+  - checklist DEMO-VC-SEAL, with three items and no color;
+  - sub-cause EQ-LUBE-FILTER under EQ-LUBE.
+- **Uncertainty budgets on unit200**, both effective 1 Dec 2026, on their own boundaries so the budget in force is untouched:
+  - `reactor_outlet`, proposed by aisha.bello and left waiting;
+  - `dryer_outlet`, proposed by aisha.bello and approved by kaveh.ahmadi (metrology approver), not adopted.
+- **Source status rules:** a new `demo-lims` draft from 1 Jan 2027 by sara.nouri; the D26 draft by diego.herrera retired by sara.nouri, with a reason.
+- **Custom attribute:** "Commissioning year" (number) on units by helena.fischer; value 2019 on unit100 set by jonas.weber.
+- **Recalculation:** the demo stop's day (unit200, 28 Oct) was queued for recalculation by sara.nouri, so the valued-zero reason is stored.
+
+Phase B, the return of plan version 3 by jonas.weber, follows after the submitted state is captured.
