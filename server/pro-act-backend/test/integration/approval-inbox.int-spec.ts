@@ -61,6 +61,7 @@ describe('pending approvals inbox (isolated proact_test)', () => {
           rate: '600000',
           rateType: 'economic',
           effectiveFrom: '2027-01-01T00:00:00Z',
+          source: 'Test fixing (page 55: source required on new drafts)',
         },
         superAdmin,
       )
