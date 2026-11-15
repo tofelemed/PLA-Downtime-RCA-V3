@@ -33,6 +33,7 @@ import { FINANCE_APPROVERS } from '../valuation/valuation-roles';
 import { STOP_DECISION_ROLES } from '../stop-events/stop-event-roles';
 import { POSTING_PROPOSER_REASON } from '../../reconciliation/posting-independence';
 import { ApprovalDefinition } from './approval-catalog';
+import { CLOSURE_REQUESTED, latestClosureStep } from './rca-closure-history';
 
 const PERIOD_JOIN = {
   entity: ProductionPeriod,
@@ -68,6 +69,12 @@ const monthHref = (step: string) =>
   `'/month-close?month=' || r.monthKey || '#close-step-${step}'`;
 /** The case status a closure request stores (typed, so a renamed status fails the build, not the inbox). */
 const CLOSURE_REVIEW: RcaStatus = 'Closure Review';
+/**
+ * The last closure request in the investigation's history: a returned closure or a reopened investigation clears the
+ * case's request columns, and its decided read still names who asked and when (UI review 42.5).
+ */
+const LAST_CLOSURE_REQUEST = (column: 'actor_id' | 'at') =>
+  latestClosureStep(column, [CLOSURE_REQUESTED]);
 export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
   {
     kind: 'plan',
@@ -271,9 +278,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     roles: ['manager_approver'],
     pending: `r.status = '${CLOSURE_REVIEW}'`,
     unit: 'r.unitId',
-    author: 'r.closureRequestedBy',
+    author: `COALESCE(r.closureRequestedBy, ${LAST_CLOSURE_REQUEST('actor_id')})`,
     // UI review 42.6: the request is the closure request, not the investigation's creation
-    createdAt: 'COALESCE(r.closureRequestedAt, r.createdAt)',
+    createdAt: `COALESCE(r.closureRequestedAt, ${LAST_CLOSURE_REQUEST('at')}, r.createdAt)`,
     // CA1: everyone who took part in the investigation, as the closure refuses them (403 SEPARATION_OF_DUTIES)
     requesters: (user) => caseParticipantSql('r', user),
     ownReason: CLOSURE_INDEPENDENCE_REASON,

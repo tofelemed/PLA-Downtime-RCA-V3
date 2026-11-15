@@ -1,4 +1,4 @@
-import { EntityManager, ObjectLiteral } from 'typeorm';
+import { ObjectLiteral } from 'typeorm';
 import {
   PlanVersion,
   StoredManualTarget,
@@ -8,10 +8,8 @@ import { SourceStatusMapping } from '../../../periods/entities/source-status-map
 import { ActualsAdjustment } from '../../../periods/entities/actuals-adjustment.entity';
 import { LotDisposition } from '../../../quality-dispositions/entities/lot-disposition.entity';
 import { UncertaintyBudget } from '../../../uncertainty/entities/uncertainty-budget.entity';
-import { Rule } from '../../../rules/entities/rule.entity';
-import { RuleVersion } from '../../../rules/entities/rule-version.entity';
 import { Dec, formatDec, toDec } from '../../../domain/actuals/decimal';
-import { ChangeRow, ChangeSource, FieldSpec } from './change-types';
+import { ChangeRow, FieldSpec } from './change-types';
 import { FamilyKind } from './family-changes';
 import { flattenJson, jsonSpecs, pathLabel } from './field-diff';
 import { VALIDITY } from './version-changes';
@@ -34,6 +32,9 @@ const PLAN: FamilyKind = {
   entity: PlanVersion,
   family: ['planId'],
   approved: "v.approvalState = 'approved'",
+  // in force when decided: approved before it and not yet superseded by a version approved before it (UI review 42.5)
+  approvedAsOf:
+    'v.approvedAt IS NOT NULL AND v.approvedAt < :asOf AND NOT EXISTS (SELECT 1 FROM plan_versions n WHERE n.tenant_id = v.tenantId AND n.supersedes_version_id = v.id AND n.approved_at < :asOf)',
   effective: 'validFrom',
   link: 'supersedesVersionId',
   beforeLabel: 'Approved version',
@@ -75,6 +76,9 @@ interface PolicyOptions {
   headlineKeys?: FamilyKind['headlineKeys'];
 }
 
+/** Approved (or decided) before a decided record was decided: in force then (UI review 42.5). */
+const APPROVED_BEFORE = 'v.approvedAt IS NOT NULL AND v.approvedAt < :asOf';
+
 /** A policy's settings as leaf paths of its body (`Default view`, `Materiality › threshold`, …). */
 const policyKind = (
   beforeLabel: string,
@@ -83,6 +87,7 @@ const policyKind = (
   entity: AccountingPolicy,
   family: ['policyKind', 'scopeKey'],
   approved: 'v.approvedAt IS NOT NULL',
+  approvedAsOf: APPROVED_BEFORE,
   link: 'basedOnId',
   beforeLabel,
   project: (row: ObjectLiteral) => ({ ...row, ...flattenJson(row.body, BODY) }),
@@ -134,6 +139,7 @@ const SOURCE_STATUS: FamilyKind = {
   entity: SourceStatusMapping,
   family: ['sourceSystem'],
   approved: "v.state = 'approved'",
+  approvedAsOf: APPROVED_BEFORE,
   beforeLabel: 'Approved rules',
   project: (row: ObjectLiteral) => ({
     ...row,
@@ -208,6 +214,7 @@ const BUDGET: FamilyKind = {
   entity: UncertaintyBudget,
   family: ['unitId', 'boundary'],
   approved: "v.state = 'approved'",
+  approvedAsOf: "v.state = 'approved' AND v.decidedAt < :asOf",
   beforeLabel: 'Approved budget',
   specs: [
     {
@@ -246,59 +253,3 @@ export const WORKFLOW_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
   adjustment: ADJUSTMENT,
   'uncertainty-budget': BUDGET,
 };
-
-/** A rule's draft definition against the active version's definition. */
-export async function loadRuleChanges(
-  manager: EntityManager,
-  tenantId: string,
-  ids: readonly string[],
-): Promise<ChangeSource[]> {
-  const rules = await manager
-    .createQueryBuilder(Rule, 'r')
-    .where('r.tenantId = :tenantId', { tenantId })
-    .andWhere('r.id IN (:...ids)', { ids })
-    .getMany();
-  const active = rules.filter((rule) => rule.activeVersion !== null);
-  const versions = active.length
-    ? await manager
-        .createQueryBuilder(RuleVersion, 'v')
-        .where('v.tenantId = :tenantId', { tenantId })
-        .andWhere('v.ruleId IN (:...ruleIds)', {
-          ruleIds: active.map((rule) => rule.id),
-        })
-        .andWhere('v.version IN (:...versions)', {
-          versions: active.map((rule) => rule.activeVersion),
-        })
-        .getMany()
-    : [];
-  return rules.map((rule) => {
-    const current = versions.find(
-      (v) => v.ruleId === rule.id && v.version === rule.activeVersion,
-    );
-    const after = {
-      name: rule.name,
-      description: rule.description,
-      ...flattenJson(rule.draftDefinition, 'definition'),
-    };
-    const before = current
-      ? {
-          name: rule.name,
-          description: rule.description,
-          ...flattenJson(current.definition, 'definition'),
-        }
-      : null;
-    const specs = jsonSpecs(after, before).map((spec) => ({
-      ...spec,
-      label: spec.key.startsWith('definition.')
-        ? pathLabel(spec.key.slice(11))
-        : pathLabel(spec.key),
-    }));
-    return {
-      id: rule.id,
-      after,
-      before,
-      specs,
-      beforeLabel: current ? `Active version ${current.version}` : undefined,
-    };
-  });
-}

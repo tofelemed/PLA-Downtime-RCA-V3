@@ -12,6 +12,11 @@ export interface FamilyKind {
   family: readonly string[];
   /** SQL on alias `v` selecting approved versions */
   approved: string;
+  /**
+   * SQL on alias `v` selecting the versions in force at the instant `:asOf` (approved before it and not yet retired or
+   * superseded): the predecessors of a decided record (UI review 42.5). Needed when `family` is not empty.
+   */
+  approvedAsOf?: string;
   /** property holding the effective start (default `effectiveFrom`) */
   effective?: string;
   /** property of the pending record linking its predecessor */
@@ -51,29 +56,47 @@ const byIds = (
         .andWhere('r.id IN (:...ids)', { ids })
         .getMany();
 
-/** Pending id → predecessor id over the version family, one query for every pending record. */
-async function familyPredecessors(
-  manager: EntityManager,
+/**
+ * How a record finds its family predecessors on alias `v`: the same family, approved, starting at or before it. A
+ * pending record reads the versions approved now; a decided one (`asOf`, when it was decided) the versions in force
+ * then, so a predecessor retired or superseded since still stands and a version approved later never does.
+ */
+export function predecessorJoin(
   kind: FamilyKind,
-  tenantId: string,
-  ids: readonly string[],
-): Promise<Map<string, string>> {
-  if (kind.family.length === 0 || ids.length === 0) return new Map();
+  asOf: string | null,
+): { condition: string; parameters: Record<string, unknown> } {
   const effective = kind.effective ?? 'effectiveFrom';
   const same = kind.family
     .map((property) => `v.${property} IS NOT DISTINCT FROM d.${property}`)
     .join(' AND ');
+  const approved = asOf ? (kind.approvedAsOf ?? kind.approved) : kind.approved;
+  return {
+    condition: `v.tenantId = d.tenantId AND v.id <> d.id AND ${same} AND ${approved} AND v.${effective} <= d.${effective}`,
+    parameters: asOf ? { asOf } : {},
+  };
+}
+
+/** Record id → predecessor id over the version family, one query for every record. */
+async function familyPredecessors(
+  manager: EntityManager,
+  kind: FamilyKind,
+  ids: { tenantId: string; ids: readonly string[]; asOf: string | null },
+): Promise<Map<string, string>> {
+  if (kind.family.length === 0 || ids.ids.length === 0) return new Map();
+  const effective = kind.effective ?? 'effectiveFrom';
+  const join = predecessorJoin(kind, ids.asOf);
   const rows = await manager
     .createQueryBuilder(kind.entity, 'd')
     .innerJoin(
       manager.connection.getMetadata(kind.entity).tablePath,
       'v',
-      `v.tenantId = d.tenantId AND v.id <> d.id AND ${same} AND ${kind.approved} AND v.${effective} <= d.${effective}`,
+      join.condition,
+      join.parameters,
     )
     .select('d.id', 'pendingId')
     .addSelect('v.id', 'predecessorId')
-    .where('d.tenantId = :tenantId', { tenantId })
-    .andWhere('d.id IN (:...ids)', { ids })
+    .where('d.tenantId = :tenantId', { tenantId: ids.tenantId })
+    .andWhere('d.id IN (:...ids)', { ids: ids.ids })
     .distinctOn(['d.id'])
     .orderBy('d.id')
     .addOrderBy(`v.${effective}`, 'DESC')
@@ -83,12 +106,16 @@ async function familyPredecessors(
 
 const plain = (row: ObjectLiteral): ChangeRow => ({ ...row });
 
-/** Pending records of one family kind with their predecessors (three queries at most, plus `decorate`). */
+/**
+ * Records of one family kind with their predecessors (three queries at most, plus `decorate`): pending ones against
+ * the versions approved now, a decided one against those in force when it was decided (`asOf`).
+ */
 export async function loadFamilyChanges(
   manager: EntityManager,
   kind: FamilyKind,
   tenantId: string,
   ids: readonly string[],
+  asOf: string | null = null,
 ): Promise<ChangeSource[]> {
   const pending = await byIds(manager, kind, tenantId, ids);
   const linked = new Map<string, string>();
@@ -99,7 +126,11 @@ export async function loadFamilyChanges(
   const unlinked = pending
     .map((row) => row.id as string)
     .filter((id) => !linked.has(id));
-  const found = await familyPredecessors(manager, kind, tenantId, unlinked);
+  const found = await familyPredecessors(manager, kind, {
+    tenantId,
+    ids: unlinked,
+    asOf,
+  });
   const predecessorOf = new Map([...found, ...linked]);
   const previous = await byIds(manager, kind, tenantId, [
     ...new Set(predecessorOf.values()),

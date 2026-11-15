@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiHeader,
   ApiOperation,
   ApiTags,
@@ -243,16 +244,21 @@ export class RulesV2Controller {
   @Roles(...RULE_APPROVERS)
   @ApiOperation({
     summary: 'Retire a rule (no longer applied; versions and runs stay)',
-    description: `Requires \`Idempotency-Key\` and \`If-Match\`. ${TENANT_WIDE}409 RULE_RETIRED.`,
+    description:
+      `Requires \`Idempotency-Key\` and \`If-Match\`. ${TENANT_WIDE}409 RULE_RETIRED. ` +
+      'The optional reason is kept with the rule and shown on its approval record.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiHeader({ name: 'If-Match', required: true })
+  // the reason is optional: page 50's retire sends no body (UI review 42.5)
+  @ApiBody({ type: RuleV2ReasonDto, required: false })
   async retire(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
     @IfMatch() expectedRowVersion: number,
+    @Body() body: RuleV2ReasonDto,
   ): Promise<RuleV2View> {
-    await this.commands.retire(ctx, { id, expectedRowVersion });
+    await this.commands.retire(ctx, { id, expectedRowVersion }, body.reason);
     return this.reads.get(ctx, id);
   }
 }

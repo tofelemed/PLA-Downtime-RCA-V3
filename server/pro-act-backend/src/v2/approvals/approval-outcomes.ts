@@ -1,3 +1,11 @@
+import { caseParticipantSql } from '../../rca-case/case-transition-rules';
+import {
+  CASE_REOPENED,
+  CLOSURE_APPROVED,
+  CLOSURE_RETURNED,
+  latestClosureStep,
+} from './rca-closure-history';
+
 /**
  * The decision words of a record that is no longer pending (page 42 Ask 42.1, owner D22). The approval page reads
  * them in its own words; a record decided in another way than these is not answered (404, "No longer pending").
@@ -20,6 +28,8 @@ export const APPROVAL_DECISIONS = [
   'undone',
   'expired',
   'withdrawn',
+  // UI review 42.5: an RCA closure or a month step undone by a reopen
+  'reopened',
 ] as const;
 export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
 
@@ -82,10 +92,69 @@ const CORRECTION_PROPOSER =
 const ACTIVE_VERSION = (column: string) =>
   `(SELECT rv.${column} FROM rule_versions rv WHERE rv.tenant_id = r.tenantId AND rv.rule_id = r.id AND rv.version = r.activeVersion)`;
 
+/**
+ * A plan version returned to its author (UI review 42.5): still the plan's open draft, with a return the plan recorded
+ * after this version was opened. Read from the return itself (reason and time), not from the header's label, which a
+ * legacy save may turn back to "Draft" while the return stands; resubmitting clears the reason.
+ */
+const PLAN_RETURNED =
+  "(r.approvalState)::text = 'draft' AND h.currentVersion = r.version AND h.rejectionReason IS NOT NULL AND h.reviewedAt >= r.createdAt";
+
+/** An RCA closure's decision (UI review 42.5): approved (the case's columns), else returned or reopened (its history). */
+const CLOSED = 'r.closureApprovedAt IS NOT NULL';
+const lastClosureDecision = (column: Parameters<typeof latestClosureStep>[0]) =>
+  latestClosureStep(column, [
+    CLOSURE_APPROVED,
+    CLOSURE_RETURNED,
+    CASE_REOPENED,
+  ]);
+const CLOSURE_DECIDER = `CASE WHEN ${CLOSED} THEN r.closureApprovedBy ELSE ${lastClosureDecision('actor_id')} END`;
+const RCA_CLOSURE: ApprovalOutcomeSql = {
+  decided: `(${CLOSED} OR ${lastClosureDecision('action')} IN ('${CLOSURE_RETURNED}', '${CASE_REOPENED}'))`,
+  decision: `CASE WHEN ${CLOSED} THEN 'closed' WHEN ${lastClosureDecision('action')} = '${CLOSURE_RETURNED}' THEN 'returned' ELSE 'reopened' END`,
+  by: CLOSURE_DECIDER,
+  at: `CASE WHEN ${CLOSED} THEN r.closureApprovedAt ELSE ${lastClosureDecision('at')} END`,
+  reason: `CASE WHEN ${CLOSED} THEN NULL ELSE ${lastClosureDecision('reason')} END`,
+  // the shared participant rule (CA1), team members included: a SuperAdmin who took part decided its own closure
+  selfDecided: caseParticipantSql('r', `(${CLOSURE_DECIDER})`),
+};
+
+/** The month's latest step (`month_close_actions`, append-only): a reopen clears every sign-off of the month. */
+const LAST_MONTH_STEP = (column: string) =>
+  `(SELECT mca.${column} FROM month_close_actions mca WHERE mca.tenant_id = r.tenantId AND mca.month_close_id = r.id ORDER BY mca.created_at DESC, mca.id DESC LIMIT 1)`;
+const MONTH_REOPENED = `${LAST_MONTH_STEP('action')} = 'reopen'`;
+/** The materiality review was due when the month was reopened: its last quantity close found materiality findings. */
+const MATERIALITY_WAS_DUE =
+  "coalesce((SELECT jsonb_typeof(mca.detail->'materiality') = 'array' AND mca.detail->'materiality' <> '[]'::jsonb FROM month_close_actions mca WHERE mca.tenant_id = r.tenantId AND mca.month_close_id = r.id AND mca.action = 'close_quantities' ORDER BY mca.created_at DESC, mca.id DESC LIMIT 1), false)";
+
+/**
+ * A month step signed off (`by` / `at`), else undone by the month's reopen (UI review 42.5): who reopened it, when and
+ * the reason they gave. `due` limits the reopened read to months where the step was due.
+ */
+function monthStep(step: {
+  by: string;
+  at: string;
+  word: ApprovalDecision;
+  selfDecided: string;
+  due?: string;
+}): ApprovalOutcomeSql {
+  const reopened = step.due
+    ? `(${MONTH_REOPENED} AND ${step.due})`
+    : MONTH_REOPENED;
+  const signed = `${step.by} IS NOT NULL`;
+  return {
+    decided: `(${signed} OR ${reopened})`,
+    decision: `CASE WHEN ${signed} THEN '${step.word}' ELSE 'reopened' END`,
+    by: `coalesce(${step.by}, ${LAST_MONTH_STEP('actor_id')})`,
+    at: `CASE WHEN ${signed} THEN ${step.at} ELSE ${LAST_MONTH_STEP('created_at')} END`,
+    reason: `CASE WHEN ${signed} THEN NULL ELSE ${LAST_MONTH_STEP('reason')} END`,
+    selfDecided: step.selfDecided,
+  };
+}
+
 const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   plan: {
-    decided:
-      "((r.approvalState)::text IN ('approved', 'superseded') OR ((r.approvalState)::text = 'draft' AND h.currentVersion = r.version AND h.approvalStatus = 'Rejected'))",
+    decided: `((r.approvalState)::text IN ('approved', 'superseded') OR (${PLAN_RETURNED}))`,
     decision:
       "CASE WHEN (r.approvalState)::text = 'draft' THEN 'returned' ELSE 'approved' END",
     by: "CASE WHEN (r.approvalState)::text = 'draft' THEN (h.reviewedBy)::text ELSE (r.approvedBy)::text END",
@@ -98,7 +167,11 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   'valuation-policy': POLICY,
   'source-authority': POLICY,
   'loss-accounting': POLICY,
-  'source-status': VERSION,
+  // page 57 Ask 57.1 (a): a retired draft keeps its reason (UI review 42.5)
+  'source-status': {
+    ...VERSION,
+    reason: 'CASE WHEN r.approvedAt IS NULL THEN r.retirementReason END',
+  },
   adjustment: PROPOSAL,
   disposition: PROPOSAL,
   'uncertainty-budget': PROPOSAL,
@@ -109,7 +182,7 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
       "CASE WHEN r.retiredAt IS NOT NULL THEN 'retired' ELSE 'activated' END",
     by: `CASE WHEN r.retiredAt IS NOT NULL THEN r.updatedBy ELSE ${ACTIVE_VERSION('approved_by')} END`,
     at: `CASE WHEN r.retiredAt IS NOT NULL THEN r.retiredAt ELSE ${ACTIVE_VERSION('created_at')} END`,
-    reason: `CASE WHEN r.retiredAt IS NOT NULL THEN NULL ELSE ${ACTIVE_VERSION('reason')} END`,
+    reason: `CASE WHEN r.retiredAt IS NOT NULL THEN r.retireReason ELSE ${ACTIVE_VERSION('reason')} END`,
     selfDecided: `r.retiredAt IS NULL AND ${ACTIVE_VERSION('approved_by')} = ${ACTIVE_VERSION('authored_by')}`,
   },
   'period-review': {
@@ -139,29 +212,21 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
     reason: 'r.resolutionReason',
     selfDecided: "r.resolvedBy = (r.detail->'manual'->>'proposedBy')::uuid",
   },
-  'rca-closure': {
-    decided: 'r.closureApprovedAt IS NOT NULL',
-    decision: "'closed'",
-    by: 'r.closureApprovedBy',
-    at: 'r.closureApprovedAt',
-    selfDecided:
-      "r.closureApprovedBy IN (r.closureRequestedBy, r.createdBy, r.teamLeadId) OR coalesce(r.investigatorIds, '[]'::jsonb) ? (r.closureApprovedBy)::text",
-  },
-  'month-materiality': {
-    decided: 'r.materialityReviewedBy IS NOT NULL',
-    decision: "'reviewed'",
+  'rca-closure': RCA_CLOSURE,
+  'month-materiality': monthStep({
     by: 'r.materialityReviewedBy',
     at: 'r.materialityReviewedAt',
+    word: 'reviewed',
     selfDecided: 'r.materialityReviewedBy = r.quantitiesClosedBy',
-  },
-  'month-finance': {
-    decided: 'r.financeSignedOffBy IS NOT NULL',
-    decision: "'signed_off'",
+    due: MATERIALITY_WAS_DUE,
+  }),
+  'month-finance': monthStep({
     by: 'r.financeSignedOffBy',
     at: 'r.financeSignedOffAt',
+    word: 'signed_off',
     selfDecided:
       'r.financeSignedOffBy IN (r.quantitiesClosedBy, r.materialityReviewedBy)',
-  },
+  }),
   'month-lock': {
     decided: 'r.lockedBy IS NOT NULL',
     decision: "'locked'",

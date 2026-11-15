@@ -75,14 +75,15 @@ async function inboxQueryOf(definition: ApprovalDefinition) {
  */
 describe('approval request time (UI review 42.6)', () => {
   it('an RCA closure is requested when the closure was requested, not when the investigation was created', () => {
-    expect(step('rca-closure').createdAt).toBe(
-      'COALESCE(r.closureRequestedAt, r.createdAt)',
+    // UI review 42.5: once returned or reopened the case's request time is cleared; the history keeps it
+    expect(step('rca-closure').createdAt).toMatch(
+      /^COALESCE\(r\.closureRequestedAt, \(SELECT al\.at FROM audit_log al .*'rca_case\.closure_requested'.*\), r\.createdAt\)$/,
     );
   });
 
   it('the inbox row, its order and its cursor all read the closure request time', async () => {
     const { selects, wheres, orders } = await inboxQueryOf(step('rca-closure'));
-    const at = 'COALESCE(r.closureRequestedAt, r.createdAt)';
+    const at = step('rca-closure').createdAt as string;
     expect(selects).toContain(
       `to_char(${at} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "at"`,
     );

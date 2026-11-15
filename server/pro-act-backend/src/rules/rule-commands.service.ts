@@ -27,6 +27,7 @@ import {
   versionNotFound,
 } from './rule-errors';
 import { assertRuleReferences } from './rule-references';
+import { retiredColumns } from './rule-retire';
 
 export interface NewRule {
   kind: RuleKind;
@@ -141,6 +142,7 @@ export class RuleCommandsService {
           draftAuthor: context.userId,
           draftUpdatedAt: now,
           retiredAt: null,
+          retireReason: null,
           createdBy: context.userId,
           updatedBy: context.userId,
         }),
@@ -257,16 +259,19 @@ export class RuleCommandsService {
     });
   }
 
-  /** Stops applying the rule; its versions and simulations stay. */
-  async retire(context: RequestContext, target: RuleTarget): Promise<Rule> {
+  /** Stops applying the rule, keeping the reason given; its versions and simulations stay. */
+  async retire(
+    context: RequestContext,
+    target: RuleTarget,
+    reason?: string,
+  ): Promise<Rule> {
     const tenantId = this.writerTenant(context);
     return this.locked(tenantId, target, async (manager, rule) => {
       if (rule.state === 'retired') throw ruleRetired();
-      Object.assign(rule, {
-        state: 'retired',
-        retiredAt: new Date(),
-        updatedBy: context.userId,
-      });
+      Object.assign(
+        rule,
+        retiredColumns({ actorId: context.userId, reason, at: new Date() }),
+      );
       return manager.save(rule);
     });
   }

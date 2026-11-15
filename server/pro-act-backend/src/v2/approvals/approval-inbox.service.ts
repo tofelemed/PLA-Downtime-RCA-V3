@@ -98,8 +98,9 @@ export class ApprovalInboxService {
   }
 
   /**
-   * "Exactly the value needing approval" of one pending record: its fields against the approved /
-   * effective predecessor, or its full content without one. Same 404 / 400 as `get`.
+   * "Exactly the value needing approval" of one record: its fields against the approved / effective predecessor, or its
+   * full content without one. A decided record reads against the predecessor in force when it was decided, never
+   * today's (UI review 42.5). Same 404 / 400 as `get`.
    */
   async changesOf(
     context: RequestContext,
@@ -107,9 +108,12 @@ export class ApprovalInboxService {
     id: string,
   ): Promise<ApprovalChangesView> {
     const item = await this.get(context, kind, id);
-    const sets = await this.changes.changesOf(requireTenantId(context), kind, [
-      id,
-    ]);
+    const sets = await this.changes.changesOf(
+      requireTenantId(context),
+      kind,
+      [id],
+      item.outcome?.decidedAt ?? null,
+    );
     const set = sets.get(id) ?? {
       mode: 'full',
       beforeLabel: null,

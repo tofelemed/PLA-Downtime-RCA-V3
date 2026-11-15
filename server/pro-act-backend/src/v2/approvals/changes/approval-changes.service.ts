@@ -9,7 +9,8 @@ import { withNames } from './name-refs';
 import { loadRecordChanges, loadStopMergeChanges } from './record-changes';
 import { loadPeriodChanges, loadProposalChanges } from './review-changes';
 import { VERSION_CHANGE_KINDS } from './version-changes';
-import { loadRuleChanges, WORKFLOW_CHANGE_KINDS } from './workflow-changes';
+import { loadRuleChanges } from './rule-changes';
+import { WORKFLOW_CHANGE_KINDS } from './workflow-changes';
 
 const FAMILY_KINDS = { ...VERSION_CHANGE_KINDS, ...WORKFLOW_CHANGE_KINDS };
 const MONTH_KINDS = new Set([
@@ -35,13 +36,17 @@ export class ApprovalChangesService {
     private readonly policies: AccountingPoliciesService,
   ) {}
 
-  /** Change sets of pending records of one kind (a bounded number of queries for every id). */
+  /**
+   * Change sets of records of one kind (a bounded number of queries for every id): pending ones against the versions
+   * approved now; with `asOf` (when a decided record was decided) against those in force then (UI review 42.5).
+   */
   async changesOf(
     tenantId: string,
     kind: string,
     ids: readonly string[],
+    asOf: string | null = null,
   ): Promise<Map<string, ChangeSet>> {
-    const sources = await this.namedSources(tenantId, kind, ids);
+    const sources = await this.namedSources(tenantId, kind, ids, asOf);
     return new Map(sources.map((source) => [source.id, changeSetOf(source)]));
   }
 
@@ -66,12 +71,13 @@ export class ApprovalChangesService {
     tenantId: string,
     kind: string,
     ids: readonly string[],
+    asOf: string | null = null,
   ): Promise<ChangeSource[]> {
     if (ids.length === 0) return [];
     return withNames(
       this.manager,
       tenantId,
-      await this.sourcesOf(tenantId, kind, ids),
+      await this.sourcesOf(tenantId, kind, ids, asOf),
     );
   }
 
@@ -79,9 +85,11 @@ export class ApprovalChangesService {
     tenantId: string,
     kind: string,
     ids: readonly string[],
+    asOf: string | null,
   ): Promise<ChangeSource[]> {
     const family = FAMILY_KINDS[kind];
-    if (family) return loadFamilyChanges(this.manager, family, tenantId, ids);
+    if (family)
+      return loadFamilyChanges(this.manager, family, tenantId, ids, asOf);
     if (kind === 'rule') return loadRuleChanges(this.manager, tenantId, ids);
     if (DETAIL_ONLY.has(kind))
       return loadPeriodChanges(this.manager, this.policies, tenantId, ids);

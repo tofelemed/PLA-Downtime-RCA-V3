@@ -12,6 +12,13 @@ import { ChangeRow, FieldSpec } from './change-types';
 import { FamilyKind } from './family-changes';
 
 const APPROVED = "v.state = 'approved'";
+/**
+ * In force when a decided version was decided (UI review 42.5): approved before it and not retired by then. A supersede
+ * only closes the predecessor's window, so it stays; a retired version is never written again, so its last write is
+ * the retirement.
+ */
+const APPROVED_AS_OF =
+  "v.approvedAt IS NOT NULL AND v.approvedAt < :asOf AND NOT (v.state = 'retired' AND v.updatedAt <= :asOf)";
 const text = (row: ChangeRow, key: string): string | null =>
   typeof row[key] === 'string' ? row[key] : null;
 
@@ -56,9 +63,12 @@ const rateUnit = (row: ChangeRow) => {
 };
 
 const version = (
-  kind: Omit<FamilyKind, 'approved' | 'specs'> & { specs: FieldSpec[] },
+  kind: Omit<FamilyKind, 'approved' | 'approvedAsOf' | 'specs'> & {
+    specs: FieldSpec[];
+  },
 ): FamilyKind => ({
   approved: APPROVED,
+  approvedAsOf: APPROVED_AS_OF,
   ...kind,
   specs: [...kind.specs, ...VALIDITY],
 });

@@ -63,8 +63,11 @@ interface Gates {
   rootCauseRule: RootCauseRule;
 }
 
-/** Audit verb of a move: the closure steps by name, every other move as `transitioned`. */
-function transitionVerb(transition: Transition): string {
+/**
+ * Audit verb of a move: the closure steps by name, every other move as `transitioned`. The approval page reads the
+ * closure steps back from the history (`v2/approvals/rca-closure-history.ts`).
+ */
+export function transitionVerb(transition: Transition): string {
   if (transition.to === 'Closure Review') return 'closure_requested';
   if (transition.to === 'Closed') return 'closed';
   if (transition.from === 'Closure Review') return 'closure_rejected';

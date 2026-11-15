@@ -60,4 +60,8 @@ export class Rule extends TenantScopedEntity {
 
   @Column({ name: 'retired_at', type: 'timestamptz', nullable: true })
   retiredAt: Date | null;
+
+  /** why the approver retired the rule (UI review 42.5); null when none was given or before it was kept */
+  @Column({ name: 'retire_reason', type: 'text', nullable: true })
+  retireReason: string | null;
 }
