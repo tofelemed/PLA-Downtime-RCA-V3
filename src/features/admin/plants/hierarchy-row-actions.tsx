@@ -1,5 +1,7 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { ActionIcon } from '@/lib/icons';
@@ -7,8 +9,40 @@ import { PLANTS_PAGE } from './plants-page-path';
 
 type Kind = 'organization' | 'plant';
 
-/** The trash icon of a row and its confirmation with the delete rule (unchanged). */
-export function DeleteButton({ name, kind, onConfirm }: { name: string; kind: Kind; onConfirm: () => Promise<unknown> }) {
+/**
+ * A trash the record's state blocks (UI review 44.1; the X9 pattern): it stays in place and focusable (`aria-disabled`),
+ * its reason is the tooltip on hover and focus and the button's description, and a press does nothing.
+ */
+function BlockedDeleteButton({ name, kind, reason }: { name: string; kind: Kind; reason: string }) {
+  const reasonId = useId();
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${kind} ${name}`} aria-disabled="true" aria-describedby={reasonId} className="cursor-not-allowed opacity-50">
+            <ActionIcon.delete aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{reason}</TooltipContent>
+      </Tooltip>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
+    </TooltipProvider>
+  );
+}
+
+export interface DeleteButtonProps {
+  name: string;
+  kind: Kind;
+  /** why the record cannot be deleted now (the server's `deleteBlockedReason`): the trash is then disabled with it */
+  blockedReason: string | null;
+  onConfirm: () => Promise<unknown>;
+}
+
+/** The trash icon of a row and its confirmation with the delete rule; blocked with its reason when the record is not empty. */
+export function DeleteButton({ name, kind, blockedReason, onConfirm }: DeleteButtonProps) {
+  if (blockedReason) return <BlockedDeleteButton name={name} kind={kind} reason={blockedReason} />;
   return (
     <ConfirmDialog
       trigger={<IconButton icon={ActionIcon.delete} label={`Delete ${kind} ${name}`} />}
@@ -34,11 +68,14 @@ export function EditLink({ kind, id, name }: { kind: Kind; id: string; name: str
   );
 }
 
-/** An organization row's "Add plant": the new plant form with this organization chosen (ruling 16). */
-export function AddPlantLink({ organizationId }: { organizationId: string }) {
+/** An organization row's "Add plant" with the add icon, named "Add plant to <organization>" (ruling 16, UI review 44.2). */
+export function AddPlantLink({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
   return (
     <Button asChild variant="ghost" size="sm" className="whitespace-nowrap">
-      <Link to={`${PLANTS_PAGE}/new?organizationId=${encodeURIComponent(organizationId)}`}>Add plant</Link>
+      <Link to={`${PLANTS_PAGE}/new?organizationId=${encodeURIComponent(organizationId)}`} aria-label={`Add plant to ${organizationName}`}>
+        <ActionIcon.add aria-hidden="true" />
+        Add plant
+      </Link>
     </Button>
   );
 }

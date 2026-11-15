@@ -30,6 +30,7 @@ const plant = (calendarSystem: string, digits: string): PlantView => ({
   weekStart: 'saturday',
   isActive: true,
   canDelete: false,
+  deleteBlockedReason: null,
   canEdit: false,
   rowVersion: 1,
 });

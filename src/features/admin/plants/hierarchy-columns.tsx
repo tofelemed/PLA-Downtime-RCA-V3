@@ -15,15 +15,20 @@ const ACTIONS_HEADER = { header: <span className="sr-only">Actions</span>, heade
 const WIDE_ACTIONS = 'flex justify-end gap-1 whitespace-nowrap';
 const STACKED_ACTIONS = 'flex flex-wrap items-center gap-1';
 
-/** The row's Edit, Add plant and Delete, as the server's flags allow (unchanged). */
+/**
+ * The row's Edit, Add plant and Delete, as the server's flags allow. A super administrator's trash stays when the record
+ * is not empty, disabled with the server's reason (UI review 44.1); other roles see none.
+ */
 function useOrganizationActions() {
   const remove = useDeleteOrganization();
   const feedback = useCommandFeedback();
   return (org: OrganizationView, className: string) => (
     <div className={className}>
       {org.canEdit && <EditLink kind="organization" id={org.id} name={org.name} />}
-      {org.canAddPlants && <AddPlantLink organizationId={org.id} />}
-      {org.canDelete && <DeleteButton name={org.name} kind="organization" onConfirm={() => feedback(() => remove.submit(org.id), 'Organization deleted')} />}
+      {org.canAddPlants && <AddPlantLink organizationId={org.id} organizationName={org.name} />}
+      {(org.canDelete || org.deleteBlockedReason) && (
+        <DeleteButton name={org.name} kind="organization" blockedReason={org.deleteBlockedReason} onConfirm={() => feedback(() => remove.submit(org.id), 'Organization deleted')} />
+      )}
     </div>
   );
 }
@@ -47,7 +52,9 @@ function usePlantActions() {
   return (plant: PlantView, className: string) => (
     <div className={className}>
       {plant.canEdit && <EditLink kind="plant" id={plant.id} name={plant.name} />}
-      {plant.canDelete && <DeleteButton name={plant.name} kind="plant" onConfirm={() => feedback(() => remove.submit(plant.id), 'Plant deleted')} />}
+      {(plant.canDelete || plant.deleteBlockedReason) && (
+        <DeleteButton name={plant.name} kind="plant" blockedReason={plant.deleteBlockedReason} onConfirm={() => feedback(() => remove.submit(plant.id), 'Plant deleted')} />
+      )}
     </div>
   );
 }

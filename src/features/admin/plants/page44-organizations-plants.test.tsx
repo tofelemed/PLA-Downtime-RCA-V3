@@ -12,21 +12,21 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { PlantsPage } = await import('./plants-page');
 
-const flags = { canAddPlants: true, canDelete: true, canEdit: true, rowVersion: 1 };
+const flags = { canAddPlants: true, canDelete: true, deleteBlockedReason: null, canEdit: true, rowVersion: 1 };
 const ORGS = [
   { id: 'o1', code: 'ASPC', name: 'ASPC', ...flags },
   { id: 'o2', code: 'demo-org', name: 'Demo Org', ...flags },
-  { id: 'o3', code: 'MPC-TRAIN', name: 'Marun', ...flags },
+  { id: 'o3', code: 'MPC-TRAIN', name: 'Marun', ...flags, canDelete: false, deleteBlockedReason: 'Has plants.' },
   { id: 'o4', code: 'partner-org', name: 'Partner Org', ...flags },
 ];
-interface PlantRow { id: string; code: string; name: string; organizationName: string | null; timezone: string | null; weekStart: string }
-const plant = (row: PlantRow) => ({
-  ...row, description: null, organizationId: 'o1', calendarSystem: 'gregorian', digits: 'latin', canEdit: true, canDelete: true, timezoneEditable: true, rowVersion: 1,
+interface PlantRow { id: string; code: string; name: string; organizationName: string | null; timezone: string | null; weekStart: string; deleteBlockedReason?: string | null }
+const plant = ({ deleteBlockedReason = null, ...row }: PlantRow) => ({
+  ...row, description: null, organizationId: 'o1', calendarSystem: 'gregorian', digits: 'latin', canEdit: true, canDelete: deleteBlockedReason === null, deleteBlockedReason, timezoneEditable: true, rowVersion: 1,
 });
 const PLANTS = [
   plant({ id: 'p1', code: 'demo-plant-2', name: 'Demo Plant 2', organizationName: 'Demo Org', timezone: null, weekStart: 'monday' }),
   plant({ id: 'p2', code: 'HDPE1', name: 'HDPE', organizationName: 'ASPC', timezone: 'Asia/Tehran', weekStart: 'saturday' }),
-  plant({ id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationName: 'Marun', timezone: 'Asia/Tehran', weekStart: 'saturday' }),
+  plant({ id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationName: 'Marun', timezone: 'Asia/Tehran', weekStart: 'saturday', deleteBlockedReason: 'Has units or users.' }),
   plant({ id: 'p4', code: 'orphan', name: 'Orphan plant', organizationName: null, timezone: 'UTC', weekStart: 'monday' }),
 ];
 const SITE = { id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 2 };
@@ -114,11 +114,36 @@ describe('page 44 organizations & plants', () => {
     for (const text of ['HDPE plant', 'HDPE-TRAIN', 'Marun', 'Asia/Tehran · Gregorian · Week starts Saturday']) expect(flat(row)).toContain(text);
     const marun = await rowOf(/MPC-TRAIN/);
     expect(within(marun).getByRole('link', { name: 'Edit organization Marun' })).toBeInTheDocument();
-    expect(within(marun).getByRole('link', { name: 'Add plant' })).toBeInTheDocument();
+    expect(within(marun).getByRole('link', { name: 'Add plant to Marun' })).toBeInTheDocument();
     expect(within(marun).getByRole('button', { name: 'Delete organization Marun' })).toBeInTheDocument();
     const site = within(screen.getByTestId('sites-card')).getByRole('row', { name: /Default/ });
     expect(flat(site)).toContain('Asia/Tehran · Day starts 06:00 · 2 units');
     expect(tooWide(container)).toEqual([]);
+  });
+
+  it('delete (UI review 44.1): a record that cannot be deleted keeps its trash, disabled and described by its reason; an empty one confirms', async () => {
+    show();
+    const busy = within(await rowOf(/HDPE-TRAIN/)).getByRole('button', { name: 'Delete plant HDPE plant' });
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
+    expect(document.getElementById(busy.getAttribute('aria-describedby')!)).toHaveTextContent('Has units or users.');
+    fireEvent.click(busy);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const org = within(await rowOf(/MPC-TRAIN/)).getByRole('button', { name: 'Delete organization Marun' });
+    expect(document.getElementById(org.getAttribute('aria-describedby')!)).toHaveTextContent('Has plants.');
+    const empty = within(await rowOf(/HDPE1/)).getByRole('button', { name: 'Delete plant HDPE' });
+    expect(empty).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(empty);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete plant HDPE?');
+  });
+
+  it('add plant (UI review 44.2): each row link names its organization and carries the add icon', async () => {
+    show();
+    await rowOf(/HDPE-TRAIN/);
+    const row = within(screen.getByTestId('organizations-card')).getByRole('row', { name: /ASPC/ });
+    const link = within(row).getByRole('link', { name: 'Add plant to ASPC' });
+    expect(link).toHaveTextContent('Add plant');
+    expect(link.querySelector('svg')).not.toBeNull();
+    expect(link).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
   });
 
   it('roles: a plant administrator adds sites but no organizations or plants', async () => {
