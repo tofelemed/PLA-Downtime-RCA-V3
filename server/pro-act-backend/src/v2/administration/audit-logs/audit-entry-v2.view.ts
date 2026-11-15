@@ -177,12 +177,70 @@ function underPhrase(
   return noun && words ? `${words[0]} ${noun} ${words[1]} ${parent}` : null;
 }
 
+/**
+ * Actions a route may end in (`POST /v2/valuation-rates/:id/approve`), in the words a summary names them: such a
+ * write is stored as a create, but it acted on the record (63.6 follow-up).
+ */
+const ROUTE_ACTIONS: Readonly<Record<string, string>> = {
+  approve: 'Approved',
+  reject: 'Rejected',
+  submit: 'Submitted',
+  return: 'Returned',
+  publish: 'Published',
+  unpublish: 'Unpublished',
+  retire: 'Retired',
+  restore: 'Restored',
+  revoke: 'Revoked',
+  revise: 'Revised',
+  retract: 'Retracted',
+  reopen: 'Reopened',
+  close: 'Closed',
+  complete: 'Completed',
+  accept: 'Accepted',
+  dismiss: 'Dismissed',
+  resolve: 'Resolved',
+  activate: 'Activated',
+  certify: 'Certified',
+  lock: 'Locked',
+  verify: 'Verified',
+};
+
+const ROUTE_WORD = /^[a-z][a-z-]*$/;
+
+/** The route of an automatic entry's technical tail (` via API POST /api/v2/…`), as segments after the version. */
+function tailSegments(tail: string): string[] {
+  const path = / via API [A-Z]+ (\S+)/.exec(tail)?.[1] ?? '';
+  return path
+    .split('?')[0]
+    .replace(/^\/?api\/?/, '')
+    .replace(/^v\d+\//, '')
+    .split('/')
+    .filter(Boolean);
+}
+
+/**
+ * "Approved valuation rate", "Approved loss accounting version" (`/loss-accounting/versions/:id/approve`: the
+ * collection under the record's route names it whole); null when the route does not end in an action.
+ */
+function routeActionPhrase(tail: string, parent: string): string | null {
+  const segments = tailSegments(tail);
+  const action =
+    segments.length > 1 ? ROUTE_ACTIONS[segments[segments.length - 1]] : null;
+  if (!action) return null;
+  const nested =
+    segments.length === 4 && ROUTE_WORD.test(segments[1])
+      ? ` ${singularOf(segments[1].replace(/-/g, ' '))}`
+      : '';
+  return `${action} ${parent}${nested}`;
+}
+
 const joined = (...parts: Array<string | null>): string =>
   parts.filter((part): part is string => Boolean(part)).join(' · ');
 
 /**
  * An automatic entry in words (QA audit: `CREATE Exports "unknown"`): "Created export · Period summary
- * CSV"; an unknown or id-only name is left out. A write under a record names what it added (63.6).
+ * CSV"; an unknown or id-only name is left out. A write under a record names what it added (63.6), an
+ * action on a record names the action ("Approved valuation rate", 63.6 follow-up).
  */
 function autoEntryParts(text: string, tail: string): AuditSummaryParts {
   const match = AUTO_ENTRY.exec(text);
@@ -192,7 +250,9 @@ function autoEntryParts(text: string, tail: string): AuditSummaryParts {
   const under = subresourceOf(tail);
   const recordName = under?.child ? null : name;
   const parent = recordNoun(type);
-  const phrase = under ? underPhrase(verb, under.kind, parent) : null;
+  const phrase =
+    (under ? underPhrase(verb, under.kind, parent) : null) ??
+    routeActionPhrase(tail, parent);
   if (phrase) {
     const childName = under?.child ? name : null;
     return {

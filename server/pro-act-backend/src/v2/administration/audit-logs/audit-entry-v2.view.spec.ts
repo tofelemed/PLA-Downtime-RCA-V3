@@ -132,15 +132,78 @@ describe('audit entry view: each fact once (UI review 63.4–63.6)', () => {
       recordName: null,
       summaryRest: 'Created connection · Nightly backfill',
     });
+  });
+
+  it('an action on a record names the action, not "Created" (63.6 follow-up)', () => {
     expect(
       auditSummaryParts(
         `CREATE ValuationRates "Rate 3" via API POST /api/v2/valuation-rates/${CASE}/approve [approve]`,
       ),
     ).toEqual({
-      message: 'Created valuation rate · Rate 3',
+      message: 'Approved valuation rate · Rate 3',
       recordName: 'Rate 3',
-      summaryRest: null,
+      summaryRest: 'Approved valuation rate',
     });
+    // a route under the record's own collection names it whole: loss accounting → version
+    expect(
+      auditSummaryParts(
+        `CREATE LossAccounting "Loss accounting · version 2" via API POST /api/v2/loss-accounting/versions/${CASE}/approve`,
+      ),
+    ).toEqual({
+      message: 'Approved loss accounting version · Loss accounting · version 2',
+      recordName: 'Loss accounting · version 2',
+      summaryRest: 'Approved loss accounting version',
+    });
+    expect(
+      readableSummary(
+        `CREATE SourceAuthority "${CASE}" via API POST /api/v2/source-authority/versions/${CASE}/reject`,
+      ),
+    ).toBe('Rejected source authority version');
+    expect(
+      readableSummary(
+        `CREATE ProductionPlans "March plan" via API POST /api/v2/production-plans/${CASE}/submit [submit]`,
+      ),
+    ).toBe('Submitted production plan · March plan');
+    expect(
+      readableSummary(
+        `CREATE ProductionPlans "March plan" via API POST /api/v2/production-plans/${CASE}/return [return]`,
+      ),
+    ).toBe('Returned production plan · March plan');
+    expect(
+      readableSummary(
+        `CREATE CalendarVersions "${CASE}" via API POST /api/v2/calendar-versions/${CASE}/publish [publish]`,
+      ),
+    ).toBe('Published calendar version');
+    expect(
+      readableSummary(
+        `CREATE Products "PE 100" via API POST /api/v2/products/${CASE}/retire [retire]`,
+      ),
+    ).toBe('Retired product · PE 100');
+  });
+
+  it('an action that answers with another record keeps that record’s name in the summary', () => {
+    expect(
+      auditSummaryParts(
+        `CREATE DemandStatuses "March" via API POST /api/v2/demand-statuses/${CASE}/approve [approve ${CHILD}]`,
+      ),
+    ).toEqual({
+      message: 'Approved demand status · March',
+      recordName: null,
+      summaryRest: 'Approved demand status · March',
+    });
+  });
+
+  it('a route word that is not an action, or a plain collection route, keeps today’s words', () => {
+    expect(
+      readableSummary(
+        `CREATE ProductionPeriods "${CASE}" via API POST /api/v2/production-periods/${CASE}/recompute [recompute]`,
+      ),
+    ).toBe('Created production period');
+    expect(
+      readableSummary(
+        'CREATE MonthCloses "October" via API POST /api/v2/month-closes',
+      ),
+    ).toBe('Created month close · October');
   });
 
   it('the entry view carries both fields; the stored details stay whole for the entry page', () => {
