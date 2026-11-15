@@ -34,12 +34,12 @@ export interface DateRangeInputProps {
   /** `date` mode: the legend is read by assistive technology only (the fields keep "From" / "To") */
   hideLegend?: boolean;
   /**
-   * `date` mode: the fields are toolbar items — h-9 controls sized to their date; the fieldset takes no box and
-   * From and To share one row that wraps as a unit, never split across the toolbar's rows (UI review X1). Implies
-   * `hideLegend`.
+   * The fields are toolbar items — h-9 controls sized to their date; the fieldset takes no box (UI review X1). Implies
+   * `hideLegend`. `date` mode: From and To share one row that wraps as a unit, never split across the toolbar's rows.
+   * `datetime` mode (opt-in, page 59): From and To each stay whole and wrap between them.
    */
   toolbar?: boolean;
-  /** `date` mode: the From / To labels are read by assistive technology only (a page band names controls by their values) */
+  /** The From / To labels are read by assistive technology only (a page band names controls by their values); `datetime` too (page 59) */
   hideFieldLabels?: boolean;
   /**
    * `date` mode, opt-in: the caller's own error for days that are in order (page 43: a window longer than 31 days), shown
@@ -99,7 +99,7 @@ function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled,
   );
 }
 
-function InstantRangeFields({ label, value, timeZone, onChange, calendar, disabled }: FieldsProps) {
+function InstantRangeFields({ label, value, timeZone, onChange, calendar, disabled, toolbar, hideFieldLabels }: FieldsProps) {
   const [range, setRange] = useState<InstantRange>(value);
   useEffect(() => {
     setRange((current) => (current.from === value.from && current.to === value.to ? current : value));
@@ -109,18 +109,20 @@ function InstantRangeFields({ label, value, timeZone, onChange, calendar, disabl
     setRange(next);
     if (!instantRangeError(next)) onChange(next);
   };
-  const common = { timeZone, calendar, disabled };
+  const common = { timeZone, calendar, disabled, compact: toolbar, hideLegend: hideFieldLabels };
   return (
-    <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="text-sm font-medium leading-none">{label}</legend>
-      <DateTimeInput label="From" value={range.from} onChange={(from) => update({ ...range, from })} {...common} />
-      <DateTimeInput
-        label="To"
-        value={range.to}
-        error={instantRangeError(range)}
-        onChange={(to) => update({ ...range, to })}
-        {...common}
-      />
+    <fieldset className={toolbar ? 'contents' : 'space-y-2'} disabled={disabled}>
+      <legend className={toolbar ? 'sr-only' : 'text-sm font-medium leading-none'}>{label}</legend>
+      <div className={toolbar ? 'flex flex-wrap items-start gap-3' : 'space-y-2'}>
+        <DateTimeInput label="From" value={range.from} onChange={(from) => update({ ...range, from })} {...common} />
+        <DateTimeInput
+          label="To"
+          value={range.to}
+          error={instantRangeError(range)}
+          onChange={(to) => update({ ...range, to })}
+          {...common}
+        />
+      </div>
     </fieldset>
   );
 }

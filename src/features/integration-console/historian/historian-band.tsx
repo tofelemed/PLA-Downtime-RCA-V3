@@ -38,8 +38,8 @@ function ExportButton({ onExport }: { onExport: (() => void) | null }) {
 
 /**
  * The trend band (page 59 rulings 2–4): the signals search field (multi, at most five, current signals only), then the
- * unlabelled From and To fields, "Export CSV" at the far end. Below 640 px it folds into its summary. The URL keys are
- * unchanged.
+ * unlabelled From and To fields with their dates and times, the period the request uses and the summary states (UI review
+ * 59.1), "Export CSV" at the far end. Below 640 px it folds into its summary. The default and the URL keys are unchanged.
  */
 export function HistorianBand({ catalog, signalIds, range, timezone, invalid, onSignals, onRange, onExport }: HistorianBandProps) {
   const { shortDateTime } = useShortForms(timezone);
@@ -60,7 +60,7 @@ export function HistorianBand({ catalog, signalIds, range, timezone, invalid, on
         testId="trend-signal"
       />
       <div className={cn(invalid && '[&_input]:border-danger')}>
-        <DateRangeInput label="Period" value={range} timeZone={timezone} onChange={onRange} textEntry toLabel="To" calendarPicker toolbar hideLegend hideFieldLabels />
+        <DateRangeInput label="Period" mode="datetime" value={range} timeZone={timezone} onChange={onRange} toolbar hideFieldLabels />
       </div>
     </PageBand>
   );

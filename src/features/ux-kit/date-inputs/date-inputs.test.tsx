@@ -184,6 +184,25 @@ describe('DateRangeInput', () => {
     expect(onChange).toHaveBeenLastCalledWith({ from: '2026-09-23T00:00:00.000Z', to: null });
   });
 
+  it('datetime mode as toolbar items (opt-in, page 59): the legends are read by assistive technology only, the controls are h-9', () => {
+    const value: InstantRange = { from: '2026-11-13T06:30:00.000Z', to: '2026-11-14T06:30:00.000Z' };
+    render(<DateRangeInput label="Period" mode="datetime" value={value} timeZone="Asia/Tehran" onChange={vi.fn()} toolbar hideFieldLabels />);
+    expect(screen.getByText('Period')).toHaveClass('sr-only');
+    expect(screen.getByText('From').closest('legend')).toHaveClass('sr-only');
+    expect(screen.getByText('To').closest('legend')).toHaveClass('sr-only');
+    expect(screen.getByLabelText('From date')).toHaveValue('2026-11-13');
+    expect(screen.getByLabelText('From time')).toHaveValue('10:00');
+    expect(screen.getByLabelText('To date')).toHaveValue('2026-11-14');
+    expect(screen.getByLabelText('To time')).toHaveValue('10:00');
+    expect(screen.getByLabelText('From date').className).toContain('h-9');
+  });
+
+  it('datetime mode without the opt-ins keeps its visible legend and field legends', () => {
+    render(<DateRangeInput label="Window" mode="datetime" value={{ from: null, to: null }} timeZone="UTC" onChange={vi.fn()} />);
+    expect(screen.getByText('Window')).not.toHaveClass('sr-only');
+    expect(screen.getByText('From').closest('legend')).not.toHaveClass('sr-only');
+  });
+
   it('datetime mode emits instants and rejects an end before the start', () => {
     const onChange = vi.fn();
     const value: InstantRange = { from: '2026-10-12T06:00:00.000Z', to: null };

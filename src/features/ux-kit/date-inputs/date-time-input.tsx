@@ -22,12 +22,14 @@ export interface DateTimeInputProps {
   error?: string | null;
   /** opt-in h-9 date, calendar and time controls (forms of 36 px controls); default height otherwise */
   compact?: boolean;
+  /** opt-in (page 59): the legend is read by assistive technology only; the fields keep "<label> date" / "<label> time" */
+  hideLegend?: boolean;
 }
 
 /** Built like a FormField label: inline text on the parent's line, so it sits level with the labels beside it. */
-function DateTimeLegend({ label, required }: { label: string; required?: boolean }) {
+function DateTimeLegend({ label, required, hidden }: { label: string; required?: boolean; hidden?: boolean }) {
   return (
-    <legend>
+    <legend className={hidden ? 'sr-only' : undefined}>
       <span className="text-sm font-medium leading-none">
         {label}
         {required && <RequiredMarker />}
@@ -42,7 +44,7 @@ function DateTimeLegend({ label, required }: { label: string; required?: boolean
  * on a Jalali plant) with a calendar button that opens on the field's date, else today on the plant clock; the time as
  * `HH:MM`. Picking a date without a time means 00:00; until a date is chosen the time says "Choose the date first".
  */
-export function DateTimeInput({ label, value, timeZone, onChange, calendar, disabled, required, error, compact }: DateTimeInputProps) {
+export function DateTimeInput({ label, value, timeZone, onChange, calendar, disabled, required, error, compact, hideLegend }: DateTimeInputProps) {
   const [local, setLocal] = useState<LocalDateTime>(() => splitInstant(value, timeZone));
 
   useEffect(() => {
@@ -57,8 +59,8 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
   };
 
   return (
-    <fieldset className="space-y-1" disabled={disabled}>
-      <DateTimeLegend label={label} required={required} />
+    <fieldset className={hideLegend ? undefined : 'space-y-1'} disabled={disabled}>
+      <DateTimeLegend label={label} required={required} hidden={hideLegend} />
       <div className="flex flex-wrap items-start gap-2">
         {/* a compact date is sized to its 10 characters, so the time sits right after its calendar button */}
         <div className={compact ? 'shrink-0' : 'min-w-[10rem] flex-1'}>

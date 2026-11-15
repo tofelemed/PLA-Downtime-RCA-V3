@@ -58,8 +58,9 @@ describe('Enhanced Historian page gate (the route gate decides; the page keeps i
     expect(band.className).toContain('items-end');
     expect(within(band).getByRole('combobox', { name: 'Signals' })).toBeInTheDocument();
     expect(within(band).queryByTestId('trend-add')).toBeNull();
-    expect(within(band).getByLabelText('From')).toBeInTheDocument();
-    expect(within(band).getByLabelText('To')).toBeInTheDocument();
+    expect(within(band).getByLabelText('From date')).toBeInTheDocument();
+    expect(within(band).getByLabelText('To date')).toBeInTheDocument();
+    expect(within(band).getByLabelText('From time')).toBeInTheDocument();
     expect(within(band).queryByText('To (inclusive)')).toBeNull();
     expect(band.querySelector('input[type="date"]')).toBeNull();
     expect(await within(card).findByText(/No signals are defined yet|Choose one or more signals to trend/)).toBeInTheDocument();

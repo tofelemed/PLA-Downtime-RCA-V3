@@ -71,12 +71,33 @@ describe('page 59 — Enhanced historian', () => {
     expect(within(header).queryByRole('button')).toBeNull();
   });
 
+  it('band (UI review 59.1): From and To show the dates and times the request uses, the same period as the folded summary', () => {
+    const first = show(`?${RANGE}`);
+    const band = screen.getByRole('group', { name: 'Trend scope' });
+    expect([within(band).getByLabelText('From date'), within(band).getByLabelText('From time')].map((field) => (field as HTMLInputElement).value)).toEqual(['2026-11-13', '10:00']);
+    expect([within(band).getByLabelText('To date'), within(band).getByLabelText('To time')].map((field) => (field as HTMLInputElement).value)).toEqual(['2026-11-14', '10:00']);
+    first.unmount();
+    // the default last 24 hours: both fields show its start time, and the folded summary reads the same time
+    const second = show();
+    const defaultBand = screen.getByRole('group', { name: 'Trend scope' });
+    const fromTime = (within(defaultBand).getByLabelText('From time') as HTMLInputElement).value;
+    expect(fromTime).toMatch(/^\d{2}:\d{2}$/);
+    expect((within(defaultBand).getByLabelText('To time') as HTMLInputElement).value).toBe(fromTime);
+    second.unmount();
+    wide = false;
+    show();
+    const summary = within(screen.getByRole('group', { name: 'Trend scope' })).getByTestId('band-summary').textContent ?? '';
+    const [, from, to] = /(\d{1,2}\s\w{3}\s\d{2}:\d{2}) – (\d{1,2}\s\w{3}\s\d{2}:\d{2})/.exec(summary) ?? [];
+    expect([from.slice(-5), to.slice(-5)]).toEqual([fromTime, fromTime]);
+  });
+
   it('band: the signals field reads "Choose signals", From and To have accessible names, no visible Signal label or Add button', () => {
     show();
     const band = screen.getByRole('group', { name: 'Trend scope' });
     expect(within(band).getByRole('combobox', { name: 'Signals' })).toHaveAttribute('placeholder', 'Choose signals');
-    expect(within(band).getByLabelText('From')).toBeInTheDocument();
-    expect(within(band).getByLabelText('To')).toBeInTheDocument();
+    expect(within(band).getByLabelText('From date')).toBeInTheDocument();
+    expect(within(band).getByLabelText('To time')).toBeInTheDocument();
+    expect(within(band).getByText('From').closest('legend')).toHaveClass('sr-only');
     expect(within(band).queryByText('Signal', { selector: 'label' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Add to trend/ })).toBeNull();
   });
@@ -124,7 +145,7 @@ describe('page 59 — Enhanced historian', () => {
   it('31 days: a 40-day period marks both fields and says so, and asks for nothing', () => {
     show(`?signal=s1&from=${encodeURIComponent('2026-10-01T00:00:00.000Z')}&to=${encodeURIComponent('2026-11-10T00:00:00.000Z')}`);
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a period of at most 31 days.');
-    const fields = within(screen.getByRole('group', { name: 'Trend scope' })).getByLabelText('From').closest('div[class*="border-danger"]');
+    const fields = within(screen.getByRole('group', { name: 'Trend scope' })).getByLabelText('From date').closest('div[class*="border-danger"]');
     expect(fields).not.toBeNull();
     expect(calls.some((call) => call.url.pathname.endsWith('/preview'))).toBe(false);
   });
