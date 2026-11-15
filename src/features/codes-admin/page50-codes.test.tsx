@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { CodeDetailView } from '@/api/v2/types/codes-admin';
@@ -60,13 +60,30 @@ describe('page 50 · Code libraries', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow "Configuration" above "Codes & rules", no breadcrumb and no header button', () => {
+  it('header: the eyebrow "Configuration" above the tab title, no breadcrumb and no header button', () => {
     show();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1, name: 'Codes & rules' })).toBeInTheDocument();
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Code libraries' })).toBeInTheDocument();
     expect(within(banner).queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
     expect(within(banner).queryByTestId('code-new')).toBeNull();
+  });
+
+  // owner D27, UI review 50.2: the title follows the tab; the browser tab and the refusal read it too
+  it('header: the h1 follows ?tab=, and so do the browser tab and the refusal', () => {
+    const { unmount } = show('/master-data/codes-rules?tab=rules');
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'Rules' })).toBeInTheDocument();
+    expect(document.title).toContain('Rules');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Codes & rules' })).toBeNull();
+    unmount();
+    show('/master-data/codes-rules?tab=codes');
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'Code libraries' })).toBeInTheDocument();
+    expect(document.title).toContain('Code libraries');
+    cleanup();
+    actAs('');
+    show('/master-data/codes-rules?tab=rules');
+    expect(screen.getByText('Your roles in this plant do not include Rules.')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'Rules' })).toBeInTheDocument();
   });
 
   it('tab row: Code libraries, Rules and Failure dictionary, the current one marked; a manager approver sees the dictionary tab (Ask 50.1)', () => {
@@ -101,6 +118,15 @@ describe('page 50 · Code libraries', () => {
     expect(within(help).getByText(/Root causes for investigations are kept in/)).toBeInTheDocument();
     expect(within(help).getByText(/a default mapping in force/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'About Reason codes' })).toBeNull();
+  });
+
+  // UI review 50.5: a deep sub-code's long name may truncate; the link carries the full code and name
+  it('tree: each code-select carries the full code and name as its title', async () => {
+    reply = (call) => (call.url.searchParams.get('rootsOnly') === 'true' ? jsonResponse(200, listPage([code('r1', 'ELEC-TRIP', 'Electrical trip')])) : undefined);
+    show();
+    const link = await screen.findByTestId('code-select');
+    expect(link).toHaveAttribute('title', 'ELEC-TRIP Electrical trip');
+    expect(link).toHaveTextContent('ELEC-TRIP Electrical trip');
   });
 
   it.each(['reliability_engineer', 'production_accountant', 'operator'])('%s gets no "New code"', (role) => {

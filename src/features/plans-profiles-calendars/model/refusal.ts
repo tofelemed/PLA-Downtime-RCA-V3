@@ -94,7 +94,7 @@ export function conflictsOf(error: V2ApiError): ConflictLine[] {
 export function refusalOf(error: unknown): Refusal | null {
   if (!error) return null;
   if (!(error instanceof V2ApiError)) {
-    return { kind: 'other', title: 'Request failed', code: 'NETWORK', message: 'The request did not reach the server. Try again.', status: null, fieldErrors: {}, conflicts: [], correlationId: null };
+    return { kind: 'other', title: 'Request failed', code: 'NETWORK', message: 'The request did not go through. Check the connection and try again.', status: null, fieldErrors: {}, conflicts: [], correlationId: null };
   }
   const kind = kindOf(error);
   return {

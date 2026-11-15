@@ -151,7 +151,18 @@ describe('page 50 · rule page', () => {
     expect(within(table).getByText('Not stated')).toBeInTheDocument();
     expect(within(table).getByText(/^18 Oct \d\d:\d\d$/)).toBeInTheDocument();
     expect(within(table).getByTestId('in-force')).toBeInTheDocument();
-    fireEvent.click(within(table).getByTestId('rule-rollback'));
+    // UI review 50.6: Status holds the state only; Restore sits in the unheaded actions column at the row end
+    const headers = within(table).getAllByRole('columnheader');
+    const statusIndex = headers.findIndex((header) => header.textContent === 'Status');
+    expect(headers.at(-1)).toHaveAccessibleName('Actions');
+    for (const row of within(table).getAllByRole('row').slice(1)) {
+      const cells = within(row).getAllByRole('cell');
+      expect(within(cells[statusIndex]).queryByRole('button')).toBeNull();
+    }
+    expect(within(table).getByText('Earlier version')).toBeInTheDocument();
+    const rollback = within(table).getByTestId('rule-rollback');
+    expect(rollback.closest('td')).toBe(within(table).getAllByRole('row')[2].querySelector('td:last-child'));
+    fireEvent.click(rollback);
     const dialog = await screen.findByRole('alertdialog', { name: 'Restore version 1?' });
     fireEvent.change(within(dialog).getByLabelText('Why (optional)'), { target: { value: 'Version 2 flagged too much' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore version' }));

@@ -108,6 +108,9 @@ describe('page 50 · failure dictionary', () => {
     await within(table).findByText('GEARBOX');
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     expect(within(table).getAllByTestId('dictionary-stacked')[0]).toHaveTextContent('Maintainable item');
+    // UI review 50.3: without the column heading the phone line names the absent fact
+    expect(within(table).getAllByTestId('dictionary-stacked')[0]).toHaveTextContent('EXTRUDER · Asset types not set · since 17 Oct');
+    expect(within(table).queryByText('Not set')).toBeNull();
   });
 
   it('entry dialog: 40 px, "Add entry" disabled with its reason until the code and name are entered, "Pending (failure not known yet)"', async () => {

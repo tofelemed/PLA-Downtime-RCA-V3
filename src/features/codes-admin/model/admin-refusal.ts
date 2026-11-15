@@ -54,7 +54,7 @@ function referencesOf(error: V2ApiError): CodeReferencesView | null {
 export function adminRefusalOf(error: unknown): AdminRefusal | null {
   if (!error) return null;
   if (!(error instanceof V2ApiError)) {
-    return { kind: 'other', status: null, title: 'Request failed', code: 'NETWORK', message: 'The request did not reach the server. Try again.', fieldErrors: [], correlationId: null, references: null };
+    return { kind: 'other', status: null, title: 'Request failed', code: 'NETWORK', message: 'The request did not go through. Check the connection and try again.', fieldErrors: [], correlationId: null, references: null };
   }
   const kind = kindOf(error);
   return {

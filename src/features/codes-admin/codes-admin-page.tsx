@@ -15,6 +15,9 @@ type AdminTab = (typeof TABS)[number];
 
 const DICTIONARY_PATH = '/master-data/failure-dictionary';
 
+/** The title follows the tab of the area's row, as in Plant & equipment (owner D27, UI review 50.2); the refusal and the browser tab read it too. */
+const TAB_TITLES: Readonly<Record<AdminTab, string>> = { codes: 'Code libraries', rules: 'Rules' };
+
 /** "Next: …" in work order (page 50 ruling 15): codes → the rules that use them → the failure vocabulary, if readable. */
 function nextOf(tab: AdminTab, capabilities: Capabilities): { to: string; label: string } | undefined {
   if (tab === 'codes') return { to: RULES_TAB_PATH, label: 'Rules' };
@@ -27,7 +30,7 @@ function CodesAdminScreen() {
   const [tab] = useUrlParam<AdminTab>('tab', TABS, 'codes');
   const next = nextOf(tab, capabilities);
   return (
-    <MasterDataLayout alsoAllowed={capabilities.canViewOperations} title="Codes & rules" eyebrow="Configuration">
+    <MasterDataLayout alsoAllowed={capabilities.canViewOperations} title={TAB_TITLES[tab]} eyebrow="Configuration">
       {/* the lists are tabs of the area's one tab row (Code libraries · Rules · Failure dictionary), no nested tabs */}
       <div className="space-y-6" data-testid="codes-admin" data-tab={tab}>
         {tab === 'rules' ? <RulesPanel /> : <CodeLibraryBrowser />}

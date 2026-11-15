@@ -15,7 +15,8 @@ export interface DictionaryColumnContext {
 
 /** "Every class", or "Not applicable" on a class entry (page 50 ruling 13). */
 const classText = (entry: Entry) => (entry.kind === 'equipment_class' ? 'Not applicable' : entry.equipmentClass || 'Every class');
-const detailText = (entry: Entry) => (entry.assetTypes.length ? entry.assetTypes.join(', ') : (entry.category ?? 'Not set'));
+/** The wide table says "Not set" under its heading; the phone line, without the heading, names the fact (UI review 50.3). */
+const detailText = (entry: Entry, absent = 'Not set') => (entry.assetTypes.length ? entry.assetTypes.join(', ') : (entry.category ?? absent));
 const codeCell = (entry: Entry) => <span className="font-mono">{entry.code}</span>;
 
 function wideColumns({ canWrite, onRetire, shortDate }: DictionaryColumnContext): Column[] {
@@ -24,7 +25,7 @@ function wideColumns({ canWrite, onRetire, shortDate }: DictionaryColumnContext)
     { id: 'class', header: 'Equipment class', cell: classText },
     { id: 'code', header: 'Code', cell: codeCell, nowrap: true },
     { id: 'name', header: 'Name', cell: (e) => <NameCell entry={e} /> },
-    { id: 'detail', header: 'Asset types / category', cell: detailText },
+    { id: 'detail', header: 'Asset types / category', cell: (e) => detailText(e) },
     { id: 'from', header: 'In force since', cell: (e) => shortDate(e.effectiveFrom), nowrap: true },
     ...(canWrite ? [{ id: 'actions', header: '', headerLabel: 'Actions', align: 'right' as const, cell: (e: Entry) => <RetireButton entry={e} onRetire={onRetire} /> }] : []),
   ];
@@ -38,7 +39,7 @@ function stackedColumns({ canWrite, onRetire, shortDate }: DictionaryColumnConte
       lines={[
         { parts: [codeCell(e), DICTIONARY_KIND_LABELS[e.kind]], tone: 'strong' },
         { parts: [<NameCell key="name" entry={e} />] },
-        { parts: [classText(e), detailText(e), `since ${shortDate(e.effectiveFrom)}`], tone: 'muted' },
+        { parts: [classText(e), detailText(e, 'Asset types not set'), `since ${shortDate(e.effectiveFrom)}`], tone: 'muted' },
       ]}
       action={canWrite ? <RetireButton entry={e} onRetire={onRetire} /> : undefined}
     />

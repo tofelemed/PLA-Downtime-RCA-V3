@@ -27,7 +27,24 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** Words never shown on screen (base brief, UI review 50.4), as whole words outside comments. */
+const BANNED_WORDS = /\b(server|engine|payload|upsert)\b/i;
+/** unrouted, removed with the clean-up the owner approves (UI review 50.4) */
+const BANNED_WORD_EXCEPTIONS = new Set(['status-rules-moved.tsx']);
+
+const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 describe('codes & rules hygiene (plan 3.8)', () => {
+  it('no display string says "server", "engine", "payload" or "upsert" (UI review 50.4)', () => {
+    const offences = sourceFiles(FEATURE)
+      .filter((file) => !BANNED_WORD_EXCEPTIONS.has(file.split(/[\\/]/).pop() ?? ''))
+      .flatMap((file) => {
+        const match = BANNED_WORDS.exec(withoutComments(readFileSync(file, 'utf8')));
+        return match ? [`${relative(process.cwd(), file)}: ${match[0]}`] : [];
+      });
+    expect(offences).toEqual([]);
+  });
+
   it('the screen evaluates nothing and stores nothing in the browser', () => {
     const offences = sourceFiles(FEATURE).flatMap((file) => {
       const text = readFileSync(file, 'utf8');

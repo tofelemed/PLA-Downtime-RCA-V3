@@ -47,32 +47,43 @@ interface Cells {
   who: (entry: RuleVersionView) => string;
   reason: (entry: RuleVersionView) => ReactNode;
   diff: (entry: RuleVersionView) => ReactNode;
-  status: (entry: RuleVersionView) => ReactNode;
+  /** "Restore…" for rule approvers on an earlier version of a rule that is not retired; null when there is none */
+  action: ((entry: RuleVersionView) => ReactNode) | null;
 }
 
-/** Version · In force from · Drafted by · Activated by · Reason · Definition · Status; stacked below 640 px. */
+/** The state only (UI review 50.6): the server's "In force", or "Earlier version". */
+const statusCell = (entry: RuleVersionView): ReactNode => (entry.current ? <InForceBadge /> : 'Earlier version');
+
+function stackedColumns(cells: Cells): Column[] {
+  const cell = (entry: RuleVersionView) => (
+    <StackedCell
+      lines={[
+        { parts: entry.current ? [versionCell(entry)] : [versionCell(entry), 'Earlier version'], tone: 'strong', badge: entry.current ? <InForceBadge /> : undefined },
+        { parts: [`In force from ${cells.from(entry)}`, cells.who(entry)], tone: 'muted' },
+        { parts: [cells.reason(entry)] },
+        { parts: [cells.diff(entry)] },
+      ]}
+      action={cells.action?.(entry) ?? undefined}
+    />
+  );
+  return [{ id: 'version', header: 'Version', cell }];
+}
+
+/**
+ * Version · In force from · Drafted by · Activated by · Reason · Definition · Status, then an unheaded actions column for
+ * rule approvers (UI review 50.6); stacked below 640 px.
+ */
 function columnsOf(cells: Cells, wide: boolean): Column[] {
-  if (!wide) {
-    const cell = (entry: RuleVersionView) => (
-      <StackedCell
-        lines={[
-          { parts: [versionCell(entry)], tone: 'strong', badge: entry.current ? <InForceBadge /> : undefined },
-          { parts: [`In force from ${cells.from(entry)}`, cells.who(entry)], tone: 'muted' },
-          { parts: [cells.reason(entry)] },
-          { parts: [cells.diff(entry)] },
-        ]}
-        action={entry.current ? undefined : cells.status(entry)}
-      />
-    );
-    return [{ id: 'version', header: 'Version', cell }];
-  }
+  if (!wide) return stackedColumns(cells);
+  const action = cells.action;
   return [
     { id: 'version', header: 'Version', nowrap: true, cell: versionCell },
     { id: 'from', header: 'In force from', nowrap: true, cell: cells.from },
     { id: 'who', header: 'Drafted by · Activated by', cell: cells.who },
     { id: 'reason', header: 'Reason', cell: cells.reason },
     { id: 'changes', header: 'Definition', cell: cells.diff },
-    { id: 'action', header: 'Status', cell: cells.status },
+    { id: 'status', header: 'Status', nowrap: true, cell: statusCell },
+    ...(action ? [{ id: 'actions', header: '', headerLabel: 'Actions', align: 'right' as const, cell: action }] : []),
   ];
 }
 
@@ -94,10 +105,7 @@ export function RuleVersions({ rule, schema }: RuleVersionsProps) {
     who: (entry) => `${name(entry.authoredBy)} · ${name(entry.approvedBy)}`,
     reason: (entry) => entry.reason ?? <span className="text-muted-foreground">Not stated</span>,
     diff: (entry) => <DefinitionDiff rows={rows} index={rows.findIndex((row) => row.version === entry.version)} schema={schema} valueText={valueText} />,
-    status: (entry) => {
-      if (entry.current) return <InForceBadge />;
-      return rule.state !== 'retired' && canApproveRules ? <RuleRollbackAction rule={rule} version={entry.version} /> : 'Earlier version';
-    },
+    action: rule.state !== 'retired' && canApproveRules ? (entry) => (entry.current ? null : <RuleRollbackAction rule={rule} version={entry.version} />) : null,
   };
   return (
     <Section framed title="Version history" help={ruleVersionsHelp()} attributes={{ 'data-testid': 'rule-versions' }}>

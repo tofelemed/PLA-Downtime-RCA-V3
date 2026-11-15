@@ -90,7 +90,7 @@ function kindOf(error: V2ApiError, issues: WorkflowIssue[]): WorkflowProblemKind
 export function workflowProblemOf(error: unknown): WorkflowProblem | null {
   if (!error) return null;
   if (!(error instanceof V2ApiError)) {
-    return { kind: 'network', code: 'NETWORK', message: 'The request did not reach the server; nothing was saved. Try again.', status: null, issues: [], diff: null, correlationId: null };
+    return { kind: 'network', code: 'NETWORK', message: 'The request did not go through; nothing was saved. Check the connection and try again.', status: null, issues: [], diff: null, correlationId: null };
   }
   const issues = issuesOf(error);
   const kind = kindOf(error, issues);
