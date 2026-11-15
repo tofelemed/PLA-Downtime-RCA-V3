@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 import { SCHEDULE_CLASSES } from './downtime-filters';
-import { tooltipValue, trendPoints } from './trend-rows';
+import { tooltipValue, trendChartRows, trendPoints } from './trend-rows';
 
 /** Page 16 ruling 10 (downtime-sme G11): a class without a figure in a drawn day is no segment and "—", never 0. */
 describe('trend points', () => {
@@ -33,5 +33,30 @@ describe('trend points', () => {
     expect(tooltipValue(undefined, format)).toBe('—');
     expect(tooltipValue(5400, format)).toBe('1 h 30 min');
     expect(tooltipValue(0, format)).toBe(format(0));
+  });
+});
+
+/** UI review 39.5: the trend chart's axis is a time scale; the values table keeps the server rows. */
+describe('trend chart rows', () => {
+  const rows = [
+    { key: '2026-10-17', label: '17 Oct 2026', values: { unplanned: '5400' } },
+    { key: '2026-10-20', label: '20 Oct 2026', values: { planned: '600' } },
+  ];
+
+  it('puts an empty row on each missing day, with no value, and ticks without the year', () => {
+    const chart = trendChartRows(rows, 'day', {});
+    expect(chart.map((row) => [row.key, row.gap ?? false])).toEqual([
+      ['2026-10-17', false],
+      ['2026-10-18', true],
+      ['2026-10-19', true],
+      ['2026-10-20', false],
+    ]);
+    expect(chart[1]).toMatchObject({ label: '18 Oct 2026', tick: '18 Oct', values: {} });
+    expect(chart[0]).toMatchObject({ label: '17 Oct 2026', tick: '17 Oct', values: { unplanned: '5400' } });
+    expect(trendPoints(chart, ['unplanned'])[1]).toEqual({ label: '18 Oct 2026', unplanned: null });
+  });
+
+  it('a label the server named itself is its own tick', () => {
+    expect(trendChartRows([{ key: '2026-10-17 A', label: 'Shift A of 17 Oct', values: {} }], 'shift', {})[0].tick).toBe('Shift A of 17 Oct');
   });
 });

@@ -112,6 +112,15 @@ export function paretoAxisLabel(label: string): string {
   return code.length > AXIS_LABEL_MAX ? `${code.slice(0, AXIS_LABEL_MAX - 1)}…` : code;
 }
 
+/**
+ * Pareto axis tick of a server reason label without the code library (Dashboard, UI review 39.5): the code of
+ * "CODE Name" (codes hold no space, code library rule), cut as `paretoAxisLabel` cuts it.
+ */
+export function serverLabelTick(label: string): string {
+  const cut = label.indexOf(' ');
+  return paretoAxisLabel(cut > 0 ? label.slice(0, cut) : label);
+}
+
 export function drillParamOf(selection: Pick<DrillSelection, 'reasonId'>): string {
   return selection.reasonId ?? UNCODED_BAR;
 }

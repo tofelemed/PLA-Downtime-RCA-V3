@@ -14,6 +14,8 @@ const TRAVERSE = Object.fromEntries(
 		'border-subtle', 'border-strong', 'text-primary', 'text-secondary', 'text-muted',
 		'action-primary', 'action-hover', 'action-active', 'action-on', 'focus', 'ai-fg', 'ai-bg',
 		...['danger', 'warning', 'success', 'info', 'unknown'].flatMap((tone) => [`status-${tone}-fg`, `status-${tone}-bg`]),
+		// chart series (skill §6) for the stop timeline's class fills, the same colours as the class charts (UI review 39.5)
+		...[1, 2, 3, 4, 5, 6].map((series) => `chart-series-${series}`),
 	].map((name) => [name, token(`traverse-${name}`)]),
 );
 

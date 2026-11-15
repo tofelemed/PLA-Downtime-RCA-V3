@@ -1,16 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { reasonCodeOf } from './downtime-pareto-bars';
-import { legendText } from './downtime-trend-bars';
+import { legendText } from '@/features/ux-kit/chart-legend';
 
 describe('dashboard chart labels', () => {
-  it('shows only the reason code on the Pareto axis', () => {
-    expect(reasonCodeOf('M-101 · Gearbox failure')).toBe('M-101');
-    expect(reasonCodeOf('Not categorised')).toBe('Not categorised');
-  });
-
-  it('draws legend text in the foreground token', () => {
+  it('draws legend text in the chart text token, never the series colour (Traverse §6)', () => {
     render(<>{legendText('Not classified')}</>);
-    expect(screen.getByText('Not classified')).toHaveStyle({ color: 'var(--foreground)' });
+    expect(screen.getByText('Not classified')).toHaveStyle({ color: 'var(--traverse-text-secondary)' });
   });
 });

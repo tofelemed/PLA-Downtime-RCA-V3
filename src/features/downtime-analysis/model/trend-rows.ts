@@ -1,4 +1,6 @@
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
+import { axisSlots } from '@/features/pla-analytics/model/time-axis';
+import type { CalendarDisplayOptions } from '@/lib/dates';
 import type { ScheduleClass } from './downtime-filters';
 
 export interface TrendSeries {
@@ -10,6 +12,10 @@ export interface TrendSeries {
 export interface TrendRow {
   key: string;
   label: string;
+  /** the chart's axis tick (the short date, without the year inside one year) */
+  tick?: string;
+  /** a bucket between two server buckets with no data of its own: an empty slot on the chart's time axis */
+  gap?: boolean;
   values: Partial<Record<ScheduleClass, string>>;
 }
 
@@ -28,6 +34,20 @@ export function trendRows(series: readonly TrendSeries[]): TrendRow[] {
     }
   }
   return [...rows.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/**
+ * The chart's rows on a time axis (UI review 39.5): the trend rows in their order, with an empty row for each bucket
+ * missing between two of them, each ticked in the short date (no year inside one year). The values table keeps the
+ * trend rows alone.
+ */
+export function trendChartRows(rows: readonly TrendRow[], groupBy: string, pref: CalendarDisplayOptions): TrendRow[] {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  return axisSlots(rows.map((row) => row.key), groupBy, pref).map((slot) => {
+    const row = slot.gap ? undefined : byKey.get(slot.key ?? '');
+    if (!row) return { key: slot.key ?? '', label: slot.label, tick: slot.tick, gap: true, values: {} };
+    return { ...row, tick: row.label === slot.label ? slot.tick : row.label };
+  });
 }
 
 /** One bar of the chart: the row's label and each class's value as a number, or null where the report sent none. */

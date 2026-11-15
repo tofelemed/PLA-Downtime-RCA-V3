@@ -157,11 +157,13 @@ describe('Downtime analysis cleanup: Overview', () => {
     expect(screen.queryByText('More downtime figures')).toBeNull();
   });
 
-  it('chart colours: unplanned is the loss red, planned the neutral slate, from the chart palette (owner D4-C)', async () => {
+  it('chart colours: the classes take chart series tokens, never the status colours (UI review 39.5)', async () => {
     const { CLASS_COLOURS } = await import('./model/class-colours');
-    expect(CLASS_COLOURS.unplanned.chart).toBe('hsl(var(--chart-danger))');
-    expect(CLASS_COLOURS.planned.chart).toBe('hsl(var(--chart-8))');
-    expect(Object.values(CLASS_COLOURS).every((colour) => colour.chart.startsWith('hsl(var(--'))).toBe(true);
+    expect(CLASS_COLOURS.unplanned.chart).toBe('var(--traverse-chart-series-3)');
+    expect(CLASS_COLOURS.planned.chart).toBe('var(--traverse-chart-series-6)');
+    expect(Object.values(CLASS_COLOURS).every((colour) => /^var\(--traverse-chart-series-[1-6]\)$/.test(colour.chart))).toBe(true);
+    // the timeline keeps Not classified as the hatched gap (downtime-sme invariant 4)
+    expect(CLASS_COLOURS.unknown.fill).toContain('bg-hatch-unknown');
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CodeView } from '@/api/v2/types/flags';
-import { drillCrumbs, drillParamOf, drillSelectionOf, paretoAxisLabel, reasonBarLabel, reasonCodeName, subtreeIds } from './reason-drill';
+import { drillCrumbs, drillParamOf, drillSelectionOf, paretoAxisLabel, reasonBarLabel, reasonCodeName, serverLabelTick, subtreeIds } from './reason-drill';
 
 const code = (id: string, parentId: string | null, path: string, active = true) =>
   ({
@@ -65,6 +65,12 @@ describe('reason names on the reason card', () => {
 
   it('the axis tick shows the code alone', () => {
     expect(paretoAxisLabel(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes))).toBe('MECH-GEARBOX');
+  });
+
+  it("the Dashboard's tick is the code of the server label, cut to 18 characters (UI review 39.5)", () => {
+    expect(serverLabelTick('GEARBOX Gearbox failure')).toBe('GEARBOX');
+    expect(serverLabelTick('QUALITY-DOWNGRADE-LONG-CODE Downgrade')).toBe('QUALITY-DOWNGRADE…');
+    expect(serverLabelTick('SOLO')).toBe('SOLO');
   });
 
   it('the listed bar from the URL carries the library name', () => {

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useDowntimeBundle } from '@/features/downtime-analysis/hooks/use-downtime-bundle';
 import { useCalendarPreference } from '@/lib/dates';
-import { bucketLabel } from '../model/buckets';
 import { scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import { assetFigures, downtimeSteps, paretoGroups, seriesViews } from './downtime-series-model';
 
@@ -12,7 +11,7 @@ export function useDowntimeSeries(scope: AnalyticsScope, assetId?: string) {
   const pref = useCalendarPreference();
   const query = useDowntimeBundle({ ...scopeBase(scope), views: seriesViews(scope.trendBy, Boolean(assetId)) }, env.timezone);
   const data = query.data?.data;
-  const steps = useMemo(() => downtimeSteps(data, scope.trendBy, (key) => bucketLabel(key, scope.trendBy, pref)), [data, scope.trendBy, pref]);
+  const steps = useMemo(() => downtimeSteps(data, scope.trendBy, pref), [data, scope.trendBy, pref]);
   return {
     query,
     summary: data?.summary,

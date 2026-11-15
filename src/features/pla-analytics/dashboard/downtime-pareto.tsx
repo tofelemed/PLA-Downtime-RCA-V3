@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { Skeleton } from '@/components/ui/skeleton';
+import { serverLabelTick } from '@/features/downtime-analysis/model/reason-drill';
 import { DataState } from '@/features/ux-kit/data-state';
 import { ChartDrills } from '../components/chart-drills';
 import type { AnalyticsScope } from '../model/analytics-scope';
@@ -9,6 +10,8 @@ import { paretoDrills } from './dashboard-drills';
 const DowntimeParetoBars = lazy(() => import('../charts/downtime-pareto-bars').then((m) => ({ default: m.DowntimeParetoBars })));
 
 const reasonName = (group: DowntimeGroupView) => group.label ?? 'Not coded';
+/** The axis shows the reason's code; the tooltip and the line under the chart keep the full name (UI review 39.5). */
+const reasonTick = (group: DowntimeGroupView) => (group.key !== null && group.label !== null ? serverLabelTick(group.label) : reasonName(group));
 
 export interface DowntimeParetoProps {
   scope: AnalyticsScope;
@@ -21,7 +24,7 @@ export interface DowntimeParetoProps {
  * reason opens its stops and "Not coded" the stops to code (page 39 ruling 8, page 4's drill line).
  */
 export function DowntimePareto({ scope, groups, emptyText }: DowntimeParetoProps) {
-  const rows = groups.map((group) => ({ name: reasonName(group), value: group.value, cumulativeShare: group.cumulativeShare }));
+  const rows = groups.map((group) => ({ name: reasonName(group), tick: reasonTick(group), value: group.value, cumulativeShare: group.cumulativeShare }));
   return (
     <div className="min-w-0 space-y-2" data-testid="downtime-pareto">
       <h3 className="text-sm font-medium">Top unplanned causes</h3>

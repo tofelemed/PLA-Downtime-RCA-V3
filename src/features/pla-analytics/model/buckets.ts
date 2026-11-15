@@ -14,16 +14,18 @@ function monthEnd(year: number, month: number): string {
 
 export interface BucketLabelOptions {
   /**
-   * `short`: the plant short date of text ("17 Oct 2026", "1 – 31 Oct 2026"; page 4 ruling 14). Without it the
-   * date-field format stays, for the hosts not yet redesigned (Dashboard, Downtime trends).
+   * `short`: the plant short date of text ("17 Oct 2026", "1 – 31 Oct 2026"; page 4 ruling 14), which every chart
+   * axis uses (UI review 39.5). Without it the date-field format stays.
    */
   style?: 'short';
+  /** `false` drops the year from a short day ("17 Oct"): an axis tick whose dates all fall in one year (default true) */
+  withYear?: boolean;
 }
 
 type DayFormat = (isoDate: string) => string;
 
 const dayFormatOf = (pref: CalendarDisplayOptions, options: BucketLabelOptions): DayFormat =>
-  options.style === 'short' ? (date) => formatShortDate(date, pref) : (date) => formatOperationalDate(date, pref);
+  options.style === 'short' ? (date) => formatShortDate(date, pref, options.withYear ?? true) : (date) => formatOperationalDate(date, pref);
 
 /** "<day> <shift>" (a day-grain period has no shift and reads as its day). */
 function shiftLabel(key: string, day: DayFormat): string {

@@ -2,6 +2,8 @@ import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import { viewToken, viewOf, type DowntimeBundleData } from '@/features/downtime-analysis/model/bundle-views';
 import type { ScheduleClass } from '@/features/downtime-analysis/model/downtime-filters';
+import type { CalendarDisplayOptions } from '@/lib/dates';
+import { axisSlots } from '../model/time-axis';
 
 export const TREND_CLASSES: readonly ScheduleClass[] = ['planned', 'unplanned', 'external', 'unknown'];
 export const PARETO_SIZE = 5;
@@ -9,7 +11,11 @@ export const PARETO_SIZE = 5;
 /** One step of the trend: the server's duration of each schedule class and stop count, joined by the step's key (placed, never added). */
 export interface DowntimeStep {
   key: string;
+  /** the plant short date (tooltip); `tick` is the axis text */
   label: string;
+  tick?: string;
+  /** a step between two server steps with no data of its own: an empty slot on the time axis */
+  gap?: boolean;
   durations: Partial<Record<ScheduleClass, string>>;
   stops: string | null;
 }
@@ -26,11 +32,15 @@ export function seriesViews(trendBy: TrendGroup, assetSelected: boolean): string
   return assetSelected ? [...views, assetDurationView(), assetStopsView()] : views;
 }
 
-/** The trend steps in chronological order of their server keys; labels come from `labelOf`. */
-export function downtimeSteps(data: DowntimeBundleData | undefined, trendBy: TrendGroup, labelOf: (key: string) => string): DowntimeStep[] {
+/**
+ * The trend steps in chronological order of their server keys, with an empty step for each day (week, month) missing
+ * between two of them, so the axis is a time scale and the Stops line breaks over the empty days (UI review 39.5).
+ * Labels are the plant's short date.
+ */
+export function downtimeSteps(data: DowntimeBundleData | undefined, trendBy: TrendGroup, pref: CalendarDisplayOptions): DowntimeStep[] {
   const steps = new Map<string, DowntimeStep>();
   const step = (key: string) => {
-    const existing = steps.get(key) ?? { key, label: labelOf(key), durations: {}, stops: null };
+    const existing = steps.get(key) ?? { key, label: key, durations: {}, stops: null };
     steps.set(key, existing);
     return existing;
   };
@@ -42,7 +52,8 @@ export function downtimeSteps(data: DowntimeBundleData | undefined, trendBy: Tre
   for (const group of viewOf(data, stopsView(trendBy))?.groups ?? []) {
     if (group.key !== null) step(group.key).stops = group.value;
   }
-  return [...steps.values()].sort((a, b) => a.key.localeCompare(b.key));
+  const keys = [...steps.keys()].sort((a, b) => a.localeCompare(b));
+  return axisSlots(keys, trendBy, pref).map(({ key, label, tick, gap }) => ({ ...(steps.get(key ?? '') ?? { key: key ?? '', durations: {}, stops: null }), label, tick, gap }));
 }
 
 /** The server's top unplanned reasons, largest first. */
