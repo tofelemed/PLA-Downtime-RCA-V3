@@ -92,6 +92,19 @@ function setup(options: { usage?: PlantTimezoneUsage; affected?: number }) {
           canEdit: ctx.isSuperAdmin || ctx.organizationId === ORG,
         } as PlantV2View),
     ),
+    // UI review 44.1: the organization's delete flags come from the list service (plants counted there)
+    organizationDeletes: jest.fn((ctx: RequestContext, ids: string[]) =>
+      Promise.resolve(
+        new Map(
+          ids.map((id) => [
+            id,
+            ctx.isSuperAdmin
+              ? { canDelete: false, deleteBlockedReason: 'Has plants.' }
+              : { canDelete: false, deleteBlockedReason: null },
+          ]),
+        ),
+      ),
+    ),
   };
   const service = new HierarchyEditV2Service(
     { manager } as never,
@@ -125,6 +138,23 @@ describe('HierarchyEditV2Service', () => {
       service.updateOrganization(context(), ORG, 2, { name: 'X' }),
     ).rejects.toMatchObject({ response: { code: 'STALE_REVISION' } });
     expect(updates).toEqual([]);
+  });
+
+  it('returns the organization with its delete flags and reason (UI review 44.1)', async () => {
+    const { service } = setup({});
+    const view = await service.getOrganization(
+      context({ isSuperAdmin: true }),
+      ORG,
+    );
+    expect(view).toMatchObject({
+      canDelete: false,
+      deleteBlockedReason: 'Has plants.',
+      canEdit: true,
+    });
+    expect(await service.getOrganization(context(), ORG)).toMatchObject({
+      canDelete: false,
+      deleteBlockedReason: null,
+    });
   });
 
   it('answers 412 when the row changed between the read and the conditional update', async () => {

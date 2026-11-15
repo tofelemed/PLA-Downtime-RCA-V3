@@ -1,5 +1,6 @@
 import { Organization } from '../../../organization/organization.entity';
 import { Tenant } from '../../../tenant/tenant.entity';
+import { DeleteFlags } from './hierarchy-delete-rules';
 
 /** `GET /v2/organizations` item. */
 export interface OrganizationV2View {
@@ -12,6 +13,8 @@ export interface OrganizationV2View {
   canAddPlants: boolean;
   /** whether the caller may delete it (super administrators; never while it has plants) */
   canDelete: boolean;
+  /** why a super administrator cannot delete it ("Has plants."), else null */
+  deleteBlockedReason: string | null;
   /** whether the caller may edit its name and description (super administrators; its organization administrator) */
   canEdit: boolean;
   /** optimistic concurrency revision: send it back as `If-Match` on `PATCH` (also the `ETag`) */
@@ -33,8 +36,10 @@ export interface PlantV2View {
   /** first day of the reporting week: monday (ISO) or saturday (Iranian plants) */
   weekStart: string;
   isActive: boolean;
-  /** whether the caller may delete it (super administrators) */
+  /** whether the caller may delete it (super administrators; never while it has units or users, nor the caller's own plant) */
   canDelete: boolean;
+  /** why a super administrator cannot delete it ("Has units or users.", "Selected in the header."), else null */
+  deleteBlockedReason: string | null;
   /** whether the caller may edit name, description and time zone (super administrators; its organization administrator) */
   canEdit: boolean;
   /** optimistic concurrency revision: send it back as `If-Match` on `PATCH` (also the `ETag`) */
@@ -49,8 +54,7 @@ export interface PlantDetailV2View extends PlantV2View {
   timezoneLockedReason: string | null;
 }
 
-export interface HierarchyFlags {
-  canDelete: boolean;
+export interface HierarchyFlags extends DeleteFlags {
   canEdit: boolean;
 }
 

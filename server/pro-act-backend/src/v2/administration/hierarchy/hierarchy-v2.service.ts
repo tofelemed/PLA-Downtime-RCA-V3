@@ -39,6 +39,12 @@ import {
 import { defaultWeekStart } from '../../../domain/calendar/week-start';
 import { outsideTenantBinding } from '../common/outside-tenant-binding';
 import { provisionPlant } from './plant-provisioning';
+import {
+  countsBy,
+  DeleteFlags,
+  organizationDeleteFlags,
+  plantDeleteFlags,
+} from './hierarchy-delete-rules';
 
 const notFound = () =>
   new NotFoundException({ code: 'NOT_FOUND', message: 'Not found' });
@@ -73,10 +79,14 @@ export class HierarchyV2Service {
       qb.where('o.id IN (:...ids)', { ids: ids.length ? ids : [NONE] });
     }
     const page = await this.byName(qb, 'o', query);
+    const deletes = await this.organizationDeletes(
+      context,
+      page.items.map((org) => org.id),
+    );
     const items = page.items.map((org) =>
       toOrganizationView(org, {
         canAddPlants: context.isSuperAdmin || isOrgAdminOf(context, org.id),
-        canDelete: context.isSuperAdmin,
+        ...deletes.get(org.id)!,
         canEdit: context.isSuperAdmin || isOrgAdminOf(context, org.id),
       }),
     );
@@ -126,7 +136,8 @@ export class HierarchyV2Service {
     });
     return toOrganizationView(saved, {
       canAddPlants: true,
-      canDelete: context.isSuperAdmin,
+      // a new organization has no plants yet
+      ...organizationDeleteFlags(context.isSuperAdmin, 0),
       canEdit: true,
     });
   }
@@ -221,6 +232,48 @@ export class HierarchyV2Service {
     }
   }
 
+  /**
+   * Whether each organization may be deleted and why not (UI review 44.1): plants are counted in one grouped query,
+   * and only for super administrators, the one role that may delete.
+   */
+  async organizationDeletes(
+    context: RequestContext,
+    ids: string[],
+  ): Promise<Map<string, DeleteFlags>> {
+    const plants = context.isSuperAdmin
+      ? await countsBy(this.plants, 'organizationId', ids)
+      : new Map<string, number>();
+    return new Map(
+      ids.map((id) => [
+        id,
+        organizationDeleteFlags(context.isSuperAdmin, plants.get(id) ?? 0),
+      ]),
+    );
+  }
+
+  /** Whether each plant may be deleted and why not (UI review 44.1): its units and users, counted per plant. */
+  private async plantDeletes(
+    context: RequestContext,
+    ids: string[],
+  ): Promise<Map<string, DeleteFlags>> {
+    const none = new Map<string, number>();
+    const [units, users] = context.isSuperAdmin
+      ? await Promise.all([
+          countsBy(this.units, 'tenantId', ids),
+          countsBy(this.users, 'tenantId', ids),
+        ])
+      : [none, none];
+    return new Map(
+      ids.map((id) => [
+        id,
+        plantDeleteFlags(context, id, {
+          units: units.get(id) ?? 0,
+          users: users.get(id) ?? 0,
+        }),
+      ]),
+    );
+  }
+
   private visiblePlants(context: RequestContext): SelectQueryBuilder<Tenant> {
     const qb = this.plants.createQueryBuilder('p');
     if (context.isSuperAdmin) return qb;
@@ -243,12 +296,18 @@ export class HierarchyV2Service {
     context: RequestContext,
     plants: Tenant[],
   ): Promise<PlantV2View[]> {
-    const names = await this.places.organizationNames(
-      plants.map((plant) => plant.organizationId),
-    );
+    const [names, deletes] = await Promise.all([
+      this.places.organizationNames(
+        plants.map((plant) => plant.organizationId),
+      ),
+      this.plantDeletes(
+        context,
+        plants.map((plant) => plant.id),
+      ),
+    ]);
     return plants.map((plant) =>
       toPlantView(plant, names.get(plant.organizationId) ?? null, {
-        canDelete: context.isSuperAdmin,
+        ...deletes.get(plant.id)!,
         canEdit:
           context.isSuperAdmin || isOrgAdminOf(context, plant.organizationId),
       }),

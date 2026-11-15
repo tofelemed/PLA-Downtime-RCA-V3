@@ -234,7 +234,10 @@ export interface OrganizationView {
   description: string | null;
   isActive: boolean;
   canAddPlants: boolean;
+  /** whether the caller may delete it now (super administrators; never while it has plants) */
   canDelete: boolean;
+  /** why a super administrator cannot delete it ("Has plants."), else null (UI review 44.1) */
+  deleteBlockedReason: string | null;
   /** whether the caller may edit name and description (super administrators; its organization administrator) */
   canEdit: boolean;
   /** row version: `If-Match` of `PATCH /v2/organizations/:id` */
@@ -255,7 +258,10 @@ export interface PlantView {
   /** first day of the reporting week: monday (ISO) or saturday (Iranian plants) */
   weekStart: string;
   isActive: boolean;
+  /** whether the caller may delete it now (super administrators; never with units or users, nor the plant in the header) */
   canDelete: boolean;
+  /** why a super administrator cannot delete it ("Has units or users.", "Selected in the header."), else null (UI review 44.1) */
+  deleteBlockedReason: string | null;
   /** whether the caller may edit name, description and time zone */
   canEdit: boolean;
   /** row version: `If-Match` of `PATCH /v2/tenants/:id` */

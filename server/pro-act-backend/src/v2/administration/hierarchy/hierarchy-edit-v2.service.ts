@@ -95,9 +95,10 @@ export class HierarchyEditV2Service {
     );
     if (!organization) throw notFound();
     const writable = context.isSuperAdmin || isOrgAdminOf(context, id);
+    const deletes = await this.hierarchy.organizationDeletes(context, [id]);
     return toOrganizationView(organization, {
       canAddPlants: writable,
-      canDelete: context.isSuperAdmin,
+      ...deletes.get(id)!,
       canEdit: writable,
     });
   }
