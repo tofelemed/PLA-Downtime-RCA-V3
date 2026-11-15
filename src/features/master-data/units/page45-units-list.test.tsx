@@ -129,6 +129,11 @@ describe('page 45 units list', () => {
     const extruder = await rowOf('HDPE Extruder 1');
     expect(within(extruder).getByText('Extruder1')).toHaveClass('font-mono');
     expect(within(extruder).getByText(LONG)).toHaveAttribute('title', LONG);
+    // UI review 45.2: no fixed 448 px cap; the description takes the column's remaining width and is cut only when it overflows
+    expect(within(extruder).getByText(LONG)).not.toHaveClass('max-w-md');
+    expect(within(extruder).getByText(LONG)).toHaveClass('truncate', 'w-0', 'min-w-full');
+    expect(screen.getByRole('columnheader', { name: 'Description' })).toHaveStyle({ width: '100%' });
+    expect(within(extruder).getByRole('link', { name: 'HDPE Extruder 1' }).closest('td')).toHaveClass('whitespace-nowrap');
     const blank = await rowOf('Blank unit');
     expect(within(blank).getByText('Not set')).toBeInTheDocument();
     expect(within(blank).getByText('No description')).toBeInTheDocument();

@@ -29,11 +29,15 @@ const nameLink = (unit: MasterUnitView, options: UnitColumnOptions) => (
 );
 const code = (unit: MasterUnitView) => <span className="font-mono">{unit.code}</span>;
 
-/** One line with an ellipsis, the whole text on hover (design system §13 rule 15); "No description" when empty. */
+/**
+ * One line, cut with an ellipsis only when it overflows the column, the whole text on hover (design system §13 rule 15);
+ * "No description" when empty. `w-0 min-w-full` keeps the text out of the table's width, so the column takes the room the
+ * other columns leave and no more (UI review 45.2).
+ */
 function descriptionCell(unit: MasterUnitView) {
   if (!unit.description) return <span className="text-muted-foreground">No description</span>;
   return (
-    <span className="block max-w-md truncate" title={unit.description}>
+    <span className="block w-0 min-w-full truncate" title={unit.description}>
       {unit.description}
     </span>
   );
@@ -43,13 +47,14 @@ function descriptionCell(unit: MasterUnitView) {
 function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const columns: DataTableColumn<MasterUnitView>[] = [
     { id: 'code', header: 'Code', cell: code, nowrap: true },
-    { id: 'name', header: 'Name', cell: (unit) => nameLink(unit, options) },
+    // whole names: the description column takes the remaining width, so the other columns keep their text on one line
+    { id: 'name', header: 'Name', cell: (unit) => nameLink(unit, options), nowrap: true },
     { id: 'uom', header: 'Unit of measure', cell: (unit) => unit.unitOfMeasure ?? <span className="text-muted-foreground">Not set</span>, nowrap: true },
-    { id: 'description', header: 'Description', cell: descriptionCell },
+    { id: 'description', header: 'Description', cell: descriptionCell, width: '100%' },
   ];
   if (options.showStatus) columns.push({ id: 'status', header: 'Status', nowrap: true, cell: (unit) => <RecordStatusBadge retired={unit.retiredAt !== null} /> });
   const sites = options.sites;
-  if (sites) columns.push({ id: 'site', header: 'Site', cell: (unit) => siteTextOf(unit, sites) });
+  if (sites) columns.push({ id: 'site', header: 'Site', cell: (unit) => siteTextOf(unit, sites), nowrap: true });
   return columns;
 }
 
