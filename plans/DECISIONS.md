@@ -1765,3 +1765,11 @@ HDPE-TRAIN was not touched.
 - **Stale tolerance (38.7):** the tolerance line warns in words:
   - "No longer matches its budget (U = <value> t): adopt the budget again or set a new tolerance.";
   - with the budget gone: "Its budget no longer exists: set a new tolerance."
+
+## 2026-11-15 — The last backend rebuild of the redesign (owner, plan.md D32)
+
+- **What it carries:** the backend and worker are rebuilt for fix rounds 6 and 7: the ValuationZeroReason migration, the D31 month-close rules and the shared coverage rule for the reports.
+- **Side effect, accepted:** under D31, HDPE-TRAIN's 12 declared periods without an OT target now count in the close and in My work.
+  - The first reminder and escalation run after the rebuild may send a burst of notifications to the HDPE-TRAIN personas, since most of those periods are past due.
+  - The owner accepted this as the correct behavior.
+- **Close status:** the Aban 1405 close is blocked until OT sends the targets.
