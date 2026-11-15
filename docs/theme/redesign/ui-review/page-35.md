@@ -51,3 +51,4 @@
   - the generated-draft warning (version 3 has no periods), the manual basis part, the submitted and already-open notices, the copy list and the help dialog;
   - the edit at 1000 and in night.
 - **Final set (15 Nov):** the refusal notice, the generated-draft warning, the manual basis part, the submitted and already-open notices, the copy list opened, the help dialog and a version 1 draft's editable Unit are not on screen (tests only).
+- **Closing pass (15 Nov, D33):** no row is open. The states still not on screen are named in the rows that end "the rest kept: proven by tests".

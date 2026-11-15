@@ -58,3 +58,4 @@
   - version 2 opened while version 3 is open (the note in 34.13);
   - 34.9's inbox link to `?version=<n>`: the draft is not submitted, so it is not in the inbox.
 - **Final set (15 Nov):** the Preview periods result and its Σ badges, the approval dialog, a returned draft, reza on his own version, every help, the version-2 note ("Version 2 is in force: version 3 is an open draft.") and the demo plan at 1000 are not on screen (tests only).
+- **Closing pass (15 Nov, D33):** no row is open. The states still not on screen are named in the rows that end "the rest kept: proven by tests".

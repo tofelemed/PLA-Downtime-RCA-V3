@@ -52,3 +52,4 @@
 ## Not captured
 
 - **Final set (15 Nov):** the four helps, "Version n saved", the per-field messages and the leave prompt, the "Plant-wide" badge under a unit, and the demo plant as an operator are not on screen (tests only).
+- **Closing pass (15 Nov, D33):** no row is open. The states still not on screen are named in the rows that end "the rest kept: proven by tests".

@@ -64,3 +64,4 @@
 ## Not captured
 
 - **Final set (15 Nov):** the three helps, More filters open, the To code preset, the phone band sheet, and page 13 after the shared Current stops change are still not on screen (tests only).
+- **Closing pass (15 Nov, D33):** no row is open. The states still not on screen are named in the rows that end "the rest kept: proven by tests".

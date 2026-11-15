@@ -37,3 +37,4 @@
 
 - **15 Nov (fix round 3, demo data D25/D26):** the help with its new sentence "… newest window first, 20 per page." (test only: `plan-list-help.test.ts`); erik.johansson (manager approver), whose capture failed with "page not ready (session gate or no title)" and left no file; the fix-round state at 1000 and in night.
 - **Final set (15 Nov):** the help with its new sentence, the filtered empty text, erik.johansson's view and the 1000 / night states of the demo plant are not on screen (tests only).
+- **Closing pass (15 Nov, D33):** no row is open. The states still not on screen are named in the rows that end "the rest kept: proven by tests".
