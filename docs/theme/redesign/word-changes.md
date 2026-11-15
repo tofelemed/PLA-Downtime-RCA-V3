@@ -2194,3 +2194,90 @@ None.
 | Where | Was | Now |
 |---|---|---|
 | — | — | No words changed; only counts (see "What the reader sees") |
+
+## Page 42 — Approval detail, fix round 8 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Approval page band and Decision card, returned RCA closure | (page read "No longer pending") | Returned |
+| Approval page band and Decision card, reopened closure or month step | (page read "No longer pending") | Reopened |
+| Decision card Reason, retired rule without a stored reason | Not stated | Not recorded |
+| What changes column of a decided rule activation | Active version N (against nothing) | Previous version N |
+
+## Page 59 — Enhanced historian, fix round 8 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Any failed request with no answer (shared map `NETWORK_MESSAGE`) | Cannot reach the server · Check your network connection and try again. | Cannot connect · The request did not get through. Check your network connection and try again. |
+| Any 5xx / `INTERNAL_ERROR` | The server could not complete the request | The request could not be completed |
+| A refused value without a name (`UNNAMED_VALUE_TEXT`) | The server did not say which value. Copy the support reference… | The refused value was not named. Copy the support reference… |
+| Only undeclared fields refused (`UNEXPECTED_FIELDS_TEXT`) | This screen sent a field the server does not accept. Report the field… | This screen sent a field that is not accepted. Report the field… |
+| RCA action baseline refusal (`BASELINE_DECLARED`) | The baseline is counted by the server | The baseline is counted from history |
+| PI refusals (`PI_AUTH_FAILED`, `PI_FORBIDDEN`, `PI_UNAVAILABLE`, `PI_UNREACHABLE`, `PI_TLS_FAILED`, `PI_REQUEST_REJECTED`, `PI_UNSUPPORTED`, `PI_RESPONSE_TOO_LARGE`, `PI_PROXY_HOST_NOT_ALLOWED`) | The PI server … / This PI server address is not allowed | The historian (PI) … / This historian (PI) address is not allowed |
+
+## Page 5 — OEE, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| OEE by unit row note; one-unit note under the tiles | No approved plan covers this period · Plans ↗ | No approved plan or declared target covers this period · Plans ↗ |
+| OEE card help (operational and reconciled) | A unit that no approved plan covers says so. | A unit that no approved plan or declared target covers says so. |
+| OEE by unit help | A row that no approved plan covers says “No approved plan · Plans ↗”. | A row that no approved plan or declared target covers says so once, with Plans ↗. |
+
+## Page 13 — Downtime overview, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Downtime summary note (Overview, comparison columns, Reliability) | N periods in this window: No approved plan covers this period | N periods in this window: No approved plan or declared target covers this period |
+| Overview summary help, "When figures are missing" | No approved plan covers this period — Those periods have no approved plan. | No approved plan or declared target covers this period — Those periods have neither an approved plan nor, on a unit that declares its losses, a declared target. |
+| Overview summary help, "Plans" | In the note, for periods no approved plan covers | In the note, for periods no approved plan or declared target covers |
+| Reliability help and comparison help, "Totals are incomplete" | the periods no approved plan covers | the periods no approved plan or declared target covers |
+
+## Page 19 — Investigation workspace, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Investigation History, a rejected closure | Closure sent back | Closure rejected |
+| Causes lock reason (causes card, logic tree) | … they can be changed again if the closure is sent back. | … they can be changed again if the closure is rejected. |
+
+## Page 21 — Bad actors, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Bad actors note | N periods not included because no approved plan covers them (it) | N periods not included because no approved plan or declared target covers them (it) |
+| Bad actors help, "Totals are incomplete" | not approved yet, or no approved plan covers them. | not approved yet, or no approved plan or declared target covers them. |
+| Bad actors help, "How the figures fit together" | Periods not approved yet, and periods no approved plan covers, add nothing | Periods not approved yet, and periods no approved plan or declared target covers, add nothing |
+
+## Page 40 — Reports, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Reports, OEE by day note | no approved plan covers some of these periods | no approved plan or declared target covers some of these periods |
+| Reports, OEE by day row | No approved plan covers this period | No approved plan or declared target covers this period |
+| Reports, OEE by day help | No approved plan — A date whose periods no approved plan covers … | No approved plan or declared target — A date whose periods no approved plan or declared target covers … |
+
+## Page 42 — Approval detail, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Approval page band and Decision card, rejected RCA closure | Returned | Rejected |
+| Approval page toast after rejecting a closure | Closure returned to the investigation | Closure rejected |
+| What changes value column, decided record | Pending | Approved / Rejected / Returned / Value (by the decision) |
+| What changes basis line, decided record without predecessor | New record: no approved version before it, so every field needs your approval. | First version: no version before it. |
+| What changes help "What it shows", decided record without predecessor | Every field of the request. It has no approved version before it, so all of it needs your approval. | Every field of the record as it was decided: the first version, with no version before it. |
+| Approval page, month step still pending when the month was reopened | Reopened | No longer pending |
+
+## Page 50 — Codes & failures, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Retire rule dialog | (no field) | Why (optional) · "0 of 500 characters · kept with the rule and shown on its approval record" |
+
+## Page 59 — Enhanced historian, fix round 9 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Trend card, state signal | (empty frame, no words) | <signal> holds states (RUN, STOP), which the trend does not plot; its samples are listed below. |
+| Trend card, text signal | (empty frame, no words) | <signal> holds text values, which the trend does not plot; its samples are listed below. |
+| Trend card, no samples | (left out of the legend, no words) | <signal>: no samples in this period. |
+| Trend axis, first tick of a new day | 00:18 (no date) | 18 Oct |
+| Trend help | State signals — State signals are not drawn; the Samples table names their states. | Signals without a line — two lines (states and text; no samples, never zero); Time axis — one line |

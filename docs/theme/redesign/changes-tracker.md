@@ -1586,3 +1586,47 @@ Page 55, fix round 5 (15 Nov):
 ## Page 40 — Reports, fix round 7 (15 Nov 2026; merged as 042d213c)
 
 `2026-11-15` · Pages 39 Dashboard and 40 Reports · fix round 7 (owner D31, 37.7), branch `redesign/fr7`, commit `ab66e37d`. Data coverage, the OEE uncovered groups and bad actors read `closeCoveredSql`: a declared-run period counts as covered, as in the month close. No frontend change; no migration.
+
+## Page 42 — Approval detail, fix round 8 (15 Nov 2026; merged as 846d3250, 6589786f)
+
+- **15 Nov 2026 — Page 42 Approval detail, fix round 8 (UI review 42.5), commits `9c63887b` (backend), `843c4668` (page), `7ebc80a4` (OpenAPI).** A decided record's What changes reads against the predecessor in force when it was decided (never "New record" after a Supersede; a decided rule activation against its previous version). A returned RCA closure, a reopened investigation, a reopened month step and a returned plan version read as decided ("Returned", "Reopened", "Returned to author") with who, when and the reason, from the workflow history. A rule's retire reason is stored (`rules.retire_reason`, migration with down) and shown; older retired rules read "Not recorded". The closure's self-decision flag uses the shared participant rule, team members included. Additive OpenAPI: decision word `reopened`, optional retire body.
+
+## Page 59 — Enhanced historian, fix round 8 (15 Nov 2026; merged as bb83759d)
+
+- **15 Nov 2026 — Page 59 Enhanced historian, fix round 8 (UI review 59.2), commit `ec454978`.** Cause found: the read-only capture blocks every POST, and the trend reads stored samples through the read-only `POST /v2/signals/:id/preview`; `EXT1-State` is an MQTT signal whose samples end on 18 Oct, so the captured window had none. No server defect, no PI outage. The shared error map no longer says "server" anywhere on screen ("Cannot connect", "The request could not be completed", "the historian (PI)"). Recapture needs the preview POST allowed and a window with samples.
+
+## Page 5 — OEE, fix round 9 (15 Nov 2026; merged as 86e24e13)
+
+- **15 Nov 2026 — Page 5 OEE (shared with page 40), fix round 9 (fix round 7 follow-up, owner D31), commit `a5ee5755`.** An OEE row or unit without plan or declared target reads "No approved plan or declared target covers this period", in line with the month close. Words only.
+
+## Page 13 — Downtime overview, fix round 9 (15 Nov 2026; merged as 9ba56bee)
+
+- **15 Nov 2026 — Pages 13, 16, 17 Downtime, fix round 9 (fix round 7 follow-up, owner D31), commit `52d97692`.** The coverage clause and its helps read "No approved plan or declared target covers this period", in line with the month close; the figures already counted declared periods. Words only.
+
+## Page 19 — Investigation workspace, fix round 9 (15 Nov 2026; merged as 82f3e628)
+
+- **15 Nov 2026 — Page 19 Investigation workspace, fix round 9 (owner D35), commit `5f4e632e`.** A rejected closure reads "Closure rejected" in the history and "if the closure is rejected" in the causes lock, the word of its button and of the approval page's "Rejected".
+
+## Page 21 — Bad actors, fix round 9 (15 Nov 2026; merged as 1e1aa098)
+
+- **15 Nov 2026 — Page 21 Bad actors, fix round 9 (fix round 7 follow-up, owner D31), commit `9c87f7da`.** The periods the figures leave out read "no approved plan or declared target covers them", in line with the month close. Words only.
+
+## Page 40 — Reports, fix round 9 (15 Nov 2026; merged as a77c4c04)
+
+- **15 Nov 2026 — Page 40 Reports, fix round 9 (fix round 7 follow-up, owner D31), commit `8bc07eaa` (and `a5ee5755` shared).** The OEE note, row and help read "no approved plan or declared target", in line with the month close. Words only; a source guard keeps every close-rule note on the same phrase.
+
+## Page 42 — Approval detail, fix round 9 (15 Nov 2026; merged as 5b3062be)
+
+- **15 Nov 2026 — Page 42 Approval detail, fix round 9 (owner D35; fix round 8 follow-ups), commits `ceb73912` (backend), `c0af4e26` (page).** A rejected RCA closure reads "Rejected" (stored `returned`), with the toast "Closure rejected". A reopened month reads "Reopened" only on steps the reopen undid; a step still pending reads "No longer pending". A decided record's What changes heads its value column with the decision ("Approved", "Rejected", "Returned", else "Value") and, without a predecessor, reads "First version: no version before it." No migration, no OpenAPI change.
+
+## Page 50 — Codes & failures, fix round 9 (15 Nov 2026; merged as 148fd771)
+
+- **15 Nov 2026 — Page 50 Codes & failures, fix round 9 (owner D35), commit `15f9d178`.** The Retire rule dialog asks the same optional "Why" as Activate; the text is sent as the retire reason, kept with the rule and shown on its decided approval. No backend change.
+
+## Page 59 — Enhanced historian, fix round 9 (15 Nov 2026; merged as badfd8ea)
+
+- **15 Nov 2026 — Page 59 Enhanced historian, fix round 9 (UI review 59.4–59.6), commit `aa7abc19`.** The trend names each signal it does not draw (states with their names, text values, no samples in the period) instead of an empty frame or a silent legend; the time axis spans the chosen period, thins its ticks to the width and marks the date where the day changes.
+
+## Chart pass — Dashboard, PLA and Downtime charts, fix round 8 (15 Nov 2026; merged as 0978cb10, 3594bcd7, 793461c8, 6b6db5f5)
+
+15 Nov 2026, chart pass (UI review 39.5, D16; owner D34): time axes in the short plant date on a time scale; slots and lines break over missing days (never zero-filled, never joined across a gap); Pareto ticks never clipped (the reason code, axis sized to fit, the full name in the tooltip and the line under the chart); treemap tiles named only where the name fits, the label in the theme's text token; legend text in text.secondary. Series colours kept industry standard (D34: red for unplanned and loss, the established downtime and loss colours); one shared colour map for the two OEE trends. Charts: Dashboard (Plan trend, Downtime trend, Pareto, Where production was lost, MTBF months), Downtime pages 13–16 and the page 14 timeline axis, PLA page 4 OEE trend and the Unaccounted trend axis, the loss treemap.
