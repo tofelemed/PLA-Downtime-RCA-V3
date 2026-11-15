@@ -45,11 +45,12 @@ const closureLine = (decided: boolean) =>
   `Closure requested for this investigation: ${decided ? 'the decision is below.' : 'approve or reject the closure below.'}`;
 
 /**
- * Fields another part of the page states (UI review 42.8, 42.9): an RCA closure's state is the band's badge, and who
- * asked and when are the decision card's request line.
+ * Fields another part of the page states (UI review 42.8–42.10): an RCA closure's investigation is the page title (its
+ * own page the band's "Investigation" link), its state the band's badge, and who asked and when the decision card's
+ * request line.
  */
 const SHOWN_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
-  'rca-closure': ['status', 'closureRequestedBy', 'closureRequestedAt'],
+  'rca-closure': ['title', 'status', 'closureRequestedBy', 'closureRequestedAt'],
 };
 
 /** The comparison basis in one line (page 42 ruling 5). */

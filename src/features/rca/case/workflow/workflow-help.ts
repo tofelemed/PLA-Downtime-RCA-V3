@@ -6,6 +6,18 @@ export const RESIDUAL_RISK_HINT = 'How the risk that remains is accepted or hand
 /** What the reason field asks for: its hint under the field (page 19 ruling 9). */
 export const REASON_HINT = 'Required for these moves: say why, in a sentence.';
 
+/** The reason field's label on the investigation's own page, for every move that asks for a reason (page 19 ruling 9). */
+export const REASON_LABEL = 'Reason (to go back, reject or reopen)';
+
+/**
+ * The reason field's label and hint naming only the moves offered (UI review 42.11): "Reason (to reject the closure)",
+ * "Required to reject the closure: say why, in a sentence.".
+ */
+export function reasonWordsFor(purposes: readonly string[]): { label: string; hint: string } {
+  const words = [...new Set(purposes)].join(' or ');
+  return { label: `Reason (${words})`, hint: `Required ${words}: say why, in a sentence.` };
+}
+
 /** How the effectiveness verdict is read and frozen; also in the approval page's decision help (UI review 42.8). */
 export const EFFECTIVENESS_HELP =
   'While the investigation is open the verdict is read from the verified actions so far; it is frozen when closure is requested, and the approver decides on the frozen verdict.';

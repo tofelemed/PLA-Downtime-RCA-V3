@@ -3,6 +3,7 @@ import type { RcaCaseReadinessView } from '@/api/v2/types/rca-workflow';
 import { CAUSES_ANCHOR } from '../../model/cause-form';
 import { workflowMoves } from '../../model/case-workflow';
 import type { GateLinks } from '../../model/gate-messages';
+import { DecisionFacts } from './decision-facts';
 import { GateList } from './gate-list';
 import { MoveControls } from './move-controls';
 import { ClosureRecordFacts, RuleFacts, type RecordFactKey } from './workflow-facts';
@@ -68,6 +69,23 @@ export interface WorkflowSectionsProps {
   basePath: string;
   /** record facts another part of the screen already states (the approval page's request line, UI review 42.8) */
   omitFacts?: readonly RecordFactKey[];
+  /**
+   * opt-in, the approval page (UI review 42.11, 42.12): what the decision rests on first as one aligned list, then the
+   * reason naming only the moves offered, the buttons last
+   */
+  forDecision?: boolean;
+}
+
+/** The approval page's order: the facts the decision rests on, who decides, then the reason and the buttons. */
+function DecisionOrder({ rca, readiness, canWrite, basePath, facts }: Omit<WorkflowSectionsProps, 'omitFacts' | 'forDecision'> & { facts: readonly RecordFactKey[] }) {
+  const closing = offersMove(readiness, 'Closure Review') || offersMove(readiness, 'Closed');
+  return (
+    <div className="space-y-4" data-testid="workflow-panel" data-stage={stageOf(readiness.status)}>
+      <DecisionFacts rca={rca} readiness={readiness} facts={facts} links={gateLinks(basePath)} closing={closing} />
+      <WhoDecides readiness={readiness} canWrite={canWrite} />
+      {canWrite && <MoveControls key={`${rca.id}:${rca.rowVersion}`} readiness={readiness} exactReason />}
+    </div>
+  );
 }
 
 /**
@@ -75,10 +93,11 @@ export interface WorkflowSectionsProps {
  * and moves. Closure review: the request record, the frozen verdict, the residual risk, then Approve / Reject or who
  * decides. Closed: the result, then Reopen or who may reopen. The root-cause rule and same-problem events close the card.
  */
-export function WorkflowSections({ rca, readiness, canWrite, basePath, omitFacts = [] }: WorkflowSectionsProps) {
+export function WorkflowSections({ rca, readiness, canWrite, basePath, omitFacts = [], forDecision = false }: WorkflowSectionsProps) {
   const stage = stageOf(readiness.status);
   const shown = (facts: readonly RecordFactKey[]) => facts.filter((fact) => !omitFacts.includes(fact));
   const [before, after] = [shown(LAYOUT[stage].before), shown(LAYOUT[stage].after)];
+  if (forDecision) return <DecisionOrder rca={rca} readiness={readiness} canWrite={canWrite} basePath={basePath} facts={[...before, ...after]} />;
   return (
     <div className="space-y-4" data-testid="workflow-panel" data-stage={stage}>
       <ClosureRecordFacts rca={rca} readiness={readiness} facts={before} testId="workflow-facts" />

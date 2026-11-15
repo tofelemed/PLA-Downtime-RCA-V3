@@ -83,6 +83,9 @@ const NOTE_PURPOSE: Readonly<Record<string, string>> = {
   'Closure Review>Monitoring': 'to reject the closure',
 };
 
+/** What the reason of `move` is for: "to reject the closure", "to reopen", else "to go back". */
+export const notePurposeOf = (move: Pick<WorkflowMove, 'from' | 'to'>) => NOTE_PURPOSE[`${move.from}>${move.to}`] ?? 'to go back';
+
 /**
  * Why a move cannot be made yet, said beside its disabled button (page 19 ruling 14), or null when it has what it needs
  * on screen (the server re-checks every gate). The server's blockers come first; a closure request's own residual-risk
@@ -91,7 +94,7 @@ const NOTE_PURPOSE: Readonly<Record<string, string>> = {
 export function moveBlockedReason(move: WorkflowMove, blockers: readonly RcaGateIssue[], input: { note: string; residualRisk: string }): string | null {
   const others = move.needsResidualRisk ? blockers.filter((issue) => issue.field !== 'residualRisk') : blockers;
   if (others.length > 0) return 'Clear the blockers above first.';
-  if (move.needsNote && input.note.trim() === '') return `Write a reason ${NOTE_PURPOSE[`${move.from}>${move.to}`] ?? 'to go back'}.`;
+  if (move.needsNote && input.note.trim() === '') return `Write a reason ${notePurposeOf(move)}.`;
   if (move.needsResidualRisk && input.residualRisk.trim() === '') return 'Write the residual risk to request closure.';
   return blockers.length > 0 ? 'Clear the blockers above first.' : null;
 }

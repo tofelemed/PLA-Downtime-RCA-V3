@@ -57,5 +57,7 @@ describe('changesHelp', () => {
     const text = textOf(changesHelp('full', 'rca-closure'));
     expect(text).not.toContain('no approved version before it');
     expect(text).toContain('The investigation as it asks for closure');
+    // UI review 42.10: the verdict and the residual risk are stated here, once
+    expect(text).toContain('the effectiveness verdict and the residual risk frozen when closure was requested');
   });
 });

@@ -31,9 +31,16 @@ const RENDER: Record<ApprovalChangeField['format'], Render> = {
   text: (field, value) => <span className="whitespace-pre-wrap break-words">{wordsOf(value, field.key)}</span>,
 };
 
-/** Stored words with their own badge elsewhere in the app: the same word and tone here (UI review 42.9). */
+/**
+ * Stored words with their own badge elsewhere in the app: the same word and tone here (UI review 42.9). An RCA closure's
+ * verdict is the one frozen when closure was requested, and What changes is the one place that states it (42.10).
+ */
 const BY_KEY: Readonly<Record<string, (value: string) => ReactNode>> = {
-  effectivenessVerdict: (value) => <VerdictBadge verdict={value} />,
+  effectivenessVerdict: (value) => (
+    <>
+      <VerdictBadge verdict={value} /> <span className="text-muted-foreground">(frozen when closure was requested)</span>
+    </>
+  ),
 };
 
 /**

@@ -12,14 +12,17 @@ import type { InlineFormProps } from './inline-form-props';
 import { useDecidedWhen } from './use-decided-when';
 
 const CLOSURE_REVIEW = 'Closure Review';
-/** Who asked for the closure and when: the decision card's request line says it once (UI review 42.8). */
-const ON_THE_REQUEST_LINE: readonly RecordFactKey[] = ['requested'];
+/**
+ * Facts the approval page states elsewhere, each once: who asked and when on the request line (UI review 42.8); the
+ * frozen verdict, the residual risk and the closure note in What changes (42.10, owner D28).
+ */
+const SHOWN_ELSEWHERE: readonly RecordFactKey[] = ['requested', 'verdict', 'risk', 'note'];
 
 /**
  * RCA closure approval on the approval page: the workspace's workflow content laid inside "Your decision", unframed and
- * with that card's one help (UI review 42.8, D10): the frozen verdict, residual risk and note, the closure blockers and
- * advice, the independent-approver rule from the server's readiness, the reason field, approve / reject the closure, the
- * root-cause rule and the same-problem events.
+ * with that card's one help (UI review 42.8, D10). What the decision rests on comes first as one aligned list — the
+ * root-cause rule, the same-problem events, the advice and any closure blockers (42.12) — then the independent-approver
+ * rule from the server's readiness, the reason naming the move offered (42.11), and reject / approve the closure last.
  */
 export function RcaClosureDecision({ item, onDecided }: InlineFormProps) {
   const { canWriteRca } = useCapabilities();
@@ -33,7 +36,7 @@ export function RcaClosureDecision({ item, onDecided }: InlineFormProps) {
       {value && (
         <CaseWorkspaceContext.Provider value={value}>
           <div data-testid="inline-rca-closure">
-            <WorkflowContent omitFacts={ON_THE_REQUEST_LINE} />
+            <WorkflowContent omitFacts={SHOWN_ELSEWHERE} forDecision />
           </div>
         </CaseWorkspaceContext.Provider>
       )}

@@ -100,7 +100,7 @@ const PREDECESSORS: readonly HelpTerm[] = [
 
 /** What the table shows: an RCA closure is a request on an existing investigation, never a new record (UI review 42.7). */
 function showsText(mode: ApprovalChanges['mode'] | undefined, kind: string | undefined): string {
-  if (kind === 'rca-closure') return 'The investigation as it asks for closure. Who asked and when are on the decision card; its state is in the band.';
+  if (kind === 'rca-closure') return 'The investigation as it asks for closure, with the effectiveness verdict and the residual risk frozen when closure was requested. Its title is the page’s; who asked and when are on the decision card; its state is in the band.';
   return mode === 'full'
     ? 'Every field of the request. It has no approved version before it, so all of it needs your approval.'
     : 'Each field of the request against the version it replaces.';

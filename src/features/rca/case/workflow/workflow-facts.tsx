@@ -29,7 +29,7 @@ function Verdict({ rca, readiness }: FactsProps) {
 }
 
 /** One record fact, or nothing when the investigation does not hold it. */
-function RecordFact({ fact, rca, readiness }: FactsProps & { fact: RecordFactKey }) {
+export function RecordFact({ fact, rca, readiness }: FactsProps & { fact: RecordFactKey }) {
   const users = useUserNames();
   const { shortDateTime } = useRcaFormat();
   const who = (id: string | null, at: string | null) => (id ? `${users.nameOf(id)}${at ? `, ${shortDateTime(at)}` : ''}` : null);
@@ -81,11 +81,11 @@ export function ClosureRecordFacts({ rca, readiness, facts, testId }: FactsProps
   );
 }
 
-/** The root-cause rule and the same-problem events, which close the Workflow card under a rule (ruling 13). */
-export function RuleFacts({ readiness }: { readiness: RcaCaseReadinessView }) {
+/** The root-cause rule (on coded investigations) and the same-problem events, as items of a facts list. */
+export function RuleFactItems({ readiness }: { readiness: RcaCaseReadinessView }) {
   const rule = readiness.closure.rootCauseRule;
   return (
-    <CaseFacts layout="stacked" testId="workflow-rules" className="border-t pt-3">
+    <>
       {rule?.coded && (
         <Fact label="Root cause rule" testId="workflow-coded-root-causes">
           {`Coded root causes: ${rule.codedRootCauses}`}
@@ -94,6 +94,15 @@ export function RuleFacts({ readiness }: { readiness: RcaCaseReadinessView }) {
       <Fact label="Same-problem events" testId="workflow-recurrences">
         {readiness.linkedRecurrences === 0 ? 'None linked by the triggers' : `${readiness.linkedRecurrences} linked to this investigation by the triggers since it opened`}
       </Fact>
+    </>
+  );
+}
+
+/** The root-cause rule and the same-problem events, which close the Workflow card under a rule (ruling 13). */
+export function RuleFacts({ readiness }: { readiness: RcaCaseReadinessView }) {
+  return (
+    <CaseFacts layout="stacked" testId="workflow-rules" className="border-t pt-3">
+      <RuleFactItems readiness={readiness} />
     </CaseFacts>
   );
 }

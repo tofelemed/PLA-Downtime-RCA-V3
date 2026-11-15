@@ -36,21 +36,28 @@ function IssueText({ issue, links }: { issue: RcaGateIssue; links?: GateLinks })
   );
 }
 
+/** The issues of a gate, each with its glyph, in our words and with a link to where it is fixed. */
+export function IssueList({ issues, tone, links }: Pick<GateListProps, 'issues' | 'tone' | 'links'>) {
+  const Icon = tone === 'blocker' ? StatusIcon.warning : StatusIcon.info;
+  return (
+    <ul className="space-y-0.5 text-sm">
+      {issues.map((issue, index) => (
+        <li key={`${issue.code}-${issue.field}-${index}`} className="flex items-start gap-1" data-code={issue.code}>
+          <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <IssueText issue={issue} links={links} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Blockers or advice of a workflow gate, per code in our words with a link to where each is fixed. */
 export function GateList({ title, issues, tone, testId, links }: GateListProps) {
   if (issues.length === 0) return null;
-  const Icon = tone === 'blocker' ? StatusIcon.warning : StatusIcon.info;
   return (
     <div className="space-y-1" data-testid={testId}>
       <p className="text-sm font-medium">{title}</p>
-      <ul className="space-y-0.5 text-sm">
-        {issues.map((issue, index) => (
-          <li key={`${issue.code}-${issue.field}-${index}`} className="flex items-start gap-1" data-code={issue.code}>
-            <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-            <IssueText issue={issue} links={links} />
-          </li>
-        ))}
-      </ul>
+      <IssueList issues={issues} tone={tone} links={links} />
     </div>
   );
 }

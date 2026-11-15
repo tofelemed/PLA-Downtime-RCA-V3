@@ -114,7 +114,7 @@ describe('page 42: an RCA closure (fix round 3, UI review 42.6–42.9)', () => {
   it('42.8: every control and rule stays: the reason, Reject disabled with its reason, Approve, the advice, the root-cause rule, the same-problem events', async () => {
     await open();
     const card = decisionCard();
-    expect(within(card).getByRole('textbox', { name: /Reason \(to go back, reject or reopen\)/ })).toBeInTheDocument();
+    expect(within(card).getByRole('textbox', { name: 'Reason (to reject the closure)' })).toBeInTheDocument();
     const reject = within(card).getByRole('button', { name: 'Reject the closure' });
     expect(reject).toBeDisabled();
     expect(within(card).getByText('Write a reason to reject the closure.')).toBeInTheDocument();
@@ -126,11 +126,39 @@ describe('page 42: an RCA closure (fix round 3, UI review 42.6–42.9)', () => {
 
   it('42.9: the verdict reads one word and tone in both places; no Status row; who asked and when only on the request line', async () => {
     await open();
-    expect(rowLabels()).toEqual(['Investigation', 'Residual risk', 'Effectiveness verdict']);
-    const row = within(changesCard()).getAllByTestId('approval-change-row')[2];
-    const inChanges = within(row).getByText('Not enough evidence yet');
-    const inPanel = within(screen.getByTestId('workflow-verdict')).getByText('Not enough evidence yet');
-    for (const badge of [inChanges, inPanel]) expect(badge.closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
+    const row = within(changesCard()).getAllByTestId('approval-change-row').find((entry) => within(entry).getByRole('rowheader').textContent === 'Effectiveness verdict') as HTMLElement;
+    expect(within(row).getByText('Not enough evidence yet').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
     expect(document.body.textContent).not.toMatch(/Insufficient evidence|Closure Review/);
+  });
+});
+
+describe('page 42: an RCA closure (fix round 5, UI review 42.10–42.12)', () => {
+  it('42.10: each fact once: the verdict and the residual risk only in What changes, the verdict frozen there; no Investigation row', async () => {
+    await open();
+    expect(rowLabels()).toEqual(['Residual risk', 'Effectiveness verdict']);
+    const verdict = within(changesCard()).getAllByTestId('approval-change-row')[1];
+    expect(verdict).toHaveTextContent('Not enough evidence yet (frozen when closure was requested)');
+    expect(within(decisionCard()).queryByTestId('workflow-verdict')).toBeNull();
+    expect(within(decisionCard()).queryByText('Residual risk')).toBeNull();
+    for (const words of ['Not enough evidence yet', 'Knives are inspected every shift', 'Cutter knife breakage on the pelletizer']) expect(countOf(words), words).toBe(1);
+  });
+
+  it('42.11: the reason names only the move offered, label and hint', async () => {
+    await open();
+    const reason = within(decisionCard()).getByRole('textbox', { name: 'Reason (to reject the closure)' });
+    expect(reason).toHaveAccessibleDescription('Required to reject the closure: say why, in a sentence.');
+    expect(document.body.textContent).not.toContain('to go back, reject or reopen');
+  });
+
+  it('42.12: the facts the decision rests on first, in aligned label and value columns; then the reason; the buttons end the card', async () => {
+    await open();
+    const card = decisionCard();
+    const facts = within(card).getByTestId('workflow-decision-facts');
+    expect(facts.className).toContain('sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)]');
+    expect([...facts.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Root cause rule', 'Same-problem events', 'Advice (does not block)']);
+    const reason = within(card).getByRole('textbox', { name: 'Reason (to reject the closure)' });
+    expect(facts.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const controls = [...card.querySelectorAll('button, a[href], textarea, input, select')];
+    expect(controls.at(-1)).toBe(within(card).getByRole('button', { name: 'Approve the closure' }));
   });
 });

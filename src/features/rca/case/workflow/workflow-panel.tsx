@@ -12,12 +12,12 @@ import { WorkflowSections } from './workflow-sections';
  * The workflow's content without a frame: the server's readiness (loading, error with Retry), then the sections by state.
  * The approval page lays it inside its own "Your decision" card, which already says who asked and when (UI review 42.8).
  */
-export function WorkflowContent({ omitFacts }: { omitFacts?: readonly RecordFactKey[] }) {
+export function WorkflowContent({ omitFacts, forDecision }: { omitFacts?: readonly RecordFactKey[]; forDecision?: boolean }) {
   const { rca, canWrite, basePath } = useCaseWorkspace();
   const readiness = useRcaReadiness(rca.id);
   return (
     <DataState state={dataStateOf(readiness)} error={readiness.error} onRetry={() => readiness.refetch()}>
-      {readiness.data && <WorkflowSections rca={rca} readiness={readiness.data} canWrite={canWrite} basePath={basePath} omitFacts={omitFacts} />}
+      {readiness.data && <WorkflowSections rca={rca} readiness={readiness.data} canWrite={canWrite} basePath={basePath} omitFacts={omitFacts} forDecision={forDecision} />}
     </DataState>
   );
 }
