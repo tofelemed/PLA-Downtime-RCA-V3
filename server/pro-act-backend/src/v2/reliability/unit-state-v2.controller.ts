@@ -1,4 +1,3 @@
-import { AnalogThresholds } from '../../domain/reliability/analog-state';
 import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -13,11 +12,8 @@ import {
   requireTenantId,
 } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
-import { StateRule } from '../../domain/reliability/unit-state';
-import { UnitStateMapping } from '../../reliability/entities/unit-state-mapping.entity';
 import { listResponse, ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
-import { toIso } from './reliability-v2-common';
 import { STATE_MAPPING_WRITERS } from './reliability-roles';
 import {
   UnitStateCoverageQueryDto,
@@ -28,44 +24,10 @@ import {
   UnitStateCoverageV2View,
   UnitStateV2Service,
 } from './unit-state-v2.service';
-
-export interface UnitStateMappingV2View {
-  id: string;
-  unitId: string;
-  signalId: string;
-  version: number;
-  rules: StateRule[];
-  /** plan 1.10 analog thresholds; null = rules only */
-  thresholds: AnalogThresholds | null;
-  expectedIntervalSeconds: number;
-  jitterSeconds: number;
-  staleAfterIntervals: number;
-  isHeartbeat: boolean;
-  /** seconds after a heartbeat sample until it is stale */
-  staleAfterSeconds: number | null;
-  notes: string | null;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-}
-
-const toView = (m: UnitStateMapping): UnitStateMappingV2View => ({
-  id: m.id,
-  unitId: m.unitId,
-  signalId: m.signalId,
-  version: m.version,
-  rules: m.rules,
-  thresholds: m.thresholds ?? null,
-  expectedIntervalSeconds: m.expectedIntervalSeconds,
-  jitterSeconds: m.jitterSeconds,
-  staleAfterIntervals: m.staleAfterIntervals,
-  isHeartbeat: m.isHeartbeat,
-  staleAfterSeconds: m.isHeartbeat
-    ? m.staleAfterIntervals * m.expectedIntervalSeconds + m.jitterSeconds
-    : null,
-  notes: m.notes,
-  effectiveFrom: m.effectiveFrom.toISOString(),
-  effectiveTo: toIso(m.effectiveTo),
-});
+import {
+  toUnitStateMappingView,
+  UnitStateMappingV2View,
+} from './unit-state-mapping-v2.view';
 
 /** Unit state engine (SME D1 / D2): signal → state mappings, staleness and coverage bounds. */
 @ApiTags('v2 · Unit state')
@@ -85,7 +47,9 @@ export class UnitStateV2Controller {
     @Query() query: UnitStateMappingListQueryDto,
   ): Promise<ListResponse<UnitStateMappingV2View>> {
     const page = await this.states.list(ctx, query);
-    return listResponse(page.items.map(toView), page.nextCursor, {
+    const now = new Date();
+    const items = page.items.map((m) => toUnitStateMappingView(m, now));
+    return listResponse(items, page.nextCursor, {
       tenantId: requireTenantId(ctx),
       unitIds: [query.unitId],
     });
@@ -123,6 +87,6 @@ export class UnitStateV2Controller {
     @Ctx() ctx: RequestContext,
     @Body() body: UnitStateMappingCreateDto,
   ): Promise<UnitStateMappingV2View> {
-    return toView(await this.states.create(ctx, body));
+    return toUnitStateMappingView(await this.states.create(ctx, body));
   }
 }
