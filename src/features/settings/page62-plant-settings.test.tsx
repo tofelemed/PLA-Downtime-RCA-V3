@@ -121,10 +121,13 @@ describe('page 62: Plant settings', () => {
     expect(await screen.findByTestId('plant-timezone')).toHaveTextContent('UTC (no plant time zone is set; times show in UTC)');
   });
 
-  it('a proposed version shows open with "Waiting for approval"; reza decides on its approval page (UI review 62.8, owner D28)', async () => {
+  it('a proposed version shows open with "Proposed" in info with its glyph, as the inbox; reza decides on its approval page (UI review 62.8, owner D28, fix round 6)', async () => {
     show('manager_approver', 'reza');
     const proposed = await within(await card('Loss accounting')).findByTestId('loss-proposed');
-    expect(within(proposed).getByText('Waiting for approval').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
+    const badge = within(proposed).getByText('Proposed').closest('[data-tone]') as HTMLElement;
+    expect(badge).toHaveAttribute('data-tone', 'info');
+    expect(badge.querySelector('svg')).not.toBeNull();
+    expect(proposed).not.toHaveTextContent('Waiting for approval');
     const decide = within(proposed).getByRole('link', { name: /Review and decide/ });
     expect(decide).toHaveAttribute('href', `/approvals/loss-accounting/${PROPOSED.id}`);
     expect(decide.querySelector('[data-exit-glyph]')).not.toBeNull();

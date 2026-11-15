@@ -7,7 +7,7 @@ export interface PageGateProps {
   title: string;
   /** whether the user's roles in the selected plant reach this page */
   allowed: boolean;
-  /** the refusal text, e.g. "You don't have permission to access user management." */
+  /** the refusal text, in the current words: "Your roles in this plant do not include User management." */
   deniedText: string;
   /** one way onward under the refusal (e.g. a flat link back to the section's overview); none by default */
   onward?: ReactNode;

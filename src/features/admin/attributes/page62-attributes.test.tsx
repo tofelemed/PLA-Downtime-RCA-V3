@@ -69,6 +69,14 @@ describe('page 62: custom attributes', () => {
     expect(buttons.indexOf('Delete attribute')).toBeGreaterThan(buttons.indexOf('Save changes'));
   });
 
+  it('refusal: an engineer is refused the attribute page under "Administration", in the current words (fix round 6)', () => {
+    actAs('production_engineer');
+    renderAt(<AttributeFormPage />, '/admin/attributes/a1', '/admin/attributes/:attributeId');
+    const header = screen.getByRole('heading', { level: 1, name: 'Custom attribute' }).closest('header') as HTMLElement;
+    expect(within(header).getByText('Administration')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Custom attribute.')).toBeInTheDocument();
+  });
+
   it('a new attribute keeps the level and internal name fields', async () => {
     renderAt(<AttributeFormPage />, '/admin/attributes/new?level=Unit', '/admin/attributes/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'Add custom attribute' })).toBeInTheDocument();

@@ -55,7 +55,7 @@ export function AdminPage() {
   const moved = MOVED_TABS[params.get('tab') ?? ''];
   if (moved) return <Navigate replace to={moved} />;
   return (
-    <PageGate title={pageNameOf('/admin')} allowed={canReachAdminPanel} deniedText="You don't have permission to access the admin panel." eyebrow="Administration">
+    <PageGate title={pageNameOf('/admin')} allowed={canReachAdminPanel} deniedText={`Your roles in this plant do not include ${pageNameOf('/admin')}.`} eyebrow="Administration">
       <AdminScreen />
     </PageGate>
   );

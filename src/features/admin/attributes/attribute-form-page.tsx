@@ -25,7 +25,7 @@ export function AttributeFormPage() {
   const { canReachAdminPanel } = useCapabilities();
   const { attributeId } = useParams();
   return (
-    <PageGate title="Custom attribute" allowed={canReachAdminPanel} deniedText="You don't have permission to manage custom attributes." eyebrow={EYEBROW}>
+    <PageGate title="Custom attribute" allowed={canReachAdminPanel} deniedText="Your roles in this plant do not include Custom attribute." eyebrow={EYEBROW}>
       {attributeId ? <EditAttribute id={attributeId} /> : <NewAttribute />}
     </PageGate>
   );

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -64,8 +64,10 @@ describe('moved administration pages', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
   });
-  it('a viewer is refused the Admin panel (page 62 Ask 62.1 (a): no read-only Plant settings for every member)', async () => {
+  it('a viewer is refused the Admin panel under "Administration", in the current words (page 62 Ask 62.1 (a), fix round 6)', async () => {
     actAs('viewer'); show('/settings');
-    expect(await screen.findByText("You don't have permission to access the admin panel.")).toBeInTheDocument();
+    expect(await screen.findByText('Your roles in this plant do not include Admin panel.')).toBeInTheDocument();
+    const header = screen.getByRole('heading', { level: 1, name: 'Admin panel' }).closest('header') as HTMLElement;
+    expect(within(header).getByText('Administration')).toBeInTheDocument();
   });
 });

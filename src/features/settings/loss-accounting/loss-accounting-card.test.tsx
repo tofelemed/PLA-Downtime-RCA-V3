@@ -171,7 +171,7 @@ describe('Plant settings: Loss accounting card', () => {
     renderCard();
     expect(screen.queryByTestId('loss-change')).toBeNull();
     const version = within(await screen.findByTestId('loss-proposed')).getByTestId('loss-version');
-    expect(version).toHaveTextContent('Waiting for approval');
+    expect(version).toHaveTextContent('Proposed');
     expect(within(version).getByTestId('review-and-decide')).toHaveAttribute('href', '/approvals/loss-accounting/v2');
     expect(within(version).queryByTestId('loss-approve')).toBeNull();
     expect(within(version).queryByTestId('loss-reject')).toBeNull();

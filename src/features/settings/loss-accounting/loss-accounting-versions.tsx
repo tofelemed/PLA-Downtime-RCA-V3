@@ -5,6 +5,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { actorText, useUserNames } from '@/features/ux-kit/labels';
+import { APPROVAL_VERSION_TONES } from '@/features/ux-kit/labels/approval-version-state';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { selfDecisionKindOf } from '@/features/ux-kit/self-decision-kind';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
@@ -13,10 +14,13 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { LossAccountingVersionActions } from './loss-accounting-version-actions';
 import { useLossAccountingSummary } from './use-loss-accounting-summary';
 
-/** The state as a badge (page 62 ruling 8): In force success, waiting for approval warning, approved and rejected neutral. */
+/**
+ * The state as a badge (page 62 ruling 8): In force success, approved and rejected neutral; a proposed version reads
+ * "Proposed" in the shared waiting tone (info, with its glyph), as the inbox and its approval page say it (fix round 6).
+ */
 function stateOf(version: LossAccountingVersionView): { tone: StatusTone; word: string } {
   if (version.inForce) return { tone: 'success', word: 'In force' };
-  if (version.state === 'proposed') return { tone: 'warning', word: 'Waiting for approval' };
+  if (version.state === 'proposed') return { tone: APPROVAL_VERSION_TONES.waiting, word: 'Proposed' };
   return { tone: 'neutral', word: version.state === 'rejected' ? 'Rejected' : 'Approved' };
 }
 
