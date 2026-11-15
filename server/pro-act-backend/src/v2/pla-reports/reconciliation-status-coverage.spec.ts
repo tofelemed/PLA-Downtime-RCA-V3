@@ -1,7 +1,7 @@
 import { EntityManager, Repository } from 'typeorm';
 import {
   closeCoveredSql,
-  declaredTargetSql,
+  declaredRunSql,
   planCoveredSql,
 } from '../../close/plan-coverage-sql';
 import { anonymousContext } from '../../common/context/request-context';
@@ -71,7 +71,7 @@ function recordingManager(rows: unknown[] = []): {
 
 /**
  * Owner D22 (14 Nov 2026, page 39 Ask 3): the reconciliation status report counts the periods My work, Month close
- * and the reminders count — covered by an approved plan, or by a declared unit's declared target (D21,
+ * and the reminders count — covered by an approved plan, or by a declared unit's declared run (D21, D31,
  * `closeCoveredSql`) — and returns how many periods of the scope it leaves out.
  */
 describe('reconciliation status counts the work lists’ periods (owner D22, page 39 Ask 3)', () => {
@@ -137,7 +137,7 @@ describe('reconciliation status counts the work lists’ periods (owner D22, pag
     expect(view.uncoveredPeriods).toBe(0);
   });
 
-  it('groups the SQL summary by the month close coverage rule (approved plan or declared target)', async () => {
+  it('groups the SQL summary by the month close coverage rule (approved plan or declared run)', async () => {
     const { manager, sql } = recordingManager([
       {
         workflow: 'draft',
@@ -154,7 +154,7 @@ describe('reconciliation status counts the work lists’ periods (owner D22, pag
     const rows = await statusSummary(manager, input);
     expect(sql[0]).toContain(`${closeCoveredSql('x')} AS "covered"`);
     expect(sql[0]).toContain(planCoveredSql('x'));
-    expect(sql[0]).toContain(declaredTargetSql('x'));
+    expect(sql[0]).toContain(declaredRunSql('x'));
     expect(sql[0]).toMatch(/GROUP BY 1, 2, 3, 4, 5, 6, 7/);
     expect(rows[0]).toMatchObject({ covered: false, periods: 12 });
   });

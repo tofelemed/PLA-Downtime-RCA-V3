@@ -12,12 +12,17 @@ import { ReconciliationQueueService } from './reconciliation-queue.service';
 import { WorkflowPoliciesService } from './workflow-policies.service';
 import {
   closeCoveredSql,
-  declaredTargetSql,
+  declaredRunSql,
+  declaredTargetMissingSql,
   planCoveredSql,
 } from './plan-coverage-sql';
 
 /** A manager that records every statement and answers each with one row of zero counts. */
-function recordingManager(): { manager: EntityManager; sql: string[] } {
+function recordingManager(): {
+  manager: EntityManager;
+  sql: string[];
+  query: jest.Mock;
+} {
   const sql: string[] = [];
   const query = jest.fn((text: string) => {
     sql.push(text);
@@ -25,7 +30,7 @@ function recordingManager(): { manager: EntityManager; sql: string[] } {
       { count: 0, periods: 0, approved: 0, days: 0, certified: 0 },
     ]);
   });
-  return { manager: { query } as unknown as EntityManager, sql };
+  return { manager: { query } as unknown as EntityManager, sql, query };
 }
 
 const MONTH = {
@@ -33,22 +38,24 @@ const MONTH = {
   firstDate: '2026-10-23',
   endDate: '2026-11-22',
 };
+const NOW = new Date('2026-11-15T08:00:00Z');
 
 /**
- * Owner D21 (13 Nov 2026, page 37 Ask 1 "Count declared periods"): the month close counts a declared accounting
- * unit's period as covered by its declared target, so its approval and its day's certification are checked.
+ * Owner D21 (13 Nov 2026, page 37 Ask 1 "Count declared periods") and D31 (15 Nov 2026, UI review 37.6 "Block the
+ * close"): the month close counts every period a declared accounting unit calculated on the declared basis, so its
+ * approval and its day's certification are checked, and a missing OT target holds the close.
  */
-describe('month close coverage rule (P-0 + declared target, owner D21)', () => {
-  it('keeps the approved-plan rule of P-0 and adds the declared target', () => {
+describe('month close coverage rule (P-0 + declared run, owners D21 and D31)', () => {
+  it('keeps the approved-plan rule of P-0 and adds the declared run', () => {
     const sql = closeCoveredSql('p');
     expect(sql).toContain(planCoveredSql('p'));
-    expect(sql).toContain(declaredTargetSql('p'));
+    expect(sql).toContain(declaredRunSql('p'));
     expect(sql.startsWith('(')).toBe(true);
     expect(sql).toMatch(/\) OR EXISTS/);
   });
 
   it('reads the run of the period’s latest revision that is not cancelled', () => {
-    const sql = declaredTargetSql('p');
+    const sql = declaredRunSql('p');
     expect(sql).toContain(`"period_id" = p."id"`);
     expect(sql).toContain(`"lifecycle" <> 'cancelled'`);
     expect(sql).toMatch(/ORDER BY dc_rev\."revision" DESC LIMIT 1/);
@@ -56,7 +63,7 @@ describe('month close coverage rule (P-0 + declared target, owner D21)', () => {
   });
 
   it('counts only a run calculated with a declared snapshot on the period’s own unit', () => {
-    const sql = declaredTargetSql('p');
+    const sql = declaredRunSql('p');
     expect(sql).toContain(`->>'kind' = 'loss_accounting'`);
     expect(sql).toContain(`"body"->>'lossBasis' = 'declared'`);
     // accountingUnitId null = the version's own unit, or every unit of a tenant-wide version (lossBasisForUnit)
@@ -66,29 +73,39 @@ describe('month close coverage rule (P-0 + declared target, owner D21)', () => {
     );
   });
 
-  it('needs a target on the run’s plan ledger (OT planned or the plan the policy names)', () => {
-    const sql = declaredTargetSql('p');
-    expect(sql).toContain(`"period_ledger_totals"`);
-    expect(sql).toContain(`"ledger" = 'plan'`);
-    expect(sql).toContain(`"target_qty" IS NOT NULL`);
+  it('UI review 37.6 (owner D31): counts every declared-run period, its OT target stated or not', () => {
+    const sql = declaredRunSql('p');
+    expect(sql).not.toContain(`"period_ledger_totals"`);
+    expect(sql).not.toContain(`"target_qty"`);
+  });
+
+  it('UI review 37.6: names a declared-run period whose plan ledger has no target on any slice', () => {
+    const sql = declaredTargetMissingSql('p');
+    expect(sql.startsWith(declaredRunSql('p').slice(0, -1))).toBe(true);
+    expect(sql).toMatch(
+      /AND NOT EXISTS \(SELECT 1 FROM "period_ledger_totals" dc_tot\s+WHERE dc_tot\."run_id" = dc_run\."id" AND dc_tot\."ledger" = 'plan' AND dc_tot\."target_qty" IS NOT NULL\)\)$/,
+    );
   });
 
   it('uses aliases that never shadow the caller’s row', () => {
-    for (const alias of ['p', 'q', 'pp', 'r', 's']) {
-      expect(declaredTargetSql(alias)).not.toMatch(
-        new RegExp(`\\s${alias}\\s+ON\\s`),
-      );
+    for (const alias of ['p', 'q', 'pp', 'r', 's', 'm']) {
+      for (const sql of [
+        declaredRunSql(alias),
+        declaredTargetMissingSql(alias),
+      ]) {
+        expect(sql).not.toMatch(new RegExp(`\\s${alias}\\s+ON\\s`));
+      }
     }
   });
 
-  it('leaves the reports’ plan-only rule unchanged', () => {
+  it('keeps the plan-only rule for scheduled shifts, which have no run', () => {
     expect(planCoveredSql('p')).not.toContain('lossBasis');
     expect(planCoveredSql('si', false)).not.toContain('selected_plan_version');
   });
 });
 
 describe('callers of the month close coverage rule', () => {
-  it('month prerequisites count periods covered by a plan or a declared target', async () => {
+  it('month prerequisites count periods covered by a plan or a declared run', async () => {
     const { manager, sql } = recordingManager();
     await monthPrerequisites(manager, MONTH);
     const counted = sql.filter((text) => text.includes('WITH m AS'));
@@ -96,11 +113,31 @@ describe('callers of the month close coverage rule', () => {
     for (const text of counted) expect(text).toContain(closeCoveredSql('p'));
   });
 
-  it('days without an approved plan leave out periods with a declared target; scheduled shifts keep P-0', async () => {
+  it('days without a plan or target leave out periods with a declared run; scheduled shifts keep P-0', async () => {
     const { manager, sql } = recordingManager();
-    await monthUncovered(manager, MONTH);
+    await monthUncovered(manager, MONTH, NOW);
     expect(sql[0]).toContain(`NOT ${closeCoveredSql('p')}`);
     expect(sql[0]).toContain(`NOT ${planCoveredSql('si', false)}`);
+  });
+
+  it('UI review 37.5 (owner D31): counts only days that have ended — none of their periods or shifts ends after now', async () => {
+    const { manager, sql, query } = recordingManager();
+    await monthUncovered(manager, MONTH, NOW);
+    expect(query).toHaveBeenCalledWith(expect.any(String), [
+      MONTH.tenantId,
+      MONTH.firstDate,
+      MONTH.endDate,
+      NOW,
+    ]);
+    const days = sql[0].slice(sql[0].indexOf('d AS ('));
+    expect(days).toMatch(
+      /HAVING NOT EXISTS \(SELECT 1 FROM "production_periods" e[\s\S]*e\."utc_end" > \$4\)/,
+    );
+    expect(days).toMatch(
+      /AND NOT EXISTS \(SELECT 1 FROM "shift_instances" e[\s\S]*e\."utc_end" > \$4\)/,
+    );
+    expect(days).toContain(`e."local_date" = x."local_date"`);
+    expect(days).toContain(`e."unit_id" = x."unit_id"`);
   });
 
   it('SLA due reminders follow the same rule as the month close', async () => {
@@ -121,7 +158,7 @@ describe('callers of the month close coverage rule', () => {
 });
 
 describe('My work queue (page 36) follows the month close coverage rule', () => {
-  it('lists periods covered by a plan or a declared target', async () => {
+  it('lists periods covered by a plan or a declared run', async () => {
     const sql: string[] = [];
     const dataSource = {
       manager: {},
@@ -143,5 +180,91 @@ describe('My work queue (page 36) follows the month close coverage rule', () => 
       limit: 10,
     });
     expect(sql[0]).toContain(closeCoveredSql('p'));
+  });
+});
+
+/** A manager that answers by statement: `answer` picks the rows for each SQL text; every statement is recorded. */
+function scriptedManager(answer: (text: string) => unknown[]): {
+  manager: EntityManager;
+  sql: string[];
+} {
+  const sql: string[] = [];
+  const query = jest.fn((text: string) => {
+    sql.push(text);
+    return Promise.resolve(answer(text));
+  });
+  return { manager: { query } as unknown as EntityManager, sql };
+}
+
+describe('month prerequisites: the server’s own day count (UI review 37.8) and blocking reason (37.6)', () => {
+  it('counts the days not certified in SQL and lists them only when there are some', async () => {
+    const { manager, sql } = scriptedManager((text) => {
+      if (text.includes('AS "uncertified" FROM dc'))
+        return [{ days: 3, certified: 2, uncertified: 1 }];
+      if (text.includes('WHERE NOT dc."certified"'))
+        return [
+          { unit_id: 'u1', unit_name: 'Extruder 1', local_date: '2026-10-30' },
+        ];
+      return [{ count: 0, periods: 0, approved: 0 }];
+    });
+    const result = await monthPrerequisites(manager, MONTH);
+    expect(result).toMatchObject({
+      days: 3,
+      certifiedDays: 2,
+      uncertifiedDayCount: 1,
+    });
+    expect(result.uncertifiedDays).toEqual([
+      { unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-30' },
+    ]);
+    expect(sql.join('\n')).toContain(
+      `count(*) FILTER (WHERE NOT "certified")::int AS "uncertified"`,
+    );
+  });
+
+  it('a pending period says when its declared run has no OT target', async () => {
+    const { manager, sql } = scriptedManager((text) => {
+      if (text.includes('AS "target_missing"'))
+        return [
+          {
+            id: 'p1',
+            unit_id: 'u1',
+            unit_name: 'Extruder 1',
+            local_date: '2026-10-31',
+            shift_name: 'Day',
+            workflow: 'draft',
+            plan_id: null,
+            target_missing: true,
+          },
+          {
+            id: 'p2',
+            unit_id: 'u1',
+            unit_name: 'Extruder 1',
+            local_date: '2026-10-30',
+            shift_name: 'Day',
+            workflow: 'draft',
+            plan_id: null,
+            target_missing: false,
+          },
+        ];
+      return [
+        {
+          periods: 2,
+          approved: 0,
+          count: 0,
+          days: 0,
+          certified: 0,
+          uncertified: 0,
+        },
+      ];
+    });
+    const result = await monthPrerequisites(manager, MONTH);
+    expect(result.pending.map((p) => p.declaredTargetMissing)).toEqual([
+      true,
+      false,
+    ]);
+    const listed = sql.find((text) => text.includes('AS "target_missing"'));
+    expect(listed).toContain(
+      `${declaredTargetMissingSql('m')} AS "target_missing"`,
+    );
   });
 });

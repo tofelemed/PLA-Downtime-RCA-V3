@@ -1,6 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { AdjustmentTotal, MATERIAL_KINDS } from '../domain/close/materiality';
-import { closeCoveredSql } from './plan-coverage-sql';
+import { closeCoveredSql, declaredTargetMissingSql } from './plan-coverage-sql';
 import { periodPlanIdSql } from './period-plan-sql';
 
 /** How many open items a month close view lists (the counts are always complete). */
@@ -16,6 +16,11 @@ export interface PendingPeriod {
   workflow: string;
   /** the plan the period page opens under (`periodPlanIdSql`, a declared period's included); null when the unit has no plan */
   planId: string | null;
+  /**
+   * owner D31 (UI review 37.6): counted by its declared run, whose plan ledger has no target (the OT planned figure is
+   * missing), so it cannot be approved and holds the quantity close (`declaredTargetMissingSql`)
+   */
+  declaredTargetMissing: boolean;
 }
 
 export interface OpenProposal {
@@ -47,6 +52,8 @@ export interface MonthPrerequisites {
   /** production days (unit × date) of the month with a period that needs approval, and the certified ones */
   days: number;
   certifiedDays: number;
+  /** the days not certified yet, counted in SQL (UI review 37.8: the browser never subtracts) */
+  uncertifiedDayCount: number;
   uncertifiedDays: UncertifiedDay[];
   openProposalCount: number;
   openProposals: OpenProposal[];
@@ -62,7 +69,7 @@ export interface MonthDates {
  * Periods of the month by operational date with their latest revision that is not cancelled; an excluded
  * period that was never reconciled needs no approval, nor does a period no approved plan covers (owner
  * decision 2026-10-19: `month-uncovered.ts` lists those as information); a declared unit's period with a declared
- * target is covered (owner D21, `closeCoveredSql`). $1 tenant, $2 first date, $3 end date (exclusive).
+ * run is covered, its OT target stated or not (owner D21, D31, `closeCoveredSql`). $1 tenant, $2 first date, $3 end date (exclusive).
  * Uses IDX_production_periods_tenant_date and UQ_accounting_revisions_period_revision.
  */
 const MONTH_PERIODS = `WITH m AS (
@@ -100,10 +107,13 @@ async function pendingPeriods(
   manager: EntityManager,
   month: MonthDates,
 ): Promise<PendingPeriod[]> {
-  const rows: Array<Record<string, string | null>> = await manager.query(
+  const rows: Array<
+    Record<string, string | null> & { target_missing: boolean | null }
+  > = await manager.query(
     `${MONTH_PERIODS}
      SELECT m."id", m."unit_id", u."name" AS "unit_name", to_char(m."local_date", 'YYYY-MM-DD') AS "local_date",
-            m."shift_name", m."workflow", ${periodPlanIdSql('m')} AS "plan_id"
+            m."shift_name", m."workflow", ${periodPlanIdSql('m')} AS "plan_id",
+            ${declaredTargetMissingSql('m')} AS "target_missing"
        FROM m LEFT JOIN "units" u ON u."id" = m."unit_id"
       WHERE m."workflow" <> 'approved'
       ORDER BY m."local_date", m."utc_start", m."id" LIMIT ${PREREQUISITE_LIST_LIMIT}`,
@@ -117,6 +127,7 @@ async function pendingPeriods(
     shiftName: r.shift_name,
     workflow: r.workflow as string,
     planId: r.plan_id,
+    declaredTargetMissing: r.target_missing === true,
   }));
 }
 
@@ -174,19 +185,24 @@ async function dayCounts(
 ): Promise<{
   days: number;
   certifiedDays: number;
+  uncertifiedDayCount: number;
   uncertifiedDays: UncertifiedDay[];
 }> {
-  const [counts]: Array<{ days: number; certified: number }> =
-    await manager.query(
-      `${MONTH_PERIODS}${DAYS} SELECT count(*)::int AS "days", count(*) FILTER (WHERE "certified")::int AS "certified" FROM dc`,
-      paramsOf(month),
-    );
+  const [counts]: Array<{
+    days: number;
+    certified: number;
+    uncertified: number;
+  }> = await manager.query(
+    `${MONTH_PERIODS}${DAYS} SELECT count(*)::int AS "days", count(*) FILTER (WHERE "certified")::int AS "certified",
+            count(*) FILTER (WHERE NOT "certified")::int AS "uncertified" FROM dc`,
+    paramsOf(month),
+  );
   const rows: Array<{
     unit_id: string;
     unit_name: string | null;
     local_date: string;
   }> =
-    counts.days > counts.certified
+    counts.uncertified > 0
       ? await manager.query(
           `${MONTH_PERIODS}${DAYS}
            SELECT dc."unit_id", u."name" AS "unit_name", to_char(dc."local_date", 'YYYY-MM-DD') AS "local_date"
@@ -198,6 +214,7 @@ async function dayCounts(
   return {
     days: counts.days,
     certifiedDays: counts.certified,
+    uncertifiedDayCount: counts.uncertified,
     uncertifiedDays: rows.map((r) => ({
       unitId: r.unit_id,
       unitName: r.unit_name,

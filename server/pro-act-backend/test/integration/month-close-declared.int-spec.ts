@@ -1,7 +1,18 @@
 import { SlaEscalationNotifier } from '../../src/notifications/sla-escalation-notifier';
+import { uncoveredPeriodCount } from '../../src/v2/reports/bad-actor-sql';
+import { dataCoverage } from '../../src/v2/reports/data-coverage';
+import { uncoveredGroupKeys } from '../../src/v2/reports/plan-coverage-groups';
+import { ReportScope } from '../../src/v2/reports/report-scope';
 import { A, B, C } from './support/actuals-world';
 import { ApiError } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
+
+interface PendingRow {
+  periodId: string;
+  unitId: string;
+  workflow: string;
+  declaredTargetMissing: boolean;
+}
 
 interface MonthBody {
   prerequisites: {
@@ -9,9 +20,10 @@ interface MonthBody {
     periods: number;
     approved: number;
     pendingCount: number;
-    pending: Array<{ periodId: string; unitId: string; workflow: string }>;
+    pending: PendingRow[];
     days: number;
     certifiedDays: number;
+    uncertifiedDayCount: number;
     uncertifiedDays: Array<{ unitId: string; localDate: string }>;
     uncoveredDayCount: number;
     uncoveredDays: Array<{ unitId: string; localDate: string; shifts: number }>;
@@ -20,6 +32,8 @@ interface MonthBody {
 
 /** Esfand 1405 (20 Feb – 20 Mar 2027) holds the world's 1 Mar 2027 periods; the tenant is Asia/Tehran. */
 const MONTH = '1405-12';
+/** Dey 1408 (21 Dec 2029 – 19 Jan 2030) holds the test clock, 1 Jan 2030 00:00 UTC. */
+const RUNNING_MONTH = '1408-10';
 
 const DECLARED_POLICY = {
   grain: 'shift',
@@ -32,19 +46,21 @@ const DECLARED_POLICY = {
 };
 
 /**
- * Owner D21 (13 Nov 2026, page 37 Ask 1 "Count declared periods") on real Postgres: P-0 left every period of a
- * declared accounting unit out of the month close, because no Traverse Forge plan covers it. Now a period whose run
- * was calculated declared on its unit with a target (OT planned) is covered: it counts in the month's prerequisites,
- * holds the close until approved, and reaches the SLA reminders and escalations (My work reads the same rule). A declared run without a target (no OT figures) stays a day
- * without an approved plan. Unit A1 keeps its approved plan (P-0); unit A3 has no plan and runs declared. Test data only.
+ * Owner D21 (13 Nov 2026, page 37 Ask 1 "Count declared periods") and D31 (15 Nov 2026, UI review 37.5–37.8) on real
+ * Postgres. P-0 left every period of a declared accounting unit out of the month close, because no Traverse Forge plan
+ * covers it. Under D31 every period whose run was calculated declared on its unit counts, its OT target stated or not:
+ * a period without a target waits for approval (which needs the OT figures), is named so in the blocker list and holds
+ * the close. The days left out count only days that have ended, and the reports read the same rule. Unit A1 keeps its
+ * approved plan (P-0); unit A3 has no plan and runs declared, with OT figures for shift A only. Test data only.
  */
-describe('month close counts a declared unit’s periods by their declared target (owner D21)', () => {
+describe('month close counts every declared-run period (owners D21, D31)', () => {
   const env = new ReconciliationWorld();
   let declared = '';
   let withoutTarget: string[] = [];
+  let uncovered = '';
 
-  const month = async () =>
-    (await env.get(`month-closes/${MONTH}`).expect(200)).body as MonthBody;
+  const month = async (key = MONTH) =>
+    (await env.get(`month-closes/${key}`).expect(200)).body as MonthBody;
 
   beforeAll(async () => {
     await env.start();
@@ -79,6 +95,11 @@ describe('month close counts a declared unit’s periods by their declared targe
       })
       .expect(201);
     await env.settle();
+    // shifts B and C are calculated declared without OT figures, as HDPE-TRAIN's days without an OT target
+    for (const id of withoutTarget) await env.recompute(id);
+    // unit A2 has neither a plan nor a declared run: its day is the one the close and the reports leave out
+    await env.materialize([env.world.unitA2]);
+    uncovered = await env.periodId(env.world.unitA2, A);
     // fixture: the plant calendar schedules only 1 Mar 2027 (the other days would be days without a plan)
     await env.rows(
       `DELETE FROM shift_instances si WHERE si.tenant_id = $1 AND NOT EXISTS (
@@ -102,45 +123,61 @@ describe('month close counts a declared unit’s periods by their declared targe
     for (const id of withoutTarget) expect(byPeriod.get(id) ?? null).toBeNull();
   });
 
-  it('counts the period with a declared target beside the planned unit’s periods', async () => {
+  it('37.6: counts every declared-run period beside the planned unit’s, and names the ones without an OT target', async () => {
     const body = await month();
-    // unit A1: three planned periods (P-0); unit A3: the one period with a declared target
+    // unit A1: three planned periods (P-0); unit A3: three declared-run periods, one with a target
     expect(body.prerequisites).toMatchObject({
       met: false,
-      periods: 4,
+      periods: 6,
       approved: 0,
-      pendingCount: 4,
+      pendingCount: 6,
       days: 2,
       certifiedDays: 0,
+      uncertifiedDayCount: 2,
     });
-    const pending = body.prerequisites.pending.map((p) => p.periodId);
-    expect(pending).toContain(declared);
-    for (const id of withoutTarget) expect(pending).not.toContain(id);
+    const missing = new Map(
+      body.prerequisites.pending.map((p) => [
+        p.periodId,
+        p.declaredTargetMissing,
+      ]),
+    );
+    expect(missing.get(declared)).toBe(false);
+    for (const id of withoutTarget) expect(missing.get(id)).toBe(true);
+    expect(missing.get(env.periodA1)).toBe(false);
     expect(
       body.prerequisites.uncertifiedDays.map((d) => d.unitId).sort(),
     ).toEqual([env.world.unitA1, env.world.unitA3].sort());
   });
 
-  it('a declared run without a target stays a day without an approved plan', async () => {
+  it('37.6: no declared day is left out; only the unit with neither a plan nor a declared run', async () => {
     const body = await month();
     expect(body.prerequisites.uncoveredDayCount).toBe(1);
     expect(body.prerequisites.uncoveredDays).toEqual([
       expect.objectContaining({
-        unitId: env.world.unitA3,
+        unitId: env.world.unitA2,
         localDate: '2027-03-01',
-        shifts: 2,
       }),
     ]);
+    const pending = body.prerequisites.pending.map((p) => p.periodId);
+    expect(pending).not.toContain(uncovered);
   });
 
-  it('the declared period holds the close until it is approved (422 CLOSE_PREREQUISITES)', async () => {
+  it('37.6: a missing OT target holds the close (422 CLOSE_PREREQUISITES names the period)', async () => {
     const refused = await env
       .post(`month-closes/${MONTH}/close-quantities`, {}, env.approver)
       .expect(422);
-    expect((refused.body as ApiError).code).toBe('CLOSE_PREREQUISITES');
+    const error = refused.body as ApiError & {
+      details: { pending: PendingRow[] };
+    };
+    expect(error.code).toBe('CLOSE_PREREQUISITES');
+    const named = error.details.pending
+      .filter((p) => p.declaredTargetMissing)
+      .map((p) => p.periodId)
+      .sort();
+    expect(named).toEqual([...withoutTarget].sort());
   });
 
-  it('SLA reminders and escalations reach the declared period; the periods without a target stay out', async () => {
+  it('SLA reminders and escalations reach every declared-run period', async () => {
     // a production accountant of the plant receives the reminders (the default preparer role) and the 48 h escalation
     await env.scopedUser('production_accountant');
     // My work and the SLA run read the same window; ten days after the periods ended every stage is past due
@@ -152,11 +189,11 @@ describe('month close counts a declared unit’s periods by their declared targe
       [env.world.tenantA],
     );
     const notified = new Set(rows.map((row) => row.entity_id));
-    expect(notified.has(declared)).toBe(true);
-    for (const id of withoutTarget) expect(notified.has(id)).toBe(false);
+    for (const id of [declared, ...withoutTarget])
+      expect(notified.has(id)).toBe(true);
   });
 
-  it('the reconciliation status report counts the same periods and names the others once (owner D22, page 39 Ask 3)', async () => {
+  it('the reconciliation status report counts the same periods (owner D22, page 39 Ask 3; D31)', async () => {
     const units = [env.world.unitA1, env.world.unitA3]
       .map((id) => `unitIds=${id}`)
       .join('&');
@@ -166,16 +203,65 @@ describe('month close counts a declared unit’s periods by their declared targe
       .get(`reports/reconciliation-status?${units}&${window}&asOf=${asOf}`)
       .expect(200);
     const status = (res.body as { data: StatusBody }).data;
-    // unit A1: three planned periods (P-0); unit A3: one period with a declared target, two without (not counted)
-    expect(status.periods).toBe(4);
-    expect(status.uncoveredPeriods).toBe(2);
-    expect(status.overdueCount).toBe(4);
+    expect(status.periods).toBe(6);
+    expect(status.uncoveredPeriods).toBe(0);
+    expect(status.overdueCount).toBe(6);
     const listed = status.overdue.map((p) => p.periodId);
-    expect(listed).toContain(declared);
-    for (const id of withoutTarget) expect(listed).not.toContain(id);
-    const counted = status.workflow.reduce((n, w) => n + w.periods, 0);
-    expect(counted).toBe(4);
-    expect(status.residual.reduce((n, r) => n + r.periods, 0)).toBe(4);
+    for (const id of [declared, ...withoutTarget]) expect(listed).toContain(id);
+    expect(status.workflow.reduce((n, w) => n + w.periods, 0)).toBe(6);
+    expect(status.residual.reduce((n, r) => n + r.periods, 0)).toBe(6);
+  });
+
+  it('37.5: the days left out count only days that have ended', async () => {
+    // A3 (no plan) gets scheduled shifts around the test clock: 30 Dec ended; 31 Dec's last shift runs past 1 Jan
+    // 00:00 UTC (02:30 Tehran), so its day has not ended; 2 Jan is still to come
+    const shift = (localDate: string, from: string, to: string) =>
+      env.rows(
+        `INSERT INTO shift_instances (tenant_id, row_version, calendar_version_id, unit_id, local_date, shift_name,
+                utc_start, utc_end, utc_offset_start, utc_offset_end, local_start, local_end, is_excluded)
+         SELECT tenant_id, 1, calendar_version_id, unit_id, $2::date, shift_name, $3::timestamptz,
+                $4::timestamptz, utc_offset_start, utc_offset_end, local_start, local_end, false
+           FROM shift_instances WHERE unit_id = $1 ORDER BY utc_start LIMIT 1`,
+        [env.world.unitA3, localDate, from, to],
+      );
+    await shift('2029-12-30', '2029-12-30T02:30:00Z', '2029-12-30T10:30:00Z');
+    await shift('2029-12-31', '2029-12-31T02:30:00Z', '2029-12-31T10:30:00Z');
+    await shift('2029-12-31', '2029-12-31T18:30:00Z', '2030-01-01T02:30:00Z');
+    await shift('2030-01-02', '2030-01-02T02:30:00Z', '2030-01-02T10:30:00Z');
+    const body = await month(RUNNING_MONTH);
+    expect(body.prerequisites.uncoveredDayCount).toBe(1);
+    expect(body.prerequisites.uncoveredDays).toEqual([
+      expect.objectContaining({
+        unitId: env.world.unitA3,
+        localDate: '2029-12-30',
+        shifts: 1,
+      }),
+    ]);
+  });
+
+  it('37.7: data coverage, the OEE groups and bad actors read the same rule', async () => {
+    // unit A2 has neither a plan nor a declared run: the only periods the reports name as uncovered
+    const scope: ReportScope = {
+      tenantId: env.world.tenantA,
+      unitIds: [env.world.unitA1, env.world.unitA2, env.world.unitA3],
+      restricted: null,
+      from: new Date('2027-02-28T00:00:00Z'),
+      to: new Date('2027-03-03T00:00:00Z'),
+      approvedOnly: false,
+      weekStart: 'saturday',
+    };
+    const manager = env.harness.dataSource.manager;
+    const [{ periods }] = await env.rows<{ periods: number }>(
+      `SELECT count(*)::int AS periods FROM production_periods WHERE unit_id = $1`,
+      [env.world.unitA2],
+    );
+    expect(periods).toBeGreaterThan(0);
+    expect((await dataCoverage(manager, scope)).periodsWithoutPlan).toBe(
+      periods,
+    );
+    expect(await uncoveredPeriodCount(manager, scope)).toBe(periods);
+    const groups = await uncoveredGroupKeys(manager, scope, 'p."unit_id"');
+    expect([...groups]).toEqual([env.world.unitA2]);
   });
 });
 

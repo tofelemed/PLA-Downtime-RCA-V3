@@ -1,5 +1,5 @@
 import { EntityManager } from 'typeorm';
-import { planCoveredSql } from '../../close/plan-coverage-sql';
+import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { PlantCalendar } from '../../domain/calendar/plant-month';
 import { BadActorGroup } from '../../domain/rca/bad-actor';
 import { failureModeKeySql } from '../../domain/rca/failure-mode-key';
@@ -275,8 +275,9 @@ export async function reviewWindow(
 
 /**
  * QA re-test N7 (owner decision "Periods with no approved plan"): the window's periods that are not
- * approved and that no approved plan covers. They cannot be approved until planned, so the review names
- * them apart from the periods still waiting for approval. Information only: no figure changes.
+ * approved and that neither an approved plan nor a declared run covers. They cannot be approved until planned, so
+ * the review names them apart from the periods still waiting for approval. Information only: no figure changes.
+ * Coverage is the month close's rule (owner D31, UI review 37.7, `closeCoveredSql`): a declared period is covered.
  */
 export async function uncoveredPeriodCount(
   manager: EntityManager,
@@ -285,7 +286,7 @@ export async function uncoveredPeriodCount(
   const [row] = await manager.query<Array<{ uncovered: number }>>(
     `${SHOWN}
      SELECT count(*) FILTER (WHERE s."lifecycle" IS DISTINCT FROM 'approved'
-                               AND NOT ${planCoveredSql('p')})::int AS "uncovered"
+                               AND NOT ${closeCoveredSql('p')})::int AS "uncovered"
        FROM shown s JOIN "production_periods" p ON p."id" = s."period_id"`,
     params(scope),
   );

@@ -1,13 +1,14 @@
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
-import { planCoveredSql } from '../../close/plan-coverage-sql';
+import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { params, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
 
 /**
  * What the window's figures stand on (owner decision 2026-10-19 "Unknown time is never available time"):
  * the state data coverage of the shown runs (Σ known ÷ Σ scheduled seconds of the `state_coverage` rows) and
- * the periods no approved plan covers ("No approved plan covers this period"). Read-only, summed in SQL.
+ * the periods neither an approved plan nor a declared run covers — the month close's rule (owner D31, UI review 37.7,
+ * `closeCoveredSql`), so a declared period counts as covered. Read-only, summed in SQL.
  */
 export interface DataCoverageView {
   /** shown periods with a state coverage row (0 = no state mapping: availability is not adjusted) */
@@ -18,7 +19,7 @@ export interface DataCoverageView {
   unknownSeconds: string | null;
   /** known ÷ scheduled, 0..1 decimal string; null without scheduled time */
   ratio: string | null;
-  /** periods of the window (calculated or not) that no approved plan covers */
+  /** periods of the window (calculated or not) that no approved plan or declared run covers (owner D31) */
   periodsWithoutPlan: number;
 }
 
@@ -35,7 +36,7 @@ const COVERAGE_SQL = `${SHOWN}
          sum(k."numerator")::text AS "known",
          sum(k."denominator")::text AS "scheduled",
          sum(GREATEST(COALESCE((k."cohort"->>'unknownSeconds')::numeric, 0), 0))::text AS "unknown",
-         count(*) FILTER (WHERE NOT ${planCoveredSql('p')})::int AS "without_plan"
+         count(*) FILTER (WHERE NOT ${closeCoveredSql('p')})::int AS "without_plan"
     FROM shown s
     JOIN "production_periods" p ON p."id" = s."period_id"
     LEFT JOIN "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1

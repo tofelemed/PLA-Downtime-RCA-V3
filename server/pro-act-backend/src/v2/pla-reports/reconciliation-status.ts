@@ -54,7 +54,7 @@ export interface ReconciliationStatusView {
   sla: StatusSlaPolicyView;
   /** periods the month close counts (owner D21 coverage); every count below is of these periods only (owner D22) */
   periods: number;
-  /** periods of the scope that no approved plan or declared target covers: not counted (owner D22, page 39 Ask 3) */
+  /** periods of the scope that no approved plan or declared run covers: not counted (owner D22, page 39 Ask 3; D31) */
   uncoveredPeriods: number;
   /** periods per workflow state of the current revision (none = never calculated) */
   workflow: Array<{ state: GridWorkflowState; periods: number }>;
@@ -99,7 +99,7 @@ export interface StatusSummaryRow {
   escalationLevel: number;
   onHold: boolean;
   rejectionEscalated: boolean;
-  /** the month close coverage rule (owner D21): an approved plan or a declared target covers the period */
+  /** the month close coverage rule (owners D21, D31): an approved plan or a declared run covers the period */
   covered: boolean;
   periods: number;
   runIds: string[];

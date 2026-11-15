@@ -157,7 +157,7 @@ export class MonthCloseService {
     const prerequisites = {
       ...(await monthPrerequisites(manager, dates)),
       ...coverage,
-      ...(await monthUncovered(manager, dates)),
+      ...(await monthUncovered(manager, dates, now)),
     };
     const totals = await adjustmentTotals(manager, dates);
     const history = context.row
@@ -316,7 +316,7 @@ function isBlocked(snapshot: MonthCloseSnapshot): boolean {
   if (prerequisites.missingPeriodCount > 0) return true;
   if (
     context.policy.policy.requireCertifiedDays &&
-    prerequisites.certifiedDays < prerequisites.days
+    prerequisites.uncertifiedDayCount > 0
   )
     return true;
   return (

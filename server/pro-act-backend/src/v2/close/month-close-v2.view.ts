@@ -100,12 +100,15 @@ export interface MonthCloseV2View {
     /** production days (unit × date) and the certified ones (owner decision: day certification) */
     days: number;
     certifiedDays: number;
+    /** additive (UI review 37.8): the days not certified yet, so the browser never works it out */
+    uncertifiedDayCount: number;
     uncertifiedDays: UncertifiedDay[];
     openProposalCount: number;
     openProposals: OpenProposal[];
     /**
-     * information, never a prerequisite: production days with periods or scheduled shifts that no approved
-     * plan covers (owner decision 2026-10-19); they are left out of every count above until planned
+     * information, never a prerequisite: ended production days with periods or scheduled shifts that no approved
+     * plan or declared run covers (owner decisions 2026-10-19, D21, D31); they are left out of every count above
+     * until planned. A day still to come is not counted (UI review 37.5)
      */
     uncoveredDayCount: number;
     uncoveredDays: UncoveredDay[];
@@ -194,7 +197,7 @@ function prerequisitesOf(
   const p = snapshot.prerequisites;
   const policy = snapshot.context.policy.policy;
   const proposalsBlock = policy.blockOnOpenProposals && p.openProposalCount > 0;
-  const daysBlock = policy.requireCertifiedDays && p.certifiedDays < p.days;
+  const daysBlock = policy.requireCertifiedDays && p.uncertifiedDayCount > 0;
   const monthEnded = snapshot.asOf >= snapshot.endsAt;
   const complete = p.pendingCount === 0 && p.missingPeriodCount === 0;
   return {

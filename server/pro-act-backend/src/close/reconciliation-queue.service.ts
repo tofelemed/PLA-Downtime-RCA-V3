@@ -78,8 +78,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * "My queue" (SME R3 / R6): the ended, not approved periods of the last `QUEUE_WINDOW_DAYS` the caller can
  * act on — to prepare (draft or never reconciled), to review (submitted by someone else), or escalated to
- * one of their roles — earliest due first; periods no approved plan or declared target covers wait instead
- * (owner decision 2026-10-19, D21) (keyset on due time and id), with the SLA columns computed in SQL. Each row
+ * one of their roles — earliest due first; periods no approved plan or declared run covers wait instead
+ * (owner decision 2026-10-19, D21, D31) (keyset on due time and id), with the SLA columns computed in SQL. Each row
  * carries the plan its period page opens under, a declared period's included (UI review 36.1).
  */
 @Injectable()
