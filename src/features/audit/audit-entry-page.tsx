@@ -12,7 +12,7 @@ import { resolvedActorText } from '@/features/ux-kit/labels/actor-labels';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { useReturnTo } from '@/features/ux-kit/page-layout/return-to';
-import { actionLabel, entityLabel, summaryOf } from './components/audit-columns';
+import { actionBadge, entityLabel, summaryOf } from './components/audit-columns';
 import { entryHelp } from './model/audit-help';
 import { auditRecordLink } from './model/audit-record-links';
 
@@ -42,38 +42,43 @@ export function AuditEntryPage() {
   );
 }
 
-/** The band's exits: "Audit log ↗" back to the list as it was left, and the record's page where it has one (Ask 63.1). */
+/**
+ * The band names the entry, as page 42's band names its record (UI review 63.7): the action as its neutral badge and the
+ * record type, linked with ↗ where it has a page (Ask 63.1), at the start; "Audit log ↗" back to the list as it was left
+ * at the far end.
+ */
 function EntryBand({ entry, back }: { entry: AuditEntryView; back: string }) {
   const canReach = useCrumbReach();
   const record = auditRecordLink(entry.entityType, entry.entityId, canReach);
   const end = (
-    <>
-      <Link to={back} className={MAIN_EXIT}>
-        Audit log
-        <ExitGlyph />
-      </Link>
-      {record && (
-        <Link to={record.to} className={EXIT}>
-          {record.label}
-          <ExitGlyph />
-        </Link>
-      )}
-    </>
+    <Link to={back} className={MAIN_EXIT}>
+      Audit log
+      <ExitGlyph />
+    </Link>
   );
   return (
     <PageBand label="Audit entry" end={end} testId="audit-entry-band">
-      {null}
+      <div className="flex min-h-9 flex-wrap items-center gap-3">
+        {actionBadge(entry)}
+        {record ? (
+          <Link to={record.to} className={EXIT}>
+            {record.label}
+            <ExitGlyph />
+          </Link>
+        ) : (
+          <span className="text-sm font-medium">{entityLabel(entry.entityType)}</span>
+        )}
+      </div>
     </PageBand>
   );
 }
 
+/** The entry's own facts; the action and the record type are in the band, so each fact shows once (63.7). */
 function EntryDetail({ entry, back }: { entry: AuditEntryView; back: string }) {
   const dates = usePlantDates();
   const facts: Array<[string, string]> = [
     ['Time', dates.dateTime(entry.timestamp)],
     ['User', resolvedActorText(entry.actorId, entry.actorName)],
-    ['Action', actionLabel(entry.action)],
-    ['Record type', entityLabel(entry.entityType)],
     ['Summary', summaryOf(entry)],
   ];
   return (

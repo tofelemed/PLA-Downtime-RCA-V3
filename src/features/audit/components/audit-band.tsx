@@ -6,7 +6,7 @@ import { PageBand } from '@/features/ux-kit/band';
 import { DateRangeInput } from '@/features/ux-kit/date-inputs';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
-import { bandSummary, type AuditUrlFilters } from '../model/audit-filters';
+import { bandSummary, changesOnly, type AuditUrlFilters } from '../model/audit-filters';
 
 export interface AuditBandProps {
   values: AuditUrlFilters;
@@ -31,7 +31,13 @@ function EntryFilters({ values, entries, onChange }: Required<Pick<AuditBandProp
   const switchId = useId();
   return (
     <>
-      <DebouncedSearchInput className="max-w-none sm:w-64 [&_input]:h-9" label="Search actions, records and details" value={values.q} onChange={(q) => onChange({ q })} />
+      <DebouncedSearchInput
+        className="max-w-none sm:w-64 [&_input]:h-9"
+        label="Search actions, records and details"
+        placeholder="Search entries"
+        value={values.q}
+        onChange={(q) => onChange({ q })}
+      />
       <FilterSelect label="Action" className="h-9" value={values.action} options={entries.actions} onChange={(action) => onChange({ action })} />
       <FilterSelect label="Record" className="h-9" value={values.entity} options={entries.entities} onChange={(entity) => onChange({ entity })} />
       <div className="flex min-h-9 items-center gap-2">
@@ -47,11 +53,13 @@ function EntryFilters({ values, entries, onChange }: Required<Pick<AuditBandProp
 /**
  * The audit log's band "Audit scope" (page 63 ruling 3), after the PLA band: line 1 the period (the window in force
  * shown); on Entries, line 2 the search, Action, Record and the sign-ins switch, and "Export CSV" at the far end. Below
- * 640 px one button reads "15 Oct – 14 Nov · All actions · All records".
+ * 640 px one button reads "15 Oct – 14 Nov · All actions · All records · Changes only".
  */
 export function AuditBand({ values, timezone, entries, onChange }: AuditBandProps) {
   const period = usePeriodWords(values, timezone);
-  const summary = entries ? bandSummary(period, wordOf(entries.actions, values.action, 'All actions'), wordOf(entries.entities, values.entity, 'All records')) : period;
+  const summary = entries
+    ? bandSummary(period, wordOf(entries.actions, values.action, 'All actions'), wordOf(entries.entities, values.entity, 'All records'), changesOnly(values))
+    : period;
   const second = entries ? { label: 'Entry filters', summary, content: <EntryFilters values={values} entries={entries} onChange={onChange} /> } : undefined;
   return (
     <PageBand label="Audit scope" summary={summary} second={second} end={entries?.exportButton} testId="audit-filters">

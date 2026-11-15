@@ -21,7 +21,7 @@ export function activityHelp(asOf: string | null): CardHelpContent {
 export function entriesHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,
-    title: 'About the entries',
+    title: 'About the entry list',
     sections: [
       {
         heading: 'What it shows',
@@ -43,10 +43,10 @@ export function entryHelp(): CardHelpContent {
       {
         heading: 'Facts',
         terms: [
+          { term: 'Action', text: 'In the band: what was done, created, changed, deleted, signed in, refused.' },
+          { term: 'Record type', text: 'In the band: what it was done to; its page opens from there where it has one.' },
           { term: 'Time', text: 'When it was recorded, on the plant clock.' },
           { term: 'User', text: 'Who acted; "Unknown user" when the account no longer exists.' },
-          { term: 'Action', text: 'What was done: created, changed, deleted, signed in, refused.' },
-          { term: 'Record type', text: 'What it was done to; its page opens from the band where it has one.' },
           { term: 'Summary', text: 'The change in words as it was recorded, or "Not recorded".' },
         ],
       },

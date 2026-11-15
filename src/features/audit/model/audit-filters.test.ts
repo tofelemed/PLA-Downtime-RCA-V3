@@ -33,4 +33,8 @@ describe('audit filters: changes first (page 63 Ask 63.2)', () => {
   it('reads the band in its controls’ words', () => {
     expect(bandSummary('15 Oct – 14 Nov', 'All actions', 'All records')).toBe('15 Oct – 14 Nov · All actions · All records');
   });
+
+  it('adds "Changes only" while sign-ins and views are left out (UI review 63.3)', () => {
+    expect(bandSummary('15 Oct – 14 Nov', 'All actions', 'All records', true)).toBe('15 Oct – 14 Nov · All actions · All records · Changes only');
+  });
 });

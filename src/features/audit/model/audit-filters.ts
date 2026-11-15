@@ -48,9 +48,15 @@ export function toAuditFilters(values: AuditUrlFilters, periodActions: readonly 
   };
 }
 
-/** What the band is set to, for its folded phone button: "15 Oct – 14 Nov · All actions · All records". */
-export function bandSummary(period: string, actionWord: string, recordWord: string): string {
-  return [period, actionWord, recordWord].join(' · ');
+/** Whether the list leaves sign-ins and views out: the switch is off and no action is picked (Ask 63.2). */
+export const changesOnly = (values: Pick<AuditUrlFilters, 'action' | 'signins'>): boolean => values.action === ALL && values.signins !== '1';
+
+/**
+ * What the band is set to, for its folded phone button: "15 Oct – 14 Nov · All actions · All records", with
+ * "Changes only" while sign-ins and views are left out (UI review 63.3).
+ */
+export function bandSummary(period: string, actionWord: string, recordWord: string, onlyChanges = false): string {
+  return [period, actionWord, recordWord, ...(onlyChanges ? ['Changes only'] : [])].join(' · ');
 }
 
 /**

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { fetchAuditCsv, type AuditFilters } from '@/api/v2/queries/administration-audit';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { ActionIcon, StatusIcon } from '@/lib/icons';
 import { auditExportFileName } from '../model/audit-filters';
@@ -15,10 +16,24 @@ function download(text: string, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** Downloads the filtered entries as CSV, built by the server (newest first, at most 10 000 rows; the limits are in the Entries help). */
-export function ExportAuditButton({ filters, timezone }: { filters: AuditFilters; timezone: string }) {
+export interface ExportAuditButtonProps {
+  filters: AuditFilters;
+  timezone: string;
+  /** the request is not known yet (the period's actions load): disabled and busy */
+  waiting?: boolean;
+  /** why there is nothing to export, shown beside the disabled button (UI review 63.9) */
+  reason?: string | null;
+}
+
+/**
+ * Downloads the filtered entries as CSV, built by the server (newest first, at most 10 000 rows; the limits are in the
+ * entry list's help). It stays in place: disabled while the request is not known, and with its reason when nothing can
+ * be exported.
+ */
+export function ExportAuditButton({ filters, timezone, waiting = false, reason = null }: ExportAuditButtonProps) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const reasonId = useId();
   const run = async () => {
     setBusy(true);
     try {
@@ -30,9 +45,18 @@ export function ExportAuditButton({ filters, timezone }: { filters: AuditFilters
     }
   };
   return (
-    <Button variant="outline" onClick={() => void run()} disabled={busy} aria-busy={busy || undefined}>
-      {busy ? <StatusIcon.loading aria-hidden="true" className="animate-spin" /> : <ActionIcon.export aria-hidden="true" />}
-      Export CSV
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="outline"
+        onClick={() => void run()}
+        disabled={busy || waiting || Boolean(reason)}
+        aria-busy={busy || waiting || undefined}
+        aria-describedby={reason ? reasonId : undefined}
+      >
+        {busy ? <StatusIcon.loading aria-hidden="true" className="animate-spin" /> : <ActionIcon.export aria-hidden="true" />}
+        Export CSV
+      </Button>
+      <DisabledReason id={reasonId} reason={reason} />
+    </div>
   );
 }

@@ -103,8 +103,11 @@ function useAuditList(values: AuditUrlFilters) {
   // while the period's actions are read, the list shows the summary's own loading and error states
   const summaryStatus = { isLoading: summary.isLoading, isError: summary.isError, error: summary.error, onRetry: () => void summary.refetch(), isRefreshing: false };
   const status = waiting ? summaryStatus : request.any ? entries.status : undefined;
-  return { summary, periodActions, request, rows: request.any ? entries.rows : [], pager: entries.pager, status };
+  return { summary, periodActions, request, waiting, rows: request.any ? entries.rows : [], pager: entries.pager, status };
 }
+
+/** Why Export is disabled when the request names nothing (UI review 63.9). */
+const NOTHING_TO_EXPORT = 'Nothing to export for these filters.';
 
 function AuditEntries({ values, setValues }: AuditEntriesProps) {
   const navigate = useNavigate();
@@ -114,13 +117,15 @@ function AuditEntries({ values, setValues }: AuditEntriesProps) {
   const columns = useColumns();
   const actions = optionsOf(list.periodActions, actionLabel, 'All actions');
   const entities = optionsOf(keysOf(list.summary.data?.byEntityType), entityLabel, 'All records');
-  // nothing to export while the period has only sign-ins and views and the switch is off (the list reads its empty text)
-  const exportButton = list.request.any ? <ExportAuditButton filters={list.request.filters} timezone={dates.timezone} /> : null;
+  // Export stays in place (UI review 63.9): disabled while the period's actions load, and with its reason while the period
+  // has only sign-ins and views and the switch is off (the list reads its empty text)
+  const nothing = !list.waiting && !list.request.any;
+  const exportButton = <ExportAuditButton filters={list.request.filters} timezone={dates.timezone} waiting={list.waiting} reason={nothing ? NOTHING_TO_EXPORT : null} />;
   return (
     <>
       <AuditBand values={values} timezone={dates.timezone} entries={{ actions, entities, exportButton }} onChange={setValues} />
       <ActivityCard summary={list.summary} />
-      <Section framed title="Entries" titleHidden help={entriesHelp()} attributes={{ 'data-testid': 'audit-entries' }}>
+      <Section framed title="Entry list" help={entriesHelp()} attributes={{ 'data-testid': 'audit-entries' }}>
         <DataTable
           caption="Audit entries"
           columns={columns}

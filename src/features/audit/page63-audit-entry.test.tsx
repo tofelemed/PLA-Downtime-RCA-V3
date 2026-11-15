@@ -27,9 +27,31 @@ describe('page 63: an audit entry', () => {
     expect(record).toHaveAttribute('href', '/tasks/t1');
     expect(record.querySelector('[data-exit-glyph]')).not.toBeNull();
     const card = (await screen.findByRole('heading', { name: 'Entry' })).closest('section') as HTMLElement;
-    for (const term of ['Time', 'User', 'Action', 'Record type', 'Summary']) expect(within(card).getByText(term)).toBeInTheDocument();
+    for (const term of ['Time', 'User', 'Summary']) expect(within(card).getByText(term, { selector: 'dt' })).toBeInTheDocument();
     expect(within(card).getByText(TASK_ENTRY.message as string)).toBeInTheDocument();
     expect(looksLikeRawId(view.container.textContent ?? '')).toBe(false);
     expect(screen.queryByText(TASK_ENTRY.entityId as string)).toBeNull();
+  });
+
+  it('the band names the entry: the action badge and the record type first, "Audit log ↗" last; the card leaves them out (UI review 63.7)', async () => {
+    renderAt(<AuditEntryPage />, '/audit/e1', '/audit/:entryId');
+    const band = await screen.findByRole('group', { name: 'Audit entry' });
+    const badge = within(band).getByText('Created').closest('[data-tone]') as HTMLElement;
+    expect(badge).toHaveAttribute('data-tone', 'neutral');
+    const record = within(band).getByRole('link', { name: /Task/ });
+    const exit = within(band).getByRole('link', { name: /Audit log/ });
+    expect(badge.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(record.compareDocumentPosition(exit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const card = (await screen.findByRole('heading', { name: 'Entry' })).closest('section') as HTMLElement;
+    expect(within(card).queryByText('Action', { selector: 'dt' })).toBeNull();
+    expect(within(card).queryByText('Record type', { selector: 'dt' })).toBeNull();
+  });
+
+  it('an entry whose record has no page names its type as text in the band', async () => {
+    renderAt(<AuditEntryPage />, '/audit/e4', '/audit/:entryId');
+    const band = await screen.findByRole('group', { name: 'Audit entry' });
+    expect(within(band).getByText('Signed in').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
+    expect(within(band).getByText('User session')).toBeInTheDocument();
+    expect(within(band).getAllByRole('link')).toHaveLength(1);
   });
 });

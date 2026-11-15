@@ -118,7 +118,7 @@ describe('Work summary under Audit Logs', () => {
     expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
     const activity = screen.getByTestId('audit-activity');
     expect(within(activity).getByRole('button', { name: 'About this card: Activity' })).toBeInTheDocument();
-    await waitFor(() => expect(within(activity).getByText('3 entries in this period')).toBeInTheDocument());
+    await waitFor(() => expect(within(activity).getByText('3 entries in this period, sign-ins and views included')).toBeInTheDocument());
     const toggle = within(activity).getByRole('button', { name: 'Show charts' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);

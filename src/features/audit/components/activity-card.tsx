@@ -13,7 +13,8 @@ import { activityHelp } from '../model/audit-help';
 const AuditCharts = lazy(() => import('./audit-charts').then((module) => ({ default: module.AuditCharts })));
 
 /**
- * Activity of the period (page 63 ruling 4): the server's total, its only place, as "2,206 entries in this period";
+ * Activity of the period (page 63 ruling 4): the server's total, its only place, as "2,206 entries in this period, sign-ins
+ * and views included";
  * "Show charts" opens the three charts as designed (D4-C).
  */
 export function ActivityCard({ summary }: { summary: ReturnType<typeof useAuditSummary> }) {
@@ -28,7 +29,8 @@ export function ActivityCard({ summary }: { summary: ReturnType<typeof useAuditS
   );
   return (
     <Section framed title="Activity" actions={toggle} help={activityHelp(data ? dates.dateTime(data.asOf) : null)} attributes={{ 'data-testid': 'audit-activity' }}>
-      {data && <p className="text-sm">{`${number(data.total)} entries in this period`}</p>}
+      {/* the count holds every entry of the period, while the list below may leave sign-ins and views out (UI review 63.3) */}
+      {data && <p className="text-sm">{`${number(data.total)} entries in this period, sign-ins and views included`}</p>}
       {open && (
         <DataState state={dataStateOf(summary, { isEmpty: data?.total === 0 })} error={summary.error} onRetry={() => void summary.refetch()} detail="Nothing was recorded in this period.">
           <Suspense fallback={<Skeleton className="h-72 w-full" />}>{data && <AuditCharts summary={data} />}</Suspense>

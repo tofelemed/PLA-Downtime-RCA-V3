@@ -1,4 +1,4 @@
-import { AUDIT_ENTITY_LABELS, labelOf } from '@/features/ux-kit/labels';
+import { auditEntityLabel } from '@/features/ux-kit/labels';
 
 /** A record's own page, named by its record type ("Task", "Investigation"). */
 export interface AuditRecordLink {
@@ -33,5 +33,5 @@ export function auditRecordLink(entityType: string, entityId: string | null | un
   const page = RECORD_PAGES[entityType];
   if (!page || !entityId || entityId === 'unknown') return null;
   const to = page(encodeURIComponent(entityId));
-  return canReach(to) ? { to, label: labelOf(AUDIT_ENTITY_LABELS, entityType) } : null;
+  return canReach(to) ? { to, label: auditEntityLabel(entityType) } : null;
 }

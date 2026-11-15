@@ -7,6 +7,7 @@ import type {
   TaskStatus,
 } from '@/api/v2/types/administration';
 import { GLOSSARY } from './glossary';
+import { labelOf } from './humanize';
 
 /** Labels of the administration screens: tasks, audit trail, scope grants, custom attributes, plants. */
 export const TASK_STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
@@ -58,6 +59,22 @@ export const AUDIT_ENTITY_LABELS: Readonly<Record<string, string>> = {
   CustomAttributeValue: 'Custom attribute value',
   DashboardConfiguration: 'Dashboard settings',
 };
+
+/** The singular of a humanized type's last word: "periods" → "period", "policies" → "policy", "statuses" → "status". */
+function singularOf(words: string): string {
+  if (words.endsWith('ies')) return `${words.slice(0, -3)}y`;
+  if (/(status|ss|x)es$/.test(words)) return words.slice(0, -2);
+  return /[^su]s$/.test(words) ? words.slice(0, -1) : words;
+}
+
+/**
+ * The record type of an audit entry in the singular (UI review 63.8), as the server's summaries name it: a route-named
+ * type ("ProductionPeriods") reads "Production period", beside "Production event" and "Task". The map comes first.
+ */
+export function auditEntityLabel(entityType: string): string {
+  if (Object.prototype.hasOwnProperty.call(AUDIT_ENTITY_LABELS, entityType)) return AUDIT_ENTITY_LABELS[entityType];
+  return singularOf(labelOf(AUDIT_ENTITY_LABELS, entityType));
+}
 
 export const SCOPE_LOCK_LABELS: Readonly<Record<Exclude<ScopeLock, null>, string>> = {
   home_role: 'Comes from the user’s role; change the role instead',

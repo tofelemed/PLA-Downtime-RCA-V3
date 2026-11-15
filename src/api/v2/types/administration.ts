@@ -163,6 +163,10 @@ export interface AuditEntryView {
   entityType: string;
   entityId: string;
   message: string | null;
+  /** the record's own name when the entry carries it, else null (UI review 63.4) */
+  recordName: string | null;
+  /** what the summary says beyond the action, the record type and its name, else null (UI review 63.4) */
+  summaryRest: string | null;
   details: string | null;
 }
 
