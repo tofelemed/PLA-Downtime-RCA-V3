@@ -6,6 +6,8 @@ export const USERS_INFO = 'Members of the selected plant. A user granted access 
 export const NEW_USER_INFO = 'The user signs in with this e-mail and password. Their plant roles, given under Access, decide what they see.';
 export const STATUS_INFO = 'Deactivated users cannot sign in; their history keeps their name.';
 export const ACCESS_INFO = 'Roles the user holds here, for the whole plant or one unit. You can grant roles up to your own; nobody changes their own access.';
+/** The section's one refusal sentence, as on Approval delegations, Admin panel and Audit log (UI review 60.6). */
+export const USER_MANAGEMENT_REFUSAL = 'Your roles in this plant do not include User management.';
 
 const LIST_EYEBROW = 'User management';
 const NEW_EYEBROW = 'Add user';

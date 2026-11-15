@@ -46,7 +46,7 @@ describe('page 60: User management list', () => {
     const band = await screen.findByRole('group', { name: 'Users scope' });
     const list = await screen.findByRole('heading', { name: 'User list' });
     expect(band.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(band).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toBeInTheDocument();
+    expect(within(band).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toHaveAttribute('placeholder', 'Search name or e-mail');
     expect(within(band).getByRole('combobox', { name: 'Role' })).toHaveTextContent('All plant roles');
     expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active users');
     expect(screen.queryByText('Role', { selector: 'label' })).toBeNull();
@@ -84,9 +84,16 @@ describe('page 60: User management list', () => {
     expect(within(kamran).getByText('Deactivated').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
   });
 
+  it('wide rows under "Active users": no Status column, the band states it once (UI review 60.2)', async () => {
+    show();
+    const reza = await screen.findByRole('row', { name: /Reza/ });
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Name', 'Plant roles', 'Open']);
+    expect(within(reza).queryByText('Active')).toBeNull();
+  });
+
   it('phone rows: one column; a row stacks name, e-mail, plant roles and status', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
-    show();
+    show('/users?status=all');
     const reza = await screen.findByRole('row', { name: /Reza/ });
     expect(screen.getAllByRole('columnheader')).toHaveLength(1);
     const cell = within(reza).getByTestId('user-stacked-row');
@@ -94,6 +101,14 @@ describe('page 60: User management list', () => {
     expect(cell).toHaveTextContent('reza@hdpe-train.mpc');
     expect(cell).toHaveTextContent('Manager (approver)');
     expect(cell).toHaveTextContent('Active');
+  });
+
+  it('phone rows under "Active users": no status line (UI review 60.2)', async () => {
+    vi.stubGlobal('matchMedia', viewportMatcher(390));
+    show();
+    const cell = within(await screen.findByRole('row', { name: /Reza/ })).getByTestId('user-stacked-row');
+    expect(cell).toHaveTextContent('Manager (approver)');
+    expect(cell).not.toHaveTextContent('Active');
   });
 
   it('a row opens the user page with the list address as `back`', async () => {
@@ -133,6 +148,6 @@ describe('page 60: User management list', () => {
     show();
     const header = screen.getByRole('heading', { level: 1, name: 'User management' }).closest('header') as HTMLElement;
     expect(within(header).getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByText(/do not have permission to manage users or approval delegations/)).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include User management.')).toBeInTheDocument();
   });
 });

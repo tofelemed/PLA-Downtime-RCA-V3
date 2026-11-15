@@ -110,6 +110,8 @@ describe('page 60: the user page', () => {
     const rows = await within(access).findAllByTestId('grant-stacked-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Granted by HDPE-TRAIN administrator');
+    expect(within(rows[0]).getByText('18 Oct 15:59')).toHaveClass('whitespace-nowrap');
+    expect(within(rows[0]).getByText(/^Granted by/)).not.toHaveClass('whitespace-nowrap');
     expect(within(rows[1]).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
   });
 
@@ -117,6 +119,7 @@ describe('page 60: the user page', () => {
     show();
     const pages = await card('Pages reached');
     expect(within(pages).getByText(/^Administration:/).closest('li')).toHaveTextContent(/Administration: .*Approval delegations/);
+    expect(within(pages).getByText('Approval delegations')).toHaveClass('whitespace-nowrap');
     expect(within(pages).queryByRole('button', { name: /Save/ })).toBeNull();
     expect(within(pages).queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open user and access' })).toBeNull();

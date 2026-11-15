@@ -83,7 +83,7 @@ test.describe('ADM-04 users and permissions', () => {
     await signOut(page);
     await signIn(page, USERS.liam);
     await page.goto('/users');
-    await expect(page.getByText("You don't have permission to access user management.")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('Your roles in this plant do not include User management.')).toBeVisible({ timeout: 60_000 });
     await page.goto('/permissions');
     await expect(page.getByText("You don't have permission to manage user permissions.")).toBeVisible({ timeout: 60_000 });
   });

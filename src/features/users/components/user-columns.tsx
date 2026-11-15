@@ -29,8 +29,8 @@ const nameCell = (user: UserView) => (
   </div>
 );
 
-/** One user as stacked lines on a phone: the name with its badge; the e-mail; the plant roles; the status (ruling 6). */
-function stackedColumn(): DataTableColumn<UserView> {
+/** One user as stacked lines on a phone: the name with its badge; the e-mail; the plant roles; the status when shown (ruling 6). */
+function stackedColumn(showStatus: boolean): DataTableColumn<UserView> {
   return {
     id: 'user',
     header: 'User',
@@ -41,11 +41,22 @@ function stackedColumn(): DataTableColumn<UserView> {
           { parts: [user.name], badge: <FromPlantBadge user={user} />, tone: 'strong' },
           { parts: [user.email], tone: 'muted' },
           { parts: [plantRolesText(user)] },
-          { parts: [], badge: <UserStatusBadge isActive={user.isActive} /> },
+          { parts: [], badge: showStatus ? <UserStatusBadge isActive={user.isActive} /> : undefined },
         ]}
       />
     ),
   };
+}
+
+const statusColumn: DataTableColumn<UserView> = { id: 'status', header: 'Status', cell: (user) => <UserStatusBadge isActive={user.isActive} />, nowrap: true };
+
+export interface UserColumnsOptions {
+  wide: boolean;
+  /**
+   * the Status column and the phone row's badge: only while the band lists active and deactivated users; with one
+   * status chosen the band states it once (UI review 60.2)
+   */
+  showStatus: boolean;
 }
 
 /**
@@ -53,12 +64,12 @@ function stackedColumn(): DataTableColumn<UserView> {
  * open; no plant column (cleanup 25 Oct 2026), a user from another plant carries the "From <home plant>" badge. Below
  * 640 px one stacked column with every fact.
  */
-export function userColumns({ wide }: { wide: boolean }): ReadonlyArray<DataTableColumn<UserView>> {
-  if (!wide) return [stackedColumn()];
+export function userColumns({ wide, showStatus }: UserColumnsOptions): ReadonlyArray<DataTableColumn<UserView>> {
+  if (!wide) return [stackedColumn(showStatus)];
   return [
     { id: 'name', header: 'Name', cell: nameCell },
     { id: 'role', header: 'Plant roles', cell: plantRolesText },
-    { id: 'status', header: 'Status', cell: (user) => <UserStatusBadge isActive={user.isActive} />, nowrap: true },
+    ...(showStatus ? [statusColumn] : []),
     {
       id: 'open',
       header: <span className="sr-only">Open</span>,

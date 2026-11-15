@@ -56,6 +56,6 @@ describe('consolidated User Management (page 60: Users · Delegations)', () => {
   it('a viewer cannot reach any tab', () => {
     actAs('viewer'); show('/users?tab=delegations');
     expect(screen.queryByRole('navigation', { name: 'User management' })).toBeNull();
-    expect(screen.getByText(/do not have permission to manage users/)).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include User management.')).toBeInTheDocument();
   });
 });

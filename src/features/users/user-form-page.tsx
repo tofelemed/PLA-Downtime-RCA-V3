@@ -17,11 +17,10 @@ import { UserDetailsForm } from './components/user-details-form';
 import { UserLifecycleActions } from './components/user-lifecycle-actions';
 import { UserPagesReached } from './components/user-pages-reached';
 import { useFromOtherPlant } from './components/use-from-other-plant';
-import { detailsHelp, newUserHelp, statusHelp } from './model/user-help';
+import { detailsHelp, newUserHelp, statusHelp, USER_MANAGEMENT_REFUSAL } from './model/user-help';
 import { EMPTY_USER_FORM, formOf, toCreateInput, toUpdateInput, type UserFormValues } from './model/user-form';
 
 const EYEBROW = 'Administration';
-const DENIED = "You don't have permission to access user management.";
 
 /** The list address the page returns to (`?back=` under `/users`), else `/users` (page 60 ruling 9). */
 function useBack() {
@@ -34,7 +33,7 @@ export function UserFormPage() {
   const { canAdministerTenant } = useCapabilities();
   const { userId } = useParams();
   return (
-    <PageGate title={userId ? 'User' : 'Add user'} allowed={canAdministerTenant} deniedText={DENIED} eyebrow={EYEBROW}>
+    <PageGate title={userId ? 'User' : 'Add user'} allowed={canAdministerTenant} deniedText={USER_MANAGEMENT_REFUSAL} eyebrow={EYEBROW}>
       {userId ? <EditUser id={userId} /> : <NewUser />}
     </PageGate>
   );

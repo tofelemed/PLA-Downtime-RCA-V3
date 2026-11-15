@@ -7,6 +7,7 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
+import { USER_MANAGEMENT_REFUSAL } from './model/user-help';
 import { UsersPage } from './users-page';
 
 const Delegations = lazy(() => import('@/features/delegations/delegations-page').then((m) => ({ default: m.DelegationsPage })));
@@ -50,7 +51,7 @@ export function UserManagementPage() {
   if (canUseUserManagement && params.get('tab') === 'permissions') return <Navigate replace to={permissionsRedirect(params)} />;
   const current: UsersTab = params.get('tab') === 'delegations' ? 'delegations' : 'users';
   return (
-    <PageGate title="User management" allowed={canUseUserManagement} deniedText="You do not have permission to manage users or approval delegations." eyebrow="Administration">
+    <PageGate title="User management" allowed={canUseUserManagement} deniedText={USER_MANAGEMENT_REFUSAL} eyebrow="Administration">
       <Page width="wide">
         <PageHeader eyebrow="Administration" title="User management" />
         <UsersTabRow current={current} />

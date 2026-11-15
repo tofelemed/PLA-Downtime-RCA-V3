@@ -16,7 +16,11 @@ describe('users list: plant roles, not the legacy role (QA audit 2026-10-19)', (
   });
 
   it('four columns from 640 px, one stacked column below (page 60 ruling 6)', () => {
-    expect(userColumns({ wide: true }).map((column) => column.id)).toEqual(['name', 'role', 'status', 'open']);
-    expect(userColumns({ wide: false }).map((column) => column.id)).toEqual(['user']);
+    expect(userColumns({ wide: true, showStatus: true }).map((column) => column.id)).toEqual(['name', 'role', 'status', 'open']);
+    expect(userColumns({ wide: false, showStatus: true }).map((column) => column.id)).toEqual(['user']);
+  });
+
+  it('no Status column while the band names one status (UI review 60.2)', () => {
+    expect(userColumns({ wide: true, showStatus: false }).map((column) => column.id)).toEqual(['name', 'role', 'open']);
   });
 });

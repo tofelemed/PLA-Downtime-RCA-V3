@@ -71,7 +71,16 @@ function useColumns(userName: string, canWrite: boolean, wide: boolean): Readonl
         testId="grant-stacked-row"
         lines={[
           { parts: [roleLabel(scope.role), whereOf(scope)], tone: 'strong' },
-          { parts: [`Granted by ${granterOf(scope)}`, shortDateTime(scope.createdAt)], tone: 'muted' },
+          {
+            parts: [
+              `Granted by ${granterOf(scope)}`,
+              // the date stays whole; a long name may still wrap (UI review 60.5)
+              <span key="on" className="whitespace-nowrap">
+                {shortDateTime(scope.createdAt)}
+              </span>,
+            ],
+            tone: 'muted',
+          },
         ]}
         action={change(scope, true)}
       />

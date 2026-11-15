@@ -7,6 +7,20 @@ import { useMenuFlags } from '@/features/shell/use-menu-flags';
 import { Section } from '@/features/ux-kit/page-layout';
 import { pagesReachedHelp } from '../model/user-help';
 
+/** The page names with " · " between them: each name stays whole, the lines break at the dots (UI review 60.5). */
+function PageNames({ names }: { names: readonly string[] }) {
+  return (
+    <span className="text-muted-foreground">
+      {names.map((name, i) => (
+        <span key={name}>
+          {i > 0 && '\u00a0· '}
+          <span className="whitespace-nowrap">{name}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * What the user reaches in this plant (page 60 Ask 60.1, ruling 15): the menu sections in sidebar order, one row each
  * ("Section: page · page"), derived from the user's plant roles exactly like the menu. Read-only: nothing is stored per
@@ -27,7 +41,7 @@ export function UserPagesReached({ user }: { user: UserView }) {
         <ul className="space-y-1.5 text-sm" aria-label={`Pages reached by ${user.name}`} data-testid="reachable-modules">
           {groups.map((group) => (
             <li key={group.section.key}>
-              <span className="font-medium">{group.section.label}:</span> <span className="text-muted-foreground">{group.items.map(sidebarNameOf).join(' · ')}</span>
+              <span className="font-medium">{group.section.label}:</span> <PageNames names={group.items.map(sidebarNameOf)} />
             </li>
           ))}
         </ul>

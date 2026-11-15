@@ -105,7 +105,7 @@ describe('administration screens on v2', () => {
   it('refuses the users page to an operator with a plain message', () => {
     actAs('Operator');
     wrap(<UsersPage />, '/users');
-    expect(screen.getByText(/don't have permission to access user management/)).toBeTruthy();
+    expect(screen.getByText('Your roles in this plant do not include User management.')).toBeTruthy();
     expect(calls.some((call) => call.url.pathname === '/api/v2/users')).toBe(false);
   });
 
