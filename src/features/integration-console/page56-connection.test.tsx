@@ -127,7 +127,7 @@ describe('page 56 — one connection', () => {
     }
   });
 
-  it('words (UI review 56.6): Setup readiness names the pages as the sidebar does; the helps say no "engine" and quote the field', () => {
+  it('words (UI review 56.6, page 51.2): Setup readiness names the stop settings "Stop detection" as page 51 does; the helps say no "engine" and quote the field', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter>
@@ -137,8 +137,9 @@ describe('page 56 — one connection', () => {
     );
     const remaining = screen.getByRole('navigation', { name: 'Remaining extruder setup' });
     const names = within(remaining).getAllByRole('link').map((link) => link.textContent);
-    expect(names).toEqual(['Stop and plan policy', 'Profiles and approved rates', 'Published calendars', 'Plans and period accounting', 'Valuation']);
-    expect(within(remaining).getByRole('link', { name: 'Stop and plan policy' })).toHaveAttribute('href', '/master-data/stop-policy?unitId=u1');
+    expect(names).toEqual(['Stop detection', 'Profiles and approved rates', 'Published calendars', 'Plans and period accounting', 'Valuation']);
+    expect(within(remaining).getByRole('link', { name: 'Stop detection' })).toHaveAttribute('href', '/master-data/stop-policy?unitId=u1');
+    expect(remaining.textContent).not.toMatch(/engine/i);
     expect(DERIVED_STOPS_HELP.sections[0].text).toBe('The stops and slowdowns Traverse Forge would derive from the stored state samples of the period. Nothing is written.');
     expect(APPROVED_SOURCE_HELP.sections[0].text).toContain("ticking “Authoritative source for this unit's output” does not approve MQTT");
     expect(JSON.stringify([DERIVED_STOPS_HELP, APPROVED_SOURCE_HELP])).not.toMatch(/engine|authority”/);

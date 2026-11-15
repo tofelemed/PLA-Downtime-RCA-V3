@@ -97,7 +97,8 @@ function StoredCoverage({ unitId, timezone }: Omit<ReadinessProps, 'connectionId
 }
 
 const REMAINING: ReadonlyArray<{ label: string; to: (unitId: string) => string }> = [
-  { label: 'Stop and plan policy', to: (unitId) => `/master-data/stop-policy?unitId=${unitId}` },
+  // the card's name on Stop and plan policy (page 51 fix round 4, 51.2); the link opens that page for the unit
+  { label: 'Stop detection', to: (unitId) => `/master-data/stop-policy?unitId=${unitId}` },
   { label: 'Profiles and approved rates', to: () => '/setup/profiles' },
   { label: 'Published calendars', to: () => '/setup/calendars' },
   { label: 'Plans and period accounting', to: () => '/planning' },
