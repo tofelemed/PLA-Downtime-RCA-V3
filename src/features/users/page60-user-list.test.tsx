@@ -59,11 +59,11 @@ describe('page 60: User management list', () => {
     expect(await screen.findByRole('button', { name: /All plant roles · Active users · “ar”/ })).toBeInTheDocument();
   });
 
-  it('the list card: "User list", Add user (primary), Grant access by e-mail, its help last with the old ⓘ text', async () => {
+  it('the list card: "User list", Add user (primary), Grant access… (owner D29: shorter words at 390), its help last with the old ⓘ text', async () => {
     show();
     const card = (await screen.findByRole('heading', { name: 'User list' })).closest('section') as HTMLElement;
     expect(within(card).getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
-    expect(within(card).getByRole('button', { name: /Grant access by e-mail/ })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Grant access…' })).toBeInTheDocument();
     const head = within(card).getByTestId('section-head');
     const buttons = within(head).getAllByRole('button');
     expect(buttons.at(-1)).toHaveAccessibleName('About this card: User list');

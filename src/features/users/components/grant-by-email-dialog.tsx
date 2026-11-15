@@ -87,7 +87,7 @@ export function GrantByEmailDialog() {
       trigger={
         <Button variant="outline">
           <ActionIcon.add aria-hidden="true" />
-          Grant access by e-mail
+          Grant access…
         </Button>
       }
       title="Grant access to a user of another plant"

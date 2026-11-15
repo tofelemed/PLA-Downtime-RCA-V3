@@ -99,7 +99,7 @@ describe('administration screens on v2', () => {
     expect(await screen.findByText('Grace Whitfield')).toBeTruthy();
     expect(screen.getByText('From Demo Plant 2')).toBeTruthy();
     expect(screen.queryByText('From Demo Plant')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Grant access by e-mail' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Grant access…' })).toBeTruthy();
   });
 
   it('refuses the users page to an operator with a plain message', () => {
@@ -146,8 +146,8 @@ describe('administration screens on v2', () => {
     expect(calls.some((call) => call.url.pathname === '/api/v2/branding')).toBe(false);
     expect(screen.queryByRole('link', { name: 'Add organization' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Delete (organization|plant)/ })).toBeNull();
-    expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: 'Add plant' })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
-    expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: 'Add plant' })).toBeNull();
+    expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: /^Add plant to / })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
+    expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: /^Add plant/ })).toBeNull();
     wrap(<AdminPage />, '/admin?tab=branding');
     expect(await screen.findByRole('link', { name: 'Custom attributes' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();

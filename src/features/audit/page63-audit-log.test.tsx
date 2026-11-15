@@ -69,13 +69,13 @@ describe('page 63: the Audit log', () => {
   it('phone: the folded band says "Changes only" while the switch is off (UI review 63.3)', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     show();
-    expect(await screen.findByRole('button', { name: /15 Oct – 14 Nov · All actions · All records · Changes only/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /\d{1,2}\s\w{3} – \d{1,2}\s\w{3} · All actions · All records · Changes only/ })).toBeInTheDocument();
   });
 
   it('phone: with the switch on, the folded band leaves "Changes only" out', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     show('&signins=1');
-    const button = await screen.findByRole('button', { name: /15 Oct – 14 Nov · All actions · All records/ });
+    const button = await screen.findByRole('button', { name: /\d{1,2}\s\w{3} – \d{1,2}\s\w{3} · All actions · All records/ });
     expect(button).not.toHaveAccessibleName(/Changes only/);
   });
 

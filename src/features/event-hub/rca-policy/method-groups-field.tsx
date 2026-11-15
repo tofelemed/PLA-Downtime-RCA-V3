@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { cn } from '@/lib/utils';
 import { ANALYSIS_METHOD_KEYS, ANALYSIS_METHOD_LABELS, isOptionalTier, type ConsequenceClass } from './rca-policy-rules-draft';
 
@@ -25,9 +26,10 @@ interface GroupRowProps {
 /** One group: "Group n", the eight methods as toggles by name, and "Remove group" (disabled with its reason). */
 function GroupRow({ name, index, group, locked, onToggle, onRemove }: GroupRowProps) {
   const reasonId = useId();
+  const format = useNumberFormat();
   return (
     <div role="group" aria-label={`${name} group ${index + 1}`} className="flex flex-wrap items-center gap-1.5">
-      <span className="w-full text-xs text-muted-foreground sm:w-16">Group {index + 1}</span>
+      <span className="w-full text-xs text-muted-foreground sm:w-16">Group {format.number(index + 1)}</span>
       {ANALYSIS_METHOD_KEYS.map((method) => {
         const picked = group.includes(method);
         return (

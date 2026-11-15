@@ -117,13 +117,13 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  // page 47 ruling 10: the asset's name is the band field's, h1 "Asset"
+  // page 47 ruling 10: the asset's name is the band field's, h1 "Asset"; owner D27 (46.5): the name only, the code is in Details
   it('asset: read-only users see unit and classification as text', async () => {
     writer.value = false;
     show(<AssetDetailPage />, '/master-data/assets/a1', '/master-data/assets/:assetId');
     await screen.findByRole('heading', { level: 2, name: 'Details' });
     expect(screen.getByRole('heading', { level: 1, name: 'Asset' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'GB-1 — Gearbox');
+    expect(screen.getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Gearbox');
     const details = screen.getByRole('heading', { level: 2, name: 'Details' }).closest('section') as HTMLElement;
     expect(within(details).queryByRole('combobox')).toBeNull();
     await waitFor(() => expect(within(screen.getByRole('group', { name: 'Production unit' })).getByText('EXT-1 — Extruder 1')).toBeTruthy());

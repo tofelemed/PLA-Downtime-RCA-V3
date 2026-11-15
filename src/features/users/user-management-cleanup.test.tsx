@@ -74,7 +74,7 @@ describe('User management cleanup (25 Oct 2026)', () => {
     expect(screen.getByRole('button', { name: 'About this card: User list' })).toBeTruthy();
     ['Search users by name or e-mail', 'Role', 'Status'].forEach((name) => expect(screen.queryByText(name, { selector: 'label' })).toBeNull());
     expect(within(screen.getByRole('group', { name: 'Users scope' })).getByRole('searchbox', { name: 'Search users by name or e-mail' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Grant access by e-mail' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Grant access…' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
   });
 
@@ -94,9 +94,9 @@ describe('User management cleanup (25 Oct 2026)', () => {
     expect(within(screen.getByRole('row', { name: /Anna Keller/ })).queryByText(/^From |All plants|Demo Org/)).toBeNull();
   });
 
-  it('Grant access by e-mail: titled dialog, ⓘ instead of a paragraph, e-mail focused, Cancel before Grant access, Esc closes', async () => {
+  it('Grant access…: titled dialog, ⓘ instead of a paragraph, e-mail focused, Cancel before Grant access, Esc closes', async () => {
     wrap(<UsersPage embedded />, '/users');
-    fireEvent.click(await screen.findByRole('button', { name: 'Grant access by e-mail' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Grant access…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Grant access to a user of another plant' });
     expect(within(dialog).queryByText(/Find a user of your organization/)).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'About Grant access to a user of another plant' })).toBeTruthy();

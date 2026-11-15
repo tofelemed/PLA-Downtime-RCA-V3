@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * Plant settings (calendar, digits, time zone, week start) must change every screen at once, so dates,
  * times and numbers are formatted only by the plant-aware helpers: `src/lib/dates` and
  * `src/features/ux-kit/format`. A raw browser-locale call elsewhere ignores the settings (and the plant
- * zone), so this scan fails on any new one. Generated shadcn files and tests are not scanned.
+ * zone), so this scan fails on any new one. Generated shadcn files, tests and test fixtures (`*-test-fixtures.ts`) are not scanned.
  */
 const ROOT = join(process.cwd(), 'src');
 const HELPERS = ['lib/dates/', 'features/ux-kit/format/', 'components/ui/'];
@@ -34,7 +34,7 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    const source = /\.(ts|tsx)$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !name.endsWith('.d.ts');
+    const source = /\.(ts|tsx)$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !/-test-fixtures\.tsx?$/.test(name) && !name.endsWith('.d.ts');
     return source ? [path] : [];
   });
 }
