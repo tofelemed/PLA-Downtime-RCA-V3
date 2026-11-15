@@ -137,10 +137,12 @@ export function useRollbackRule() {
   );
 }
 
+/** Retire with the optional "Why" (owner D35), kept with the rule and shown on its approval record. */
 export function useRetireRule() {
-  return useRuleCommand<{ rule: RuleRef }, RuleView>(async (input, idempotencyKey) =>
+  return useRuleCommand<{ rule: RuleRef; reason?: string }, RuleView>(async (input, idempotencyKey) =>
     (await v2.post<RuleView, '/api/v2/rules/{id}/retire'>('/api/v2/rules/{id}/retire', {
       path: { id: input.rule.id },
+      body: input.reason ? { reason: input.reason } : {},
       idempotencyKey,
       ifMatch: ifMatchOf(input.rule.rowVersion),
     })).data,

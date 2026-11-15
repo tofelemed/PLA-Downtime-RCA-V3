@@ -64,12 +64,24 @@ export function RuleActivateAction({ rule, currentUserId }: { rule: RuleView; cu
   );
 }
 
-/** "Retire rule…" apart at the definition card's foot (ruling 27), for rule approvers; a retired rule stays retired. */
+/** Where a retire's reason is kept (owner D35): with the rule, read on its decided approval. */
+const RETIRE_KEPT_IN = 'kept with the rule and shown on its approval record';
+
+/**
+ * "Retire rule…" apart at the definition card's foot (ruling 27), for rule approvers; a retired rule stays retired. The
+ * confirmation asks the same optional "Why" as Activate (owner D35).
+ */
 export function RuleRetireAction({ rule }: { rule: RuleView }) {
   const { canApproveRules } = useCapabilities();
   const retire = useRetireRule();
   const retirement = useConfirm();
+  const [why, setWhy] = useState('');
   if (rule.state === 'retired' || !canApproveRules) return null;
+  const onOpenChange = (next: boolean) => {
+    retirement.onOpenChange(next);
+    if (!next) setWhy('');
+  };
+  const reason = why.trim();
   return (
     <>
       <Button variant="destructive" onClick={() => retirement.setOpen(true)} data-testid="rule-retire">
@@ -77,13 +89,14 @@ export function RuleRetireAction({ rule }: { rule: RuleView }) {
       </Button>
       <ConfirmDialog
         open={retirement.open}
-        onOpenChange={retirement.onOpenChange}
+        onOpenChange={onOpenChange}
         title={`Retire “${rule.name}”?`}
         description="The rule stops applying to new events. Its versions are kept; a retired rule cannot be activated again."
         confirmLabel="Retire rule"
         destructive
-        onConfirm={() => retirement.run(() => retire.submit({ rule }), `“${rule.name}” retired`)}
+        onConfirm={() => retirement.run(() => retire.submit({ rule, ...(reason ? { reason } : {}) }), `“${rule.name}” retired`)}
       >
+        <WhyField value={why} onChange={setWhy} keptIn={RETIRE_KEPT_IN} />
         {retirement.alert}
       </ConfirmDialog>
     </>

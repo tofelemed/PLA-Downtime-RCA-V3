@@ -68,7 +68,7 @@ function answer(rule: RuleView) {
     if (path.endsWith('/rules/rule-1/versions')) return jsonResponse(200, VERSIONS);
     if (path.endsWith('/rules/rule-1/simulate')) return jsonResponse(200, SIMULATION);
     if (path.endsWith('/rules/rule-1') && call.method === 'GET') return jsonResponse(200, rule);
-    if (path.endsWith('/activate') || path.endsWith('/rollback')) return jsonResponse(200, rule);
+    if (path.endsWith('/activate') || path.endsWith('/rollback') || path.endsWith('/retire')) return jsonResponse(200, rule);
     if (path.endsWith('/rules/validate')) return jsonResponse(200, { valid: true, conditionCount: 1, fieldErrors: [] });
     return undefined;
   };
@@ -140,6 +140,29 @@ describe('page 50 · rule page', () => {
     show();
     const foot = await screen.findByTestId('rule-editor-foot');
     expect(within(foot).getByTestId('rule-retire')).toHaveTextContent('Retire rule…');
+  });
+
+  it('retire: the same optional "Why" as Activate, kept with the rule and sent as the reason (owner D35)', async () => {
+    actAs('manager_approver', 'u2');
+    show();
+    fireEvent.click(await screen.findByTestId('rule-retire'));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Retire “Trips recommend an RCA”?' });
+    const why = within(dialog).getByLabelText('Why (optional)');
+    expect(why).toHaveAttribute('maxLength', '500');
+    expect(within(dialog).getByText(/0 of 500 characters · kept with the rule and shown on its approval record/)).toBeInTheDocument();
+    fireEvent.change(why, { target: { value: '  Replaced by the coded-cause rule  ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retire rule' }));
+    await waitFor(() => expect(calls.find((call) => call.url.pathname.endsWith('/retire'))?.body).toEqual({ reason: 'Replaced by the coded-cause rule' }));
+  });
+
+  it('retire: left empty, the "Why" sends no reason', async () => {
+    actAs('manager_approver', 'u2');
+    show();
+    fireEvent.click(await screen.findByTestId('rule-retire'));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.change(within(dialog).getByLabelText('Why (optional)'), { target: { value: '   ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retire rule' }));
+    await waitFor(() => expect(calls.find((call) => call.url.pathname.endsWith('/retire'))?.body).toEqual({}));
   });
 
   it('versions: "Drafted by · Activated by", "Not stated", the short date, "In force"; Restore asks "Why"', async () => {
