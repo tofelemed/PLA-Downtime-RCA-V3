@@ -2136,3 +2136,61 @@ None.
 | Exchange-rate and demand rows and cards | Approved · In force | In force |
 | Valuation cards (visible headings) | (titles for screen readers only) | Policy versions · Exchange rates · Demand statuses |
 | Policy versions help › In force | Valuation uses the newest approved version in force; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history. | Valuation uses the newest approved version whose start has passed, marked "In force". An approved version stays in use until the next approved version starts, where its Valid ends; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history. |
+
+## Page 30 — Event page, fix round 6 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Event page › Attributed losses, a valued zero with a stored reason | 0.00 USD | 0.00 USD · no lost sale: demand was not constrained |
+| Event page › Attributed losses help, Value | "Not valued" says why a line has no value; the value basis … | "Not valued" says why a line has no value, and a zero value says why it is zero ("no lost sale" when demand was not constrained); the value basis … |
+
+## Page 50 — Codes & failures, fix round 6 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Status automation moved to rules (unrouted) | … in Codes & rules; the server applies them. | … in Codes & rules; the app applies them for everyone. |
+
+## Page 62 — Admin panel and settings, fix round 6 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Plant settings › Loss accounting › Versions, a proposed version | Waiting for approval (warning) | Proposed (info, glyph) |
+| Admin panel, own refusal | You don't have permission to access the admin panel. | Your roles in this plant do not include Admin panel. |
+| Custom attribute page, own refusal | You don't have permission to manage custom attributes. | Your roles in this plant do not include Custom attribute. |
+| Scope header, UTC fallback title | Plant timezone unknown: showing UTC | Plant time zone unknown: showing UTC |
+| Status automation card (unrouted) | … keep every version; the server applies them. | … keep every version; the app applies them for everyone. |
+
+## Page 63 — Audit log, fix round 6 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Audit log summaries, an action route (approve, submit, publish, return, retire, …) | Created valuation rate · Rate 3 | Approved valuation rate · Rate 3 (Summary column: "Approved valuation rate") |
+| Same, a version under a policy's collection | Created loss accounting · Loss accounting · version 2 | Approved loss accounting version · Loss accounting · version 2 |
+| Audit log and audit entry, own refusal | You don't have permission to read the audit log. | Your roles in this plant do not include Audit log. |
+
+## Page 37 — Month close, fix round 7 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Overview note | "Not in this close: 27 production days have no approved plan or declared target, so their periods are not counted above. Days ↗ · Plans ↗" | "Not in this close: 9 of the days that have ended have no approved plan or declared target, so their periods are not counted above. Days ↗ · Plans ↗" (one day: "1 of the days that have ended has … so its periods are …") |
+| Periods tab, Status cell (declared period without OT target) | "Draft" | "Draft" + warning badge "Declared target missing" |
+| Periods help, Status | "The latest revision: Not calculated, Draft, In review, or In review (inputs changed)" | "… In review (inputs changed). “Declared target missing” when OT has not stated the target of a declared period: it cannot be approved until OT does, so it holds the close" |
+| Prerequisites help, Not in this close | "A period is checked when an approved plan covers it or, on a declared unit, when its calculation has the target OT stated. A day whose periods have neither is not part of the close: its periods need no approval until a plan or a target covers them. The Days tab lists those days." | "A period is checked when an approved plan covers it or, on a declared unit, once it is calculated on the declared basis; a missing OT target then holds its approval, and so the close. A day whose periods have neither is not part of the close: its periods need no approval until a plan or a target covers them. Only days that have ended are counted: a day still to come cannot be missing its plan or target yet. The Days tab lists those days." |
+| Days without a plan or target help, What it shows | "The month’s production days whose periods and scheduled shifts have no approved plan or declared target. …" | "The month’s production days that have ended whose periods and scheduled shifts have no approved plan or declared target. A day still to come is not listed: it cannot be missing its plan or target yet. …" |
+| Days without a plan or target help, Declared units | "On a declared unit a period is checked once its calculation has the target OT stated; until then its day is listed here." | "On a declared unit a period is checked once it is calculated on the declared basis, its OT target stated or not; a missing target holds its approval and the close. Until it is calculated its day is listed here." |
+| Days not certified (tile, Days tab) | days − certified days (browser) | the server's `uncertifiedDayCount` (same words) |
+
+## Page 38 — Measurement uncertainty, fix round 7 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Tolerance line, absolute with no budget | "absolute 2.000 · not from a budget" | "absolute 2.000 t · not from a budget" (the unit's own unit of measure) |
+| Tolerance line, the budget gone | "absolute 2.000 · not from a budget" | "absolute 2.000 t · version 3 since …" and, under it, "Its budget no longer exists: set a new tolerance." |
+| Tolerance line, no longer equal to U | "absolute 8.485 t · from reactor_outlet · version 3 since …" (no warning) | the same line and, under it, "No longer matches its budget (U = 9.000 t): adopt the budget again or set a new tolerance." |
+| Uncertainty budgets help, From budget to tolerance | — | adds "The line at the top warns when the tolerance no longer equals its budget’s U, or when its budget no longer exists." |
+
+## Page 40 — Reports, fix round 7 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| — | — | No words changed; only counts (see "What the reader sees") |

@@ -1558,3 +1558,31 @@ Page 55, fix round 5 (15 Nov):
 - `03a234ba`: the server's in-force rule for valuation policy versions plus the additive `validUntil`;
 - `b63fd888`: Valid ends where use ends; one "In force"; card titles (owner D28); the tab row's end link on its own line on a phone; one outlined Retire…; unfolded one-control bands;
 - `4f511424`: OpenAPI.
+
+## Page 30 — Event page, fix round 6 (15 Nov 2026; merged as 3d9fd185, 73505453)
+
+- 15 Nov, fix round 6, page 30 (`4ae03f0d`, `fc9cefa6`): owner D30 — a valued zero stores its reason (`zero_reason` on run and approved line valuations, migration `ValuationZeroReason`), the event's attributed losses send it, and the card reads "0.00 USD · no lost sale: demand was not constrained".
+
+## Page 50 — Codes & failures, fix round 6 (15 Nov 2026; merged as 2e76a9b1)
+
+15 Nov 2026, fix round 6, page 50 (`023e2835`): the moved status rules card no longer says "server"; the hygiene test has no exception left.
+
+## Page 62 — Admin panel and settings, fix round 6 (15 Nov 2026; merged as 3240991c)
+
+15 Nov 2026, fix round 6, page 62 (`77da3e28`, `023e2835`): a proposed loss accounting version reads "Proposed" in the shared info tone with its glyph, as the inbox; the Admin panel's and the custom attribute page's own refusals use the current words under "Administration"; the scope header says "time zone".
+
+## Page 63 — Audit log, fix round 6 (15 Nov 2026; merged as 672a5ddc, 7210f378)
+
+15 Nov 2026, fix round 6, page 63 (`7f2860cc`, `fb57bb31`): an action on a record reads as the action in the audit summary ("Approved loss accounting version · …"), stored entries included; the audit pages' own refusals use the current words under "Administration".
+
+## Page 37 — Month close, fix round 7 (15 Nov 2026; merged as a19ff44f)
+
+`2026-11-15` · Page 37 Month close · fix round 7 (owner D31), branch `redesign/fr7`, commits `ab66e37d` (backend), `bb28b322` (page), `a52d062c` (OpenAPI). 37.5: only ended days count as days without a plan or target, and the note says "of the days that have ended". 37.6: every declared-run period counts; one without an OT target shows "Declared target missing" and holds the close. 37.8: `uncertifiedDayCount` from the server. Shared: `closeCoveredSql` (My work, SLA, Dashboard, reports), `PeriodWorkflow` opt-in. No migration.
+
+## Page 38 — Measurement uncertainty, fix round 7 (15 Nov 2026; merged as d314d90f, 39f6dd31)
+
+`2026-11-15` · Page 38 Measurement uncertainty · fix round 7 (owner D31), branch `redesign/fr7`, commits `ddef7677` (backend), `1f3892cb` (page), `a52d062c` (OpenAPI). 38.7: a stale tolerance warns in the owner's words, warning tone and glyph. 38.6: the read's new `uom` gives an absolute tolerance without a budget its unit. No migration.
+
+## Page 40 — Reports, fix round 7 (15 Nov 2026; merged as 042d213c)
+
+`2026-11-15` · Pages 39 Dashboard and 40 Reports · fix round 7 (owner D31, 37.7), branch `redesign/fr7`, commit `ab66e37d`. Data coverage, the OEE uncovered groups and bad actors read `closeCoveredSql`: a declared-run period counts as covered, as in the month close. No frontend change; no migration.
