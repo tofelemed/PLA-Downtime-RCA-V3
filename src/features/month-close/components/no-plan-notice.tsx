@@ -12,6 +12,13 @@ import { uncoveredHelp } from '../model/close-list-help';
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
 
 /**
+ * The same words where the figures count a period as the month close does (owner D31, fix round 9): covered by an
+ * approved plan or, on a unit that declares its losses, a declared run. Said by the Downtime note, Bad actors and the
+ * OEE report rows (PLA › OEE, Reports), the figures that read the month close's coverage rule.
+ */
+export const NO_COVER_TEXT = 'No approved plan or declared target covers this period';
+
+/**
  * UI review 36.1 / 37.2: a My work or month close row opens its period under the plan the server names (its plan
  * version's, else its unit's plan, so a declared period opens too); without one, the unit has no plan at all. The row
  * is still counted, by an approved plan or a declared target, so it never says an approved plan is missing.

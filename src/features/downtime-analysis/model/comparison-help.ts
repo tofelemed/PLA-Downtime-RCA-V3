@@ -38,7 +38,7 @@ const WHEN_MISSING: HelpSection = {
   terms: [
     { term: 'No calculated period in this window', text: 'No calculated period of these units starts in that window. The column then carries no status: nothing in it is approved or provisional.' },
     { term: '— · Not available', text: 'No value is available; the reason is under the tile, e.g. “No completed stops in the window”, “Not split by schedule class”.' },
-    { term: 'Totals are incomplete', text: 'Per column: the share of periods calculated and how many are missing, the periods no approved plan covers, and how much of the window state data covers.' },
+    { term: 'Totals are incomplete', text: 'Per column: the share of periods calculated and how many are missing, the periods no approved plan or declared target covers, and how much of the window state data covers.' },
     { term: 'Above 100 %', text: 'Kept as an exception, never capped.' },
   ],
 };

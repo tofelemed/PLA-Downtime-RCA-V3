@@ -154,7 +154,7 @@ describe('page 13: the summary card', () => {
     expect(note).toHaveTextContent(/^Totals are incomplete:/);
     expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
     expect(note).toHaveTextContent('calendar basis below');
-    expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window: No approved plan covers this period');
+    expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window: No approved plan or declared target covers this period');
     expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');
     expect(within(note).getByTestId('unknown-lower-bound')).toBeInTheDocument();
     expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');

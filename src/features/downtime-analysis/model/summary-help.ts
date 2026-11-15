@@ -60,7 +60,7 @@ const WHERE_THEY_LEAD: HelpSection = {
       term: 'No link',
       text: 'Micro-stops, Equivalent downtime and Maintenance overrun: no list filter holds only these stops yet. Calendar MTBF: there is no list of failures yet.',
     },
-    { term: 'Plans', text: 'In the note, for periods no approved plan covers (roles that open Plans).' },
+    { term: 'Plans', text: 'In the note, for periods no approved plan or declared target covers (roles that open Plans).' },
   ],
 };
 
@@ -76,7 +76,7 @@ const WHEN_MISSING: HelpSection = {
     { term: 'Not split by schedule class', text: 'With a schedule class chosen only Total downtime, Stops and that class’s own figure have a value.' },
     { term: 'Totals are incomplete', text: 'The share of periods calculated and how many are missing: periods without a calculation are left out of every figure above.' },
     { term: 'Data covers … of the window', text: 'Time without state data is not counted as scheduled or available time, nor in MTBF.' },
-    { term: 'No approved plan covers this period', text: 'Those periods have no approved plan.' },
+    { term: 'No approved plan or declared target covers this period', text: 'Those periods have neither an approved plan nor, on a unit that declares its losses, a declared target.' },
     { term: 'Not classed planned or unplanned', text: 'The planned / unplanned split is incomplete until those stops get a class.' },
     { term: 'No calculated period in this window', text: 'No calculated period of these units starts in the window; the calendar basis can still show the days.' },
     { term: 'Above 100 %', text: 'Kept as an exception, never capped.' },

@@ -97,7 +97,7 @@ function whenMissing(mttrNote: string | null): HelpSection {
       },
       {
         term: 'Totals are incomplete',
-        text: 'The note gives the share of periods calculated and how many are missing, the periods no approved plan covers, and how much of the window has state data; run time without state data is left out of Exposure.',
+        text: 'The note gives the share of periods calculated and how many are missing, the periods no approved plan or declared target covers, and how much of the window has state data; run time without state data is left out of Exposure.',
       },
       { term: 'No calculated period in this window', text: 'Nothing in the window is calculated yet.' },
     ],

@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { CalendarBasisView, DataCoverageView, KpiAggregateView } from '@/api/v2/types/reports';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { NO_COVER_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { isIncomplete, snapshotNoteText } from '@/features/pla-analytics/model/snapshot-basis';
 import { plural } from '@/features/ux-kit/format/plural';
 import { WarningNote } from '@/features/ux-kit/report-look';
@@ -54,7 +54,7 @@ function calendarClause({ calendar, calendarClause: own, omit }: SummaryNoteProp
 function noPlanClause({ coverage }: SummaryNoteProps, format: Format): Clause | null {
   if (!coverage || coverage.periodsWithoutPlan === 0) return null;
   const periods = plural(coverage.periodsWithoutPlan, 'period', 'periods', format.number);
-  return { key: 'no-plan', content: <span data-testid="data-coverage-no-plan">{periods} in this window: <NoPlanLink inheritTone /></span> };
+  return { key: 'no-plan', content: <span data-testid="data-coverage-no-plan">{periods} in this window: <NoPlanLink inheritTone text={NO_COVER_TEXT} /></span> };
 }
 
 function stateClause({ coverage }: SummaryNoteProps, format: Format): Clause | null {
@@ -77,7 +77,8 @@ function useClauses(props: SummaryNoteProps): Clause[] {
 /**
  * The Downtime summary's one warning note (page 13 ruling 11, owner text rule: one note instead of several panels):
  * "Totals are incomplete:" and its clauses joined by "; " — the coverage, the calendar basis below, the periods no
- * approved plan covers, the state data coverage and the unclassified stop time. Nothing when no clause applies. The
+ * approved plan or declared target covers (the month close's rule, owner D31), the state data coverage and the
+ * unclassified stop time. Nothing when no clause applies. The
  * Reliability card states its coverage facts in the same note, with its own calendar clause (page 17 ruling 7).
  */
 export function SummaryNote(props: SummaryNoteProps) {

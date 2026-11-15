@@ -75,7 +75,7 @@ describe('Downtime round-3 QA fixes', () => {
     // page 13 ruling 10: what the coverage means is in the card's help, not behind its own ⓘ
     expect(screen.queryByRole('button', { name: 'About Data coverage' })).toBeNull();
     expect(note).toContainElement(screen.getByTestId('data-coverage-no-plan'));
-    expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent('4 periods in this window: No approved plan covers this period');
+    expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent('4 periods in this window: No approved plan or declared target covers this period');
     expect(screen.getByTestId('kpi-scheduled_availability')).toHaveTextContent('93.8 %');
     expect(reasonText('no_known_time')).toBe('No state data covers this window');
   });

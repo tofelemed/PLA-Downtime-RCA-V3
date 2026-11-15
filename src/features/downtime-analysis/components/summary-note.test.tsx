@@ -39,6 +39,6 @@ describe('SummaryNote calendar clause (page 17 ruling 7)', () => {
     expect(container).toBeEmptyDOMElement();
     rerender(<SummaryNote response={response(1, 0)} coverage={{ ...FULL, periodsWithStateData: 0, unknownSeconds: null, periodsWithoutPlan: 1 }} approvedOnly={false} calendarClause={null} />);
     expect(screen.queryByTestId('data-coverage')).toBeNull();
-    expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent(/^1 period in this window: No approved plan covers this period/);
+    expect(screen.getByTestId('data-coverage-no-plan')).toHaveTextContent(/^1 period in this window: No approved plan or declared target covers this period/);
   });
 });
