@@ -1827,3 +1827,14 @@ Phase B, the return of plan version 3 by jonas.weber, follows after the submitte
   - treemap labels shown only where they fit.
 - **Series colours are not changed:** the charts keep their industry-standard colours, red for unplanned stops and losses and the established downtime and loss colours. This follows the standing rule ("Use relevant industry-standard colors for graphs, charts, and trends") and D4-C.
 - **Where this rule and the design system disagree** (the design system keeps status colours for status only), the industry-standard rule wins for charts.
+
+## 2026-11-15 — Retire reason, the rejected-closure word, reopened steps (owner, plan.md D35)
+
+- **Retire rule (page 50):** the dialog offers the same optional "Why" as Activate (D24, 50.3). It is kept with the rule (`rules.retire_reason`, fix round 8) and shown on its decided approval.
+- **A rejected RCA closure** reads one word everywhere:
+  - the button "Reject the closure";
+  - the history "Closure rejected";
+  - the approval page's outcome "Rejected".
+
+  The investigation goes back to monitoring, as before.
+- **A reopened month** shows "Reopened" only on steps that had been signed. A step that was still pending reads "No longer pending".
