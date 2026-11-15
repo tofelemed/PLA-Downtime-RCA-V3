@@ -44,7 +44,7 @@ export const PLA_REPORT_HELP = {
     shows: 'Operational OEE with its availability, performance and quality per plant date the periods start on.',
     sections: [
       OEE_TERMS,
-      { heading: 'No approved plan', text: 'A date whose periods no approved plan covers shows no figures and says so; the card’s note links to Plans once.' },
+      { heading: 'No approved plan or declared target', text: 'A date whose periods no approved plan or declared target covers shows no figures and says so; the card’s note links to Plans once.' },
       DECLARED_HELP,
       { heading: 'Where rows lead', text: 'Dates open nothing: PLA › OEE holds the same figures by unit and by product.' },
     ],

@@ -69,7 +69,7 @@ describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
     onReports(<OeeByDay scope={SCOPE} />);
     const card = screen.getByTestId('report-oee');
     const table = within(card).getByRole('table');
-    expect(within(table).getByText('No approved plan covers this period')).toBeInTheDocument();
+    expect(within(table).getByText('No approved plan or declared target covers this period')).toBeInTheDocument();
     expect(within(table).queryByRole('link', { name: /Plans/ })).toBeNull();
     const note = within(card).getByTestId('snapshot-incomplete');
     expect(note).toHaveTextContent('Totals are incomplete:');
@@ -82,7 +82,7 @@ describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
     world.missing = 0;
     onReports(<OeeByDay scope={SCOPE} />);
     const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('no approved plan covers some of these periods');
+    expect(note).toHaveTextContent('no approved plan or declared target covers some of these periods');
     expect(within(note).getByRole('link', { name: /Plans/ })).toBeInTheDocument();
   });
 

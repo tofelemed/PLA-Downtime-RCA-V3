@@ -21,8 +21,8 @@ import { cardHelpOf, PLA_REPORT_HELP, ruleHelpOf } from './report-help';
 import { RowLink } from './report-row-link';
 import { useDeclaredCapacity } from './use-declared-capacity';
 
-/** The note's clause when some dates have no approved plan: said once, with the Plans link (page 40 ruling 9). */
-const NO_PLAN_CLAUSE = 'no approved plan covers some of these periods';
+/** The note's clause when some dates have neither plan nor declared target (D31): said once, with the Plans link (page 40 ruling 9). */
+const NO_PLAN_CLAUSE = 'no approved plan or declared target covers some of these periods';
 
 /** The OEE per plant date, whether a date lacks an approved plan, and the units and runs the end-to-end tests read. */
 function useOeeDays(scope: AnalyticsScope) {
@@ -36,7 +36,7 @@ function useOeeDays(scope: AnalyticsScope) {
 
 /**
  * OEE per plant date of a computed plant: the server's rows, dates in the short plant form (page 40 ruling 10). A date
- * no approved plan covers keeps its words, muted; "Plans ↗" sits once in the card's note (ruling 9). Below 640 px each
+ * no approved plan or declared target covers keeps its words, muted; "Plans ↗" sits once in the card's note (ruling 9). Below 640 px each
  * date stacks (ruling 16).
  */
 function OeeDayTable({ scope }: { scope: AnalyticsScope }) {

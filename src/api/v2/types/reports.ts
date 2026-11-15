@@ -48,7 +48,7 @@ export interface ReportGroupView {
   key: string | null;
   label: string | null;
   metrics: KpiAggregateView[];
-  /** OEE report, period-level groups: no approved plan covers any period of the group (absent for products) */
+  /** OEE report, period-level groups: no approved plan or declared run covers any period of the group (the month close's rule, owner D31; absent for products) */
   noApprovedPlan?: boolean;
 }
 
@@ -75,7 +75,7 @@ export interface DowntimeGroupView {
 /**
  * What a window's figures stand on (owner decision 2026-10-19 "Unknown time is never available time"):
  * state data coverage (unknown state time is left out of scheduled / available time and MTBF exposure) and
- * the periods no approved plan covers.
+ * the periods no approved plan or declared run covers (the month close's rule, owner D31).
  */
 export interface DataCoverageView {
   /** shown periods with state data (0 = no state mapping: availability is not adjusted) */
