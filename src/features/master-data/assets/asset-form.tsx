@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
+import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { ChoiceField } from '../components/choice-field';
 import { FormActions } from '../components/form-actions';
@@ -24,7 +24,7 @@ export interface AssetFormProps {
 }
 
 const TYPE_OPTIONS = ASSET_TYPE_OPTIONS.map((value) => ({ value, label: value }));
-const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: value }));
+const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }));
 const CRITICALITY_OPTIONS = Object.entries(ASSET_CRITICALITY_LABELS).map(([value, label]) => ({ value, label }));
 
 type TextOptions = { hint?: string; required?: boolean; multiline?: boolean };

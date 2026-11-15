@@ -153,6 +153,26 @@ describe('page 47 · Asset page', () => {
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ location: 'Polymer / Line 2' });
   });
 
+  it('operating status (UI review 47.6): the stored "Active" reads "In operation"; a saved change still sends the stored word', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+    try {
+      show('/master-data/assets/a1');
+      const status = await screen.findByRole('combobox', { name: 'Operating status' });
+      await waitFor(() => expect(status).toHaveTextContent('In operation'));
+      fireEvent.keyDown(status, { key: 'ArrowDown' });
+      const listbox = await screen.findByRole('listbox');
+      expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual(['In operation', 'Inactive', 'Maintenance', 'Offline']);
+      fireEvent.click(within(listbox).getByRole('option', { name: 'Maintenance' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ status: 'Maintenance' }));
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+  });
+
   it('criticality choices: Critical · High · Medium · Low', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');

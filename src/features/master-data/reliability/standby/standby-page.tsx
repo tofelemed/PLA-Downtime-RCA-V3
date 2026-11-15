@@ -27,7 +27,10 @@ interface RegistrationsViewProps {
   onRegister: () => void;
 }
 
-/** The Registrations view: one framed card with "Register standby" in its head, then "Next: Measures →". */
+/**
+ * The Registrations view: one framed card with "Register standby" in its head, then "Next: Measures →". The view row
+ * already names the view, so the card's title is for screen readers only (UI review 47.5).
+ */
 function RegistrationsView({ format, canWrite, onRegister }: RegistrationsViewProps) {
   const location = useLocation();
   const register = canWrite ? (
@@ -38,7 +41,7 @@ function RegistrationsView({ format, canWrite, onRegister }: RegistrationsViewPr
   ) : undefined;
   return (
     <>
-      <Section framed title="Registrations" actions={register} help={registrationsHelp()} attributes={{ 'data-testid': 'standby-registrations' }}>
+      <Section framed titleHidden title="Registrations" actions={register} help={registrationsHelp()} attributes={{ 'data-testid': 'standby-registrations' }}>
         <StandbyRegistrationsTable format={format} canWrite={canWrite} />
       </Section>
       <PageFootStrip next={{ to: viewHref(location, VIEW_CHOICE, 'measures'), label: 'Measures' }} />

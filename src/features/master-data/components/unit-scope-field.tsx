@@ -21,7 +21,8 @@ export function UnitScopeField({ unitId, onChange }: UnitScopeFieldProps) {
       options={scope.options}
       selected={unitId ? [unitId] : []}
       onChange={(next) => onChange(next[0] ?? '')}
-      widthClass="w-64"
+      // the asset band's four controls fit one line from 1000 px (UI review 47.4)
+      widthClass="w-56"
       testId="unit-scope"
     />
   );

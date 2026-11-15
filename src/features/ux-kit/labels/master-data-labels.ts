@@ -42,6 +42,17 @@ export const ASSET_TYPE_OPTIONS = ['Equipment', 'Instrument', 'Tool', 'Vehicle',
 /** Operating statuses offered by the asset form (v1 choices; stored as text). */
 export const ASSET_STATUS_OPTIONS = ['Active', 'Inactive', 'Maintenance', 'Offline'] as const;
 
+/**
+ * The operating statuses' display words (design system §13 rule 17; UI review 47.6): the stored "Active" reads "In
+ * operation", so it is not taken for the record's own Active badge (not retired). Stored values are unchanged.
+ */
+export const ASSET_STATUS_LABELS: Readonly<Record<(typeof ASSET_STATUS_OPTIONS)[number], string>> = {
+  Active: 'In operation',
+  Inactive: 'Inactive',
+  Maintenance: 'Maintenance',
+  Offline: 'Offline',
+};
+
 /** Sort choices of the master-data lists. */
 export const MASTER_DATA_SORT_LABELS: Readonly<Record<'code' | 'name' | '-createdAt', string>> = {
   code: 'Code (A–Z)',

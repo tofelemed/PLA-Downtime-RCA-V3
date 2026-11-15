@@ -3,6 +3,7 @@ import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { MASTER_DATA_SORT_LABELS, RECORD_STATUS_FILTER_LABELS } from '@/features/ux-kit/labels';
+import { cn } from '@/lib/utils';
 import type { MasterDataSort, RecordStatusFilter } from '../api/master-data-types';
 import type { ListFilters } from '../hooks/use-list-filters';
 import { listBandSummary } from './list-band-summary';
@@ -25,6 +26,8 @@ export interface ListBandProps {
    * shared words ("Active", "Retired", "Active and retired") at `sm:w-48`
    */
   status?: ListBandStatus;
+  /** opt-in: the search box's width from 640 px, default `sm:w-72` (the asset band's `sm:w-60`, UI review 47.4) */
+  searchWidthClass?: string;
   testId?: string;
 }
 
@@ -42,12 +45,12 @@ const SHARED_STATUS: ListBandStatus = { labels: RECORD_STATUS_FILTER_LABELS, wid
  * of the page. Below 640 px it folds into one button reading what it is set to. Every choice lives in the URL
  * (`useListFilters`); the server filters.
  */
-export function ListBand({ label, filters, onChange, searchLabel, sortLabels = MASTER_DATA_SORT_LABELS, leading, end, testId, status = SHARED_STATUS }: ListBandProps) {
+export function ListBand({ label, filters, onChange, searchLabel, sortLabels = MASTER_DATA_SORT_LABELS, leading, end, testId, status = SHARED_STATUS, searchWidthClass = 'sm:w-72' }: ListBandProps) {
   const sorts = Object.keys(sortLabels) as MasterDataSort[];
   return (
     <PageBand label={label} summary={listBandSummary(filters, sortLabels, leading?.summary, status.labels)} end={end} testId={testId}>
       {leading?.content}
-      <DebouncedSearchInput className="max-w-none sm:w-72 [&_input]:h-9" label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
+      <DebouncedSearchInput className={cn('max-w-none [&_input]:h-9', searchWidthClass)} label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
       <BandSelect<RecordStatusFilter>
         id="md-status"
         label="Status"

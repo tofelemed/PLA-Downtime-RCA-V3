@@ -54,10 +54,11 @@ describe('page 47 · New asset', () => {
     expect(screen.queryByRole('button', { name: 'About Plant' })).toBeNull();
   });
 
-  it('a new asset starts as Equipment, Active and criticality "Not set"; Create sends no criticality; the result dialog is unchanged', async () => {
+  it('a new asset starts as Equipment, In operation (stored "Active") and criticality "Not set"; Create sends no criticality; the result dialog is unchanged', async () => {
     show('/master-data/assets/new?unitId=u1');
     expect(screen.getByRole('combobox', { name: 'Asset type' })).toHaveTextContent('Equipment');
-    expect(screen.getByRole('combobox', { name: 'Operating status' })).toHaveTextContent('Active');
+    // UI review 47.6: the stored "Active" reads "In operation"; the body below still sends "Active"
+    expect(screen.getByRole('combobox', { name: 'Operating status' })).toHaveTextContent('In operation');
     expect(screen.getByRole('combobox', { name: 'Criticality' })).toHaveTextContent('Not set');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Main drive' } });
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'EXT1-Main' } });

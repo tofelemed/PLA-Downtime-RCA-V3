@@ -76,6 +76,10 @@ describe('page 47 · Assets list', () => {
     expect((within(band).getByRole('combobox', { name: 'Sort' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Code (A–Z)');
     expect(within(band).getByRole('searchbox', { name: 'Search assets' })).toBeInTheDocument();
     for (const word of ['Unit', 'Search', 'Status', 'Sort']) expect(screen.queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
+    // UI review 47.4: the four controls fit one line from 1000 px (unit w-56, search sm:w-60, Status sm:w-48)
+    expect(within(band).getByRole('combobox', { name: 'Unit' }).closest('.w-56')).not.toBeNull();
+    expect(within(band).getByRole('searchbox', { name: 'Search assets' }).closest('[class~="sm:w-60"]')).not.toBeNull();
+    expect(band.querySelector('[class~="sm:w-72"]')).toBeNull();
     expect(headers()).toContain('Unit');
     fireEvent.click(within(band).getByRole('button', { name: 'Open the unit list' }));
     fireEvent.click(await within(band).findByRole('option', { name: 'Extruder1 — HDPE Extruder 1' }));
@@ -90,6 +94,11 @@ describe('page 47 · Assets list', () => {
     expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).toHaveClass('sr-only');
     expect(within(card).getAllByRole('button', { name: 'About this card: Assets' })).toHaveLength(1);
     expect(within(card).getByRole('link', { name: /Add asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');
+    // UI review 47.7: the help says where the critical list is set, and quotes no policy value
+    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Assets' }));
+    const help = screen.getByRole('dialog');
+    expect(help).toHaveTextContent('The RCA trigger policy treats the criticalities it names as critical and halves their production limits; RCA policy lists them.');
+    expect(help).not.toHaveTextContent('“critical”');
   });
 
   it('cells: the code in the identifier style, criticality a neutral badge, "Not set" for a missing type or criticality', async () => {

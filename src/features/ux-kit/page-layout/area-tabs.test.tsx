@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { AreaTabs, type AreaTab } from './area-tabs';
 
 const TABS: readonly AreaTab[] = [
@@ -24,7 +24,7 @@ describe('AreaTabs, the Setup tab row', () => {
     expect(nav).toHaveClass('relative', 'overflow-x-auto');
     const list = within(nav).getByRole('list');
     expect(list).toHaveClass('flex', 'flex-nowrap');
-    expect(within(list).getAllByRole('listitem').map((item) => item.className)).toEqual(['shrink-0', 'shrink-0', 'shrink-0']);
+    expect(within(list).getAllByRole('listitem').map((item) => item.className)).toEqual(['shrink-0 snap-start', 'shrink-0 snap-start', 'shrink-0 snap-start']);
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Production units', 'Assets', 'Products']);
   });
 
@@ -66,5 +66,52 @@ describe('AreaTabs, the Setup tab row', () => {
     expect(row).toContainElement(nav);
     expect(nav).not.toHaveClass('border-b');
     expect(end.parentElement).toHaveClass('ms-auto', 'shrink-0');
+  });
+
+  describe('edges (UI review 47.8): tabs snap to their start; the side with more tabs fades', () => {
+    const sizes = { scrollWidth: 0, clientWidth: 0 };
+    const keys = ['scrollWidth', 'clientWidth'] as const;
+    const originals = keys.map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)] as const);
+    const setSizes = (scrollWidth: number, clientWidth: number) => {
+      Object.assign(sizes, { scrollWidth, clientWidth });
+      for (const key of keys) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => sizes[key] });
+    };
+    afterEach(() => {
+      for (const [key, descriptor] of originals) {
+        if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor);
+        else Reflect.deleteProperty(HTMLElement.prototype, key);
+      }
+    });
+
+    it('the row snaps (the list items snap to their start) and carries the edge mask classes', () => {
+      show();
+      const nav = screen.getByRole('navigation', { name: 'Pages of this setup area' });
+      expect(nav).toHaveClass('snap-x', 'snap-mandatory');
+      expect(nav.className).toContain('mask-image');
+    });
+
+    it('a row that fits marks no side', () => {
+      setSizes(300, 300);
+      show();
+      const nav = screen.getByRole('navigation', { name: 'Pages of this setup area' });
+      expect(nav).not.toHaveAttribute('data-more-start');
+      expect(nav).not.toHaveAttribute('data-more-end');
+    });
+
+    it('an overflowing row marks only the side that has more tabs, following the scroll', () => {
+      setSizes(600, 300);
+      show();
+      const nav = screen.getByRole('navigation', { name: 'Pages of this setup area' });
+      expect(nav).toHaveAttribute('data-more-end');
+      expect(nav).not.toHaveAttribute('data-more-start');
+      nav.scrollLeft = 300;
+      fireEvent.scroll(nav);
+      expect(nav).toHaveAttribute('data-more-start');
+      expect(nav).not.toHaveAttribute('data-more-end');
+      nav.scrollLeft = 150;
+      fireEvent.scroll(nav);
+      expect(nav).toHaveAttribute('data-more-start');
+      expect(nav).toHaveAttribute('data-more-end');
+    });
   });
 });

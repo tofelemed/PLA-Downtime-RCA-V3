@@ -5,7 +5,7 @@ const PAGE = 'Asset';
 
 const TYPE_USE = 'The asset’s class. The stop policy’s micro-stop thresholds per asset class and the failure dictionary’s classes use it.';
 const CRITICALITY_USE =
-  'The RCA trigger policy treats the criticalities it names as critical and halves their production limits (“critical” in the policy in force).';
+  'The RCA trigger policy treats the criticalities it names as critical and halves their production limits; RCA policy lists them.';
 
 /** The one help of the asset list card (page 47 ruling 9): what it shows, the columns and what reads them, filters, who changes assets. */
 export function assetListHelp(): CardHelpContent {

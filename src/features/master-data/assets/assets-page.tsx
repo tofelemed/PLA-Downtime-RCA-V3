@@ -64,6 +64,7 @@ export function AssetsPage() {
         filters={filters}
         onChange={update}
         searchLabel="Search assets"
+        searchWidthClass="sm:w-60"
         leading={{ content: <UnitScopeField unitId={unitId} onChange={setUnit} />, summary: unitText }}
       />
       <Section framed titleHidden title="Assets" actions={canWrite ? <AddAsset unitId={unitId} /> : undefined} help={assetListHelp()} attributes={{ 'data-testid': 'assets-card' }}>

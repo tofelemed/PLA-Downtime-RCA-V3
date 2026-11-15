@@ -12,6 +12,21 @@ export const TAB_ROW_CLASSES = {
   item: 'shrink-0',
 } as const;
 
+/**
+ * opt-in, the Setup area tab row (UI review 47.8): the tabs snap to their start, so a scrolled row never stops on half a
+ * tab, and while the row overflows the side that has more tabs fades out under a mask (alpha only, no colour value). The
+ * row sets `data-more-start` / `data-more-end` from its measured overflow.
+ */
+export const TAB_ROW_EDGE_CLASSES = {
+  nav: cn(
+    'snap-x snap-mandatory',
+    'data-[more-end]:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]',
+    'data-[more-start]:[mask-image:linear-gradient(to_left,black_calc(100%_-_2rem),transparent)]',
+    'data-[more-start]:data-[more-end]:[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%_-_2rem),transparent)]',
+  ),
+  item: 'snap-start',
+} as const;
+
 /** The class of one tab link: the current one is the selected surface with primary text (§13 rule 7). */
 export function tabLinkClass(current: boolean): string {
   return cn(
