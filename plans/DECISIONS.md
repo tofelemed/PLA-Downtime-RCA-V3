@@ -1816,3 +1816,4 @@ Phase A, created through the app's own v2 API on Demo Org › HDPE, all marked "
 - **Recalculation:** the demo stop's day (unit200, 28 Oct) was queued for recalculation by sara.nouri, so the valued-zero reason is stored.
 
 Phase B, the return of plan version 3 by jonas.weber, follows after the submitted state is captured.
+- **Phase B (15 Nov):** plan version 3 was returned to its author by jonas.weber, with the reason "Demo: targets need rework before approval (owner D33)". It is a draft again, with its generated periods. The returned state is captured (`evidence/pages-demo/34-plan-page/v3-returned-author/`).
