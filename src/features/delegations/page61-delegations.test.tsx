@@ -64,7 +64,10 @@ describe('page 61: Approval delegations', () => {
   it('card: "Delegation list", no count, New delegation and the help with the rules', async () => {
     show();
     const card = (await screen.findByRole('heading', { name: 'Delegation list' })).closest('section') as HTMLElement;
-    expect(within(card).getByTestId('delegation-new')).toHaveTextContent('New delegation');
+    const create = within(card).getByTestId('delegation-new');
+    expect(create).toHaveAccessibleName('New delegation');
+    // the add glyph, as on the section's other create buttons (UI review 61.3)
+    expect(create.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     const help = within(within(card).getByTestId('section-head')).getAllByRole('button').at(-1) as HTMLElement;
     expect(help).toHaveAccessibleName('About this card: Delegation list');
     fireEvent.click(help);

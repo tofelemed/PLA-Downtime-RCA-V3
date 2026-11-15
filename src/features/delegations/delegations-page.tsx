@@ -14,6 +14,7 @@ import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { ActionIcon } from '@/lib/icons';
 import { delegationColumns, type DelegationCellContext } from './components/delegation-columns';
 import { DelegationsBand, type DelegationsShow } from './components/delegations-band';
 import { DelegationForm } from './delegation-form';
@@ -57,7 +58,13 @@ function DelegationsScreen({ embedded }: { embedded: boolean }) {
   const [adding, setAdding] = useState(false);
   const list = useRoleDelegations(show);
   const ctx = useCellContext(list.rows);
-  const action = canDelegateApprovals && userId ? <Button data-testid="delegation-new" onClick={() => setAdding(true)}>New delegation</Button> : undefined;
+  const action =
+    canDelegateApprovals && userId ? (
+      <Button data-testid="delegation-new" onClick={() => setAdding(true)}>
+        <ActionIcon.add aria-hidden="true" />
+        New delegation
+      </Button>
+    ) : undefined;
   const body = (
     <div className="space-y-4" data-testid="delegations">
       <DelegationsBand show={show} onChange={setShow} />
