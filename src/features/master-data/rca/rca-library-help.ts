@@ -1,9 +1,12 @@
 import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 
-/** Today's ⓘ sentences, word for word (page 54 ruling 23). */
-export const TEMPLATES_INFO = 'Logic trees and verification checklists an RCA can start from.';
-export const CAUSES_INFO = 'Causes RCAs pick from, by category and as a tree.';
-export const CHECKLISTS_INFO = "Checks that confirm an RCA's fix worked; templates name the ones they need.";
+/**
+ * The cards' opening sentences (page 54 ruling 23), in the glossary's words since UI review 54.2: "investigation" for the
+ * record, and checklists no longer promised to confirm a fix (owner answer to Ask 54.2: not used by investigations yet).
+ */
+export const TEMPLATES_INFO = 'Logic trees an investigation can start from, with the verification checklists they name.';
+export const CAUSES_INFO = 'Causes investigations pick from, by category and as a tree.';
+export const CHECKLISTS_INFO = 'Checks a template names for verifying a fix.';
 export const LOGIC_TREE_INFO = 'Possible causes, from the failure down to root causes.';
 
 /** Ask 54.2 (owner D24): the pages stay, and the helps say what does not read checklists yet. */
@@ -26,7 +29,14 @@ export function templatesHelp(): CardHelpContent {
         text: 'Starting an investigation from a template copies its logic tree into the investigation, where every node starts unverified; "Reset to template" copies the template as it is now. The template keeps no versions, so later changes do not reach investigations already started.',
       },
       { heading: 'Checklists', text: NOT_USED_YET },
-      { heading: 'Import and export', text: 'Export writes the templates as a file; import adds the ones whose name is not used yet and counts the others as skipped.' },
+      {
+        heading: 'Import and export',
+        text: 'Export writes every template, active and retired, whatever the band shows, with its logic tree; the checklists a template names are not in the file. Import adds the templates whose name is not used yet and counts the others as skipped.',
+      },
+      {
+        heading: 'Retiring',
+        text: 'A retired template is no longer offered for new investigations and cannot be changed until it is restored. Investigations started from it keep their copy, and "Reset to template" in them still copies it.',
+      },
       WRITERS,
     ],
   };
@@ -38,12 +48,23 @@ export function causesHelp(): CardHelpContent {
     eyebrow: 'Configuration',
     title: 'About the cause library',
     sections: [
-      { heading: 'What it shows', text: `${CAUSES_INFO} Top-level causes 20 per page; sub-causes load when a cause is opened; a search lists matches at any level.` },
+      {
+        heading: 'What it shows',
+        text: `${CAUSES_INFO} Top-level causes 20 per page; sub-causes load when a cause is opened; a search lists matches at any level. Sub-causes run by code, whatever the sort.`,
+      },
       {
         heading: 'What a cause code is',
         text: 'A catalogue entry an investigation names as a cause; picking a code is not a root cause by itself, the investigation still verifies it. Name conditions and roles, not people: "operator error" is not a root cause.',
       },
       { heading: 'Codes', text: 'Causes are grouped by category; codes are unique in the cause library. A retired cause cannot be newly picked; investigations that named it keep it.' },
+      {
+        heading: 'Moving and retiring',
+        text: 'A cause moves with its sub-causes. A cause with active sub-causes cannot be retired until they are; a retired cause can be restored only under an active parent.',
+      },
+      {
+        heading: 'Import and export',
+        text: 'Export writes the whole library, active and retired, with each cause’s parent code. Import adds causes parents first; a cause whose code is in use, or whose parent cannot be found, is skipped; an unknown category becomes Equipment.',
+      },
       WRITERS,
     ],
   };
@@ -57,6 +78,10 @@ export function checklistsHelp(): CardHelpContent {
     sections: [
       { heading: 'What it shows', text: `${CHECKLISTS_INFO} 20 per page.` },
       { heading: 'Used by', text: NOT_USED_YET },
+      {
+        heading: 'Retiring',
+        text: 'A retired checklist is no longer offered to templates. Templates that name it keep naming it, and such a template cannot be saved until the checklist is unticked.',
+      },
       { heading: 'Colors', text: 'Colors come from the Traverse design system; a stored badge color is not shown.' },
       WRITERS,
     ],

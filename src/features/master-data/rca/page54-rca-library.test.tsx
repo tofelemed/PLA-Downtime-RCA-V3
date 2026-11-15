@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { RcaTemplateView, VerificationChecklistView } from '../api/master-data-types';
+import type { RcaCauseView, RcaTemplateView, VerificationChecklistView } from '../api/master-data-types';
 import { capabilitiesOf } from '@/features/auth/capabilities';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
@@ -17,11 +17,13 @@ const { RcaTemplatesPage } = await import('./templates-page');
 const { ChecklistsPage } = await import('./checklists-page');
 const { RcaTemplateDetailPage } = await import('./template-detail-page');
 const { ChecklistDetailPage } = await import('./checklist-detail-page');
+const { RcaCausesPage } = await import('./causes-page');
 
 const REV = { rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z' };
 const CHECKLIST: VerificationChecklistView = { id: 'c1', code: 'VC-BRG', name: 'Bearing checks', description: null, color: null, items: ['Vibration below limit'], isActive: true, ...REV };
 const TREE = [{ id: 'n1', name: 'Seal leak', code: 'N1', category: 'Equipment' as const, description: 'Leak at the mechanical seal', note: 'Seen twice in 2025', children: [] }];
 const TEMPLATE: RcaTemplateView = { id: 't1', name: 'Pump failure', category: null, description: null, isActive: true, nodeCount: 1, checklistIds: ['c1'], logicTree: TREE, ...REV };
+const CAUSE: RcaCauseView = { id: 'k1', code: 'EQ-COOLING-RESTRICT', name: 'Cooling water flow restricted', description: null, category: 'Equipment', parentId: null, isActive: true, activeChildren: 0, ...REV };
 
 let calls: V2Call[] = [];
 function reply(call: V2Call) {
@@ -31,6 +33,7 @@ function reply(call: V2Call) {
   if (path.endsWith('/verification-checklists/c1')) return jsonResponse(200, CHECKLIST);
   if (call.method === 'PATCH' || call.method === 'PUT' || call.method === 'POST') return jsonResponse(200, CHECKLIST);
   if (path.endsWith('/verification-checklists')) return jsonResponse(200, listPage([CHECKLIST]));
+  if (path.endsWith('/rca-causes')) return jsonResponse(200, listPage([CAUSE]));
   return undefined;
 }
 
@@ -124,6 +127,37 @@ describe('page 54 · RCA library lists', () => {
     expect(capabilitiesOf([role]).canReachRcaLibrary).toBe(reach);
   });
 
+  it('cause tree (UI review 54.6): on wide rows the code has a fixed width and its full code as title, so the names line up', async () => {
+    show(<RcaCausesPage />, '/master-data/rca/causes');
+    const code = await screen.findByText('EQ-COOLING-RESTRICT');
+    expect(code).toHaveClass('w-44', 'shrink-0', 'truncate', 'font-mono');
+    expect(code).toHaveAttribute('title', 'EQ-COOLING-RESTRICT');
+  });
+
+  it('helps (UI review 54.2): "investigation" for the record, never "RCA"; the checklists help no longer promises a confirmation', () => {
+    const sectionTexts = (help: ReturnType<typeof templatesHelp>) => (help.sections ?? []).map((section) => String(section.text ?? ''));
+    for (const help of [templatesHelp(), causesHelp(), checklistsHelp()]) {
+      for (const text of sectionTexts(help)) expect(text).not.toMatch(/\bRCA/);
+    }
+    expect(TEMPLATES_INFO).toBe('Logic trees an investigation can start from, with the verification checklists they name.');
+    expect(CAUSES_INFO).toBe('Causes investigations pick from, by category and as a tree.');
+    expect(CHECKLISTS_INFO).toBe('Checks a template names for verifying a fix.');
+    expect(textOf(checklistsHelp())).not.toMatch(/confirm/);
+  });
+
+  it('helps (UI review 54.7): what export covers, how sub-causes run, move, retire and import rules, and retiring', () => {
+    const section = (help: ReturnType<typeof templatesHelp>, heading: string) => (help.sections ?? []).find((s) => s.heading === heading)?.text;
+    expect(section(templatesHelp(), 'Import and export')).toMatch(/every template, active and retired, whatever the band shows/);
+    expect(section(templatesHelp(), 'Import and export')).toMatch(/checklists a template names are not in the file/);
+    expect(section(templatesHelp(), 'Retiring')).toMatch(/Reset to template/);
+    expect(section(causesHelp(), 'What it shows')).toMatch(/Sub-causes run by code, whatever the sort/);
+    expect(section(causesHelp(), 'Moving and retiring')).toMatch(/moves with its sub-causes/);
+    expect(section(causesHelp(), 'Moving and retiring')).toMatch(/active sub-causes cannot be retired/);
+    expect(section(causesHelp(), 'Moving and retiring')).toMatch(/restored only under an active parent/);
+    expect(section(causesHelp(), 'Import and export')).toMatch(/unknown category becomes Equipment/);
+    expect(section(checklistsHelp(), 'Retiring')).toMatch(/cannot be saved until/);
+  });
+
   it('helps: today\'s sentences, checklists not used yet (Ask 54.2), no code words', () => {
     expect(textOf(templatesHelp())).toContain(TEMPLATES_INFO);
     expect(textOf(causesHelp())).toContain(CAUSES_INFO);
@@ -133,7 +167,7 @@ describe('page 54 · RCA library lists', () => {
     expect(textOf(templatesHelp())).toContain('Reset to template');
     expect(textOf(logicTreeHelp())).toContain('unverified');
     expect(textOf(causesHelp())).toContain('not a root cause');
-    // today's sentences stay word for word (they say "RCA"); every other word follows the glossary
+    // the card sentences are checked on their own above; every other word follows the glossary
     const own = (help: ReturnType<typeof templatesHelp>) => [TEMPLATES_INFO, CAUSES_INFO, CHECKLISTS_INFO, LOGIC_TREE_INFO].reduce((text, info) => text.split(info).join(''), textOf(help));
     for (const help of [templatesHelp(), causesHelp(), checklistsHelp(), logicTreeHelp()]) expect(own(help)).not.toMatch(/server|upsert|payload|RCAs/);
   });

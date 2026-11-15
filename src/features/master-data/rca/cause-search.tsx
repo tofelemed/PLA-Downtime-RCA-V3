@@ -7,6 +7,7 @@ import { useRecordPage } from '../api/use-record-queries';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { listQueryOf, type ListFilters } from '../hooks/use-list-filters';
 import { CauseActions, type CauseAction } from './cause-actions';
+import { CauseDescription } from './cause-description';
 import { libraryEmptyOf } from './library-empty';
 
 type Column = DataTableColumn<RcaCauseView>;
@@ -18,6 +19,13 @@ export interface CauseSearchProps {
 }
 
 const codeOf = (cause: RcaCauseView) => <span className="font-mono">{cause.code}</span>;
+/** The name with the description read-only under it (UI review 54.3, owner D28). */
+const nameOf = (cause: RcaCauseView) => (
+  <>
+    {cause.name}
+    <CauseDescription cause={cause} />
+  </>
+);
 // the category is a classification: one neutral badge (page 54 ruling 9)
 const categoryOf = (cause: RcaCauseView) => (cause.category ? <StatusBadge tone="neutral">{cause.category}</StatusBadge> : 'Not set');
 
@@ -25,14 +33,14 @@ const categoryOf = (cause: RcaCauseView) => (cause.category ? <StatusBadge tone=
 function wideColumns({ filters, canWrite, onAction }: CauseSearchProps): Column[] {
   return [
     { id: 'code', header: 'Code', cell: codeOf, nowrap: true },
-    { id: 'name', header: 'Name', cell: (cause) => cause.name },
+    { id: 'name', header: 'Name', cell: nameOf },
     { id: 'category', header: 'Category', cell: categoryOf },
     ...(filters.status === 'all' ? [{ id: 'status', header: 'Status', cell: (cause: RcaCauseView) => <RecordStatusBadge retired={!cause.isActive} /> }] : []),
     ...(canWrite ? [{ id: 'actions', header: '', headerLabel: 'Actions', align: 'right' as const, cell: (cause: RcaCauseView) => <CauseActions cause={cause} onAction={onAction} /> }] : []),
   ];
 }
 
-/** Below 640 px (page 54 W12): the name; code · category, with the status when shown; the actions last. */
+/** Below 640 px (page 54 W12): the name; code · category, with the status when shown; the description; the actions last. */
 function stackedColumn({ filters, canWrite, onAction }: CauseSearchProps): Column {
   return {
     id: 'cause',
@@ -43,6 +51,7 @@ function stackedColumn({ filters, canWrite, onAction }: CauseSearchProps): Colum
         lines={[
           { parts: [cause.name], tone: 'strong' },
           { parts: [codeOf(cause), categoryOf(cause)], badge: filters.status === 'all' ? <RecordStatusBadge retired={!cause.isActive} /> : undefined },
+          ...(cause.description ? [{ parts: [<CauseDescription key="description" cause={cause} />] }] : []),
         ]}
         action={canWrite ? <CauseActions cause={cause} onAction={onAction} /> : undefined}
       />
