@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { UiIcon, type AppIcon } from '@/lib/icons';
+import { NAME_LINK_CLASS } from './record-label';
 
 export interface HierarchyNodeProps {
   level: number;
@@ -22,8 +23,6 @@ export interface HierarchyNodeProps {
   children?: ReactNode;
 }
 
-const NAME_LINK_CLASS = 'font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
 /** The node's name: a link to its page when it has one, else text read with its kind. */
 function NodeName({ label, kind, to, linkLabel }: Pick<HierarchyNodeProps, 'label' | 'kind' | 'to' | 'linkLabel'>) {
   if (to) {
@@ -43,8 +42,9 @@ function NodeName({ label, kind, to, linkLabel }: Pick<HierarchyNodeProps, 'labe
 
 /**
  * One row of the plant hierarchy: a disclosure button (`aria-expanded`) when it has children, the node's name (a link to
- * its page on unit and asset rows) and its actions. Below 640 px the actions take a line of their own under the name,
- * so a name is never cut to a letter (page 48 ruling 7). Nested lists keep the structure for screen readers.
+ * its page on unit and asset rows) and its actions at the row's end. A row too narrow for them wraps the actions to a
+ * second line, still at the end, so they read as the row's and not as a child; below 640 px a name never truncates
+ * (page 48 ruling 7, UI review 48.4). Nested lists keep the structure for screen readers.
  */
 export function HierarchyNode({ level, icon: Icon, label, kind, expandable, expanded, onToggle, actions, badge, to, linkLabel, children }: HierarchyNodeProps) {
   const Chevron = expanded ? UiIcon.chevronDown : UiIcon.chevronRight;
@@ -70,7 +70,7 @@ export function HierarchyNode({ level, icon: Icon, label, kind, expandable, expa
         </span>
         {badge && <span className="ml-1 shrink-0">{badge}</span>}
         {actions && (
-          <span className="flex shrink-0 basis-full flex-wrap items-center gap-1 ps-12 sm:ml-auto sm:basis-auto sm:whitespace-nowrap sm:pe-1 sm:ps-0" data-testid="hierarchy-actions">
+          <span className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 pe-1 sm:whitespace-nowrap" data-testid="hierarchy-actions">
             {actions}
           </span>
         )}

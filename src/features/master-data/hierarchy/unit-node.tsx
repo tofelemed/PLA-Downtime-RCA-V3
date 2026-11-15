@@ -5,12 +5,10 @@ import { Button } from '@/components/ui/button';
 import { useV2InfiniteList, flattenPages } from '@/api/v2/queries/use-v2-list';
 import { EntityIcon } from '@/lib/icons';
 import type { MasterAssetView, MasterUnitView } from '../api/master-data-types';
+import { useMayOpenSection } from '../hooks/use-may-open-section';
 import { HierarchyNode } from './hierarchy-node';
-import { codeAndName } from './record-label';
+import { codeAndName, HIERARCHY_PATH, UNITS_PATH } from './record-label';
 import { TreeError } from './tree-error';
-
-/** records opened from the hierarchy return to it (the band's way back, Cancel) */
-const HIERARCHY_PATH = '/master-data/hierarchy';
 
 const PAGE = 50;
 
@@ -60,11 +58,13 @@ function UnitAssets({ unitId, level }: { unitId: string; level: number }) {
 }
 
 /**
- * A unit of the acting plant (page 48 ruling 5): its name opens the unit, returning here; "Add asset" for writers; its
- * assets load when it is expanded (pages of 50, "Show more").
+ * A unit of the acting plant (page 48 ruling 5): its name opens the unit, returning here, for readers who may open unit
+ * pages, and reads as text with its kind otherwise (UI review 48.3); "Add asset" for writers; its assets load when it is
+ * expanded (pages of 50, "Show more").
  */
 export function UnitNode({ unit, level, canWrite }: { unit: MasterUnitView; level: number; canWrite: boolean }) {
   const [expanded, setExpanded] = useState(false);
+  const mayOpenUnits = useMayOpenSection(UNITS_PATH);
   const label = codeAndName(unit.code, unit.name);
   const actions = canWrite ? (
     <Button size="sm" variant="ghost" asChild>
@@ -79,8 +79,8 @@ export function UnitNode({ unit, level, canWrite }: { unit: MasterUnitView; leve
       icon={EntityIcon.unit}
       kind="Unit"
       label={label}
-      to={withReturnTo(`/master-data/units/${unit.id}`, HIERARCHY_PATH)}
-      linkLabel={`Open unit ${label}`}
+      to={mayOpenUnits ? withReturnTo(`${UNITS_PATH}/${unit.id}`, HIERARCHY_PATH) : undefined}
+      linkLabel={mayOpenUnits ? `Open unit ${label}` : undefined}
       expandable
       expanded={expanded}
       onToggle={() => setExpanded((open) => !open)}

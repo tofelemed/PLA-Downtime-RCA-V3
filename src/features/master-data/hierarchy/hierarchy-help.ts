@@ -14,13 +14,13 @@ export function hierarchyHelp(): CardHelpContent {
       {
         heading: 'Actions',
         terms: [
-          { term: 'A unit or asset name', text: 'Opens its page; Cancel and its way back return here.' },
+          { term: 'A unit or asset name', text: 'Opens its page when your roles include that page; Cancel and its way back return here.' },
           { term: 'Edit', text: 'Opens the organization or plant on Organizations & plants and comes back here.' },
-          { term: 'Add unit · Add asset', text: 'Open their forms, preset to the plant or unit, and come back here.' },
+          { term: 'Add unit · Add asset', text: 'Open their forms, preset to the plant or unit, and come back here. Add unit shows when your roles include Production units.' },
           { term: 'Switch to this plant', text: 'Changes the selected plant for the whole app.' },
         ],
       },
-      { heading: 'Search', text: 'The selected plant’s active units and assets, by code or name, the first 20 of each.' },
+      { heading: 'Search', text: 'The selected plant’s active units and assets, by code or name, the first 20 of each. Their names open as in the tree and come back to the results.' },
       { heading: 'Not listed here', text: 'Retired units and assets: their lists show them with the status “Retired”.' },
     ],
   };

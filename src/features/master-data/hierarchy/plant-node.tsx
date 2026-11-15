@@ -7,13 +7,12 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { EntityIcon } from '@/lib/icons';
 import type { DirectoryOrganization as Organization, DirectoryPlant as Tenant } from '@/api/v2/types/plant-directory';
 import type { MasterUnitView } from '../api/master-data-types';
+import { useMayOpenSection } from '../hooks/use-may-open-section';
 import { HierarchyEditLink } from './hierarchy-edit-link';
 import { HierarchyNode } from './hierarchy-node';
+import { HIERARCHY_PATH, UNITS_PATH } from './record-label';
 import { TreeError } from './tree-error';
 import { UnitNode } from './unit-node';
-
-/** records opened from the hierarchy return to it (Back, Cancel) */
-const HIERARCHY_PATH = '/master-data/hierarchy';
 
 const PAGE = 50;
 
@@ -62,14 +61,19 @@ export interface PlantNodeProps {
 
 /**
  * A plant of the organisation. The selected (acting) plant lists its units lazily; every request acts on
- * the selected plant, so another plant offers "Switch to this plant" to see its units.
+ * the selected plant, so another plant offers "Switch to this plant" to see its units. The selected plant opens
+ * whenever it becomes the selected one, unless the reader closed it (UI review 48.2); "Add unit" shows only to writers
+ * who may open the unit pages (48.3).
  */
 export function PlantNode({ organization, plant, acting, level, canWrite, onSwitch }: PlantNodeProps) {
-  const [expanded, setExpanded] = useState(acting);
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const expanded = toggled ?? acting;
+  const mayOpenUnits = useMayOpenSection(UNITS_PATH);
+  const mayAddUnit = canWrite && mayOpenUnits;
   const primary = acting ? (
-    canWrite ? (
+    mayAddUnit ? (
       <Button size="sm" variant="ghost" asChild>
-        <Link to={withReturnTo('/master-data/units/new', HIERARCHY_PATH)} aria-label={`Add unit to ${plant.name}`}>Add unit</Link>
+        <Link to={withReturnTo(`${UNITS_PATH}/new`, HIERARCHY_PATH)} aria-label={`Add unit to ${plant.name}`}>Add unit</Link>
       </Button>
     ) : null
   ) : (
@@ -92,7 +96,7 @@ export function PlantNode({ organization, plant, acting, level, canWrite, onSwit
       badge={acting ? <StatusBadge tone="neutral">Selected plant</StatusBadge> : undefined}
       expandable={acting}
       expanded={acting && expanded}
-      onToggle={() => setExpanded((open) => !open)}
+      onToggle={() => setToggled(!expanded)}
       actions={actions}
     >
       {acting && expanded && <PlantUnits level={level + 1} canWrite={canWrite} />}
