@@ -98,17 +98,24 @@ const PREDECESSORS: readonly HelpTerm[] = [
   { term: 'Duplicate stops', text: 'The two stops side by side.' },
 ];
 
+/** A record without a version before it: pending, all of it needs approval; decided, it was the first version (fix round 9). */
+const fullText = (decided: boolean) =>
+  decided
+    ? 'Every field of the record as it was decided: the first version, with no version before it.'
+    : 'Every field of the request. It has no approved version before it, so all of it needs your approval.';
+
 /** What the table shows: an RCA closure is a request on an existing investigation, never a new record (UI review 42.7). */
-function showsText(mode: ApprovalChanges['mode'] | undefined, kind: string | undefined): string {
+function showsText(mode: ApprovalChanges['mode'] | undefined, kind: string | undefined, decided: boolean): string {
   if (kind === 'rca-closure') return 'The investigation as it asks for closure, with the effectiveness verdict and the residual risk frozen when closure was requested. Its title is the page’s; who asked and when are on the decision card; its state is in the band.';
-  return mode === 'full'
-    ? 'Every field of the request. It has no approved version before it, so all of it needs your approval.'
-    : 'Each field of the request against the version it replaces.';
+  return mode === 'full' ? fullText(decided) : 'Each field of the request against the version it replaces.';
 }
 
-/** The card help "About what changes": what the table shows, against which version, and how values read. */
-export function changesHelp(mode: ApprovalChanges['mode'] | undefined, kind?: string): CardHelpContent {
-  const shows = showsText(mode, kind);
+/**
+ * The card help "About what changes": what the table shows, against which version, and how values read. `decided`
+ * (opt-in): the record is no longer pending, so nothing of it needs approval.
+ */
+export function changesHelp(mode: ApprovalChanges['mode'] | undefined, kind?: string, decided = false): CardHelpContent {
+  const shows = showsText(mode, kind, decided);
   return {
     eyebrow: EYEBROW,
     title: 'About what changes',

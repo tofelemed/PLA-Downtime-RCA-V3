@@ -53,11 +53,15 @@ const SHOWN_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
   'rca-closure': ['title', 'status', 'closureRequestedBy', 'closureRequestedAt'],
 };
 
+/** A record without a predecessor: pending it needs approval in full; decided it was the first version (fix round 9). */
+const fullLine = (decided: boolean) =>
+  decided ? 'First version: no version before it.' : 'New record: no approved version before it, so every field needs your approval.';
+
 /** The comparison basis in one line (page 42 ruling 5). */
 function basisLine(view: Pick<ApprovalChanges, 'kind' | 'mode' | 'beforeLabel' | 'afterLabel'>, changedCount: number, decided: boolean): string {
   const before = lower(view.beforeLabel, 'approved version');
   if (view.kind === 'rca-closure') return closureLine(decided);
-  if (view.mode === 'full') return 'New record: no approved version before it, so every field needs your approval.';
+  if (view.mode === 'full') return fullLine(decided);
   if (view.mode === 'compare') return `${view.afterLabel} beside the ${before}.`;
   if (changedCount === 0) return `No field changes against the ${before}: only the version is new.`;
   return `Against the ${before}: ${changedCount} field${changedCount === 1 ? ' changes' : 's change'}.`;
@@ -115,7 +119,7 @@ export function ApprovalChangesPanel({ item }: { item: ApprovalItem }) {
 export function ApprovalChangesCard({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
   return (
-    <Section framed title="What changes" help={changesHelp(query.data?.mode, item.kind)}>
+    <Section framed title="What changes" help={changesHelp(query.data?.mode, item.kind, Boolean(item.outcome))}>
       <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
         {query.data && <ChangesTable view={query.data} decided={Boolean(item.outcome)} />}
       </DataState>

@@ -53,6 +53,13 @@ describe('changesHelp', () => {
     expect(textOf(changesHelp('full'))).toContain('no approved version before it');
   });
 
+  it('a decided record without a version before it reads as decided, never "needs your approval" (fix round 9)', () => {
+    const text = textOf(changesHelp('full', 'flow-route', true));
+    expect(text).toContain('Every field of the record as it was decided: the first version, with no version before it.');
+    expect(text).not.toMatch(/needs your approval/);
+    expect(textOf(changesHelp('full', 'flow-route'))).toContain('needs your approval');
+  });
+
   it('an RCA closure is a request on an existing investigation, never a new record (UI review 42.7)', () => {
     const text = textOf(changesHelp('full', 'rca-closure'));
     expect(text).not.toContain('no approved version before it');

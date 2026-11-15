@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { actAs } from '@/test/acting-user';
 import { approvalItem } from '@/test/approval-item';
-import { FLOW_ROUTE, NOW, RULE } from './page42-fixtures';
+import { DIFF, FLOW_ROUTE, FULL, NOW, RULE } from './page42-fixtures';
 import { addressOf, renderDetail, stubDetail } from './page42-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -58,6 +58,25 @@ describe('a decided record (page 42 Ask 42.1, B11)', () => {
     expect(within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome')).toHaveAttribute('data-tone', 'neutral');
   });
 
+  it('What changes of a decided first version: the decided basis line and the decided value column, never "Pending" (fix round 9)', async () => {
+    const item = decided();
+    stubDetail({ item, changes: { ...FULL, afterLabel: 'Approved' } });
+    renderDetail(addressOf(item));
+    const card = await screen.findByRole('region', { name: 'What changes' });
+    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent(/^First version: no version before it\.$/);
+    expect(within(card).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Field', 'Approved']);
+    expect(card.textContent).not.toMatch(/needs your approval|Pending/);
+  });
+
+  it('a decided record with a version before it keeps its comparison line', async () => {
+    const item = { ...decided(), kind: 'rate', id: 'rate-2', commandId: 'rate-2' };
+    stubDetail({ item, changes: { ...DIFF, afterLabel: 'Approved' } });
+    renderDetail(addressOf(item));
+    const card = await screen.findByRole('region', { name: 'What changes' });
+    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent('Against the approved version: 2 fields change.');
+    expect(within(card).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Field', 'Approved version', 'Approved']);
+  });
+
   it('a decider no longer in the plant reads "Former user", never an id', async () => {
     const card = await openDecided(decided({ decidedByName: null }));
     expect(within(card).getByText('Former user · 13 Nov 10:42')).toBeInTheDocument();
@@ -92,19 +111,20 @@ describe('decided states (UI review 42.5)', () => {
     expect(card.textContent).not.toContain('Not recorded');
   });
 
-  it('a returned RCA closure reads "Returned" in the band and the card, with the approver’s note and who asked', async () => {
+  it('a rejected RCA closure (stored "returned") reads "Rejected" in the band and the card, with the approver’s note and who asked (owner D35)', async () => {
     const card = await openDecided(RETURNED_CLOSURE);
     const outcome = within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome');
-    expect(outcome).toHaveTextContent(/^Returned$/);
+    expect(outcome).toHaveTextContent(/^Rejected$/);
     expect(outcome).toHaveAttribute('data-tone', 'neutral');
-    expect(within(card).getByText('Returned')).toBeInTheDocument();
+    expect(within(card).getByText('Rejected')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Returned|sent back/);
     expect(within(card).getByText('Breakage continues at the old rate')).toBeInTheDocument();
     expect(within(card).getByText('Viktor Petrov · created 12 Nov 11:53')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('Returned to author');
     expect(document.body.textContent).not.toContain('No longer pending');
   });
 
-  it('a month reopened after its quantity close reads "Reopened" for the finance sign-off, neutral, with the reopen reason', async () => {
+  it('a month reopened after its finance sign-off reads "Reopened" for that step, neutral, with the reopen reason (owner D35)', async () => {
     const reopened = approvalItem({
       id: 'mc-2', commandId: 'mc-2', kind: 'month-finance', kindLabel: 'Month finance sign-off', title: '2026-10 finance sign-off', state: 'open', resource: null,
       version: null, supersede: false, actions: [], canDecide: false, requiredRoles: ['finance_approver'], reviewHref: '/month-close?month=2026-10#close-step-finance-sign-off',

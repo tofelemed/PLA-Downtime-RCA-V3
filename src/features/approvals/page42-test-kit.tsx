@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { ApprovalItem } from '@/api/v2/types/approvals';
+import type { ApprovalChanges, ApprovalItem } from '@/api/v2/types/approvals';
 import { Toaster } from '@/components/ui/toaster';
 import { LocationProbe } from '@/features/rca/pages/page18-location-probe';
 import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
@@ -12,12 +12,14 @@ export interface DetailWorld {
   item: ApprovalItem | null;
   /** the record read of the stale guard */
   record?: Record<string, unknown>;
+  /** What changes as the server answers it (default: the rate's diff, else the flow route's full content) */
+  changes?: ApprovalChanges;
 }
 
 function reply(world: DetailWorld, call: V2Call): Response | undefined {
   const path = call.url.pathname;
   if (call.method === 'POST') return jsonResponse(200, { state: 'approved' });
-  if (path.endsWith('/changes')) return jsonResponse(200, world.item?.kind === 'rate' ? DIFF : FULL);
+  if (path.endsWith('/changes')) return jsonResponse(200, world.changes ?? (world.item?.kind === 'rate' ? DIFF : FULL));
   if (path.includes('/approval-inbox/')) return world.item ? jsonResponse(200, world.item) : jsonResponse(404, errorBody('NOT_FOUND', 'This record is not pending your approval'));
   if (path.endsWith('/approval-inbox')) return undefined;
   return jsonResponse(200, world.record ?? { rowVersion: 3, version: { rowVersion: 3 } });

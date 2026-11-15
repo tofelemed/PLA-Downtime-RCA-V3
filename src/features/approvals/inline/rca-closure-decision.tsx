@@ -30,7 +30,7 @@ export function RcaClosureDecision({ item, onDecided }: InlineFormProps) {
   const rca = query.data;
   const value = useMemo(() => (rca ? workspaceOf(normalizeCase(rca), canWriteRca) : null), [rca, canWriteRca]);
   const status = value?.rca.status;
-  useDecidedWhen(status === undefined ? undefined : status === CLOSURE_REVIEW, status === 'Closed' ? 'Closure approved' : 'Closure returned to the investigation', onDecided);
+  useDecidedWhen(status === undefined ? undefined : status === CLOSURE_REVIEW, status === 'Closed' ? 'Closure approved' : 'Closure rejected', onDecided);
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
       {value && (

@@ -26,17 +26,18 @@ export const OUTCOME_LABELS: Readonly<Record<ApprovalDecisionWord, string>> = {
 };
 
 /**
- * The outcome in the band and the Decision card (UI review 42.5): a returned RCA closure goes back to the investigation
- * team in Monitoring, which has no "author", so it reads "Returned".
+ * The outcome in the band and the Decision card (UI review 42.5): a rejected RCA closure is stored as "returned" (the
+ * investigation goes back to Monitoring) and reads "Rejected", the word of its button "Reject the closure" and of the
+ * case history "Closure rejected" (owner D35).
  */
 export function outcomeLabel(kind: string, decision: ApprovalDecisionWord): string {
-  if (kind === 'rca-closure' && decision === 'returned') return 'Returned';
+  if (kind === 'rca-closure' && decision === 'returned') return 'Rejected';
   return OUTCOME_LABELS[decision];
 }
 
 /**
- * The Decision card's reason when none is stored: a retired rule's reason was not kept before 15 Nov 2026 (and page 50's
- * dialog sends none), so it reads "Not recorded"; elsewhere the decider gave none (UI review 42.5).
+ * The Decision card's reason when none is stored: a retired rule's reason was not kept before 15 Nov 2026 (page 50's
+ * optional "Why" keeps it since owner D35), so it reads "Not recorded"; elsewhere the decider gave none (UI review 42.5).
  */
 export const absentReasonText = (kind: string, decision: ApprovalDecisionWord): string =>
   kind === 'rule' && decision === 'retired' ? 'Not recorded' : 'Not stated';
