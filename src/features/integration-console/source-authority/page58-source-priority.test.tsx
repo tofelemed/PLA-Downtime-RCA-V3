@@ -19,7 +19,11 @@ const MQTT_POLICY = {
   measurement: 'output',
   primarySource: 'mqtt',
   fallback: null,
-  measurementHierarchy: { boundary: 'extruder_outlet', conditions: ['primary_missing'], entries: [{ rank: 1, sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: 'EXT1-Throughput', boundary: 'extruder_outlet' }] },
+  measurementHierarchy: {
+    boundary: 'extruder_outlet',
+    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+    entries: [{ rank: 1, sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: 'EXT1-Throughput', boundary: 'extruder_outlet' }],
+  },
 };
 const TWO_RANKS = {
   measurement: 'output',
@@ -29,7 +33,7 @@ const TWO_RANKS = {
     boundary: 'reactor_outlet',
     conditions: ['primary_missing', 'primary_stale'],
     entries: [
-      { rank: 2, sourceClass: 'redundant_measurement', source: 'pi_counter', signalSourceKey: 'FT-102.TOT', boundary: 'reactor_outlet' },
+      { rank: 2, sourceClass: 'redundant_measurement', source: 'pi_counter', signalSourceKey: 'FT-102.TOT', boundary: 'reactor_outlet', boundaryAdjustment: { lagSeconds: 600, inventoryChangeAccounted: true, evidenceRef: '' } },
       { rank: 1, sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
     ],
   },
@@ -41,8 +45,11 @@ const base: SourceAuthorityVersionView = {
   notes: 'Commissioned with the line', requestedEffectiveFrom: '2026-10-17T02:00:00.000Z', backdateReason: 'meter in service since start-up', policy: MQTT_POLICY,
 };
 const DRAFT: SourceAuthorityVersionView = { ...base, id: 'v2', version: 2, state: 'proposed', inForce: false, basedOnId: 'v1', createdBy: 'neda', createdAt: '2026-11-01T06:00:00.000Z', approvedBy: null, approvedAt: null, notes: null, requestedEffectiveFrom: null, backdateReason: null, policy: TWO_RANKS };
-const REJECTED: SourceAuthorityVersionView = { ...DRAFT, id: 'v3', version: 3, state: 'rejected', basedOnId: null, rejectedBy: 'sara', rejectedAt: '2026-11-02T06:00:00.000Z', rejectionReason: 'Wrong boundary' };
-const PLANT: SourceAuthorityVersionView = { ...base, id: 'p1', version: 1, unitId: null, effectiveFrom: '1970-01-01T00:00:00.000Z', createdBy: null, approvedBy: null, approvedAt: null, notes: null, requestedEffectiveFrom: null, backdateReason: null, policy: { measurement: 'output', primarySource: 'pi_output_ef', fallback: { conditions: ['primary_missing'], source: 'pi_counter' } } };
+const REJECTED: SourceAuthorityVersionView = { ...DRAFT, id: 'v3', version: 3, state: 'rejected', basedOnId: 'p1', rejectedBy: 'sara', rejectedAt: '2026-11-02T06:00:00.000Z', rejectionReason: 'Wrong boundary' };
+const PLANT: SourceAuthorityVersionView = {
+  ...base, id: 'p1', version: 1, unitId: null, effectiveFrom: '1970-01-01T00:00:00.000Z', createdBy: null, approvedBy: null, approvedAt: null, notes: null, requestedEffectiveFrom: null, backdateReason: null,
+  policy: { measurement: 'output', primarySource: 'pi_output_ef', fallback: { conditions: ['primary_bad_quality', 'primary_missing', 'primary_stale'], source: 'pi_counter' } },
+};
 const IN_FORCE: SourceAuthorityInForceView = { policyId: 'v1', version: 1, unitId: 'u1', effectiveFrom: base.effectiveFrom, notes: null, policy: MQTT_POLICY };
 
 let calls: V2Call[] = [];
@@ -138,9 +145,70 @@ describe('page 58 — Source priority', () => {
     expect(sources).toHaveTextContent('PI counter · FT-101.TOT — Calibrated primary totalizer');
     expect(sources).toHaveTextContent('PI counter · FT-102.TOT — Redundant measurement');
     expect(within(draft).getByTestId('authority-decision')).toHaveTextContent('· from version 1');
+    expect(within(draft).getByTestId('authority-decision')).not.toHaveTextContent('whole-plant');
     const unit = await findBlock('v1');
     await waitFor(() => expect(within(unit).getByTestId('authority-decision')).toHaveTextContent('Drafted by Mina · 18 Oct 15:59 · approved by Sara · 18 Oct 16:20'));
     expect(document.body.textContent).not.toContain('calibrated primary');
+  });
+
+  it('audit facts (UI review 58.1): a unit version based on the plant version names the scope of its basis', async () => {
+    show();
+    const rejected = await findBlock('v3');
+    expect(within(rejected).getByTestId('authority-decision')).toHaveTextContent('· from the whole-plant version 1');
+  });
+
+  it('audit facts (UI review 58.3, 58.4, 58.10): conditions in words and in the editor order; backdate and note muted; typed keys in mono', async () => {
+    show();
+    const unit = await findBlock('v1');
+    const boundary = within(unit).getByTestId('authority-boundary-line');
+    expect(boundary).toHaveTextContent('Boundary: extruder_outlet · A lower rank stands in when the better one is missing, stale, or of incomplete or bad quality');
+    expect(boundary.textContent).not.toContain('/');
+    // stored as stale, bad quality, missing (unit) and bad quality, missing, stale (plant): both read in one order
+    expect(within(await findBlock('p1')).getByTestId('authority-sources')).toHaveTextContent('(when the primary is missing, stale, or of incomplete or bad quality)');
+    const key = boundary.querySelector('code');
+    expect(key).toHaveTextContent('extruder_outlet');
+    expect(key?.className).toContain('font-mono');
+    expect(within(unit).getByTestId('authority-backdate').className).toContain('text-muted-foreground');
+    expect(within(unit).getByTestId('authority-note')).toHaveTextContent('Commissioned with the line');
+    expect(within(unit).getByTestId('authority-note').className).toContain('text-muted-foreground');
+    const cross = within(await findBlock('v2')).getByTestId('authority-cross-boundary');
+    expect(cross).toHaveTextContent('at reactor_outlet · lag 10 min · stock change accounted');
+    expect(cross.querySelector('code')).toHaveTextContent('reactor_outlet');
+  });
+
+  it('at 390 (UI review 58.5): a date and time in the decision line never splits', async () => {
+    show();
+    const unit = await findBlock('v1');
+    await waitFor(() => expect(within(unit).getByTestId('authority-decision')).toHaveTextContent('approved by Sara'));
+    const text = within(unit).getByTestId('authority-decision').textContent ?? '';
+    expect(text).toContain('18\u00a0Oct\u00a015:59');
+    expect(text).toContain('18\u00a0Oct\u00a016:20');
+    expect(text).not.toMatch(/\d Oct \d/);
+  });
+
+  it('one primary (UI review 57.6): while a draft waits for this reader, Approve is the primary and New version is outline', async () => {
+    const primaries = (card: HTMLElement) => within(card).getAllByRole('button').filter((button) => button.className.includes('bg-primary'));
+    actAs('production_accountant', 'sara-2');
+    const first = show();
+    await findBlock('v2');
+    const card = screen.getByRole('region', { name: 'Versions' });
+    expect(primaries(card).map((button) => button.textContent)).toEqual(['Approve version 2']);
+    expect(within(card).getByTestId('authority-new').className).toContain('border-input');
+    // UI review 57.7: Reject… has the default 40 px size, level with Approve
+    expect(within(card).getByRole('button', { name: 'Reject…' }).className).toContain('h-10');
+    first.unmount();
+    actAs('production_accountant', 'neda');
+    show();
+    await findBlock('v2');
+    expect(within(screen.getByRole('region', { name: 'Versions' })).getByTestId('authority-new').className).toContain('bg-primary');
+  });
+
+  it('who does what (UI review 57.8): integration administrators draft through the API; production accounting decides here', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Versions' }));
+    const help = await screen.findByRole('dialog');
+    expect(help).toHaveTextContent('integration administrators draft through the API');
+    expect(help).toHaveTextContent('a draft that should not apply is rejected with a reason');
   });
 
   it('declared note: under the band on a declared unit, none on a computed one', async () => {

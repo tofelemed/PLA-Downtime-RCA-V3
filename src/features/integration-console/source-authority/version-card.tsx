@@ -22,11 +22,17 @@ const STATE_WORDS: Readonly<Record<ApprovalVersionState, string>> = {
 
 type Short = (iso: string | null | undefined) => string;
 
+/** The version a draft was based on (`basedOnId`): its number and its scope. */
+export interface VersionBasis {
+  version: number;
+  unitId: string | null;
+}
+
 export interface VersionCardProps {
   version: SourceAuthorityVersionView;
   timezone: string;
-  /** the version listed as this one's basis (`basedOnId`), to say "from version n"; absent when not listed */
-  basedOnVersion?: number;
+  /** the version listed as this one's basis, to say "from version n"; absent when not listed */
+  basedOn?: VersionBasis;
   /** the chosen unit, when this plant-wide version is in force for the plant but the unit has its own (ruling 8) */
   notUsedFor?: string;
 }
@@ -48,15 +54,21 @@ function VersionHead({ version, short }: { version: SourceAuthorityVersionView; 
   );
 }
 
+/** "from version 1"; "from the whole-plant version 1" when the basis has another scope than the version (UI review 58.1). */
+function basisText(version: SourceAuthorityVersionView, basis: VersionBasis): string {
+  if ((basis.unitId === null) === (version.unitId === null)) return `from version ${basis.version}`;
+  return basis.unitId === null ? `from the whole-plant version ${basis.version}` : `from version ${basis.version} of this unit`;
+}
+
 /** "Drafted by Mina · 18 Oct 15:59 · approved by Sara · 18 Oct 16:20 · from version 1" (ruling 9, Ask 58.1). */
-function Decision({ version, short, basedOnVersion }: { version: SourceAuthorityVersionView; short: Short; basedOnVersion?: number }) {
+function Decision({ version, short, basedOn }: { version: SourceAuthorityVersionView; short: Short; basedOn?: VersionBasis }) {
   const users = useUserNames();
   const decidedBy = version.approvedBy ?? version.rejectedBy;
   const decidedAt = version.approvedAt ?? version.rejectedAt;
   const verb = version.state === 'rejected' ? 'rejected' : 'approved';
   const parts = [`Drafted by ${actorText({ id: version.createdBy }, users.nameOf)} · ${short(version.createdAt)}`];
   if (decidedBy) parts.push(`${verb} by ${users.nameOf(decidedBy)}${decidedAt ? ` · ${short(decidedAt)}` : ''}${version.rejectionReason ? `: ${version.rejectionReason}` : ''}`);
-  if (basedOnVersion !== undefined) parts.push(`from version ${basedOnVersion}`);
+  if (basedOn) parts.push(basisText(version, basedOn));
   return (
     <p className="text-xs text-muted-foreground" data-testid="authority-decision">
       {`${parts.join(' · ')} `}
@@ -70,7 +82,7 @@ function Decision({ version, short, basedOnVersion }: { version: SourceAuthority
  * head (version, scope, state, interval), "Not used for <unit>" when the unit has its own, the ranked sources and the
  * boundary line, who drafted and decided it and when, the backdate, the note and the decisions.
  */
-export function VersionCard({ version, timezone, basedOnVersion, notUsedFor }: VersionCardProps) {
+export function VersionCard({ version, timezone, basedOn, notUsedFor }: VersionCardProps) {
   const { shortDateTime } = useShortForms(timezone);
   return (
     <article
@@ -84,13 +96,18 @@ export function VersionCard({ version, timezone, basedOnVersion, notUsedFor }: V
       <VersionHead version={version} short={shortDateTime} />
       {notUsedFor && <p className="text-xs text-muted-foreground" data-testid="authority-not-used">{`Not used for ${notUsedFor}: this unit has its own version.`}</p>}
       <PolicySources policy={version.policy} />
-      <Decision version={version} short={shortDateTime} basedOnVersion={basedOnVersion} />
+      <Decision version={version} short={shortDateTime} basedOn={basedOn} />
+      {/* secondary facts in the decision line's muted look, so the sources and boundary lead (UI review 58.3) */}
       {version.requestedEffectiveFrom && (
-        <p className="text-xs" data-testid="authority-backdate">
+        <p className="text-xs text-muted-foreground" data-testid="authority-backdate">
           {`Commissioning backdate to ${shortDateTime(version.requestedEffectiveFrom)}${version.backdateReason ? `: ${version.backdateReason}` : ''}`}
         </p>
       )}
-      {version.notes && <p className="text-xs">{policyNoteText(version.notes)}</p>}
+      {version.notes && (
+        <p className="text-xs text-muted-foreground" data-testid="authority-note">
+          {policyNoteText(version.notes)}
+        </p>
+      )}
       <VersionActions version={version} />
     </article>
   );

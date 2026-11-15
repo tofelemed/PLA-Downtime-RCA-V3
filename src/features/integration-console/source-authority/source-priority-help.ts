@@ -33,7 +33,10 @@ export function sourcePriorityHelp(isSuperAdmin: boolean): CardHelpContent {
         ],
       },
       { heading: 'Declared units', text: 'On a declared unit, period accounting takes the actual the OT system declares; this priority gives the measured output only when that actual is missing, and the period is then flagged.' },
-      { heading: 'Who does what', text: 'Integration administrators and production accountants draft. Production accounting approves or rejects, never the author.' },
+      {
+        heading: 'Who does what',
+        text: 'Production accountants draft here; integration administrators draft through the API, because this page opens only for production accounting and SuperAdmins. Production accounting approves or rejects, never the author: a draft that should not apply is rejected with a reason.',
+      },
     ],
   };
 }

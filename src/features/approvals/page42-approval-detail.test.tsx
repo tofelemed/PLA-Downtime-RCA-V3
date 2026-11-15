@@ -82,7 +82,7 @@ describe('page 42: What changes (rulings 4, 5, 17; Ask 42.2)', () => {
     expect(within(card).getByRole('button', { name: 'About this card: What changes' })).toBeInTheDocument();
     expect(await within(card).findByText('New record: no approved version before it, so every field needs your approval.')).toBeInTheDocument();
     const effective = within(card).getAllByTestId('approval-change-row').find((row) => row.textContent?.startsWith('Effective from')) as HTMLElement;
-    expect(effective.textContent).toContain('26 Nov 02:30');
+    expect(effective.textContent).toContain('26\u00a0Nov\u00a002:30');
     expect(card.textContent).not.toContain('(+');
     expect(within(card).getByText('Not set')).toBeInTheDocument();
   });

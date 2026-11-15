@@ -184,7 +184,7 @@ describe('RCA UX remediation flows (U2b)', () => {
     const trigger = await screen.findByTestId('case-trigger');
     expect(within(trigger).getByRole('link')).toHaveAttribute('href', '/events/e1');
     // page 19 ruling 4: "Triggered by Stop · <short plant date>"
-    expect(trigger.textContent).toMatch(/^Triggered by Stop · \d{1,2} [A-Z][a-z]{2} \d{2}:\d{2}$/);
+    expect(trigger.textContent).toMatch(/^Triggered by Stop · \d{1,2}\s[A-Z][a-z]{2}\s\d{2}:\d{2}$/);
     const loss = await screen.findByTestId('case-approved-loss');
     expect(loss.textContent).toContain('412');
     expect(loss.textContent).toContain('t');

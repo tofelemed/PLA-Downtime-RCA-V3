@@ -86,7 +86,7 @@ describe('RCA QA re-test round 3', () => {
     );
     const trigger = await screen.findByTestId('case-trigger');
     // page 18 ruling 13: the short plant form ("Stop 17 Oct 04:30"), the year only outside this plant year
-    expect(trigger.textContent).toMatch(/^Stop \d{1,2} [A-Z][a-z]{2}( \d{4})? \d{2}:\d{2}$/);
+    expect(trigger.textContent).toMatch(/^Stop \d{1,2}\s[A-Z][a-z]{2}(\s\d{4})?\s\d{2}:\d{2}$/);
   });
 
   it('L8: list-field changes name the item and its fields; older entries say the item was not recorded', () => {

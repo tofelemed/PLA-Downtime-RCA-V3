@@ -172,7 +172,7 @@ describe('page 59 — Enhanced historian', () => {
   it('phone: the band is one summary button and the samples table has one column', async () => {
     wide = false;
     show(`?signal=s1&signal=s2&${RANGE}`);
-    expect(within(screen.getByRole('group', { name: 'Trend scope' })).getByRole('button', { name: /2 signals · 13 Nov 10:00 – 14 Nov 10:00/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Trend scope' })).getByRole('button', { name: /2 signals · 13\u00a0Nov\u00a010:00 – 14\u00a0Nov\u00a010:00/ })).toBeInTheDocument();
     const card = await screen.findByRole('region', { name: 'Samples' });
     expect(within(within(card).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
   });

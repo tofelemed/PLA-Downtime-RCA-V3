@@ -143,7 +143,7 @@ describe('page 19 phase A: the case strip (ruling 4, Asks 2, 4, 5)', () => {
     expect(status.querySelector('svg')).not.toBeNull();
     expect(within(strip()).getByText('High priority')).toHaveAttribute('data-tone', 'neutral');
     expect(await within(strip()).findByText('HDPE Extruder 1')).toBeInTheDocument();
-    expect(await within(strip()).findByRole('link', { name: 'Stop · 17 Oct 08:00' })).toHaveAttribute('href', '/events/e1');
+    expect(await within(strip()).findByRole('link', { name: 'Stop · 17\u00a0Oct\u00a008:00' })).toHaveAttribute('href', '/events/e1');
     expect(within(strip()).queryByText(/more event/)).toBeNull();
     expect(await within(strip()).findByRole('link', { name: 'Approved loss 28.00 t · 4,200.00 USD' })).toHaveAttribute('href', '/rca/c1/links#outcome');
   });
@@ -239,7 +239,7 @@ describe('page 19 phase A: tabs, foot strip and notes (rulings 5–7)', () => {
     stubWorkspace();
     renderWorkspace('/rca/c2/evidence');
     await loaded();
-    expect(foot().textContent).toMatch(/^Opened 24 Oct/);
+    expect(foot().textContent).toMatch(/^Opened 24\sOct/);
     expect(foot()).not.toHaveTextContent('target');
     expect(within(foot()).getByRole('link', { name: 'Next: Analysis →' })).toHaveAttribute('href', '/rca/c2/analysis');
   });

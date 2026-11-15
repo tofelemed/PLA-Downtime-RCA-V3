@@ -93,7 +93,7 @@ describe('page 30: header, band, strip', () => {
     expect(within(header).getByText('Daily operations')).toBeInTheDocument();
     expect(within(header).queryByRole('navigation')).toBeNull();
     expect(within(header).queryByRole('button', { name: /Edit \/ code/ })).toBeNull();
-    expect(document.title.startsWith('Stop · 17 Oct 08:00')).toBe(true);
+    expect(document.title.startsWith('Stop · 17\u00a0Oct\u00a008:00')).toBe(true);
   });
 
   it('band: the event once, View accounting and the main exit to the opener', () => {
@@ -327,7 +327,7 @@ describe('page 30: detail views', () => {
     openEvent(GEARBOX, { search: '?tab=evidence', revisions: [delivered] });
     const facts = screen.getByTestId('evidence-panel').querySelector('dl') as HTMLElement;
     expect(within(facts).getAllByRole('term').map((term) => term.textContent)).toEqual(['Start', 'End', 'Unit', 'Reason']);
-    expect(within(facts).getAllByRole('definition').map((value) => value.textContent).slice(0, 2)).toEqual(['17 Oct 08:00', '17 Oct 09:00']);
+    expect(within(facts).getAllByRole('definition').map((value) => value.textContent).slice(0, 2)).toEqual(['17\u00a0Oct\u00a008:00', '17\u00a0Oct\u00a009:00']);
     expect(facts).not.toHaveTextContent('2026-10-17');
   });
 

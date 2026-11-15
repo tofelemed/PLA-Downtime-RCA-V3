@@ -5,7 +5,9 @@ import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Button } from '@/components/ui/button';
+import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { UnitBand } from '@/features/ux-kit/band/unit-band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -49,7 +51,10 @@ function VersionList({ unit, timezone }: { unit: Unit; timezone: string }) {
   const versions = useSourceAuthorityVersions(unit.id);
   const applies = useSourceAuthorityInForce(unit.id);
   const items = versions.data?.items ?? [];
-  const numberOf = (id: string | null) => items.find((item) => item.id === id)?.version;
+  const basisOf = (id: string | null) => {
+    const basis = items.find((item) => item.id === id);
+    return basis ? { version: basis.version, unitId: basis.unitId } : undefined;
+  };
   const ownApplies = Boolean(applies.data?.unitId);
   return (
     <DataState state={dataStateOf(versions)} error={versions.error} onRetry={() => void versions.refetch()}>
@@ -61,7 +66,7 @@ function VersionList({ unit, timezone }: { unit: Unit; timezone: string }) {
       )}
       <div className="space-y-3" data-testid="authority-versions">
         {items.map((version) => (
-          <VersionCard key={version.id} version={version} timezone={timezone} basedOnVersion={numberOf(version.basedOnId)} notUsedFor={!version.unitId && version.inForce && ownApplies ? unit.name : undefined} />
+          <VersionCard key={version.id} version={version} timezone={timezone} basedOn={basisOf(version.basedOnId)} notUsedFor={!version.unitId && version.inForce && ownApplies ? unit.name : undefined} />
         ))}
       </div>
       {versions.data?.nextCursor && <p className="text-sm text-muted-foreground" data-testid="authority-truncated">The 100 newest versions are listed.</p>}
@@ -87,14 +92,23 @@ function DraftSheet({ open, unitId, onClose }: { open: boolean; unitId: string; 
   );
 }
 
+/** Whether a draft of the unit waits for a decision this reader may make (UI review 57.6: Approve is then the one primary). */
+function useDecidesADraft(unitId: string): boolean {
+  const versions = useSourceAuthorityVersions(unitId || null);
+  const { canApproveSourceAuthority, isSuperAdmin } = useCapabilities();
+  const userId = useCurrentUserId();
+  return (versions.data?.items ?? []).some((version) => version.state === 'proposed' && approvalAccess(canApproveSourceAuthority, version.createdBy, userId, isSuperAdmin) === 'allowed');
+}
+
 function SourceAuthorityScreen() {
   const { units, unitOptions, chosen, name, setUnitId } = useChosenUnit();
   const [drafting, setDrafting] = useState(false);
   const { timezone } = usePlantTimezone();
   const { canWriteSourceAuthority, isSuperAdmin } = useCapabilities();
   const announcement = useHighlightTarget();
+  const decides = useDecidesADraft(chosen);
   const newVersion = canWriteSourceAuthority && chosen ? (
-    <Button onClick={() => setDrafting(true)} data-testid="authority-new">
+    <Button variant={decides ? 'outline' : 'default'} onClick={() => setDrafting(true)} data-testid="authority-new">
       New version
     </Button>
   ) : undefined;

@@ -2,12 +2,23 @@ import type { SourceAuthorityPolicyView, SourceHierarchyEntry } from '@/api/v2/t
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { classLabel, conditionsText, sourceLabel } from './source-words';
 
+/** A typed key (signal key, boundary) in mono, exactly as the author typed it (UI review 58.4). */
+function TypedKey({ children }: { children: string }) {
+  return <code className="font-mono text-xs">{children}</code>;
+}
+
 function CrossBoundaryFacts({ entry }: { entry: SourceHierarchyEntry }) {
   const adjustment = entry.boundaryAdjustment;
   if (!adjustment) return null;
   return (
-    <span className="block text-xs text-muted-foreground">
-      {entry.boundary ? `at ${entry.boundary} · ` : ''}lag <DurationText seconds={adjustment.lagSeconds} /> · {adjustment.inventoryChangeAccounted ? 'stock change accounted' : 'stock change not accounted'}
+    <span className="block text-xs text-muted-foreground" data-testid="authority-cross-boundary">
+      {entry.boundary && (
+        <>
+          at <TypedKey>{entry.boundary}</TypedKey>
+          {' · '}
+        </>
+      )}
+      lag <DurationText seconds={adjustment.lagSeconds} /> · {adjustment.inventoryChangeAccounted ? 'stock change accounted' : 'stock change not accounted'}
       {adjustment.evidenceRef ? ` · evidence ${adjustment.evidenceRef}` : ''}
     </span>
   );
@@ -21,7 +32,7 @@ function RankedSource({ entry }: { entry: SourceHierarchyEntry }) {
       {entry.signalSourceKey && (
         <>
           {' · '}
-          <code className="font-mono text-xs">{entry.signalSourceKey}</code>
+          <TypedKey>{entry.signalSourceKey}</TypedKey>
         </>
       )}
       {label && <span className="text-muted-foreground">{` — ${label}`}</span>}
@@ -31,7 +42,7 @@ function RankedSource({ entry }: { entry: SourceHierarchyEntry }) {
 }
 
 /**
- * The ranked sources of a version (page 58 rulings 9, 10): source labels, signal keys in mono, the editor's class labels
+ * The ranked sources of a version (page 58 rulings 9, 10): source labels, signal and boundary keys in mono, the editor's class labels
  * and any cross-boundary adjustment; then "Boundary: … · A lower rank stands in when the better one is …". A version
  * without a hierarchy reads its primary and its fallback with the fallback's conditions.
  */
@@ -55,7 +66,7 @@ export function PolicySources({ policy }: { policy: SourceAuthorityPolicyView })
         ))}
       </ol>
       <p className="text-muted-foreground" data-testid="authority-boundary-line">
-        {`Boundary: ${hierarchy.boundary}`}
+        Boundary: <TypedKey>{hierarchy.boundary}</TypedKey>
         {hierarchy.conditions.length > 0 && ` · A lower rank stands in when the better one is ${conditionsText(hierarchy.conditions)}`}
       </p>
     </div>

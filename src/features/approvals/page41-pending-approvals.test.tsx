@@ -201,7 +201,7 @@ describe('page 41: rows (rulings 9–14, 18)', () => {
     const headline = within(rowOf('change-proposal', 2)).getByTestId('approval-headline');
     expect(headline.textContent?.replace(/\s+/g, ' ')).toMatch(/^Attributed 15\.00 t ?→ ?(changes to )?56\.07 t$/);
     expect(within(headline).getByTitle('56.0667')).toBeInTheDocument();
-    expect(within(rowOf('stop-merge')).getByTestId('approval-headline').textContent).toBe('Start 25 Oct 06:12');
+    expect(within(rowOf('stop-merge')).getByTestId('approval-headline').textContent).toBe('Start 25\u00a0Oct\u00a006:12');
   });
 
   it('RCA closure (UI review 41.8): the line names who requested it, never the title again and never "case"', async () => {
@@ -271,7 +271,7 @@ describe('page 41: empty, error and help (rulings 16, 17)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Records waiting for a decision' }));
     // the eyebrow "Pending approvals" repeats the dialog's subject, so the shared help hides it (UI review X7 b; inbox-help.test.ts holds it)
     const dialog = await screen.findByRole('dialog', { name: 'About pending approvals' });
-    for (const words of ['oldest first', 'Self-approved (SuperAdmin)', 'My work', 'As of 13 Nov 10:42']) expect(dialog.textContent).toContain(words);
+    for (const words of ['oldest first', 'Self-approved (SuperAdmin)', 'My work', 'As of 13\u00a0Nov\u00a010:42']) expect(dialog.textContent).toContain(words);
     expect(dialog.textContent).not.toMatch(/server/i);
   });
 });

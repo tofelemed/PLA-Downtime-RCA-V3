@@ -86,7 +86,7 @@ describe('page 42: an RCA closure (fix round 3, UI review 42.6–42.9)', () => {
     await open();
     expect(within(decisionCard()).getByTestId('approval-request-line')).toHaveTextContent('Requested by Viktor Petrov · created 14 Nov 11:53 · to be decided by Manager (approver)');
     expect(countOf('Viktor Petrov')).toBe(1);
-    expect(countOf('14 Nov 11:53')).toBe(1);
+    expect(countOf('14\u00a0Nov\u00a011:53')).toBe(1);
   });
 
   it('42.7: What changes has its own basis line for a closure, never "New record"', async () => {

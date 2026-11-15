@@ -46,7 +46,7 @@ describe('page 19 phase G: History (ruling 42)', () => {
     const table = await list();
     const [repair, closed, verified] = await within(table).findAllByTestId('history-entry');
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['When', 'By', 'Change']);
-    expect(within(repair).getByRole('cell', { name: '19 Oct 18:44' })).toBeInTheDocument();
+    expect(within(repair).getByRole('cell', { name: '19\u00a0Oct\u00a018:44' })).toBeInTheDocument();
     expect(within(closed).getByText('18 Oct 18:11')).toBeInTheDocument();
     expect(table.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(within(repair).getByTestId('history-actor')).toHaveTextContent('System (data repair)');

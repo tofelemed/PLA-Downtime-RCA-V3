@@ -56,7 +56,7 @@ describe('page 19 phase F: the Links card (ruling 39, Ask 5)', () => {
     await linksCard();
     await waitFor(() => expect(rowOf('e1')).not.toBeNull());
     expect(within(screen.getByTestId('links-tab')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Link', 'Linked', 'Source', 'Reason', 'Evidence package']);
-    const stop = within(rowOf('e1')).getByRole('link', { name: 'Stop · 17 Oct 08:00' });
+    const stop = within(rowOf('e1')).getByRole('link', { name: 'Stop · 17\u00a0Oct\u00a008:00' });
     expect(stop).toHaveAttribute('href', '/events/e1');
     expect(stop.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(rowOf('e1')).getAllByRole('cell')[1]).toHaveTextContent(/^18 Oct 13:35$/);
@@ -131,7 +131,7 @@ describe('page 19 phase F: the Links card (ruling 39, Ask 5)', () => {
     stubWorkspace({ answers: [[/\/production-events$/, () => ({ items: [event], nextCursor: null, asOf: NOW, scope: { tenantId: 'tenant-a' } })]] });
     renderWorkspace('/rca/c2/links');
     const picker = await screen.findByTestId('event-link-picker');
-    const link = await within(picker).findByRole('button', { name: 'Link event from 24 Oct 08:00' });
+    const link = await within(picker).findByRole('button', { name: 'Link event from 24\u00a0Oct\u00a008:00' });
     expect(within(picker).getAllByRole('columnheader')).toHaveLength(1);
     const row = link.closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('24 Oct 08:00 · HDPE Extruder 1');

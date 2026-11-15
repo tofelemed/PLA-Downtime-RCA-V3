@@ -194,7 +194,7 @@ describe('page 18: the Investigations card', () => {
     expect(row).toHaveTextContent('Lead Farid');
     expect(row).toHaveTextContent('Target close 30 Nov');
     expect(row).toHaveTextContent('Opened 18 Oct');
-    expect(within(row).getByRole('link', { name: 'Stop 17 Oct 08:00' })).toHaveAttribute('href', '/events/e7');
+    expect(within(row).getByRole('link', { name: 'Stop 17\u00a0Oct\u00a008:00' })).toHaveAttribute('href', '/events/e7');
     expect(tooWide(card())).toEqual([]);
     fireEvent.click(row);
     expect(where.current).toBe(`/rca/${CLOSED_ID}`);
