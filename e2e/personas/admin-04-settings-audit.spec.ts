@@ -83,7 +83,8 @@ test.describe('ADM-05 admin panel and application-wide settings', () => {
   test('ADM-05b OrgAdmin is refused on the admin panel and on application-wide settings', async ({ page }) => {
     await signIn(page, USERS.isabel);
     await page.goto('/admin');
-    await expect(page.getByText("You don't have permission to access the admin panel.")).toBeVisible({ timeout: 60_000 });
+    // redesign (fix round 6): the refusal reads the current words; verify on run whether this role is still refused
+    await expect(page.getByText('Your roles in this plant do not include Admin panel.')).toBeVisible({ timeout: 60_000 });
     const isabel = await apiLogin(USERS.isabel);
     const current = await call<Branding>(isabel.token, 'GET', '/app-settings/branding/value');
     expect(current.status).toBe(200); // readable by every signed-in user

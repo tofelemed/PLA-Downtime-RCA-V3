@@ -100,7 +100,8 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     expect(adminApi[1].code).toBe('SETTING_NOT_WRITABLE');
     await signIn(page, USERS.liam);
     await page.goto('/admin');
-    await expect(page.getByText("You don't have permission to access the admin panel.")).toBeVisible({ timeout: 60_000 });
+    // redesign (fix round 6): the refusal reads the current words; verify on run whether this role is still refused
+    await expect(page.getByText('Your roles in this plant do not include Admin panel.')).toBeVisible({ timeout: 60_000 });
     // page 43 Ask 43.1: /master-data opens the setup guide, which an operator does not reach (refusal under "Configuration");
     // Production rules stays his way to the standby log, and Setup shows only the entries he can open (21 Oct 2026)
     await page.goto('/master-data');
