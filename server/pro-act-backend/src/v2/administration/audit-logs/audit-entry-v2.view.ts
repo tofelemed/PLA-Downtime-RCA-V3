@@ -14,6 +14,16 @@ export interface AuditEntryV2View {
   entityId: string;
   /** one-line summary of the details */
   message: string | null;
+  /**
+   * the record's own name when the entry carries it (an automatic entry on the record itself), else null; a screen
+   * shows it beside the record type, so the list says each fact once (UI review 63.4)
+   */
+  recordName: string | null;
+  /**
+   * what the summary says beyond the action, the record type and the record's name: a write under the record
+   * ("Added action to investigation · …"), a settings change, a free-text summary; null when nothing is left
+   */
+  summaryRest: string | null;
   /** the details as stored (JSON pretty-printed), for the entry's detail page */
   details: string | null;
 }
@@ -90,44 +100,135 @@ const AUTO_ENTRY = /^(CREATE|UPDATE|DELETE|READ) (\S+)(?: "([^"]*)")?(.*)$/;
 
 const ACRONYMS = /\b(rca|oee|pla|fx|mqtt|pi|csv)\b/g;
 
-/** `ProductionPlan` → "production plan", `Exports` (a route name) → "export", `RcaPolicies` → "RCA policy". */
+/** The singular of a route name's last word: "policies" → "policy", "statuses" → "status", "causes" → "cause". */
+function singularOf(words: string): string {
+  if (words.endsWith('ies')) return `${words.slice(0, -3)}y`;
+  if (/(status|ss|x)es$/.test(words)) return words.slice(0, -2);
+  return /[^su]s$/.test(words) ? words.slice(0, -1) : words;
+}
+
+/**
+ * `ProductionPlan` → "production plan", `Exports` (a route name) → "export", `RcaPolicies` → "RCA policy",
+ * `RCAAction` → "RCA action": an acronym followed by a word splits before the word (UI review 63.5).
+ */
 function recordNoun(type: string): string {
   if (RECORD_NOUNS[type]) return RECORD_NOUNS[type];
-  const words = type.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-  const singular = words.endsWith('ies')
-    ? `${words.slice(0, -3)}y`
-    : /[^su]s$/.test(words)
-      ? words.slice(0, -1)
-      : words;
-  return singular.replace(ACRONYMS, (word) => word.toUpperCase());
+  const words = type
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase();
+  return singularOf(words).replace(ACRONYMS, (word) => word.toUpperCase());
 }
+
+/** The parts a screen shows of an entry's summary (see `AuditEntryV2View`). */
+export interface AuditSummaryParts {
+  message: string | null;
+  recordName: string | null;
+  summaryRest: string | null;
+}
+
+const NO_SUMMARY: AuditSummaryParts = {
+  message: null,
+  recordName: null,
+  summaryRest: null,
+};
+
+/**
+ * The sub-resource note an automatic entry ends with (`resolveAuditTarget`): ` [actions <child id>]` when a
+ * record was written under its parent, ` [approve]` when the route acted on the parent itself.
+ */
+const SUBRESOURCE_NOTE = /\[([a-z][a-z-]*)( \S+)?\]\s*$/;
+
+interface Subresource {
+  kind: string;
+  /** whether another record (the child) was written: the entry's name is then the child's, not the parent's */
+  child: boolean;
+}
+
+function subresourceOf(tail: string): Subresource | null {
+  const match = SUBRESOURCE_NOTE.exec(tail);
+  return match ? { kind: match[1], child: Boolean(match[2]) } : null;
+}
+
+/** The things written under a record, named by the route's segment (UI review 63.6). */
+const SUBRESOURCE_NOUNS: Readonly<Record<string, string>> = {
+  actions: 'action',
+  causes: 'cause',
+  links: 'link',
+  attachments: 'attachment',
+  analyses: 'analysis',
+};
+
+const UNDER_WORDS: Readonly<Record<string, readonly [string, string]>> = {
+  CREATE: ['Added', 'to'],
+  UPDATE: ['Changed', 'of'],
+  DELETE: ['Removed', 'from'],
+};
+
+/** "Added action to investigation", "Changed state of investigation"; null for other writes under a record. */
+function underPhrase(
+  verb: string,
+  kind: string,
+  parent: string,
+): string | null {
+  if (kind === 'transitions') return `Changed state of ${parent}`;
+  const noun = SUBRESOURCE_NOUNS[kind];
+  const words = UNDER_WORDS[verb];
+  return noun && words ? `${words[0]} ${noun} ${words[1]} ${parent}` : null;
+}
+
+const joined = (...parts: Array<string | null>): string =>
+  parts.filter((part): part is string => Boolean(part)).join(' · ');
 
 /**
  * An automatic entry in words (QA audit: `CREATE Exports "unknown"`): "Created export · Period summary
- * CSV"; an unknown or id-only name is left out.
+ * CSV"; an unknown or id-only name is left out. A write under a record names what it added (63.6).
  */
-function autoEntryText(text: string): string {
+function autoEntryParts(text: string, tail: string): AuditSummaryParts {
   const match = AUTO_ENTRY.exec(text);
-  if (!match) return text;
+  if (!match) return { message: text, recordName: null, summaryRest: text };
   const [, verb, type, label, rest] = match;
-  const name =
-    label && label !== 'unknown' && label !== '…' ? ` · ${label}` : '';
-  return `${AUTO_VERBS[verb]} ${recordNoun(type)}${name}${rest}`;
+  const name = label && label !== 'unknown' && label !== '…' ? label : null;
+  const under = subresourceOf(tail);
+  const recordName = under?.child ? null : name;
+  const parent = recordNoun(type);
+  const phrase = under ? underPhrase(verb, under.kind, parent) : null;
+  if (phrase) {
+    const childName = under?.child ? name : null;
+    return {
+      message: joined(phrase, name) + rest,
+      recordName,
+      summaryRest: joined(phrase, childName) + rest,
+    };
+  }
+  const message = joined(`${AUTO_VERBS[verb]} ${parent}`, name) + rest;
+  return {
+    message,
+    recordName,
+    summaryRest: under?.child ? message : rest.trim() || null,
+  };
 }
 
 /**
- * The one-line summary a screen shows: the automatic entries' technical tail (` via API PATCH /api/...`)
+ * The summary a screen shows, in parts: the automatic entries' technical tail (` via API PATCH /api/...`)
  * and record ids are left out (the full details stay on the entry's page and in the CSV export), and their
  * raw verb and type read as words.
  */
-export function readableSummary(message: string | null): string | null {
-  if (!message) return null;
-  const text = message
-    .split(' via API ')[0]
+export function auditSummaryParts(message: string | null): AuditSummaryParts {
+  if (!message) return NO_SUMMARY;
+  const at = message.indexOf(' via API ');
+  const head = at < 0 ? message : message.slice(0, at);
+  const text = head
     .replace(new RegExp(` "${UUID.source}"`, 'gi'), '')
     .replace(UUID, '…')
     .trim();
-  return text ? autoEntryText(text) : null;
+  if (!text) return NO_SUMMARY;
+  return autoEntryParts(text, at < 0 ? '' : message.slice(at));
+}
+
+/** The one-line summary of an entry (see `auditSummaryParts`). */
+export function readableSummary(message: string | null): string | null {
+  return auditSummaryParts(message).message;
 }
 
 export function toAuditEntryView(
@@ -135,6 +236,7 @@ export function toAuditEntryView(
   names: ReadonlyMap<string, string>,
 ): AuditEntryV2View {
   const details = parseAuditDetails(entry.details);
+  const summary = auditSummaryParts(details.message);
   return {
     id: entry.id,
     timestamp: new Date(entry.timestamp).toISOString(),
@@ -143,7 +245,9 @@ export function toAuditEntryView(
     action: entry.action,
     entityType: entry.entityType,
     entityId: entry.entityId,
-    message: readableSummary(details.message),
+    message: summary.message,
+    recordName: summary.recordName,
+    summaryRest: summary.summaryRest,
     details: details.pretty,
   };
 }

@@ -73,7 +73,7 @@ describe('v2 administration: pure rules', () => {
       readableSummary(
         `CREATE RCA "Pump trips" via API POST /api/v2/rcas/${ID}/actions [actions ${ID}]`,
       ),
-    ).toBe('Created investigation · Pump trips');
+    ).toBe('Added action to investigation · Pump trips');
     expect(
       readableSummary('UPDATE ProductionPlan "October" via API PATCH /x'),
     ).toBe('Changed production plan · October');
@@ -95,6 +95,8 @@ describe('v2 administration: pure rules', () => {
           entityType: 'Task',
           entityId: 'e',
           message: '=HYPERLINK("x")',
+          recordName: null,
+          summaryRest: '=HYPERLINK("x")',
           details: null,
         },
       ],

@@ -43,7 +43,9 @@ export class AuditLogsV2Controller {
     summary: 'Audit entries of the acting plant (newest first, keyset)',
     description:
       'Filters: from/to (entry time, half-open; from ≥ to is 422 INVALID_RANGE), actions, entityTypes, userIds, ' +
-      'entityId, q (action, entity type, details). Actor names are resolved on the server.',
+      'entityId, q (action, entity type, details). Actor names are resolved on the server. Each entry carries its ' +
+      'one-line `message`, and, so a list shows each fact once, `recordName` (the record’s own name, else null) and ' +
+      '`summaryRest` (what the summary says beyond the action, the record type and its name, else null).',
   })
   list(
     @Ctx() ctx: RequestContext,
