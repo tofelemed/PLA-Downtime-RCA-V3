@@ -39,6 +39,7 @@ const TO_TOLERANCE: HelpSection = {
     'A new tolerance version takes effect at once; periods already calculated keep theirs until they are recalculated.',
     'A residual within the tolerance shows as the statement’s tolerance adjustment; Unaccounted loss is still published.',
     'The period’s tolerance badge warns when the budget’s review date passes, and turns red when the budget is missing or no longer equals U.',
+    'The line at the top warns when the tolerance no longer equals its budget’s U, or when its budget no longer exists.',
     TOLERANCE_WHERE,
   ],
 };
