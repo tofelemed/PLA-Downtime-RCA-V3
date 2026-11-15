@@ -35,12 +35,29 @@ export interface DerivedWritePlan<T extends DerivedItem = DerivedStop> {
 }
 
 const STATE_LABEL: Readonly<Record<StopState, string>> = {
-  internal_stop: 'internal stop',
-  planned_stop: 'planned stop / changeover',
-  starved: 'starved',
-  blocked: 'blocked',
-  standby: 'standby',
+  internal_stop: 'Internal stop',
+  planned_stop: 'Planned stop / changeover',
+  starved: 'Starved',
+  blocked: 'Blocked',
+  standby: 'Standby',
 };
+
+/**
+ * The prefix descriptions carried before owner D28 (UI review 30.17): "State engine: internal stop". New
+ * events are written without it; an event stored with it keeps that form (`storedForm`), so reprocessing
+ * never rewrites stored text only to drop the prefix. The screen reads it as "Unit state: ".
+ */
+export const LEGACY_DESCRIPTION_PREFIX = 'State engine: ';
+
+const legacyForm = (fresh: string) =>
+  `${LEGACY_DESCRIPTION_PREFIX}${fresh.charAt(0).toLowerCase()}${fresh.slice(1)}`;
+
+/** The description to store: the fresh one, in the old prefixed form when the stored text carries it. */
+export function storedForm(stored: string | null, fresh: string): string {
+  return stored?.startsWith(LEGACY_DESCRIPTION_PREFIX)
+    ? legacyForm(fresh)
+    : fresh;
+}
 
 /** Event description of a derived stop: the state and the SME D2 bounds it carries. */
 export function describeStop(stop: DerivedStop): string {
@@ -50,7 +67,7 @@ export function describeStop(stop: DerivedStop): string {
       ? 'end at the last known sample (signal unknown after)'
       : null,
   ].filter((note): note is string => note !== null);
-  const label = `State engine: ${STATE_LABEL[stop.state]}`;
+  const label = STATE_LABEL[stop.state];
   return notes.length > 0 ? `${label} (${notes.join('; ')})` : label;
 }
 
@@ -100,7 +117,7 @@ export function planEngineWrites<T extends DerivedItem>(
       id,
       stop,
       occurrenceId: occurrenceOf.get(stop.occurrenceKey) as string,
-      description: describe(stop),
+      description: storedForm(known?.description ?? null, describe(stop)),
     };
     if (!known) {
       plan.create.push(write);

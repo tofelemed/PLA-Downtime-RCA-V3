@@ -75,7 +75,7 @@ const shortNumber = (value: number) =>
 
 /** Event description of a derived slowdown: the mean signal value and, when rated, the share lost. */
 export function describeSlowdown(slowdown: DerivedSlowdown): string {
-  const label = 'State engine: reduced rate';
+  const label = 'Reduced rate';
   if (slowdown.meanValue === null) return label;
   const mean = `mean signal ${shortNumber(slowdown.meanValue)}`;
   if (slowdown.fraction === null) return `${label} (${mean})`;

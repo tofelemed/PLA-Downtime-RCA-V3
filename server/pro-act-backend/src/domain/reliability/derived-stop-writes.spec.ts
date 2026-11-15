@@ -97,3 +97,33 @@ describe('derived stop writes (plan 1.10 idempotent reprocessing)', () => {
     expect(describeStop(second)).toContain('start after unknown signal time');
   });
 });
+
+describe('derived stop descriptions (UI review 30.17, owner D28)', () => {
+  it('a new derived stop is described without the old "State engine: " prefix', () => {
+    expect(describeStop(stop(0, 90))).toBe('Internal stop');
+    expect(describeStop(stop(0, 90, { startAfterUnknown: true }))).toBe(
+      'Internal stop (start after unknown signal time)',
+    );
+    const plan = planDerivedWrites([], [stop(0, 90)], ids());
+    expect(plan.create.map((c) => c.description)).toEqual(['Internal stop']);
+  });
+
+  it('an event stored with the old prefix is not rewritten when nothing changed', () => {
+    const s = stop(0, 90);
+    const legacy = owned(s, { description: 'State engine: internal stop' });
+    expect(planDerivedWrites([legacy], [s], ids())).toEqual({
+      create: [],
+      update: [],
+      retract: [],
+    });
+  });
+
+  it('an end change on an event stored with the old prefix keeps that stored form', () => {
+    const open = stop(0, null);
+    const legacy = owned(open, { description: 'State engine: internal stop' });
+    const plan = planDerivedWrites([legacy], [stop(0, 90)], ids());
+    expect(plan.update.map((u) => u.description)).toEqual([
+      'State engine: internal stop',
+    ]);
+  });
+});

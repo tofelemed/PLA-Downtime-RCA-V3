@@ -118,7 +118,7 @@ describe('analog thresholds with hysteresis (plan 1.10)', () => {
       },
     ]);
     expect(describeSlowdown(slowdowns[0])).toBe(
-      'State engine: reduced rate (mean signal 15, 25 % of the rate lost)',
+      'Reduced rate (mean signal 15, 25 % of the rate lost)',
     );
   });
 
