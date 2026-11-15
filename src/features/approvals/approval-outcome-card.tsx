@@ -6,7 +6,7 @@ import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { reasonLineOf } from './model/approval-reason-line';
-import { OUTCOME_LABELS, outcomeSelfKind, outcomeTone } from './model/outcome-words';
+import { absentReasonText, outcomeLabel, outcomeSelfKind, outcomeTone } from './model/outcome-words';
 import { requesterText } from './model/request-line';
 import { useApprovalDates } from './use-approval-dates';
 
@@ -27,7 +27,8 @@ function decidedText(outcome: ApprovalOutcome, shortDateTime: (iso: string) => s
 
 /**
  * A record that is no longer pending (page 42 Ask 42.1, owner D22): its decision as a record, read only — the outcome,
- * who decided and when, the reason ("Not stated" without one), the self-decision flag, and who asked. No form, no button.
+ * who decided and when, the reason ("Not stated" without one, "Not recorded" for a rule retired before its reason was
+ * kept), the self-decision flag, and who asked. No form, no button.
  */
 export function ApprovalOutcomeCard({ item, outcome }: { item: ApprovalItem; outcome: ApprovalOutcome }) {
   const { shortDateTime } = useApprovalDates();
@@ -35,10 +36,10 @@ export function ApprovalOutcomeCard({ item, outcome }: { item: ApprovalItem; out
   const words = reasonLineOf(item);
   return (
     <Section framed title="Decision" attributes={{ 'data-testid': 'approval-decision-record' }}
-      titleAside={<StatusBadge tone={tone} icon={toneIcon(tone)}>{OUTCOME_LABELS[outcome.decision]}</StatusBadge>}>
+      titleAside={<StatusBadge tone={tone} icon={toneIcon(tone)}>{outcomeLabel(item.kind, outcome.decision)}</StatusBadge>}>
       <dl className="space-y-2 text-sm">
         <Fact term="Decided by">{decidedText(outcome, shortDateTime)}</Fact>
-        <Fact term="Reason">{outcome.reason ?? <span className="text-muted-foreground">Not stated</span>}</Fact>
+        <Fact term="Reason">{outcome.reason ?? <span className="text-muted-foreground">{absentReasonText(item.kind, outcome.decision)}</span>}</Fact>
         {outcome.selfDecided && <Fact term="Separation of duties"><SelfDecisionBadge selfDecided kind={outcomeSelfKind(outcome.decision)} /></Fact>}
         <Fact term="Requested by">{`${requesterText(item)} · created ${shortDateTime(item.createdAt)}`}</Fact>
         {words && <Fact term="Request">{words}</Fact>}

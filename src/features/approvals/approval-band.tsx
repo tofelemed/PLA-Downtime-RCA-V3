@@ -8,7 +8,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { ApprovalStateBadge } from './approval-state-cell';
 import { approvalRecordLine } from './model/approval-titles';
-import { OUTCOME_LABELS, outcomeTone } from './model/outcome-words';
+import { outcomeLabel, outcomeTone } from './model/outcome-words';
 import { approvalStateLook } from './model/state-look';
 import { workspaceLinkOf } from './model/workspace-links';
 
@@ -18,7 +18,7 @@ function StateOrOutcome({ item }: { item: ApprovalItem }) {
   const tone = outcomeTone(item.outcome.decision);
   return (
     <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="approval-outcome" data-decision={item.outcome.decision}>
-      {OUTCOME_LABELS[item.outcome.decision]}
+      {outcomeLabel(item.kind, item.outcome.decision)}
     </StatusBadge>
   );
 }
@@ -47,7 +47,7 @@ function BandExits({ item, backTo }: { item: ApprovalItem; backTo: string }) {
  */
 export function ApprovalBand({ item, backTo }: { item: ApprovalItem; backTo: string }) {
   const line = approvalRecordLine(item);
-  const stateWord = item.outcome ? OUTCOME_LABELS[item.outcome.decision] : approvalStateLook(item.kind, item.state).word;
+  const stateWord = item.outcome ? outcomeLabel(item.kind, item.outcome.decision) : approvalStateLook(item.kind, item.state).word;
   const summary = [item.kindLabel, line, stateWord].filter(Boolean).join(' · ');
   return (
     <PageBand label="Approval" summary={summary} testId="approval-band" end={<BandExits item={item} backTo={backTo} />}>
