@@ -4123,7 +4123,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List valuation policy versions of the tenant (newest first) */
+        /**
+         * List valuation policy versions of the tenant (newest first)
+         * @description Each version says whether valuation applies it now (`inForce`: the highest approved version whose start has passed, one per plant) and where its use ends (`validUntil`: the start of the next approved version, else its stored end; null = open-ended). Stored validity is never rewritten.
+         */
         get: operations["ValuationPoliciesV2Controller_list_v2"];
         put?: never;
         /**
