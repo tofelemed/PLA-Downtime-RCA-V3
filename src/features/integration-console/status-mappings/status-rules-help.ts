@@ -28,7 +28,7 @@ export const STATUS_RULES_HELP: CardHelpContent = {
     },
     {
       heading: 'Who does what',
-      text: 'Integration administrators and production accountants draft. Production accounting approves, never the author; a SuperAdmin may approve its own draft, marked "Self-approved (SuperAdmin)". The author or a source owner retires a draft with a reason.',
+      text: 'Production accountants draft here; integration administrators draft through the API, because this page opens only for source owners and SuperAdmins. Production accounting approves, never the author; a SuperAdmin may approve its own draft, marked "Self-approved (SuperAdmin)". The author or a source owner retires a draft with a reason; for an integration administrator\'s draft, a source owner or a SuperAdmin retires it here.',
     },
     {
       heading: 'API and file imports',

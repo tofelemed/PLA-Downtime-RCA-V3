@@ -3,7 +3,9 @@ import { useStatusMappings } from '@/api/v2/queries/status-mappings';
 import type { SourceStatusMappingView } from '@/api/v2/types/status-mappings';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Button } from '@/components/ui/button';
+import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { AddDialog } from '@/features/ux-kit/add-dialog';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -55,15 +57,24 @@ function DraftDialog({ draft, timezone, onClose }: { draft: Draft; timezone: str
   );
 }
 
+/** Whether a draft in the card waits for a decision this reader may make (UI review 57.6: Approve is then the one primary). */
+function useDecidesADraft(versions: readonly SourceStatusMappingView[]): boolean {
+  const { canApproveStatusMappings, isSuperAdmin } = useCapabilities();
+  const userId = useCurrentUserId();
+  return versions.some((version) => version.state === 'draft' && approvalAccess(canApproveStatusMappings, version.createdBy, userId, isSuperAdmin) === 'allowed');
+}
+
 function StatusMappingsScreen() {
   const query = useStatusMappings();
   const { timezone } = usePlantTimezone();
   const { canWriteStatusMappings } = useCapabilities();
   const [draft, setDraft] = useState<Draft>(null);
   const announcement = useHighlightTarget();
-  const groups = groupBySource(query.data?.items ?? []);
+  const items = query.data?.items ?? [];
+  const groups = groupBySource(items);
+  const decides = useDecidesADraft(items);
   const newSource = canWriteStatusMappings ? (
-    <Button onClick={() => setDraft('new')} data-testid="mapping-new-source">
+    <Button variant={decides ? 'outline' : 'default'} onClick={() => setDraft('new')} data-testid="mapping-new-source">
       New source
     </Button>
   ) : undefined;

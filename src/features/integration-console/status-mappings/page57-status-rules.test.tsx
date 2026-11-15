@@ -19,10 +19,10 @@ const base: SourceStatusMappingView = {
   id: 'm1', sourceSystem: 'lims', version: 1, state: 'approved',
   statuses: [{ status: 'AUTHORIZED', released: true }, { status: 'COMPLETED', released: false }],
   effectiveFrom: '2026-01-01T00:00:00.000Z', effectiveTo: null,
-  createdBy: 'author-0', createdByName: 'Sara', approvedBy: 'owner-1', approvedByName: 'Reza', approvedAt: '2026-01-02T00:00:00.000Z',
+  createdBy: 'author-0', createdByName: 'Sara', createdAt: '2026-01-01T00:00:00.000Z', approvedBy: 'owner-1', approvedByName: 'Reza', approvedAt: '2026-01-02T00:00:00.000Z',
   inForce: true, notes: null,
 };
-const LIMS_V2: SourceStatusMappingView = { ...base, id: 'm2', version: 2, state: 'draft', createdBy: 'author-1', createdByName: 'Neda', approvedBy: null, approvedByName: null, approvedAt: null, inForce: false };
+const LIMS_V2: SourceStatusMappingView = { ...base, id: 'm2', version: 2, state: 'draft', createdBy: 'author-1', createdByName: 'Neda', createdAt: '2026-11-14T05:12:00.000Z', approvedBy: null, approvedByName: null, approvedAt: null, inForce: false };
 const IMPORT_V1: SourceStatusMappingView = { ...base, id: 'i1', sourceSystem: 'import', effectiveTo: '2026-10-01T00:00:00.000Z', inForce: false, statuses: [{ status: 'COMPLETED', released: true }] };
 const IMPORT_V2: SourceStatusMappingView = { ...base, id: 'i2', sourceSystem: 'import', version: 2, effectiveFrom: '2026-10-01T00:00:00.000Z', statuses: [{ status: 'RELEASED', released: true }] };
 const RETIRED: SourceStatusMappingView = { ...LIMS_V2, id: 'm3', version: 3, state: 'retired', retiredBy: 'owner-1', retiredByName: 'Sara', retiredAt: '2026-11-14T06:50:00.000Z', retirementReason: 'Wrong workflow' };
@@ -117,11 +117,41 @@ describe('page 57 — Source status rules', () => {
     expect(rules.textContent).not.toContain('→');
   });
 
-  it('dates: the short plant form; the decision line with its time', async () => {
+  it('dates (UI review 57.5): the short plant form; who drafted and when, then who approved and when, in that order', async () => {
     show();
     await screen.findAllByTestId('mapping-version');
     expect(within(versionBlock('m1')).getByTestId('mapping-interval')).toHaveTextContent('From 1 Jan 03:30 · no end');
-    expect(versionBlock('m1')).toHaveTextContent('Drafted by Sara · approved by Reza · 2 Jan 03:30');
+    expect(within(versionBlock('m1')).getByTestId('mapping-decision')).toHaveTextContent('Drafted by Sara · 1 Jan 03:30 · approved by Reza · 2 Jan 03:30');
+    expect(within(versionBlock('m2')).getByTestId('mapping-decision')).toHaveTextContent(/^Drafted by Neda · 14 Nov 08:42$/);
+  });
+
+  it('one primary (UI review 57.6): while a draft waits for this reader, Approve is the primary and New source is outline', async () => {
+    const primaries = (card: HTMLElement) => within(card).getAllByRole('button').filter((button) => button.className.includes('bg-primary'));
+    actAs('production_accountant', 'owner-2');
+    const first = show();
+    await findBlock('m2');
+    const card = screen.getByRole('region', { name: 'Sources' });
+    expect(primaries(card).map((button) => button.textContent)).toEqual(['Approve version 2']);
+    expect(within(card).getByTestId('mapping-new-source').className).toContain('border-input');
+    first.unmount();
+    actAs('production_accountant', 'author-1');
+    const second = show();
+    await findBlock('m2');
+    expect(within(screen.getByRole('region', { name: 'Sources' })).getByTestId('mapping-new-source').className).toContain('bg-primary');
+    second.unmount();
+    items = [base];
+    actAs('production_accountant', 'owner-2');
+    show();
+    await findBlock('m1');
+    expect(primaries(screen.getByRole('region', { name: 'Sources' })).map((button) => button.textContent)).toEqual(['New source']);
+  });
+
+  it('who does what (UI review 57.8): integration administrators draft through the API; a source owner or a SuperAdmin retires their drafts', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Sources' }));
+    const help = await screen.findByRole('dialog');
+    expect(help).toHaveTextContent('integration administrators draft through the API');
+    expect(help).toHaveTextContent('a source owner or a SuperAdmin retires');
   });
 
   it('approve and its reason: another source owner approves; the author sees the reason; a SuperAdmin author approves', async () => {
@@ -144,7 +174,11 @@ describe('page 57 — Source status rules', () => {
   it('retire: the author retires with a required reason; a retired version says who, when and why; a reader has no Retire', async () => {
     actAs('integration_admin', 'author-1');
     const first = show();
-    fireEvent.click(await within(await findBlock('m2')).findByRole('button', { name: 'Retire…' }));
+    const trigger = await within(await findBlock('m2')).findByRole('button', { name: 'Retire…' });
+    // UI review 57.7: the shared trigger has the default 40 px button size, as Approve beside it
+    expect(trigger.className).toContain('h-10');
+    expect(trigger.className).not.toContain('h-9');
+    fireEvent.click(trigger);
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Retire version 2 of lims?')).toBeInTheDocument();
     const confirm = within(dialog).getByRole('button', { name: 'Retire version' });

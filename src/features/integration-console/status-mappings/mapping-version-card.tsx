@@ -53,10 +53,12 @@ function RuleFacts({ version }: { version: SourceStatusMappingView }) {
   );
 }
 
+/** "Drafted by Diego Herrera · 15 Nov 08:42 · approved by David Chen · 15 Nov 11:24": who and when, as page 58 (UI review 57.5). */
 function DecisionLine({ version, short }: { version: SourceStatusMappingView; short: Short }) {
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-xs text-muted-foreground" data-testid="mapping-decision">
       Drafted by {resolvedActorText(version.createdBy, version.createdByName)}
+      {version.createdAt && ` · ${short(version.createdAt)}`}
       {version.approvedAt && (
         <>
           {` · approved by ${resolvedActorText(version.approvedBy, version.approvedByName)} · ${short(version.approvedAt)} `}

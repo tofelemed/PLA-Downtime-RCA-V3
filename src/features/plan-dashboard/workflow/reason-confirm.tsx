@@ -23,7 +23,10 @@ export interface ReasonConfirmProps {
   children?: ReactNode;
 }
 
-/** A workflow command that needs a reason: the reason is a required field of its confirmation dialog, focused on open. */
+/**
+ * A workflow command that needs a reason: the reason is a required field of its confirmation dialog, focused on open.
+ * The trigger has the default 40 px button size, level with the Approve beside it (UI review 57.7).
+ */
 export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children }: ReasonConfirmProps) {
   const [reason, setReason] = useState('');
   const id = useId();
@@ -32,7 +35,7 @@ export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outlin
     <ConfirmDialog
       initialFocus={field}
       trigger={
-        <Button variant={triggerVariant} size="sm" data-testid={triggerTestId} disabled={disabled} aria-describedby={describedBy}>
+        <Button variant={triggerVariant} data-testid={triggerTestId} disabled={disabled} aria-describedby={describedBy}>
           {trigger}
         </Button>
       }

@@ -20,6 +20,8 @@ export interface SourceStatusMappingView {
   effectiveTo: string | null;
   createdBy: string | null;
   createdByName: string | null;
+  /** UI review 57.5: when the version was drafted; optional so older fixtures compile */
+  createdAt?: string;
   approvedBy: string | null;
   approvedByName: string | null;
   approvedAt: string | null;
