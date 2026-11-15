@@ -3,7 +3,7 @@ import type { OeeReportView, ReportGroupView } from '@/api/v2/types/reports';
 import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
-import { NO_PLAN_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { NO_COVER_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { useReportColumns } from '../reports/report-columns';
 import { findKpi, inSentence, kpiText, OEE_METRIC_LABELS } from '../model/display';
 import { oeeColumnOrder } from '../model/oee-column-order';
@@ -24,7 +24,7 @@ export interface OeeGroupTableProps {
   /** where a group's name leads (e.g. a unit's loss events); without it, or when it returns null, the name is plain text */
   rowLink?: (key: string | null) => To | null;
   /**
-   * default true: a row no approved plan covers says so with its "Plans ↗" link. Opt-in false (Reports, page 40 ruling 9):
+   * default true: a row no approved plan or declared target covers says so with its "Plans ↗" link. Opt-in false (Reports, page 40 ruling 9):
    * the words stay, muted, and the card's note carries the link once
    */
   noPlanLink?: boolean;
@@ -47,7 +47,7 @@ function GroupName({ label, to }: { label: string; to: To | null }) {
 
 function RowNote({ note, noPlanLink }: { note: OeeRowNote; noPlanLink: boolean }) {
   if (!note) return null;
-  const noPlan = noPlanLink ? <NoPlanLink /> : <span className="text-muted-foreground">{NO_PLAN_TEXT}</span>;
+  const noPlan = noPlanLink ? <NoPlanLink text={NO_COVER_TEXT} /> : <span className="text-muted-foreground">{NO_COVER_TEXT}</span>;
   return <span className="block whitespace-normal text-xs" data-testid="oee-row-note">{note.kind === 'no-plan' ? noPlan : <span className="text-muted-foreground">{note.text}</span>}</span>;
 }
 
@@ -94,7 +94,7 @@ function columnsOf({ metrics, groupTitle, labelOf, digits, rowMarks, rowLink, no
 
 /**
  * OEE components per server group (20 per page): "Not available: <reason>" when the server has no value (T41),
- * said once per row when the whole row shares it or no approved plan covers the row (QA re-test N4). On the
+ * said once per row when the whole row shares it or no approved plan or declared target covers the row (QA re-test N4). On the
  * Reports page and the PLA pages (`ReportChrome`) the columns read OEE, Availability, Performance, Quality and,
  * with Revision = Provisional, a row the server marks provisional says so (unless `rowMarks` is false). A host may
  * pass `rowLink` so each group's name opens the records behind it (page 4 ruling 9, page 5 ruling 6). Reports opts in to

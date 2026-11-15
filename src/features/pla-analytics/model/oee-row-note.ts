@@ -6,7 +6,7 @@ import { findKpi, kpiText } from './display';
 export type OeeRowNote = { kind: 'no-plan' } | { kind: 'unavailable'; text: string } | null;
 
 /**
- * A row whose periods no approved plan covers says so once (owner decision 2026-10-19); a row with no
+ * A row whose periods no approved plan or declared target covers says so once (owner decisions 2026-10-19, D31); a row with no
  * figure at all and one shared "Not available" reason says that reason once. Rows with figures: null
  * (the no-plan note still shows next to its figures, which are never hidden).
  */

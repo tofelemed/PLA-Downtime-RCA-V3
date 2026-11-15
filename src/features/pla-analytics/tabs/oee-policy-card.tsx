@@ -1,7 +1,7 @@
 import type { useOeeReport } from '@/api/v2/queries/reports';
 import type { OeeReportView } from '@/api/v2/types/reports';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { NO_COVER_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { useCalendarPreference } from '@/lib/dates';
 import { AnalyticsCard } from '../components/analytics-card';
 import { OeeGroupTable } from '../components/oee-group-table';
@@ -47,7 +47,7 @@ function OeeFigures({ report, policy, scope }: FiguresProps) {
       {single ? (
         single.noApprovedPlan && (
           <p>
-            <NoPlanLink />
+            <NoPlanLink text={NO_COVER_TEXT} />
           </p>
         )
       ) : (

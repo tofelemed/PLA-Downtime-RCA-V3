@@ -177,7 +177,7 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     open(`from=${FROM}&to=${TO}&units=u1`);
     const again = await card('operational');
     const note = await within(again).findByTestId('no-plan');
-    expect(note).toHaveTextContent(/No approved plan covers this period · Plans$/);
+    expect(note).toHaveTextContent(/No approved plan or declared target covers this period · Plans$/);
     const tiles = tilesOf(again, 'operational');
     expect(Boolean(tiles[3].compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(within(again).getAllByTestId('no-plan')).toHaveLength(1);

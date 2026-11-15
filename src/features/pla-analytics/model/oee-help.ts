@@ -62,9 +62,9 @@ const BASIS: Readonly<Record<OeePolicy, string>> = {
 
 const MISSING: Readonly<Record<OeePolicy, string>> = {
   operational:
-    'A figure that cannot be computed reads “—” and “Not available” with the reason (for example no scheduled time, different OEE policies that cannot be combined, or missing inputs), never a default figure; the reason is said once under the tiles when all four share it. A figure above 100 % is kept and flagged “Above 100 %”. A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
+    'A figure that cannot be computed reads “—” and “Not available” with the reason (for example no scheduled time, different OEE policies that cannot be combined, or missing inputs), never a default figure; the reason is said once under the tiles when all four share it. A figure above 100 % is kept and flagged “Above 100 %”. A unit that no approved plan or declared target covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
   reconciled:
-    'The figures need a fully classified capacity ledger (nothing unaccounted); otherwise they read “Not available” with the reason, said once under the tiles when all four share it. Idle or no-planned-production quantity is kept out of the ratios. A unit that no approved plan covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
+    'The figures need a fully classified capacity ledger (nothing unaccounted); otherwise they read “Not available” with the reason, said once under the tiles when all four share it. Idle or no-planned-production quantity is kept out of the ratios. A unit that no approved plan or declared target covers says so. Periods without a calculation are left out and counted in the note above the cards. With one unit in scope the tiles are its row, so no table is shown.',
 };
 
 /**

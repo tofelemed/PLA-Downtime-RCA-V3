@@ -52,7 +52,7 @@ const GROUP_LEADS: Readonly<Record<'unit' | 'product', string>> = {
 };
 
 const GROUP_MISSING: Readonly<Record<'unit' | 'product', string>> = {
-  unit: 'A row with no figure says why once (“Not available: …”). A row that no approved plan covers says “No approved plan · Plans ↗”. A provisional row says Provisional.',
+  unit: 'A row with no figure says why once (“Not available: …”). A row that no approved plan or declared target covers says so once, with Plans ↗. A provisional row says Provisional.',
   product: '“No product” collects periods with no product recorded; “Unknown product” is a product not found in the plant’s product list. A row with no figure says why once (“Not available: …”). A provisional row says Provisional.',
 };
 

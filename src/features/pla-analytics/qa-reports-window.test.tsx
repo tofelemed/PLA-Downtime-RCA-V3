@@ -95,12 +95,12 @@ const row = (key: string, value: string | null, noApprovedPlan?: boolean): Repor
 describe('QA Reports N4: days without an approved plan', () => {
   const report = { policy: 'operational', label: 'Operational OEE (ISO 22400)', groupBy: 'day', groups: [row('2026-10-17', '0.9', false), row('2026-10-18', null, true), row('2026-10-20', null)], total: METRICS.map((m) => kpi(m, '0.9')), calculationRunIds: [] } as OeeReportView;
 
-  it('says "No approved plan covers this period" once per row, with "—" in the figures', () => {
+  it('says "No approved plan or declared target covers this period" once per row, with "—" in the figures', () => {
     wrap(<OeeGroupTable report={report} groupTitle="Plant date" labelOf={(key) => key ?? ''} testId="t" />);
     const [covered, noPlan, unavailable] = screen.getAllByTestId('oee-group').map((cell) => cell.closest('tr') as HTMLElement);
     expect(within(covered).queryByTestId('oee-row-note')).toBeNull();
     expect(within(noPlan).getAllByTestId('no-plan')).toHaveLength(1);
-    expect(within(noPlan).getByTestId('no-plan')).toHaveTextContent(/No approved plan covers this period · Plans$/);
+    expect(within(noPlan).getByTestId('no-plan')).toHaveTextContent(/No approved plan or declared target covers this period · Plans$/);
     expect(within(noPlan).queryByText(/Not available/)).toBeNull();
     expect(within(noPlan).getAllByText('—')).toHaveLength(4);
     expect(within(unavailable).getAllByText(/Not available/)).toHaveLength(1);
