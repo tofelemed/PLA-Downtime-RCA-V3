@@ -12,6 +12,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
+import { FactList } from './fact-list';
 import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
 import { calendarPreferenceOf, useActingTenant, useSaveWeekStart } from './use-tenant-display-settings';
 import { WeekStartForm } from './week-start-form';
@@ -19,22 +20,24 @@ import { WeekStartForm } from './week-start-form';
 const ZONE_SOURCE: Record<string, string> = {
   site: 'from the default site',
   tenant: 'from the plant record',
-  'utc-fallback': 'no plant timezone is configured; times show in UTC',
+  'utc-fallback': 'no plant time zone is set; times show in UTC',
 };
 const PLANTS_PAGE = '/setup/plants';
 
 function PlantFacts({ organization, code, zone }: { organization?: string | null; code?: string | null; zone: ReturnType<typeof usePlantTimezone> }) {
+  const timeZone = (
+    <span data-testid="plant-timezone">
+      <span className="font-medium">{zone.timezone}</span> <span className="text-muted-foreground">({ZONE_SOURCE[zone.source]})</span>
+    </span>
+  );
   return (
-    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-      <dt className="text-muted-foreground">Organization</dt>
-      <dd>{organization || 'Not set'}</dd>
-      <dt className="text-muted-foreground">Code</dt>
-      <dd>{code || 'Not set'}</dd>
-      <dt className="text-muted-foreground">Time zone</dt>
-      <dd data-testid="plant-timezone">
-        <span className="font-medium">{zone.timezone}</span> <span className="text-muted-foreground">({ZONE_SOURCE[zone.source]})</span>
-      </dd>
-    </dl>
+    <FactList
+      facts={[
+        ['Organization', organization || 'Not set'],
+        ['Code', code || 'Not set'],
+        ['Time zone', timeZone],
+      ]}
+    />
   );
 }
 
@@ -54,8 +57,10 @@ function PlantsLink() {
 }
 
 /**
- * Plant settings (page 62 ruling 3): four cards — date and number display, the reporting week, loss accounting and the
- * plant — each with its one help. The time zone is shown read-only (it is set on the plant's sites and calendars).
+ * Plant settings (page 62 ruling 3): four cards, each with its one help. Loss accounting comes first (UI review 62.3:
+ * the card with accounting weight, the one a production accountant acts on and where a proposed version waits), then
+ * date and number display, the reporting week and the plant. The time zone is shown read-only (it is set on the
+ * plant's sites and calendars).
  */
 export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const tenant = useActingTenant();
@@ -70,6 +75,9 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const retry = () => void tenant.refetch();
   return (
     <SectionPage embedded={embedded} title="Plant settings">
+      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp(inForce.data?.policy)} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
+        <LossAccountingCard />
+      </Section>
       <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <CalendarSettingsForm saved={saved} timeZone={zone.timezone} canEdit={canManagePlantSettings} />
@@ -79,9 +87,6 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <WeekStartForm saved={tenant.data?.weekStart ?? ''} canEdit={canManagePlantSettings} pending={saveWeek.isPending} error={saveWeek.error} onSave={(weekStart) => saveWeek.mutate(weekStart)} />
         </DataState>
-      </Section>
-      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp(inForce.data?.policy)} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
-        <LossAccountingCard />
       </Section>
       <Section framed title="Plant" actions={<PlantsLink />} help={plantHelp()}>
         <PlantFacts organization={tenant.data?.organizationName} code={tenant.data?.code} zone={zone} />

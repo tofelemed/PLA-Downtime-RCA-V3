@@ -6,10 +6,10 @@ import { FormField } from '../shared/form-field';
 import { ImageField } from './image-field';
 
 /**
- * Owner D3 / D4-3 (11 Nov 2026): every colour, branding included, comes from the Traverse design system. The
- * colour settings stay on the form, disabled with this reason; their stored values are saved back unchanged.
+ * Owner D3 / D4-3 (11 Nov 2026): every color, branding included, comes from the Traverse design system. The
+ * color settings stay on the form, disabled with this reason; their stored values are saved back unchanged.
  */
-export const DESIGN_SYSTEM_COLOURS = 'Colours come from the Traverse design system.';
+export const DESIGN_SYSTEM_COLORS = 'Colors come from the Traverse design system.';
 
 type NumberKey = 'logoSize' | 'logoBorderRadius' | 'logoContainerSize' | 'logoContainerRadius' | 'logoContainerPadding' | 'logoBackgroundOpacity';
 interface NumberSpec {
@@ -63,14 +63,14 @@ function NamePart({ draft, set }: BrandingFieldsProps) {
   );
 }
 
-/** Colours: the two colours and the frame's background opacity, disabled, with the reason once (ruling 13). */
-function ColoursPart(props: BrandingFieldsProps) {
+/** Colors: the two colors and the frame's background opacity, disabled, with the reason once (ruling 13). */
+function ColorsPart(props: BrandingFieldsProps) {
   const { draft } = props;
   const ids = { hint: useId(), primary: useId(), secondary: useId() };
   return (
-    <FormPart title="Colours">
+    <FormPart title="Colors">
       <p id={ids.hint} className="text-sm text-muted-foreground sm:col-span-2">
-        {DESIGN_SYSTEM_COLOURS}
+        {DESIGN_SYSTEM_COLORS}
       </p>
       <FormField htmlFor={ids.primary} label="Primary color">
         <Input id={ids.primary} type="color" className="h-10" disabled aria-describedby={ids.hint} value={draft.primaryColor ?? ''} readOnly />
@@ -83,7 +83,7 @@ function ColoursPart(props: BrandingFieldsProps) {
   );
 }
 
-/** The branding form's titled parts at 40 px: Name · Logo and browser icon · Logo frame · Colours (page 62 ruling 13). */
+/** The branding form's titled parts at 40 px: Name · Logo and browser icon · Logo frame · Colors (page 62 ruling 13). */
 export function BrandingFields(props: BrandingFieldsProps) {
   const { draft, set } = props;
   return (
@@ -98,7 +98,7 @@ export function BrandingFields(props: BrandingFieldsProps) {
           <BrandingNumber key={field.key} {...props} field={field} />
         ))}
       </FormPart>
-      <ColoursPart {...props} />
+      <ColorsPart {...props} />
     </div>
   );
 }

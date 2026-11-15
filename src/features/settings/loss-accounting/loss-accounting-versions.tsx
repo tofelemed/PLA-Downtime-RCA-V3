@@ -2,6 +2,7 @@ import { useLossAccountingVersions } from '@/api/v2/queries/loss-accounting';
 import type { LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { actorText, useUserNames } from '@/features/ux-kit/labels';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
@@ -52,7 +53,9 @@ export function VersionRow({ version }: { version: LossAccountingVersionView }) 
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">Version {version.version}</h3>
         <VersionBadge version={version} />
-        {version.state === 'approved' && !version.inForce && <span className="text-xs text-muted-foreground">From {shortDateTime(version.effectiveFrom)}</span>}
+        {version.state === 'approved' && !version.inForce && (
+          <span className="text-xs text-muted-foreground">{effectiveFromText(version.effectiveFrom, (iso) => `From ${shortDateTime(iso)}`)}</span>
+        )}
       </header>
       <p>{summaryOf(version.policy)}</p>
       <Decision version={version} shortDateTime={shortDateTime} />

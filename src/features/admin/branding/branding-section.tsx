@@ -51,7 +51,7 @@ function BrandingFoot({ draft, stored }: { draft: BrandingInput; stored: boolean
   );
 }
 
-/** Application name, logo and colours for every plant (super administrators; page 62 ruling 13). */
+/** Application name, logo and colors for every plant (super administrators; page 62 ruling 13). */
 export function BrandingSection() {
   const branding = useBranding();
   const [draft, setDraft] = useState<BrandingInput | null>(null);

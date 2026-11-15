@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { FactList } from './fact-list';
 import { NO_CHANGE_REASON, WEEK_START_CHOICES, weekStartLabel } from './week-start-choices';
 
 export interface WeekStartFormProps {
@@ -23,14 +24,8 @@ export function WeekStartForm({ saved, canEdit, pending, error, onSave }: WeekSt
   const [draft, setDraft] = useState(saved);
   const reasonId = useId();
   useEffect(() => setDraft(saved), [saved]);
-  if (!canEdit) {
-    return (
-      <p className="text-sm" data-testid="week-start-value">
-        <span className="text-muted-foreground">First day of the week: </span>
-        {weekStartLabel(saved)}
-      </p>
-    );
-  }
+  // read only: a row of the card's label/value list, as the other cards' facts (UI review 62.4)
+  if (!canEdit) return <FactList testId="week-start-value" facts={[['First day of the week', weekStartLabel(saved)]]} />;
   const unchanged = draft === saved;
   return (
     <div className="space-y-3">

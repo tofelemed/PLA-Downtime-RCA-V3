@@ -8,7 +8,7 @@ function formatUtcOffset(timeZone: string, at: Date): string {
   return `UTC${zonedParts(at, timeZone).offset}`;
 }
 
-const UTC_FALLBACK = 'Plant timezone unknown — times in UTC';
+const UTC_FALLBACK = 'Plant time zone unknown — times in UTC';
 
 /**
  * The plant timezone and its current UTC offset; a labelled warning when the zone is unknown (UTC fallback),

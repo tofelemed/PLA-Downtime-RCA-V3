@@ -22,7 +22,7 @@ describe('PlantTimezoneReadout', () => {
     timezone.value = { timezone: 'UTC', source: 'utc-fallback', loading: false };
     render(<PlantTimezoneReadout />);
     const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('Plant timezone unknown — times in UTC');
+    expect(status).toHaveTextContent('Plant time zone unknown — times in UTC');
     expect(status).toHaveClass('text-warning', 'hidden', 'md:inline-flex');
     expect(status.querySelector('svg')).not.toBeNull();
   });
@@ -30,7 +30,7 @@ describe('PlantTimezoneReadout', () => {
   it('below 768 px the warning stays as its glyph in warning tone, named by the full sentence (UI review 0.3)', () => {
     timezone.value = { timezone: 'UTC', source: 'utc-fallback', loading: false };
     render(<PlantTimezoneReadout />);
-    const glyph = screen.getByRole('button', { name: 'Plant timezone unknown — times in UTC' });
+    const glyph = screen.getByRole('button', { name: 'Plant time zone unknown — times in UTC' });
     expect(glyph).toHaveClass('text-warning', 'md:hidden');
     expect(glyph).not.toHaveClass('hidden');
     expect(glyph.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');

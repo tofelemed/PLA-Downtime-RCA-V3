@@ -43,7 +43,7 @@ describe('branding form (settings audit, 21 Oct 2026)', () => {
       const field = screen.getByLabelText(label);
       expect(field).toBeDisabled();
       const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '');
-      expect(described.join(' ')).toContain('Colours come from the Traverse design system');
+      expect(described.join(' ')).toContain('Colors come from the Traverse design system');
     }
     expect(screen.queryByText(/primary color is used by buttons/i)).toBeNull();
     // the stored values travel back unchanged: the API contract is untouched

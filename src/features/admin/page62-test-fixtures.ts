@@ -31,7 +31,7 @@ export const DECLARED: LossAccountingPolicyView = {
 
 export const IN_FORCE: LossAccountingInForceView = { policyId: 'v2', version: 2, unitId: null, effectiveFrom: `${THIS_YEAR}-10-26T20:30:00.000Z`, notes: null, policy: DECLARED };
 
-const version = (patch: Partial<LossAccountingVersionView>): LossAccountingVersionView => ({
+export const version = (patch: Partial<LossAccountingVersionView>): LossAccountingVersionView => ({
   id: 'v2',
   version: 2,
   unitId: null,
@@ -95,6 +95,7 @@ export const PEOPLE = [
 export interface AdminWorld {
   plant?: Record<string, unknown>;
   versions?: LossAccountingVersionView[];
+  inForce?: LossAccountingInForceView;
 }
 
 const ATTRIBUTES: Readonly<Record<string, unknown>> = { a1: ATTRIBUTE, a2: SHARED_ATTRIBUTE, a3: HIDDEN_ATTRIBUTE };
@@ -103,7 +104,7 @@ const ATTRIBUTES: Readonly<Record<string, unknown>> = { a1: ATTRIBUTE, a2: SHARE
 function readBodies(world: AdminWorld): Readonly<Record<string, unknown>> {
   return {
     '/tenants/tenant-a': world.plant ?? PLANT,
-    '/loss-accounting': IN_FORCE,
+    '/loss-accounting': world.inForce ?? IN_FORCE,
     '/loss-accounting/versions': listPage(world.versions ?? VERSIONS),
     '/units': listPage([{ id: UNIT_ID, name: 'HDPE Extruder 1' }]),
     '/products': listPage([{ id: PRODUCT_ID, code: 'A', name: 'HDPE grade A', uom: 't', isActive: true }]),

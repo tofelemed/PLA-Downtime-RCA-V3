@@ -7,6 +7,7 @@ import { CardHelp } from '@/features/ux-kit/card-help';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
+import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { lossChangeHelp } from '../settings-help';
@@ -14,16 +15,17 @@ import { LossAccountingFacts } from './loss-accounting-facts';
 import { LossAccountingForm } from './loss-accounting-form';
 import { LossAccountingVersions, VersionRow } from './loss-accounting-versions';
 
-/** The version in force: its facts, then "Version 2 · in force since 27 Oct 00:00" (page 62 ruling 7). */
+/**
+ * The version in force: its facts, then the row "Version | 2 · in force since 27 Oct 00:00" in the same list (page 62
+ * ruling 7, UI review 62.4). The seeded default reads "1 · in force from the start", never its 1970 sentinel (62.2).
+ */
 function InForce({ inForce }: { inForce: LossAccountingInForceView }) {
   const { timezone } = usePlantTimezone();
   const { shortDateTime } = useShortForms(timezone);
+  const since = isBuiltInDefaultStart(inForce.effectiveFrom) ? 'in force from the start' : `in force since ${shortDateTime(inForce.effectiveFrom)}`;
   return (
-    <div className="space-y-2" data-testid="loss-in-force">
-      <LossAccountingFacts policy={inForce.policy} />
-      <p className="text-xs text-muted-foreground">
-        Version {inForce.version} · in force since {shortDateTime(inForce.effectiveFrom)}
-      </p>
+    <div data-testid="loss-in-force">
+      <LossAccountingFacts policy={inForce.policy} extra={[['Version', `${inForce.version} · ${since}`]]} />
     </div>
   );
 }

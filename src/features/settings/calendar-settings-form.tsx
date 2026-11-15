@@ -6,6 +6,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { formatDateTime, isCalendarSystem, isDigitSystem, type CalendarPreference } from '@/lib/dates';
+import { FactList } from './fact-list';
 import { useSaveDisplaySettings } from './use-tenant-display-settings';
 import { NO_CHANGE_REASON } from './week-start-choices';
 
@@ -42,29 +43,32 @@ function ChoiceGroup<T extends string>(props: { name: string; legend: string; ch
   );
 }
 
+const previewOf = (timeZone: string, value: CalendarPreference) => formatDateTime(new Date().toISOString(), { timeZone, ...value, withZone: false });
+
 function Preview({ timeZone, value }: { timeZone: string; value: CalendarPreference }) {
-  const preview = formatDateTime(new Date().toISOString(), { timeZone, ...value, withZone: false });
   return (
     <p className="text-sm">
       <span className="text-muted-foreground">Preview: </span>
-      <span data-testid="calendar-preview">{preview}</span>
+      <span data-testid="calendar-preview">{previewOf(timeZone, value)}</span>
     </p>
   );
 }
 
-/** The saved setting as text, for users who may not change it (why: in the card's help, page 62 ruling 5). */
+/**
+ * The saved setting as text, for users who may not change it (why: in the card's help, page 62 ruling 5): calendar
+ * system, digits and the preview as rows of one label/value list (UI review 62.4).
+ */
 function ReadOnlyDisplay({ saved, timeZone }: { saved: CalendarPreference; timeZone: string }) {
   const label = <T extends string>(choices: ReadonlyArray<Choice<T>>, value: T) => choices.find((c) => c.value === value)?.label ?? value;
   return (
-    <div className="space-y-2 text-sm" data-testid="calendar-settings-read-only">
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[10rem_1fr]">
-        <dt className="text-muted-foreground">Calendar system</dt>
-        <dd>{label(CALENDARS, saved.calendar)}</dd>
-        <dt className="text-muted-foreground">Digits</dt>
-        <dd>{label(DIGITS, saved.digits)}</dd>
-      </dl>
-      <Preview timeZone={timeZone} value={saved} />
-    </div>
+    <FactList
+      testId="calendar-settings-read-only"
+      facts={[
+        ['Calendar system', label(CALENDARS, saved.calendar)],
+        ['Digits', label(DIGITS, saved.digits)],
+        ['Preview', <span key="preview" data-testid="calendar-preview">{previewOf(timeZone, saved)}</span>],
+      ]}
+    />
   );
 }
 

@@ -1,12 +1,15 @@
-/** The seven possible first days of a plant's reporting week (DT-10; any day since 21 Oct 2026). */
+/**
+ * The seven possible first days of a plant's reporting week (DT-10; any day since 21 Oct 2026). A plain hint names only
+ * the last day, as the label already names the first (UI review 62.5); the two named weeks keep their full hints.
+ */
 export const WEEK_START_CHOICES = [
   { value: 'saturday', label: 'Saturday', hint: 'Iranian week: Saturday to Friday, weekend Thursday and Friday' },
-  { value: 'sunday', label: 'Sunday', hint: 'Sunday to Saturday' },
+  { value: 'sunday', label: 'Sunday', hint: 'to Saturday' },
   { value: 'monday', label: 'Monday', hint: 'ISO 8601 week: Monday to Sunday' },
-  { value: 'tuesday', label: 'Tuesday', hint: 'Tuesday to Monday' },
-  { value: 'wednesday', label: 'Wednesday', hint: 'Wednesday to Tuesday' },
-  { value: 'thursday', label: 'Thursday', hint: 'Thursday to Wednesday' },
-  { value: 'friday', label: 'Friday', hint: 'Friday to Thursday' },
+  { value: 'tuesday', label: 'Tuesday', hint: 'to Monday' },
+  { value: 'wednesday', label: 'Wednesday', hint: 'to Tuesday' },
+  { value: 'thursday', label: 'Thursday', hint: 'to Wednesday' },
+  { value: 'friday', label: 'Friday', hint: 'to Thursday' },
 ] as const;
 
 /** Display name of a stored week start ("Not set" when the plant record has none yet). */

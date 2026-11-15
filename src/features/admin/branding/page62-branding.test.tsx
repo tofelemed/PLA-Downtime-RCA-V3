@@ -18,8 +18,9 @@ describe('page 62: branding', () => {
   it('titled parts at 40 px; the colour reason once; Save at the foot, Reset apart', async () => {
     renderAt(<BrandingSection />, '/admin?tab=branding', '/admin');
     const card = (await screen.findByRole('heading', { name: 'Branding' })).closest('section') as HTMLElement;
-    for (const part of ['Name', 'Logo and browser icon', 'Logo frame', 'Colours']) expect(within(card).getByRole('group', { name: part })).toBeInTheDocument();
-    expect(within(card).getAllByText('Colours come from the Traverse design system.')).toHaveLength(1);
+    for (const part of ['Name', 'Logo and browser icon', 'Logo frame', 'Colors']) expect(within(card).getByRole('group', { name: part })).toBeInTheDocument();
+    expect(within(card).getAllByText('Colors come from the Traverse design system.')).toHaveLength(1);
+    expect(card).not.toHaveTextContent(/colour/i);
     for (const label of [/Primary color/, /Secondary color/, /Frame background opacity/]) expect(within(card).getByLabelText(label)).toBeDisabled();
     expect(within(card).getByLabelText(/Application name/)).toHaveClass('h-10');
     const buttons = within(card).getAllByRole('button').map((button) => button.textContent?.trim());
