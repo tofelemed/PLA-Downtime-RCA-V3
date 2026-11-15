@@ -1747,3 +1747,12 @@ HDPE-TRAIN was not touched.
 - **Side effect:** the import queues the plant's reliability recalculation, as any import does.
 
 HDPE-TRAIN was not touched.
+
+## 2026-11-15 — Rebuild for fix rounds 4 and 5; a valued zero says why (owner, plan.md D30)
+
+- **Backend rebuild:** the backend and worker are rebuilt for fix rounds 4 and 5 once their gates pass. There are no new migrations in those rounds.
+- **Valued zero (UI review 30.7):**
+  - Under the valuation rules (SME V3), lost contribution is charged only when demand was constrained, so a loss with unconstrained demand is valued at exactly zero.
+  - The valuation stores its reason, for example `demand_not_constrained`, as an additive field. The event card then reads "0.00 USD · no lost sale: demand was not constrained" instead of a bare "0.00 USD" that looks like a missing price.
+  - Existing valuations get the reason when they are next recalculated.
+  - This is a backend change, with Jest specs and a migration if a column is needed.
