@@ -1712,3 +1712,16 @@ HDPE-TRAIN was not touched.
 - **Codes & failures titles (50.2):** the title follows the tab: "Code libraries", "Rules", "Failure dictionary". The refusal and the browser tab follow it.
 - **Calendar publication (52.2):** a calendar version says how it was published when a reason is stored, in words, for example "Published by Reza with loss accounting policy version 1". A re-publish adds "Published again: <reason>".
 - **Feed age (56.5):** the Connectivity Feed cell gives the age of the last message, for example "Disconnected · 18 d". It comes from an additive backend field, with the OpenAPI snapshot updated.
+
+## 2026-11-15 — Owner answers on the reviews of pages 30–62 (plan.md D28)
+
+- **Plan select (34.13):** it marks the version in force ("Version 2 · Approved (in force)"), not the latest. The superseded note reads "Version 1 is superseded: version 2 is in force."
+- **Later plan drafts (35.11):** from version 2 on, the draft form has no Unit field, as a new version does. The band names the unit and the stored unit is still sent. A version 1 draft keeps its Unit.
+- **RCA closure facts (42.10):** the effectiveness verdict and residual risk show once, in What changes, with "frozen when closure was requested" on the verdict. The decision card leaves them out, and the Investigation row is not repeated.
+- **Loss accounting card (62.8):** it shows every setting (identity tolerance, stops cross-check, as 55.2) and decides on the approval page through "Review and decide ↗". The approval rules are unchanged.
+- **Cause descriptions (54.3):** they show read-only, as a muted line under each cause's name in the tree and in the search rows, for every reader.
+- **Valuation cards (55.5):** they show their titles: "Policy versions", "Exchange rates", "Demand statuses".
+- **Derived-stop prefix (30.17):**
+  - The stored description "State engine: …" displays as "Unit state: …". The stored text is unchanged.
+  - New derived stops are written without the prefix (backend).
+- **HDPE-TRAIN source default (58.7):** the built-in whole-plant default ("Primary PI output events, fallback PI counter") stays while Extruder 1, which has its own version, is the plant's only accounting unit. It is replaced through a whole-plant version, drafted and approved in the app, when a second unit joins.
