@@ -88,6 +88,39 @@ export function trendSegments(samples: readonly SignalSample[], maxGapSeconds: n
   return { segments: pieces.map((piece) => thin(piece, stride)), gaps };
 }
 
+/**
+ * Why a chosen signal draws no line (page 59, UI review 59.4–59.5): it holds states (their names, in the order they
+ * first appear) or other text, or it has no sample in the period. Null when it has numeric samples to draw.
+ */
+export type UnplottedReason = { kind: 'states'; states: string[] } | { kind: 'text' } | { kind: 'empty' };
+
+export function unplottedReason(samples: readonly SignalSample[]): UnplottedReason | null {
+  const inWindow = samples.filter((sample) => sample.inWindow);
+  if (inWindow.length === 0) return { kind: 'empty' };
+  if (numericPoints(samples).length > 0) return null;
+  const states = [...new Set(inWindow.flatMap((sample) => (sample.stateName ? [sample.stateName] : [])))];
+  return states.length > 0 ? { kind: 'states', states } : { kind: 'text' };
+}
+
+/** At most this many state names are listed in a note; the rest are counted. */
+const MAX_LISTED_STATES = 5;
+
+function stateList(states: readonly string[]): string {
+  const listed = states.slice(0, MAX_LISTED_STATES).join(', ');
+  const more = states.length - MAX_LISTED_STATES;
+  return more > 0 ? `${listed} and ${more} more` : listed;
+}
+
+/**
+ * The card's line for a signal the trend does not draw (UI review 59.4–59.5): its states or text are listed in the
+ * Samples card; a signal with no sample in the period is never drawn as zero.
+ */
+export function unplottedText(name: string, reason: UnplottedReason): string {
+  if (reason.kind === 'empty') return `${name}: no samples in this period.`;
+  const holds = reason.kind === 'states' ? `states (${stateList(reason.states)})` : 'text values';
+  return `${name} holds ${holds}, which the trend does not plot; its samples are listed below.`;
+}
+
 /** A sample's display value: the stored decimal without trailing zeros, or the state name, or "—". */
 export function sampleValue(sample: SignalSample): string {
   if (sample.value === null) return sample.stateName ?? '—';

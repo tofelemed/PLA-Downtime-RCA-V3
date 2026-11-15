@@ -11,7 +11,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { IntegrationCard } from '../components/integration-card';
 import { HistorianBand } from './historian-band';
 import { samplesHelp, trendHelp } from './historian-help';
-import { MAX_TREND_DAYS, samplesCsv, tooLong, trendSegments } from './historian-model';
+import { MAX_TREND_DAYS, samplesCsv, tooLong, trendSegments, unplottedReason, unplottedText } from './historian-model';
 import { SamplesOfSelect, SamplesTable, type SampleSeries } from './samples-table';
 import { useHistorianParams } from './use-historian-params';
 
@@ -69,7 +69,49 @@ function useTrendSeries(signalIds: readonly string[], range: { from: string | nu
   return { invalid, loaded, failed, loading: results.some((result) => result.isLoading) };
 }
 
-function TrendBody({ signalIds, catalogEmpty, trend, timezone, multiDay }: { signalIds: readonly string[]; catalogEmpty: boolean; trend: ReturnType<typeof useTrendSeries>; timezone: string; multiDay: boolean }) {
+/** The plant clock and the period the trend is drawn on. */
+interface TrendView {
+  timezone: string;
+  multiDay: boolean;
+  span: { from: number; to: number } | null;
+}
+
+/** The period as instants (none until both ends are set); over two days the gap words carry the date. */
+function trendViewOf(range: { from: string | null; to: string | null }, timezone: string): TrendView {
+  const span = range.from && range.to ? { from: Date.parse(range.from), to: Date.parse(range.to) } : null;
+  return { timezone, multiDay: Boolean(span && span.to - span.from > 2 * 86_400_000), span };
+}
+
+interface TrendNote {
+  id: string;
+  text: string;
+}
+
+/** The loaded signals the trend draws, and a line for each one it does not (UI review 59.4–59.5). */
+function splitTrend(loaded: readonly Loaded[]): { drawn: Loaded[]; notes: TrendNote[] } {
+  const drawn: Loaded[] = [];
+  const notes: TrendNote[] = [];
+  for (const entry of loaded) {
+    const reason = unplottedReason(entry.samples);
+    if (reason) notes.push({ id: entry.id, text: unplottedText(entry.name, reason) });
+    else drawn.push(entry);
+  }
+  return { drawn, notes };
+}
+
+/** Under the trend (or in its place when nothing is drawn): why each of those signals has no line, never an empty frame. */
+function UnplottedNotes({ notes }: { notes: readonly TrendNote[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <ul className="space-y-1 text-sm text-muted-foreground" data-testid="trend-unplotted">
+      {notes.map((note) => (
+        <li key={note.id}>{note.text}</li>
+      ))}
+    </ul>
+  );
+}
+
+function TrendBody({ signalIds, catalogEmpty, trend, view }: { signalIds: readonly string[]; catalogEmpty: boolean; trend: ReturnType<typeof useTrendSeries>; view: TrendView }) {
   const failures = trend.failed.map((result, index) => (
     <div key={index} className="flex flex-wrap items-start gap-2">
       <div className="min-w-0 flex-1">
@@ -82,14 +124,16 @@ function TrendBody({ signalIds, catalogEmpty, trend, timezone, multiDay }: { sig
   ));
   if (signalIds.length === 0) return <DataState state="empty" detail={catalogEmpty ? NO_SIGNALS : 'Choose one or more signals to trend.'} />;
   if (trend.loading) return <DataState state="loading" />;
+  const { drawn, notes } = splitTrend(trend.loaded);
   return (
     <>
       {failures}
-      {trend.loaded.length > 0 && (
+      {drawn.length > 0 && view.span && (
         <Suspense fallback={<DataState state="loading" />}>
-          <TrendChart series={trend.loaded.map((entry) => ({ id: entry.id, name: entry.name, ...trendSegments(entry.samples, entry.maxGapSeconds) }))} timezone={timezone} multiDay={multiDay} />
+          <TrendChart series={drawn.map((entry) => ({ id: entry.id, name: entry.name, ...trendSegments(entry.samples, entry.maxGapSeconds) }))} timezone={view.timezone} multiDay={view.multiDay} span={view.span} />
         </Suspense>
       )}
+      <UnplottedNotes notes={notes} />
     </>
   );
 }
@@ -102,7 +146,7 @@ function HistorianContent() {
   const trend = useTrendSeries(signalIds, range, catalog.items);
   const [samplesOf, setSamplesOf] = useState('');
   const shownId = trend.loaded.some((entry) => entry.id === samplesOf) ? samplesOf : (trend.loaded[0]?.id ?? '');
-  const multiDay = Boolean(range.from && range.to && Date.parse(range.to) - Date.parse(range.from) > 2 * 86_400_000);
+  const view = trendViewOf(range, timezone);
   const onExport = trend.loaded.length > 0 ? () => download(samplesCsv(trend.loaded)) : null;
   return (
     <Page width="wide">
@@ -115,7 +159,7 @@ function HistorianContent() {
           {trend.invalid && <p role="alert" className="text-sm text-danger">Choose a period of at most {MAX_TREND_DAYS} days.</p>}
           <IntegrationCard title="Trend" help={trendHelp()}>
             <div className="min-w-0 space-y-4" data-testid="historian">
-              <TrendBody signalIds={signalIds} catalogEmpty={catalog.items.length === 0 && !catalog.isLoading} trend={trend} timezone={timezone} multiDay={multiDay} />
+              <TrendBody signalIds={signalIds} catalogEmpty={catalog.items.length === 0 && !catalog.isLoading} trend={trend} view={view} />
             </div>
           </IntegrationCard>
           {trend.loaded.length > 0 && (

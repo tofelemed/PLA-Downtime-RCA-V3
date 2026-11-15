@@ -25,13 +25,19 @@ const at = (minute: number) => new Date(Date.UTC(2026, 10, 13, 6, 35 + minute, 1
 const sample = (minute: number, value: string, quality = 'good'): SignalSample => ({ observedAt: at(minute), value, stateName: null, quality, revisions: 1, sourceRevision: 1, inWindow: true }) as unknown as SignalSample;
 const SAMPLES = [sample(0, '10.5'), sample(1, '11'), sample(2, '12', 'bad'), sample(87, '13'), sample(88, '14')];
 
+const state = (minute: number, stateName: string): SignalSample => ({ ...sample(minute, ''), value: null, stateName }) as SignalSample;
+/** EXT1-State on HDPE-TRAIN (UI review 59.4): RUN and STOP, no number to draw */
+const STATES = [state(0, 'RUN'), state(1, 'RUN'), state(2, 'STOP'), state(3, 'RUN')];
+
 let catalog: SignalView[] = CATALOG;
 let failing = '';
+/** per signal, the samples the preview answers (default: SAMPLES) */
+let samplesOf: Record<string, SignalSample[]> = {};
 
 function reply(call: V2Call) {
   if (call.url.pathname.endsWith('/signals') && call.method === 'GET') return jsonResponse(200, listPage(catalog));
   const preview = /\/signals\/([^/]+)\/preview$/.exec(call.url.pathname);
-  if (preview) return preview[1] === failing ? jsonResponse(500, errorBody('INTERNAL', 'failed')) : jsonResponse(200, { engine: 'rate', samples: SAMPLES, result: {} });
+  if (preview) return preview[1] === failing ? jsonResponse(500, errorBody('INTERNAL', 'failed')) : jsonResponse(200, { engine: 'rate', samples: samplesOf[preview[1]] ?? SAMPLES, result: {} });
   return undefined;
 }
 
@@ -58,6 +64,7 @@ describe('page 59 — Enhanced historian', () => {
     wide = true;
     catalog = CATALOG;
     failing = '';
+    samplesOf = {};
     calls = stubV2Fetch(reply);
     actAs('SuperAdmin');
   });
@@ -156,6 +163,8 @@ describe('page 59 — Enhanced historian', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('thinned for drawing only');
     expect(dialog).toHaveTextContent('State signals are not drawn');
+    expect(dialog).toHaveTextContent('never drawn as zero');
+    expect(dialog).toHaveTextContent('the first tick of a new day reads its date');
     expect(dialog).toHaveTextContent('the line breaks');
     expect(dialog.textContent).not.toMatch(/server/i);
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -196,6 +205,33 @@ describe('page 59 — Enhanced historian', () => {
     expect(within(screen.getByRole('group', { name: 'Trend scope' })).getByRole('button', { name: /2 signals · 13\u00a0Nov\u00a010:00 – 14\u00a0Nov\u00a010:00/ })).toBeInTheDocument();
     const card = await screen.findByRole('region', { name: 'Samples' });
     expect(within(within(card).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
+  });
+
+  it('59.4: a state signal alone draws no empty frame; the card says why and names its states', async () => {
+    samplesOf = { s3: STATES };
+    show(`?signal=s3&${RANGE}`);
+    const notes = await screen.findByTestId('trend-unplotted');
+    expect(notes).toHaveTextContent('EXT1 state holds states (RUN, STOP), which the trend does not plot; its samples are listed below.');
+    expect(screen.queryByTestId('trend-chart')).toBeNull();
+    expect(await screen.findByRole('region', { name: 'Samples' })).toBeInTheDocument();
+  });
+
+  it('59.4: mixed signals draw the numeric ones; the note names the state and text ones', async () => {
+    samplesOf = { s3: STATES, s2: [sample(0, 'ON'), sample(1, 'OFF')] };
+    show(`?signal=s1&signal=s2&signal=s3&${RANGE}`);
+    expect(await screen.findByTestId('trend-chart')).toHaveTextContent(/^EXT1 throughput:2$/);
+    const lines = within(screen.getByTestId('trend-unplotted')).getAllByRole('listitem').map((item) => item.textContent);
+    expect(lines).toEqual([
+      'EXT1 pressure holds text values, which the trend does not plot; its samples are listed below.',
+      'EXT1 state holds states (RUN, STOP), which the trend does not plot; its samples are listed below.',
+    ]);
+  });
+
+  it('59.5: a signal with no samples in the period is named under the chart, never drawn as zero', async () => {
+    samplesOf = { s2: [{ ...sample(0, '5'), inWindow: false }] };
+    show(`?signal=s1&signal=s2&${RANGE}`);
+    expect(await screen.findByTestId('trend-chart')).toHaveTextContent(/^EXT1 throughput:2$/);
+    expect(screen.getByTestId('trend-unplotted')).toHaveTextContent(/^EXT1 pressure: no samples in this period\.$/);
   });
 
   it('empty texts: no catalog names who defines signals', async () => {

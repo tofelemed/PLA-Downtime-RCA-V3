@@ -21,7 +21,14 @@ export function trendHelp(): CardHelpContent {
           `Above ${MAX_DRAWN_POINTS} samples per signal the line is thinned for drawing only; every sample stays in the table and the export.`,
         ],
       },
-      { heading: 'State signals', text: 'State signals are not drawn; the Samples table names their states.' },
+      {
+        heading: 'Signals without a line',
+        lines: [
+          'State signals are not drawn, nor signals holding text: the card names each one and its states, and the Samples table lists its samples.',
+          'A signal with no sample in the period is named under the trend, never drawn as zero.',
+        ],
+      },
+      { heading: 'Time axis', text: 'The axis spans the period chosen, on the plant clock; its ticks thin to what fits, and the first tick of a new day reads its date.' },
       { heading: 'Quality', text: 'Samples of every quality are drawn; the Samples table names each quality.' },
       { heading: 'Where signals come from', text: 'A SuperAdmin defines signals on a connection’s Signals tab under Connectivity.' },
     ],
