@@ -14,7 +14,8 @@ export const CONNECTIONS_HELP: CardHelpContent = {
     {
       heading: 'Columns',
       terms: [
-        { term: 'Feed', text: 'Whether an MQTT subscription is receiving: Connected, Disconnected, Parked: duplicate feed, Paused, Stopped, Failed or No subscription yet. PI connections read "Not a subscription".' },
+        { term: 'Name', text: 'The connection, with where it points under it: the PI address, or the broker, protocol, user and topic filters or feeds.' },
+        { term: 'Feed', text: 'Whether an MQTT subscription is receiving: Connected, Disconnected, Parked: duplicate feed, Paused, Stopped, Failed or No subscription yet, then how long ago its last message arrived ("Disconnected · 18 d"). No age shows when no message has arrived. PI connections read "Not a subscription".' },
         { term: 'State', text: 'Active connections are read; an inactive one keeps its settings, and its jobs stop reading until it is activated again.' },
         { term: 'Settings version', text: 'How many times the address or the credential was saved.' },
         { term: 'Credential', text: 'Stored or Not stored. Credentials are stored encrypted and never shown.' },

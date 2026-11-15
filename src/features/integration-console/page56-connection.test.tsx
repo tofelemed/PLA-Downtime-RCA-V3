@@ -14,6 +14,8 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 
 const { ConnectionPage } = await import('./pages/connection-page');
+const { UnitReadiness } = await import('./mqtt/mqtt-unit-readiness');
+const { APPROVED_SOURCE_HELP, DERIVED_STOPS_HELP } = await import('./mqtt/model/setup-help');
 
 const CONNECTION: ConnectionView = {
   ...MQTT_CONNECTION,
@@ -123,6 +125,23 @@ describe('page 56 — one connection', () => {
       }
       view.unmount();
     }
+  });
+
+  it('words (UI review 56.6): Setup readiness names the pages as the sidebar does; the helps say no "engine" and quote the field', () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <UnitReadiness unitId="u1" connectionId="c1" timezone="Asia/Tehran" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const remaining = screen.getByRole('navigation', { name: 'Remaining extruder setup' });
+    const names = within(remaining).getAllByRole('link').map((link) => link.textContent);
+    expect(names).toEqual(['Stop and plan policy', 'Profiles and approved rates', 'Published calendars', 'Plans and period accounting', 'Valuation']);
+    expect(within(remaining).getByRole('link', { name: 'Stop and plan policy' })).toHaveAttribute('href', '/master-data/stop-policy?unitId=u1');
+    expect(DERIVED_STOPS_HELP.sections[0].text).toBe('The stops and slowdowns Traverse Forge would derive from the stored state samples of the period. Nothing is written.');
+    expect(APPROVED_SOURCE_HELP.sections[0].text).toContain("ticking “Authoritative source for this unit's output” does not approve MQTT");
+    expect(JSON.stringify([DERIVED_STOPS_HELP, APPROVED_SOURCE_HELP])).not.toMatch(/engine|authority”/);
   });
 
   it('profile guard: an edited feed, then the Signals tab, asks first', async () => {

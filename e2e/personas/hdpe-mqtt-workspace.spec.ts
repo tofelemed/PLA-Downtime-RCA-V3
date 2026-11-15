@@ -44,7 +44,7 @@ test.describe('HDPE MQTT grouped profile and responsive state', () => {
       await expect(page.locator('#pp-future')).toHaveValue(original);
       await page.reload();
       await expect(page.getByTestId('profile-editor')).toBeVisible();
-      await page.getByRole('tab', { name: 'Subscription', exact: true }).click();
+      await page.getByRole('navigation', { name: 'Connection tabs' }).getByRole('link', { name: 'Subscription', exact: true }).click();
       await page.getByTestId('mqtt-technical-details').locator('summary').click();
       await expect(page.getByTestId('mqtt-client-id')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'subscription overflow').toBeLessThanOrEqual(1);

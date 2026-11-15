@@ -17,9 +17,14 @@ vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: str
 const { ConsolePage } = await import('./pages/console-page');
 
 const base = { endpointConfig: {}, effectiveClientId: null, capabilities: {}, rowVersion: 1, createdAt: '2026-10-10T00:00:00Z', updatedAt: null };
-const FEED_MQTT: ConnectionView = { ...base, id: 'c1', sourceType: 'mqtt', displayName: 'Marun OT feeds (UI e2e)', hasSecret: true, configVersion: 1, isActive: true, feed: { status: 'connected', label: 'Connected' } };
-const MEASURE_MQTT: ConnectionView = { ...base, id: 'c2', sourceType: 'mqtt', displayName: 'Extruder1 MQTT measurements', hasSecret: true, configVersion: 1, isActive: true, feed: { status: 'disconnected', label: 'Disconnected' } };
-const OLD_PI: ConnectionView = { ...base, id: 'c3', sourceType: 'pi_web_api', displayName: 'PI archive', hasSecret: false, configVersion: 3, isActive: false, feed: null };
+const DAY_MS = 86_400_000;
+const BROKER = { mqtt: { brokerUrl: 'mqtt://mqtt:1885', protocolVersion: 5, username: 'proact-test', topics: ['plant/#'] } };
+const FEED_MQTT: ConnectionView = { ...base, id: 'c1', sourceType: 'mqtt', displayName: 'Marun OT feeds (UI e2e)', hasSecret: true, configVersion: 1, isActive: true, feed: { status: 'connected', label: 'Connected', since: null } };
+const MEASURE_MQTT: ConnectionView = {
+  ...base, id: 'c2', sourceType: 'mqtt', displayName: 'Extruder1 MQTT measurements', endpointConfig: BROKER, hasSecret: true, configVersion: 1, isActive: true,
+  feed: { status: 'disconnected', label: 'Disconnected', since: new Date(Date.now() - 18 * DAY_MS).toISOString() },
+};
+const OLD_PI: ConnectionView = { ...base, id: 'c3', sourceType: 'pi_web_api', displayName: 'PI archive', endpointConfig: { piWebApiUrl: 'https://pi.example/piwebapi' }, hasSecret: false, configVersion: 3, isActive: false, feed: null };
 
 const exception = (id: string, errorCode: IngestionExceptionView['errorCode'], sourceObjectId: string, detail: Record<string, unknown>): IngestionExceptionView => ({
   id, connectionId: 'c1', sourceObjectId, rawId: 'r', errorCode, detail, state: 'open', ownerId: null, firstSeen: '2026-10-28T13:00:00Z', lastSeen: '2026-10-28T13:00:00Z', occurrences: 3, resolution: null, replayRunId: null, rowVersion: 1,
@@ -74,6 +79,17 @@ describe('page 56 — the Connectivity console', () => {
     expect(links[1].getAttribute('href')).not.toContain('inactive');
   });
 
+  it('bands at 390 (UI review 56.4): the one-switch Connections band does not fold; Quarantine still does', () => {
+    wide = false;
+    const view = show();
+    const band = screen.getByRole('group', { name: 'Connections scope' });
+    expect(within(band).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+    view.unmount();
+    show('/connectivity?tab=quarantine');
+    expect(screen.getByTestId('band-summary')).toBeInTheDocument();
+  });
+
   it('bands: Show inactive on Connections; three unlabelled selects on Quarantine reading their defaults', () => {
     const view = show();
     expect(within(screen.getByRole('group', { name: 'Connections scope' })).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
@@ -110,6 +126,46 @@ describe('page 56 — the Connectivity console', () => {
     expect(within(row('Marun OT feeds (UI e2e)')).getByTestId('connection-state').className).toContain('text-info');
     expect(within(row('PI archive')).getByTestId('connection-state').className).toContain('text-neutral');
     expect(within(row('PI archive')).getByText('Not stored')).toBeInTheDocument();
+  });
+
+  it('feed column (UI review 56.5, owner D27): the age of the last message beside the status, none when unknown', async () => {
+    show('/connectivity?inactive=yes');
+    const table = await screen.findByRole('table', { name: 'Connections' });
+    const row = (name: string) => (within(table).getByText(name).closest('tr') as HTMLElement);
+    await within(table).findByText('Extruder1 MQTT measurements');
+    const age = within(row('Extruder1 MQTT measurements')).getByTestId('connection-feed-age');
+    expect(age).toHaveTextContent('· last message 18 d ago');
+    expect(within(age).getByText('18 d')).toBeVisible();
+    expect(within(age).getByText('last message', { exact: false }).className).toContain('sr-only');
+    expect(within(row('Extruder1 MQTT measurements')).getByTestId('connection-feed')).toHaveTextContent('Disconnected');
+    expect(within(row('Marun OT feeds (UI e2e)')).queryByTestId('connection-feed-age')).toBeNull();
+    expect(within(row('PI archive')).queryByTestId('connection-feed-age')).toBeNull();
+  });
+
+  it('name cell at every width (UI review 56.3): the endpoint as a muted line under the name', async () => {
+    show('/connectivity?inactive=yes');
+    const table = await screen.findByRole('table', { name: 'Connections' });
+    await within(table).findByText('Extruder1 MQTT measurements');
+    const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
+    expect((endpoint.parentElement as HTMLElement).className).toContain('text-muted-foreground');
+    expect(endpoint.closest('td')).toHaveTextContent(/^Extruder1 MQTT measurements/);
+    expect(within(table).getByText('https://pi.example/piwebapi')).toBeInTheDocument();
+  });
+
+  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; PI rows keep their source', async () => {
+    wide = false;
+    show('/connectivity?inactive=yes');
+    const table = await screen.findByRole('table', { name: 'Connections' });
+    await within(table).findByText('Extruder1 MQTT measurements');
+    const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
+    const line = endpoint.closest('div') as HTMLElement;
+    expect(line.textContent).toMatch(/^mqtt:\/\/mqtt:1885/);
+    expect(line.textContent).not.toMatch(/^MQTT/);
+    expect(endpoint.className).not.toContain('break-all');
+    expect(endpoint.className).toContain('[overflow-wrap:anywhere]');
+    const piLine = within(table).getByText('https://pi.example/piwebapi').closest('div') as HTMLElement;
+    expect(piLine.textContent).toMatch(/^PI Web API/);
+    expect(table.innerHTML).not.toContain('break-all');
   });
 
   it('quarantine row: Last seen in the short plant form; Open is a warning badge with its glyph', async () => {

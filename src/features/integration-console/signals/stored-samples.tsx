@@ -8,7 +8,7 @@ import { samplesCaption, SHOWN_SAMPLES } from './samples-caption';
 type Sample = SignalPreviewView['samples'][number];
 
 const valueOf = (sample: Sample) => String(sample.stateName ?? sample.value ?? 'No value');
-const periodOf = (sample: Sample) => (sample.inWindow ? 'In period' : 'Boundary neighbour');
+const periodOf = (sample: Sample) => (sample.inWindow ? 'In period' : 'Boundary neighbor');
 
 function columnsOf(wide: boolean, shortDateTime: (iso: string) => string): DataTableColumn<Sample>[] {
   if (!wide) {

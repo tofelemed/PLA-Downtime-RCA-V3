@@ -21,7 +21,7 @@ export function storedSamplesHelp(allowBackfill: boolean): CardHelpContent {
     eyebrow: 'Connection',
     title: 'About stored samples',
     sections: [
-      { heading: 'What it shows', text: 'The quantity of this signal over the chosen period (at most 31 days) and the stored samples behind it, the boundary neighbours marked.' },
+      { heading: 'What it shows', text: 'The quantity of this signal over the chosen period (at most 31 days) and the stored samples behind it, the boundary neighbors marked.' },
       allowBackfill
         ? { heading: 'Backfill', text: 'Backfill from source reads up to 90 days from PI again; the run shows its state here.' }
         : { heading: 'MQTT backfill', text: MQTT_BACKFILL_TEXT },

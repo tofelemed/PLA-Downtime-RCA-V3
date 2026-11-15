@@ -35,7 +35,7 @@ function NewConnection() {
 }
 
 /**
- * The Connections tab (page 56 rulings 3, 6, 12 and 22): a band with "Show inactive", then `GET /connections` (secrets
+ * The Connections tab (page 56 rulings 3, 6, 12 and 22): a band with "Show inactive" (never folded), then `GET /connections` (secrets
  * redacted, each MQTT row with its feed status) in keyset pages of 20; a name opens the connection's page.
  */
 export function ConnectionsList() {
@@ -44,7 +44,8 @@ export function ConnectionsList() {
   const list = useConnectionsPage(inactive === 'yes');
   return (
     <>
-      <PageBand label="Connections scope" summary={inactive === 'yes' ? 'All connections' : 'Active connections'} testId="connections-band">
+      {/* one switch: the band never folds (UI review 56.4, as on Source priority) */}
+      <PageBand label="Connections scope" testId="connections-band">
         <BandSwitch id="include-inactive" label="Show inactive" checked={inactive === 'yes'} onChange={(on) => setInactive(on ? 'yes' : 'no')} />
       </PageBand>
       <IntegrationCard title="Connections" help={CONNECTIONS_HELP} actions={<NewConnection />} testId="connections-list">

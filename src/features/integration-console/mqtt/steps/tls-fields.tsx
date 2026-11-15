@@ -22,7 +22,7 @@ export function TlsFields({ form, errors, onChange }: StepProps) {
       </Field>
       {form.tlsMode === 'insecure' && (
         <p className="text-xs text-destructive" role="alert">
-          Insecure mode disables certificate verification; the server refuses it outside development.
+          Insecure mode disables certificate verification; Traverse Forge refuses it outside development.
         </p>
       )}
       {form.tlsMode === 'caPem' && (
@@ -40,7 +40,7 @@ export function TlsFields({ form, errors, onChange }: StepProps) {
           id="mqtt-servername"
           label="Server name override (SNI, optional)"
           error={errors.servername}
-          hint="The name the certificate is checked against. Only honoured for brokers given by IP address (mqtt.js uses the URL host otherwise)."
+          hint="The name the certificate is checked against. Only honored for brokers given by IP address (mqtt.js uses the URL host otherwise)."
         >
           <Input id="mqtt-servername" value={form.servername} onChange={(event) => onChange({ servername: event.target.value })} />
         </Field>

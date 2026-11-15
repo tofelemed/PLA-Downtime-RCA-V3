@@ -16,13 +16,15 @@ const FEED_TONES: Readonly<Record<ConnectionFeedStatus, Tone>> = {
   no_job: 'idle',
 };
 
-export type FeedCell = { kind: 'badge'; tone: Tone; label: string } | { kind: 'text'; label: string };
+export type FeedCell = { kind: 'badge'; tone: Tone; label: string; since: string | null } | { kind: 'text'; label: string };
 
 /**
- * What the list's Feed cell says (page 56 Ask 56.2, ruling 22): the server's feed status as a badge; a source without a
- * subscription reads "Not a subscription"; an MQTT row the server sent without a feed reads "Not reported".
+ * What the list's Feed cell says (page 56 Ask 56.2, ruling 22): the server's feed status as a badge with when the last
+ * message arrived (UI review 56.5); a source without a subscription reads "Not a subscription"; an MQTT row the server
+ * sent without a feed reads "Not reported".
  */
 export function feedCellOf(connection: Pick<ConnectionView, 'sourceType' | 'feed'>): FeedCell {
-  if (connection.feed) return { kind: 'badge', tone: FEED_TONES[connection.feed.status] ?? 'idle', label: connection.feed.label };
+  const feed = connection.feed;
+  if (feed) return { kind: 'badge', tone: FEED_TONES[feed.status] ?? 'idle', label: feed.label, since: feed.since ?? null };
   return { kind: 'text', label: connection.sourceType === 'mqtt' ? 'Not reported' : 'Not a subscription' };
 }

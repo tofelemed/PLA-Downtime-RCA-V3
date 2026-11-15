@@ -28,8 +28,8 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await link.click();
     await expect(page).toHaveURL(/\/connectivity/);
     await expect(page.getByTestId('integration-console')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('tab', { name: 'Quarantine' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Source mappings' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Quarantine', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toBeVisible();
     await findOnPages(page, page.getByTestId('connection-item').filter({ hasText: DEMO_EVENTS_CONNECTION }));
     await page.screenshot({ path: test.info().outputPath('int-01a-console.png'), fullPage: true });
   });

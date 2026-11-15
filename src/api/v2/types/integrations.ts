@@ -55,6 +55,11 @@ export type ConnectionFeedStatus =
 export interface ConnectionFeed {
   status: ConnectionFeedStatus;
   label: string;
+  /**
+   * when the connection's last message arrived (ISO, UI review 56.5, owner D27): the later of the subscription's live
+   * last message and the newest stored delivery, replays excluded; null when none arrived
+   */
+  since: string | null;
 }
 
 export type DiagnosticStatus = 'ok' | 'failed' | 'skipped' | 'not_applicable';

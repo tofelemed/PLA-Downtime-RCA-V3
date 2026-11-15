@@ -24,12 +24,12 @@ export const UNIT_SIGNALS_HELP: CardHelpContent = {
 /** The approved output source: today's ⓘ. */
 export const APPROVED_SOURCE_HELP = one(
   'When MQTT output counts',
-  'MQTT output is counted only when the approved priority permits it and the selected signal has usable samples. Defining a signal or checking “authority” on it does not approve MQTT as the output source.',
+  "MQTT output is counted only when the approved priority permits it and the selected signal has usable samples. Defining a signal or ticking “Authoritative source for this unit's output” does not approve MQTT as the output source.",
 );
 
 export const COVERAGE_HELP = one('What it shows', 'Where stored machine-state samples of the unit start and end in the period, and how long the state is unknown. Unit state sets the rules and the heartbeat.');
 
-export const DERIVED_STOPS_HELP = one('What it shows', 'The stops and slowdowns the stop engine would derive from the stored state samples of the period. Nothing is written.');
+export const DERIVED_STOPS_HELP = one('What it shows', 'The stops and slowdowns Traverse Forge would derive from the stored state samples of the period. Nothing is written.');
 
 /** "About the remaining setup": today's ⓘ. */
 export const REMAINING_SETUP_HELP = one(

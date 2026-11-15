@@ -159,7 +159,7 @@ test.describe('Integration admin — UX06 PI journey', () => {
     await createJob(page, 'production');
     await expect.poll(async () => (await jobsOf(elena.token, connectionId)).find((job) => job.scope.purpose === 'production')?.lastSuccessAt ?? null, { intervals: [2_000], timeout: 60_000 }).not.toBeNull();
     await expect(jobRow(page, 'production').getByTestId('job-health').first()).toHaveText('Healthy', { timeout: 20_000 });
-    await page.getByRole('tab', { name: 'Stages' }).click();
+    await page.getByRole('navigation', { name: 'Connection tabs' }).getByRole('link', { name: 'Stages', exact: true }).click();
     for (const stage of ['configure', 'validate', 'discover', 'map', 'limited', 'quarantine', 'backfill', 'production']) {
       await expect(page.locator(`[data-testid="stage"][data-stage="${stage}"]`)).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     }

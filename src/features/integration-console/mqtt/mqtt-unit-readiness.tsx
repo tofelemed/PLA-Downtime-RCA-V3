@@ -97,11 +97,11 @@ function StoredCoverage({ unitId, timezone }: Omit<ReadinessProps, 'connectionId
 }
 
 const REMAINING: ReadonlyArray<{ label: string; to: (unitId: string) => string }> = [
-  { label: 'Stop-engine settings', to: (unitId) => `/master-data/stop-policy?unitId=${unitId}` },
+  { label: 'Stop and plan policy', to: (unitId) => `/master-data/stop-policy?unitId=${unitId}` },
   { label: 'Profiles and approved rates', to: () => '/setup/profiles' },
   { label: 'Published calendars', to: () => '/setup/calendars' },
   { label: 'Plans and period accounting', to: () => '/planning' },
-  { label: 'Valuation and FX', to: () => '/finance' },
+  { label: 'Valuation', to: () => '/finance' },
 ];
 
 function RemainingSetup({ unitId }: { unitId: string }) {

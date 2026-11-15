@@ -69,7 +69,7 @@ test.describe('Integration console — UX06 journey (plan 3.7)', () => {
     });
     await loginViaUI(page, SUPER_ADMIN.email, SUPER_ADMIN.password);
     await openConsole(page);
-    await expect(page.getByRole('tab', { name: 'Quarantine' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Quarantine', exact: true })).toBeVisible();
 
     // 1. configure: Kafka is shown as not available, MQTT is selectable (plan 1.8); PI with a write-only password
     await page.getByTestId('new-connection').click();
@@ -180,7 +180,7 @@ test.describe('Integration console — UX06 journey (plan 3.7)', () => {
     await createJob(page, 'production');
     await expect.poll(async () => (await jobsOf(manager, connectionId)).find((job) => job.scope.purpose === 'production')?.lastSuccessAt ?? null, { timeout: 60_000 }).not.toBeNull();
     await expect(jobRow(page, 'production').getByTestId('job-health').first()).toHaveText('Healthy', { timeout: 20_000 });
-    await page.getByRole('tab', { name: 'Stages' }).click();
+    await page.getByRole('navigation', { name: 'Connection tabs' }).getByRole('link', { name: 'Stages', exact: true }).click();
     for (const stage of ['configure', 'validate', 'discover', 'map', 'limited', 'quarantine', 'backfill', 'production']) {
       await expect(page.locator(`[data-testid="stage"][data-stage="${stage}"]`)).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     }

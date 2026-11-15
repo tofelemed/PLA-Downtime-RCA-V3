@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -28,7 +29,41 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/**
+ * UI review 56.6: words the screens never show. The banned code words of the redesign, and British spellings (US
+ * spelling throughout). "Server name override (SNI, optional)" is the TLS term; "AF asset servers" is the PI term.
+ */
+const BANNED_WORDS = /\b(engines?|servers?|slices?|buckets?|payloads?|upserts?)\b|recognis|honour|neighbour|authoris|behaviour|colour|organis|normalis|cancell|centre\b|favour|licence|catalogue|labell(?!edby)/i;
+const TERMS_OF_ART = ['Server name override (SNI, optional)', 'Authorization (AF asset servers)'];
+
+/** The text of every string literal, template part and JSX text: what a screen can show (identifiers and URLs left out). */
+function displayStrings(file: string): string[] {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    const parent = node.parent as ts.Node | undefined;
+    const moduleName = parent !== undefined && (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent));
+    if ((ts.isStringLiteral(node) && !moduleName) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node)) {
+      found.push(node.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found
+    .filter((text) => !/^[a-z0-9_.:/-]+$/.test(text) && !TERMS_OF_ART.includes(text))
+    .map((text) => text.replace(/\S+:\/\/\S+/g, ''));
+}
+
 describe('integration console hygiene (plan 3.7)', () => {
+  it('shows no banned code word ("engine", "server", "payload" …) and no British spelling (UI review 56.6)', () => {
+    const offences = sourceFiles(ROOT).flatMap((file) =>
+      displayStrings(file)
+        .filter((text) => BANNED_WORDS.test(text))
+        .map((text) => `${relative(process.cwd(), file)}: ${text.trim()}`),
+    );
+    expect(offences).toEqual([]);
+  });
+
   it('uses the v2 API only: no browser storage, legacy connector stores, fabricated data or console.log', () => {
     const offences = sourceFiles(ROOT).flatMap((file) => {
       const text = readFileSync(file, 'utf8');

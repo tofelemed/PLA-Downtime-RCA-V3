@@ -55,7 +55,7 @@ function ContractFields({ form, errors, onChange }: StepProps) {
       >
         <Input id="mqtt-template" value={form.topicTemplate} onChange={(event) => onChange({ topicTemplate: event.target.value })} />
       </Field>
-      <Field id="mqtt-identity" label="Identity strategy" error={errors.identityStrategy} hint="How a redelivered or retained message is recognised as the same observation (never a second effect).">
+      <Field id="mqtt-identity" label="Identity strategy" error={errors.identityStrategy} hint="How a redelivered or retained message is recognized as the same observation (never a second effect).">
         <NativeSelect
           size="form"
           id="mqtt-identity"
