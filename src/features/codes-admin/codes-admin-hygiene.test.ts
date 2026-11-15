@@ -29,8 +29,8 @@ function sourceFiles(dir: string): string[] {
 
 /** Words never shown on screen (base brief, UI review 50.4), as whole words outside comments. */
 const BANNED_WORDS = /\b(server|engine|payload|upsert)\b/i;
-/** unrouted, removed with the clean-up the owner approves (UI review 50.4) */
-const BANNED_WORD_EXCEPTIONS = new Set(['status-rules-moved.tsx']);
+/** none left: `status-rules-moved.tsx` no longer says "server" (fix round 6) */
+const BANNED_WORD_EXCEPTIONS = new Set<string>();
 
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 

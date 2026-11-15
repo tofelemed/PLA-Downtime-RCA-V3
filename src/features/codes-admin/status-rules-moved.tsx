@@ -12,7 +12,7 @@ export function StatusRulesMoved() {
         <CardTitle>Status automation moved to rules</CardTitle>
         <CardDescription>
           Status rules are no longer written as code or kept in this browser. Build them as rules — choose fields and conditions, try them on
-          past events, keep every version — in Codes &amp; rules; the server applies them.
+          past events, keep every version — in Codes &amp; rules; the app applies them for everyone.
         </CardDescription>
       </CardHeader>
       <CardContent>

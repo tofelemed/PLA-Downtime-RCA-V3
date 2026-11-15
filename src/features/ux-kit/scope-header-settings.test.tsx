@@ -18,4 +18,9 @@ describe('ScopeHeader follows the plant date settings (settings audit, 21 Oct 20
     expect(header).toHaveTextContent('(+۰۳:۳۰)');
     expect(header.textContent).not.toMatch(/2026/);
   });
+
+  it('the UTC fallback says "time zone" in two words (fix round 6)', () => {
+    render(<ScopeHeader scopeLabel="HDPE" timezone="UTC" timezoneIsFallback now={NOW} />);
+    expect(screen.getByTitle('Plant time zone unknown: showing UTC')).toHaveTextContent('UTC');
+  });
 });

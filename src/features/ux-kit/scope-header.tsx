@@ -22,7 +22,7 @@ export interface ScopeHeaderProps {
 }
 
 /**
- * The standard status line of every analytical screen (UX03): scope, plant timezone with offset, unit,
+ * The standard status line of every analytical screen (UX03): scope, plant time zone with offset, unit,
  * baseline, approved/provisional, as-of and freshness — dates and digits in the plant's settings.
  */
 export function ScopeHeader(props: ScopeHeaderProps) {
@@ -34,7 +34,7 @@ export function ScopeHeader(props: ScopeHeaderProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="scope-header">
       <span className="font-medium">{scopeLabel}</span>
-      <Badge variant={props.timezoneIsFallback ? 'destructive' : 'outline'} title={props.timezoneIsFallback ? 'Plant timezone unknown: showing UTC' : undefined}>
+      <Badge variant={props.timezoneIsFallback ? 'destructive' : 'outline'} title={props.timezoneIsFallback ? 'Plant time zone unknown: showing UTC' : undefined}>
         {timezone} {offset ? `(${toDigits(offset, pref.digits)})` : ''}
       </Badge>
       {uom && <Badge variant="outline">Unit: {uom}</Badge>}
