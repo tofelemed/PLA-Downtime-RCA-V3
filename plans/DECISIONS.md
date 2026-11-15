@@ -1773,3 +1773,15 @@ HDPE-TRAIN was not touched.
   - The first reminder and escalation run after the rebuild may send a burst of notifications to the HDPE-TRAIN personas, since most of those periods are past due.
   - The owner accepted this as the correct behavior.
 - **Close status:** the Aban 1405 close is blocked until OT sends the targets.
+
+## 2026-11-15 — Clean-up after the redesign (owner's go)
+
+- **Worktrees:** the 20 build worktrees of the redesign were removed with their branches, each one checked clean and every commit found on `feat/forge-redesign`:
+  - rest-kit, rest-setup, rest-assets, rest-codes, rest-plans, rest-integration, rest-admin, rest-finish;
+  - fr2-overview, fr2-dailyops, fr3, fr4-a–d, fr5-a and fr5-b, fr6, fr7;
+  - e2e-update.
+
+  The older agent-* worktrees were not touched.
+- **Unused code:** files the redesign left without callers were deleted after an agent's check and the owner's go on the list (`ea739cdd`).
+  - `filter-field.tsx` stayed: the typecheck found that the replay wizard still uses it.
+- **Not done, by the owner's choice:** a full e2e run on the plants and re-recording the a11y and hdpe-visual baselines.
