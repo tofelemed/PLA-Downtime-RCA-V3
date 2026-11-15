@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { PLANTS, PREFIX, USERS, apiLogin, call, expectToast, note, selectPlant, signIn, signOut, type ApiErrorBody } from './support/admin-helpers';
 
@@ -29,6 +29,8 @@ interface AuditRow {
 }
 
 const PROBE_SUFFIX = '(P-ADM check)';
+/** The Branding tab: a link of the Admin panel's tab row (page 62 ruling 2). */
+const brandingTab = (page: Page) => page.getByRole('navigation', { name: 'Admin panel' }).getByRole('link', { name: 'Branding', exact: true });
 const PROBE_SUBTITLE = `Production loss accounting ${PROBE_SUFFIX}`;
 
 /** Puts the application-wide subtitle back even when an assertion failed half-way (shared live setting). */
@@ -45,7 +47,8 @@ test.describe('ADM-05 admin panel and application-wide settings', () => {
     await signIn(page, USERS.helena);
     await page.goto('/admin');
     await expect(page.getByRole('heading', { name: 'Admin panel', level: 1 })).toBeVisible({ timeout: 60_000 });
-    await page.getByRole('tab', { name: 'Branding' }).click();
+    // page 62: the Admin panel's tabs are links of its tab row
+    await brandingTab(page).click();
     const subtitle = page.getByLabel('Subtitle');
     await expect(subtitle).toBeVisible();
     // retry-safe: a previous attempt may have left the probe value behind
@@ -64,7 +67,7 @@ test.describe('ADM-05 admin panel and application-wide settings', () => {
       await expect(shellHeader).toContainText(PROBE_SUBTITLE);
       await page.screenshot({ path: test.info().outputPath('adm-05a-branding-changed.png') });
 
-      await page.getByRole('tab', { name: 'Branding' }).click();
+      await brandingTab(page).click();
       await page.getByLabel('Subtitle').fill(original);
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expectToast(page, 'Branding saved');

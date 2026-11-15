@@ -6,13 +6,17 @@ const SARA = 'sara.nouri@demo.acme.com';
 const DAVID = 'david.chen@demo.acme.com';
 const METROLOGY = 'kaveh.ahmadi@demo.acme.com';
 const NOTE = `Demo: HDPE governance browser ${randomUUID()}`;
-interface Unit { id: string; code: string; }
+interface Unit { id: string; code: string; name: string; }
 let units: Unit[] = [];
 
+/** Pages 38 and 58: the unit is the band's single search field (`UnitBand`); its options are the unit names. */
 async function choose(page: Page, testId: string, code: string): Promise<void> {
   const unit = units.find((row) => row.code === code);
   expect(unit).toBeDefined();
-  await page.getByTestId(testId).selectOption(unit!.id);
+  const field = page.getByTestId(testId);
+  await field.getByRole('button', { name: 'Open the unit list' }).click();
+  await field.getByRole('option', { name: unit!.name, exact: true }).click();
+  await expect(field.getByRole('combobox', { name: 'Unit' })).toHaveAttribute('placeholder', unit!.name);
 }
 
 test.beforeAll(async () => {
@@ -88,10 +92,14 @@ test('source priority uses maker-checker and publishes the approved hierarchy', 
   await signIn(page, DAVID);
   await page.goto('/connectivity/source-authority');
   await choose(page, 'authority-unit', 'unit200');
-  await page.getByTestId('authority-approve').click();
-  await expect(page.getByTestId('authority-in-force')).toContainText('pi_output_ef (reconciled record)manual (approved estimate)');
-  await expect(page.getByTestId('authority-in-force')).not.toContainText('external_report');
-  await expect(page.getByTestId('authority-approve')).toHaveCount(0);
+  // page 58: one Versions card; each version lists its ranked sources in words, "Applies to …" opens the card
+  const version = page.getByTestId('authority-version').filter({ hasText: NOTE });
+  await version.getByTestId('authority-approve').click();
+  await expect(version).toHaveAttribute('data-in-force', 'true');
+  await expect(page.getByTestId('authority-in-force')).toContainText(/: version \d+ of this unit, since /);
+  await expect(version.getByTestId('authority-sources').getByRole('listitem')).toHaveText([/^PI output events — Reconciled production/, /^Manual entry — Approved estimate \(manual\)/]); // redesign: verify on run
+  await expect(version.getByTestId('authority-sources')).not.toContainText('Daily production report');
+  await expect(version.getByTestId('authority-approve')).toHaveCount(0);
 });
 
 test('viewer can inspect budgets but cannot propose, approve or adopt', async ({ page }) => {
@@ -100,7 +108,8 @@ test('viewer can inspect budgets but cannot propose, approve or adopt', async ({
   await page.goto('/measurement-uncertainty');
   await choose(page, 'budget-unit', 'unit200');
   await expect(page.getByTestId('budget-card').first()).toBeVisible();
-  for (const id of ['budget-new', 'budget-approve', 'budget-adopt']) await expect(page.getByTestId(id)).toHaveCount(0);
+  // page 38 ruling 12: a reader who cannot decide sees no "Reject…" either (it was a disabled button)
+  for (const id of ['budget-new', 'budget-approve', 'budget-reject', 'budget-adopt']) await expect(page.getByTestId(id)).toHaveCount(0);
 });
 
 test('stream and lot filters follow the selected unit', async ({ page }) => {

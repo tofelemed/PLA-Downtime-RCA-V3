@@ -27,11 +27,13 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
 async function openUsers(page: Page): Promise<void> {
   await page.goto('/users');
-  await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'User management', level: 1 })).toBeVisible({ timeout: 60_000 });
 }
 
 /** The Name field; required fields add a screen-reader " (required)" to the label. */
 const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(required\))?$/ });
+/** Page 60: the legacy role of a new user is its "Sign-in type" (a select of the roles the server lets the caller grant). */
+const signInType = (page: Page) => page.getByRole('combobox', { name: /Sign-in type/ });
 
 async function fillUserDialog(page: Page, user: { name: string; email: string; password: string }): Promise<void> {
   await page.getByRole('link', { name: 'Add user' }).click();
@@ -57,7 +59,7 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await expect(page.locator('nav a[href="/users"]')).toBeVisible();
     await openUsers(page);
     await fillUserDialog(page, operator);
-    await page.getByLabel('Role').click();
+    await signInType(page).click();
     const options = page.getByRole('option');
     await expect(options.filter({ hasText: /^Operator$/ })).toHaveCount(1);
     // the server offers roles up to the caller's own (Plant administrator), never above it
@@ -73,7 +75,7 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
 
     await openUsers(page);
     await fillUserDialog(page, operator); // same e-mail again: refused, shown as an error
-    await page.getByLabel('Role').click();
+    await signInType(page).click();
     await page.getByRole('option').filter({ hasText: /^Operator$/ }).click();
     await page.getByRole('button', { name: 'Create user' }).click();
     await expect(page.getByText(/already exists/i).first()).toBeVisible({ timeout: 20_000 });
@@ -122,7 +124,9 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     expect(itemsOf(jobs.body).find((job) => job.scope.mode === 'subscribe')?.state).toBe('running');
 
     await page.getByTestId('tab-mqtt-quarantine').click();
-    await expect(page.getByTestId('q-connection')).toHaveValue(connectionId);
+    // page 56 ruling 23: the connection's Quarantine tab is pinned to it (no connection select)
+    await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${connectionId}\\?tab=quarantine`));
+    await expect(page.getByTestId('q-connection')).toHaveCount(0);
     await expect(page.getByTestId('quarantine-inbox')).toBeVisible();
   });
 

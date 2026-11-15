@@ -109,7 +109,7 @@ test.describe('Viewer — home plant, plant switch, persistence', () => {
     await page.goto('/pla-analytics');
     await expect(page.getByTestId('pla-analytics-v2')).toBeVisible({ timeout: 60_000 });
     await expectDemoUnits();
-    await page.goto('/reports');
+    await page.goto('/reports?view=production'); // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toBeVisible({ timeout: 60_000 });
     await openHub(page, null);

@@ -4,7 +4,7 @@ import { expectHidden, expectRefused } from './personas/support/hidden-controls'
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
 import { call } from './test-utils/downtime-world';
-import { fillPlantDateTime, plantLocal, seedPlanningWorld, type PlanningWorld } from './test-utils/planning-world';
+import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf, seedPlanningWorld, type PlanningWorld } from './test-utils/planning-world';
 import { secondApproverPage } from './test-utils/second-approver';
 
 /**
@@ -12,7 +12,8 @@ import { secondApproverPage } from './test-utils/second-approver';
  * (flag `v2.plansProfilesCalendars` switched on for the demo tenant through the API; it stays on so the
  * owner can use the screens). Data: new "E2E PLAN / CAL …" units and an "E2E PLAN …" product seeded
  * through the API (planning-world.ts); the plan day is five days ahead. The manager drafts in the UI; its
- * own approve controls are disabled (D06 separation of duties) and the second approver approves.
+ * own approve controls are disabled (D06 separation of duties) and the second approver approves. Its own calendar
+ * drafts are published by the second approver too, a calendar writer (page 52, owner D24: never the drafter).
  */
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const FLAG = 'v2.plansProfilesCalendars';
@@ -29,8 +30,6 @@ async function openTab(page: Page, tab: 'plans' | 'profiles' | 'calendars'): Pro
   // first visit compiles the lazy page chunk on the dev server
   await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId(`${tab}-tab`)).toBeVisible({ timeout: 60_000 });
-  const header = (await page.getByTestId('scope-header').locator(':scope > div').first().textContent()) ?? '';
-  timezone = /([A-Za-z_]+\/[A-Za-z_]+|UTC) \(/.exec(header)?.[1] ?? 'UTC';
 }
 
 const local = (utc: string) => plantLocal(utc, timezone);
@@ -58,10 +57,29 @@ async function approverOnProfile(browser: Browser): Promise<Page> {
   return page;
 }
 
+/**
+ * Page 52 (owner D24, Ask 52.3): the drafter's "Publish…" is disabled with its reason; the second approver, a calendar
+ * writer, opens the stored draft at the drafter's address and publishes it through the confirmation.
+ */
+async function publishAsSecondWriter(drafter: Page, browser: Browser): Promise<void> {
+  await expect(drafter.getByTestId('calendar-publish')).toBeDisabled();
+  await expect(drafter.getByText('You drafted this version: another calendar writer publishes it (separation of duties).')).toBeVisible();
+  const publisher = await secondApproverPage(browser);
+  await publisher.goto(drafter.url());
+  await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
+  await publisher.getByTestId('calendar-publish').click();
+  await publisher.getByRole('alertdialog').getByRole('button', { name: 'Publish version', exact: true }).click();
+  await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
+  await publisher.keyboard.press('Escape');
+  await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
+  await publisher.context().close();
+  await drafter.reload(); // the drafter's address of the draft opens the published version, read-only
+}
+
 async function editWindow(page: Page, from: string, to: string): Promise<void> {
   await page.getByTestId('plan-edit').click();
   await fillPlantDateTime(page, 'Window start', local(from));
-  await fillPlantDateTime(page, 'Window end (exclusive)', local(to));
+  await fillPlantDateTime(page, 'Window end', local(to)); // page 35: "(exclusive)" is the field's hint now
   await page.getByTestId('plan-save').click();
   await expect(page.getByTestId('plan-form')).toBeHidden();
   await expect(page.getByTestId('plan-detail')).toBeVisible();
@@ -75,6 +93,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     const flag = await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
     expect(flag.status).toBe(200);
     world = await seedPlanningWorld(manager, (session.user as { tenantId: string }).tenantId);
+    timezone = await plantZoneOf(manager); // page 33: the scope header that showed the plant clock is gone
   });
 
   test.afterAll(async () => {
@@ -82,21 +101,22 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
-  test('CAL: a fall-back day previews 25 h with a DST warning row; publish makes the version immutable', async ({ page }) => {
+  test('CAL: a fall-back day previews 25 h with a DST warning row; publish (by a second writer) makes the version immutable', async ({ page, browser }) => {
     await page.setViewportSize({ width: 1024, height: 768 }); // tablet (UX07)
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openTab(page, 'calendars');
     await expect(page.locator('nav a[href="/planning"]')).toBeVisible();
-    await expect(page.getByTestId('decision-banner')).toHaveAttribute('data-decision', 'calendar');
-    await page.selectOption('#calendarScope', { label: world.calUnitName });
+    // page 52: the calendar note moved into the Calendar versions card's help
+    await expect(page.getByRole('button', { name: 'About this card: Calendar versions', exact: true })).toBeVisible();
+    await chooseCalendarOf(page, world.calUnitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
     await page.fill('#calTimezone', 'Europe/Berlin');
     await page.fill('#calFrom', '2026-10-01');
-    await page.getByTestId('calendar-preview-run').click();
+    // page 52 ruling 20: one "Preview" button (`calendar-preview-run`, inside the kept `calendar-preview-submit`), enabled once unit and days are set
     await page.selectOption('#previewUnit', { label: world.calUnitName });
     await page.fill('#previewFrom', DST_DAY);
     await page.fill('#previewTo', DST_DAY);
-    await page.getByTestId('calendar-preview-submit').click();
+    await page.getByTestId('calendar-preview-run').click();
     await expect(page.getByTestId('preview-scheduled')).toHaveAttribute('data-seconds', '90000');
     await expect(page.getByTestId('preview-scheduled')).toContainText('25 h');
     await expect(page.getByTestId('dst-warning')).toHaveAttribute('data-code', 'dst_repeat');
@@ -107,12 +127,10 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
 
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
-    await page.getByTestId('calendar-publish').click();
-    await expect(page.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
-    await page.keyboard.press('Escape');
+    await publishAsSecondWriter(page, browser);
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
     await expect(page.getByTestId('calendar-immutable')).toBeVisible();
-    await expect(page.locator('#calTimezone')).toBeDisabled();
+    await expect(page.locator('#calTimezone')).toHaveCount(0); // page 52 ruling 16: a published version is read-only cards, no inputs
     await expect(page.getByTestId('calendar-save')).toHaveCount(0);
     await expect(page.getByTestId('calendar-new-from')).toBeVisible();
   });
@@ -120,7 +138,8 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
   test('rates: the author cannot approve; an overlapping sustained version is refused with the conflicting version; supersede closes it', async ({ page, browser }) => {
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openTab(page, 'profiles');
-    await expect(page.getByTestId('decision-banner')).toHaveAttribute('data-decision', 'valuation');
+    // page 53: the rates-and-valuation note moved into the Profiles card's help
+    await expect(page.getByRole('button', { name: 'About this card: Profiles', exact: true })).toBeVisible();
     await page.selectOption('#profileUnitFilter', { label: world.planUnitName });
     await page.locator(`[data-testid="profile-row"][data-profile-id="${world.profileId}"]`).click();
     await expect(page.getByTestId('rate-row')).toHaveCount(2);
@@ -136,12 +155,15 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
 
     const approver = await approverOnProfile(browser);
     const draft = approver.locator('[data-testid="rate-row"][data-kind="sustained"][data-version="2"]');
+    // page 53 ruling 10: "Approve…" asks first; the refusal and the supersede choice are inside the confirmation, which stays open
+    const confirm = approver.getByRole('alertdialog');
     await draft.getByTestId('approve-version').click();
-    const refusal = draft.getByTestId('refusal');
+    await confirm.getByRole('button', { name: 'Approve rate version', exact: true }).click();
+    const refusal = confirm.getByTestId('refusal');
     await expect(refusal).toHaveAttribute('data-code', 'VERSION_OVERLAP');
     await expect(refusal.getByTestId('refusal-conflict')).toContainText('Version 1');
-    await draft.getByTestId('supersede').click();
-    await draft.getByTestId('approve-version').click();
+    await confirm.getByTestId('supersede').click();
+    await confirm.getByRole('button', { name: 'Approve rate version', exact: true }).click();
     await expect(draft).toHaveAttribute('data-state', 'approved');
     const first = approver.locator('[data-testid="rate-row"][data-kind="sustained"][data-version="1"]');
     await expect(first).toHaveAttribute('data-state', 'approved');
@@ -156,7 +178,8 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.locator(`[data-testid="profile-row"][data-profile-id="${world.profileId}"]`).click();
     const row = page.locator('[data-testid="rate-row"][data-kind="planning"][data-version="1"]');
     await expect(row).toHaveAttribute('data-state', 'approved');
-    await expectHidden(row.getByRole('button', { name: 'Retire' }));
+    // page 53: "Retire…" sits in the row's Actions cell, outside the marker of a reader's row; look in the whole table row
+    await expectHidden(page.locator('tr', { has: row }).getByRole('button', { name: 'Retire…' }));
     const engineer = (await authenticate('engineer@acme.com', 'demo123')).accessToken;
     const rates = await call<{ items: Array<{ id: string; rateKind: string; version: number }> }>(engineer, 'GET', `/v2/profiles/${world.profileId}/rates`);
     const planning = rates.body.items.find((rate) => rate.rateKind === 'planning' && rate.version === 1);
@@ -175,7 +198,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.fill('#planName', `E2E PLAN ${world.suffix}`);
     await page.selectOption('#planUnit', { label: world.planUnitName });
     await fillPlantDateTime(page, 'Window start', local(dayStart));
-    await fillPlantDateTime(page, 'Window end (exclusive)', local(nextDay));
+    await fillPlantDateTime(page, 'Window end', local(nextDay));
     await page.fill('#headerTarget', '1000');
     await page.selectOption('#slice-0-product', { label: `${world.productName} (E2E-PP-${world.suffix})` });
     await page.getByTestId('plan-save').click();
@@ -186,7 +209,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
 
     // exclude shift B through a new calendar version (published versions are immutable)
     await openTab(page, 'calendars');
-    await page.selectOption('#calendarScope', { label: world.planUnitName });
+    await chooseCalendarOf(page, world.planUnitName);
     await page.locator('[data-testid="calendar-version-row"][data-version="1"]').click();
     await page.getByTestId('calendar-new-from').click();
     await page.fill('#calFrom', world.planDay);
@@ -197,9 +220,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await page.selectOption('#exclusion-0-kind', 'no_demand');
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
-    await page.getByTestId('calendar-publish').click();
-    await expect(page.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
-    await page.keyboard.press('Escape');
+    await publishAsSecondWriter(page, browser);
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
 
     await openPlan(page);
@@ -215,7 +236,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await editWindow(page, dayStart, nextDay);
     await page.getByTestId('plan-generate').click();
     await expect(page.getByTestId('generation-status')).toHaveAttribute('data-state', 'completed', { timeout: 60_000 });
-    await expect(page.getByTestId('periods-generated')).toContainText('Periods generated', { timeout: 15_000 });
+    await expect(page.getByTestId('periods-generated')).toHaveText(/^Generated /, { timeout: 15_000 }); // page 34: "Generated <plant time>"
     // the author's approve control is disabled (D06); the second approver approves
     await expect(page.getByTestId('approve-plan-submit')).toBeDisabled();
     const approver = await secondApproverPage(browser);

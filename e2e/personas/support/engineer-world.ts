@@ -72,13 +72,14 @@ async function masterData(setup: string, tenantId: string, suffix: string, kind:
     command(setup, '/v2/calendar-versions', { unitId, timezone: 'UTC', operationalDayStart: '06:00', shiftTemplates: kind === 'PD' ? PD_SHIFTS : PLAN_SHIFTS, effectiveFrom: utcDate(-6) }),
     'calendar',
   );
-  await created(command(setup, `/v2/calendar-versions/${calendar}/publish`, {}), 'publish calendar');
+  const approver = await secondApproverToken(setup);
+  // page 52 (owner D24): the drafter cannot publish its own calendar version; the second manager approver publishes
+  await created(command(approver, `/v2/calendar-versions/${calendar}/publish`, {}), 'publish calendar');
   const productName = `${PREFIX} product ${suffix}`;
   const productCode = `${PREFIX}-P-${suffix}`;
   const productId = await created(call(setup, 'POST', '/products', { name: productName, code: productCode, tenantId }), 'product');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(setup, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
-  const approver = await secondApproverToken(setup);
   await created(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
   const rates: Rates = kind === 'PD' ? { planning: '90', sustained: '100' } : { planning: '50', sustained: '60' };
   for (const [rateKind, rate] of Object.entries(rates)) {

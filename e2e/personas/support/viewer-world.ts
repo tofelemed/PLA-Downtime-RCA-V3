@@ -25,11 +25,12 @@ export const DEMO_HEADER = { 'X-Tenant-Id': DEMO.id };
 export { call, command, plantTrigger, selectPlant, type ApiErrorBody };
 
 /** The menus the two plants must offer (navigation-items.ts): operator at home, every read screen as viewer. */
-export const OPERATOR_MENU = ['/dashboard', '/pla-analytics', '/events', '/downtime', '/tasks', '/master-data'];
-export const OPERATOR_HIDDEN = ['/enhanced-historian', '/reports', '/planning', '/production-plans', '/rca', '/master-data/codes-rules', '/finance', '/users'];
+// page 40: operators reach Reports (the Shift handover only); page 43: the Setup entry is the guide, which an operator does not reach
+export const OPERATOR_MENU = ['/dashboard', '/reports', '/pla-analytics', '/events', '/downtime', '/tasks'];
+export const OPERATOR_HIDDEN = ['/enhanced-historian', '/equipment-setup', '/planning', '/production-plans', '/rca', '/master-data/codes-rules', '/finance', '/users'];
 export const VIEWER_MENU = [
   '/dashboard', '/reports', '/pla-analytics', '/planning', '/events', '/downtime', '/rca',
-  '/rca-knowledge-base', '/master-data', '/finance', '/tasks',
+  '/rca-knowledge-base', '/equipment-setup', '/finance', '/tasks', // page 43: /master-data redirects to the Setup guide
 ];
 /** owner 18 Oct 2026: the Integration section (Connectivity, Enhanced Historian) is SuperAdmin-only */
 export const VIEWER_HIDDEN = [ '/users', '/permissions', '/admin', '/connectivity', '/enhanced-historian', '/audit', '/admin?tab=settings'];
@@ -91,12 +92,13 @@ export async function expectMenu(page: Page, offered: string[], hidden: string[]
   for (const href of hidden) await expect(menu.locator(`a[href="${href}"]`), `menu must not offer ${href}`).toHaveCount(0);
 }
 
-/** Unit names a multi-check filter offers (the Event Hub, Downtime and PLA screens share the control). */
+/** The unit names the band's units search field offers (pages 13 and 29: its list, opened by "Show all units"). */
 export async function unitOptionsOf(page: Page, filterTestId = 'filter-units'): Promise<string[]> {
-  await page.getByTestId(filterTestId).click();
-  const options = page.locator('[role="dialog"][data-state="open"]').getByRole('checkbox');
+  const field = page.getByTestId(filterTestId);
+  await field.getByRole('button', { name: 'Show all units' }).click();
+  const options = field.getByRole('listbox', { name: 'Units' }).getByRole('option');
   await expect(options.first()).toBeVisible({ timeout: 30_000 });
-  const names = await options.evaluateAll((nodes) => nodes.map((node) => node.parentElement?.textContent?.trim() ?? ''));
+  const names = (await options.allTextContents()).map((name) => name.trim());
   await page.keyboard.press('Escape');
   return names;
 }
@@ -131,11 +133,13 @@ export async function openHub(page: Page, unitName: string | null): Promise<void
   if (unitName) await chooseUnit(page, unitName);
 }
 
+/** Ticks one unit in the band's units search field (page 29: "Show all units" lists them; the tick applies when the list closes). */
 export async function chooseUnit(page: Page, unitName: string, filterTestId = 'filter-units'): Promise<void> {
-  await page.getByTestId(filterTestId).click();
-  await page.getByRole('checkbox', { name: unitName, exact: true }).check();
+  const field = page.getByTestId(filterTestId);
+  await field.getByRole('button', { name: 'Show all units' }).click();
+  await field.getByRole('option', { name: unitName, exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId(filterTestId)).toHaveAttribute('aria-label', /1 selected/);
+  await expect(field.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', unitName);
 }
 
 export const eventRow = (page: Page, id: string): Locator => eventRowOf(page, id);

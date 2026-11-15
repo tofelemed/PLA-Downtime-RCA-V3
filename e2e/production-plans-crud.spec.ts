@@ -427,7 +427,7 @@ test.describe('Production Plans CRUD Operations', () => {
   test('UI: the old Production Plans address opens the v2 plans list', async ({ page }) => {
     await loginViaAPI(page);
     await page.goto('/production-plans');
-    await expect(page).toHaveURL(/\/planning\?tab=plans/);
+    await expect(page).toHaveURL(/\/planning(\?|$)/); // the old address redirects to the bare plans list (page 33)
     await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('plans-tab')).toBeVisible({ timeout: 60_000 });
   });

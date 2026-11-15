@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
-import { fillPlantDateTime, plantLocal } from '../test-utils/planning-world';
+import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf } from '../test-utils/planning-world';
 import { api, itemsOf, ok, post } from './support/manager-api';
 import { expectHidden, expectRefused } from './support/hidden-controls';
-import { JONAS, MDA, PREFIX, mdaProduct, mdaUnit, sessionOf, shortId, utcDate, type Session } from './support/masterdata-world';
+import { JONAS, MDA, PREFIX, asUser, mdaProduct, mdaUnit, sessionOf, shortId, utcDate, type Session } from './support/masterdata-world';
 
 /**
  * Master data admin persona — journey 4 on `/planning` (profiles and calendars):
- * Felix (CALENDAR_WRITERS, PROFILE_WRITERS) drafts and publishes a unit calendar (the server allows a
- * master_data_admin to publish: calendar-roles.ts), adds a crew with a rotation that includes days off
+ * Felix (CALENDAR_WRITERS, PROFILE_WRITERS) drafts a unit calendar that Jonas, another calendar writer, publishes
+ * (page 52, owner D24: never the drafter; calendar-publish-duties.ts), adds a crew with a rotation that includes days off
  * (`-`), drafts a profile (missing product → validation error) with planning and sustained rates; his
  * approve controls are not offered and the server refuses them (403 FORBIDDEN_ROLE); Jonas (manager) approves through the API as setup, and
  * Felix sees the approved versions after a reload. Data: unit `P-MDA-CAL …`, product, calendar, crew
@@ -30,8 +30,6 @@ async function openTab(page: Page, tab: 'profiles' | 'calendars'): Promise<void>
   await page.goto(`/planning?tab=${tab}`);
   await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId(`${tab}-tab`)).toBeVisible({ timeout: 60_000 });
-  const header = (await page.getByTestId('scope-header').locator(':scope > div').first().textContent()) ?? '';
-  timezone = /([A-Za-z_]+\/[A-Za-z_]+|UTC) \(/.exec(header)?.[1] ?? 'UTC';
 }
 
 const local = (utc: string) => plantLocal(utc, timezone);
@@ -63,13 +61,14 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     jonas = await sessionOf(JONAS);
     unit = await mdaUnit(felix.token, felix.tenantId, 'CAL', suffix);
     product = await mdaProduct(felix.token, felix.tenantId, 'CAL', suffix);
+    timezone = await plantZoneOf(felix.token); // page 33: the scope header that showed the plant clock is gone
   });
 
-  test('MDA-04a Felix: calendar draft (no date refused) → published; crew with a rotation including days off', async ({ page }) => {
+  test('MDA-04a Felix: calendar draft (no date refused) → published by Jonas; crew with a rotation including days off', async ({ page, browser }) => {
     await loginViaUI(page, MDA.felix.email, MDA.felix.password);
     await expect(page.locator('nav a[href="/planning"]')).toBeVisible();
     await openTab(page, 'calendars');
-    await page.selectOption('#calendarScope', { label: unit.unitName });
+    await chooseCalendarOf(page, unit.unitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
     await page.fill('#calTimezone', 'UTC');
     await page.fill('#calDayStart', '07:00'); // a change enables "Save"; the effective date is still missing
@@ -80,21 +79,32 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
 
-    // CALENDAR_WRITERS (master_data_admin, manager_approver) may publish: the server accepts it
-    await page.getByTestId('calendar-publish').click();
-    await expect(page.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
-    await page.keyboard.press('Escape');
+    // CALENDAR_WRITERS (master_data_admin, manager_approver) publish, but never their own draft (page 52, owner D24):
+    // Felix's "Publish…" is disabled with its reason; Jonas (manager approver, a calendar writer) publishes it
+    await expect(page.getByTestId('calendar-publish')).toBeDisabled();
+    await expect(page.getByText('You drafted this version: another calendar writer publishes it (separation of duties).')).toBeVisible();
+    const publisher = await asUser(browser, JONAS);
+    await publisher.goto(page.url());
+    await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
+    await publisher.getByTestId('calendar-publish').click();
+    await publisher.getByRole('alertdialog').getByRole('button', { name: 'Publish version', exact: true }).click(); // page 52: "Publish…" asks first
+    await expect(publisher.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
+    await publisher.keyboard.press('Escape');
+    await expect(publisher.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 20_000 });
+    await publisher.context().close();
+    await page.reload(); // Felix's address of the draft opens the published version, read-only
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 20_000 });
     await expect(page.getByTestId('calendar-immutable')).toBeVisible();
-    await expect(page.locator('#calTimezone')).toBeDisabled();
+    await expect(page.locator('#calTimezone')).toHaveCount(0); // page 52 ruling 16: a published version is read-only cards, no inputs
     await expect(page.getByTestId('calendar-save')).toHaveCount(0);
     const versions = await api<{ items: Array<{ state: string; operationalDayStart: string }> }>(felix.token, 'GET', `/v2/calendar-versions?unitId=${unit.unitId}&limit=20`);
     expect(itemsOf(versions.body).map((v) => v.state)).toEqual(['published']);
     expect(itemsOf(versions.body)[0].operationalDayStart).toBe('07:00');
 
     // a crew and a rotation with two days off per cycle (the field documents "-" = off)
-    await openTab(page, 'calendars');
-    // "Add crew" / "Add rotation" in the section header open dialogs; a dialog closes only on success
+    await page.goto('/setup/calendars?view=crews'); // page 52 ruling 2: the Crews view of Calendars & crews
+    await expect(page.getByTestId('crew-rotations')).toBeVisible({ timeout: 60_000 });
+    // "Add crew" / "Add rotation" in the Rotations card's head open dialogs; a dialog closes only on success
     await page.getByTestId('crew-add').click();
     const crewDialog = page.getByRole('dialog', { name: 'Add crew' });
     await crewDialog.locator('#crewName').fill(crewName);
@@ -110,7 +120,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await expect(rotationDialog.getByTestId('refusal')).toHaveCount(0);
     await expect(rotationDialog).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 60_000 }); // the server re-assigns future shift instances
-    await expect(page.getByTestId('rotation-list').locator('tbody tr').first()).toContainText('A,A,B,B,C,C,-,-');
+    await expect(page.getByTestId('rotation-list').locator('tbody tr').first()).toContainText('A, A, B, B, C, C, off, off'); // page 52: "Shift cycle" in words
     const crews = await api<{ items: Array<{ id: string; name: string }> }>(felix.token, 'GET', '/v2/crews?limit=200');
     expect(crews.status).toBe(200);
     const crew = itemsOf(crews.body).find((entry) => entry.name === crewName);

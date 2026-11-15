@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { call, command } from '../test-utils/downtime-world';
-import { fillPlantDateTime, plantLocal } from '../test-utils/planning-world';
+import { fillPlantDateTime, plantLocal, plantZoneOf } from '../test-utils/planning-world';
 import { AISHA, HANNAH, NOAH, SETUP_MANAGER, apiSession } from './support/engineer-users';
 import { seedEngineerWorld, type EngineerWorld } from './support/engineer-world';
 import { expectHidden, expectRefused } from './support/hidden-controls';
@@ -25,8 +25,6 @@ async function openTab(page: Page, tab: 'plans' | 'profiles' | 'calendars'): Pro
   await page.goto(`/planning?tab=${tab}`);
   await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId(`${tab}-tab`)).toBeVisible({ timeout: 60_000 });
-  const header = (await page.getByTestId('scope-header').locator(':scope > div').first().textContent()) ?? '';
-  timezone = /([A-Za-z_]+\/[A-Za-z_]+|UTC) \(/.exec(header)?.[1] ?? 'UTC';
 }
 
 const local = (utc: string) => plantLocal(utc, timezone);
@@ -56,6 +54,7 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     const setup = await apiSession(SETUP_MANAGER);
     const aisha = await apiSession(AISHA);
     world = await seedEngineerWorld(setup.token, aisha.token, aisha.tenantId, 'PLAN');
+    timezone = await plantZoneOf(aisha.token); // page 33: the scope header that showed the plant clock is gone
   });
 
   test('J1 Noah: validation errors, draft plan saved with a 300/300/400 preview, no approve control and the server refuses approval with 403, plan persists after reload', async ({ page }) => {
@@ -67,7 +66,7 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     await openTab(page, 'plans');
     await page.selectOption('#planUnitFilter', { label: world.unitName });
     await page.getByTestId('plan-new').click();
-    await expect(page).toHaveURL(/\/planning\/plans\/new$/);
+    await expect(page).toHaveURL(/\/planning\/plans\/new(\?|$)/); // page 33: "New plan" hands the list as `?back=`
     await page.fill('#planName', planName);
     await page.selectOption('#planUnit', { label: world.unitName });
 
@@ -76,13 +75,13 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     await expect(page.getByTestId('field-planFrom')).toContainText('Enter the window start');
     await expect(page.getByTestId('field-error-headerTarget')).toContainText('needs a plan target');
     await fillPlantDateTime(page, 'Window start', local(nextDay));
-    await fillPlantDateTime(page, 'Window end (exclusive)', local(dayStart));
+    await fillPlantDateTime(page, 'Window end', local(dayStart)); // page 35: "(exclusive)" is the field's hint now
     await page.getByTestId('plan-save').click();
     await expect(page.getByTestId('field-planTo')).toContainText('The window end must be after the start');
     expect(await findPlan((await apiSession(NOAH)).token, planName)).toBeNull();
 
     await fillPlantDateTime(page, 'Window start', local(dayStart));
-    await fillPlantDateTime(page, 'Window end (exclusive)', local(nextDay));
+    await fillPlantDateTime(page, 'Window end', local(nextDay));
     await page.fill('#headerTarget', '1000');
     await page.selectOption('#slice-0-product', { label: `${world.productName} (${world.productCode})` });
     await page.getByTestId('plan-save').click();
@@ -108,7 +107,9 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     const row = page.getByTestId('plan-row').filter({ hasText: planName });
     await expect(row).toHaveCount(1);
     await row.click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(planName);
+    // page 34: the h1 is "Plan"; the plan's name is in the band's plan selector and the browser tab ("<plan> · plan")
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan');
+    await expect(page).toHaveTitle(new RegExp(`^${planName} · plan`));
     await expect(page.getByTestId('plan-detail')).toBeVisible();
     await expect(page.getByTestId('plan-edit')).toBeVisible(); // a draft stays editable by the engineer
   });
@@ -121,7 +122,8 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
     const row = page.locator('[data-testid="rate-row"][data-kind="planning"][data-version="1"]');
     await expect(row).toHaveAttribute('data-state', 'approved');
     // Retire is a manager-approver control: not offered to an engineer, and the server still refuses it
-    await expectHidden(row.getByRole('button', { name: 'Retire' }));
+    // page 53: "Retire…" sits in the row's Actions cell, outside the marker of a reader's row; look in the whole table row
+    await expectHidden(page.locator('tr', { has: row }).getByRole('button', { name: 'Retire…' }));
     const hannah = await apiSession(HANNAH);
     const rates = await call<{ items: Array<{ id: string; rateKind: string; state: string }> }>(hannah.token, 'GET', `/v2/profiles/${world.profileId}/rates`);
     const planning = rates.body.items.find((rate) => rate.rateKind === 'planning');

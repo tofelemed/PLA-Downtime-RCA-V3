@@ -39,21 +39,25 @@ async function assertWeeklyBuckets(token: string, unitId: string, day: number): 
   }
 }
 
+/** Month names of the short plant form (src/lib/dates/short-date.ts): Gregorian three letters, Persian in full. */
+const SHORT_MONTHS = {
+  gregorian: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  persian: ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'],
+} as const;
+
+/**
+ * Page 57: a version's dates are short plant forms in text ("Drafted by … · 15 Nov 08:42" / "· ۲۴ Aban ۰۸:۴۲"), with
+ * no `<time>` element and the year only outside the plant year; the month name says the calendar, the digits the digits.
+ */
 async function assertPlantDate(page: Page, settings: DisplaySettings): Promise<void> {
   await page.goto('/connectivity/source-status');
-  const time = page.getByTestId('mapping-version').first().locator('time').first();
-  await expect(time).toBeVisible();
-  const iso = await time.getAttribute('datetime');
-  expect(iso).toBeTruthy();
-  const locale = settings.digits === 'persian' ? 'fa-IR' : 'en-GB';
-  const year = new Intl.DateTimeFormat(locale, {
-    calendar: settings.calendarSystem === 'gregorian' ? 'gregory' : settings.calendarSystem,
-    numberingSystem: settings.digits === 'persian' ? 'arabext' : 'latn',
-    timeZone: settings.timezone, year: 'numeric',
-  }).formatToParts(new Date(iso!)).find((part) => part.type === 'year')!.value;
-  await expect(time).toContainText(year);
-  if (settings.digits === 'persian') await expect(time).toContainText(/[۰-۹]/);
-  else await expect(time).not.toContainText(/[۰-۹]/);
+  const line = page.getByTestId('mapping-decision').first();
+  await expect(line).toBeVisible();
+  const month = (calendar: DisplaySettings['calendarSystem']) => new RegExp(`\\b(?:${SHORT_MONTHS[calendar].join('|')})\\b`);
+  await expect(line).toContainText(month(settings.calendarSystem)); // redesign: verify on run
+  await expect(line).not.toContainText(month(settings.calendarSystem === 'persian' ? 'gregorian' : 'persian'));
+  if (settings.digits === 'persian') await expect(line).toContainText(/[۰-۹]/);
+  else await expect(line).not.toContainText(/[۰-۹]/);
 }
 
 test('plant calendar, digits and reporting week propagate to dates and server weekly buckets', async ({ page, browser }) => {

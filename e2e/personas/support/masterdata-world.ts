@@ -147,7 +147,8 @@ export async function seedPlanWorld(author: Session, approver: Session, kind: st
     }),
     'calendar',
   );
-  await ok(post(author.token, `/v2/calendar-versions/${calendarId}/publish`, {}), 'publish calendar');
+  // page 52 (owner D24): the drafter cannot publish its own calendar version; the manager (a calendar writer) publishes
+  await ok(post(approver.token, `/v2/calendar-versions/${calendarId}/publish`, {}), 'publish calendar');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(post(author.token, '/v2/profiles', { unitId: unit.unitId, productId: product.productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
   await ok(post(approver.token, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');

@@ -162,7 +162,7 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     await approvePeriod((await apiSession(SETUP_MANAGER)).token, world.periods.c);
     const shiftC = { from: new Date(world.dayStart + 16 * HOUR).toISOString(), to: new Date(world.dayStart + 24 * HOUR).toISOString() };
     await loginViaUI(page, SAMUEL.email, SAMUEL.password);
-    await page.goto(scopeUrl('/reports', [world.unitId], shiftC, '&approved=1'));
+    await page.goto(scopeUrl('/reports', [world.unitId], shiftC, '&approved=1&view=production'));
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', world.unitId);
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}$/);

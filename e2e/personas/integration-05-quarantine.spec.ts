@@ -20,12 +20,18 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
 const row = (page: Page, code: string) => page.locator(`[data-testid="exception-row"][data-code="${code}"]`).first();
 
+/** Page 56 ruling 23: the connection's Quarantine tab is pinned to it, so it has no connection select. */
+async function expectPinnedQuarantine(page: Page): Promise<void> {
+  await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${state.connectionId}\\?tab=quarantine`));
+  await expect(page.getByTestId('q-connection')).toHaveCount(0);
+}
+
 async function openConnectionQuarantine(page: Page): Promise<void> {
   await uiLogin(page, CONSOLE_ADMIN);
   await openConsole(page);
   await selectConnection(page, state.connectionName);
   await page.getByTestId('tab-mqtt-quarantine').click();
-  await expect(page.getByTestId('q-connection')).toHaveValue(state.connectionId);
+  await expectPinnedQuarantine(page);
 }
 
 test.describe('Integration admin — quarantine', () => {
@@ -54,7 +60,7 @@ test.describe('Integration admin — quarantine', () => {
     expect(job?.health.counters.received).toBeGreaterThanOrEqual(before.received + 5);
 
     await page.getByTestId('tab-mqtt-quarantine').click();
-    await expect(page.getByTestId('q-connection')).toHaveValue(state.connectionId);
+    await expectPinnedQuarantine(page);
     await expect(async () => {
       await page.getByTestId('quarantine-refresh').click();
       for (const code of POISON_CODES) await expect(row(page, code)).toBeVisible({ timeout: 3_000 });

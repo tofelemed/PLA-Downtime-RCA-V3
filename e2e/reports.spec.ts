@@ -7,7 +7,7 @@ test.describe('Reports Module', () => {
   });
 
   test('reports page loads with the OEE and downtime view', async ({ page }) => {
-    await page.goto('/reports');
+    await page.goto('/reports?view=production'); // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('reports-v2')).toBeVisible();
     await expect(page.getByTestId('report-oee')).toBeVisible({ timeout: 15000 });

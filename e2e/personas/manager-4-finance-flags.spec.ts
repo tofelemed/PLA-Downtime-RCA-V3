@@ -152,7 +152,10 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
   test('J6d valuation policy: the finance maintainer drafts, Oliver cannot approve (403 FORBIDDEN_ROLE), the finance approver approves; older versions unchanged', async ({ browser }) => {
     const author = await financePage(browser, FINANCE_MAINTAINER);
     await author.goto('/finance');
-    await expect(author.getByTestId('policy-banner')).toBeVisible({ timeout: 60_000 });
+    // page 55: the banner shows only while the plant has no approved policy version (`data-approved="false"`)
+    await expect(author.getByTestId('policies-tab')).toBeVisible({ timeout: 60_000 });
+    if (policiesBefore.some((policy) => policy.approved)) await expect(author.getByTestId('policy-banner')).toHaveCount(0);
+    else await expect(author.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
     await author.getByTestId('policy-new').click();
     await fillDateTime(author, 'Starts', '2099-01-01T00:00');
     await author.fill('#policyNotes', policyNotes);
@@ -200,7 +203,8 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
     expect(entry?.userId).toBe(anna.userId);
 
     await loginViaUI(page, ADMINS.anna.email, ADMINS.anna.password);
-    for (const href of ['/downtime', '/planning', '/master-data', '/finance']) await expect(page.locator(`nav a[href="${href}"]`)).toBeVisible();
+    // page 43: /master-data redirects to the Setup guide, the menu's Setup entry
+    for (const href of ['/downtime', '/planning', '/equipment-setup', '/finance']) await expect(page.locator(`nav a[href="${href}"]`)).toBeVisible();
     await expect(page.locator('nav a[href="/admin"]')).toBeVisible(); // Admin Panel: plant-level tabs for a TenantAdmin
   });
 });

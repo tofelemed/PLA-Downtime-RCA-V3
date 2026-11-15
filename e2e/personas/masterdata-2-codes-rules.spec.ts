@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { findCode, findRule } from '../test-utils/codes-world';
-import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openRule } from './support/codes-finance-ui';
+import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openRule, openView, pickSearchOption } from './support/codes-finance-ui';
 import { api, itemsOf, post } from './support/manager-api';
 import { expectHidden, expectRefused } from './support/hidden-controls';
 import { JONAS, MDA, PREFIX, asUser, mdaUnit, sessionOf, shortId, type Session } from './support/masterdata-world';
@@ -31,7 +31,7 @@ const mappingRow = (page: Page, kind: string, version: number) => page.locator(`
 
 async function openMappings(page: Page, reason: string): Promise<void> {
   await openCode(page, 'reason-codes', reason);
-  await page.getByTestId('tab-code-mappings').click();
+  await openView(page, 'Views of this code', 'Default mappings');
 }
 
 test.describe('Master data admin — codes, default mappings and declarative rules (/codes-admin)', () => {
@@ -71,7 +71,7 @@ test.describe('Master data admin — codes, default mappings and declarative rul
     const alt = await findCode(hiro.token, ALT);
     const moved = await api(hiro.token, 'PUT', `/v2/reason-codes/${ids[ALT]}`, { parentId: ids[CHILD] }, { 'If-Match': `"${alt?.version}"` });
     expect(moved.status).toBe(200);
-    await page.getByTestId('code-move-target').selectOption({ label: `${ALT} — ${PREFIX}alternative` });
+    await pickSearchOption(page, 'code-move-target', `${ALT} — ${PREFIX}alternative`);
     await page.getByTestId('code-move-submit').click();
     await expect(adminRefusal(page)).toHaveAttribute('data-status', '422');
     await expect(adminRefusal(page)).toHaveAttribute('data-code', 'CODE_CYCLE');
@@ -94,7 +94,7 @@ test.describe('Master data admin — codes, default mappings and declarative rul
     await page.fill('#code-name', `${PREFIX}child renamed`);
     await page.getByTestId('code-save').click();
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-version', '2');
-    await page.getByTestId('tab-code-versions').click();
+    await openView(page, 'Views of this code', 'Versions');
     const version2 = page.getByRole('row').filter({ has: page.locator('[data-testid="code-version"][data-version="2"]') });
     await expect(version2.locator('[data-testid="version-change"][data-key="name"]')).toContainText('child renamed');
     await page.screenshot({ path: test.info().outputPath('mda-02a-reason-tree.png'), fullPage: true });
@@ -184,7 +184,7 @@ test.describe('Master data admin — codes, default mappings and declarative rul
     expect([byHiro.status, byHiro.body.code]).toEqual([403, 'FORBIDDEN_ROLE']);
     expect((await findRule(zara.token, ruleName))?.state).toBe('draft');
 
-    await page.getByTestId('tab-simulation').click();
+    await openView(page, 'Views of this rule', 'Simulation');
     await page.getByTestId('sim-unit').selectOption({ label: unit.unitName });
     await page.getByTestId('sim-run').click();
     await expect(page.getByTestId('sim-result')).toHaveAttribute('data-version', 'draft', { timeout: 30_000 });
@@ -209,7 +209,7 @@ test.describe('Master data admin — codes, default mappings and declarative rul
 
     // Zara sees both versions but her rollback is refused; version 2 stays in force
     await openRule(page, zara.token, ruleName);
-    await page.getByTestId('tab-rule-versions').click();
+    await openView(page, 'Views of this rule', 'Versions');
     await expect(page.locator('[data-testid="rule-version"][data-version="2"]')).toHaveAttribute('data-current', 'true');
     await expectHidden(ruleVersionRow(page, 1).getByTestId('rule-rollback'));
     const current = await findRule(zara.token, ruleName);

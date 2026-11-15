@@ -33,8 +33,10 @@ async function openSection(page: Page, path: string, heading: string): Promise<v
 async function openFromList(page: Page, search: string, code: string, name: string): Promise<void> {
   await page.getByRole('searchbox', { name: search }).fill(code);
   await page.getByRole('link', { name, exact: true }).click();
-  // page 46: a unit page's h1 is "Production unit" and its band selector shows the name; other records keep the name as h1
-  await expect(page.getByRole('heading', { level: 1, name }).or(page.getByPlaceholder(name, { exact: true }))).toBeVisible({ timeout: 30_000 });
+  // pages 46, 47, 49: the record page's h1 is its kind ("Production unit", "Asset", "Product"); the band field names the
+  // record: the unit's and the asset's name, the product's "code — name"
+  const bandField = page.getByPlaceholder(name, { exact: true }).or(page.getByPlaceholder(`${code} — ${name}`, { exact: true }));
+  await expect(bandField).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('ADM-03 Master data for Demo Plant 2', () => {
@@ -48,7 +50,8 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     await openSection(page, '/master-data/units', 'Production units');
     await page.getByRole('link', { name: 'Add unit' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Create production unit' })).toBeVisible();
-    await expect(page.getByText('Plant: Demo Plant 2', { exact: true })).toBeVisible();
+    // page 46: the create form's Plant part is a select showing the plant chosen in the header
+    await expect(page.getByRole('combobox', { name: 'Plant', exact: true })).toContainText('Demo Plant 2'); // redesign: verify on run
 
     // validation: a code that already exists in the plant is refused on the code field
     await page.locator('#name').fill(name);
@@ -102,14 +105,20 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     await page.locator('#name').fill(name);
     await page.locator('#code').fill('DP2-PROD-A');
     await page.locator('#uom').fill('t');
+    // page 49 (Ask 49.2): no availability is preselected; Create stops on "Choose who can use the product." without one
+    const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
+    await organizationWide.click();
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByText(/This code is already used/)).toBeVisible();
 
     await page.locator('#code').fill(code);
     await page.locator('#description').fill('created by the admin persona journey');
+    await expect(organizationWide).toBeChecked();
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await page.getByRole('dialog', { name: 'Product created' }).getByRole('link', { name: 'View product' }).click();
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    // page 49: the product page's h1 is "Product"; the band field shows "code — name"
+    await expect(page.getByRole('heading', { level: 1, name: 'Product' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Product', exact: true })).toHaveAttribute('placeholder', `${code} — ${name}`);
 
     const helena = await apiLogin(USERS.helena);
     const products = await call<ProductRecord[]>(helena.token, 'GET', '/products');
@@ -119,7 +128,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     note(
       test.info(),
       'observation',
-      `By default a product belongs to the organisation of the selected plant (organizationId=${created?.organizationId}, tenantId=${created?.tenantId ?? 'null'}); "This plant only" keeps it to Demo Plant 2.`,
+      `"All plants of the organization" stores the product on the organisation of the selected plant (organizationId=${created?.organizationId}, tenantId=${created?.tenantId ?? 'null'}); "This plant only" keeps it to Demo Plant 2. Since page 49 neither is preselected.`,
     );
 
     await openSection(page, '/master-data/products', 'Products');

@@ -152,7 +152,7 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     const unit = world.dashboard.unitId;
     const firstOee = reportRequest(page, 'oee');
-    await page.goto('/reports');
+    await page.goto('/reports?view=production'); // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     // "all units" is sent as the named list (§16.2) up to 100 units; a bigger plant (the demo plant
     // collects E2E units run after run) leaves the scope to the server rather than send a huge URL
@@ -162,7 +162,7 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     else expect(sent).toEqual([]);
 
     const scoped = reportRequest(page, 'oee', (url) => url.searchParams.getAll('unitIds').join() === unit && url.searchParams.get('approvedOnly') === 'true');
-    await page.goto(scopeUrl('/reports', [unit], world.shiftA, '&approved=1'));
+    await page.goto(scopeUrl('/reports', [unit], world.shiftA, '&approved=1&view=production'));
     await scoped;
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit);
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}$/);

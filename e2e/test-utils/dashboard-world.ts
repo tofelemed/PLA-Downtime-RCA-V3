@@ -60,7 +60,8 @@ async function unitWithProfile(token: string, approver: string, tenantId: string
     }),
     'calendar',
   );
-  await created(command(token, `/v2/calendar-versions/${calendar}/publish`, {}), 'publish calendar');
+  // page 52 (owner D24): the drafter cannot publish its own calendar version; the second manager approver publishes
+  await created(command(approver, `/v2/calendar-versions/${calendar}/publish`, {}), 'publish calendar');
   const productId = await created(call(token, 'POST', '/products', { name: `E2E PD product ${suffix}`, code: `E2E-PDP-${suffix}`, tenantId }), 'product');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(token, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');

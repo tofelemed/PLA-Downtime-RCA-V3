@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { api, itemsOf } from './support/manager-api';
-import { fillPlantDateTime } from '../test-utils/planning-world';
-import { addRateDraft, local, openPlanOfUnit, openPlanningTab, openProfile, previewPeriods, previewTargets, rateLine, rateRow } from './support/manager-planning';
+import { chooseCalendarOf, fillPlantDateTime } from '../test-utils/planning-world';
+import { addRateDraft, loadPlantZone, local, openCrews, openPlanOfUnit, openPlanningTab, openProfile, previewPeriods, previewTargets, rateLine, rateRow } from './support/manager-planning';
 import { asUser, MANAGERS, PREFIX, sessionOf, utcDate, type Session } from './support/manager-users';
 import { seedPlanningUnit, type PlanningUnit } from './support/manager-world';
 
@@ -11,9 +11,10 @@ import { seedPlanningUnit, type PlanningUnit } from './support/manager-world';
  * 1. plan lifecycle: Jonas (Manager) drafts a plan in the UI (a validation error first), previews and
  *    generates; Fatima (another Manager) approves it; the version is frozen (no edit in the UI, the API
  *    answers 409 VERSION_NOT_DRAFT); verified through GET /v2/production-plans (PLAN03 pattern).
- * 2. calendars and rates: Erik publishes a unit calendar (immutable afterwards) and adds a crew with a
- *    rotation; Erik drafts a profile and a planning rate, Laura approves both; an overlapping planning
- *    version is refused with 409 VERSION_OVERLAP and approved with "supersede", which closes version 1.
+ * 2. calendars and rates: Erik drafts a unit calendar, Laura publishes it (page 52, owner D24: never the
+ *    drafter; immutable afterwards) and Erik adds a crew with a rotation; Erik drafts a profile and a planning
+ *    rate, Laura approves both; an overlapping planning version is refused with 409 VERSION_OVERLAP and approved
+ *    with "supersede", which closes version 1.
  * Data: units `P-MGR-PLAN …` / `P-MGR-CAL …`, product `P-MGR-product …`, plan `P-MGR-PLAN …` — kept.
  * J2c (rotation with days off) runs last so that a failure there never blocks J2b.
  */
@@ -48,7 +49,7 @@ async function fillPlanForm(page: Page, to: string): Promise<void> {
   await page.fill('#planName', planName);
   await page.selectOption('#planUnit', { label: planUnit.unitName });
   await fillPlantDateTime(page, 'Window start', local(dayStart));
-  await fillPlantDateTime(page, 'Window end (exclusive)', local(to));
+  await fillPlantDateTime(page, 'Window end', local(to)); // page 35: "(exclusive)" is the field's hint now
   await page.fill('#headerTarget', '2160');
   await page.selectOption('#slice-0-product', { label: `${planUnit.productName} (${planUnit.productCode})` });
 }
@@ -57,6 +58,7 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
   test.beforeAll(async () => {
     test.setTimeout(240_000);
     jonas = await sessionOf(MANAGERS.jonas);
+    await loadPlantZone(jonas.token);
     planUnit = await seedPlanningUnit(jonas.token, jonas.tenantId, 'PLAN');
     calUnit = await seedPlanningUnit(jonas.token, jonas.tenantId, 'CAL', { bare: true });
     planName = `${PREFIX}PLAN ${planUnit.unitCode.slice(-8)}`;
@@ -76,7 +78,7 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await expect(page.getByTestId('field-planTo')).toContainText('after');
     expect(await findPlanId(jonas.token, planUnit.unitId, planName)).toBe('');
 
-    await fillPlantDateTime(page, 'Window end (exclusive)', local(nextDay));
+    await fillPlantDateTime(page, 'Window end', local(nextDay));
     await page.getByTestId('plan-save').click();
     await expect(page.getByTestId('plan-detail')).toBeVisible();
     // 3 × 8 h at the approved planning rate of 90 t/h = 720 t per shift, Σ = header
@@ -85,7 +87,7 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await expect(previewPeriods(page).first()).not.toHaveAttribute('data-excluded', 'true');
     await page.getByTestId('plan-generate').click();
     await expect(page.getByTestId('generation-status')).toHaveAttribute('data-state', 'completed', { timeout: 60_000 });
-    await expect(page.getByTestId('periods-generated')).toContainText('Periods generated', { timeout: 15_000 });
+    await expect(page.getByTestId('periods-generated')).toHaveText(/^Generated /, { timeout: 15_000 }); // page 34: "Generated <plant time>"
     planId = await findPlanId(jonas.token, planUnit.unitId, planName);
     expect(planId).not.toBe('');
     expect((await versionState(jonas.token, planId)).state).not.toBe('approved');
@@ -118,10 +120,10 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await expect(page.getByTestId('plan-detail').getByTestId('version-state').first()).toHaveAttribute('data-state', 'approved');
   });
 
-  test('J2a Erik publishes a unit calendar (immutable afterwards) and adds a crew with a rotation', async ({ page }) => {
+  test('J2a Erik drafts a unit calendar, Laura publishes it (immutable afterwards); Erik adds a crew with a rotation', async ({ page, browser }) => {
     await loginViaUI(page, MANAGERS.erik.email, MANAGERS.erik.password);
     await openPlanningTab(page, 'calendars');
-    await page.selectOption('#calendarScope', { label: calUnit.unitName });
+    await chooseCalendarOf(page, calUnit.unitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
     await page.fill('#calTimezone', 'UTC');
     await page.fill('#calDayStart', '07:00'); // a change enables "Save"; the effective date is still missing
@@ -130,19 +132,27 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await page.fill('#calFrom', utcDate(-1));
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
-    await page.getByTestId('calendar-publish').click();
-    await expect(page.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
-    await expect(page.getByTestId('calendar-immutable')).toBeVisible();
-    await expect(page.locator('#calTimezone')).toBeDisabled();
-    await expect(page.getByTestId('calendar-save')).toHaveCount(0);
-    await expect(page.getByTestId('calendar-new-from')).toBeVisible();
+    // page 52 (owner D24, Ask 52.3): the drafter cannot publish its version; another calendar writer (Laura) publishes it
+    await expect(page.getByTestId('calendar-publish')).toBeDisabled();
+    await expect(page.getByText('You drafted this version: another calendar writer publishes it (separation of duties).')).toBeVisible();
+    const laura = await asUser(browser, MANAGERS.laura);
+    await laura.goto(page.url());
+    await expect(laura.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft', { timeout: 60_000 });
+    await laura.getByTestId('calendar-publish').click();
+    await laura.getByRole('alertdialog').getByRole('button', { name: 'Publish version', exact: true }).click(); // page 52: "Publish…" asks first
+    await expect(laura.getByTestId('save-result-dialog')).toContainText('Published:', { timeout: 15_000 }); // result dialog (DECISIONS 2026-10-22)
+    await laura.keyboard.press('Escape');
+    await expect(laura.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'published', { timeout: 15_000 });
+    await expect(laura.getByTestId('calendar-immutable')).toBeVisible();
+    await expect(laura.locator('#calTimezone')).toHaveCount(0); // page 52 ruling 16: a published version is read-only cards, no inputs
+    await expect(laura.getByTestId('calendar-save')).toHaveCount(0);
+    await expect(laura.getByTestId('calendar-new-from')).toBeVisible();
+    await laura.context().close();
     const versions = await api<{ items: Array<{ state: string }> }>(jonas.token, 'GET', `/v2/calendar-versions?unitId=${calUnit.unitId}&limit=20`);
     expect(itemsOf(versions.body).map((v) => v.state)).toEqual(['published']);
 
-    await openPlanningTab(page, 'calendars');
-    // "Add crew" / "Add rotation" in the section header open dialogs that close on success
+    await openCrews(page);
+    // "Add crew" / "Add rotation" in the Rotations card's head open dialogs that close on success
     await page.getByTestId('crew-add').click();
     const crewDialog = page.getByRole('dialog', { name: 'Add crew' });
     await crewDialog.locator('#crewName').fill(crewName);
@@ -157,7 +167,7 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await rotationDialog.getByRole('button', { name: 'Add rotation' }).click();
     await expect(rotationDialog).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 60_000 }); // the server re-assigns future shift instances
-    await expect(page.getByTestId('rotation-list').locator('tbody tr').first()).toContainText('A,A,B,B,C,C');
+    await expect(page.getByTestId('rotation-list').locator('tbody tr').first()).toContainText('A, A, B, B, C, C'); // page 52: "Shift cycle" in words
     const crews = await api<{ items: Array<{ name: string }> }>(jonas.token, 'GET', '/v2/crews?limit=200');
     expect(crews.status).toBe(200);
     expect(itemsOf(crews.body).map((crew) => crew.name)).toContain(crewName);
@@ -189,9 +199,12 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
 
     const laura = await asUser(browser, MANAGERS.laura);
     await openProfile(laura, calUnit.unitName, profileId);
+    // page 53 ruling 10: "Approve…" asks first; the confirmation's button approves
     await laura.getByTestId('profile-actions').getByTestId('approve-version').click();
+    await laura.getByRole('alertdialog').getByRole('button', { name: 'Approve profile version', exact: true }).click();
     await expect(laura.getByTestId('profile-actions').getByTestId('approve-version')).toHaveCount(0, { timeout: 20_000 });
     await rateRow(laura, 'planning', 1).getByTestId('approve-version').click();
+    await laura.getByRole('alertdialog').getByRole('button', { name: 'Approve rate version', exact: true }).click();
     await expect(rateRow(laura, 'planning', 1)).toHaveAttribute('data-state', 'approved', { timeout: 20_000 });
 
     // a second open-ended planning version 30 days later overlaps version 1
@@ -200,11 +213,14 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await expect(rateRow(erik, 'planning', 2)).toHaveAttribute('data-state', 'draft');
     await openProfile(laura, calUnit.unitName, profileId);
     const draft = rateRow(laura, 'planning', 2);
+    // page 53 ruling 10: the refusal and the supersede choice are inside the confirmation, which stays open on a refusal
+    const confirm = laura.getByRole('alertdialog');
     await draft.getByTestId('approve-version').click();
-    await expect(draft.getByTestId('refusal')).toHaveAttribute('data-code', 'VERSION_OVERLAP', { timeout: 20_000 });
-    await expect(draft.getByTestId('refusal').getByTestId('refusal-conflict')).toContainText('Version 1');
-    await draft.getByTestId('supersede').click();
-    await draft.getByTestId('approve-version').click();
+    await confirm.getByRole('button', { name: 'Approve rate version', exact: true }).click();
+    await expect(confirm.getByTestId('refusal')).toHaveAttribute('data-code', 'VERSION_OVERLAP', { timeout: 20_000 });
+    await expect(confirm.getByTestId('refusal').getByTestId('refusal-conflict')).toContainText('Version 1');
+    await confirm.getByTestId('supersede').click();
+    await confirm.getByRole('button', { name: 'Approve rate version', exact: true }).click();
     await expect(draft).toHaveAttribute('data-state', 'approved', { timeout: 20_000 });
     await expect(rateRow(laura, 'planning', 1)).toHaveAttribute('data-state', 'approved');
     await expect(rateLine(laura, 'planning', 1)).not.toContainText('open-ended');
@@ -218,8 +234,7 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
 
   test('J2c a crew rotation with days off ("-" = off, as the field says) can be saved', async ({ page }) => {
     await loginViaUI(page, MANAGERS.erik.email, MANAGERS.erik.password);
-    await openPlanningTab(page, 'calendars');
-    await page.selectOption('#calendarScope', { label: calUnit.unitName });
+    await openCrews(page); // page 52: crews belong to the site, so the Crews view has no calendar scope
     await page.selectOption('#crewSelect', { label: crewName });
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 20_000 });
     await page.getByTestId('rotation-add').click();

@@ -2,10 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { PLANTS, USERS, apiLogin, call, expectToast, note, signIn, signOut } from './support/admin-helpers';
 
 /**
- * Admin persona — journey 4: User management (/users) and permissions (/permissions).
+ * Admin persona — journey 4: User management (/users) and what a user reaches (the user page; /permissions redirects).
  * Helena lists users, opens a Demo Plant 2 user and changes the display name (then restores it so other
  * personas keep their names) on the user's own page; OrgAdmins grant at most their rank; an Operator is
- * refused; the permissions matrix is read-only and says so (no Save, disabled switches, link to the user).
+ * refused; the reachable pages are read-only and say so (no Save, no switches, the access grants beside them).
  */
 interface UserRecord {
   id: string;
@@ -45,7 +45,7 @@ test.describe('ADM-04 users and permissions', () => {
 
     await signIn(page, USERS.helena);
     await page.goto('/users');
-    await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'User management', level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByLabel('Search users by name or e-mail').fill('Kenji');
     await expect(userRow(page, TARGET_EMAIL)).toBeVisible({ timeout: 30_000 });
 
@@ -67,8 +67,8 @@ test.describe('ADM-04 users and permissions', () => {
     await signIn(page, USERS.daniel);
     await page.goto('/users/new');
     await expect(page.getByRole('heading', { name: 'Add user', level: 1 })).toBeVisible({ timeout: 60_000 });
-    // the role choices come from the server: an OrgAdmin is offered no SuperAdmin role
-    await page.getByLabel('Role').click();
+    // the role choices come from the server: an OrgAdmin is offered no SuperAdmin role (page 60: the legacy role is the "Sign-in type")
+    await page.getByRole('combobox', { name: /Sign-in type/ }).click();
     await expect(page.getByRole('option', { name: 'Plant administrator' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'Super administrator' })).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -76,7 +76,7 @@ test.describe('ADM-04 users and permissions', () => {
     await signOut(page);
     await signIn(page, USERS.lucas);
     await page.goto('/users');
-    await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'User management', level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByLabel('Search users by name or e-mail').fill('Helena');
     await expect(page.getByText('No user matches the filters.')).toBeVisible({ timeout: 30_000 });
 
@@ -84,8 +84,10 @@ test.describe('ADM-04 users and permissions', () => {
     await signIn(page, USERS.liam);
     await page.goto('/users');
     await expect(page.getByText('Your roles in this plant do not include User management.')).toBeVisible({ timeout: 60_000 });
+    // page 60 Ask 60.1: /permissions opens User management, which refuses an Operator the same way
     await page.goto('/permissions');
-    await expect(page.getByText("You don't have permission to manage user permissions.")).toBeVisible({ timeout: 60_000 });
+    await expect(page).toHaveURL(/\/users\?tab=permissions/);
+    await expect(page.getByText('Your roles in this plant do not include User management.')).toBeVisible({ timeout: 60_000 });
   });
 
   test('ADM-04c validation: a new user needs a valid e-mail', async ({ page }) => {
@@ -111,28 +113,25 @@ test.describe('ADM-04 users and permissions', () => {
     expect(rejected.status).toBe(400);
   });
 
-  test('ADM-04d permissions: the list is honest — the reachable menu, no Save, a link to the user', async ({ page }) => {
+  test('ADM-04d permissions: the user page says what the user reaches — the menu of their roles, no Save, the access grants beside it', async ({ page }) => {
     await signIn(page, USERS.helena);
+    // page 60 Ask 60.1: the Permissions tab is gone; /permissions opens User management and the reachable menu is the
+    // "Pages reached" card of the user's own page
     await page.goto('/permissions');
-    await expect(page.getByRole('heading', { name: 'Permissions', level: 1 })).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel('Search users').fill('Kenji');
+    await expect(page).toHaveURL(/\/users$/, { timeout: 60_000 }); // redesign: verify on run
+    await expect(page.getByRole('heading', { name: 'User management', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel('Search users by name or e-mail').fill('Kenji');
     await page.getByRole('row', { name: /Kenji/ }).first().click();
-    await expect(page.getByText(/What .* reaches in this plant/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Pages reached' })).toBeVisible({ timeout: 60_000 });
     // nothing can be saved: no Save button; the list is the menu the user's plant roles reach (QA audit 2026-10-19)
     await expect(page.getByRole('button', { name: 'Save Permissions' })).toHaveCount(0);
     await expect(page.getByRole('switch')).toHaveCount(0);
     const modules = page.getByTestId('reachable-modules');
     await expect(modules).toBeVisible();
     await expect(modules).toContainText('Dashboard');
-    // the note says why, and sends the administrator to the user's role and access grants
-    const readOnlyNote = page.getByTestId('permissions-read-only-note');
-    await expect(readOnlyNote).toBeVisible();
-    await expect(readOnlyNote).toContainText('Per-user permission overrides are not stored');
-    const link = readOnlyNote.getByRole('link', { name: 'Open user and access' });
-    await expect(link).toHaveAttribute('href', /^\/users\/[0-9a-f-]+$/);
+    // access changes through the grants of the Access card on the same page (the read-only note and its link are gone)
+    await expect(page.getByRole('heading', { name: 'Access in this plant' })).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('adm-04d-read-only-matrix.png'), fullPage: true });
-    await link.click();
-    await expect(page.getByRole('heading', { name: 'Access in this plant' })).toBeVisible({ timeout: 60_000 });
     note(test.info(), 'observation', 'The permissions matrix is read-only by design; access changes through the role and the access grants.');
   });
 });

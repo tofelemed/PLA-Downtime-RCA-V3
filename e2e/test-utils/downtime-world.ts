@@ -64,14 +64,15 @@ async function unitWithCalendar(token: string, tenantId: string, suffix: string)
     }),
     'calendar',
   );
-  const published = await command(token, `/v2/calendar-versions/${calendar}/publish`, {});
+  const approver = await secondApproverToken(token);
+  // page 52 (owner D24): the drafter cannot publish its own calendar version; the second manager approver publishes
+  const published = await command(approver, `/v2/calendar-versions/${calendar}/publish`, {});
   if (published.status !== 200) throw new Error(`publish: ${published.status}`);
   const product = await created(call<{ id: string }>(token, 'POST', '/products', { name: `E2E DT product ${suffix}`, code: `E2E-DTP-${suffix}`, tenantId }), 'product');
   const profile = await created(
     command<{ id: string }>(token, '/v2/profiles', { unitId, productId: product, quantityUom: 't', rateTimebase: 'h', effectiveFrom: `${localDate(-5)}T00:00:00Z` }),
     'profile',
   );
-  const approver = await secondApproverToken(token);
   await created(command<{ id: string }>(approver, `/v2/profiles/${profile}/approve`, {}), 'approve profile');
   return { unitId, unitName };
 }

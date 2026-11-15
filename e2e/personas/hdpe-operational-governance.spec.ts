@@ -4,6 +4,7 @@ import type { UnitImpactRuleView } from '../../src/api/v2/types/unit-impact';
 import type { SourceStatusMappingView } from '../../src/api/v2/types/status-mappings';
 import type { RoleDelegationView } from '../../src/api/v2/types/role-delegations';
 import { apiLogin, call, command, signIn, signOut } from './support/admin-helpers';
+import { expectSodDisabled, SOD_HINT } from './support/hidden-controls';
 
 const JONAS = 'jonas.weber@demo.acme.com';
 const FATIMA = 'fatima.haddad@demo.acme.com';
@@ -101,8 +102,12 @@ test('unit impact rule is drafted in the UI and approved by a different manager'
   await signIn(page, FATIMA);
   // the list is paged (20 per page): open it filtered to the unit, at the draft's row (SETUP_UX_FIXES Phase 5)
   await page.goto(`/master-data/unit-impact-rules?unitId=${unit.id}#unit-impact-rule-${draft.id}`);
-  await row.getByTestId('supersede').check();
+  // page 51: "Approve…" asks first; the supersede choice sits inside the confirmation
   await row.getByTestId('approve-version').click();
+  const confirm = page.getByRole('alertdialog');
+  await confirm.getByTestId('supersede').check();
+  await confirm.getByRole('button', { name: 'Approve unit impact rule', exact: true }).click();
+  await expect(confirm).toBeHidden();
   await expect(row).toContainText('Approved');
   const saved = await call<UnitImpactRuleView>(author.token, 'GET', `/v2/unit-impact-rules/${draft.id}`);
   expect(saved.status).toBe(200);
@@ -130,8 +135,9 @@ test('source owner creates status rules and a separate accountant approves the v
   expect(created.status()).toBe(201);
   const draft = await created.json() as SourceStatusMappingView;
   const group = page.locator(`[data-testid="mapping-source-group"][data-source="${source}"]`);
-  await expect(group).toContainText('You drafted this version; another source owner approves it.');
-  await expect(group.getByTestId('mapping-approve')).toHaveCount(0);
+  // page 57: the author's draft shows Approve disabled with the separation-of-duties reason beside it
+  await expect(group).toContainText(SOD_HINT);
+  await expectSodDisabled(group.getByTestId('mapping-approve'));
   const own = await command<{ code: string }>(author.token, `/v2/source-status-mappings/${draft.id}/approve`, {});
   expect(own.status).toBe(403);
   expect(own.body.code).toBe('SEPARATION_OF_DUTIES');
@@ -141,8 +147,8 @@ test('source owner creates status rules and a separate accountant approves the v
   await group.getByTestId('mapping-approve').click();
   await expect(group.getByTestId('mapping-version')).toHaveAttribute('data-state', 'approved');
   await expect(group.getByTestId('mapping-version')).toHaveAttribute('data-in-force', 'true');
-  await expect(group.getByTestId('mapping-rules')).toContainText('RELEASED → released');
-  await expect(group.getByTestId('mapping-rules')).toContainText('IN REVIEW → not released');
+  // page 57: "Released: RELEASED" and "Not released: IN REVIEW" (was "RELEASED → released")
+  await expect(group.getByTestId('mapping-rules').locator('dd')).toHaveText(['RELEASED', 'IN REVIEW']); // redesign: verify on run
   const versions = await call<{ items: SourceStatusMappingView[] }>(author.token, 'GET', '/v2/source-status-mappings');
   expect(versions.status).toBe(200);
   expect(versions.body.items.find((item) => item.id === draft.id)).toMatchObject({ state: 'approved', inForce: true, createdBy: author.user.id });

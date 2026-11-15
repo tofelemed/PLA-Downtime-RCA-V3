@@ -103,11 +103,13 @@ export async function openHub(page: Page, unitName: string | null): Promise<void
   await page.getByTestId('event-window').selectOption('preset:24h');
 }
 
+/** Ticks one unit in the band's units search field (page 29: "Show all units" lists them; the tick applies when the list closes). */
 export async function chooseUnit(page: Page, filterTestId: string, unitName: string): Promise<void> {
-  await page.getByTestId(filterTestId).click();
-  await page.getByRole('checkbox', { name: unitName, exact: true }).check();
+  const field = page.getByTestId(filterTestId);
+  await field.getByRole('button', { name: 'Show all units' }).click();
+  await field.getByRole('option', { name: unitName, exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId(filterTestId)).toHaveAttribute('aria-label', /1 selected/);
+  await expect(field.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', unitName);
 }
 
 export const row = (page: Page, id: string): Locator => eventRowOf(page, id);

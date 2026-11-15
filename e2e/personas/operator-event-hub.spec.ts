@@ -129,7 +129,8 @@ test.describe('Operator — Event Hub v2', () => {
     await fillPlantTime(form, 'Start', '2026-10-01T09:00');
     await fillPlantTime(form, 'End (empty = still ongoing)', '2026-10-01T08:00');
     await form.getByRole('button', { name: 'Save' }).click();
-    const fieldOrFormError = form.locator('[data-testid^="error-"], [data-testid="form-error"]').first();
+    // page 31: a time message is the shared date entry's alert inside its field (the error-startLocal / error-endLocal ids are gone)
+    const fieldOrFormError = form.locator('[data-testid="field-endLocal"] [role="alert"], [data-testid^="error-"], [data-testid="form-error"]').first(); // redesign: verify on run
     await expect(fieldOrFormError).toBeVisible();
     await expect(form).toBeVisible();
 

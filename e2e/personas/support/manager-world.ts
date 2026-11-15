@@ -51,7 +51,8 @@ export async function publishedCalendar(token: string, unitId: string, effective
     }),
     'calendar',
   );
-  await ok(post(token, `/v2/calendar-versions/${id}/publish`, {}), 'publish calendar');
+  // page 52 (owner D24): the drafter cannot publish its own calendar version; the second manager approver publishes
+  await ok(post(await secondApproverToken(token), `/v2/calendar-versions/${id}/publish`, {}), 'publish calendar');
   return id;
 }
 

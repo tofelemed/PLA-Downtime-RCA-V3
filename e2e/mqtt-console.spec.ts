@@ -159,13 +159,14 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     const patched = (await connections()).find((row) => row.id === connectionId);
     expect(patched?.endpointConfig.mqtt.topics).toEqual([`e2e/${suffix}/+/+/events`]);
     expect(patched?.endpointConfig.payloadProfile.valueMaps?.state).toEqual({ RUN: 'running' });
-    // the connection page still shows this connection after the patch (its name is the page heading)
+    // the connection page still shows this connection after the patch (page 56: its name is the band's connection field)
     await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-connection-id', connectionId);
-    await expect(page.getByRole('heading', { name: connectionName })).toBeVisible();
+    await expect(page.getByTestId('connection-select').getByRole('combobox', { name: 'Connection' })).toHaveAttribute('placeholder', connectionName);
 
-    // 6. quarantine tab is filtered to this connection (empty for a fresh topic family)
+    // 6. quarantine tab is filtered to this connection (empty for a fresh topic family); page 56 ruling 23: pinned, no connection select
     await page.getByTestId('tab-mqtt-quarantine').click();
-    await expect(page.getByTestId('q-connection')).toHaveValue(connectionId);
+    await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${connectionId}\\?tab=quarantine`));
+    await expect(page.getByTestId('q-connection')).toHaveCount(0);
     await expect(page.getByTestId('quarantine-inbox')).toContainText('Nothing is waiting for these filters.');
     await page.screenshot({ path: test.info().outputPath('mqtt-console.png'), fullPage: true });
 

@@ -155,7 +155,7 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     const unit = periodWorld.unitId;
     const shiftA = { from: periodWorld.day.from, to: new Date(periodWorld.dayStart + 8 * HOUR).toISOString() };
     const scoped = reportRequest(page, 'oee', (url) => url.searchParams.getAll('unitIds').join() === unit && url.searchParams.get('approvedOnly') === 'true');
-    await page.goto(scopeUrl('/reports', [unit], shiftA, '&approved=1'));
+    await page.goto(scopeUrl('/reports', [unit], shiftA, '&approved=1&view=production'));
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await scoped;
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit);

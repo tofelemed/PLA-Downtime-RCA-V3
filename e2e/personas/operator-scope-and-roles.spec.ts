@@ -26,13 +26,13 @@ interface World {
 
 const world = {} as World;
 
+/** The unit names the band's units search field offers (pages 13 and 29: its list, opened by "Show all units"). */
 async function unitOptionsOf(page: Page, filterTestId: string): Promise<string[]> {
-  await page.getByTestId(filterTestId).click();
-  const options = page.locator('[role="dialog"][data-state="open"]').getByRole('checkbox');
-  await expect(options.first()).toBeVisible({ timeout: 30_000 }); // the unit list arrives after the popover opens
-  const names = await options.evaluateAll((nodes) =>
-    nodes.map((node) => node.parentElement?.textContent?.trim() ?? ''),
-  );
+  const field = page.getByTestId(filterTestId);
+  await field.getByRole('button', { name: 'Show all units' }).click();
+  const options = field.getByRole('listbox', { name: 'Units' }).getByRole('option');
+  await expect(options.first()).toBeVisible({ timeout: 30_000 }); // the unit list arrives after the list opens
+  const names = (await options.allTextContents()).map((name) => name.trim());
   await page.keyboard.press('Escape');
   return names;
 }
@@ -60,7 +60,8 @@ test.describe('Operator — scope and role limits', () => {
   test('J4 unit-limited operator (ingrid): only DEMO-LINE-1 in the Event Hub; another unit\'s event is 404, never data', async ({ page }) => {
     await loginOperator(page, OPERATORS.ingrid);
     await openHub(page, null);
-    await expect(page.getByTestId('filter-units')).toContainText('Units: All');
+    // page 29: nothing ticked reads "All units" in the search field
+    await expect(page.getByTestId('filter-units').getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');
     await expect(plantTrigger(page)).toBeVisible();
 
     // the unit picker of the filters and of the create form know one unit only
@@ -116,10 +117,12 @@ test.describe('Operator — scope and role limits', () => {
     // the sidebar menu (not the dashboard's quick links, which live in their own <nav>)
     const menu = page.locator('aside nav');
     await expect(menu.locator('a[href="/dashboard"]')).toHaveCount(1);
-    for (const href of ['/planning', '/master-data/codes-rules', '/finance', '/production-plans', '/rca', '/users']) {
+    // page 43: the Setup entry is the guide, which an operator does not reach (/master-data redirects to it)
+    for (const href of ['/planning', '/master-data/codes-rules', '/finance', '/production-plans', '/rca', '/users', '/equipment-setup']) {
       await expect(menu.locator(`a[href="${href}"]`), `menu must not offer ${href}`).toHaveCount(0);
     }
-    for (const href of ['/events', '/downtime', '/tasks', '/master-data']) {
+    // page 40: operators reach Reports, the Shift handover only
+    for (const href of ['/events', '/downtime', '/tasks', '/reports']) {
       await expect(menu.locator(`a[href="${href}"]`), `menu must offer ${href}`).toHaveCount(1);
     }
 

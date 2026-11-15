@@ -5,7 +5,7 @@ import { loginViaUI } from './test-utils/auth-helpers';
 import { call, command } from './test-utils/downtime-world';
 import { ensureApprover } from './test-utils/dashboard-world';
 import { downtime, findCode, findRule, retireRule, seedCodesWorld, type CodesWorld } from './test-utils/codes-world';
-import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule } from './personas/support/codes-finance-ui';
+import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './personas/support/codes-finance-ui';
 
 /**
  * Plan 3.8 exit tests on `/master-data/codes-rules` (flag `v2.codesAdmin`, switched on for the demo tenant by the
@@ -102,7 +102,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     const alt = await findCode(manager, ALT);
     const moved = await call(manager, 'PUT', `/v2/reason-codes/${ids[ALT]}`, { parentId: ids[CHILD] }, { 'If-Match': `"${alt?.version}"` });
     expect(moved.status).toBe(200);
-    await page.getByTestId('code-move-target').selectOption({ label: `${ALT} — E2E alternative` });
+    await pickSearchOption(page, 'code-move-target', `${ALT} — E2E alternative`);
     await page.getByTestId('code-move-submit').click();
     await expect(adminRefusal(page)).toHaveAttribute('data-status', '422');
     await expect(adminRefusal(page)).toHaveAttribute('data-code', 'CODE_CYCLE');
@@ -119,7 +119,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
 
     // a new mapping version leaves the historical one unchanged
     await openCode(page, 'reason-codes', CHILD);
-    await page.getByTestId('tab-code-mappings').click();
+    await openView(page, 'Views of this code', 'Default mappings');
     await page.getByTestId('mapping-new').click(); // the form is a dialog opened from "Add mapping"
     await page.getByTestId('mr-kind').selectOption('reason_to_schedule_class');
     await page.getByTestId('mr-target').selectOption('planned');
@@ -136,15 +136,16 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     // the mapping versions start now, so this earlier event keeps the event-type default (unknown)
     const coded = await downtime(manager, world, 3, 0.5, ids[CHILD]);
     expect(coded.classification.scheduleClass).toBe('unknown');
-    await page.getByTestId('tab-code-details').click();
+    await openView(page, 'Views of this code', 'Details');
     await page.fill('#code-name', 'E2E child renamed');
     await page.getByTestId('code-save').click();
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-version', '2');
-    await page.getByTestId('tab-code-versions').click();
+    await openView(page, 'Views of this code', 'Versions');
     const version2 = page.getByRole('row').filter({ has: page.locator('[data-testid="code-version"][data-version="2"]') });
     await expect(version2.locator('[data-testid="version-change"][data-key="name"]')).toContainText('E2E child renamed');
-    await page.getByTestId('tab-code-mappings').click();
-    await page.getByRole('button', { name: 'Effect on the last 30 days' }).click();
+    await openView(page, 'Views of this code', 'Default mappings');
+    // page 50: the "Effect on the last 30 days" card is open (no button to press)
+    await expect(page.getByTestId('mapping-preview-card')).toBeVisible();
     await expect(page.getByTestId('mapping-preview')).toHaveAttribute('data-events', '1');
     await expect(page.locator('[data-testid="preview-axis"][data-axis="scheduleClass"]')).toHaveAttribute('data-proposed', 'unplanned');
     await expect(page.locator('[data-testid="preview-axis"][data-axis="scheduleClass"]')).toHaveAttribute('data-differ', '1');
@@ -220,7 +221,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await expect(page.getByTestId('rule-activate')).toBeDisabled();
     const own = await call<{ code: string }>(manager, 'POST', `/v2/rules/${stored?.id}/activate`, {}, { 'Idempotency-Key': randomUUID(), 'If-Match': `"${stored?.rowVersion}"` });
     expect([own.status, own.body.code]).toEqual([403, 'SEPARATION_OF_DUTIES']);
-    await page.getByTestId('tab-simulation').click();
+    await openView(page, 'Views of this rule', 'Simulation');
     await page.getByTestId('sim-unit').selectOption({ label: world.unitName });
     await page.getByTestId('sim-run').click();
     await expect(page.getByTestId('sim-result')).toHaveAttribute('data-version', 'draft');
@@ -258,7 +259,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await confirmDialog(second, 'Activate rule');
     await expect(second.getByTestId('rule-detail')).toHaveAttribute('data-active-version', '2', { timeout: 20_000 });
     expect((await downtime(manager, world, 12, 2)).classification.scheduleClass).toBe('external');
-    await second.getByTestId('tab-rule-versions').click();
+    await openView(second, 'Views of this rule', 'Versions');
     const v2 = ruleVersionRow(second, 2);
     await expect(v2.locator('[data-change="added"]')).toContainText(/external/i);
     await expect(v2.locator('[data-change="removed"]')).toContainText(/unplanned/i);

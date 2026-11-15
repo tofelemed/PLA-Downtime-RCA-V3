@@ -142,7 +142,10 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
     const before = await policiesOf(felix.token);
     await loginViaUI(page, MDA.felix.email, MDA.felix.password);
     await openFinance(page, 'policies');
-    await expect(page.getByTestId('policy-banner')).toBeVisible({ timeout: 20_000 });
+    // page 55: the banner shows only while the plant has no approved policy version (`data-approved="false"`)
+    await expect(page.getByTestId('policies-tab')).toBeVisible({ timeout: 20_000 });
+    if (before.some((policy) => policy.approved)) await expect(page.getByTestId('policy-banner')).toHaveCount(0);
+    else await expect(page.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false');
     await expectHidden(page.getByTestId('policy-new'));
     await page.screenshot({ path: test.info().outputPath('mda-05c-policy-hidden.png'), fullPage: true });
     expectRefused(await post(felix.token, '/v2/valuation-policies', { effectiveFrom: '2099-06-01T00:00:00Z', notes: policyNotes }), 'FORBIDDEN_ROLE');
@@ -174,9 +177,13 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
     await openLibrary(page, 'reason-codes', root);
     await expect(page.locator(`[data-testid="code-match"][data-code="${root}"]`)).toBeVisible({ timeout: 30_000 });
     await openRule(page, felix.token, rule?.name ?? '');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(rule?.name ?? '');
-    await page.goto('/planning?tab=calendars');
-    await expect(page.getByTestId('calendars-tab')).toBeVisible({ timeout: 60_000 });
+    // page 50: the rule page's h1 is "Rule"; the rule's name is in the band and the browser tab ("<rule> · Rule")
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rule');
+    const ruleName = (rule?.name ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(page).toHaveTitle(new RegExp(`^${ruleName} · Rule`)); // redesign: verify on run
+    // page 52 ruling 2: crews are the Crews view of Calendars & crews (`?view=crews`), no longer under the versions
+    await page.goto('/setup/calendars?view=crews');
+    await expect(page.getByTestId('crew-rotations')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('#crewSelect option', { hasText: crew })).toHaveCount(1);
   });
 });

@@ -13,11 +13,19 @@ export async function expectHidden(control: Locator): Promise<void> {
   await expect(control).toHaveCount(0);
 }
 
-/** The author's approve control: rendered, disabled, marked `data-sod` and wrapped with the SoD reason. */
+/**
+ * The author's approve control: rendered, disabled, marked `data-sod` and carrying the SoD reason. Pages that show the
+ * reason beside the button (page 38 ruling 12, page 58: `ApproveButton reasonId`) describe the button with it; the
+ * others still wrap it in the `sod-disabled` tooltip span.
+ */
 export async function expectSodDisabled(control: Locator): Promise<void> {
   await expect(control).toBeVisible();
   await expect(control).toBeDisabled();
   await expect(control).toHaveAttribute('data-sod', 'true');
+  if (await control.getAttribute('aria-describedby')) {
+    await expect(control).toHaveAccessibleDescription(SOD_HINT);
+    return;
+  }
   const wrapper = control.locator('xpath=ancestor::span[@data-testid="sod-disabled"][1]');
   await expect(wrapper).toHaveAttribute('title', SOD_HINT);
 }

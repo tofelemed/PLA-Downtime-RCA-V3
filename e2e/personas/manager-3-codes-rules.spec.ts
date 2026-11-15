@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { downtime, findCode, findRule, type CodesWorld } from '../test-utils/codes-world';
-import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule } from './support/codes-finance-ui';
+import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './support/codes-finance-ui';
 import { api, itemsOf, post } from './support/manager-api';
 import { asUser, MANAGERS, PREFIX, sessionOf, type Session } from './support/manager-users';
 import { unitOf } from './support/manager-world';
@@ -67,7 +67,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     const alt = await findCode(erik.token, ALT);
     const moved = await api(erik.token, 'PUT', `/v2/reason-codes/${ids[ALT]}`, { parentId: ids[CHILD] }, { 'If-Match': `"${alt?.version}"` });
     expect(moved.status).toBe(200);
-    await page.getByTestId('code-move-target').selectOption({ label: `${ALT} — ${PREFIX}alternative` });
+    await pickSearchOption(page, 'code-move-target', `${ALT} — ${PREFIX}alternative`);
     await page.getByTestId('code-move-submit').click();
     await expect(adminRefusal(page)).toHaveAttribute('data-status', '422');
     await expect(adminRefusal(page)).toHaveAttribute('data-code', 'CODE_CYCLE');
@@ -84,7 +84,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
 
     // a new mapping version leaves the historical one unchanged (the reason code's "Default mappings" tab)
     await openCode(page, 'reason-codes', CHILD);
-    await page.getByTestId('tab-code-mappings').click();
+    await openView(page, 'Views of this code', 'Default mappings');
     await page.getByTestId('mapping-new').click(); // the form is a dialog opened from "Add mapping"
     await page.getByTestId('mr-kind').selectOption('reason_to_schedule_class');
     await page.getByTestId('mr-target').selectOption('planned');
@@ -100,15 +100,16 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     // versions of a node and the mapping preview of an event coded with the reason
     const coded = await downtime(erik.token, world, 3, 0.5, ids[CHILD]);
     expect(coded.classification.scheduleClass).toBe('unknown');
-    await page.getByTestId('tab-code-details').click();
+    await openView(page, 'Views of this code', 'Details');
     await page.fill('#code-name', `${PREFIX}child renamed`);
     await page.getByTestId('code-save').click();
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-version', '2');
-    await page.getByTestId('tab-code-versions').click();
+    await openView(page, 'Views of this code', 'Versions');
     const version2 = page.getByRole('row').filter({ has: page.locator('[data-testid="code-version"][data-version="2"]') });
     await expect(version2.locator('[data-testid="version-change"][data-key="name"]')).toContainText('child renamed');
-    await page.getByTestId('tab-code-mappings').click();
-    await page.getByRole('button', { name: 'Effect on the last 30 days' }).click();
+    await openView(page, 'Views of this code', 'Default mappings');
+    // page 50: the "Effect on the last 30 days" card is open (no button to press)
+    await expect(page.getByTestId('mapping-preview-card')).toBeVisible();
     await expect(page.getByTestId('mapping-preview')).toHaveAttribute('data-events', '1');
     await expect(page.locator('[data-testid="preview-axis"][data-axis="scheduleClass"]')).toHaveAttribute('data-proposed', 'unplanned');
     await openLibrary(page);
@@ -160,7 +161,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     const own = await post<{ code: string }>(erik.token, `/v2/rules/${stored?.id}/activate`, {}, { 'If-Match': `"${stored?.rowVersion}"` });
     expectRefused(own, 'SEPARATION_OF_DUTIES');
     expect((await findRule(erik.token, name))?.state).toBe('draft');
-    await page.getByTestId('tab-simulation').click();
+    await openView(page, 'Views of this rule', 'Simulation');
     await page.getByTestId('sim-unit').selectOption({ label: world.unitName });
     await page.getByTestId('sim-run').click();
     await expect(page.getByTestId('sim-result')).toHaveAttribute('data-version', 'draft');
@@ -189,7 +190,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await confirmDialog(laura, 'Activate rule');
     await expect(laura.getByTestId('rule-detail')).toHaveAttribute('data-active-version', '2', { timeout: 20_000 });
     expect((await downtime(erik.token, world, 12, 2)).classification.scheduleClass).toBe('external');
-    await laura.getByTestId('tab-rule-versions').click();
+    await openView(laura, 'Views of this rule', 'Versions');
     await ruleVersionRow(laura, 1).getByTestId('rule-rollback').click();
     await confirmDialog(laura, 'Restore version');
     await expect(laura.getByTestId('rule-detail')).toHaveAttribute('data-active-version', '3', { timeout: 20_000 });

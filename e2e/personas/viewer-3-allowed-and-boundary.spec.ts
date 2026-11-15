@@ -56,7 +56,7 @@ test.describe('Viewer — read-only-allowed routes, scope boundary, user lists',
     const scope = (sample as ExportJob).filters;
     const unit = (scope.unitIds as string[])[0];
     await loginAsViewerInDemoPlant(page, VIEWERS.kenji);
-    const url = `/reports?from=${encodeURIComponent(scope.from as string)}&to=${encodeURIComponent(scope.to as string)}&window=P-VIEW&units=${unit}&approved=1`;
+    const url = `/reports?from=${encodeURIComponent(scope.from as string)}&to=${encodeURIComponent(scope.to as string)}&window=P-VIEW&units=${unit}&approved=1&view=production`; // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await page.goto(url);
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit, { timeout: 60_000 });

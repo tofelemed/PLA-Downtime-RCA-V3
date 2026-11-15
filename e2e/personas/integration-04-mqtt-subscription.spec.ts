@@ -18,7 +18,8 @@ let unit: { id: string; name: string };
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
-const counter = (page: Page, key: string) => page.locator(`[data-testid="mqtt-counters"] [data-counter="${key}"] dd`);
+/** Page 56 ruling 16: each counter is a tile (`mqtt-counter-<key>`) holding its label, then its value. */
+const counter = (page: Page, key: string) => page.getByTestId('mqtt-counters').getByTestId(`mqtt-counter-${key}`);
 const counters = async (token: string, connectionId: string) => (await subscribeJob(token, connectionId))?.health.counters ?? { received: 0, accepted: 0 };
 
 test.describe('Integration admin — MQTT subscription and payload profile', () => {
@@ -42,8 +43,9 @@ test.describe('Integration admin — MQTT subscription and payload profile', () 
     const eventId = simEventId(log);
     await expect.poll(async () => (await counters(omar.token, state.connectionId)).received, { intervals: [2_000], timeout: 60_000 }).toBeGreaterThanOrEqual(before.received + 4);
     expect((await counters(omar.token, state.connectionId)).accepted).toBeGreaterThanOrEqual(before.accepted + 4);
-    await expect(counter(page, 'received')).toHaveText(String((await counters(omar.token, state.connectionId)).received), { timeout: 30_000 });
-    await expect(page.getByTestId('mqtt-last-message')).not.toHaveText('never');
+    const received = (await counters(omar.token, state.connectionId)).received;
+    await expect(counter(page, 'received')).toHaveText(new RegExp(`^Received\\s*${received}$`), { timeout: 30_000 }); // redesign: verify on run
+    await expect(page.getByTestId('mqtt-last-message')).not.toContainText('none since the data intake last restarted');
     await page.screenshot({ path: test.info().outputPath('int-04a-counters.png'), fullPage: true });
 
     // the event: source MQTT on the demo unit, closed then retracted by the delete, coded by its reason code

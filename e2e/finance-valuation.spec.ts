@@ -129,8 +129,10 @@ test.describe('Finance — FX rates and valuation policy approval (plan 3.10 pre
     );
     await loginViaUI(page, FINANCE_AUTHOR.email, FINANCE_AUTHOR.password);
     await page.goto('/finance');
-    await expect(page.getByTestId('recalculation-notice')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('policy-banner')).toBeVisible({ timeout: 20_000 });
+    // page 55: the approvals-and-revaluation note is in each card's help (`recalculation-notice` is gone); the banner shows
+    // only while the plant has no approved version, which holds in this tenant (its drafts are never approved)
+    await expect(page.getByRole('button', { name: 'About this card: Policy versions', exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('policy-banner')).toHaveAttribute('data-approved', 'false', { timeout: 20_000 });
 
     await page.getByTestId('policy-new').click();
     await fillDateTime(page, 'Starts', '2099-01-01T00:00');

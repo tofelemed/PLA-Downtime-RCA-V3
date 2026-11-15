@@ -45,9 +45,10 @@ async function approvedRate(tokens: Tokens, profileId: string, rate: { kind: str
   await created(command(tokens.approver, `/v2/rates/${id}/approve`, {}), `approve ${rate.kind}`);
 }
 
-async function planCalendar(token: string, unitId: string) {
+/** Drafted by the manager, published by the second approver (page 52, owner D24: never the drafter). */
+async function planCalendar(tokens: Tokens, unitId: string) {
   const calendar = await created(
-    command(token, '/v2/calendar-versions', {
+    command(tokens.author, '/v2/calendar-versions', {
       unitId,
       timezone: 'UTC',
       operationalDayStart: '06:00',
@@ -60,7 +61,7 @@ async function planCalendar(token: string, unitId: string) {
     }),
     'plan calendar',
   );
-  const published = await command(token, `/v2/calendar-versions/${calendar}/publish`, {});
+  const published = await command(tokens.approver, `/v2/calendar-versions/${calendar}/publish`, {});
   if (published.status !== 200) throw new Error(`publish: ${published.status} ${JSON.stringify(published.body)}`);
 }
 
@@ -71,10 +72,10 @@ export async function seedPlanningWorld(token: string, tenantId: string): Promis
   await unit('CAL');
   const productName = `E2E PLAN product ${suffix}`;
   const productId = await created(call(token, 'POST', '/products', { name: productName, code: `E2E-PP-${suffix}`, tenantId }), 'product');
-  await planCalendar(token, planUnitId);
+  const tokens = { author: token, approver: await secondApproverToken(token) };
+  await planCalendar(tokens, planUnitId);
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(token, '/v2/profiles', { unitId: planUnitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
-  const tokens = { author: token, approver: await secondApproverToken(token) };
   await created(command(tokens.approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
   await approvedRate(tokens, profileId, { kind: 'planning', value: '50' }, from);
   await approvedRate(tokens, profileId, { kind: 'sustained', value: '60' }, from);
@@ -88,6 +89,22 @@ export async function seedPlanningWorld(token: string, tenantId: string): Promis
     profileId,
     planDay: utcDate(5),
   };
+}
+
+/**
+ * The plant display zone the planning forms type in (D03, `usePlantTimezone`): the default site's, else UTC. The
+ * redesigned planning pages (33, 52, 53) have no scope header to read it from, so it is read through the API.
+ */
+export async function plantZoneOf(token: string): Promise<string> {
+  const sites = await call<{ items?: Array<{ timezone: string; timezoneFallback: boolean; isDefault: boolean }> }>(token, 'GET', '/v2/sites?limit=100');
+  const site = sites.body.items?.find((entry) => entry.isDefault) ?? sites.body.items?.[0];
+  return site && !site.timezoneFallback ? site.timezone : 'UTC'; // redesign: verify on run
+}
+
+/** Page 52 (UI review 52.4): the calendar band is the unit search field "Calendar of"; its options read "<code> — <name>". */
+export async function chooseCalendarOf(page: Page, unitName: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'Calendar of' }).fill(unitName);
+  await page.getByRole('listbox', { name: 'Calendar of' }).getByRole('option').filter({ hasText: unitName }).first().click();
 }
 
 /** `YYYY-MM-DDTHH:mm` of a UTC instant on the plant clock, as a datetime-local input expects it. */

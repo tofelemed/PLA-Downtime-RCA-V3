@@ -24,14 +24,30 @@ export async function openLibrary(page: Page, library: Library = 'reason-codes',
   await expect(page.getByTestId('codes-admin')).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Picks an option of a single search field by its label (page 50 ruling 23: "Parent" and "Move under" are search fields,
+ * not native selects): typing filters the list, a click applies the choice.
+ */
+export async function pickSearchOption(page: Page, testId: string, label: string): Promise<void> {
+  const field = page.getByTestId(testId);
+  await field.getByRole('combobox').fill(label);
+  await field.getByRole('option', { name: label, exact: true }).click();
+}
+
+/** Opens a view of a code or rule page (page 50 rulings 17, 26: the view row's links replace the old tabs). */
+export async function openView(page: Page, row: 'Views of this code' | 'Views of this rule', view: string): Promise<void> {
+  await page.getByRole('navigation', { name: row }).getByRole('link', { name: view, exact: true }).click();
+}
+
 /** "New code" from the library page, then "View code" in the result dialog: the new code's page opens. `parentLabel` null = top level, undefined = no parent field. */
 export async function createCode(page: Page, library: Library, code: string, name: string, parentLabel?: string | null): Promise<void> {
   await openLibrary(page, library);
   await page.getByTestId('code-new').click();
   await page.fill('#new-code', code);
   await page.fill('#new-name', name);
-  if (parentLabel === null) await page.getByTestId('new-parent').selectOption('');
-  else if (parentLabel !== undefined) await page.getByTestId('new-parent').selectOption({ label: parentLabel });
+  // redesign: verify on run (the parent search list opens inside the create dialog)
+  if (parentLabel === null) await pickSearchOption(page, 'new-parent', 'Top level');
+  else if (parentLabel !== undefined) await pickSearchOption(page, 'new-parent', parentLabel);
   await page.getByTestId('code-create-submit').click();
   await viewSaved(page);
   await expect(page.getByTestId('code-detail')).toHaveAttribute('data-code', code, { timeout: 20_000 });
@@ -54,7 +70,7 @@ export async function expectUnder(page: Page, library: Library, code: string, un
 /** "Move under" on the code's page. */
 export async function moveCode(page: Page, library: Library, code: string, targetLabel: string): Promise<void> {
   await openCode(page, library, code);
-  await page.getByTestId('code-move-target').selectOption({ label: targetLabel });
+  await pickSearchOption(page, 'code-move-target', targetLabel);
   await page.getByTestId('code-move-submit').click();
 }
 

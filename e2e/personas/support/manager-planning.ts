@@ -1,18 +1,28 @@
 import { expect, type Page } from '@playwright/test';
-import { fillPlantDateTime, plantLocal } from '../../test-utils/planning-world';
+import { fillPlantDateTime, plantLocal, plantZoneOf } from '../../test-utils/planning-world';
 
-/** The `/planning` screen (plan 3.4): tab navigation and the plant clock of the scope header. */
+/** The `/planning` screen (plan 3.4) and the Setup pages of profiles and calendars: tab navigation and the plant clock. */
 export type PlanningTab = 'plans' | 'profiles' | 'calendars';
 
 let timezone = 'UTC';
 
+/** The plant clock the date + time fields type in (page 33: the scope header that showed it is gone). */
+export async function loadPlantZone(token: string): Promise<void> {
+  timezone = await plantZoneOf(token);
+}
+
+/** `?tab=profiles` / `?tab=calendars` redirect to `/setup/profiles` / `/setup/calendars` (Calendar versions view). */
 export async function openPlanningTab(page: Page, tab: PlanningTab): Promise<void> {
   await page.goto(`/planning?tab=${tab}`);
   // first visit compiles the lazy page chunk on the dev server
   await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId(`${tab}-tab`)).toBeVisible({ timeout: 60_000 });
-  const header = (await page.getByTestId('scope-header').locator(':scope > div').first().textContent()) ?? '';
-  timezone = /([A-Za-z_]+\/[A-Za-z_]+|UTC) \(/.exec(header)?.[1] ?? 'UTC';
+}
+
+/** Page 52 ruling 2: crews and rotations are the Crews view of Calendars & crews (`?view=crews`), for the whole site. */
+export async function openCrews(page: Page): Promise<void> {
+  await page.goto('/setup/calendars?view=crews');
+  await expect(page.getByTestId('crew-rotations')).toBeVisible({ timeout: 60_000 });
 }
 
 /** A UTC instant on the plant clock (`YYYY-MM-DDTHH:mm`), as the date + time fields take it. */
