@@ -27,3 +27,12 @@
 - **Roles:** admin, reza and leila see "New plan"; sara, farid and neda see the same list with the help button only (no Read-only hint, their roles are not read-only); omid gets the gate "No access / Your roles in this plant do not include Plans." under the eyebrow "Daily operations" (was without an eyebrow).
 - **Words:** "Plan list", no "versioned", no code word, no raw id.
 - **Phones and theme:** at 390 the table stacks (the before shot cut it at Basis, with Window, State and Period accounting off-screen) and nothing scrolls sideways on either plant; night at 1440 and 1000 uses tokens only.
+- **15 Nov (fix round 3, demo data D25/D26):** `after-fr3/` (HDPE-TRAIN, admin) and `pages-demo/33-plans-list/after-fr3-demo/` (jonas.weber; aisha.bello, helena.fischer, sara.nouri).
+  - **33.1 seen fixed on screen:** on the demo plant the two November plans ("1 Nov 02:30 – 20 Nov 02:30") sit above the two October plans ("13 Oct 02:30 – 1 Nov 02:30"), at 1440, at 390 and in all three role shots. The two plans that share a window start keep a stable order (unit100 above unit200, by plan id).
+  - **33.3 seen on screen:** "unit200 – November 2026" reads "Version 3", the neutral "Draft" badge and, under it, "Version 2 in force", in the wide row and in the stacked phone row.
+  - **Roles:** aisha.bello (production engineer) and helena.fischer (SuperAdmin) get "New plan"; sara.nouri (production accountant) reads the same list with the help button only.
+  - **HDPE-TRAIN:** its one plan is unchanged at 1440 and 390. The capture notes (`rest/finish-hdpe-results.json`, `rest/finish-demo-results.json`) record no sideways scroll on any of the seven shots. No new finding.
+
+## Not captured
+
+- **15 Nov (fix round 3, demo data D25/D26):** the help with its new sentence "… newest window first, 20 per page." (test only: `plan-list-help.test.ts`); erik.johansson (manager approver), whose capture failed with "page not ready (session gate or no title)" and left no file; the fix-round state at 1000 and in night.

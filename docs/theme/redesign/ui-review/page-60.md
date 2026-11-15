@@ -37,6 +37,13 @@
   - leila, farid and omid are refused with the eyebrow, at page width, with no tab row (they may open neither tab);
   - Reza's "Pages reached" lists "Administration: Approval delegations · Admin panel · Audit log", which matches the role shots of pages 61–63.
 - **Night:** the tab, the badges, the primary button and the links are legible.
+- **15 Nov (demo data D26):** `pages-demo/60-user-management/after-demo-d26/` adds two readers, and neither shows anything new to fix:
+  - helena.fischer (SuperAdmin) on `/users` sees the demo plant's members 20 to a page. Two states not captured before are now on screen and right:
+    - the keyset pager under the table: "Rows per page 20", then «, ‹, "1–20" and ›, with no total (D11);
+    - "From Demo Plant 2" as a neutral badge beside "Grace Whitfield" on the name line, with her plant role "Viewer".
+    Header, tabs "Users · Delegations", band, "User list" head and "Next: Delegations →" read as they do on HDPE-TRAIN.
+  - sara.nouri (production accountant) is sent to Approval delegations with the "Administration" eyebrow and no tab row (X-1). Page 61 records what she sees.
+  - Two open rows still show in helena's shot, and both are in fix round 4, so no new row: every Status badge reads "Active" (60.2), and the search reads "Search users by name or e-m" (60.3).
 
 ## Not captured
 
@@ -49,3 +56,7 @@
 - The user page at 1000, in night, and as a phone in night.
 - `/permissions?user=<id>` and `/users?tab=permissions&user=<id>` opening the user page.
 - reza and sara on `/users/<id>` and `/users/new` (refusal).
+- **15 Nov (demo data D26):** four of the six shots in `pages-demo/60-user-management/after-demo-d26/` show the sign-in page with "Your session has expired. Please sign in again." These are capture failures (`finish-demo-results.json` records `h1: "Sign in"`):
+  - `1440-day.png` and `390-day.png` (jonas.weber);
+  - `role-aisha.bello.png` and `role-erik.johansson.png`.
+  Still not seen on the demo plant: the list at 390 and in night (the stacked row with the "From …" badge, the pager on a phone), the second page of the list, the refusal for aisha.bello (production engineer), and every state in 60.1.

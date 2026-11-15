@@ -38,6 +38,12 @@
   - leila, farid and omid read "Your roles in this plant do not include Approval delegations." with the eyebrow, at page width.
 - **Demo plant:** times are in UTC under the shell's time-zone warning (D16).
 - **Night:** the segment, the primary button and the empty state are legible at 1440, 1000 and 390.
+- **15 Nov (demo data D26):** no shot in `planned-revoked-demo/` reached the page (see Not captured). sara.nouri's redirect from `/users` (`pages-demo/60-user-management/after-demo-d26/role-sara.nouri.png`) shows the page to a production accountant:
+  - eyebrow and title, with no tab row;
+  - "In force · All", with In force selected;
+  - "New delegation";
+  - one row: "Manager (approver) · Jonas Weber · Fatima Haddad · unit100 · 12 Nov 02:30 – 26 Nov 02:30", with the reason "Demo: planned shutdown leave cover for unit100" and "Recorded by Jonas Weber · 12 Nov 07:54".
+  The green "In force" badge with its check glyph is what D26 decided for 61.2: "In force" stays success, and ruling 5 is updated. The two D26 delegations (planned, 1–15 Dec; revoked, 20–30 Nov) rightly stay out of the In force view. 61.3 (no add glyph on "New delegation") still shows; it is in fix round 4, so no new row.
 
 ## Not captured
 
@@ -49,3 +55,10 @@
 - The help dialogs "About approval delegations" and "About a new delegation".
 - A delegate's view while a delegation is in force.
 - The holder's page at 1000 and in night; the demo plant in night.
+- **15 Nov (demo data D26):** all ten shots in `pages-demo/61-approval-delegations/planned-revoked-demo/` show the sign-in page with "Your session has expired. Please sign in again." (`finish-demo-results.json`: `h1: "Sign in"`). The set was 1440, 1000 and 390 in day and night as jonas.weber, plus aisha.bello, erik.johansson, helena.fischer and sara.nouri.
+  - The planned and revoked delegations are still unseen:
+    - the neutral "Planned" and "Revoked" badges;
+    - the "Revoked by <name> · <time>: <reason>" line under the reason;
+    - "Revoke…" on the planned row only (for erik.johansson, who recorded it, and for helena.fischer);
+    - the All view at every width and in night.
+  - The capture went to `/delegations?state=all`. `state` is the API's parameter, but the page reads `?show=all` (`delegations-page.tsx` line 25). Even with a live session, the shot would have opened on In force and shown neither delegation. A recapture must use `/delegations?show=all`.

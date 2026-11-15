@@ -19,6 +19,8 @@
 | 41.6 | Build concern 3: the automatic refetch every 60 s also turns Refresh into "Refreshing…" for a moment. | build report | low | The button reflects every refresh with `aria-busy` and stays enabled (ruling 20); a still cannot show it. | Accepted. |
 | 41.7 | `?decidable=0` with its empty text, the quick decision dialog (What changes, the stale line with Refresh, the disabled reason beside Confirm), the help dialog, a refused row with its reason, and kamran's finance rows were not captured. | build report, screenshot states | low | Proven by `page41-pending-approvals.test.tsx`, `approval-inbox.test.tsx`, `inbox-help.test.ts`, `approval-state-cell.test.tsx`, `workspace-links.test.ts` and `change-format.test.ts`. No new data is needed for the switch off, the help and the demo's Approve dialog (opened, then cancelled): capture them at 1440 and 390. kamran's rows and a refused row need data and stay test-only. | Open (fix round): recapture. |
 | 41.8 | The RCA closure row's second line repeated the title, as "Case Demo: Cutter knife breakage on the Underwater Pelletizer (fix not effective)" under the same title (found by the controller on 14 Nov). | pages-demo/41-pending-approvals/closure-demo/inbox-1440-day.png | low | The line names who asked: "Closure requested by <name>", and no line when no requester is recorded. A change source may name the fields its inbox line may show (`headlineKeys`). | Fixed (`7e36e5f7`, `601d80f7`) — seen on screen: the closure row reads its title once and then "Closure requested by Viktor Petrov" (pages-demo/41-pending-approvals/after-fr2-detail/inbox-1440-day.png). Its residual-risk part stays in What changes on the approval page. |
+| 41.9 | "Proposed" shows two looks on one page. Helena's inbox shows "Quality disposition" with an info "Proposed" badge with the ⓘ glyph, while "Source priority" and "Loss accounting" show a neutral "Proposed" with no glyph. `approvalStateLook` gives a tone only to the kinds it maps. `source-authority`, `loss-accounting`, `source-status` and `valuation-policy` fall to the neutral fallback. | pages-demo/41-pending-approvals/after-fr3-demo/role-helena.fischer.png; 1440-day.png, role-sara.nouri.png (neutral only); `src/features/approvals/model/state-look.ts` | low | One status, one word, one color (design system §13 rule 5). A pending "Proposed" on every kind takes the waiting tone that "Proposed" (disposition) and "Submitted for approval" (versions) already use: info, with its glyph. Map the four policy kinds in `approvalStateLook`, for example through a shared `{ proposed: 'info' }` map. The page 42 band reads the same look. Check pages 58 and 62, which show the same records' "Proposed", in the same round. Test: `approval-state-cell.test.tsx` checks that "Proposed" for disposition, source priority and loss accounting has the same tone and glyph. | Open (fix round). |
+| 41.10 | The new workflows' rows (demo data D26) name little:<br>- the title "Loss accounting" repeats its group heading;<br>- its headline "Identity tolerance 0 → 0.5" has no unit, while Plant settings reads "Identity tolerance (t)";<br>- Source priority's headline "Effective from 12 Nov 07:54 → 15 Nov 04:22" reads like a window, not a before → after, and does not say what changes in the order;<br>- "DEMO-L-D118 · downgrade" is followed by "Class Downgrade", so "downgrade" shows twice.<br>This is the same kind of item as 41.2. | after-fr3-demo/1440-day.png, 390-day.png, role-helena.fischer.png, role-sara.nouri.png | low | These are server items (`server/pro-act-backend/src/v2/approvals/approval-workflows.ts`, `changes/workflow-changes.ts`):<br>- the loss accounting title names its version (for example "Loss accounting · version 2");<br>- the policy body's change spec gives `identityTolerance` its unit, so the line reads "0 t → 0.5 t" through the existing `changeDigits` unit path;<br>- source priority names the order change in its inbox line (`headlineKeys`, as for the closure in 41.8);<br>- the disposition headline leaves out the class that the title already states.<br>No contract change. Tests: `workflow-changes` spec (the unit, the headline keys) and `approval-inbox.int-spec.ts` (titles). | Open (backend). |
 
 ## Checked and right
 
@@ -30,3 +32,25 @@
 - **Values (ruling 14):** "Attributed 15.00 t → 56.07 t" (before: "56.0667 t"); "Start 25 Oct 06:12" (before: "2026-10-25 06:12 (+03:30 Asia/Tehran)"); the demo's "Yield factor 0.98".
 - **Quick decisions (ruling 10):** on the demo row, Approve and Retire are outline buttons, Approve first, then "Plant flow ↗"; at 390 they sit on the row's action line.
 - **Phones and theme:** at 390 each record is one stacked row (title link, headline, "HDPE Extruder 1 · 18 Oct 19:39", the exit link); no sideways scroll on either plant (390 px wide shots; the page 42 capture notes record `sidewaysScroll: false`). Night at 1440 uses tokens only.
+- **15 Nov (fix round 3, demo data D25/D26):** the shots are `pages-demo/41-pending-approvals/after-fr3-demo/` (Jonas Weber at 1440 and 390, erik.johansson, helena.fischer, sara.nouri and aisha.bello) and the same inbox in `pages-demo/42-approval-detail/closure-fr3/` (night at 1440, day and night at 390).
+  - **RCA closure row:** dated by the closure request, "14 Nov 11:53", no longer 12 Nov 08:08 (42.6, backend `27c523da`). The 390 row reads "unit200 · 14 Nov 11:53". The title shows once, then "Closure requested by Viktor Petrov" (41.8).
+  - **Counts:** each list equals the header count:
+    - Jonas 3 (badge 3);
+    - erik 3 (3);
+    - helena 6 (6);
+    - sara 3 (3);
+    - aisha none, with no badge and the empty text "No pending approvals for your roles".
+  - **New workflows:**
+    - Quality disposition with "Period actuals ↗";
+    - Source status rules with no quick decision and "Source status rules ↗";
+    - Source priority with Approve, Reject and "Source priority ↗";
+    - Loss accounting with Approve, Reject and "Plant settings ↗", the record link that page 62's 62.2 asked for.
+  - **Theme and phones:** the night shots use tokens only, and the 390 rows stack with no sideways scroll (`notes.json`).
+
+  Still not captured:
+  - `?decidable=0`;
+  - the quick decision dialog for the new kinds;
+  - the help;
+  - a refused row;
+  - kamran's finance rows (41.7);
+  - a valuation policy version, which the proposals found never reaches the inbox.

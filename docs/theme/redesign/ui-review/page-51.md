@@ -46,6 +46,7 @@
   Calendars & crews (omid) has no area tab row to keep.
 - **Night and phones:** the badges, the disabled Preview button, the strip and the tab tint stay legible on the night surfaces at 1440, 1000 and 390. The capture notes record no sideways scroll on any shot.
 - **SME (downtime-sme):** the threshold, "None (the threshold applies to every asset)", the trip reasons ("None") and the impact words ("Full stop (the unit stops)") are the server's values in plain words. The durations read "5 s", "2 min", "1 min". No figure is computed in the browser.
+- **15 Nov (fix round 3, demo data D25/D26):** `after-fr3/1440-day.png` shows admin on Stop and plan policy for the whole plant, the same screen as `after/1440-day.png`, unchanged. "Engine" still shows, but only in the card title "Stop-engine settings". That is 51.2, which fix round 4 is changing, so no new row is added. Nothing else on this screen is new.
 
 ## Not captured
 
@@ -56,3 +57,10 @@
 - The six help dialogs.
 - Unit impact rules and Unit state at 1000 and at night; every role on the two sub-pages; neda; omid's refusal at 390.
 - The demo plant's Unit impact rules and Unit state.
+- **15 Nov (fix round 3, demo data D25/D26):** the fix round 3 capture is a single shot: admin at 1440 in day. Where 51.2 also lists "engine", nothing is captured:
+  - the help button's name and the help title;
+  - the side panel title and its Record button's name;
+  - the form's primary;
+  - the result dialog.
+
+  Every state in 51.1 is still not captured.
