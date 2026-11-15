@@ -33,6 +33,11 @@ export interface ToleranceInForce {
   effectiveFrom: string | null;
   uncertaintyBudgetId: string | null;
   justification: ToleranceJustification | null;
+  /**
+   * The unit's own unit of measure (`units.unit_of_measure`): the unit an absolute value is in, so a tolerance that
+   * names no budget still shows it (UI review 38.6). Null when the unit names none, never a guessed unit.
+   */
+  uom: string | null;
   asOf: string;
 }
 
@@ -70,7 +75,8 @@ export class ToleranceInForceService {
       { tenantId, unitId },
       now,
     );
-    const base = { unitId, asOf: now.toISOString() };
+    const uom = await this.unitOfMeasure(tenantId, unitId);
+    const base = { unitId, uom, asOf: now.toISOString() };
     if (!row) return { ...base, ...NO_VERSION };
     const body = parseReconciliationTolerance(row.body);
     return {
@@ -89,5 +95,19 @@ export class ToleranceInForceService {
         now,
       ),
     };
+  }
+
+  /** The unit's unit of measure, trimmed; null when it names none (served by the units primary key). */
+  private async unitOfMeasure(
+    tenantId: string,
+    unitId: string,
+  ): Promise<string | null> {
+    const [row]: Array<{ unit_of_measure: string | null }> =
+      await this.manager.query(
+        `SELECT "unit_of_measure" FROM "units" WHERE "id" = $1 AND "tenant_id" = $2`,
+        [unitId, tenantId],
+      );
+    const uom = row?.unit_of_measure?.trim();
+    return uom ? uom : null;
   }
 }

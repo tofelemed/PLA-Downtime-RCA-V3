@@ -23,6 +23,7 @@ interface ToleranceInForceBody {
     found: boolean;
     valueMatchesExpandedUncertainty: boolean;
   } | null;
+  uom: string | null;
 }
 
 interface AdoptedBody {
@@ -367,6 +368,20 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       .get('uncertainty-budgets/tolerance-in-force?unitId=not-a-unit')
       .expect(422);
     expect(await count()).toBe(before);
+  });
+
+  it('UI review 38.6: the read names the unit’s own unit of measure; a unit that names none reads null', async () => {
+    await env.rows(`UPDATE units SET unit_of_measure = 't' WHERE id = $1`, [
+      env.world.unitA1,
+    ]);
+    const read = async (unitId: string) =>
+      (
+        await env
+          .get(`uncertainty-budgets/tolerance-in-force?unitId=${unitId}`)
+          .expect(200)
+      ).body as ToleranceInForceBody;
+    expect((await read(env.world.unitA1)).uom).toBe('t');
+    expect((await read(env.world.unitA2)).uom).toBeNull();
   });
 
   it('E4: a later budget of the boundary ends the one in force; foreign tenants do not see budgets', async () => {

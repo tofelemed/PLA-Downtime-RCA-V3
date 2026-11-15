@@ -34,11 +34,16 @@ function policyRow(body: object, unitId: string | null): AccountingPolicy {
 function serviceWith(
   row: AccountingPolicy | null,
   budget: Partial<UncertaintyBudget> | null = null,
+  unitOfMeasure: string | null = 't',
 ) {
   const assertUnit = jest.fn(() => Promise.resolve());
   const toleranceInForce = jest.fn(() => Promise.resolve(row));
+  const query = jest.fn(() =>
+    Promise.resolve([{ unit_of_measure: unitOfMeasure }]),
+  );
   const manager = {
     findOneBy: jest.fn(() => Promise.resolve(budget)),
+    query,
   } as unknown as EntityManager;
   const service = new ToleranceInForceService(
     manager,
@@ -46,7 +51,7 @@ function serviceWith(
     { toleranceInForce } as unknown as AccountingPoliciesService,
     { now: () => NOW },
   );
-  return { service, assertUnit, toleranceInForce };
+  return { service, assertUnit, toleranceInForce, query };
 }
 
 /** Page 38 Ask 2 (owner D21): the unit's tolerance in force and the budget it was adopted from, read without a write. */
@@ -74,6 +79,7 @@ describe('the unit’s tolerance in force (SME E4, page 38)', () => {
       effectiveFrom: null,
       uncertaintyBudgetId: null,
       justification: null,
+      uom: 't',
       asOf: NOW.toISOString(),
     });
   });
@@ -130,5 +136,32 @@ describe('the unit’s tolerance in force (SME E4, page 38)', () => {
         valueMatchesExpandedUncertainty: true,
       },
     });
+  });
+
+  it('UI review 38.6: an absolute tolerance that names no budget carries the unit’s unit of measure', async () => {
+    const body = {
+      ...RECONCILIATION_TOLERANCE_DEFAULT,
+      mode: 'absolute',
+      value: 2,
+    };
+    const { service, query } = serviceWith(policyRow(body, UNIT));
+    expect(await service.read(context, UNIT)).toMatchObject({
+      mode: 'absolute',
+      value: 2,
+      uncertaintyBudgetId: null,
+      justification: null,
+      uom: 't',
+    });
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('"unit_of_measure"'),
+      [UNIT, TENANT],
+    );
+  });
+
+  it('UI review 38.6: a unit that names no unit of measure reads null, never a guessed unit', async () => {
+    const { service } = serviceWith(null, null, null);
+    expect((await service.read(context, UNIT)).uom).toBeNull();
+    const blank = serviceWith(null, null, '  ');
+    expect((await blank.service.read(context, UNIT)).uom).toBeNull();
   });
 });
