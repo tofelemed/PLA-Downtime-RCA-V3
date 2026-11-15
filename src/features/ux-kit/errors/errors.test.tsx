@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { V2ApiError, type FieldError } from '@/api/v2/errors';
 import { ApiError } from '@/services/api/httpClient';
 import { describeError, refusalTitle, UNEXPECTED_FIELDS_TEXT, UNNAMED_VALUE_TEXT } from './describe-error';
-import { ERROR_MESSAGES } from './error-messages';
+import { ERROR_MESSAGES, NETWORK_MESSAGE, statusMessage, UNKNOWN_MESSAGE } from './error-messages';
 import { fieldLabel } from './field-label';
 import { FriendlyErrorAlert } from './friendly-error-alert';
 import { friendlyToastContent } from './friendly-toast';
@@ -105,14 +105,15 @@ describe('describeError', () => {
 
   it('a 5xx never shows the server text', () => {
     const friendly = describeError(v2(500, 'INTERNAL_ERROR', 'relation "x" does not exist'));
-    expect(friendly.title).toBe('The server could not complete the request');
+    expect(friendly.title).toBe('The request could not be completed');
     expect(friendly.message).toBe('Try again. If it keeps happening, contact support.');
-    expect(describeError(v2(502, 'SOMETHING', 'Bad gateway')).title).toBe('The server could not complete the request');
+    expect(describeError(v2(502, 'SOMETHING', 'Bad gateway')).title).toBe('The request could not be completed');
   });
 
-  it('a network TypeError: cannot reach the server, no reference', () => {
+  it('a network TypeError (no answer at all): cannot connect, no reference (UI review 59.2)', () => {
     const friendly = describeError(new TypeError('Failed to fetch'));
-    expect(friendly.title).toBe('Cannot reach the server');
+    expect(friendly.title).toBe('Cannot connect');
+    expect(friendly.message).toBe('The request did not get through. Check your network connection and try again.');
     expect(friendly.reference).toBeNull();
   });
 
@@ -180,6 +181,20 @@ describe('describeError', () => {
       expect(message.title, code).not.toContain(code);
       expect(`${message.title} ${message.text ?? ''}`, code).not.toMatch(/[A-Z]{2,}_[A-Z]/);
     }
+  });
+
+  it('no shared error word on screen says "server": the thing is named in plain words (UI review 59.2)', () => {
+    const statuses = [0, 400, 401, 403, 404, 409, 412, 413, 418, 422, 429, 500, 502, 503, 504];
+    const shown = [
+      ...Object.entries(ERROR_MESSAGES).map(([code, message]) => [code, `${message.title} ${message.text ?? ''}`]),
+      ['network', `${NETWORK_MESSAGE.title} ${NETWORK_MESSAGE.text}`],
+      ['unknown', `${UNKNOWN_MESSAGE.title} ${UNKNOWN_MESSAGE.text}`],
+      ['unnamed value', UNNAMED_VALUE_TEXT],
+      ['unexpected fields', UNEXPECTED_FIELDS_TEXT],
+      ...statuses.map((status) => [`status ${status}`, `${statusMessage(status).title} ${statusMessage(status).text}`]),
+    ];
+    expect(shown.filter(([, text]) => /\bserver\b/i.test(text)).map(([where]) => where)).toEqual([]);
+    expect(ERROR_MESSAGES.PI_UNREACHABLE.title).toBe('The historian (PI) cannot be reached');
   });
 });
 

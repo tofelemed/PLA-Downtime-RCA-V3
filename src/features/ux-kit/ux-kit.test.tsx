@@ -124,7 +124,7 @@ describe('UX states and scope header (plan 3.1, UX03)', () => {
     expect(container.querySelector('[data-code="TOO_MANY_PERIODS"]')).not.toBeNull();
     expect(screen.queryByText('The request failed.')).toBeNull();
     render(<DataState state="error" error={apiError(500, 'INTERNAL_ERROR')} />);
-    expect(screen.getByText('The server could not complete the request')).toBeInTheDocument();
+    expect(screen.getByText('The request could not be completed')).toBeInTheDocument();
     render(<DataState state="error" />);
     expect(screen.getByText('Could not load')).toBeInTheDocument();
     expect(screen.getByText('The request failed.')).toBeInTheDocument();

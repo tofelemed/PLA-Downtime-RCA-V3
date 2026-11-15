@@ -27,11 +27,11 @@ const GENERIC_VALUE_CODES: ReadonlySet<string> = new Set(['BAD_REQUEST', 'VALIDA
 
 /** A refused value the server did not name: never ask to "check the highlighted values" when nothing is. */
 export const UNNAMED_VALUE_TEXT =
-  'The server did not say which value. Copy the support reference and include it when you report this.';
+  'The refused value was not named. Copy the support reference and include it when you report this.';
 
 /** Only properties the server does not accept were refused: a fault of the screen, not of the person. */
 export const UNEXPECTED_FIELDS_TEXT =
-  'This screen sent a field the server does not accept. Report the field named below with the support reference.';
+  'This screen sent a field that is not accepted. Report the field named below with the support reference.';
 
 /** Title of a refusal: the mapped code, else its HTTP status class. */
 export function refusalTitle(code: string | null | undefined, status: number | null | undefined): string {

@@ -58,7 +58,7 @@ export const COMMON_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
 
   RATE_LIMITED: { title: 'Too many requests', text: 'Wait a minute and try again.' },
   REQUEST_TIMEOUT: { title: 'The request took too long', text: 'Try again; choose a shorter range if it keeps happening.' },
-  INTERNAL_ERROR: { title: 'The server could not complete the request', text: 'Try again. If it keeps happening, contact support.' },
+  INTERNAL_ERROR: { title: 'The request could not be completed', text: 'Try again. If it keeps happening, contact support.' },
   SERVICE_UNAVAILABLE: { title: 'The service is temporarily unavailable', text: 'Try again in a few minutes.' },
   UPSTREAM_ERROR: { title: 'A connected system returned an error', text: 'Try again later. If it keeps happening, contact support.' },
   UPSTREAM_TIMEOUT: { title: 'A connected system did not answer in time', text: 'Try again later.' },

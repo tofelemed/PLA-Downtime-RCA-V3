@@ -27,10 +27,13 @@ export const ERROR_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   ...RCA_MESSAGES,
 };
 
-/** No response at all (fetch `TypeError`, offline, CORS, DNS). */
+/**
+ * No response at all (fetch `TypeError`: offline, CORS, DNS, a request blocked before it was sent). The words name what
+ * happened, never "the server" (UI review 59.2).
+ */
 export const NETWORK_MESSAGE: Required<ErrorMessage> = {
-  title: 'Cannot reach the server',
-  text: 'Check your network connection and try again.',
+  title: 'Cannot connect',
+  text: 'The request did not get through. Check your network connection and try again.',
 };
 
 /** Neither a code nor a status (a plain `Error` thrown in the browser). */
@@ -52,7 +55,7 @@ const STATUS_MESSAGES: Readonly<Record<number, Required<ErrorMessage>>> = {
 };
 
 const SERVER_MESSAGE: Required<ErrorMessage> = {
-  title: 'The server could not complete the request',
+  title: 'The request could not be completed',
   text: 'Try again. If it keeps happening, contact support.',
 };
 

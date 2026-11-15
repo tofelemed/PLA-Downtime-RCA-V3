@@ -13,7 +13,7 @@ export const RCA_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   NOTE_REQUIRED: { title: 'Say why' },
   TEAM_LOCKED: { title: 'The investigation team is fixed' },
   STATUS_VIA_TRANSITION: { title: 'The status changes through the workflow' },
-  BASELINE_DECLARED: { title: 'The baseline is counted by the server' },
+  BASELINE_DECLARED: { title: 'The baseline is counted from history' },
   ACTION_TYPE_REQUIRED: { title: 'Choose the type of action' },
   NOT_PUBLISHED: { title: 'Publish the lesson first' },
 };
