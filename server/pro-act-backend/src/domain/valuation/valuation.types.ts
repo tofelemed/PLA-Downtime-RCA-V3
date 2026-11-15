@@ -278,6 +278,11 @@ export interface LineViewValuation {
   demandStatusId?: string;
   /** economic view only: assumptions shown with the value, e.g. `demand_not_constrained`, `disposition_scrap` */
   notes?: string[];
+  /**
+   * economic view only (owner D30): why a valued view is exactly zero — `demand_not_constrained` when its only part
+   * was a lost sale and demand was not constrained (SME V3); absent otherwise
+   */
+  zeroReason?: string;
 }
 
 export interface LineValuation {

@@ -44,6 +44,8 @@ export interface StoredView {
   /** economic view only (SME V3 / V2): demand status applied, assumptions shown with the value */
   demandStatusId?: string;
   notes?: string[];
+  /** economic view only (owner D30): why a valued view is exactly zero */
+  zeroReason?: string;
 }
 
 /** `loss_lines.valuation` (VAL03 snapshot): policy, valuation date, rates, FX versions, amounts, rounding. */
@@ -91,11 +93,12 @@ export function storeView(view: LineViewValuation): StoredView {
 
 /** Economic-view fields, written only when present so older snapshots keep their exact shape. */
 function extrasOf(
-  view: Pick<LineViewValuation, 'demandStatusId' | 'notes'>,
-): Pick<StoredView, 'demandStatusId' | 'notes'> {
+  view: Pick<LineViewValuation, 'demandStatusId' | 'notes' | 'zeroReason'>,
+): Pick<StoredView, 'demandStatusId' | 'notes' | 'zeroReason'> {
   return {
     ...(view.demandStatusId ? { demandStatusId: view.demandStatusId } : {}),
     ...(view.notes ? { notes: [...view.notes] } : {}),
+    ...(view.zeroReason ? { zeroReason: view.zeroReason } : {}),
   };
 }
 

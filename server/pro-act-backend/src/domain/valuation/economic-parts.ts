@@ -54,6 +54,9 @@ function demandAt(
   );
 }
 
+/** SME V3: the product's approved demand status says demand was not constrained, so no sale was forgone. */
+export const DEMAND_NOT_CONSTRAINED = 'demand_not_constrained';
+
 export interface Demand {
   /** whether forgone-sale parts are charged */
   charged: boolean;
@@ -78,7 +81,7 @@ export function demandOf(
   return {
     charged: status.constrained,
     statusId: status.id,
-    notes: status.constrained ? [] : ['demand_not_constrained'],
+    notes: status.constrained ? [] : [DEMAND_NOT_CONSTRAINED],
   };
 }
 

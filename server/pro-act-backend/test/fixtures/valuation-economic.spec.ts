@@ -180,6 +180,8 @@ describe('V2 scrap, downgrade and rework (non-overlapping economic parts)', () =
     );
     expect(usd(view)).toBe('6500');
     expect(view.notes).toContain('demand_not_constrained');
+    // not a zero: the wasted cost is charged, so no zero reason is stated (owner D30)
+    expect(view.zeroReason).toBeUndefined();
   });
 
   it('10 t sold at $800/t instead of $1,000/t lose $2,000 (no lost contribution: the sale happened)', () => {
@@ -230,13 +232,18 @@ describe('V3 a lost tonne is a lost sale only when demand was constrained', () =
     const view = economic(stop);
     expect(usd(view)).toBe('6000');
     expect(view.demandStatusId).toBe('demand-sold-out');
+    expect(view.zeroReason).toBeUndefined();
   });
 
   it('inventory served every order: lost-sales contribution $0, still valued, tonnes kept', () => {
     const view = economic(stop, context({ demand: [demand(false)] }));
     expect(view).toMatchObject({
       status: 'valued',
+      reason: null,
+      components: [],
       notes: ['demand_not_constrained'],
+      // owner D30: the valued zero says why, where the zero is decided
+      zeroReason: 'demand_not_constrained',
     });
     expect(usd(view)).toBe('0');
     const margin = valueLine(stop, context({ demand: [demand(false)] }))
@@ -528,5 +535,29 @@ describe('V8 policy version 3 and snapshots', () => {
       'variable_cost',
       'salvage',
     ]);
+    expect(view.zeroReason).toBeUndefined();
+  });
+
+  it('owner D30: the stored snapshot keeps a valued zero’s reason; a snapshot stored before it loads without one', () => {
+    const ctx = context({ demand: [demand(false)] });
+    const valued = valueLine(line(), ctx);
+    const stored = storeLineValuation(valued, ctx.policy, ctx.engineVersion);
+    const storedView = stored.views.find((v) => v.view === 'economic_impact')!;
+    expect(storedView.zeroReason).toBe('demand_not_constrained');
+    const loaded = loadLineValuation(JSON.parse(JSON.stringify(stored)))!;
+    expect(
+      loaded.views.find((v) => v.view === 'economic_impact')!.zeroReason,
+    ).toBe('demand_not_constrained');
+    // the other views and older snapshots keep their exact shape
+    const margin = stored.views.find((v) => v.view === 'contribution_margin')!;
+    expect(Object.keys(margin)).not.toContain('zeroReason');
+    const before = JSON.parse(JSON.stringify(stored)) as {
+      views: Array<Record<string, unknown>>;
+    };
+    before.views.forEach((v) => delete v.zeroReason);
+    const old = loadLineValuation(before)!;
+    expect(
+      old.views.find((v) => v.view === 'economic_impact')!,
+    ).not.toHaveProperty('zeroReason');
   });
 });

@@ -38,6 +38,7 @@ function value(period: string, overrides: Partial<ValueRow> = {}): ValueRow {
     valued: 1,
     unvalued: 0,
     provisional: 0,
+    zero_reason: null,
     ...overrides,
   };
 }
@@ -87,8 +88,9 @@ describe('attributed losses of an event (UX G-2b)', () => {
           amount: '1000',
           status: 'valued',
           fxProvisional: false,
+          zeroReason: null,
         },
-        { currency: 'IRR', amount: null, status: 'unvalued' },
+        { currency: 'IRR', amount: null, status: 'unvalued', zeroReason: null },
       ],
     });
     expect(items[1]).toMatchObject({
@@ -97,6 +99,36 @@ describe('attributed losses of an event (UX G-2b)', () => {
       status: 'provisional',
       values: [{ status: 'mixed', fxProvisional: true, provisionalLines: 1 }],
     });
+  });
+
+  it('owner D30: a valued zero carries its stored reason; the code is sent as stored (words at display only)', () => {
+    const { items } = attributedPeriods(
+      [quantity('p1')],
+      [
+        value('p1', {
+          amount: '0.00000000',
+          zero_reason: 'demand_not_constrained',
+        }),
+        value('p1', {
+          currency: 'IRR',
+          amount: '0.00000000',
+          zero_reason: 'demand_not_constrained',
+        }),
+      ],
+      200,
+    );
+    expect(items[0].values).toEqual([
+      expect.objectContaining({
+        currency: 'USD',
+        amount: '0.00000000',
+        status: 'valued',
+        zeroReason: 'demand_not_constrained',
+      }),
+      expect.objectContaining({
+        currency: 'IRR',
+        zeroReason: 'demand_not_constrained',
+      }),
+    ]);
   });
 
   it('cuts at the bound and flags truncation (the query reads one period more)', () => {

@@ -1,5 +1,12 @@
 import { unvaluedView, valuedView } from './currency-amounts';
-import { demandOf, part, Part, PartPrice, pricePart } from './economic-parts';
+import {
+  DEMAND_NOT_CONSTRAINED,
+  demandOf,
+  part,
+  Part,
+  PartPrice,
+  pricePart,
+} from './economic-parts';
 import { reworkParts } from './rework-parts';
 import {
   EconomicRules,
@@ -95,7 +102,8 @@ function precondition(
  * product's approved values, lost contribution only for sales forgone (an approved demand status of the
  * product says whether demand was constrained), each part kept as its own component so nothing is counted
  * twice. A missing required value or demand status leaves the view unvalued (never a zero); a sale not
- * forgone gives a valued zero with the note `demand_not_constrained` — the tonnes stay visible.
+ * forgone gives a valued zero with the note `demand_not_constrained` — the tonnes stay visible — and, when no
+ * other part is charged, says so as its `zeroReason` (owner D30).
  */
 export function economicView(
   line: ValuationLineInput,
@@ -107,7 +115,7 @@ export function economicView(
   if (blocked || !rules) return unvaluedView(VIEW, blocked ?? '', currencies);
   const plan = planOf(line, rules);
   if ('reason' in plan) return unvaluedView(VIEW, plan.reason, currencies);
-  const priced = plan.rework
+  const priced: Priced | { reason: string } = plan.rework
     ? reworkParts(line, context, rules)
     : standardParts(line, context, rules, plan.parts);
   if ('reason' in priced) return unvaluedView(VIEW, priced.reason, currencies);
@@ -115,6 +123,7 @@ export function economicView(
     ...valuedView(VIEW, priced.components, context),
     ...(priced.demandStatusId ? { demandStatusId: priced.demandStatusId } : {}),
     notes: [...plan.notes, ...priced.notes],
+    ...(priced.zeroReason ? { zeroReason: priced.zeroReason } : {}),
   };
 }
 
@@ -122,6 +131,8 @@ interface Priced {
   components: ValuationComponent[];
   notes: string[];
   demandStatusId?: string;
+  /** owner D30: why nothing was charged (a lost sale not forgone was the only part) */
+  zeroReason?: string;
 }
 
 /** Never-made output, scrap and downgrade: each part priced for the line's tonnes (forgone sales per V3). */
@@ -146,5 +157,8 @@ function standardParts(
   }
   if ('statusId' in demand && demand.statusId)
     out.demandStatusId = demand.statusId;
+  // owner D30: the zero is decided here — the lost sale was skipped and no other part was charged
+  if (!demand.charged && out.components.length === 0)
+    out.zeroReason = DEMAND_NOT_CONSTRAINED;
   return out;
 }

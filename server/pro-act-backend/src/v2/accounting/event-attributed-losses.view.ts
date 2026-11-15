@@ -14,6 +14,12 @@ export interface AttributedValueV2View {
   provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
   fxProvisional: boolean;
+  /**
+   * owner D30 (additive): why the amount is exactly zero, when every line is a valued zero stating one reason —
+   * `demand_not_constrained` (no sale was lost, SME V3); null otherwise and for zeros stored before the reason was.
+   * A stored code: screens map it to words.
+   */
+  zeroReason: string | null;
 }
 
 export interface AttributedQuantityV2View {
@@ -87,6 +93,7 @@ export interface ValueRow {
   valued: number;
   unvalued: number;
   provisional: number;
+  zero_reason: string | null;
 }
 
 function valueView(row: ValueRow): AttributedValueV2View {
@@ -99,6 +106,7 @@ function valueView(row: ValueRow): AttributedValueV2View {
     status:
       row.valued === 0 ? 'unvalued' : row.unvalued === 0 ? 'valued' : 'mixed',
     fxProvisional: row.provisional > 0,
+    zeroReason: row.zero_reason ?? null,
   };
 }
 

@@ -65,4 +65,8 @@ export class ApprovedLossLineValuation extends TenantScopedEntity {
   /** VA-04: economic view only — its components in this currency (null before valuation 2.8.0 / other views) */
   @Column({ name: 'components', type: 'jsonb', nullable: true })
   components: StoredComponentAmount[] | null;
+
+  /** owner D30: why a valued amount is exactly zero (`demand_not_constrained`, SME V3); null otherwise and on rows written before */
+  @Column({ name: 'zero_reason', type: 'varchar', length: 64, nullable: true })
+  zeroReason: string | null;
 }

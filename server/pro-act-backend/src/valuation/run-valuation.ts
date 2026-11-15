@@ -123,6 +123,8 @@ function lineRows(
         native: amount.native,
         status: view.status,
         reason: amount.reason ?? view.reason,
+        // owner D30: a valued zero says why (set by the economic view where the zero is decided)
+        zeroReason: view.zeroReason ?? null,
         provisional: amount.provisional === true,
         rateVersionIds: [
           ...new Set(view.components.map((c) => c.rateVersionId)),
