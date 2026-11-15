@@ -112,6 +112,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
   async function approveDaily(unitId: string): Promise<{
     id: string;
     approver: string;
+    version: number;
   }> {
     const author = await env.unitUser(unitId, 'integration_admin');
     const approver = await env.unitUser(unitId, 'manager_approver');
@@ -122,7 +123,8 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
         author,
       )
       .expect(201);
-    return { id: (draft.body as { id: string }).id, approver };
+    const created = draft.body as { id: string; version: number };
+    return { id: created.id, approver, version: created.version };
   }
 
   const approve = (id: string, token: string) =>
@@ -193,7 +195,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       .expect(201);
     const handMadeId = (handMade.body as { id: string }).id;
 
-    const { id, approver } = await approveDaily(unitId);
+    const { id, approver, version } = await approveDaily(unitId);
     const body = (await approve(id, approver).expect(200)).body as ApprovalBody;
     expect(body.state).toBe('approved');
     expect(body.calendar).toMatchObject({
@@ -202,6 +204,19 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       kept: 0,
     });
     const dailyId = body.calendar?.versionId ?? '';
+    // owner D27, UI review 52.2: the daily calendar says which policy version published it; never the stored marker
+    const daily = (await env.get(`calendar-versions/${dailyId}`).expect(200))
+      .body as Record<string, unknown>;
+    expect(daily).toMatchObject({
+      publishedWithPolicyVersion: version,
+      publishedAgainReason: null,
+    });
+    const own = (await env.get(`calendar-versions/${handMadeId}`).expect(200))
+      .body as Record<string, unknown>;
+    expect(own).toMatchObject({
+      publishedWithPolicyVersion: null,
+      publishedAgainReason: null,
+    });
     expect(dailyId).not.toBe(handMadeId);
     expect(await calendarsOf(unitId)).toEqual([
       { id: handMadeId, state: 'draft', effective_from: today },

@@ -12,6 +12,7 @@ import { RequestContext } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
 import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
 import { normalizeTime } from '../../domain/calendar/wall-clock';
+import { CalendarPublishedWithV2Service } from './calendar-published-with-v2.service';
 import {
   CalendarVersionV2View,
   OwnCalendarUnitsV2View,
@@ -51,15 +52,23 @@ export class CalendarInForceV2Service {
     @InjectRepository(CalendarVersion)
     private readonly versions: Repository<CalendarVersion>,
     @InjectRepository(Site) private readonly sites: Repository<Site>,
+    private readonly publishedWith: CalendarPublishedWithV2Service,
   ) {}
 
-  /** The views of stored versions, each with its in-force mark. */
+  /** The views of stored versions, each with its in-force mark and, for a daily calendar, the policy that published it. */
   async views(
     context: RequestContext,
     rows: readonly CalendarVersion[],
   ): Promise<CalendarVersionV2View[]> {
     const inForce = await this.inForceOf(context, rows);
-    return rows.map((row) => toCalendarVersionView(row, inForce.has(row.id)));
+    const policies = await this.publishedWith.policyVersions(context, rows);
+    return rows.map((row) =>
+      toCalendarVersionView(
+        row,
+        inForce.has(row.id),
+        policies.get(row.id) ?? null,
+      ),
+    );
   }
 
   async view(

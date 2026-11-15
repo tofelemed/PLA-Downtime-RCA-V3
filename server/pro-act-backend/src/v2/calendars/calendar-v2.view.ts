@@ -14,6 +14,7 @@ import {
 } from '../../domain/calendar/calendar.types';
 import { scheduledSeconds } from '../../domain/calendar/schedule-metrics';
 import { normalizeTime } from '../../domain/calendar/wall-clock';
+import { publishedAgainReason } from './calendar-published-with';
 
 export interface CalendarVersionV2View {
   id: string;
@@ -39,6 +40,16 @@ export interface CalendarVersionV2View {
    * production days contain the site's production day today; false for drafts and every other version
    */
   inForce: boolean;
+  /**
+   * owner D27 (UI review 52.2): the loss accounting policy version whose day-grain approval published this daily
+   * calendar; null for every version a person published
+   */
+  publishedWithPolicyVersion: number | null;
+  /**
+   * owner D27 (UI review 52.2): the reason given when the version was published again; null when none was given. Unlike
+   * `republishReason` it never carries the daily calendar's stored marker
+   */
+  publishedAgainReason: string | null;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -101,6 +112,7 @@ export interface CalendarPreviewV2View {
 export function toCalendarVersionView(
   version: CalendarVersion,
   inForce = false,
+  publishedWithPolicyVersion: number | null = null,
 ): CalendarVersionV2View {
   return {
     id: version.id,
@@ -121,6 +133,8 @@ export function toCalendarVersionView(
     republishReason: version.republishReason,
     createdBy: version.createdBy ?? null,
     inForce,
+    publishedWithPolicyVersion,
+    publishedAgainReason: publishedAgainReason(version.republishReason),
     rowVersion: version.rowVersion,
     createdAt: version.createdAt.toISOString(),
     updatedAt: version.updatedAt.toISOString(),
