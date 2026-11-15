@@ -1734,3 +1734,16 @@ HDPE-TRAIN was not touched.
 
   It is recorded here once created. HDPE-TRAIN is not touched.
 - **User list buttons (60.4):** the second button reads "Grant access…" (it was "Grant access by e-mail"). Both buttons now fit beside the help at 390; the dialog says the access is granted by email address. The shared card head is unchanged.
+
+## 2026-11-15 — Standby test data created on the demo plant (owner D29)
+
+- **Already in place:** the demo plant already had a standby registration, EXT2-PMPB "Process water pump B (standby)", unit200, with six log entries and none linked to a stop. So no new registration was made.
+- **Added:** four "Demo:" log entries, through the app's own v2 import, as viktor.petrov (reliability engineer):
+  - a successful start demand on 10 Nov 05:24, linked to the duty pump EXT2-PMP's bearing-failure stop;
+  - a run from 10 Nov 05:25 to 11:00;
+  - a proof test on 13 Nov;
+  - a failed start demand on 14 Nov.
+- **External refs:** `UIREVIEW-D29-*`.
+- **Side effect:** the import queues the plant's reliability recalculation, as any import does.
+
+HDPE-TRAIN was not touched.
