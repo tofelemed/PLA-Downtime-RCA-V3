@@ -1,3 +1,9 @@
+/** The rate file's columns, in the order and spelling its first line must carry (the file format, UI review 53.6). */
+export const RATE_FILE_COLUMNS = ['unitCode', 'productCode', 'operatingMode', 'rate', 'timebase', 'effectiveFrom', 'effectiveTo'] as const;
+
+/** The paste field's placeholder: the first line, with zero-width spaces after the commas so it breaks only there. */
+export const RATE_FILE_PLACEHOLDER = RATE_FILE_COLUMNS.join(',\u200b');
+
 /** What the import form sends: the kind, the document reference and the CSV text. */
 export interface RateImportInputs {
   kind?: string;

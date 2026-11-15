@@ -47,7 +47,7 @@ export function RateTable({ profile, timezone }: RateTableProps) {
     </Button>
   );
   return (
-    <Section framed title="Rates" actions={add || undefined} help={ratesHelp()}>
+    <Section framed title="Rates" actions={add || undefined} help={ratesHelp()} actionsBesideHelp>
       <div className="space-y-3" data-testid="rate-table">
         <FocusedListNotice anchor={anchor} what="rate versions" />
         <FormDialog open={adding} onOpenChange={setAdding} title="Add rate version" info="A draft rate version of this profile; another manager approver approves it." testId="rate-dialog">

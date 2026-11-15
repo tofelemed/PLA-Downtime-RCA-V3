@@ -123,7 +123,7 @@ describe('page 48 · Plant flow', () => {
     expect(within(draft).queryByTestId('approve-version')).toBeNull();
     expect(within(draft).queryByTestId('supersede')).toBeNull();
     const direct = await rowOf('fr-2');
-    fireEvent.click(within(direct).getByRole('button', { name: 'Retire' }));
+    fireEvent.click(within(direct).getByRole('button', { name: 'Retire…' }));
     expect(await screen.findByRole('alertdialog', { name: 'Retire this flow route?' })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -175,7 +175,7 @@ describe('page 48 · Plant flow', () => {
     await screen.findAllByTestId('flow-route-row');
     expect(within(routesCard()).queryByRole('button', { name: /Add route/ })).toBeNull();
     expect(within(routesCard()).queryByRole('link', { name: 'Review and decide' })).toBeNull();
-    expect(within(routesCard()).queryByRole('button', { name: 'Retire' })).toBeNull();
+    expect(within(routesCard()).queryByRole('button', { name: 'Retire…' })).toBeNull();
     expect(screen.getByRole('button', { name: /Record buffer level/ })).toBeInTheDocument();
     unmount();
     actAs('quality_approver');

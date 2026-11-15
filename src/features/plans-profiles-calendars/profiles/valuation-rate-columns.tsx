@@ -4,6 +4,7 @@ import { labelOf, VALUATION_BASIS_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { VersionCell } from '../components/version-cell';
+import { retireInForceNote } from './version-actions-model';
 import { VersionActions } from './version-actions';
 
 type Column = DataTableColumn<ValuationRateView>;
@@ -22,7 +23,16 @@ const basisOf = (rate: ValuationRateView) => <span data-testid="valuation-row">{
 const valueOf = (r: ValuationRateView) => <Quantity value={r.value} uom={r.currency ? `${r.currency}/${r.perUom}` : `per ${r.perUom}`} />;
 const effectiveOf = (r: ValuationRateView, timezone: string) => <PlantTimeRange short className="whitespace-nowrap" from={r.effectiveFrom} to={r.effectiveTo} tz={timezone} />;
 const actionsOf = (r: ValuationRateView, timezone: string) => (
-  <VersionActions resource="valuation-rates" id={r.id} state={r.state} timezone={timezone} authorId={r.createdBy} confirmApprove version={r.version} />
+  <VersionActions
+    resource="valuation-rates"
+    id={r.id}
+    state={r.state}
+    timezone={timezone}
+    authorId={r.createdBy}
+    confirmApprove
+    version={r.version}
+    retireNote={r.inForce === true ? retireInForceNote('valuation-rates', labelOf(VALUATION_BASIS_LABELS, r.basis)) : undefined}
+  />
 );
 
 function wideColumns({ timezone, withActions }: ValuationColumnsInput): Column[] {

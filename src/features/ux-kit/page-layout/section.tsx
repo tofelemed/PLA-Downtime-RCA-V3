@@ -32,6 +32,11 @@ export interface SectionProps {
   attributes?: Readonly<Record<`data-${string}`, string | undefined>>;
   /** opt-in: the title repeats what the page already names (a view row above the card): a heading for screen readers only */
   titleHidden?: boolean;
+  /**
+   * opt-in (UI review 53.5), with `help`: the actions stay beside the help on the title's line at every width and only the
+   * title wraps; for a head with one or two short actions, which would otherwise drop to a line of their own on a phone
+   */
+  actionsBesideHelp?: boolean;
 }
 
 const HEADING_CLASS = 'text-lg font-semibold tracking-tight';
@@ -101,6 +106,7 @@ function TitleGroup({ props, headingId, open }: SectionHeadProps) {
  * Without either, the head is as it always was.
  */
 function SectionHead({ props, headingId, open }: SectionHeadProps) {
+  if (props.actionsBesideHelp && props.help) return <InlineActionsHead props={props} headingId={headingId} open={open} />;
   const actions = props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>;
   if (!props.help && !props.framed) {
     return (
@@ -116,6 +122,19 @@ function SectionHead({ props, headingId, open }: SectionHeadProps) {
         <TitleGroup props={props} headingId={headingId} open={open} />
         {actions}
       </div>
+      {props.help && <CardHelp cardTitle={props.title} content={props.help} />}
+    </div>
+  );
+}
+
+/** The opt-in head of `actionsBesideHelp` (UI review 53.5): the title wraps, the actions and the help never leave its line. */
+function InlineActionsHead({ props, headingId, open }: SectionHeadProps) {
+  return (
+    <div className="flex items-start gap-x-3" data-testid="section-head">
+      <div className="flex min-h-8 min-w-0 flex-1 items-center">
+        <TitleGroup props={props} headingId={headingId} open={open} />
+      </div>
+      {props.actions && <div className="flex shrink-0 items-center gap-2">{props.actions}</div>}
       {props.help && <CardHelp cardTitle={props.title} content={props.help} />}
     </div>
   );

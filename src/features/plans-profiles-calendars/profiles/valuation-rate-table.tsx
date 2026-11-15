@@ -55,7 +55,7 @@ export function ValuationRateTable({ profile, timezone }: ValuationRateTableProp
     </Button>
   );
   return (
-    <Section framed title="Valuation rates" actions={add || undefined} help={valuationRatesHelp()}>
+    <Section framed title="Valuation rates" actions={add || undefined} help={valuationRatesHelp()} actionsBesideHelp>
       <div className="space-y-3" data-testid="valuation-rate-table">
         <LegacyCost profile={profile} />
         <FocusedListNotice anchor={anchor} what="valuation rates" />

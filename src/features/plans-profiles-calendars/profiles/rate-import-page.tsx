@@ -14,7 +14,9 @@ import { useProfilesBack } from '../hooks/use-profiles-back';
 import { useRateImportForm, type ImportKind } from '../hooks/use-rate-import-form';
 import { refusalOf } from '../model/refusal';
 import { rateFileHelp } from '../model/profiles-help';
+import { RATE_FILE_PLACEHOLDER } from '../model/rate-import';
 import { StatusIcon } from '@/lib/icons';
+import { RateFileColumns } from './rate-file-columns';
 import { RateImportStatus } from './rate-import-status';
 
 const KINDS = [
@@ -22,7 +24,6 @@ const KINDS = [
   { value: 'forecast', label: 'Forecast (daily)' },
   { value: 'mpc', label: 'MPC (becomes sustained)' },
 ];
-const HEADER = 'unitCode,productCode,operatingMode,rate,timebase,effectiveFrom,effectiveTo';
 /** Owner D24, page 53 Ask 53.2: the note above Import says what happens to the rates. */
 const IMPORT_NOTE = 'The imported rates wait for another manager approver: they are stored, and replace the earlier revision of the same document, only once approved.';
 
@@ -56,7 +57,7 @@ export function RateImportPage() {
     <Page>
       <PageHeader eyebrow="Configuration" title="Import rates" breadcrumbs={false} />
       <ProfilesAreaTabs current="profiles" unitId={back.unitId} />
-      <Section framed title="Rate file" help={rateFileHelp(HEADER)}>
+      <Section framed title="Rate file" help={rateFileHelp(<RateFileColumns />)}>
         <div className="space-y-3" data-testid="rate-import-dialog">
           <SaveRefusalAlert error={form.failure} timezone={refs.timezone} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -71,7 +72,7 @@ export function RateImportPage() {
             <Input key={form.fileKey} id="csvFile" type="file" accept=".csv,text/csv" onChange={(e) => void form.readFile(e.target.files?.[0])} />
           </FormField>
           <FormField id="csv" label="Or paste the lines" error={fieldError('csv')}>
-            <Textarea id="csv" rows={8} value={fields.csv} onChange={(e) => form.set({ csv: e.target.value })} placeholder={HEADER} />
+            <Textarea id="csv" rows={8} className="font-mono" value={fields.csv} onChange={(e) => form.set({ csv: e.target.value })} placeholder={RATE_FILE_PLACEHOLDER} />
           </FormField>
           <ImportNote />
           <div className="flex flex-wrap items-center gap-2">

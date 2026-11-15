@@ -117,7 +117,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
     fireEvent.click(screen.getByTestId('approve-version'));
     await waitFor(() => expect(screen.getAllByTestId('refusal')).toHaveLength(1));
     expect(screen.getByTestId('refusal-conflict').textContent).toMatch(/Version 1/);
-    fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retire…' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).queryByTestId('refusal')).toBeNull();
     expect(screen.queryAllByTestId('refusal')).toHaveLength(0);
@@ -131,7 +131,7 @@ describe('plans, profiles, calendars — save feedback (DECISIONS 2026-10-22)', 
   it('a retire refusal shows inside the confirmation only, which stays open', async () => {
     reply = () => json(403, refusal('FORBIDDEN_ROLE'));
     wrap(<VersionActions resource="unit-impact-rules" id="ir1" state="approved" timezone="Asia/Tehran" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retire…' }));
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retire unit impact rule' }));
     await waitFor(() => expect(within(dialog).getByTestId('refusal').getAttribute('data-kind')).toBe('role'));

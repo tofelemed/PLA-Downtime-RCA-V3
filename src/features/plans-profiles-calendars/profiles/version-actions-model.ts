@@ -34,3 +34,16 @@ export const SUPERSEDE_IN_DIALOG = "End the approved version it overlaps at this
 
 /** The supersede choice beside a plain Approve (callers without the confirmation). */
 export const SUPERSEDE_BESIDE = 'Supersede the approved predecessor';
+
+/** The lead of the warning in the retire confirmation of the version in force (UI review 53.3). */
+export const IN_FORCE_LEAD = 'This is the version in force:';
+
+/**
+ * What retiring the version in force leaves behind (UI review 53.3, pla-sme invariant 19): read after
+ * `IN_FORCE_LEAD`. `detail` names the rate kind ("Sustained") or the valuation basis ("Contribution margin").
+ */
+export function retireInForceNote(resource: 'profiles' | 'rates' | 'valuation-rates', detail?: string): string {
+  if (resource === 'profiles') return 'until another is approved, new plans and calculations of this unit and product have no profile.';
+  if (resource === 'rates') return `until another is approved, new plans and calculations of this profile have no ${(detail ?? '').toLowerCase()} rate.`;
+  return `until another is approved, new calculations leave losses of this profile unvalued on this basis (${detail ?? 'this basis'}).`;
+}

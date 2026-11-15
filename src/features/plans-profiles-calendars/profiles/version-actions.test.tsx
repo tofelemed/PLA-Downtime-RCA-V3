@@ -50,7 +50,7 @@ describe('VersionActions decideAt (opt-in)', () => {
   it('an approved version keeps Retire behind its confirmation; a retired one renders nothing', () => {
     const { unmount } = wrap(<VersionActions resource="flow-routes" id="fr-1" state="approved" timezone="Asia/Tehran" decideAt={DECIDE_AT} />);
     expect(screen.queryByRole('link', { name: 'Review and decide' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retire…' }));
     expect(screen.getByRole('alertdialog', { name: 'Retire this flow route?' })).toBeInTheDocument();
     unmount();
     const { container } = wrap(<VersionActions resource="flow-routes" id="fr-1" state="retired" timezone="Asia/Tehran" decideAt={DECIDE_AT} />);
@@ -63,14 +63,15 @@ describe('VersionActions decideAt (opt-in)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('without decideAt every caller is unchanged: Approve, the supersede tick, Retire; retired reads its history line', () => {
+  it('without decideAt every caller is unchanged: Approve, the supersede tick, Retire…; a retired version has no actions (UI review 53.2)', () => {
     const { unmount } = wrap(<VersionActions resource="rates" id="r2" state="draft" timezone="Asia/Tehran" authorId="someone-else" />);
     expect(screen.getByTestId('approve-version')).toHaveTextContent(/^Approve$/);
     expect(screen.getByTestId('supersede')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retire…' })).toBeInTheDocument();
     unmount();
-    wrap(<VersionActions resource="rates" id="r2" state="retired" timezone="Asia/Tehran" />);
-    expect(screen.getByText('Retired — kept as history')).toBeInTheDocument();
+    const { container } = wrap(<VersionActions resource="rates" id="r2" state="retired" timezone="Asia/Tehran" />);
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText(/kept as history/)).toBeNull();
   });
 });
 
@@ -121,5 +122,27 @@ describe('VersionActions confirmApprove (opt-in)', () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});
+
+/** UI review 53.2 and 55.6: one look for Retire in Configuration; 53.3: retiring the version in force says what it leaves behind. */
+describe('VersionActions retire (UI review 53.2, 53.3, 55.6)', () => {
+  it('the row trigger reads "Retire…" in the outline look, never the destructive fill', () => {
+    wrap(<VersionActions resource="rates" id="r1" state="approved" timezone="Asia/Tehran" />);
+    const retire = screen.getByRole('button', { name: 'Retire…' });
+    expect(retire).toHaveAttribute('data-variant', 'outline');
+    expect(retire.className).not.toMatch(/destructive/);
+  });
+
+  it('an in-force version’s confirmation carries what retiring leaves behind; a version not in force does not', () => {
+    const note = 'until another is approved, new plans and calculations of this profile have no sustained rate.';
+    const { unmount } = wrap(<VersionActions resource="rates" id="r1" state="approved" timezone="Asia/Tehran" retireNote={note} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retire…' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Retire this rate version?' });
+    expect(within(dialog).getByTestId('retire-in-force')).toHaveTextContent(`This is the version in force: ${note}`);
+    unmount();
+    wrap(<VersionActions resource="rates" id="r1" state="approved" timezone="Asia/Tehran" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retire…' }));
+    expect(within(screen.getByRole('alertdialog')).queryByTestId('retire-in-force')).toBeNull();
   });
 });

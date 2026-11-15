@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import type { ProfileView } from '@/api/v2/types/profiles';
 import { useVersionCommands, useVersionRights } from './use-version-commands';
+import { retireInForceNote } from './version-actions-model';
 import { VersionApprove } from './version-approve';
 import { RetireButton } from './version-retire';
 
@@ -43,8 +44,9 @@ export function ProfileHeadActions({ profile, timezone, onEdit }: ProfileVersion
 }
 
 /**
- * The version card's foot (page 53 ruling 12): "Retire…" apart, in the destructive look, for profile approvers; a
- * retired version reads "Retired: kept as history." there.
+ * The version card's foot (page 53 ruling 12): "Retire…" apart, in the outline look as in the tables (UI review 55.6),
+ * for profile approvers, warning when the version is in force (53.3); a retired version reads "Retired: kept as
+ * history." there.
  */
 export function ProfileRetireFoot({ profile, timezone }: ProfileVersionActionsProps) {
   const { canApprove } = useVersionRights('profiles', profile.createdBy);
@@ -59,7 +61,15 @@ export function ProfileRetireFoot({ profile, timezone }: ProfileVersionActionsPr
   if (!canApprove) return null;
   return (
     <div className="flex justify-end border-t pt-3" data-testid="profile-retire-foot">
-      <RetireButton resource="profiles" disabled={commands.busy} feedback={commands.retireFeedback} timezone={timezone} onOpen={commands.clearRefusals} onConfirm={commands.retire} apart />
+      <RetireButton
+        resource="profiles"
+        disabled={commands.busy}
+        feedback={commands.retireFeedback}
+        timezone={timezone}
+        onOpen={commands.clearRefusals}
+        onConfirm={commands.retire}
+        inForceNote={profile.inForce === true ? retireInForceNote('profiles') : undefined}
+      />
     </div>
   );
 }

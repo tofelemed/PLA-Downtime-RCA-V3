@@ -5,6 +5,7 @@ import { labelOf, RATE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { VersionCell } from '../components/version-cell';
+import { retireInForceNote } from './version-actions-model';
 import { VersionActions } from './version-actions';
 
 type Column = DataTableColumn<RateView>;
@@ -30,7 +31,17 @@ const rateOf = (r: RateView, uom: string | null) => <Quantity value={r.rate} uom
 const perSecondOf = (r: RateView, uom: string | null) => <Quantity value={r.ratePerSecond} uom={uom ? `${uom}/s` : null} fractionDigits={8} />;
 const effectiveOf = (r: RateView, timezone: string) => <PlantTimeRange short className="whitespace-nowrap" from={r.effectiveFrom} to={r.effectiveTo} tz={timezone} />;
 const actionsOf = (r: RateView, timezone: string) => (
-  <VersionActions resource="rates" id={r.id} state={r.state} timezone={timezone} testId="rate-actions" authorId={r.createdBy} confirmApprove version={r.version} />
+  <VersionActions
+    resource="rates"
+    id={r.id}
+    state={r.state}
+    timezone={timezone}
+    testId="rate-actions"
+    authorId={r.createdBy}
+    confirmApprove
+    version={r.version}
+    retireNote={r.inForce === true ? retireInForceNote('rates', labelOf(RATE_KIND_LABELS, r.rateKind)) : undefined}
+  />
 );
 
 /** Without approve rights the row marker moves to the Version cell, which holds the state, "Imported" and "In force". */

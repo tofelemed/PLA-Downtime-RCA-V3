@@ -228,3 +228,51 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     expect(within(screen.getByRole('group', { name: 'Profile' })).getByRole('link', { name: /Profile/ })).toHaveAttribute('href', '/planning/profiles/pa');
   });
 });
+
+/** Fix round 5 (UI review 53.2, 53.5): one Retire look and no repeated "retired"; the people line and the card heads on a phone. */
+describe('page 53 — fix round 5', () => {
+  const RETIRED = { ...RATE, id: 'r2', rateKind: 'planning', version: 2, rate: '12', timebase: 'min', state: 'retired' };
+  beforeEach(() => {
+    actAs('manager_approver', 'user-reza');
+    stubV2Fetch((call) => {
+      if (call.method !== 'GET') return undefined;
+      const path = call.url.pathname;
+      if (path.endsWith('/profiles/pa')) return jsonResponse(200, APPROVED);
+      if (path.endsWith('/rates')) return jsonResponse(200, listPage([{ ...RATE, inForce: true }, RETIRED]));
+      if (path.endsWith('/valuation-rates')) return jsonResponse(200, listPage([]));
+      if (path.endsWith('/profiles')) return jsonResponse(200, listPage([APPROVED]));
+      return undefined;
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rates (53.2): the row trigger reads "Retire…" in the outline look; a retired row has no "kept as history" beside its badge', async () => {
+    open('/planning/profiles/pa');
+    const table = await screen.findByTestId('rate-table');
+    const rows = await within(table).findAllByTestId('rate-row');
+    const sustained = rows.find((row) => row.getAttribute('data-kind') === 'sustained') as HTMLElement;
+    expect(within(sustained).getByRole('button', { name: 'Retire…' })).toHaveAttribute('data-variant', 'outline');
+    const retired = (await within(table).findByText('Retired')).closest('tr') as HTMLElement;
+    expect(retired).not.toHaveTextContent(/kept as history/);
+    expect(within(retired).queryByRole('button', { name: /Retire/ })).toBeNull();
+  });
+
+  it('version card (53.5, 55.6): the date and time of the people line are joined by no-break spaces; "Retire…" at the foot in the outline look', async () => {
+    open('/planning/profiles/pa');
+    const version = (await screen.findByRole('heading', { level: 2, name: 'Version 1' })).closest('section') as HTMLElement;
+    await waitFor(() => expect(within(version).getByTestId('profile-people').textContent).toMatch(/18\u00a0Oct\u00a02026\u00a015:59/));
+    const retire = within(within(version).getByTestId('profile-retire-foot')).getByRole('button', { name: 'Retire…' });
+    expect(retire).toHaveAttribute('data-variant', 'outline');
+  });
+
+  it('card heads (53.5): Rates and Valuation rates keep their add button beside the help, and only the title wraps', async () => {
+    actAs('SuperAdmin');
+    open('/planning/profiles/pa');
+    await screen.findByTestId('rate-table');
+    for (const [title, add] of [['Rates', 'rate-add'], ['Valuation rates', 'valuation-rate-add']]) {
+      const head = within(card(title)).getByTestId('section-head');
+      const help = within(head).getByRole('button', { name: `About this card: ${title}` });
+      expect(help.previousElementSibling).toContainElement(within(head).getByTestId(add));
+    }
+  });
+});

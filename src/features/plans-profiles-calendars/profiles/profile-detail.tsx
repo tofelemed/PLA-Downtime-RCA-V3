@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { ProfileView } from '@/api/v2/types/profiles';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { CAPACITY_MODEL_LABELS, labelOf, RATE_TIMEBASE_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
@@ -74,14 +73,9 @@ function PeopleLine({ profile, tz }: { profile: ProfileView; tz: string }) {
   );
 }
 
-/** The version's state, and "In force" from the server's mark, beside the card title. */
+/** The version's state beside the card title, or "In force" in its place from the server's mark (UI review 53.4). */
 function VersionBadges({ profile }: { profile: ProfileView }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <VersionStateBadge state={profile.state} />
-      {profile.inForce === true && <InForceBadge />}
-    </span>
-  );
+  return <VersionStateBadge state={profile.state} inForce={profile.inForce === true} />;
 }
 
 /**

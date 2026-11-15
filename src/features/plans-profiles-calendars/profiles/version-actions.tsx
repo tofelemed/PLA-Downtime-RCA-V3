@@ -25,6 +25,8 @@ export interface VersionActionsProps {
   confirmApprove?: boolean;
   /** the version number, named in the approve confirmation's title */
   version?: number;
+  /** opt-in (UI review 53.3): the version is in force; what retiring it leaves behind, said in its confirmation */
+  retireNote?: string;
 }
 
 /**
@@ -33,12 +35,12 @@ export interface VersionActionsProps {
  * Retiring asks for confirmation first, and approving too with `confirmApprove`. Success is a toast; a refusal
  * (with the conflicting versions of an overlap) shows once, where the action happened: an approve refusal next to
  * the buttons or inside its confirmation, a retire refusal inside the confirmation. With `decideAt` a draft is
- * decided on its approval page.
+ * decided on its approval page. A retired version has no actions: its state badge says it (UI review 53.2).
  */
-export function VersionActions({ resource, id, state, timezone, onEdit, testId, authorId, decideAt, confirmApprove = false, version }: VersionActionsProps) {
+export function VersionActions({ resource, id, state, timezone, onEdit, testId, authorId, decideAt, confirmApprove = false, version, retireNote }: VersionActionsProps) {
   const { canWrite, canApprove, access } = useVersionRights(resource, authorId);
   const commands = useVersionCommands(resource, id);
-  if (state === 'retired') return decideAt ? null : <span className="text-xs text-muted-foreground">Retired — kept as history</span>;
+  if (state === 'retired') return null;
   const canEdit = state === 'draft' && Boolean(onEdit) && canWrite;
   if (!canApprove && !canEdit) return null;
   const draftDecidedElsewhere = state === 'draft' && Boolean(decideAt);
@@ -67,7 +69,15 @@ export function VersionActions({ resource, id, state, timezone, onEdit, testId, 
           />
         )}
         {canApprove && !draftDecidedElsewhere && (
-          <RetireButton resource={resource} disabled={commands.busy} feedback={commands.retireFeedback} timezone={timezone} onOpen={commands.clearRefusals} onConfirm={commands.retire} />
+          <RetireButton
+            resource={resource}
+            disabled={commands.busy}
+            feedback={commands.retireFeedback}
+            timezone={timezone}
+            onOpen={commands.clearRefusals}
+            onConfirm={commands.retire}
+            inForceNote={retireNote}
+          />
         )}
       </div>
     </div>

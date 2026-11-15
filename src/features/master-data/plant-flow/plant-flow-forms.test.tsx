@@ -212,7 +212,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     expect(within(draft).getByTestId('review-and-decide')).toBeTruthy();
     expect(within(draft).queryByTestId('approve-version')).toBeNull();
     const row = document.getElementById('flow-route-fr2') as HTMLElement;
-    fireEvent.click(within(row).getByRole('button', { name: 'Retire' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Retire…' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Retire this flow route?' });
     expect(dialog).toHaveClass('sm:max-w-[420px]');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));

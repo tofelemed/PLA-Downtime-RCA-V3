@@ -47,6 +47,25 @@ describe('Section help (owner D10; page 10)', () => {
     expect(wrapping).toContainElement(screen.getByRole('button', { name: 'Record disposition' }));
     expect(wrapping).not.toContainElement(help);
   });
+
+  it('opt-in actionsBesideHelp (UI review 53.5): the actions and the help stay together on the title line; only the title wraps', () => {
+    render(
+      <Section framed title="Valuation rates" actions={<button type="button">Add valuation rate</button>} help={HELP} actionsBesideHelp>
+        <p>Body</p>
+      </Section>,
+    );
+    const head = screen.getByTestId('section-head');
+    const help = screen.getByRole('button', { name: 'About this card: Valuation rates' });
+    const actions = screen.getByRole('button', { name: 'Add valuation rate' }).parentElement as HTMLElement;
+    expect(head.lastElementChild).toBe(help);
+    expect(help.previousElementSibling).toBe(actions);
+    expect(actions).toHaveClass('shrink-0');
+    expect(actions).not.toHaveClass('flex-wrap');
+    const title = head.firstElementChild as HTMLElement;
+    expect(title).toHaveClass('min-w-0', 'flex-1');
+    expect(title).toContainElement(screen.getByRole('heading', { name: 'Valuation rates' }));
+    expect(title).not.toContainElement(actions);
+  });
 });
 
 describe('Section framed (UI review X20, 10.4)', () => {

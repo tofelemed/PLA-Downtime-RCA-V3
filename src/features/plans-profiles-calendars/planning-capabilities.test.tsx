@@ -89,14 +89,14 @@ describe('planning screens show only the controls the role can use (owner decisi
     wrap(<VersionActions resource="profiles" id="p1" state="draft" timezone="UTC" onEdit={() => undefined} />);
     expect(screen.getByText('Edit draft')).toBeTruthy();
     expect(screen.queryByTestId('approve-version')).toBeNull();
-    expect(screen.queryByText('Retire')).toBeNull();
+    expect(screen.queryByText('Retire…')).toBeNull();
   });
 
   it('a manager approves and retires a rate; an engineer sees no rate action at all', () => {
     actAs('Manager');
     wrap(<VersionActions resource="rates" id="r1" state="draft" timezone="UTC" testId="as-manager" />);
     expect(screen.getByTestId('approve-version')).toBeTruthy();
-    expect(screen.getByText('Retire')).toBeTruthy();
+    expect(screen.getByText('Retire…')).toBeTruthy();
     actAs('Engineer');
     wrap(<VersionActions resource="rates" id="r1" state="draft" timezone="UTC" testId="as-engineer" />);
     expect(screen.queryByTestId('as-engineer')).toBeNull();

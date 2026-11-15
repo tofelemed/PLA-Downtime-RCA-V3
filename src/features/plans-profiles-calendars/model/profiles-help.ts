@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 
 const EYEBROW = 'Profiles & rates';
@@ -61,12 +62,17 @@ export function streamsHelp(): CardHelpContent {
 }
 
 /** The Rate file card's help (page 53 ruling 18; Ask 53.2). */
-export function rateFileHelp(header: string): CardHelpContent {
+/** `columns`: the file's first line in the monospace identifier style (UI review 53.6), shown once under the words. */
+export function rateFileHelp(columns: ReactNode): CardHelpContent {
   return {
     eyebrow: 'Import rates',
     title: 'About the rate file',
     sections: [
-      { heading: 'The file', text: `Budget, forecast or MPC rates from a CSV file. First line: ${header}; times with their UTC offset.` },
+      {
+        heading: 'The file',
+        text: 'Budget, forecast or MPC rates from a CSV file. Its first line names the columns exactly as below; they hold the unit code, product code, operating mode, rate, timebase, and the effective from and to times with their UTC offset.',
+        lines: [columns],
+      },
       { heading: 'Whole or nothing', text: 'A file with any refused line is not imported; every refused line is listed.' },
       { heading: 'Revisions', text: 'A later file with the same document reference is a correction: on approval it retires the earlier revision’s rates. MPC rows become sustained rates.' },
       { heading: 'After Import', text: 'The file is checked, then waits for another manager approver, who approves it (the rates are stored as approved) or returns it with a reason.' },

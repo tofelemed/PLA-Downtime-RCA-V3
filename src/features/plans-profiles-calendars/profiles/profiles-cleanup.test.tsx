@@ -126,7 +126,7 @@ describe('Profiles & rates cleanup', () => {
     await expectFormDialog('Add rate version', 'Add draft rate', /another manager approver approves it/);
     fireEvent.click(screen.getByTestId('valuation-rate-add'));
     await expectFormDialog('Add valuation rate', 'Add draft valuation rate', /a finance approver other than you approves it/);
-    fireEvent.click(within(screen.getByTestId('rate-row')).getByRole('button', { name: 'Retire' }));
+    fireEvent.click(within(screen.getByTestId('rate-row')).getByRole('button', { name: 'Retire…' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Retire this rate version?' });
     expect(within(confirm).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Retire rate version']);
   });

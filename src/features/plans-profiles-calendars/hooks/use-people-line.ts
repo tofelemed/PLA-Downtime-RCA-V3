@@ -9,14 +9,20 @@ export interface PeopleOfVersion {
   approvedAt?: string | null;
 }
 
-/** "Drafted by Bahram · Approved by Reza · 18 Oct 2026 15:59" (X-4, Ask 53.1): only the parts the version has. */
+/** No-break spaces inside the date and time, so a narrow line never breaks inside them (UI review 53.5). */
+const unbroken = (text: string) => text.replace(/ /g, '\u00a0');
+
+/**
+ * "Drafted by Bahram · Approved by Reza · 18 Oct 2026 15:59" (X-4, Ask 53.1): only the parts the version has; the date
+ * and time stay whole (UI review 53.5).
+ */
 export function usePeopleLine(version: PeopleOfVersion, timezone: string): string {
   const pref = useCalendarPreference();
   const users = useUserNames([version.createdBy, version.approvedBy].filter((id): id is string => Boolean(id)));
   const parts = [
     version.createdBy ? `Drafted by ${users.nameOf(version.createdBy)}` : null,
     version.approvedBy ? `Approved by ${users.nameOf(version.approvedBy)}` : null,
-    version.approvedAt ? formatShortDateTime(version.approvedAt, { ...pref, timeZone: timezone }, true) : null,
+    version.approvedAt ? unbroken(formatShortDateTime(version.approvedAt, { ...pref, timeZone: timezone }, true)) : null,
   ];
   return parts.filter(Boolean).join(' · ');
 }
