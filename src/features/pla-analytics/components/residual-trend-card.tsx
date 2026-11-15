@@ -6,7 +6,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { trendQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { bucketLabel } from '../model/buckets';
 import { NO_CALCULATED_PERIOD } from '../model/display';
-import { residualRows, trendUnits } from '../model/series';
+import { residualRows, seriesOnTimeAxis, trendUnits } from '../model/series';
 import { slicesLeftOutText } from '../model/slices-left-out';
 import { seriesDrills } from '../model/trend-drills';
 import { unaccountedTrendHelp } from '../model/unaccounted-trend-help';
@@ -63,7 +63,7 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
               {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}
               {units.length > 1 && <h3 className="text-sm font-medium" data-testid="residual-uom-heading">{uom ?? 'unit unknown'}</h3>}
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <SeriesChart rows={residualRows(data, uom).map((row) => ({ ...row, label: label(row.label) }))} series={SERIES} kind="bar" below={drills} />
+                <SeriesChart rows={seriesOnTimeAxis(residualRows(data, uom), scope.trendBy, pref)} series={SERIES} kind="bar" below={drills} />
               </Suspense>
               <ResidualTrendTable buckets={data.buckets.filter((b) => b.uom === uom)} uom={uom} grain={scope.trendBy} labelOf={label} />
             </div>

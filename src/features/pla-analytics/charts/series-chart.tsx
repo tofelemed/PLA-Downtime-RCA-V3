@@ -2,11 +2,17 @@ import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
+import { legendText } from '@/features/ux-kit/chart-legend';
+import { tickFormatterOf } from '@/features/ux-kit/chart-text';
 import { plural } from '@/features/ux-kit/format/plural';
 import { SeriesValuesTable } from './series-values-table';
 
 export interface SeriesRow {
   label: string;
+  /** the axis tick (the short date, without the year inside one year); the tooltip and the values table keep the label */
+  tick?: string;
+  /** a step between two server rows with no row of its own (time scale): drawn as a gap, left out of the values table */
+  gap?: boolean;
   /** server decimal strings per series (null = not available, drawn as a gap) */
   values: Record<string, string | null>;
 }
@@ -50,7 +56,8 @@ export function SeriesChart({ rows, series, kind, ratio, valuesTable = false, le
   // ticks and tooltips in the plant's digits; ratios as percentages (drawing only, nothing derived)
   const axis = (value: number) => (ratio ? percent(value * 100) : tick(value));
   const Chart = kind === 'line' ? LineChart : BarChart;
-  const caption = `${kind === 'line' ? 'Line' : 'Bar'} chart of ${series.map((s) => s.label).join(', ')} over ${plural(rows.length, 'period', 'periods')}.`;
+  const serverRows = rows.filter((row) => !row.gap);
+  const caption = `${kind === 'line' ? 'Line' : 'Bar'} chart of ${series.map((s) => s.label).join(', ')} over ${plural(serverRows.length, 'period', 'periods')}.`;
   return (
     <ChartFigure
       caption={caption}
@@ -58,15 +65,15 @@ export function SeriesChart({ rows, series, kind, ratio, valuesTable = false, le
       testId="series-chart"
       tableLabel="View values"
       below={below}
-      table={valuesTable ? <SeriesValuesTable rows={rows} series={series} ratio={ratio} labelHeader={labelHeader} caption={`Values of the ${series.map((s) => s.label).join(', ')} chart`} /> : undefined}
+      table={valuesTable ? <SeriesValuesTable rows={serverRows} series={series} ratio={ratio} labelHeader={labelHeader} caption={`Values of the ${series.map((s) => s.label).join(', ')} chart`} /> : undefined}
     >
       <ResponsiveContainer>
         <Chart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickFormatter={tickFormatterOf(rows)} />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={axis} />
           <Tooltip {...TOOLTIP_STYLE} formatter={(value: unknown) => (typeof value === 'number' ? (ratio ? percent(value * 100, 1) : number(value, 2)) : String(value))} />
-          {legend && <Legend />}
+          {legend && <Legend formatter={legendText} />}
           {series.map((s, index) =>
             kind === 'line' ? (
               <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.colour ?? COLOURS[index % COLOURS.length]} connectNulls={false} isAnimationActive={false} />

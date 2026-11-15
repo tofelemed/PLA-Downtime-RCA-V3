@@ -1,5 +1,6 @@
 import { CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
+import { legendText } from '@/features/ux-kit/chart-legend';
 import { CHART_TOOLTIP_STYLE, unbreakable } from '@/features/ux-kit/chart-text';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 import { useCalendarPreference } from '@/lib/dates';
@@ -30,7 +31,7 @@ export function MtbfTrendLines({ rows }: { rows: readonly ReliabilityBar[] }) {
           <YAxis yAxisId="mtbf" tick={{ fontSize: 11 }} width={80} tickFormatter={(value: unknown) => unbreakable(seconds(value))} />
           <YAxis yAxisId="mttr" orientation="right" tick={{ fontSize: 11 }} width={80} tickFormatter={(value: unknown) => unbreakable(seconds(value))} />
           <Tooltip {...CHART_TOOLTIP_STYLE} formatter={(value: unknown) => seconds(value)} />
-          <Legend />
+          <Legend formatter={legendText} />
           <Line yAxisId="mtbf" dataKey="mtbf" name="MTBF" stroke={MTBF_COLOUR} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
           <Line yAxisId="mttr" dataKey="mttr" name="Mean active repair time (MTTR)" stroke={MTTR_COLOUR} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 2 }} isAnimationActive={false} />
         </ComposedChart>

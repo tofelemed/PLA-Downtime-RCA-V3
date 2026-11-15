@@ -11,6 +11,7 @@ import { useCalendarPreference } from '@/lib/dates';
 import { SnapshotStatus } from '../components/snapshot-status';
 import { scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import type { DashboardNode } from '../model/dashboard-scope';
+import { withGaps } from '../model/time-axis';
 import { approvedEmptyText } from './kpi-unavailable';
 import { FALLING_MTBF_CHIP, reliabilityScope } from './reliability-model';
 
@@ -18,7 +19,8 @@ const MtbfTrendLines = lazy(() => import('../charts/mtbf-trend-lines').then((m) 
 
 /**
  * MTBF and mean active repair time by plant month for the selected node (the server's total series); a period under
- * 3 months shows the last 6 months. The falling flag is a warning badge (page 39 rulings 12, 14).
+ * 3 months shows the last 6 months. The falling flag is a warning badge (page 39 rulings 12, 14). A month the server
+ * sends no row for keeps its place on the axis with no point, so the lines break there (time scale, UI review 39.5).
  */
 export function MtbfTrendChart({ scope, node }: { scope: AnalyticsScope; node: DashboardNode }) {
   const env = useEventHubEnv();
@@ -27,7 +29,11 @@ export function MtbfTrendChart({ scope, node }: { scope: AnalyticsScope; node: D
   const base = scopeBase(reliability.scope);
   const query = useReliabilityTrend(node.assetId ? { ...base, assetIds: [node.assetId] } : base, env.timezone);
   const total = query.data?.data.total;
-  const rows = (total?.months ?? []).map((entry) => ({ label: monthLabelOf(entry.month, pref.calendar, pref.digits), mtbf: entry.row.mtbf.value, mttr: entry.row.mttr.value }));
+  const byMonth = new Map((total?.months ?? []).map((entry) => [entry.month, entry.row]));
+  const rows = withGaps([...byMonth.keys()], 'month').map(({ key }) => {
+    const row = byMonth.get(key ?? '');
+    return { label: monthLabelOf(key ?? '', pref.calendar, pref.digits), mtbf: row?.mtbf.value ?? null, mttr: row?.mttr.value ?? null };
+  });
   // months without an MTBF or MTTR figure draw an empty frame: none with a figure is empty (UI review 39.4)
   const state = dataStateOf(query, { isEmpty: !rows.some((row) => row.mtbf !== null || row.mttr !== null) });
   return (

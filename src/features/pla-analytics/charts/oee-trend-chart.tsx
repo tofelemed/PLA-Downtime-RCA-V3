@@ -8,16 +8,16 @@ import { cn } from '@/lib/utils';
 import { approvedEmptyText } from '../dashboard/kpi-unavailable';
 import { SeriesChart } from './series-chart';
 import { oeeQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { bucketLabel } from '../model/buckets';
 import { OEE_METRIC_LABELS } from '../model/display';
-import { oeeRows } from '../model/series';
+import { OEE_SERIES_COLOURS } from '../model/oee-colours';
+import { oeeRows, seriesOnTimeAxis } from '../model/series';
 
-/** Chart palette only (charts ignore the plant branding); Availability is a neutral slate, never the alarm red. */
-const OEE_SERIES = { key: 'oee', label: OEE_METRIC_LABELS.oee, colour: 'hsl(var(--chart-1))' };
+/** Chart series tokens shared with the PLA OEE trend (charts ignore the plant branding; never a status colour, UI review 39.5). */
+const OEE_SERIES = { key: 'oee', label: OEE_METRIC_LABELS.oee, colour: OEE_SERIES_COLOURS.oee };
 const COMPONENT_SERIES = [
-  { key: 'availability', label: OEE_METRIC_LABELS.availability, colour: 'hsl(var(--chart-8))' },
-  { key: 'performance', label: OEE_METRIC_LABELS.performance, colour: 'hsl(var(--chart-2))' },
-  { key: 'quality', label: OEE_METRIC_LABELS.quality, colour: 'hsl(var(--chart-warning))' },
+  { key: 'availability', label: OEE_METRIC_LABELS.availability, colour: OEE_SERIES_COLOURS.availability },
+  { key: 'performance', label: OEE_METRIC_LABELS.performance, colour: OEE_SERIES_COLOURS.performance },
+  { key: 'quality', label: OEE_METRIC_LABELS.quality, colour: OEE_SERIES_COLOURS.quality },
 ] as const;
 
 /** Legend and toggles: OEE is always drawn; each component line is switched on by its button. */
@@ -51,8 +51,9 @@ function SeriesToggles({ shown, onToggle }: { shown: ReadonlySet<string>; onTogg
 const hasFigure = (row: { values: Readonly<Record<string, string | null>> }) => Object.values(row.values).some((value) => value !== null);
 
 /**
- * OEE per step of the period from the server (no target line: the plant has no OEE target setting). A window without a
- * figure reads the approved empty text instead of axes and legend chips (Dashboard, approved only; UI review 39.4).
+ * OEE per step of the period from the server (no target line: the plant has no OEE target setting), on a time axis in
+ * the plant's short date: a step without a figure breaks the line (D16). A window without a figure reads the approved
+ * empty text instead of axes and legend chips (Dashboard, approved only; UI review 39.4).
  */
 export function OeeTrendChart({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
@@ -60,7 +61,7 @@ export function OeeTrendChart({ scope }: { scope: AnalyticsScope }) {
   const query = useOeeReport(oeeQuery(scope, scope.trendBy, 'operational'), env.timezone);
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const toggle = (key: string) => setShown((prev) => new Set(prev.has(key) ? [...prev].filter((k) => k !== key) : [...prev, key]));
-  const rows = oeeRows(query.data?.data, (key) => bucketLabel(key, scope.trendBy, pref));
+  const rows = seriesOnTimeAxis(oeeRows(query.data?.data), scope.trendBy, pref);
   const series = [OEE_SERIES, ...COMPONENT_SERIES.filter((s) => shown.has(s.key))];
   const state = dataStateOf(query, { isEmpty: !rows.some(hasFigure) });
   return (
