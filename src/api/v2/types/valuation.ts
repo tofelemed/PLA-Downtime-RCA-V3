@@ -61,10 +61,18 @@ export interface ValuationPolicyView {
   approvedAt: string | null;
   /** item 1.3: server-derived SuperAdmin self-decision (owner decision 2026-10-16); absent from older servers */
   selfDecided?: boolean;
-  /** the server's mark on the approved version whose validity contains now (X-4, page 55 Ask 55.1) */
+  /**
+   * the server's mark on the version valuation applies now: the highest approved version whose start has passed, one
+   * per plant (X-4, page 55 Ask 55.1, UI review 55.1)
+   */
   inForce?: boolean;
   effectiveFrom: string;
   effectiveTo: string | null;
+  /**
+   * display only (UI review 55.1): where the version's use ends, the next approved version's start, else its stored end;
+   * null = open-ended. Absent from older servers: read `validUntil ?? effectiveTo`.
+   */
+  validUntil?: string | null;
   /** the stored body, unchanged (v1 may carry the `XXX` placeholder) */
   body: Record<string, unknown>;
   /** reporting currencies as valuation applies them (empty for the `XXX` placeholder) */

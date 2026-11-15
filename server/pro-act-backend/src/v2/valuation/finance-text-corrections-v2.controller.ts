@@ -11,6 +11,7 @@ import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { FinanceTextCorrectionsService } from '../../valuation/finance-text-corrections.service';
+import { ValuationPoliciesService } from '../../valuation/valuation-policies.service';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
   DemandStatusV2View,
@@ -40,7 +41,10 @@ const TEXT_ONLY =
 @UseGuards(TenantQueryParamGuard)
 @Controller({ version: '2' })
 export class FinanceTextCorrectionsV2Controller {
-  constructor(private readonly corrections: FinanceTextCorrectionsService) {}
+  constructor(
+    private readonly corrections: FinanceTextCorrectionsService,
+    private readonly policies: ValuationPoliciesService,
+  ) {}
 
   @Patch('fx-rates/:id/source')
   @Roles(...FINANCE_MAINTAINERS)
@@ -84,8 +88,10 @@ export class FinanceTextCorrectionsV2Controller {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: PolicyTextCorrectionDto,
   ): Promise<ValuationPolicyV2View> {
+    const policy = await this.corrections.policyText(ctx, id, body);
     return toValuationPolicyView(
-      await this.corrections.policyText(ctx, id, body),
+      policy,
+      await this.policies.standingOf(ctx, policy),
     );
   }
 }

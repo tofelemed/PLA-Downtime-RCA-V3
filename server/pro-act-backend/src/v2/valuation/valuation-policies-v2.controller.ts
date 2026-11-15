@@ -51,14 +51,21 @@ export class ValuationPoliciesV2Controller {
   @Get()
   @ApiOperation({
     summary: 'List valuation policy versions of the tenant (newest first)',
+    description:
+      'Each version says whether valuation applies it now (`inForce`: the highest approved version whose start has ' +
+      'passed, one per plant) and where its use ends (`validUntil`: the start of the next approved version, else its stored ' +
+      'end; null = open-ended). Stored validity is never rewritten.',
   })
   async list(
     @Ctx() ctx: RequestContext,
     @Query() query: ValuationPolicyListQueryDto,
   ): Promise<ListResponse<ValuationPolicyV2View>> {
     const page = await this.policies.list(ctx, query);
+    const standings = await this.policies.standingsOf(ctx, page.items);
     return listResponse(
-      page.items.map(toValuationPolicyView),
+      page.items.map((policy, i) =>
+        toValuationPolicyView(policy, standings[i]),
+      ),
       page.nextCursor,
       { tenantId: requireTenantId(ctx) },
     );
@@ -72,7 +79,11 @@ export class ValuationPoliciesV2Controller {
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ValuationPolicyV2View> {
-    return toValuationPolicyView(await this.policies.get(ctx, id));
+    const policy = await this.policies.get(ctx, id);
+    return toValuationPolicyView(
+      policy,
+      await this.policies.standingOf(ctx, policy),
+    );
   }
 
   @Post()
@@ -90,7 +101,11 @@ export class ValuationPoliciesV2Controller {
     @Ctx() ctx: RequestContext,
     @Body() body: ValuationPolicyCreateDto,
   ): Promise<ValuationPolicyV2View> {
-    return toValuationPolicyView(await this.policies.create(ctx, body));
+    const policy = await this.policies.create(ctx, body);
+    return toValuationPolicyView(
+      policy,
+      await this.policies.standingOf(ctx, policy),
+    );
   }
 
   @Post(':id/approve')
@@ -112,6 +127,7 @@ export class ValuationPoliciesV2Controller {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ValuationPolicyApproveV2View> {
     const { policy, revaluation } = await this.policies.approve(ctx, id);
-    return { ...toValuationPolicyView(policy), revaluation };
+    const standing = await this.policies.standingOf(ctx, policy);
+    return { ...toValuationPolicyView(policy, standing), revaluation };
   }
 }

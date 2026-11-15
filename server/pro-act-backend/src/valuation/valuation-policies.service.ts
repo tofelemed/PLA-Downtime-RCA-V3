@@ -7,6 +7,11 @@ import {
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import {
+  PolicyStanding,
+  policyStandings,
+  PolicyVersionRow,
+} from '../domain/valuation/policy-standing';
+import {
   parseValuationPolicy,
   ValuationPolicyBody,
   ValuationPolicyError,
@@ -101,6 +106,39 @@ export class ValuationPoliciesService {
       cursor: page.cursor,
       limit: page.limit,
     });
+  }
+
+  /**
+   * Where each given version stands among the plant's approved versions (UI review 55.1, owner D28): in force by the
+   * resolver's rule and where its use ends. One read of the approved versions of the kind (a handful per plant).
+   */
+  async standingsOf(
+    context: RequestContext,
+    policies: readonly AccountingPolicy[],
+  ): Promise<PolicyStanding[]> {
+    if (policies.length === 0) return [];
+    const approved = await scopedQuery(this.policies, 'p', { context })
+      .andWhere('p.policyKind = :kind AND p.approvedAt IS NOT NULL', {
+        kind: KIND,
+      })
+      .select(STANDING_COLUMNS)
+      .getMany();
+    const rows = new Map(
+      [...approved, ...policies].map((p) => [p.id, standingRowOf(p)]),
+    );
+    const standings = policyStandings([...rows.values()], new Date());
+    return policies.map(
+      (p) =>
+        standings.get(p.id) ?? { inForce: false, validUntil: p.effectiveTo },
+    );
+  }
+
+  async standingOf(
+    context: RequestContext,
+    policy: AccountingPolicy,
+  ): Promise<PolicyStanding> {
+    const [standing] = await this.standingsOf(context, [policy]);
+    return standing;
   }
 
   async get(context: RequestContext, id: string): Promise<AccountingPolicy> {
@@ -222,6 +260,27 @@ export class ValuationPoliciesService {
       );
     }
   }
+}
+
+/** What the standing of a version reads (UI review 55.1). */
+const STANDING_COLUMNS = [
+  'p.id',
+  'p.version',
+  'p.unitId',
+  'p.approvedAt',
+  'p.effectiveFrom',
+  'p.effectiveTo',
+];
+
+function standingRowOf(policy: AccountingPolicy): PolicyVersionRow {
+  return {
+    id: policy.id,
+    version: policy.version,
+    unitId: policy.unitId,
+    approved: policy.approvedAt !== null,
+    effectiveFrom: policy.effectiveFrom,
+    effectiveTo: policy.effectiveTo,
+  };
 }
 
 /** The stored body of a new version, checked by the same parser valuation uses (422 `INVALID_POLICY`). */

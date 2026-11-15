@@ -145,6 +145,21 @@ describe('valuation (plan 2.6)', () => {
     await env
       .post(`valuation-policies/${id}/approve`, {}, env.financeApprover)
       .expect(200);
+    // UI review 55.1: one version in force per plant, and the older one is valid until the newer one starts
+    const standing = await env.get('valuation-policies').expect(200);
+    const byVersion = new Map(
+      (
+        standing.body as {
+          items: Array<{ version: number; inForce: boolean }>;
+        }
+      ).items.map((p) => [p.version, p]),
+    );
+    expect(byVersion.get(2)).toMatchObject({ inForce: true, validUntil: null });
+    expect(byVersion.get(1)).toMatchObject({
+      inForce: false,
+      validUntil: '2020-01-01T00:00:00.000Z',
+      effectiveTo: null,
+    });
   });
 
   it('T38: an approved policy without a margin keeps the quantity, amount null, unvalued rate_missing', async () => {
