@@ -11,7 +11,7 @@ export function closeBlockersOf(view: MonthCloseView): CloseBlocker[] {
   const blockers: CloseBlocker[] = [];
   if (p.missingPeriodCount > 0) blockers.push('missing-periods');
   if (p.pendingCount > 0) blockers.push('pending-periods');
-  if (policy.requireCertifiedDays && p.certifiedDays < p.days) blockers.push('uncertified-days');
+  if (policy.requireCertifiedDays && p.uncertifiedDayCount > 0) blockers.push('uncertified-days');
   if (policy.blockOnOpenProposals && p.openProposalCount > 0) blockers.push('open-proposals');
   if (!p.monthEnded) blockers.push('not-ended');
   return blockers;
@@ -39,7 +39,7 @@ export function closeBlockedReason(view: MonthCloseView, timeText?: string): str
   return 'Resolve the blocking prerequisites shown above before closing the quantities.';
 }
 
-/** The month's production days no approved plan or declared target covers (absent from older servers = none). */
+/** The month's ended production days no approved plan or declared run covers (absent from older servers = none). */
 export const uncoveredCountOf = (view: MonthCloseView): number => view.prerequisites.uncoveredDayCount ?? 0;
 
 /**
@@ -55,7 +55,7 @@ export function periodsCaption(view: MonthCloseView): string {
   return uncoveredCountOf(view) > 0 ? `No period has ${COVER_PHRASE}` : '';
 }
 
-/** The Days tile's caption (today's words). The count itself (days − certified days) is the one browser subtraction, flagged. */
+/** The Days tile's caption (today's words); the count beside it is the server's (`uncertifiedDayCount`, UI review 37.8). */
 export function daysCaption(view: MonthCloseView): string {
   const { prerequisites: p, policy } = view;
   if (!policy.requireCertifiedDays) return 'Certification does not block close under this policy';

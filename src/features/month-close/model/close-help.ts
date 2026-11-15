@@ -49,7 +49,7 @@ export function prerequisitesHelp(): CardHelpContent {
       { heading: 'Expected periods missing', text: `A scheduled shift an approved plan covers that has no production period yet: it cannot be approved, so it holds the close. ${MONTH_END_INFO}` },
       {
         heading: 'Not in this close',
-        text: 'A period is checked when an approved plan covers it or, on a declared unit, when its calculation has the target OT stated. A day whose periods have neither is not part of the close: its periods need no approval until a plan or a target covers them. The Days tab lists those days.',
+        text: 'A period is checked when an approved plan covers it or, on a declared unit, once it is calculated on the declared basis; a missing OT target then holds its approval, and so the close. A day whose periods have neither is not part of the close: its periods need no approval until a plan or a target covers them. Only days that have ended are counted: a day still to come cannot be missing its plan or target yet. The Days tab lists those days.',
       },
       { heading: 'Where the counts lead', text: 'Each tile opens its tab for the same month.' },
     ],

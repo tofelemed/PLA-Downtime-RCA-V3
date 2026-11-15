@@ -9,7 +9,7 @@ import { renderClose, stubMonthClose, viewport } from './page37-test-kit';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const NOT_IN_CLOSE = 'Not in this close: 30 production days have no approved plan or declared target, so their periods are not counted above.';
+const NOT_IN_CLOSE = 'Not in this close: 30 of the days that have ended have no approved plan or declared target, so their periods are not counted above.';
 const LEFT_OUT = '30 production days have no approved plan or declared target and are not part of this close.';
 
 const exception = (extra: Partial<ReconciliationExceptionView>): ReconciliationExceptionView => ({
@@ -24,7 +24,7 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
   let unconfigure: () => void;
   beforeEach(() => {
     view = monthCloseFixture(); actAs('manager_approver', 'reza');
-    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, pendingCount: 0, days: 0, certifiedDays: 0, uncoveredDayCount: 30,
+    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, pendingCount: 0, days: 0, certifiedDays: 0, uncertifiedDayCount: 0, uncoveredDayCount: 30,
       uncoveredDays: [{ unitId: 'u1', unitName: 'HDPE Extruder 1', localDate: '2026-10-23', shifts: 1 }] };
     unconfigure = stubMonthClose(() => view, []);
   });

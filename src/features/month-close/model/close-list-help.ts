@@ -24,7 +24,7 @@ export function periodsHelp(): CardHelpContent {
         terms: [
           { term: 'Date · Unit', text: 'The period’s operational date and unit' },
           { term: 'Shift', text: 'The shift; “Day” for a period accounted per day. Left out when every row has the same shift' },
-          { term: 'Status', text: 'The latest revision: Not calculated, Draft, In review, or In review (inputs changed)' },
+          { term: 'Status', text: 'The latest revision: Not calculated, Draft, In review, or In review (inputs changed). “Declared target missing” when OT has not stated the target of a declared period: it cannot be approved until OT does, so it holds the close' },
           { term: 'Period', text: '“Open period” opens its page; “This unit has no plan to open the period from · Plans” when its unit has no plan' },
         ],
       },
@@ -51,8 +51,8 @@ export function uncoveredHelp(): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About days without a plan or target',
     sections: [
-      { heading: 'What it shows', text: `The month’s production days whose periods and scheduled shifts have no approved plan or declared target. ${UNCOVERED_INFO}` },
-      { heading: 'Declared units', text: 'On a declared unit a period is checked once its calculation has the target OT stated; until then its day is listed here.' },
+      { heading: 'What it shows', text: `The month’s production days that have ended whose periods and scheduled shifts have no approved plan or declared target. A day still to come is not listed: it cannot be missing its plan or target yet. ${UNCOVERED_INFO}` },
+      { heading: 'Declared units', text: 'On a declared unit a period is checked once it is calculated on the declared basis, its OT target stated or not; a missing target holds its approval and the close. Until it is calculated its day is listed here.' },
       {
         heading: 'Columns',
         terms: [

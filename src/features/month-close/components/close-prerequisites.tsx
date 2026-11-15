@@ -58,8 +58,7 @@ function PendingPeriods({ view, params }: { view: MonthCloseView; params: URLSea
 
 function UncertifiedDays({ view }: { view: MonthCloseView }) {
   const pref = useCalendarPreference();
-  const { days, certifiedDays, uncertifiedDays } = view.prerequisites;
-  const count = days - certifiedDays;
+  const { uncertifiedDayCount: count, uncertifiedDays } = view.prerequisites;
   const below = (
     <a href="#uncovered-days" className="underline underline-offset-2">
       {UNCOVERED_DAYS_TITLE}

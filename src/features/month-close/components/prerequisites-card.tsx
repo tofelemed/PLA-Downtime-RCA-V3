@@ -15,12 +15,12 @@ interface CountSpec {
   drill: string;
 }
 
-/** The three counts, every one the server's except "Days not certified" (days − certified days, flagged). */
+/** The three counts, every one the server's (UI review 37.8: "Days not certified" too). */
 function countsOf(view: MonthCloseView): CountSpec[] {
   const p = view.prerequisites;
   return [
     { section: 'periods', title: 'Periods not approved', value: p.pendingCount, caption: periodsCaption(view), drill: 'Periods' },
-    { section: 'days', title: 'Days not certified', value: p.days - p.certifiedDays, caption: daysCaption(view), drill: 'Days' },
+    { section: 'days', title: 'Days not certified', value: p.uncertifiedDayCount, caption: daysCaption(view), drill: 'Days' },
     { section: 'proposals', title: 'Open proposals', value: p.openProposalCount, caption: proposalsCaption(view), drill: 'Proposals' },
   ];
 }

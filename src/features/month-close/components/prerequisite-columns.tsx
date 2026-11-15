@@ -15,7 +15,7 @@ export function pendingColumns(pref: CalendarPreference, withShift: boolean): Da
     { id: 'date', header: 'Date', cell: (p) => shortDay(p.localDate, pref), nowrap: true },
     { id: 'unit', header: 'Unit', cell: (p) => <span className="break-words">{p.unitName ?? 'Unit'}</span> },
     ...(withShift ? [{ id: 'shift', header: 'Shift', cell: shiftText }] : []),
-    { id: 'workflow', header: 'Status', cell: (p) => <PeriodWorkflow workflow={p.workflow} /> },
+    { id: 'workflow', header: 'Status', cell: (p) => <PeriodWorkflow workflow={p.workflow} targetMissing={p.declaredTargetMissing === true} /> },
     { id: 'period', header: 'Period', nowrap: true, cell: (p) => <PeriodLink planId={p.planId} periodId={p.periodId} testId="pending-open" /> },
   ];
 }

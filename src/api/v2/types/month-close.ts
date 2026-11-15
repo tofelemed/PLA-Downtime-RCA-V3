@@ -21,9 +21,11 @@ export interface PendingPeriodView {
   workflow: string;
   /** the plan the period page opens under, its unit's plan for a declared period (UI review 37.2); null when the unit has no plan, absent from older servers */
   planId?: string | null;
+  /** owner D31 (UI review 37.6): counted by its declared run, which has no OT target, so it cannot be approved yet; absent from older servers */
+  declaredTargetMissing?: boolean;
 }
 
-/** A production day with periods or scheduled shifts that no approved plan covers (information only). */
+/** An ended production day with periods or scheduled shifts that no approved plan or declared run covers (information only). */
 export interface UncoveredDayView {
   unitId: string;
   unitName: string | null;
@@ -126,10 +128,12 @@ export interface MonthCloseView {
     /** production days (unit × date) and the certified ones (owner decision: day certification) */
     days: number;
     certifiedDays: number;
+    /** the days not certified yet, the server's count (UI review 37.8) */
+    uncertifiedDayCount: number;
     uncertifiedDays: Array<{ unitId: string; unitName: string | null; localDate: string }>;
     openProposalCount: number;
     openProposals: OpenProposalView[];
-    /** owner decision 2026-10-19: days no approved plan covers — never counted above (absent from older servers) */
+    /** owner decisions 2026-10-19, D21, D31: ended days no approved plan or declared run covers — never counted above (absent from older servers) */
     uncoveredDayCount?: number;
     uncoveredDays?: UncoveredDayView[];
   };

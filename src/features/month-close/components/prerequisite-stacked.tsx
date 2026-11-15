@@ -12,7 +12,7 @@ export function pendingStackedColumns(pref: CalendarPreference, withShift: boole
     header: 'Period',
     cell: (p) => (
       <StackedCell
-        lines={[{ parts: [shortDay(p.localDate, pref), p.unitName ?? 'Unit', ...(withShift ? [shiftText(p)] : [])], tone: 'strong', badge: <PeriodWorkflow workflow={p.workflow} /> }]}
+        lines={[{ parts: [shortDay(p.localDate, pref), p.unitName ?? 'Unit', ...(withShift ? [shiftText(p)] : [])], tone: 'strong', badge: <PeriodWorkflow workflow={p.workflow} targetMissing={p.declaredTargetMissing === true} /> }]}
         action={<PeriodLink planId={p.planId} periodId={p.periodId} testId="pending-open" />}
       />
     ),

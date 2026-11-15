@@ -20,7 +20,7 @@ describe('month close blockers (QA re-test N1, Aban future month)', () => {
 
   it('a month that has not started says so', () => {
     const view = monthCloseFixture();
-    view.prerequisites = { ...view.prerequisites, met: false, monthEnded: false, monthStarted: false, periods: 0, approved: 0, days: 0, certifiedDays: 0 };
+    view.prerequisites = { ...view.prerequisites, met: false, monthEnded: false, monthStarted: false, periods: 0, approved: 0, days: 0, certifiedDays: 0, uncertifiedDayCount: 0 };
     expect(closeHeadline(view)).toBe('This month has not started yet.');
     expect(closeBlockedReason(view)).toBe('This month has not started yet.');
   });
@@ -69,7 +69,7 @@ describe('what the close leaves out (page 37 Ask 1, ruling 27; UI review 37.1: a
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 2 };
     expect(emptyListLine(view, 'periods')).toBe('Every period with an approved plan or declared target is approved.');
     expect(emptyListLine(view, 'days')).toBe('Every production day with an approved plan or declared target is certified.');
-    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, days: 0, certifiedDays: 0, uncoveredDayCount: 30 };
+    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, days: 0, certifiedDays: 0, uncertifiedDayCount: 0, uncoveredDayCount: 30 };
     expect(emptyListLine(view, 'periods')).toBe('No period of this month has an approved plan or declared target, so none is counted here.');
     expect(emptyListLine(view, 'days')).toBe('No production day of this month has an approved plan or declared target, so none is counted here.');
   });

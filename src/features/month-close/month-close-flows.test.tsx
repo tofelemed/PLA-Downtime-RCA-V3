@@ -65,6 +65,7 @@ const VIEW: MonthCloseView = {
     monthEndsAt: '2026-10-31T20:30:00Z',
     days: 30,
     certifiedDays: 29,
+    uncertifiedDayCount: 1,
     uncertifiedDays: [{ unitId: 'u1', unitName: 'Demo unit 100', localDate: '2026-10-20' }],
     openProposalCount: 0,
     openProposals: [],

@@ -59,7 +59,7 @@ describe('month close page cleanup', () => {
   it('names the uncovered days in a note on Overview (Ask 1) and lists them on Days', async () => {
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 1, uncoveredDays: [{ unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-23', shifts: 3 }] };
     const first = mount(); const note = await screen.findByTestId('close-uncovered-note');
-    expect(note).toHaveTextContent('1 production day has no approved plan or declared target, so its periods are not counted above.');
+    expect(note).toHaveTextContent('1 of the days that have ended has no approved plan or declared target, so its periods are not counted above.');
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
     first.unmount();
     mount('?month=1405-07&section=days'); await screen.findByTestId('uncovered-days');
@@ -93,7 +93,7 @@ describe('month close overview trims (24 Oct 2026)', () => {
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
   it('hides the "x of y" sub-line when the total is zero and keeps it above zero', async () => {
-    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, pendingCount: 0, days: 0, certifiedDays: 0 };
+    view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, pendingCount: 0, days: 0, certifiedDays: 0, uncertifiedDayCount: 0 };
     const { unmount } = mount(); await screen.findByTestId('close-prerequisites');
     expect(screen.getByTestId('close-prerequisites')).not.toHaveTextContent(/of 0 (approved|certified)/);
     unmount();
