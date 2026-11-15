@@ -14,7 +14,7 @@ const { UnitStatePage } = await import('./unit-state-page');
 const MAPPING: UnitStateMappingView = {
   id: 'm1', unitId: 'u1', signalId: 's1', version: 1, rules: [{ match: 'RUN', state: 'running' }],
   expectedIntervalSeconds: 10, jitterSeconds: 2, staleAfterIntervals: 3, isHeartbeat: true, staleAfterSeconds: 32,
-  notes: null, effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: null,
+  notes: null, effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: null, inForce: true,
 };
 const COVERAGE: UnitStateCoverageView = {
   unitId: 'u1', from: '2026-10-01T00:00:00.000Z', to: '2026-10-01T08:00:00.000Z', truncated: false,
@@ -108,7 +108,7 @@ describe('Unit state page (SME D1 / D2)', () => {
   });
 
   it('a new version that takes effect later ends in the result dialog and the editor starts again from it', async () => {
-    const LATER: UnitStateMappingView = { ...MAPPING, id: 'm2', version: 2, expectedIntervalSeconds: 5, notes: 'faster feed', effectiveFrom: '2099-01-01T00:00:00.000Z' };
+    const LATER: UnitStateMappingView = { ...MAPPING, id: 'm2', version: 2, expectedIntervalSeconds: 5, notes: 'faster feed', effectiveFrom: '2099-01-01T00:00:00.000Z', inForce: false };
     let rows = [MAPPING];
     stubV2Fetch((call) => {
       const path = call.url.pathname;

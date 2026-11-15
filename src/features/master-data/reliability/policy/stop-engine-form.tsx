@@ -29,7 +29,7 @@ export const SECONDS_ERROR = 'Whole seconds from 0 to 86400';
 const CORRECT_FIRST = 'Correct the marked fields first.';
 
 const wholeSeconds = (value: number) => Number.isInteger(value) && value >= 0 && value <= 86400;
-const recordLabel = (backdated: boolean) => (backdated ? 'Record stop-engine settings (backdated)' : 'Record stop-engine settings (effective from now)');
+const recordLabel = (backdated: boolean) => (backdated ? 'Record stop detection settings (backdated)' : 'Record stop detection settings (effective from now)');
 
 interface FieldProps {
   values: StopEngineSettings;
@@ -66,7 +66,7 @@ export interface StopEngineFormProps {
 }
 
 /**
- * A new version of the stop-engine settings, starting from the settings in force (page 51 rulings 14, 15, 18): titled
+ * A new version of the stop detection settings, starting from the settings in force (page 51 rulings 14, 15, 18): titled
  * parts, 40 px controls, each wrong field marked with its own message, Record disabled with the reason beside it.
  */
 export function StopEngineForm({ policy, unitId, saving, onCancel }: StopEngineFormProps) {

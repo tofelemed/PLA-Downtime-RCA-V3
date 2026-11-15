@@ -20,8 +20,8 @@ const CHOOSE = 'Choose a unit';
 
 /**
  * A page band whose one field is the unit scope (page 51 ruling 3): the shared single-choice search field, unlabelled
- * and named by its options, over the plant's active units ("code — name"); below 640 px one summary button. The URL key
- * stays the page's own (`unitId`).
+ * and named by its options, over the plant's active units ("code — name"). A band with one control never folds: below
+ * 640 px the field takes the full width (UI review 51.3). The URL key stays the page's own (`unitId`).
  */
 export function UnitBandField({ bandLabel, label, value, onChange, allLabel, testId }: UnitBandFieldProps) {
   const units = useRecordLookup<MasterUnitView>(UNITS, { status: 'active', sort: 'code' });
@@ -30,11 +30,11 @@ export function UnitBandField({ bandLabel, label, value, onChange, allLabel, tes
   const chosen = unitOptions.find((option) => option.value === value)?.label;
   const text = chosen ?? (value ? (units.isLoading ? 'Loading units…' : 'Unknown unit') : (allLabel ?? CHOOSE));
   return (
-    <PageBand label={bandLabel} summary={text} testId={testId}>
+    <PageBand label={bandLabel} testId={testId}>
       <ObjectSearchSelect
         mode="single"
         label={label}
-        widthClass="w-80"
+        widthClass="w-full sm:w-80"
         allLabel={text}
         options={options}
         selected={value ? [value] : []}

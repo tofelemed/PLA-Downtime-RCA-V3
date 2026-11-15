@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { MicroStopPolicyView, TransitionAllowanceView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { policySaveResult } from './policy-save-result';
 import { allowanceHelp, microStopHelp, stopEngineHelp, MICRO_STOP_INFO, STOP_ENGINE_INFO } from './stop-policy-help';
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -53,6 +54,13 @@ const renderPage = (path = '/master-data/stop-policy') =>
 
 const textOf = (help: ReturnType<typeof stopEngineHelp>) => JSON.stringify(help);
 
+const setWidth = (wide: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 640px') ? wide : false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, onchange: null, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }));
+
+/** "engine" as a word ("engineer" is fine): the banned word of the base brief (UI review 51.2) */
+const ENGINE = /\bengine\b/i;
+const labelsOf = (root: ParentNode) => Array.from(root.querySelectorAll('[aria-label],[title]')).map((el) => `${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''}`);
+
 // Page 51 (owner D24): Stop and plan policy — header, band, the version strip, cards and helps, preview, forms, roles
 describe('page 51 · Stop and plan policy', () => {
   beforeEach(() => {
@@ -83,9 +91,54 @@ describe('page 51 · Stop and plan policy', () => {
     expect(document.body).not.toHaveTextContent('Built-in default; change it by recording a new version.');
   });
 
-  it('a unit without its own version reads "plant-wide (this unit has no override of its own)"', async () => {
+  it('a unit without its own version reads "plant-wide (this unit has no version of its own)"', async () => {
     renderPage('/master-data/stop-policy?unitId=u1');
-    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('plant-wide (this unit has no override of its own)');
+    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('plant-wide (this unit has no version of its own)');
+  });
+
+  // UI review 51.5: one separator rule; the note wraps below 640 px and truncates from 640 px with its full text
+  it('version once: every part after the first starts with "·"; the note wraps on a phone', async () => {
+    micro = { ...MICRO, notes: 'Demo: the showcase plans do not deduct scheduled maintenance' };
+    renderPage();
+    const note = await screen.findByTestId('policy-note');
+    expect(note.textContent).toBe('· Demo: the showcase plans do not deduct scheduled maintenance');
+    expect(note.className.split(' ')).not.toContain('truncate');
+    expect(note).toHaveClass('sm:truncate', 'sm:max-w-md');
+    expect(note).toHaveAttribute('title', 'Demo: the showcase plans do not deduct scheduled maintenance');
+    expect(note.parentElement).toHaveClass('gap-x-1');
+  });
+
+  it('backdate: the backdated part starts with "·" like the others', async () => {
+    micro = { ...MICRO, version: 2, effectiveFrom: '2026-11-01T02:30:00Z', requestedEffectiveFrom: '2026-11-01T02:30:00Z', backdateReason: 'Commissioning', notes: null };
+    renderPage();
+    expect((await screen.findByTestId('policy-backdate')).textContent?.startsWith('·')).toBe(true);
+  });
+
+  // UI review 51.3: a band with one control does not fold
+  it('band below 640 px: the unit field shows at full width, with no summary button', () => {
+    setWidth(false);
+    renderPage();
+    const band = screen.getByRole('group', { name: 'Policy scope' });
+    expect(within(band).getByRole('combobox', { name: 'Applies to' })).toBeInTheDocument();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+  });
+
+  // UI review 51.2: "engine" is a banned word: no visible text, help, accessible name, panel or dialog title holds it
+  it('words: no "engine" on the page, in its helps, its side panel or its result dialog', async () => {
+    renderPage('/master-data/stop-policy?unitId=u1');
+    await screen.findByTestId('stop-engine-current');
+    expect(screen.getByRole('heading', { level: 2, name: 'Stop detection' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(ENGINE);
+    expect(labelsOf(document.body).filter((label) => ENGINE.test(label))).toEqual([]);
+    for (const help of [stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(ENGINE);
+    expect(stopEngineHelp().title).toBe('About stop detection');
+    fireEvent.click(screen.getByRole('button', { name: 'Record new version of Stop detection' }));
+    const panel = await screen.findByRole('dialog', { name: 'Stop detection: new version' });
+    expect(panel.textContent).not.toMatch(ENGINE);
+    expect(within(panel).getByRole('button', { name: 'Record stop detection settings (effective from now)' })).toBeInTheDocument();
+    expect(labelsOf(panel).filter((label) => ENGINE.test(label))).toEqual([]);
+    const result = policySaveResult({ what: 'Stop detection', saved: { version: 2, effectiveFrom: EPOCH }, unitId: '', dateTime: () => 'now' });
+    expect(result.title).toBe('Stop detection version 2 recorded');
   });
 
   it('backdate (Ask 51.5): a backdated version shows "Backdated" and its reason in the strip', async () => {
@@ -100,7 +153,7 @@ describe('page 51 · Stop and plan policy', () => {
     renderPage();
     await screen.findByTestId('micro-stop-current');
     const helps = screen.getAllByRole('button', { name: /^About this card: / }).map((b) => b.getAttribute('aria-label'));
-    expect(helps).toEqual(['About this card: Stop-engine settings', 'About this card: Micro-stops and trips', 'About this card: Grade-change allowance']);
+    expect(helps).toEqual(['About this card: Stop detection', 'About this card: Micro-stops and trips', 'About this card: Grade-change allowance']);
     expect(screen.queryByRole('heading', { name: 'State engine preview' })).toBeNull();
     expect(textOf(stopEngineHelp())).toContain(STOP_ENGINE_INFO);
     expect(textOf(microStopHelp())).toContain(MICRO_STOP_INFO);
@@ -138,15 +191,15 @@ describe('page 51 · Stop and plan policy', () => {
     await waitFor(() => expect(calls.find((call) => call.method === 'POST' && call.url.pathname.endsWith('/micro-stop-policies'))?.body).toMatchObject({ tripReasonCodes: ['TRIP-01', 'XTRP'] }));
   });
 
-  it('stop-engine checks: a wrong field is marked with its own message; Record says why it is disabled', async () => {
+  it('stop detection checks: a wrong field is marked with its own message; Record says why it is disabled', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Record new version of Stop-engine settings' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Record new version of Stop detection' }));
     const restart = await screen.findByLabelText('Restart confirmation (seconds)');
     fireEvent.change(restart, { target: { value: '-10' } });
     expect(restart).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Stop debounce (seconds)')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByText('Whole seconds from 0 to 86400')).toBeInTheDocument();
-    const record = screen.getByRole('button', { name: /^Record stop-engine settings/ });
+    const record = screen.getByRole('button', { name: /^Record stop detection settings/ });
     expect(record).toBeDisabled();
     expect(document.getElementById(record.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Correct the marked fields first.');
     expect(screen.getByLabelText('Notes')).toBeInTheDocument();
@@ -167,7 +220,7 @@ describe('page 51 · Stop and plan policy', () => {
 
   it('40 px: the Record buttons are the default size', async () => {
     renderPage();
-    expect(await screen.findByRole('button', { name: 'Record new version of Stop-engine settings' })).not.toHaveClass('h-9');
+    expect(await screen.findByRole('button', { name: 'Record new version of Stop detection' })).not.toHaveClass('h-9');
   });
 
   it.each(['production_accountant', 'production_engineer', 'reliability_engineer', 'quality_approver'])('roles (Ask 51.2): %s reads the page, no Record, the readers\' line once', async (role) => {

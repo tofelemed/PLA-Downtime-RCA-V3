@@ -3,6 +3,7 @@ import type { PagedQueryResult } from '@/api/v2/queries/use-paged-query';
 import { useUnitStateSignals } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
 import { ANALOG_STOP_LABELS } from './analog-thresholds-model';
@@ -52,13 +53,23 @@ function StalenessCell({ m, format }: { m: Mapping; format: ReliabilityFormat })
 
 const notesOf = (m: Mapping) => m.notes || 'Not stated';
 
+/** "Version 2" with the server's "In force" mark (X-4, UI review 51.7), never worked out from an open end on the screen. */
+function VersionCell({ m, format }: { m: Mapping; format: ReliabilityFormat }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="mapping-version" data-version={m.version}>
+      <span className="whitespace-nowrap">Version {format.number(m.version)}</span>
+      {m.inForce && <InForceBadge />}
+    </span>
+  );
+}
+
 /** Version · Signal · Signal value → state · Staleness · From · Until · Notes (ruling 28); stacked below 640 px (ruling 32). */
 function columnsOf(cells: Cells, format: ReliabilityFormat, wide: boolean): Column[] {
   if (!wide) {
     const cell = (m: Mapping) => (
       <StackedCell
         lines={[
-          { parts: [`Version ${format.number(m.version)}`, `${cells.from(m)} – ${cells.until(m)}`], tone: 'strong' },
+          { parts: [`Version ${format.number(m.version)}`, `${cells.from(m)} – ${cells.until(m)}`], tone: 'strong', badge: m.inForce ? <InForceBadge /> : undefined },
           { parts: [cells.signal(m)] },
           { parts: [cells.rules(m)] },
           { parts: [cells.staleness(m)] },
@@ -69,7 +80,7 @@ function columnsOf(cells: Cells, format: ReliabilityFormat, wide: boolean): Colu
     return [{ id: 'version', header: 'Version', cell }];
   }
   return [
-    { id: 'version', header: 'Version', cell: (m) => format.number(m.version), nowrap: true },
+    { id: 'version', header: 'Version', cell: (m) => <VersionCell m={m} format={format} />, nowrap: true },
     { id: 'signal', header: 'Signal', cell: cells.signal },
     { id: 'rules', header: 'Signal value → state', cell: cells.rules },
     { id: 'stale', header: 'Staleness', cell: cells.staleness },
@@ -98,7 +109,7 @@ export function MappingVersionsTable({ unitId, page, format }: { unitId: string;
     rules: (m) => <RulesCell m={m} />,
     staleness: (m) => <StalenessCell m={m} format={format} />,
     from: (m) => format.shortDateTime(m.effectiveFrom),
-    until: (m) => (m.effectiveTo ? format.shortDateTime(m.effectiveTo) : 'In force'),
+    until: (m) => (m.effectiveTo ? format.shortDateTime(m.effectiveTo) : 'Open-ended'),
   };
   return (
     <DataTable

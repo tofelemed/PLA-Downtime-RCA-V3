@@ -90,15 +90,15 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(screen.getByTestId('finance-foot')).toHaveTextContent('Next: Exchange rates');
   });
 
-  it('policy columns (F6–F8): Version with the status badge and In force · Valid short · Default valuation view · "IRR and USD" · Author', async () => {
+  // UI review 51.4: "In force" takes the status badge's place on the version in force; others keep their status
+  it('policy columns (F6–F8): Version with the status badge, or "In force" in its place · Valid short · Default valuation view · "IRR and USD" · Author', async () => {
     open('/finance');
     const rows = await screen.findAllByTestId('policy-row');
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Valid', 'Default valuation view', 'Reporting currencies', 'Author']);
     const v2 = rows.find((r) => r.getAttribute('data-version') === '2')?.closest('tr') as HTMLElement;
-    const status = within(v2).getByTestId('policy-status');
-    expect(status).toHaveAttribute('data-status', 'approved');
-    expect(status).toHaveAttribute('data-tone', 'success');
-    expect(within(v2).getByTestId('in-force')).toBeInTheDocument();
+    expect(within(v2).queryByTestId('policy-status')).toBeNull();
+    expect(within(v2).getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
+    expect(v2).not.toHaveTextContent('Approved');
     expect(v2).toHaveTextContent('17 Oct 06:00 – open-ended');
     expect(v2).toHaveTextContent('IRR and USD');
     const v1 = rows.find((r) => r.getAttribute('data-version') === '1')?.closest('tr') as HTMLElement;
@@ -107,14 +107,14 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(within(rows.find((r) => r.getAttribute('data-version') === '3')?.closest('tr') as HTMLElement).getByTestId('policy-status')).toHaveAttribute('data-tone', 'neutral');
   });
 
-  it('exchange rates (F9, F10): the scope band; the version cell with its badges; the rate in tabular figures; "Not stated"', async () => {
+  it('exchange rates (F9, F10): the scope band; the version cell with "In force" in place of its state; the rate in tabular figures; "Not stated"', async () => {
     open('/finance?tab=fx');
     const band = await screen.findByRole('group', { name: 'Exchange rates scope' });
     expect((within(band).getByRole('combobox', { name: 'Currencies' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('All currency pairs');
     expect((within(band).getByRole('combobox', { name: 'State' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('All states');
     const row = (await screen.findByTestId('fx-row')).closest('tr') as HTMLElement;
-    expect(within(row).getByTestId('version-state')).toHaveTextContent('Approved');
-    expect(within(row).getByTestId('in-force')).toBeInTheDocument();
+    expect(within(row).queryByTestId('version-state')).toBeNull();
+    expect(within(row).getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
     expect(within(row).getByTestId('fx-rate')).not.toHaveClass('font-mono');
     expect(row).toHaveTextContent('1 Oct 00:00 – open-ended');
     expect(row).toHaveTextContent('Not stated');
@@ -148,7 +148,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(await screen.findByRole('button', { name: /All currency pairs · All states/ })).toBeInTheDocument();
   });
 
-  it('policy page (F12–F14): eyebrow and "Valuation policy"; the version band; the card with its badges and four fact groups', async () => {
+  it('policy page (F12–F14): eyebrow and "Valuation policy"; the version band; the card with "In force" and four fact groups', async () => {
     open('/finance/policies/pol-2');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Valuation policy' });
     expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeInTheDocument();
@@ -156,8 +156,8 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     await waitFor(() => expect((within(band).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('Version 2 · Approved'));
     expect(within(band).getByRole('link', { name: /All policy versions/ })).toHaveAttribute('href', '/finance?tab=policies');
     const version = card('Version 2');
-    expect(within(version).getByTestId('policy-status')).toHaveAttribute('data-tone', 'success');
-    expect(within(version).getByTestId('in-force')).toBeInTheDocument();
+    expect(within(version).queryByTestId('policy-status')).toBeNull();
+    expect(within(version).getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
     expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currencies', 'Exchange rates', 'Economic view', 'Record']);
     expect(version).toHaveTextContent('Default valuation view');
     expect(version).toHaveTextContent('18 Oct 2026 15:40 · Kamran');

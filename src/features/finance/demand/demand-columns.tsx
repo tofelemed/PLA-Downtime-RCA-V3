@@ -1,6 +1,5 @@
 import type { DemandStatusView } from '@/api/v2/types/valuation';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { DEMAND_STATUS_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import type { FinanceDates } from '../hooks/use-finance-dates';
@@ -22,8 +21,7 @@ const demandOf = (s: DemandStatusView) => labelOf(DEMAND_STATUS_LABELS, s.status
 const versionOf = (s: DemandStatusView) => (
   <span className="inline-flex flex-wrap items-center gap-1.5">
     <span className="whitespace-nowrap">Version {s.version}</span>
-    <VersionStateBadge state={s.state} />
-    {s.inForce === true && <InForceBadge />}
+    <VersionStateBadge state={s.state} inForce={s.inForce === true} />
   </span>
 );
 const validOf = (s: DemandStatusView, dates: FinanceDates) => (

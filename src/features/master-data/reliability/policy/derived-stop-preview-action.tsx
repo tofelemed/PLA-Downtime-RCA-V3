@@ -8,8 +8,8 @@ import { DerivedStopPreview } from './derived-stop-preview';
 const NO_UNIT = 'Choose a unit first.';
 
 /**
- * "Preview derived stops" in the Stop-engine settings head (page 51 ruling 11): the state engine preview folds into the
- * card whose settings it tries; disabled on the whole plant with the reason beside it; the side panel has no title ⓘ
+ * "Preview derived stops" in the Stop detection head (page 51 ruling 11): the derived-stop preview folds into the card
+ * whose settings it tries; disabled on the whole plant with the reason beside it; the side panel has no title ⓘ
  * (its sentence is in the card help). It writes nothing.
  */
 export function DerivedStopPreviewAction({ unitId, timezone }: { unitId: string; timezone: string }) {

@@ -13,7 +13,7 @@ export interface PolicySectionProps {
   editor: PolicyEditor;
   /** the form of a new version; null hides "Record new version" (a reader, or the version in force still loading) */
   form: ReactNode;
-  /** opt-in: actions before "Record new version" (the stop-engine preview, ruling 11) */
+  /** opt-in: actions before "Record new version" (the derived-stop preview, ruling 11) */
   actions?: ReactNode;
   /** the read-only summary of the version in force */
   children: ReactNode;

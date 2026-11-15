@@ -52,6 +52,17 @@ describe('StatusBadge (C-2)', () => {
     expect(screen.getByTestId('version-state').querySelector('svg')).toBeNull();
     expect(screen.getByTestId('version-state')).toHaveTextContent('Draft');
   });
+
+  it('opt-in inForce (UI review 51.4): "In force" takes the state badge’s place, the state kept in data-state', () => {
+    const { rerender } = render(<VersionStateBadge state="approved" inForce />);
+    expect(screen.queryByTestId('version-state')).toBeNull();
+    expect(screen.getByTestId('in-force')).toHaveTextContent('In force');
+    expect(screen.getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
+    expect(screen.getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
+    rerender(<VersionStateBadge state="approved" inForce={false} />);
+    expect(screen.getByTestId('version-state')).toHaveTextContent('Approved');
+    expect(screen.queryByTestId('in-force')).toBeNull();
+  });
 });
 
 describe('domain tones (§5.8 warning vs alarm)', () => {

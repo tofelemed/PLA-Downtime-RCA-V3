@@ -149,16 +149,16 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     actAs('SuperAdmin');
     renderPage();
     await screen.findByTestId('stop-engine-current');
-    openEditor('Stop-engine settings');
+    openEditor('Stop detection');
     const debounce = await screen.findByLabelText('Stop debounce (seconds)');
     fireEvent.change(debounce, { target: { value: '-1' } });
-    const save = screen.getByRole('button', { name: 'Record stop-engine settings (effective from now)' });
+    const save = screen.getByRole('button', { name: 'Record stop detection settings (effective from now)' });
     expect(save).toBeDisabled();
     fireEvent.change(debounce, { target: { value: '8' } });
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'faster debounce' } });
     fireEvent.click(save);
     const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Stop-engine settings version 5 recorded')).toBeInTheDocument();
+    expect(within(dialog).getByText('Stop detection version 5 recorded')).toBeInTheDocument();
     expect(within(dialog).getByText(/^Applies plant-wide from .*Periods already calculated keep the version they used\.$/)).toBeInTheDocument();
     // the list is the page already shown: no redundant "Back to Stop and plan policy"
     expect(within(dialog).queryByRole('link', { name: 'Back to Stop and plan policy' })).toBeNull();
@@ -168,9 +168,9 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     await waitFor(() => expect(screen.queryByLabelText('Stop debounce (seconds)')).toBeNull());
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('save-result-dialog')).toBeNull());
-    openEditor('Stop-engine settings');
+    openEditor('Stop detection');
     expect(await screen.findByLabelText('Stop debounce (seconds)')).toHaveValue(8);
-    expect(screen.queryByText(/Stop-engine version \d+ recorded/)).toBeNull();
+    expect(screen.queryByText(/Stop detection version \d+ recorded/)).toBeNull();
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
   });
 
@@ -183,12 +183,12 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     actAs('SuperAdmin');
     renderPage();
     await screen.findByTestId('stop-engine-current');
-    openEditor('Stop-engine settings');
+    openEditor('Stop detection');
     await screen.findByLabelText('Stop debounce (seconds)');
     const commissioning = screen.getByTestId('stop-engine-commissioning');
     expect(commissioning).toHaveTextContent('Only while commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
-    const save = screen.getByRole('button', { name: 'Record stop-engine settings (backdated)' });
+    const save = screen.getByRole('button', { name: 'Record stop detection settings (backdated)' });
     fireEvent.click(save);
     expect(await within(commissioning).findByText('Give the reason for backdating')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
@@ -226,14 +226,14 @@ describe('Stop and plan policy cleanup', () => {
     actAs('SuperAdmin');
   });
 
-  it('has no header description; three framed cards titled h2 with one help each; the preview folds into Stop-engine settings', async () => {
+  it('has no header description; three framed cards titled h2 with one help each; the preview folds into Stop detection', async () => {
     stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();
     await screen.findByTestId('stop-engine-current');
     expect(screen.queryByText(/Settings that decide how short stops/)).toBeNull();
     expect(screen.queryByText('Existing derived events keep their recorded settings.')).toBeNull();
-    for (const title of ['Stop-engine settings', 'Micro-stops and trips', 'Grade-change allowance']) {
+    for (const title of ['Stop detection', 'Micro-stops and trips', 'Grade-change allowance']) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     }
@@ -250,7 +250,7 @@ describe('Stop and plan policy cleanup', () => {
     expect(within(summary).queryByRole('button')).toBeNull();
   });
 
-  it.each(['Stop-engine settings', 'Micro-stops and trips', 'Grade-change allowance'])('%s: the side panel has no ⓘ, Cancel before the primary action, Cancel and Esc close it', async (section) => {
+  it.each(['Stop detection', 'Micro-stops and trips', 'Grade-change allowance'])('%s: the side panel has no ⓘ, Cancel before the primary action, Cancel and Esc close it', async (section) => {
     stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();

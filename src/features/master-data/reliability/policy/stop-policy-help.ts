@@ -28,11 +28,11 @@ const RECORDING: HelpSection = {
   text: `A new version of the whole policy, for the scope chosen; the fields of the other cards are kept. Manager approvers record it, one person, with no second approval; it is in force from now, or from a past instant while commissioning when no figure of the scope was calculated from then on. ${NEW_VERSION_INFO}`,
 };
 
-/** "About stop-engine settings": what it shows, each setting, how stops are derived, the preview, recording. */
+/** "About stop detection" (UI review 51.2): what it shows, each setting, how stops are derived, the preview, recording. */
 export function stopEngineHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,
-    title: 'About stop-engine settings',
+    title: 'About stop detection',
     sections: [
       { heading: 'What it shows', text: STOP_ENGINE_INFO },
       {

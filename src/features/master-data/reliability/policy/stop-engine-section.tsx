@@ -15,16 +15,19 @@ export interface StopEngineSectionProps {
   format: ReliabilityFormat;
 }
 
+/** The card's name on screen: how stops are detected, merged and grouped (UI review 51.2; "engine" is not shown). */
+const TITLE = 'Stop detection';
+
 /**
- * The stop-engine settings in force for the scope (page 51 rulings 5, 11, 13): "Preview derived stops" before "Record
- * new version" in the card head; the form opens in a side panel.
+ * The stop detection settings in force for the scope (page 51 rulings 5, 11, 13): "Preview derived stops" before
+ * "Record new version" in the card head; the form opens in a side panel.
  */
 export function StopEngineSection({ unitId, canWrite, format }: StopEngineSectionProps) {
   const policy = useStopEnginePolicy(unitId);
-  const editor = usePolicyEditor('Stop-engine settings', unitId, format);
+  const editor = usePolicyEditor(TITLE, unitId, format);
   const form = canWrite && policy.data ? <StopEngineForm key={policy.data.id} policy={policy.data} unitId={unitId} saving={editor.saving} onCancel={() => editor.setOpen(false)} /> : null;
   return (
-    <PolicySection title="Stop-engine settings" help={stopEngineHelp()} editor={editor} form={form} actions={<DerivedStopPreviewAction unitId={unitId} timezone={format.timezone} />}>
+    <PolicySection title={TITLE} help={stopEngineHelp()} editor={editor} form={form} actions={<DerivedStopPreviewAction unitId={unitId} timezone={format.timezone} />}>
       <DataState state={dataStateOf(policy)} error={policy.error} onRetry={() => void policy.refetch()}>
         {policy.data && <StopEngineSummary policy={policy.data} format={format} />}
       </DataState>

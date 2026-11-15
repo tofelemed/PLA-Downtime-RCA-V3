@@ -1,5 +1,4 @@
 import type { FxRateView, WithRevaluation } from '@/api/v2/types/valuation';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { FX_RATE_TYPE_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
@@ -14,13 +13,12 @@ import { fxRateHelp } from '../model/finance-help';
 import { fxRateText } from '../model/fx-rate-text';
 import { FxApproveAction, FxRetireAction } from './fx-version-actions';
 
-/** The state, "Provisional" (warning) and "In force", beside the card title. */
+/** The state (or "In force" in its place, UI review 51.4) and "Provisional" (warning), beside the card title. */
 function RateBadges({ rate }: { rate: FxRateView }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <VersionStateBadge state={rate.state} />
+      <VersionStateBadge state={rate.state} inForce={rate.inForce === true} />
       <ProvisionalRateBadge provisional={rate.provisional} />
-      {rate.inForce === true && <InForceBadge />}
     </span>
   );
 }

@@ -1,6 +1,5 @@
 import type { FxRateView } from '@/api/v2/types/valuation';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import { FX_RATE_TYPE_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { ProvisionalRateBadge } from '../components/provisional-rate-badge';
@@ -24,13 +23,12 @@ const pairOf = (rate: FxRateView) => (
   </span>
 );
 
-/** "Version 1" with its state, "Provisional" (warning) and "In force" (ruling 7). */
+/** "Version 1" with its state (or "In force" in its place, UI review 51.4) and "Provisional" (warning) (ruling 7). */
 const versionOf = (rate: FxRateView) => (
   <span className="inline-flex flex-wrap items-center gap-1.5">
     <span className="whitespace-nowrap">Version {rate.version}</span>
-    <VersionStateBadge state={rate.state} />
+    <VersionStateBadge state={rate.state} inForce={rate.inForce === true} />
     <ProvisionalRateBadge provisional={rate.provisional} />
-    {rate.inForce === true && <InForceBadge />}
   </span>
 );
 

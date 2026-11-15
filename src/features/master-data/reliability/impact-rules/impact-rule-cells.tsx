@@ -1,6 +1,5 @@
 import type { UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { InForceBadge } from '@/features/ux-kit/in-force-badge';
 import type { NameResolver } from '@/features/ux-kit/labels/name-resolver';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
@@ -27,7 +26,8 @@ type Rule = ImpactRule;
 
 /** "P-101B — Spare feed pump · within 1 min" or "No standby" (ruling 23). */
 export function StandbyCell({ rule, context }: { rule: Rule; context: ImpactRuleColumnContext }) {
-  if (!rule.standbyAssetId) return <>No standby</>;
+  // a two-word absence phrase never splits (UI review 51.6)
+  if (!rule.standbyAssetId) return <span className="whitespace-nowrap">No standby</span>;
   return (
     <span>
       {context.assetLabel(rule.standbyAssetId)} · within <DurationText seconds={rule.takeoverSeconds} />
@@ -49,13 +49,15 @@ function auditLine(rule: Rule, context: ImpactRuleColumnContext): string {
   return parts.join(' · ');
 }
 
-/** The state badge, the server's "In force", the self-decision badge and the audit line (rulings 24, 41). */
+/**
+ * The state badge (or the server's "In force" in its place, UI review 51.4), the self-decision badge and the audit line
+ * (rulings 24, 41).
+ */
 export function StateCell({ rule, context }: { rule: Rule; context: ImpactRuleColumnContext }) {
   return (
     <div className="space-y-1" data-testid="impact-rule-state">
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <VersionStateBadge state={rule.state} />
-        {rule.inForce && <InForceBadge />}
+        <VersionStateBadge state={rule.state} inForce={rule.inForce} />
         <SelfDecisionBadge selfDecided={rule.selfDecided} />
       </span>
       <p className="text-xs text-muted-foreground" data-testid="impact-rule-audit">

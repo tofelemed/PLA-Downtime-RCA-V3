@@ -27,9 +27,9 @@ describe('micro-stop form (SME D6)', () => {
     expect(microStopErrors({ ...draft, classes: [...draft.classes, { assetClass: 'Bagger', seconds: '30' }] }).classes).toBe('Each asset class appears once');
   });
 
-  it('says whose version applies: the unit, or the plant when the unit has no override', () => {
+  it('says whose version applies: the unit, or the plant when the unit has no version of its own', () => {
     const format = { number: String, dateTime: (iso: string) => iso.slice(0, 10) };
-    expect(policyVersionLine(CURRENT, 'u1', format)).toBe('Version 2 · plant-wide (this unit has no override of its own) · in force since 2026-10-14');
+    expect(policyVersionLine(CURRENT, 'u1', format)).toBe('Version 2 · plant-wide (this unit has no version of its own) · in force since 2026-10-14');
     expect(policyVersionLine(CURRENT, '', format)).toBe('Version 2 · plant-wide · in force since 2026-10-14');
     expect(policyVersionLine({ ...CURRENT, unitId: 'u1' }, 'u1', format)).toMatch(/^Version 2 · this unit/);
   });

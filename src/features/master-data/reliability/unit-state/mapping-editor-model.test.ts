@@ -6,7 +6,7 @@ import { bodyOf, draftErrors, draftOf, withoutRule, withRule, withRuleChange } f
 const CURRENT: UnitStateMappingView = {
   id: 'm1', unitId: 'u1', signalId: 's1', version: 1, rules: [{ match: 'RUN', state: 'running' }],
   expectedIntervalSeconds: 10, jitterSeconds: 2, staleAfterIntervals: 3, isHeartbeat: true, staleAfterSeconds: 32,
-  notes: null, effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: null,
+  notes: null, effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: null, inForce: true,
 };
 
 describe('unit state mapping editor (SME D1 / D2)', () => {

@@ -108,6 +108,40 @@ describe('page 51 · Unit impact rules', () => {
     expect(within(table).getAllByTestId('in-force')).toHaveLength(2);
   });
 
+  // UI review 51.4: each fact once: "In force" takes the state badge's place; an approved rule not in force keeps "Approved"
+  it('state cell: an in-force rule shows "In force" and no "Approved"; a future approved rule shows "Approved"', async () => {
+    const future = { ...base, id: 'r5', assetId: 'a2', effectiveFrom: '2099-01-01T00:00:00.000Z', inForce: false };
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/unit-impact-rules') ? jsonResponse(200, listPage([base, future])) : reply(call)));
+    show();
+    const table = await screen.findByRole('table', { name: 'Unit impact rules' });
+    const [current, later] = await within(table).findAllByTestId('impact-rule-state');
+    expect(within(current).getByTestId('in-force')).toHaveTextContent('In force');
+    expect(within(current).queryByText('Approved')).toBeNull();
+    expect(within(current).getByTestId('impact-rule-audit')).toHaveTextContent('approved by Reza');
+    expect(within(later).getByText('Approved')).toBeInTheDocument();
+    expect(within(later).queryByTestId('in-force')).toBeNull();
+  });
+
+  // UI review 51.6: short cells keep one line
+  it('columns: the Unit and the "No standby" cells do not wrap', async () => {
+    show();
+    const table = await screen.findByRole('table', { name: 'Unit impact rules' });
+    await within(table).findAllByTestId('impact-rule-row');
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
+    const firstRow = within(table).getAllByRole('row')[1];
+    const unitCell = within(firstRow).getAllByRole('cell')[headers.indexOf('Unit')];
+    expect(unitCell.className).toMatch(/whitespace-nowrap/);
+    expect(within(table).getAllByText('No standby')[0]).toHaveClass('whitespace-nowrap');
+  });
+
+  // UI review 51.3: a band with one control does not fold
+  it('band below 640 px: the unit field shows, with no summary button', () => {
+    setWidth(false);
+    show();
+    expect(within(screen.getByTestId('impact-rules-filters')).getByRole('combobox', { name: 'Unit' })).toBeInTheDocument();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+  });
+
   it('a reader reads "Retired — kept as history" in the State cell', async () => {
     actAs('production_accountant');
     show();

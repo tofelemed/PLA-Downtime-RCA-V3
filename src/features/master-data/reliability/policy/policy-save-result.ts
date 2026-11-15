@@ -11,7 +11,7 @@ export interface RecordedPolicyVersion {
 }
 
 export interface PolicySaveResultInput {
-  /** "Stop-engine settings", "Micro-stop settings", "Grade-change allowance" */
+  /** "Stop detection", "Micro-stop settings", "Grade-change allowance" */
   what: string;
   saved: RecordedPolicyVersion;
   /** the scope chosen on the page; '' = the plant */

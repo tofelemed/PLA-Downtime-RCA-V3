@@ -157,6 +157,8 @@ export interface UnitStateMappingView {
   notes: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
+  /** the server's mark (X-4, UI review 51.7): this version applies now; a version that starts later is not in force */
+  inForce: boolean;
 }
 
 export interface StateCoverage {

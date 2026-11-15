@@ -5,7 +5,7 @@ import { mappingSaveResult } from './mapping-save-result';
 const SAVED: UnitStateMappingView = {
   id: 'm2', unitId: 'u1', signalId: 's1', version: 2, rules: [{ match: 'RUN', state: 'running' }],
   expectedIntervalSeconds: 10, jitterSeconds: 0, staleAfterIntervals: 3, isHeartbeat: true, staleAfterSeconds: 30,
-  notes: null, effectiveFrom: '2026-10-22T08:00:00.000Z', effectiveTo: null,
+  notes: null, effectiveFrom: '2026-10-22T08:00:00.000Z', effectiveTo: null, inForce: true,
 };
 const dateTime = (iso: string) => `at:${iso}`;
 const NOW = Date.parse('2026-10-22T09:00:00.000Z');

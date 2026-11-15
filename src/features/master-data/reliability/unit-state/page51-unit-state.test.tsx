@@ -17,13 +17,17 @@ const MAPPING: UnitStateMappingView = {
   id: 'm1', unitId: 'u1', signalId: 's1', version: 1, rules: [{ match: 'RUN', state: 'running' }],
   thresholds: { stopBelow: 5, reducedBelow: 40, hysteresis: 2, ratedValue: 60, stopState: 'internal_stop' } as UnitStateMappingView['thresholds'],
   expectedIntervalSeconds: 10, jitterSeconds: 2, staleAfterIntervals: 3, isHeartbeat: true, staleAfterSeconds: 32, notes: null,
-  effectiveFrom: '2026-10-01T00:00:00Z', effectiveTo: null,
+  effectiveFrom: '2026-10-01T00:00:00Z', effectiveTo: null, inForce: true,
 };
+/** a version recorded to start later: open-ended, yet not in force (UI review 51.7) */
+const NEXT: UnitStateMappingView = { ...MAPPING, id: 'm2', version: 2, effectiveFrom: '2099-01-01T00:00:00Z', inForce: false };
 const SIGNAL = { id: 's1', connectionId: 'c1', name: 'Line state', sourceKey: 'L1.STATE', sourceBinding: {}, unitId: 'u1', assetId: null, productId: null, semanticType: 'state', version: 1 };
+
+let mappings: UnitStateMappingView[] = [MAPPING];
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
-  if (path.endsWith('/unit-state-mappings')) return jsonResponse(200, listPage([MAPPING]));
+  if (path.endsWith('/unit-state-mappings')) return jsonResponse(200, listPage(mappings));
   if (path.endsWith('/signals')) return jsonResponse(200, listPage([SIGNAL]));
   return undefined;
 }
@@ -41,9 +45,19 @@ const show = (path = '/master-data/unit-state?unitId=u1') =>
 describe('page 51 · Unit state', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
+    mappings = [MAPPING];
     stubV2Fetch(reply);
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  // UI review 51.3: choosing a unit is the page's first action; the one-control band does not fold on a phone
+  it('band below 640 px: the unit field shows at full width, with no summary button', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    show('/master-data/unit-state');
+    const field = within(screen.getByTestId('unit-state-band')).getByRole('combobox', { name: 'Unit' });
+    expect(field).toBeInTheDocument();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+  });
 
   it('band: the unit field reads "Choose a unit"; without a unit only the empty card', () => {
     show('/master-data/unit-state');
@@ -62,8 +76,18 @@ describe('page 51 · Unit state', () => {
     expect(within(table).getByText(/^Analog: stopped below 5 · reduced below 40/)).toBeInTheDocument();
     expect(within(table).getByText(/^Stale after/)).toBeInTheDocument();
     expect(within(table).getByText(/jitter .* · 3 intervals · heartbeat$/)).toBeInTheDocument();
-    expect(within(table).getByText('In force')).toBeInTheDocument();
     expect(within(table).getByText('Not stated')).toBeInTheDocument();
+  });
+
+  // UI review 51.7: "In force" is the server's mark on the version, not an open end read on the screen
+  it('versions table: "In force" from the server beside the version; a later open-ended version is not marked', async () => {
+    mappings = [NEXT, MAPPING];
+    show();
+    const table = await screen.findByRole('table', { name: 'State mapping versions' });
+    const marks = await within(table).findAllByTestId('in-force');
+    expect(marks).toHaveLength(1);
+    expect(marks[0].closest('[data-testid="mapping-version"]')).toHaveAttribute('data-version', '1');
+    expect(within(table).getAllByText('Open-ended')).toHaveLength(2);
   });
 
   it('roles (Ask 51.2): an integration admin records; a production engineer reads without the button', async () => {
