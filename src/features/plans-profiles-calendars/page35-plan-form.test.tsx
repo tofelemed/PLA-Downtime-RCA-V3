@@ -146,10 +146,10 @@ describe('page 35 — plan form', () => {
     expect((screen.getByLabelText(/^Distribution/) as HTMLSelectElement).value).toBe('equal');
   });
 
-  it('new version: the band alone names the unit, no Unit field and no "Plan" part; the unit is still sent; an edit draft keeps its Unit (35.4)', async () => {
+  it('new version: the band alone names the unit, no Unit field and no "Plan" part; the unit is still sent (35.4)', async () => {
     const hang = () => new Promise<Response>(() => undefined) as unknown as Response;
     calls = stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? hang() : undefined));
-    const first = open('/planning/plans/p1/versions/new');
+    open('/planning/plans/p1/versions/new');
     const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
     expect(legends(form)).toEqual(['Window', 'Targets', 'Products']);
     expect(within(form).queryByLabelText(/^Unit/)).toBeNull();
@@ -159,10 +159,22 @@ describe('page 35 — plan form', () => {
     fireEvent.click(screen.getByTestId('plan-save'));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Create version' }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ unitId: 'u1', changeReason: 'New rate' }));
-    first.unmount();
+  });
+
+  it('a later draft keeps the plan’s unit as a new version does: no Unit field and no "Plan" part, the stored unit still sent; a version 1 draft keeps its Unit (35.11, owner D28)', async () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
-    stubPlanWorld({ plan: plan(draft), versions: [V1, draft] });
-    open('/planning/plans/p1/versions/2/edit');
+    calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(200, draft) : undefined));
+    const first = open('/planning/plans/p1/versions/2/edit');
+    const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
+    await waitFor(() => expect(legends(form)).toEqual(['Window', 'Targets', 'Products']));
+    expect(within(form).queryByLabelText(/^Unit/)).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('plan-form-band').textContent).toContain('HDPE Extruder 1'));
+    fireEvent.click(screen.getByTestId('plan-save'));
+    await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ unitId: 'u1' }));
+    first.unmount();
+    const one = { ...DRAFT1 };
+    stubPlanWorld({ plan: plan(one), versions: [one] });
+    open('/planning/plans/p1/versions/1/edit');
     const unit = (await screen.findByLabelText(/^Unit/, undefined, { timeout: 15000 })) as HTMLSelectElement;
     expect(unit).not.toBeDisabled();
     expect(legends(screen.getByTestId('plan-form'))).toEqual(['Plan', 'Window', 'Targets', 'Products']);
@@ -217,7 +229,10 @@ describe('page 35 — plan form', () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
     calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(200, draft) : undefined));
     const first = open('/planning/plans/p1/versions/2/edit');
-    const reason = (await screen.findByLabelText(/^Change reason/, undefined, { timeout: 15000 })) as HTMLInputElement;
+    const reason = (await screen.findByLabelText(/^Change reason/, undefined, { timeout: 15000 })) as HTMLTextAreaElement;
+    // 35.12: a text area of three rows, as the approval and return reasons, so a long reason reads without scrolling sideways
+    expect(reason.tagName).toBe('TEXTAREA');
+    expect(reason.rows).toBe(3);
     expect(reason.value).toBe('Planning rate revised');
     expect(reason.getAttribute('aria-required')).toBe('true');
     fireEvent.click(screen.getByTestId('plan-save'));

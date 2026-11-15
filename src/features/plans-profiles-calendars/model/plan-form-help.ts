@@ -27,6 +27,7 @@ export function planFormHelp(kind: PlanFormKind): CardHelpContent {
           { term: 'Weight', text: 'Used only with explicit product weights.' },
           { term: 'Product target', text: 'Replaces the plan target for that product.' },
           { term: 'Plan target', text: 'The quantity of the window in the product profile unit; on a time basis it is calculated from the schedule and the planning rate.' },
+          { term: 'Unit', text: 'Chosen when the plan is created and changeable on its version 1 draft; from version 2 on every version keeps the plan’s unit, which the band names.' },
           { term: 'Scenario', text: 'Set when the plan is created; only an accounting-baseline plan is the target of period accounting.' },
         ],
       },

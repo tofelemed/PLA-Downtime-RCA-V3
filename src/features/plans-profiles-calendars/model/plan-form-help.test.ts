@@ -22,6 +22,10 @@ describe('planFormHelp (page 35 ruling 3)', () => {
     expect(textOf(planFormHelp('new-version'))).toMatch(/stays in force/);
   });
 
+  it('the unit: changeable on a version 1 draft only (UI review 35.11, owner D28)', () => {
+    for (const mode of ['create', 'edit', 'new-version'] as const) expect(textOf(planFormHelp(mode))).toMatch(/from version 2 on every version keeps the plan’s unit/);
+  });
+
   it('uses no code words', () => {
     for (const mode of ['create', 'edit', 'new-version'] as const) expect(textOf(planFormHelp(mode))).not.toMatch(/server|slice|header/i);
   });
