@@ -1,5 +1,6 @@
 import {
   CODING_STATE_LABELS,
+  eventDescriptionText,
   EVENT_FIELD_LABELS,
   EVENT_RCA_STATE_LABELS,
   humanize,
@@ -99,6 +100,8 @@ function scalarText(field: string, value: string | number | boolean, r: FactReso
   if (ID_RESOLVERS[field]) return ID_RESOLVERS[field](text, r);
   if (TIME_FIELDS.has(field)) return r.dateTime(text);
   if (ENUM_LABELS[field]) return labelOf(ENUM_LABELS[field], text);
+  // UI review 30.17: the derived-stop writer's stored prefix in screen words (display only)
+  if (field === 'description') return eventDescriptionText(text);
   return looksLikeRawId(text) ? 'Linked record' : text;
 }
 

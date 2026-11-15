@@ -331,6 +331,22 @@ describe('page 30: detail views', () => {
     expect(facts).not.toHaveTextContent('2026-10-17');
   });
 
+  it('a derived stop’s stored "State engine: " prefix reads "Unit state: ": no "engine" on the card, in Values or in Evidence (30.17)', () => {
+    const minted = 'State engine: internal stop';
+    const delivered = REVISIONS.map((entry, index) => (index === 0 ? { ...entry, sourceFacts: { ...entry.sourceFacts, description: minted }, effectiveFacts: { ...entry.effectiveFacts, description: minted } } : entry));
+    const { unmount } = openEvent({ ...GEARBOX, description: minted }, { revisions: delivered });
+    expect(within(card('Event')).getByText('Unit state: internal stop')).toBeInTheDocument();
+    expect(within(screen.getByTestId('source-effective')).getAllByText('Unit state: internal stop').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/\bengine\b/i);
+    unmount();
+    openEvent({ ...GEARBOX, description: minted }, { search: '?tab=evidence', revisions: delivered });
+    expect(screen.getByTestId('evidence-panel')).toHaveTextContent('Unit state: internal stop');
+    // the message as received stays raw behind its closed disclosure (30.14); everything on screen reads the label
+    const shown = document.body.cloneNode(true) as HTMLElement;
+    shown.querySelectorAll('details > :not(summary)').forEach((node) => node.remove());
+    expect(shown.textContent).not.toMatch(/\bengine\b/i);
+  });
+
   it('history: the baseline coding names its absent reason in words and leaves no empty part (fix round 2, 30.15)', () => {
     openEvent(GEARBOX, { search: '?tab=history' });
     const baseline = screen.getByText('Coding 1').closest('li') as HTMLElement;

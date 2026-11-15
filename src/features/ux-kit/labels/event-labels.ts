@@ -98,6 +98,20 @@ export function sourceNameText(source: string | null | undefined): string | null
   return SOURCE_NAME_LABELS[name] ?? name;
 }
 
+/**
+ * Description prefixes in screen words, mapped at display only (UI review 30.17, owner D28): the derived-stop writer
+ * stored "State engine: internal stop" before new stops were written without the prefix. The stored text is unchanged.
+ */
+export const DESCRIPTION_PREFIX_LABELS: Readonly<Record<string, string>> = {
+  'State engine: ': 'Unit state: ',
+};
+
+/** An event's stored description as people read it: the writer's own prefix in screen words, the rest as written. */
+export function eventDescriptionText(description: string): string {
+  const prefix = Object.keys(DESCRIPTION_PREFIX_LABELS).find((stored) => description.startsWith(stored));
+  return prefix ? `${DESCRIPTION_PREFIX_LABELS[prefix]}${description.slice(prefix.length)}` : description;
+}
+
 export const REVISION_KIND_LABELS: Readonly<Record<RevisionKind, string>> = {
   source: 'Source update',
   user: 'User change',

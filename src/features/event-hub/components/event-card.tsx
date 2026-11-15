@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { labelOf, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
+import { eventDescriptionText, labelOf, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { EVENT_TYPE_LABELS, FAILURE_SEVERITY_LABELS, SEVERITY_LABELS } from '@/features/ux-kit/labels/event-hub-labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { eventHelp } from '../model/event-detail-help';
@@ -93,7 +93,7 @@ export function EventCard({ event }: { event: ProductionEventView }) {
           <Row term="Source" testId="event-source"><SourceFact event={event} /></Row>
         </dl>
         <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1 text-sm">
-          <Row term="Description">{event.description ?? <Muted>No description</Muted>}</Row>
+          <Row term="Description">{event.description ? eventDescriptionText(event.description) : <Muted>No description</Muted>}</Row>
           {event.codingNote && <Row term="Coding note" testId="detail-coding-note">{event.codingNote}</Row>}
         </dl>
         <EventRetract event={event} />
