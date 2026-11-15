@@ -93,10 +93,14 @@ describe('page 62: Plant settings', () => {
     expect(valueOf(facts, 'Version')).toHaveTextContent('2 · in force since 27 Oct 00:00');
     await waitFor(() => expect(facts).toHaveTextContent('HDPE Extruder 1'));
     await waitFor(() => expect(facts).toHaveTextContent('HDPE grade A'));
+    // UI review 62.8 (owner D28): every setting the approver signs off is a row, the tolerance and the cross-check included
+    expect(valueOf(facts, 'Identity tolerance (t)')).toHaveTextContent('0.50');
+    expect(valueOf(facts, 'Stops cross-check')).toHaveTextContent('On');
     fireEvent.click(within(loss).getByRole('button', { name: 'About this card: Loss accounting' }));
     const help = await screen.findByRole('dialog', { name: 'About loss accounting' });
-    expect(help).toHaveTextContent('0.5 t in force');
     expect(help).toHaveTextContent('Stops cross-check');
+    // each fact once: the values in force are the rows, the help explains the terms
+    expect(help).not.toHaveTextContent('t in force');
   });
 
   it('the seeded default reads "in force from the start", never 1970, in the card and in Versions (UI review 62.2)', async () => {
@@ -117,18 +121,23 @@ describe('page 62: Plant settings', () => {
     expect(await screen.findByTestId('plant-timezone')).toHaveTextContent('UTC (no plant time zone is set; times show in UTC)');
   });
 
-  it('a proposed version shows open with "Waiting for approval"; reza approves it', async () => {
+  it('a proposed version shows open with "Waiting for approval"; reza decides on its approval page (UI review 62.8, owner D28)', async () => {
     show('manager_approver', 'reza');
     const proposed = await within(await card('Loss accounting')).findByTestId('loss-proposed');
     expect(within(proposed).getByText('Waiting for approval').closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
-    fireEvent.click(within(proposed).getByTestId('loss-approve'));
-    await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.url.pathname.endsWith(`/versions/${PROPOSED.id}/approve`))).toBe(true));
+    const decide = within(proposed).getByRole('link', { name: /Review and decide/ });
+    expect(decide).toHaveAttribute('href', `/approvals/loss-accounting/${PROPOSED.id}`);
+    expect(decide.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(proposed).queryByRole('button', { name: /Approve/ })).toBeNull();
+    expect(within(proposed).queryByRole('button', { name: /Reject/ })).toBeNull();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
-  it('the drafter cannot approve her own version', async () => {
+  it('the drafter is sent to the same approval page, where separation of duties applies', async () => {
     show('production_accountant', 'mina');
     const proposed = await within(await card('Loss accounting')).findByTestId('loss-proposed');
-    expect(within(proposed).getByTestId('loss-approve')).toBeDisabled();
+    expect(within(proposed).getByRole('link', { name: /Review and decide/ })).toBeInTheDocument();
+    expect(within(proposed).queryByRole('button', { name: /Approve/ })).toBeNull();
   });
 
   it('Versions: In force success with its glyph, an older version neutral "Approved" with its start, who drafted and when', async () => {

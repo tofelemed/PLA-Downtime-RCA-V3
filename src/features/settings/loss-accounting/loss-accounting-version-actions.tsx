@@ -1,42 +1,20 @@
-import { useDecideLossAccountingVersion } from '@/api/v2/queries/loss-accounting';
 import type { LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
+import { approvalHref } from '@/features/approvals/approval-links';
 import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
-import { ReasonConfirm } from '@/features/plan-dashboard/workflow/reason-confirm';
-import { ApproveButton } from '@/features/ux-kit/approve-button';
-import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { ReviewAndDecideLink } from '@/features/plans-profiles-calendars/profiles/version-approve';
 
 /**
- * Approve / reject a proposed loss accounting version (production accounting or the manager, never its author).
- * The reject reason is required; the server's refusal (e.g. separation of duties) is shown as it is.
+ * A proposed loss accounting version is decided on its approval page (UI review 62.8, owner D28), where What changes
+ * lists every setting against the version in force: "Review and decide ↗" (the kit's `VersionActions` opt-in link)
+ * replaces Approve and Reject… on the card, for every reader who holds the approver role. The approval rules are the
+ * server's and unchanged: the author sees the page, and separation of duties applies there.
  */
 export function LossAccountingVersionActions({ version }: { version: LossAccountingVersionView }) {
   const { canApproveLossAccounting, isSuperAdmin } = useCapabilities();
   const userId = useCurrentUserId();
-  const decide = useDecideLossAccountingVersion();
   if (version.state !== 'proposed') return null;
-  const access = approvalAccess(canApproveLossAccounting, version.createdBy, userId, isSuperAdmin);
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-1">
-        <ApproveButton access={access} size="sm" disabled={decide.isPending} data-testid="loss-approve" onClick={() => void decide.submit({ id: version.id, decision: 'approve' }).catch(() => undefined)}>
-          Approve version {version.version}
-        </ApproveButton>
-        {access !== 'hidden' && (
-          <ReasonConfirm
-            trigger="Reject…"
-            triggerTestId="loss-reject"
-            disabled={decide.isPending || access !== 'allowed'}
-            title="Reject this version?"
-            description="The author sees your reason; the version in force stays as it is."
-            confirmLabel="Reject version"
-            destructive
-            onConfirm={(reason) => decide.submit({ id: version.id, decision: 'reject', reason })}
-          />
-        )}
-      </div>
-      {decide.error !== null && <FriendlyErrorAlert error={decide.error} title="The decision was not saved" />}
-    </div>
-  );
+  if (approvalAccess(canApproveLossAccounting, version.createdBy, userId, isSuperAdmin) === 'hidden') return null;
+  return <ReviewAndDecideLink to={approvalHref({ kind: 'loss-accounting', id: version.id })} />;
 }

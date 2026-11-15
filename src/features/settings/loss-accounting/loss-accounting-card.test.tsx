@@ -36,7 +36,8 @@ const DRAFT: LossAccountingVersionView = {
 describe('Plant settings: Loss accounting card', () => {
   let calls: Call[];
   let current: LossAccountingInForceView;
-  let refuseDecision: boolean;
+  /** the proposed draft's identity tolerance (a draft that changes only it, UI review 62.8) */
+  let tolerance: number;
 
   const renderCard = () =>
     render(
@@ -50,18 +51,17 @@ describe('Plant settings: Loss accounting card', () => {
   beforeEach(() => {
     calls = [];
     current = inForce(DECLARED);
-    refuseDecision = false;
+    tolerance = 0;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
         const call = { method: init.method ?? 'GET', url: new URL(url), body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null };
         calls.push(call);
         if (call.method === 'POST' && call.url.pathname.endsWith('/loss-accounting/versions')) return json(201, DRAFT);
-        if (call.method === 'POST') return refuseDecision ? json(403, { code: 'SEPARATION_OF_DUTIES', message: 'The author cannot approve their own version' }) : json(200, { ...DRAFT, state: 'approved', inForce: true });
         if (call.url.pathname.endsWith('/products')) return json(200, { items: [{ id: PRODUCT_ID, code: 'HD5502', name: 'HDPE film', uom: 't', isActive: true }], nextCursor: null });
         if (call.url.pathname.endsWith('/units')) return json(200, { items: [{ id: UNIT_ID, name: 'Extruder1' }], nextCursor: null });
         if (call.url.pathname.endsWith('/loss-accounting')) return json(200, current);
-        return json(200, { items: [DRAFT], nextCursor: null });
+        return json(200, { items: [{ ...DRAFT, policy: { ...DRAFT.policy, identityTolerance: tolerance } }], nextCursor: null });
       }),
     );
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -166,37 +166,57 @@ describe('Plant settings: Loss accounting card', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ backdateReason: 'unit in service since start-up' });
   });
 
-  it('an approver sees the proposed draft open with Approve and Reject…; rejecting needs a reason (page 62 ruling 7)', async () => {
+  it('an approver decides on the approval page: "Review and decide ↗" replaces Approve and Reject… (UI review 62.8, owner D28)', async () => {
     actAs('manager_approver', 'checker-1');
     renderCard();
     expect(screen.queryByTestId('loss-change')).toBeNull();
     const version = within(await screen.findByTestId('loss-proposed')).getByTestId('loss-version');
     expect(version).toHaveTextContent('Waiting for approval');
-    fireEvent.click(within(version).getByTestId('loss-reject'));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('button', { name: 'Reject version' })).toBeDisabled();
-    fireEvent.change(within(dialog).getByTestId('wf-reason'), { target: { value: 'wrong unit' } });
-    expect(within(dialog).getByRole('button', { name: 'Reject version' })).toBeEnabled();
+    expect(within(version).getByTestId('review-and-decide')).toHaveAttribute('href', '/approvals/loss-accounting/v2');
+    expect(within(version).queryByTestId('loss-approve')).toBeNull();
+    expect(within(version).queryByTestId('loss-reject')).toBeNull();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
-  it('approving posts the decision; the server refusal (separation of duties) is shown as it is', async () => {
-    refuseDecision = true;
-    actAs('manager_approver', 'checker-1');
+  it('a proposed version that changes only the identity tolerance shows the link and no Approve (UI review 62.8)', async () => {
+    tolerance = 0.5;
+    actAs('production_accountant', 'checker-2');
     renderCard();
-    fireEvent.click(within(await screen.findByTestId('loss-proposed')).getByTestId('loss-approve'));
-    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.url.pathname).toMatch(/\/v2\/loss-accounting\/versions\/v2\/approve$/));
-    expect(await screen.findByText("The decision was not saved")).toBeInTheDocument();
+    const proposed = await screen.findByTestId('loss-proposed');
+    expect(within(proposed).getByRole('link', { name: /Review and decide/ })).toBeInTheDocument();
+    expect(within(proposed).queryByRole('button', { name: /Approve/ })).toBeNull();
+    // UI review 62.9: with no Approve on the card, Change… stays the one primary
+    const primaries = screen.getAllByRole('button').filter((button) => button.className.includes('bg-primary'));
+    expect(primaries.map((button) => button.textContent)).toEqual(['Change…']);
   });
 
-  it('the author sees approval disabled (separation of duties); a writer who cannot approve sees no decision', async () => {
+  it('the author is sent to the approval page too; a writer who cannot approve sees no decision', async () => {
     actAs('production_accountant', 'author-1');
     const view = renderCard();
-    expect(within(await screen.findByTestId('loss-proposed')).getByTestId('sod-disabled')).toBeInTheDocument();
+    expect(within(await screen.findByTestId('loss-proposed')).getByTestId('review-and-decide')).toBeInTheDocument();
     view.unmount();
     actAs('integration_admin', 'integration-1');
     renderCard();
     await screen.findByTestId('loss-proposed');
+    expect(screen.queryByTestId('review-and-decide')).toBeNull();
     expect(screen.queryByTestId('loss-approve')).toBeNull();
+  });
+
+  it('a declared plant lists the identity tolerance and the stops cross-check among its facts (UI review 62.8)', async () => {
+    current = inForce({ ...DECLARED, identityTolerance: 0.25, stopsCrossCheck: false });
+    actAs('viewer', 'viewer-1');
+    renderCard();
+    const facts = await screen.findByTestId('loss-in-force');
+    expect(within(facts).getByText('Identity tolerance (t)', { selector: 'dt' }).nextElementSibling).toHaveTextContent('0.25');
+    expect(within(facts).getByText('Stops cross-check', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Off');
+  });
+
+  it('a computed plant leaves the declared-only settings out', async () => {
+    current = inForce(COMPUTED);
+    actAs('viewer', 'viewer-1');
+    renderCard();
+    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting'));
+    expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Identity tolerance');
+    expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Stops cross-check');
   });
 });

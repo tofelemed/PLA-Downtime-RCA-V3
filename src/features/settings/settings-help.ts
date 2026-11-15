@@ -1,4 +1,3 @@
-import type { LossAccountingPolicyView } from '@/api/v2/types/loss-accounting';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { READ_ONLY_REASON } from './week-start-choices';
 
@@ -47,9 +46,8 @@ export function plantHelp(): CardHelpContent {
 }
 
 /** The regime's parts, each in one line, with the tolerance and the cross-check of the version in force. */
-export function lossAccountingHelp(policy: LossAccountingPolicyView | undefined): CardHelpContent {
-  const tolerance = policy ? `${policy.identityTolerance} t in force: ` : '';
-  const crossCheck = policy ? (policy.stopsCrossCheck ? 'On in force: ' : 'Off in force: ') : '';
+/** The card's help explains the terms; the values in force are the card's rows (UI review 62.8: each fact once). */
+export function lossAccountingHelp(): CardHelpContent {
   return {
     eyebrow: EYEBROW,
     title: 'About loss accounting',
@@ -62,8 +60,8 @@ export function lossAccountingHelp(policy: LossAccountingPolicyView | undefined)
           { term: 'Loss basis', text: BASIS_INFO },
           { term: 'Target', text: TARGET_INFO },
           { term: 'Accounting unit and product', text: 'The unit whose OT production loss event is accounted, and the product the declared figures are booked to when the unit runs several products and no plan covers the day.' },
-          { term: 'Identity tolerance', text: `${tolerance}how far target − actual may differ from the declared shortfall, in the event's unit.` },
-          { term: 'Stops cross-check', text: `${crossCheck}declared losses are checked against the recorded stops.` },
+          { term: 'Identity tolerance', text: "How far target − actual may differ from the declared shortfall, in the event's unit." },
+          { term: 'Stops cross-check', text: 'Declared losses are checked against the recorded stops.' },
         ],
       },
       { heading: 'Effective from', text: EFFECTIVE_INFO },

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useLossAccountingInForce } from '@/api/v2/queries/loss-accounting';
 import { SectionPage } from '@/features/admin/shared/section-page';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -65,7 +64,6 @@ function PlantsLink() {
 export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const tenant = useActingTenant();
   const zone = usePlantTimezone();
-  const inForce = useLossAccountingInForce();
   const { canManagePlantSettings } = useCapabilities();
   const calendar = tenant.data?.calendarSystem;
   const digits = tenant.data?.digits;
@@ -75,7 +73,7 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const retry = () => void tenant.refetch();
   return (
     <SectionPage embedded={embedded} title="Plant settings">
-      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp(inForce.data?.policy)} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
+      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp()} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
         <LossAccountingCard />
       </Section>
       <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
