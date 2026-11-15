@@ -1725,3 +1725,12 @@ HDPE-TRAIN was not touched.
   - The stored description "State engine: …" displays as "Unit state: …". The stored text is unchanged.
   - New derived stops are written without the prefix (backend).
 - **HDPE-TRAIN source default (58.7):** the built-in whole-plant default ("Primary PI output events, fallback PI counter") stays while Extruder 1, which has its own version, is the plant's only accounting unit. It is replaced through a whole-plant version, drafted and approved in the app, when a second unit joins.
+
+## 2026-11-15 — Standby test data and the user list's button words (owner, plan.md D29)
+
+- **Standby test data (UI review 47.2):** may be created on the demo plant (Demo Org › HDPE) through the app's own API, as its standby writer, marked "Demo:":
+  - one registered standby asset;
+  - a short log: start demands, a proof test and a running period, one of them linked to a stop.
+
+  It is recorded here once created. HDPE-TRAIN is not touched.
+- **User list buttons (60.4):** the second button reads "Grant access…" (it was "Grant access by e-mail"). Both buttons now fit beside the help at 390; the dialog says the access is granted by email address. The shared card head is unchanged.
