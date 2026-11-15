@@ -19,13 +19,13 @@ const posting = (n: number, title: string): ApprovalItem =>
   });
 const proposal = (n: number, before: string, after: string): ApprovalItem =>
   approvalItem({
-    id: `cp-${n}`, commandId: `cp-${n}`, kind: 'change-proposal', kindLabel: 'Period change proposal', title: 'Approved-period change', state: 'open', resource: null,
+    id: `cp-${n}`, commandId: `cp-${n}`, kind: 'change-proposal', kindLabel: 'Period change proposal', title: '2026-10-17 · Shift A', state: 'open', resource: null,
     actions: [], unitName: 'HDPE Extruder 1', createdAt: '2026-10-19T16:28:00.000000Z', version: null, headline: quantity('Attributed', before, after),
     reviewHref: `/plans/plan-1/periods/per-1/history#change-proposal-cp-${n}`,
   });
 const duplicate = (n: number, start: string): ApprovalItem =>
   approvalItem({
-    id: `sm-${n}`, commandId: `sm-${n}`, kind: 'stop-merge', kindLabel: 'Duplicate stop review', title: 'Suggested duplicate stop', state: 'suggested', resource: null,
+    id: `sm-${n}`, commandId: `sm-${n}`, kind: 'stop-merge', kindLabel: 'Duplicate stop review', title: 'Main drive and gearbox stop', state: 'suggested', resource: null,
     actions: [], unitName: 'HDPE Extruder 1', createdAt: '2026-10-26T12:03:00.000000Z', version: null, authorId: null, authorName: null,
     headline: { key: 'start', label: 'Start', before: null, after: start, unit: null, currency: null, format: 'instant', group: null, changed: false },
     reviewHref: `/events/ev-${n}?tab=related#stop-merge-sm-${n}`,
@@ -57,7 +57,7 @@ export const ROWS: readonly ApprovalItem[] = [
 ];
 
 export const LOSS_ACCOUNTING = approvalItem({
-  id: 'la-1', commandId: 'la-1', kind: 'loss-accounting', kindLabel: 'Loss accounting', title: 'Loss accounting', state: 'proposed', resource: 'loss-accounting/versions',
+  id: 'la-1', commandId: 'la-1', kind: 'loss-accounting', kindLabel: 'Loss accounting', title: 'Loss accounting · version 2', state: 'proposed', resource: 'loss-accounting/versions',
   unitName: null, reviewHref: '/approvals/loss-accounting/la-1', supersede: false, version: null,
   actions: [{ action: 'approve', disabledReason: null }, { action: 'reject', disabledReason: null }],
 });

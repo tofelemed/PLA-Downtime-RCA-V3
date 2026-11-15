@@ -188,8 +188,19 @@ describe('page 41: rows (rulings 9–14, 18)', () => {
     named('change-proposal', 'Period history');
     named('stop-merge', 'Event');
     named('flow-route', 'Plant flow');
-    expect(within(rowOf('loss-accounting')).queryAllByRole('link').map((link) => link.textContent)).toEqual(['Loss accounting']);
+    expect(within(rowOf('loss-accounting')).queryAllByRole('link').map((link) => link.textContent)).toEqual(['Loss accounting · version 2']);
     expect(screen.queryByRole('link', { name: 'Open workspace' })).toBeNull();
+  });
+
+  it('titles name their record (UI review 41.2, 41.10): the period of a change proposal, the stop, the loss accounting version', async () => {
+    stubInbox(world([...ROWS, LOSS_ACCOUNTING]));
+    renderInbox();
+    await ready();
+    expect(within(rowOf('change-proposal')).getByRole('link', { name: '17 Oct · Shift A' })).toBeInTheDocument();
+    expect(within(rowOf('stop-merge')).getByRole('link', { name: 'Main drive and gearbox stop' })).toBeInTheDocument();
+    expect(within(rowOf('loss-accounting')).getByRole('link', { name: 'Loss accounting · version 2' })).toBeInTheDocument();
+    expect(screen.queryByText('Approved-period change')).toBeNull();
+    expect(screen.queryByText('Suggested duplicate stop')).toBeNull();
   });
 
   it('dates and digits: the short plant form without the zone; tonnes in two digits, the stored value on hover', async () => {
