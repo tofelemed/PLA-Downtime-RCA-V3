@@ -1785,3 +1785,16 @@ HDPE-TRAIN was not touched.
 - **Unused code:** files the redesign left without callers were deleted after an agent's check and the owner's go on the list (`ea739cdd`).
   - `filter-field.tsx` stayed: the typecheck found that the replay wizard still uses it.
 - **Not done, by the owner's choice:** a full e2e run on the plants and re-recording the a11y and hdpe-visual baselines.
+
+## 2026-11-15 — Closing the remaining unseen states (owner, plan.md D33)
+
+- **Demo-plant data allowed** (Demo Org › HDPE only, through the app's own API as that plant's users, marked "Demo:"):
+  1. plan version 3 generated, submitted, then returned with a reason, plus one new manual-basis draft plan;
+  2. in the RCA library, one template with a short logic tree, one checklist with items and one sub-cause;
+  3. one proposed and one approved, not adopted uncertainty budget;
+  4. one source status draft by a production accountant, and the D26 draft retired with a reason;
+  5. one custom attribute definition with a value on a demo unit;
+  6. the demo stop's day recalculated, so its valued-zero reason shows.
+
+  HDPE-TRAIN is not touched. Each item is recorded here once created.
+- **Closed as "Kept: proven by tests":** the unseen states that would need HDPE-TRAIN record changes (approving periods, closing a month, retiring units, deactivating users), forced errors, typing or file downloads. Each review row names its proving test.
