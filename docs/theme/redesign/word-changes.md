@@ -1833,3 +1833,306 @@ Not on screen: the stored theme preference (`proact.theme`) changes from `light`
 | Work summary counts | "In Progress: 2" badges, "—" | "In progress 2 · Open 1", "None" |
 | Work summary cards | ⓘ, count beside the title | one help each; "Tasks ↗" / "RCA analysis ↗"; "N entries in this period" |
 | Export button | tooltip "At most 10,000 rows; times in UTC" | no tooltip (in the help) |
+
+## Page 30 — Event page, fix round 3 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Page 30, event card, Source | State engine · Derived · start, end and asset come from it | Unit state · Derived · start, end and asset come from it |
+| Pages 30 and 31, Impact, basis of a derived stop | Derived from the unit state by State engine | Derived from the unit state |
+| Page 30, History and coding lines; verification panel (automatic actor) | System (State engine) / System (state engine) | System (unit state) |
+| Page 31, form source badge and owned-field hints | State engine; From State engine; Already overridden · source State engine | Unit state; From Unit state; Already overridden · source Unit state |
+| Event lists (pages 13, 14, Event Hub), origin cell | State engine | Unit state |
+| Page 30, Related tab, stop links (who recorded) | State engine | Unit state |
+
+## Page 33 — Plans list, fix round 3 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Page 33, help "About the plan list", What it shows | Every plan of the plant with its latest version, newest first, 20 per page. | Every plan of the plant with its latest version, newest window first, 20 per page. |
+
+## Page 34 — Plan page, fix round 3 (15 Nov 2026)
+
+None.
+
+## Page 35 — Plan form, fix round 3 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Plan form, Change reason field, server refusal (new) | — | Must not be empty |
+
+## Page 42 — Approval detail, fix round 3 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Page 42, What changes basis line (RCA closure, pending) | New record: no approved version before it, so every field needs your approval. | Closure requested for this investigation: approve or reject the closure below. |
+| Page 42, What changes basis line (RCA closure, decided) | New record: no approved version before it, so every field needs your approval. | Closure requested for this investigation: the decision is below. |
+| Page 42, help "About what changes", What it shows (RCA closure) | Every field of the request. It has no approved version before it, so all of it needs your approval. | The investigation as it asks for closure. Who asked and when are on the decision card; its state is in the band. |
+| Page 42, What changes, Effectiveness verdict (RCA closure) | Insufficient evidence | Not enough evidence yet (warning badge) |
+| Page 42, help "About your decision", What your decision does (RCA closure) | Approving closes the investigation. Returning sends it back to monitoring with your note. | Approving the closure closes the investigation. Rejecting it sends the investigation back to monitoring with your reason. |
+| Page 42, help "About your decision", new part Reason (RCA closure) | (in the inner Workflow help: "Required to go back, reject or reopen: say why, in a sentence.") | Required to reject the closure: say why, in a sentence. |
+| Page 42, request line and inbox time (RCA closure) | created 12 Nov 08:08 (investigation created) | created 14 Nov 11:53 (closure requested) |
+
+## Page 43 — Setup guide, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Setup guide, step 10 (MQTT connection) | …topics and the correct payload profile. | …topics and the correct message profile. |
+| Setup guide, step 10 related link | Create connection | New connection |
+| Setup guide, step 11 (State and output signals) | Use Define signal for state and output. | Use New signal for state and output. |
+| Setup guide, step 15 hint | Open the saved connection, then its Setup, Signals and Quarantine tabs. | Open the saved connection, then its Setup readiness, Signals and Quarantine tabs. |
+
+## Page 44 — Organizations & plants, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Organizations & plants, organization row "Add plant" (accessible name) | Add plant | Add plant to <organization> |
+| Organizations & plants, a blocked trash (tooltip and description) | (none: the trash opened a confirmation that the server then refused) | Has plants. · Has units or users. · Selected in the header. |
+
+## Page 45 — Units list, fix round 4 (15 Nov 2026)
+
+None.
+
+## Page 46 — Unit page and form, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Unit page, Custom attributes card, empty | No custom attributes (title) · No custom attribute is defined for units. (icon block) | No custom attribute is defined for units. (one line) |
+| Unit page / asset page, Data source mappings card, empty | No mappings · No data source rule points at this record. | No data source rule points at this unit. / …this asset. |
+| Asset page, both extra cards empty | (two closed folds) | No custom attributes are defined for assets, and no data source rule points at this asset. · Connectivity ↗ |
+| Asset page band field and phone summary | EXT1-Main — Main drive and gearbox (· Active) | Main drive and gearbox (· Active) |
+| New unit form, first part title | Plant (part title above the field "Plant") | (no part title; the field "Plant" only) |
+
+## Page 47 — Assets and standby equipment, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Asset form, Operating status choice "Active" | Active | In operation |
+| Asset list help, Criticality | …halves their production limits (“critical” in the policy in force). | …halves their production limits; RCA policy lists them. |
+| Standby equipment, Registrations card title | Registrations (visible) | (screen readers only; the view row names it) |
+
+## Page 48 — Plant structure, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Hierarchy search, more-matches hint | More matches exist; refine the search, or use the Units and Assets lists. | More matches exist; refine the search, or use the Production units and Assets lists. (manager approvers: "… or use the Assets list.") |
+| Hierarchy help, Actions › A unit or asset name | Opens its page; Cancel and its way back return here. | Opens its page when your roles include that page; Cancel and its way back return here. |
+| Hierarchy help, Actions › Add unit · Add asset | Open their forms, preset to the plant or unit, and come back here. | … and come back here. Add unit shows when your roles include Production units. |
+| Hierarchy help, Search | The selected plant’s active units and assets, by code or name, the first 20 of each. | … the first 20 of each. Their names open as in the tree and come back to the results. |
+
+## Page 49 — Products, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Product page, Identity part | Plant: Marun › HDPE plant / Organization: Marun (all plants) | (field removed; the band badge, the header and the writers' line say it) |
+| Product list phone row, line 2 | t / Unit not set | Measured in t / Unit of measure not set |
+| Product help (existing product) | Fields › Plant · Organization | Available to › Plant · Organization |
+| Product help (Create) | Fields › Plant · Organization | Fields › Plant |
+
+## Page 50 — Codes & failures, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| `/master-data/codes-rules` title, refusal and browser tab | Codes & rules | Code libraries (codes tab) · Rules (`?tab=rules`) |
+| Failure dictionary phone row, third line | Every class · Not set · since 17 Oct | Every class · Asset types not set · since 17 Oct |
+| Codes, rules and calendar request failure | The request did not reach the server. Try again. | The request did not go through. Check the connection and try again. |
+| Plan dashboard request failure | The request did not reach the server; nothing was saved. Try again. | The request did not go through; nothing was saved. Check the connection and try again. |
+| Rule version history, Status cell for approvers | Restore… | Earlier version (Restore… moves to the unheaded actions column) |
+
+## Page 51 — Production rules, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Stop and plan policy, first card title and help button | Stop-engine settings | Stop detection |
+| Its help title | About stop-engine settings | About stop detection |
+| Its side panel | Stop-engine settings: new version | Stop detection: new version |
+| Its form primary | Record stop-engine settings (effective from now) / (backdated) | Record stop detection settings (effective from now) / (backdated) |
+| Its result dialog | Stop-engine settings version 2 recorded | Stop detection version 2 recorded |
+| Version strip, a unit without its own version | plant-wide (this unit has no override of its own) | plant-wide (this unit has no version of its own) |
+| Unit state, mapping versions, Until of an open version | In force | Open-ended ("In force" moves beside the version, from the server) |
+| X-4 lists (51, 53, 55), the version in force | Approved · In force | In force |
+
+## Page 52 — Calendars & crews, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Version card head line, daily calendar | Drafted by Reza · Published by Reza · 27 Oct 2026 15:11 | Drafted by Reza · Published by Reza with loss accounting policy version 2 · 27 Oct 2026 15:11 |
+| Version card head line, re-publish with a reason | (reason not shown) | … · Published again: <reason> |
+| Holidays and exclusions, both empty | No holidays. / No exclusions. (two empty panels) | No holidays or exclusions. |
+| Holidays list caption | (none) | Holidays |
+| Preview empty line | No preview yet: choose the days and Preview. | No preview yet. |
+| Calendar versions, site empty text | No site calendar version yet: shifts cannot be generated until one is published. | No site calendar version yet: units without their own calendar get no shifts until one is published. |
+| Own-calendar line, failed read | (nothing) | The units on their own calendar could not be loaded. Retry |
+| Draft validation | Enter the first operational date | Enter the first production day |
+| Calendar list and version card, the version in force | Published · In force | In force |
+| Calendar band, a unit | HDPE Extruder 1 | EXT1 — HDPE Extruder 1 (code — name, page 51's field) |
+
+## Page 56 — Connectivity, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Connections · Feed cell | "Disconnected" | "Disconnected · 18 d" (screen reader: "last message 18 d ago") |
+| Connections help · Columns | (no Name term); "Feed: Whether … or No subscription yet." | "Name: The connection, with where it points under it …"; Feed adds "then how long ago its last message arrived (\"Disconnected · 18 d\"). No age shows when no message has arrived." |
+| Setup readiness · Remaining setup | "Stop-engine settings" · "Valuation and FX" | "Stop detection" (page 51's card name) · "Valuation" |
+| Setup readiness · help | "the stop engine would derive" · "checking “authority” on it" | "Traverse Forge would derive" · "ticking “Authoritative source for this unit's output”" |
+| MQTT wizard · Identity strategy hint | "recognised" | "recognized" |
+| TLS fields | "Only honoured for …" · "the server refuses it outside development." | "Only honored for …" · "Traverse Forge refuses it outside development." |
+| Signals · samples caption, help, In period column | "neighbours" · "Boundary neighbour" | "neighbors" · "Boundary neighbor" |
+
+## Page 57 — Source status rules, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Card title | "Source status rules" | "Sources" (help title stays "About source status rules") |
+| Draft dialog switch | "Released (authorised final record)" | "Released (authorized final record)" |
+| Help · What it shows | "(authorised final)" | "(authorized final)" |
+| Version decision line | "Drafted by Sara · approved by Reza · 2 Jan 03:30" | "Drafted by Sara · 1 Jan 03:30 · approved by Reza · 2 Jan 03:30" |
+| Help · Who does what | "Integration administrators and production accountants draft. … The author or a source owner retires a draft with a reason." | "Production accountants draft here; integration administrators draft through the API, because this page opens only for source owners and SuperAdmins. … The author or a source owner retires a draft with a reason; for an integration administrator's draft, a source owner or a SuperAdmin retires it here." |
+
+## Page 58 — Source priority, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Version decision line (unit version based on the plant version) | "· from version 1" | "· from the whole-plant version 1" |
+| Boundary line / fallback | "stale, incomplete / bad quality or missing" (stored order) | "missing, stale, or of incomplete or bad quality" (editor order) |
+| Help · Who does what | "Integration administrators and production accountants draft. Production accounting approves or rejects, never the author." | "Production accountants draft here; integration administrators draft through the API, because this page opens only for production accounting and SuperAdmins. Production accounting approves or rejects, never the author: a draft that should not apply is rejected with a reason." |
+
+## Page 59 — Enhanced historian, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Trend scope band · fields | From "2026-11-14", To "2026-11-15" (dates only) | From "2026-11-14" "00:27", To "2026-11-15" "00:27" (accessible names "From date", "From time", "To date", "To time") |
+
+## Page 60 — User management, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| User management refusal (`/users`) | You do not have permission to manage users or approval delegations. | Your roles in this plant do not include User management. |
+| User page refusal (`/users/new`, `/users/:id`) | You don't have permission to access user management. | Your roles in this plant do not include User management. |
+| Users band search placeholder | Search users by name or e-mail | Search name or e-mail (accessible name unchanged) |
+
+## Page 61 — Approval delegations, fix round 4 (15 Nov 2026)
+
+None.
+
+## Page 62 — Admin panel and settings, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Loss accounting, version line | Version 2 · in force since 27 Oct 00:00 (a line) | row "Version" · "2 · in force since 27 Oct 00:00" |
+| Loss accounting, seeded default | Version 1 · in force since 1 Jan 1970 00:00 | row "Version" · "1 · in force from the start" |
+| Loss accounting Versions, replaced seeded version | From 1 Jan 1970 03:30 | Built-in default (from the start) |
+| Loss accounting rows (declared plant) | — (values only in the help: "0.5 t in force: …", "On in force: …") | "Identity tolerance (t)" · "0.50"; "Stops cross-check" · "On" |
+| Loss accounting help, two terms | "0.5 t in force: how far target − actual may differ …" / "On in force: declared losses are checked …" | "How far target − actual may differ …" / "Declared losses are checked …" |
+| Proposed loss accounting version | Approve version 2 · Reject… | Review and decide ↗ |
+| Read-only display card | Preview: 2026-11-15 00:29 (a line) | row "Preview" · "2026-11-15 00:29" |
+| Read-only week card | First day of the week: Saturday (a sentence) | row "First day of the week" · "Saturday" |
+| Week hints (Sunday, Tuesday–Friday) | Sunday (Sunday to Saturday) … | Sunday (to Saturday) … |
+| Plant card time zone | UTC (no plant timezone is configured; times show in UTC) | UTC (no plant time zone is set; times show in UTC) |
+| Shell readout (every page) | Plant timezone unknown — times in UTC | Plant time zone unknown — times in UTC |
+| Branding part | Colours | Colors |
+| Branding reason and help | Colours come from the Traverse design system. | Colors come from the Traverse design system. |
+| Branding help, Reset | The default name, logo and colours come back for every user. | … logo and colors come back for every user. |
+
+## Page 63 — Audit log, fix round 4 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Entries card title | Entries (screen readers only) | Entry list |
+| Entries help title | About the entries | About the entry list |
+| Activity | 2,252 entries in this period | 2,252 entries in this period, sign-ins and views included |
+| Folded phone band | 16 Oct – 15 Nov · All actions · All records | … · All records · Changes only (switch off, no action picked) |
+| Band search placeholder | Search actions, records and details | Search entries (accessible name unchanged) |
+| Record cell | Task ↗ | Task · <record name> ↗ |
+| Summary cell | Changed task · <name> | only what Action and Record do not say |
+| Record types | Production periods, Production days, Demand statuses, … | Production period, Production day, Demand status, … |
+| Summaries (server) | Created rcaaction · … | Created RCA action · … |
+| Summaries (server) | Created investigation · <action title> | Added action to investigation · <action title> |
+| Summaries (server) | Created investigation · <title> (a transition) | Changed state of investigation · <title> |
+| Export with nothing to export | (button hidden) | Export CSV disabled · "Nothing to export for these filters." |
+| Entry help terms | Action / Record type | In the band: … |
+
+## Page 30 — Event page, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Event page › Values, Evidence, Event card (stored derived-stop description) | State engine: internal stop | Unit state: internal stop (display only) |
+| New derived stops (stored description) | State engine: internal stop | Internal stop |
+| New derived slowdowns (stored description) | State engine: reduced rate (…) | Reduced rate (…) |
+
+## Page 34 — Plan page, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Plan page › band version select | Version 2 · Approved (current) / Version 3 · Draft (current) | Version 2 · Approved (in force) / Version 3 · Draft |
+| Plan page › Version card note (earlier version) | Version 1 is superseded: version 2 is the current version. | Version 1 is superseded: version 2 is in force. |
+| Plan page › Version card note (version in force, later one open) | Version 2 is approved: version 3 is the current version. | Version 2 is in force: version 3 is an open draft. |
+| Plan page › Periods › distribution select | As saved: Proportional to scheduled planning capacity | As saved |
+| Plan page › Version history › Approved (open version) | Not approved | Not yet |
+| Plan page › Version history › Replaces (open version) | None | Version 2 on approval |
+| Plan page › Version history › phone row | Approved Not approved · Replaces None | Approved: Not yet · Replaces: Version 2 on approval |
+| Plan page › Version history › Content (same basis and distribution on all rows) | Quantity-based · Proportional to scheduled planning capacity · plan target 11,299.00 | plan target 11,299.00 |
+| Plan page › Version help | … the latest one is the current version. Earlier versions open read-only … | The approved version is in force; the band marks it "(in force)", and a later version takes over only once it is approved. Other versions open read-only … |
+
+## Page 35 — Plan form, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Plan form › Details help › Fields | (no Unit term) | Unit: Chosen when the plan is created and changeable on its version 1 draft; from version 2 on every version keeps the plan’s unit, which the band names. |
+
+## Page 41 — Pending approvals, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Pending approvals › Period change proposal title | Approved-period change | 17 Oct · Shift A |
+| Pending approvals › Period reconciliation title | 17 Oct · A | 17 Oct · Shift A |
+| Pending approvals › Duplicate stop review title | Suggested duplicate stop | Main drive and gearbox stop (else "<reason> stop", else "Stop (not coded)") |
+| Pending approvals › Loss accounting title | Loss accounting | Loss accounting · version 2 |
+| Pending approvals › Loss accounting line | Identity tolerance 0 → 0.5 | Identity tolerance 0.00 t → 0.50 t |
+| Pending approvals › Source priority line (order unchanged) | Effective from 12 Nov 07:54 → 15 Nov 04:22 | (no line) |
+| Pending approvals › Quality disposition line (new disposition) | Class Downgrade | Quantity 2.50 t |
+
+## Page 42 — Approval detail, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Approval page › RCA closure › Your decision › reason label | Reason (to go back, reject or reopen) | Reason (to reject the closure) |
+| Approval page › RCA closure › Your decision › reason hint | Required for these moves: say why, in a sentence. | Required to reject the closure: say why, in a sentence. |
+| Approval page › RCA closure › What changes › Effectiveness verdict | Not enough evidence yet | Not enough evidence yet (frozen when closure was requested) |
+| Approval page › What changes help (closure) | The investigation as it asks for closure. Who asked and when are on the decision card; its state is in the band. | The investigation as it asks for closure, with the effectiveness verdict and the residual risk frozen when closure was requested. Its title is the page’s; who asked and when are on the decision card; its state is in the band. |
+
+## Page 53 — Profiles & rates, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Rate, valuation rate, flow route, impact rule, stream and transition rows (trigger) | Retire | Retire… |
+| A retired row's Actions cell | Retired — kept as history | (empty: the badge says it) |
+| Retire confirmation, in-force rate | — | This is the version in force: until another is approved, new plans and calculations of this profile have no sustained rate. (the kind follows the row) |
+| Retire confirmation, in-force valuation rate | — | This is the version in force: until another is approved, new calculations leave losses of this profile unvalued on this basis (Contribution margin). |
+| Retire confirmation, in-force profile version | — | This is the version in force: until another is approved, new plans and calculations of this unit and product have no profile. |
+| Version cell and profile card head | Approved · In force | In force |
+| Rate file help › The file | Budget, forecast or MPC rates from a CSV file. First line: unitCode,…,effectiveTo; times with their UTC offset. | Budget, forecast or MPC rates from a CSV file. Its first line names the columns exactly as below; they hold the unit code, product code, operating mode, rate, timebase, and the effective from and to times with their UTC offset. (then the line in mono) |
+
+## Page 54 — RCA library, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Templates help › What it shows | Logic trees and verification checklists an RCA can start from. | Logic trees an investigation can start from, with the verification checklists they name. |
+| Cause library help › What it shows | Causes RCAs pick from, by category and as a tree. | Causes investigations pick from, by category and as a tree. … Sub-causes run by code, whatever the sort. |
+| Checklists help › What it shows | Checks that confirm an RCA's fix worked; templates name the ones they need. | Checks a template names for verifying a fix. |
+| Templates help › Import and export | Export writes the templates as a file; import adds the ones whose name is not used yet and counts the others as skipped. | Export writes every template, active and retired, whatever the band shows, with its logic tree; the checklists a template names are not in the file. Import adds the templates whose name is not used yet and counts the others as skipped. |
+| Templates help › Retiring (new) | — | A retired template is no longer offered for new investigations and cannot be changed until it is restored. Investigations started from it keep their copy, and "Reset to template" in them still copies it. |
+| Cause library help › Moving and retiring (new) | — | A cause moves with its sub-causes. A cause with active sub-causes cannot be retired until they are; a retired cause can be restored only under an active parent. |
+| Cause library help › Import and export (new) | — | Export writes the whole library, active and retired, with each cause’s parent code. Import adds causes parents first; a cause whose code is in use, or whose parent cannot be found, is skipped; an unknown category becomes Equipment. |
+| Checklists help › Retiring (new) | — | A retired checklist is no longer offered to templates. Templates that name it keep naming it, and such a template cannot be saved until the checklist is unticked. |
+| Cause rows (tree and search) | (no description) | the stored description, read-only, under the name |
+
+## Page 55 — Valuation, fix round 5 (15 Nov 2026)
+
+| Where | Was | Now |
+|---|---|---|
+| Policy list › Valid, version 1 | From the start – open-ended | From the start – 17 Oct 06:00 |
+| Policy list and card, the version in force | Approved · In force (on both versions) | In force (version 2 only); version 1: Approved |
+| Exchange-rate and demand rows and cards | Approved · In force | In force |
+| Valuation cards (visible headings) | (titles for screen readers only) | Policy versions · Exchange rates · Demand statuses |
+| Policy versions help › In force | Valuation uses the newest approved version in force; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history. | Valuation uses the newest approved version whose start has passed, marked "In force". An approved version stays in use until the next approved version starts, where its Valid ends; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history. |

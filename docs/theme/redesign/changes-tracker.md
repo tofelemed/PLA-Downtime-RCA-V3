@@ -1422,3 +1422,139 @@ Built by an implementer agent (commit bc2c8b9d).
 ## Page 63 — Audit log (14 Nov 2026; merged as 0fef85b9 (backend), aedf6788)
 
 14 Nov 2026, page 63 Audit log (`redesign/rest-admin`, `eea2be91`, `616feb45`): request log append-only (v1 PUT / DELETE retired, e2e ADM-06b); eyebrow header; view row with the foot strip; band "Audit scope" with the sign-ins switch; changes first (Ask 63.2); Activity total in words, help in plant days; titleless entries card with help; neutral action badge, record links (Ask 63.1), "Not recorded", full summary on hover; stacked phone rows; `?back=`; entry page band and card; work summary label words, "None", list exits.
+
+## Page 30 — Event page, fix round 3 (15 Nov 2026; merged as cc72944a)
+
+Page 30, fix round 3 (14 Nov), `redesign/fr3`: 30.16 the derived-stop source's stored name "State engine" reads "Unit state" at display (`sourceNameText`), with the impact basis "Derived from the unit state" and the actor "System (unit state)"; stored values and the Evidence tab's stored description unchanged (`f8143f69`). Shared: `event-labels` `SOURCE_NAME_LABELS`, `actor-labels` `SERVICE_LABELS`, stop-links kind word.
+
+## Page 33 — Plans list, fix round 3 (15 Nov 2026; merged as 76b9cd70, a35d2292)
+
+Page 33, fix round 3 (14 Nov), `redesign/fr3`: 33.1 the plans list orders by the window start, newest first, ties on the plan id (backend `8bee7659`: keyset, opt-in `keysetPage` tiebreak, sort allowlist `-validFrom`, migration `PlanVersionsWindowIndex`); the help reads "newest window first" (`8fd38979`). OpenAPI `21b216e8`.
+
+## Page 34 — Plan page, fix round 3 (15 Nov 2026; merged as a8888eeb, 27c523da)
+
+Page 34, fix round 3 (14 Nov), `redesign/fr3`: 34.9 the plan version's inbox link opens `/planning/plans/:id?version=<n>` (`6b77b5e1`); 34.10 the entities declare the 34 `FkIndexes` indexes, and the migration parity test passes on a throwaway DB (`01ba6912`).
+
+## Page 35 — Plan form, fix round 3 (15 Nov 2026; merged as 0a927f27, eb9af27f)
+
+Page 35, fix round 3 (14 Nov), `redesign/fr3`: 35.10 the server requires a change reason on a new plan version (`PlanNewVersionDto`) and on drafts of version 2 and later, 422 `VALIDATION_FAILED` on `changeReason` (`d9f7c2c2`, contract change, OpenAPI `21b216e8`); the form's new-version body has its own type and always sends the trimmed reason (`854f48b8`).
+
+## Page 42 — Approval detail, fix round 3 (15 Nov 2026; merged as 5da2be23, 27c523da)
+
+Page 42, fix round 3 (14 Nov), `redesign/fr3`: 42.6 the closure's request time is the closure request (backend `6b77b5e1`); 42.7 a closure basis line, never "New record"; 42.8 the closure decision unframed in "Your decision" with one help, who asked and when only on the request line; 42.9 the verdict as the shared "Not enough evidence yet" badge, no Status row (`e4950b33`). Shared: `VerdictBadge` (moved), `WorkflowContent`, `WorkflowSections omitFacts`, workflow help strings exported. OpenAPI `21b216e8`.
+
+## Page 43 — Setup guide, fix round 4 (15 Nov 2026; merged as 75387add)
+
+Page 43 fix round 4 (15 Nov, `31452e6f`): the guide's step and related-link gates follow each master-data page's own gate (manager approvers open Assets and Products with Plant hierarchy; analysis roles open Stop and plan policy, Unit impact rules and Unit state; Failure dictionary only for those who open it); the one-field band no longer folds on phones; Plant records titles reserve two lines; four step texts use Connectivity's current control names.
+
+## Page 44 — Organizations & plants, fix round 4 (15 Nov 2026; merged as 1860a9cf, 4188774a)
+
+Page 44 fix round 4 (15 Nov, `56bf1b9d`, `90c53a17`): the server says whether each organization and plant can be deleted and why not (`deleteBlockedReason`), and the super administrator's trash stays dimmed with that reason instead of failing after the confirmation; each organization row's "Add plant" has its icon and names its organization.
+
+## Page 45 — Units list, fix round 4 (15 Nov 2026; merged as 0ddbd2d2)
+
+Page 45 fix round 4 (15 Nov, `241d952c`): the unit description uses the column's whole width and is cut only when it overflows; names stay on one line.
+
+## Page 46 — Unit page and form, fix round 4 (15 Nov 2026; merged as cf628c91)
+
+Page 46 fix round 4 (15 Nov, `a236a77a`): unit and asset pages follow one pattern (owner D27): Retire at the band's far end, the name in the band field, the shared `RecordExtras` (one note when both extra lists are empty, only cards with rows fold on the asset page); data source mappings stack on phones; an empty extra card reads one line; the unit form spans the card; "Plant" once on the new-unit form; Legacy values in the part look; record badges centred on the band field.
+
+## Page 47 — Assets and standby equipment, fix round 4 (15 Nov 2026; merged as 690a0c3c)
+
+Page 47 fix round 4 (15 Nov, `d2339a8b`): the asset band fits one line at 1000 px; the Registrations card no longer repeats the view name; the operating status "Active" reads "In operation"; the criticality help no longer quotes a policy value; the Setup tab rows snap to whole tabs and fade the side with more tabs on phones.
+
+## Page 48 — Plant structure, fix round 4 (15 Nov 2026; merged as dcf713ba)
+
+2026-11-15 · page 48 Plant structure · fix round 4 (UI review 48.2–48.5): the selected plant opens when it becomes selected; "Add unit" and unit links follow the unit pages' gate; row actions at the row end; search results link like the tree and return with the search words · `056ffe6a`.
+
+## Page 49 — Products, fix round 4 (15 Nov 2026; merged as 586edc3f)
+
+2026-11-15 · page 49 Products · fix round 4 (UI review 49.2–49.4): the plant stated once on the product page, the phone unit line names its fact, the band badges centred · `0ac99648`.
+
+## Page 50 — Codes & failures, fix round 4 (15 Nov 2026; merged as da594f31)
+
+2026-11-15 · page 50 Codes & failures · fix round 4 (owner D27 50.2; UI review 50.3–50.6): titles follow the tab; dictionary phone absence word; no "server" in the request-failure words (three models) with a hygiene check; full names on tree links; Restore in its own column · `c5059996`.
+
+## Page 51 — Production rules, fix round 4 (15 Nov 2026; merged as 9b84b84a, f81abb89)
+
+2026-11-15 · page 51 Production rules · fix round 4 (UI review 51.2–51.7): "Stop detection" words, one-control bands unfolded, "In force" in place of the state badge (shared opt-in, also pages 53 and 55), strip separators, short cells unbroken, server `inForce` on mapping versions · `a4a76939`, `a14c17eb`.
+
+## Page 52 — Calendars & crews, fix round 4 (15 Nov 2026; merged as 24bb3c02, 73761787)
+
+2026-11-15 · page 52 Calendars & crews · fix round 4 (owner D27 52.2; UI review 52.3–52.8): the version says how it was published (additive server fields), one line for empty holidays and exclusions, page 51's unit field without folding, "In force" in place of "Published", the Preview reason after its button, own-calendar failure with Retry, "production day" · `6fbea368`, `9a4e1946`.
+
+## Page 56 — Connectivity, fix round 4 (15 Nov 2026; merged as 83b1a4f0, 8f95fa88, 998e9850)
+
+15 Nov 2026, page 56 Connectivity, fix round 4 (`redesign/fr4-c`: `f097da8c`, `698f0112`, `e30a70ae`; OpenAPI `256f56a0`): the Feed cell gives the age of the last message (`feed.since`, from the live last message or the newest stored delivery); the endpoint shows under the name at every width and leads the phone row; the one-switch band stays open on phones; banned words and British spellings out of the folder, with a test that keeps them out; the readiness link names page 51's "Stop detection"; six e2e tab selectors now ask for links.
+
+## Page 57 — Source status rules, fix round 4 (15 Nov 2026; merged as a515018a, a45c2a2a, 0c107383)
+
+15 Nov 2026, page 57 Source status rules, fix round 4 (`redesign/fr4-c`: `9323049d`, `c208dcd3`, `589c842e`, `256f56a0`): the sidebar marks only the menu's own entry as current on every page (shared shell, nested and `activeAlso` pages); the card is "Sources"; "authorized"; versions say when they were drafted (backend `createdAt`); while a draft waits for the reader, Approve is the card's one primary; every reason trigger is 40 px (shared `ReasonConfirm`); the help says who drafts through the API and who retires those drafts.
+
+## Page 58 — Source priority, fix round 4 (15 Nov 2026; merged as 2a5c6b07)
+
+15 Nov 2026, page 58 Source priority, fix round 4 (`redesign/fr4-c`: `6e86f5e9`): the basis names its scope; backdate and note muted; conditions in words and in the editor's order; typed keys in mono; one primary while a draft waits for the reader; the help says who drafts through the API. Shared: `useShortForms` keeps each short date and date-time whole on every page.
+
+## Page 59 — Enhanced historian, fix round 4 (15 Nov 2026; merged as af6fec7b)
+
+15 Nov 2026, page 59 Enhanced historian, fix round 4 (`redesign/fr4-c`: `30fdf5d5`): the band's fields show the dates and times the request uses, as the folded summary does; the summary never splits a date (shared `useShortForms`, page 58). Shared, opt-in: `DateRangeInput` datetime toolbar and `DateTimeInput.hideLegend`.
+
+## Page 60 — User management, fix round 4 (15 Nov 2026; merged as b54849e2)
+
+15 Nov 2026, fix round 4, page 60 (`redesign/fr4-d`, `52a5d3b3`): the users list drops the Status column and the phone badge unless the band lists active and deactivated users; the band search's placeholder fits ("Search name or e-mail"); page names in Pages reached and the stacked grant date stay whole; one refusal sentence across User management ("Your roles in this plant do not include User management."). 60.4 not fixed (needs a Section change or shorter words).
+
+## Page 61 — Approval delegations, fix round 4 (15 Nov 2026; merged as b7342066)
+
+15 Nov 2026, fix round 4, page 61 (`redesign/fr4-d`, `101b1a1c`): "New delegation" carries the add glyph like the section's other create buttons. Owner D26: "In force" stays success on delegations (no code change).
+
+## Page 62 — Admin panel and settings, fix round 4 (15 Nov 2026; merged as 55ef4b8d, 7ef90b2e, 88546915)
+
+15 Nov 2026, fix round 4, page 62 (`redesign/fr4-d`, `2554aaad`, `5eec5c9a`, `8f0022e8`): Plant settings opens on Loss accounting; every card uses one label/value list (preview, first day of the week, version in force as rows); the seeded default reads "in force from the start"; plain week hints name only the last day; "time zone" in two words, the shell's UTC warning included (every page); Branding spells "Colors". Owner D28: a declared plant's Loss accounting rows include the identity tolerance and the stops cross-check, and a proposed version is decided on its approval page through "Review and decide ↗" (no Approve or Reject on the card; 62.9 resolved).
+
+## Page 63 — Audit log, fix round 4 (15 Nov 2026; merged as 5898e206, 21d516d5)
+
+15 Nov 2026, fix round 4, page 63 (`redesign/fr4-d`, `6223e202` backend, `49ae91c2` page, `e2e390f4` OpenAPI): audit entries carry `recordName` and `summaryRest` (additive), record types made of an acronym and a word read as words ("RCA action"), and writes under an investigation say what they added ("Added action to investigation · …"); the list says each fact once ("Task · <name> ↗", Summary only what is left), the card is "Entry list", Activity says its count includes sign-ins and views and the phone band says "Changes only", record types are singular, Export stays in place with its reason, the search placeholder fits, and the entry band names the action and the record type.
+
+## Page 30 — Event page, fix round 5 (15 Nov 2026; merged as e6bdf475, bbb0ee98)
+
+- 15 Nov, fix round 5 (fr5-a), page 30: 30.17 (owner D28) the derived-stop prefix reads "Unit state: " on screen and new derived stops are written without it; 30.7 reported (valued zero by SME V3, not a missing price).
+
+## Page 34 — Plan page, fix round 5 (15 Nov 2026; merged as 0f3b4985)
+
+- 15 Nov, fix round 5 (fr5-a), page 34: the select marks the version in force (34.13, owner D28); the Periods select fits the card at 390 and reads "As saved" (34.11); the history's draft row words (34.12) and constant content dropped (34.14).
+
+## Page 35 — Plan form, fix round 5 (15 Nov 2026; merged as 86975fcb)
+
+- 15 Nov, fix round 5 (fr5-a), page 35: later drafts have no Unit field, as a new version (35.11, owner D28); the change reason is a three-row text area (35.12).
+
+## Page 41 — Pending approvals, fix round 5 (15 Nov 2026; merged as ce771059, e9df93cb)
+
+- 15 Nov, fix round 5 (fr5-a), page 41: titles name the period, the stop and the loss accounting version (41.2, 41.10); the tolerance carries its unit, source priority's line names an order change only, a disposition's line skips the class; "Proposed" is info with its glyph on every kind (41.9).
+
+## Page 42 — Approval detail, fix round 5 (15 Nov 2026; merged as 43bbd5f3)
+
+- 15 Nov, fix round 5 (fr5-a), page 42: an RCA closure's verdict and residual risk show once, in What changes, with the frozen note; no Investigation row (42.10, owner D28); the reason names the move offered (42.11); what the decision rests on comes first, the buttons last (42.12).
+
+## Page 53 — Profiles & rates, fix round 5 (15 Nov 2026; merged as eb1145c3)
+
+Page 53, fix round 5 (15 Nov, `f0b0ffd1`):
+- one Retire look ("Retire…", outlined), and no repeated "retired" in a row;
+- the in-force retire warning;
+- "In force" in place of the state;
+- the date and time kept whole, and the add buttons kept beside the help on a phone;
+- the rate file's column line in mono.
+
+## Page 54 — RCA library, fix round 5 (15 Nov 2026; merged as df56d325)
+
+Page 54, fix round 5 (15 Nov, `42755024`):
+- cause descriptions read-only for every reader (owner D28);
+- phone rows for causes and logic-tree nodes;
+- aligned cause codes;
+- helps in glossary words, with the parts the rulings require.
+
+## Page 55 — Valuation, fix round 5 (15 Nov 2026; merged as 30a059de, 25b4195e)
+
+Page 55, fix round 5 (15 Nov):
+- `03a234ba`: the server's in-force rule for valuation policy versions plus the additive `validUntil`;
+- `b63fd888`: Valid ends where use ends; one "In force"; card titles (owner D28); the tab row's end link on its own line on a phone; one outlined Retire…; unfolded one-control bands;
+- `4f511424`: OpenAPI.
