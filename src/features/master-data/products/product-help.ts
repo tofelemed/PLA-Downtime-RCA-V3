@@ -39,8 +39,13 @@ export function productListHelp(): CardHelpContent {
 /** The one help of the Details card (ruling 9): what a product is, availability, fields, legacy values, retiring. */
 export function productDetailsHelp({ shared, isNew }: { shared: boolean; isNew: boolean }): CardHelpContent {
   const plantTerm = isNew
-    ? 'The record is created in this plant, the one selected in the header. Choosing another plant switches the whole app after a confirmation.'
-    : 'The plant selected in the header, or the organization for a product shared by all its plants.';
+    ? { term: 'Plant', text: 'The record is created in this plant, the one selected in the header. Choosing another plant switches the whole app after a confirmation.' }
+    : { term: 'Plant · Organization', text: 'The plant selected in the header, or the organization for a product shared by all its plants.' };
+  const fieldTerms = [
+    ...(isNew ? [plantTerm] : []),
+    { term: 'Code', text: 'Unique across the organization’s products.' },
+    { term: 'Unit of measure', text: 'Recorded as text.' },
+  ];
   const sections: HelpSection[] = [
     { heading: 'What a product is', text: 'A grade the plant makes, named in production profiles, rates, plans and periods.' },
     {
@@ -49,16 +54,11 @@ export function productDetailsHelp({ shared, isNew }: { shared: boolean; isNew: 
       terms: [
         { term: 'This plant only', text: AVAILABILITY_HINT.plant },
         { term: 'All plants of the organization', text: AVAILABILITY_HINT.organization },
+        // UI review 49.2: an existing product has no owner field; the term moves here, beside the band's badge
+        ...(isNew ? [] : [plantTerm]),
       ],
     },
-    {
-      heading: 'Fields',
-      terms: [
-        { term: 'Plant · Organization', text: plantTerm },
-        { term: 'Code', text: 'Unique across the organization’s products.' },
-        { term: 'Unit of measure', text: 'Recorded as text.' },
-      ],
-    },
+    { heading: 'Fields', terms: fieldTerms },
   ];
   if (!isNew) sections.push({ heading: 'Legacy values', text: LEGACY_INFO });
   if (!isNew) {

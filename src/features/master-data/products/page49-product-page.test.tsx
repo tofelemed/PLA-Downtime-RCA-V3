@@ -64,6 +64,11 @@ describe('page 49 · Product page', () => {
     expect(active).toHaveAttribute('data-tone', 'info');
     expect(active.querySelector('svg')).not.toBeNull();
     expect(within(band()).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
+    // UI review 49.4: the two badges share one group centred on the field
+    const badges = within(band()).getByTestId('product-band-badges');
+    expect(badges).toHaveClass('self-center');
+    expect(badges).toContainElement(active);
+    expect(badges).toContainElement(within(band()).getByText('This plant only'));
     const exit = within(band()).getByRole('link', { name: 'Products' });
     expect(exit).toHaveAttribute('href', '/master-data/products');
     expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
@@ -72,7 +77,7 @@ describe('page 49 · Product page', () => {
     expect(screen.queryByText(/Available to:/)).toBeNull();
   });
 
-  it('details: framed, Retire and one help in its head, Identity and folded Legacy values, 40 px, the plant read-only', async () => {
+  it('details: framed, Retire and one help in its head, Identity and folded Legacy values, 40 px, no plant field (UI review 49.2)', async () => {
     show('p1');
     const card = await details();
     expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
@@ -82,13 +87,15 @@ describe('page 49 · Product page', () => {
     expect(legends).toEqual(['Identity', 'Legacy values']);
     expect(within(card).getByRole('button', { name: 'Legacy values' })).toHaveAttribute('aria-expanded', 'false');
     for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-10');
-    expect(within(within(card).getByRole('group', { name: 'Plant' })).getByText('Marun › HDPE plant')).toBeInTheDocument();
+    expect(within(card).queryByRole('group', { name: 'Plant' })).toBeNull();
+    expect(within(card).queryByText('Marun › HDPE plant')).toBeNull();
   });
 
-  it('an organization product reads "Organization: Marun (all plants)" and, for writers, says changes reach every plant', async () => {
+  it('an organization product has no Organization field (UI review 49.2) and, for writers, says changes reach every plant', async () => {
     const { unmount } = show('ple1');
     const card = await details();
-    expect(within(within(card).getByRole('group', { name: 'Organization' })).getByText('Marun (all plants)')).toBeInTheDocument();
+    expect(within(card).queryByRole('group', { name: 'Organization' })).toBeNull();
+    expect(within(card).queryByText('Marun (all plants)')).toBeNull();
     expect(within(card).getByText('Changes apply to every plant of Marun.')).toBeInTheDocument();
     unmount();
     show('ple2');

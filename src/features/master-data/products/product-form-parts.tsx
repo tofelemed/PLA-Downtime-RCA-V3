@@ -6,10 +6,8 @@ import { PRODUCT_AVAILABILITY_LABELS } from '@/features/ux-kit/labels';
 import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import type { ProductAvailability } from '../api/master-data-types';
-import { ActingPlantField } from '../components/acting-plant-field';
 import { ReadOnlyField } from '../components/read-only-field';
 import { AVAILABILITY_HINT } from './product-help';
-import { useOrganizationName } from './use-organization-name';
 
 const CHOICES = Object.keys(PRODUCT_AVAILABILITY_LABELS) as ProductAvailability[];
 
@@ -54,13 +52,6 @@ export function AvailabilityPart({ value, onChange, error }: AvailabilityPartPro
       </div>
     </FormPart>
   );
-}
-
-/** An existing product's owner, read-only (ruling 8): the plant, or "Organization: Marun (all plants)" when shared. */
-export function OwnerField({ shared }: { shared: boolean }) {
-  const organization = useOrganizationName();
-  if (!shared) return <ActingPlantField editable={false} />;
-  return <ReadOnlyField label="Organization" value={`${organization} (all plants)`} />;
 }
 
 /**

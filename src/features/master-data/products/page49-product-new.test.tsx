@@ -57,6 +57,9 @@ describe('page 49 · New product', () => {
     expect(legends).toEqual(['Identity', 'Available to']);
     expect(screen.queryByText('Legacy values')).toBeNull();
     for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    // UI review 49.2: Create keeps its Plant field first, since it chooses the acting plant
+    const identity = form.querySelector('fieldset') as HTMLElement;
+    expect(identity.querySelector('label')).toHaveTextContent('Plant');
   });
 
   it('submitting without a choice marks the part and posts nothing', async () => {

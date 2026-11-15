@@ -102,8 +102,12 @@ describe('page 49 · Products list', () => {
     expect(headers()).toHaveLength(1);
     const first = screen.getAllByTestId('product-stacked')[0];
     expect(within(first).getByRole('link', { name: 'HD5502 — HDPE grade A' })).toBeInTheDocument();
-    expect(first).toHaveTextContent('t');
+    // UI review 49.3: the phone line names the fact; the wide table keeps "t" and "Not set" under its heading
+    expect(within(first).getByText('Measured in t')).toBeInTheDocument();
     expect(within(first).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
+    const offGrade = screen.getAllByTestId('product-stacked').find((row) => row.textContent?.includes('Off-grade')) as HTMLElement;
+    expect(within(offGrade).getByText('Unit of measure not set')).toBeInTheDocument();
+    expect(screen.queryByText('Unit not set')).toBeNull();
     expect(screen.getByRole('button', { name: 'Products scope: Active · Code (A–Z)' })).toBeInTheDocument();
   });
 

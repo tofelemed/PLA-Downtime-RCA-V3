@@ -55,7 +55,8 @@ function ProductField({ product, failed, dirty }: { product: MasterProductView |
 
 /**
  * The product page's band (page 49 rulings 6, 12): the product field, its Active / Retired badge and who can use it, and
- * "Products ↗" at the far end. Below 640 px it folds to "<product> · <status> · <availability>".
+ * "Products ↗" at the far end. The two badges share one group centred on the field (UI review 49.4). Below 640 px it
+ * folds to "<product> · <status> · <availability>".
  */
 export function ProductBand({ product, back, failed = false, dirty = false }: ProductBandProps) {
   const facts = product ? [product.isActive ? 'Active' : 'Retired', PRODUCT_AVAILABILITY_LABELS[product.availability]] : [];
@@ -68,8 +69,12 @@ export function ProductBand({ product, back, failed = false, dirty = false }: Pr
   return (
     <PageBand label="Product" summary={[fieldText(product, failed), ...facts].join(' · ')} end={exit} testId="product-band">
       <ProductField product={product} failed={failed} dirty={dirty} />
-      {product && <RecordStatusBadge retired={!product.isActive} />}
-      {product && <AvailabilityBadge value={product.availability} />}
+      {product && (
+        <span className="flex items-center gap-2 self-center" data-testid="product-band-badges">
+          <RecordStatusBadge retired={!product.isActive} />
+          <AvailabilityBadge value={product.availability} />
+        </span>
+      )}
     </PageBand>
   );
 }

@@ -5,7 +5,7 @@ import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
 import type { FieldErrors } from '../model/field-errors';
 import type { ProductDraft } from './product-form-model';
-import { AvailabilityPart, LegacyPart, OwnerField } from './product-form-parts';
+import { AvailabilityPart, LegacyPart } from './product-form-parts';
 import { useOrganizationName } from './use-organization-name';
 
 export interface ProductFormProps {
@@ -28,9 +28,10 @@ function SharedLine() {
 }
 
 /**
- * The product's fields in titled parts (page 49 rulings 7, 10, 11): Identity (the plant first on create; the plant or
- * organization read-only on an existing product), an untitled Description part, "Available to" on create only, and the
- * folded read-only "Legacy values" on an existing product; 40 px; Create / Save changes and Cancel at the foot.
+ * The product's fields in titled parts (page 49 rulings 7, 10, 11): Identity (the plant first on create; an existing
+ * product states its plant or organization once, in the band's badge and the header, UI review 49.2), an untitled
+ * Description part, "Available to" on create only, and the folded read-only "Legacy values" on an existing product;
+ * 40 px; Create / Save changes and Cancel at the foot.
  */
 export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, legacyStandardCost }: ProductFormProps) {
   const submit = (event: FormEvent) => {
@@ -45,7 +46,6 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
         <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} />
         <TextField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint="Unique across the organization's products." required asText={readOnly} />
         <TextField id="uom" label="Unit of measure" value={draft.uom} onChange={(uom) => onChange({ uom })} placeholder="e.g. t" asText={readOnly} />
-        {!isNew && <OwnerField shared={shared} />}
       </FormPart>
       <FormPart>
         <div className="sm:col-span-2">

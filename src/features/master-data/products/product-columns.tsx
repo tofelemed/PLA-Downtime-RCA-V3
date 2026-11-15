@@ -30,14 +30,17 @@ function wideColumns({ showStatus, prefetch }: ProductColumnContext): Column[] {
   return columns;
 }
 
-/** Below 640 px: "CODE — Name" as the link; the unit with the availability badge; the status with "Active and retired". */
+/**
+ * Below 640 px: "CODE — Name" as the link; "Measured in t" (or "Unit of measure not set", UI review 49.3) with the
+ * availability badge; the status with "Active and retired".
+ */
 function stackedCell(product: MasterProductView, { showStatus, prefetch }: ProductColumnContext) {
   return (
     <StackedCell
       testId="product-stacked"
       lines={[
         { parts: [<RecordLink key="name" to={productPath(product)} onPrefetch={() => prefetch(product.id)}>{`${product.code} — ${product.name}`}</RecordLink>] },
-        { parts: [product.uom ?? 'Unit not set'], badge: <AvailabilityBadge value={product.availability} />, tone: 'muted' },
+        { parts: [product.uom ? `Measured in ${product.uom}` : 'Unit of measure not set'], badge: <AvailabilityBadge value={product.availability} />, tone: 'muted' },
         { parts: [], badge: showStatus ? <RecordStatusBadge retired={!product.isActive} /> : undefined },
       ]}
     />
