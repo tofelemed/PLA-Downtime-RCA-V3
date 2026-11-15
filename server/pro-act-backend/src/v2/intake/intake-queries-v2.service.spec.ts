@@ -51,8 +51,16 @@ const job = (
     ...patch,
   }) as IngestionJob;
 
-/** A query builder stub: chained calls return itself; `getMany` resolves the jobs. */
-function jobsRepository(jobs: IngestionJob[]) {
+interface StoredRow {
+  connectionId: string;
+  receivedAt: Date | null;
+}
+
+/**
+ * A query builder stub: chained calls return itself; `getMany` resolves the jobs. `manager.query` resolves the
+ * newest stored delivery of each connection (UI review 56.5).
+ */
+function jobsRepository(jobs: IngestionJob[], stored: StoredRow[] = []) {
   const qb = {
     where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
@@ -61,17 +69,20 @@ function jobsRepository(jobs: IngestionJob[]) {
     getMany: jest.fn().mockResolvedValue(jobs),
   };
   const create = jest.fn().mockReturnValue(qb);
-  const repository = { createQueryBuilder: create };
+  const query = jest.fn().mockResolvedValue(stored);
+  const repository = { createQueryBuilder: create, manager: { query } };
   return {
     repository: repository as unknown as Repository<IngestionJob>,
     qb,
     create,
+    query,
   };
 }
 
 function serviceWith(
   connections: IntegrationConnection[],
   jobs: IngestionJob[],
+  stored: StoredRow[] = [],
 ) {
   const connectionQb = {
     where: jest.fn().mockReturnThis(),
@@ -84,7 +95,7 @@ function serviceWith(
     items: connections,
     nextCursor: null,
   });
-  const jobsRepo = jobsRepository(jobs);
+  const jobsRepo = jobsRepository(jobs, stored);
   const clock: Clock = { now: () => NOW };
   const service = new IntakeQueriesV2Service(
     connectionRepo,
@@ -134,7 +145,32 @@ describe('IntakeQueriesV2Service.listConnections feed (page 56 B1)', () => {
     expect(page.items[0].feed).toEqual({
       status: 'connected',
       label: 'Connected',
+      since: null,
     });
+  });
+
+  it('gives each feed the time of its last message from the stored deliveries, one query per page (UI review 56.5)', async () => {
+    const connections = [
+      connection('a', 'mqtt'),
+      connection('b', 'mqtt'),
+      connection('pi', 'pi_web_api'),
+    ];
+    const jobs = [job('a', { health: { connected: false } })];
+    const stored = [
+      { connectionId: 'a', receivedAt: new Date('2026-10-11T07:07:29Z') },
+      { connectionId: 'b', receivedAt: null },
+    ];
+    const { service, jobsRepo } = serviceWith(connections, jobs, stored);
+    const page = await service.listConnections(context, {} as never);
+    const since = Object.fromEntries(
+      page.items.map((item) => [item.id, item.feed?.since ?? null]),
+    );
+    expect(since).toEqual({ a: '2026-10-11T07:07:29.000Z', b: null, pi: null });
+    expect(jobsRepo.query).toHaveBeenCalledTimes(1);
+    const [sql, params] = jobsRepo.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/FROM "raw_observations"/);
+    expect(sql).toMatch(/"replay_run_id" IS NULL/);
+    expect(params).toEqual([TENANT, ['a', 'b']]);
   });
 
   it('reads the subscribe jobs of a page in one query, never one per row', async () => {
@@ -161,5 +197,6 @@ describe('IntakeQueriesV2Service.listConnections feed (page 56 B1)', () => {
     const page = await service.listConnections(context, {} as never);
     expect(page.items[0].feed).toBeNull();
     expect(jobsRepo.create).not.toHaveBeenCalled();
+    expect(jobsRepo.query).not.toHaveBeenCalled();
   });
 });

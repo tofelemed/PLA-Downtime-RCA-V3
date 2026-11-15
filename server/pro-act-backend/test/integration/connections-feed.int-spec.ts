@@ -16,10 +16,12 @@ import {
 interface FeedItem {
   id: string;
   sourceType: string;
-  feed: { status: string; label: string } | null;
+  feed: { status: string; label: string; since: string | null } | null;
 }
 
 const LIVE_LEASE = new Date(TEST_NOW.getTime() + 60_000);
+const STORED_AT = '2029-12-14T07:07:29.000Z';
+const REPLAYED_AT = '2029-12-20T09:00:00.000Z';
 
 /** Page 56 B1: the connection list says whether each MQTT feed is receiving, from one jobs query per page. */
 describe('v2 connections list: feed status (page 56 B1)', () => {
@@ -54,6 +56,31 @@ describe('v2 connections list: feed status (page 56 B1)', () => {
     );
   }
 
+  /** One stored delivery (UI review 56.5); a replay row carries a replay run id. */
+  async function insertRawObservation(
+    connectionId: string,
+    receivedAt: string,
+    replayRunId: string | null = null,
+  ): Promise<void> {
+    await harness.dataSource.query(
+      `SELECT raw_observations_ensure_partition($1::timestamptz)`,
+      [receivedAt],
+    );
+    await harness.dataSource.query(
+      `INSERT INTO raw_observations (id, received_at, tenant_id, connection_id, message_id, source_object_id,
+         content_hash, payload_size, outcome, replay_run_id)
+       VALUES ($1, $2, $3, $4, $5, 'obj-1', 'hash', 10, 'accepted', $6)`,
+      [
+        randomUUID(),
+        receivedAt,
+        tenantId,
+        connectionId,
+        randomUUID(),
+        replayRunId,
+      ],
+    );
+  }
+
   beforeAll(async () => {
     await harness.start();
     app = await createIntegrationApp(harness, {
@@ -73,6 +100,8 @@ describe('v2 connections list: feed status (page 56 B1)', () => {
       connected: true,
       parkedReason: 'duplicate_feed',
     });
+    await insertRawObservation(parked, STORED_AT);
+    await insertRawObservation(parked, REPLAYED_AT, randomUUID());
   });
 
   afterAll(async () => {
@@ -80,7 +109,7 @@ describe('v2 connections list: feed status (page 56 B1)', () => {
     await harness.stop();
   });
 
-  it('adds feed { status, label } to MQTT rows and null to the PI row', async () => {
+  it('adds feed { status, label, since } to MQTT rows and null to the PI row', async () => {
     const response = await http()
       .get('/api/v2/connections')
       .set(bearer(admin))
@@ -90,14 +119,17 @@ describe('v2 connections list: feed status (page 56 B1)', () => {
     expect(byId.get(connected)).toEqual({
       status: 'connected',
       label: 'Connected',
+      since: null,
     });
     expect(byId.get(parked)).toEqual({
       status: 'parked',
       label: 'Parked: duplicate feed',
+      since: STORED_AT,
     });
     expect(byId.get(noJob)).toEqual({
       status: 'no_job',
       label: 'No subscription yet',
+      since: null,
     });
     expect(byId.get(pi)).toBeNull();
   });
@@ -109,6 +141,9 @@ describe('v2 connections list: feed status (page 56 B1)', () => {
       const statements = spy.mock.calls.map((call) => String(call[0]));
       expect(
         statements.filter((sql) => /FROM "ingestion_jobs"/.test(sql)),
+      ).toHaveLength(1);
+      expect(
+        statements.filter((sql) => /FROM "raw_observations"/.test(sql)),
       ).toHaveLength(1);
     } finally {
       spy.mockRestore();

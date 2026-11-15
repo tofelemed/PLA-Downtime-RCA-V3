@@ -18,6 +18,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     expect(feedStatusOf(job(), NOW)).toEqual({
       status: 'connected',
       label: 'Connected',
+      since: null,
     });
   });
 
@@ -25,6 +26,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     expect(feedStatusOf(job({ health: { connected: false } }), NOW)).toEqual({
       status: 'disconnected',
       label: 'Disconnected',
+      since: null,
     });
   });
 
@@ -32,7 +34,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     const parked = job({
       health: { connected: false, parkedReason: 'duplicate_feed' },
     });
-    expect(feedStatusOf(parked, NOW)).toEqual({
+    expect(feedStatusOf(parked, NOW)).toMatchObject({
       status: 'parked',
       label: 'Parked: duplicate feed',
     });
@@ -49,7 +51,9 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
   });
 
   it('reads an expired lease as waiting for the data intake', () => {
-    expect(feedStatusOf(job({ leaseExpiry: new Date(EARLIER) }), NOW)).toEqual({
+    expect(
+      feedStatusOf(job({ leaseExpiry: new Date(EARLIER) }), NOW),
+    ).toMatchObject({
       status: 'no_lease',
       label: 'No live lease (waiting for the data intake)',
     });
@@ -57,7 +61,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
 
   it('reads paused, stopped, created, draining and failed jobs by their state', () => {
     expect(feedStatusOf(job({ state: 'paused' }), NOW).status).toBe('paused');
-    expect(feedStatusOf(job({ state: 'stopped' }), NOW)).toEqual({
+    expect(feedStatusOf(job({ state: 'stopped' }), NOW)).toMatchObject({
       status: 'stopped',
       label: 'Stopped (broker session dropped)',
     });
@@ -67,7 +71,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     expect(feedStatusOf(job({ state: 'draining' }), NOW).status).toBe(
       'draining',
     );
-    expect(feedStatusOf(job({ state: 'failed' }), NOW)).toEqual({
+    expect(feedStatusOf(job({ state: 'failed' }), NOW)).toMatchObject({
       status: 'failed',
       label: 'Failed',
     });
@@ -77,6 +81,7 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     expect(feedStatusOf(null, NOW)).toEqual({
       status: 'no_job',
       label: 'No subscription yet',
+      since: null,
     });
   });
 
@@ -87,6 +92,48 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     expect(
       feedStatusOf(job({ health: { connected: 'yes' } }), NOW).status,
     ).toBe('disconnected');
+  });
+});
+
+describe('feedStatusOf since (UI review 56.5, owner D27): when the last message arrived', () => {
+  const STORED = new Date('2026-10-11T07:07:29Z');
+
+  it('takes the newest stored delivery when the live health has no message since the data intake restarted', () => {
+    const view = feedStatusOf(job({ health: { connected: false } }), NOW, {
+      lastStoredAt: STORED,
+    });
+    expect(view).toEqual({
+      status: 'disconnected',
+      label: 'Disconnected',
+      since: '2026-10-11T07:07:29.000Z',
+    });
+  });
+
+  it('takes the later of the live last message and the newest stored delivery', () => {
+    const live = job({
+      health: { connected: true, lastMessageAt: '2026-10-28T15:58:00Z' },
+    });
+    expect(feedStatusOf(live, NOW, { lastStoredAt: STORED }).since).toBe(
+      '2026-10-28T15:58:00.000Z',
+    );
+    const older = job({
+      health: { connected: true, lastMessageAt: '2026-10-01T00:00:00Z' },
+    });
+    expect(feedStatusOf(older, NOW, { lastStoredAt: STORED }).since).toBe(
+      '2026-10-11T07:07:29.000Z',
+    );
+  });
+
+  it('keeps the last message for a feed without a live job, and null when none ever arrived', () => {
+    expect(feedStatusOf(null, NOW, { lastStoredAt: STORED }).since).toBe(
+      '2026-10-11T07:07:29.000Z',
+    );
+    expect(feedStatusOf(job({ state: 'stopped' }), NOW).since).toBeNull();
+  });
+
+  it('ignores a malformed live time', () => {
+    const odd = job({ health: { connected: false, lastMessageAt: 'soon' } });
+    expect(feedStatusOf(odd, NOW).since).toBeNull();
   });
 });
 

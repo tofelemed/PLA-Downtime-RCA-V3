@@ -78,9 +78,11 @@ export class ConnectionsV2Controller {
       'List connections of the caller tenant (redacted: `hasSecret` only)',
     description:
       'Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries ' +
-      '`feed: { status, label } | null`: whether an MQTT connection is receiving, from its subscribe job state ' +
-      'and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, ' +
-      'stopped, failed, created, no_job); null for other source types.',
+      '`feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job ' +
+      'state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, ' +
+      'stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live ' +
+      'last message and the newest stored delivery, replays excluded; null when none arrived); null for other ' +
+      'source types.',
   })
   list(
     @Ctx() ctx: RequestContext,

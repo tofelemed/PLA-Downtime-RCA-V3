@@ -14,9 +14,22 @@ export type FeedStatus =
   | 'failed'
   | 'created';
 
-export interface FeedStatusView {
+interface FeedState {
   status: FeedStatus;
   label: string;
+}
+
+export interface FeedStatusView extends FeedState {
+  /**
+   * When the connection's last message arrived (ISO, UI review 56.5, owner D27): the later of the subscription's live
+   * `lastMessageAt` (cleared when the data intake restarts) and the newest stored delivery; null when none arrived.
+   */
+  since: string | null;
+}
+
+/** Facts read outside the subscribe job: the newest stored delivery of the connection (replays excluded). */
+export interface FeedHistory {
+  lastStoredAt: Date | null;
 }
 
 /** The parts of an `ingestion_jobs` row the feed status reads. */
@@ -28,13 +41,13 @@ export interface FeedJob {
   createdAt: Date;
 }
 
-const view = (status: FeedStatus, label: string): FeedStatusView => ({
+const view = (status: FeedStatus, label: string): FeedState => ({
   status,
   label,
 });
 
 /** Statuses read from the job state alone, before its health. */
-const BY_STATE: Partial<Record<IngestionJobState, FeedStatusView>> = {
+const BY_STATE: Partial<Record<IngestionJobState, FeedState>> = {
   failed: view('failed', 'Failed'),
   paused: view('paused', 'Paused (broker queues in the persistent session)'),
   stopped: view('stopped', 'Stopped (broker session dropped)'),
@@ -45,7 +58,7 @@ function healthStatus(
   job: FeedJob,
   health: Record<string, unknown>,
   now: number,
-): FeedStatusView {
+): FeedState {
   if (typeof health.parkedReason === 'string')
     return view('parked', 'Parked: duplicate feed');
   const failed = health.persistFailed;
@@ -64,11 +77,34 @@ function healthStatus(
  * `subscriptionStatus` (design §8 "health must not lie"): Connected only from a client that reports a connection
  * under a live lease; a park, a persist failure, an expired lease and a disconnect each say so.
  */
-export function feedStatusOf(job: FeedJob | null, now: number): FeedStatusView {
+export function feedStatusOf(
+  job: FeedJob | null,
+  now: number,
+  history: FeedHistory = { lastStoredAt: null },
+): FeedStatusView {
+  return { ...feedStateOf(job, now), since: lastMessageOf(job, history) };
+}
+
+function feedStateOf(job: FeedJob | null, now: number): FeedState {
   if (!job) return view('no_job', 'No subscription yet');
   const byState = BY_STATE[job.state];
   if (byState) return byState;
   return healthStatus(job, job.health ?? {}, now);
+}
+
+/** The later of the live last message and the newest stored delivery, as ISO; null when neither is known. */
+function lastMessageOf(
+  job: FeedJob | null,
+  history: FeedHistory,
+): string | null {
+  const live = job?.health?.lastMessageAt;
+  const times = [
+    typeof live === 'string' ? Date.parse(live) : Number.NaN,
+    history.lastStoredAt
+      ? new Date(history.lastStoredAt).getTime()
+      : Number.NaN,
+  ].filter(Number.isFinite);
+  return times.length > 0 ? new Date(Math.max(...times)).toISOString() : null;
 }
 
 /** The connection's subscription job: the non-stopped `scope.mode = subscribe` job, else its newest stopped one. */

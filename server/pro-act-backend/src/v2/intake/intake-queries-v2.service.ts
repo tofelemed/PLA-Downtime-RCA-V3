@@ -42,6 +42,23 @@ import {
 
 const TRANSITIONS_CAP = 500;
 
+/**
+ * The newest stored delivery of each listed connection (UI review 56.5): one backward index read per connection on
+ * `IDX_raw_observations_tenant_connection_received`, partitions in order; replays are not messages from the feed.
+ */
+const LAST_STORED_SQL = `SELECT c."id"::text AS "connectionId", r."received_at" AS "receivedAt"
+  FROM unnest($2::uuid[]) AS c("id")
+  LEFT JOIN LATERAL (
+    SELECT o."received_at" FROM "raw_observations" o
+     WHERE o."tenant_id" = $1 AND o."connection_id" = c."id" AND o."replay_run_id" IS NULL
+     ORDER BY o."received_at" DESC LIMIT 1
+  ) r ON true`;
+
+interface LastStoredRow {
+  connectionId: string;
+  receivedAt: Date | null;
+}
+
 /** Tenant-scoped reads of the intake resources (plan 1.5 step 8): keyset lists and details. */
 @Injectable()
 export class IntakeQueriesV2Service {
@@ -85,7 +102,7 @@ export class IntakeQueriesV2Service {
 
   /**
    * The feed status of each MQTT connection of a page (page 56 B1): their subscribe jobs in one query per page,
-   * never one per row; other source types have no feed.
+   * and their newest stored deliveries in one more (UI review 56.5), never one per row; other source types have no feed.
    */
   private async feedsOf(
     context: RequestContext,
@@ -95,19 +112,34 @@ export class IntakeQueriesV2Service {
       .filter((connection) => connection.sourceType === 'mqtt')
       .map((connection) => connection.id);
     if (ids.length === 0) return new Map();
-    const jobs = await scopedQuery(this.jobs, 'j', { context })
-      .select(['j.id', 'j.connectionId', 'j.state', 'j.leaseExpiry'])
-      .addSelect(['j.health', 'j.scope', 'j.createdAt'])
-      .andWhere('j.connectionId IN (:...ids)', { ids })
-      .andWhere(`j.scope ->> 'mode' = 'subscribe'`)
-      .getMany();
+    const [jobs, stored] = await Promise.all([
+      scopedQuery(this.jobs, 'j', { context })
+        .select(['j.id', 'j.connectionId', 'j.state', 'j.leaseExpiry'])
+        .addSelect(['j.health', 'j.scope', 'j.createdAt'])
+        .andWhere('j.connectionId IN (:...ids)', { ids })
+        .andWhere(`j.scope ->> 'mode' = 'subscribe'`)
+        .getMany(),
+      this.lastStoredOf(context, ids),
+    ]);
     const now = this.clock.now().getTime();
     return new Map(
       ids.map((id) => {
         const own = jobs.filter((job) => job.connectionId === id);
-        return [id, feedStatusOf(subscribeJobOf(own), now)];
+        const lastStoredAt = stored.get(id) ?? null;
+        return [id, feedStatusOf(subscribeJobOf(own), now, { lastStoredAt })];
       }),
     );
+  }
+
+  private async lastStoredOf(
+    context: RequestContext,
+    ids: readonly string[],
+  ): Promise<Map<string, Date | null>> {
+    const rows: LastStoredRow[] = await this.jobs.manager.query(
+      LAST_STORED_SQL,
+      [requireTenantId(context), ids],
+    );
+    return new Map(rows.map((row) => [row.connectionId, row.receivedAt]));
   }
 
   async listJobs(
