@@ -1,5 +1,4 @@
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CLASS_COLOURS } from '@/features/downtime-analysis/model/class-colours';
 import type { ScheduleClass } from '@/features/downtime-analysis/model/downtime-filters';
 import { formatCount } from '@/features/downtime-analysis/model/kpi-display';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
@@ -20,7 +19,13 @@ export interface DowntimeBar {
   stops: string | null;
 }
 
-/** The stop count is a line in the heading colour; the classes keep the Downtime pages' series colours (UI review 39.5). */
+/** Unplanned = danger, planned = neutral slate, external and unknown = muted greys, stops = the heading colour. */
+const DOWNTIME_CLASS_COLOURS: Readonly<Record<ScheduleClass, string>> = {
+  unplanned: 'hsl(var(--chart-danger))',
+  planned: 'hsl(var(--chart-8))',
+  external: 'hsl(var(--state-not-scheduled))',
+  unknown: 'hsl(var(--state-unknown))',
+};
 const STOPS_COLOUR = 'var(--heading)';
 
 const toNumber = (value: string | null | undefined) => (value === null || value === undefined ? null : Number(value));
@@ -46,7 +51,7 @@ export function DowntimeTrendBars({ rows, classes }: { rows: readonly DowntimeBa
           <Tooltip {...CHART_TOOLTIP_STYLE} formatter={(value: unknown, name: string) => (name === 'Stops' ? formatCount(String(value), digits) : seconds(value))} />
           <Legend formatter={legendText} />
           {classes.map((c) => (
-            <Bar key={c} yAxisId="time" dataKey={c} name={labelOf(SCHEDULE_CLASS_LABELS, c)} stackId="class" fill={CLASS_COLOURS[c].chart} isAnimationActive={false} />
+            <Bar key={c} yAxisId="time" dataKey={c} name={labelOf(SCHEDULE_CLASS_LABELS, c)} stackId="class" fill={DOWNTIME_CLASS_COLOURS[c]} isAnimationActive={false} />
           ))}
           <Line yAxisId="stops" dataKey="stops" name="Stops" stroke={STOPS_COLOUR} strokeWidth={2} dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
         </ComposedChart>

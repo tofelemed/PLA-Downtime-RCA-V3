@@ -35,9 +35,6 @@ vi.mock('recharts', () => {
 
 const { DowntimeTrendBars } = await import('./downtime-trend-bars');
 const { DowntimeParetoBars } = await import('./downtime-pareto-bars');
-const { CLASS_COLOURS } = await import('@/features/downtime-analysis/model/class-colours');
-
-const SERIES_TOKEN = /^var\(--traverse-chart-series-[1-6]\)$/;
 const partsOf = (type: string) => seen.parts.filter((part) => part.type === type).map((part) => part.props);
 const last = (type: string) => partsOf(type).at(-1) as Record<string, unknown>;
 const tick = (value: string) => (last('XAxis').tickFormatter as (value: unknown) => string)(value);
@@ -46,7 +43,7 @@ beforeEach(() => {
   seen.parts = [];
 });
 
-/** UI review 39.5 on the Dashboard's Downtime card: series tokens, short-date ticks, the Stops line broken over empty days, unclipped Pareto ticks. */
+/** UI review 39.5 on the Dashboard's Downtime card: short-date ticks, the Stops line broken over empty days, unclipped Pareto ticks; colours as before (owner D34). */
 describe('Downtime trend (Dashboard)', () => {
   const rows = [
     { label: '17 Oct 2026', tick: '17 Oct', gap: false, durations: { planned: '1800', unplanned: '5400' }, stops: '9' },
@@ -61,11 +58,10 @@ describe('Downtime trend (Dashboard)', () => {
     expect(data.map((point) => point.stops)).toEqual([9, null, 3]);
   });
 
-  it("draws the classes in the Downtime pages' series colours, never the status colours", () => {
+  it('keeps the established class colours: unplanned the loss red, planned the neutral slate (owner D34)', () => {
     render(<DowntimeTrendBars rows={rows} classes={['planned', 'unplanned', 'external', 'unknown']} />);
     const fills = partsOf('Bar').map((bar) => bar.fill);
-    expect(fills).toEqual([CLASS_COLOURS.planned.chart, CLASS_COLOURS.unplanned.chart, CLASS_COLOURS.external.chart, CLASS_COLOURS.unknown.chart]);
-    for (const fill of fills) expect(fill).toMatch(SERIES_TOKEN);
+    expect(fills).toEqual(['hsl(var(--chart-8))', 'hsl(var(--chart-danger))', 'hsl(var(--state-not-scheduled))', 'hsl(var(--state-unknown))']);
     expect(tick('19 Oct 2026')).toBe('19 Oct');
   });
 });
@@ -89,8 +85,8 @@ describe('Top unplanned causes (Dashboard Pareto)', () => {
     expect(last('XAxis').height as number).toBeGreaterThan(64);
   });
 
-  it('draws the bars in chart series 1', () => {
+  it('draws the bars in the loss red, as before (owner D34)', () => {
     render(<DowntimeParetoBars rows={rows} />);
-    expect(last('Bar').fill).toBe('var(--traverse-chart-series-1)');
+    expect(last('Bar').fill).toBe('hsl(var(--chart-danger))');
   });
 });

@@ -161,10 +161,10 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(document.body.textContent).not.toMatch(/Operational|ISO 22400|Buckets use the plant/);
   });
 
-  it('Trends: the OEE lines read OEE, Availability, Performance, Quality in the dashboard colours, chart series tokens (server order reordered, nothing computed)', async () => {
+  it('Trends: the OEE lines read OEE, Availability, Performance, Quality in the dashboard colours (server order reordered, nothing computed)', async () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     expect(await screen.findByTestId('chart-series')).toHaveTextContent(
-      'OEE=var(--traverse-chart-series-3);Availability=var(--traverse-chart-series-1);Performance=var(--traverse-chart-series-4);Quality=var(--traverse-chart-series-5)',
+      'OEE=hsl(var(--chart-1));Availability=hsl(var(--chart-8));Performance=hsl(var(--chart-2));Quality=hsl(var(--chart-warning))',
     );
   });
 

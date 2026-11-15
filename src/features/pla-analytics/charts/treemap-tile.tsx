@@ -1,4 +1,3 @@
-import { CHART_SERIES } from '@/features/ux-kit/chart-series';
 import { TILE_LABEL, tileLabelFits } from './treemap-label';
 
 /** One loss group's tile as Recharts' Treemap hands it to its `content`. */
@@ -11,16 +10,16 @@ export interface TreemapTileProps {
   name?: string;
 }
 
-/** The tiles' series (one series: the tile area is the amount; the table and tooltip name every group). */
-const TILE_FILL = CHART_SERIES[1];
+/** The loss red of the chart palette, as before the chart pass (owner D34: industry-standard chart colours). */
+const TILE_FILL = 'hsl(var(--chart-danger))';
 /**
- * Series 1 has the value of the primary action in both themes, so the label takes the primary action's text token:
- * white on the Day tile, the dark page colour on the Night tile (6.1:1 and above).
+ * The label in the text token that flips with the theme: white on the Day loss red (5.3:1), the dark page colour on
+ * the lighter Night red (6.8:1).
  */
 const LABEL_FILL = 'var(--traverse-action-on)';
 
 /**
- * A loss-tree tile (D16, UI review 3.11): the rectangle in chart series 1, and the group's name only where it fits;
+ * A loss-tree tile (D16, UI review 3.11): the rectangle in the loss red, and the group's name only where it fits;
  * smaller tiles carry no text, and the tooltip and the table beside the chart keep every name and figure.
  */
 export function TreemapTile({ x = 0, y = 0, width = 0, height = 0, depth = 0, name = '' }: TreemapTileProps) {

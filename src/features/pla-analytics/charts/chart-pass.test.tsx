@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -41,10 +39,8 @@ const { SeriesChart } = await import('./series-chart');
 const { LossTreemap } = await import('./loss-treemap');
 const { MtbfTrendLines } = await import('./mtbf-trend-lines');
 const { TreemapTile } = await import('./treemap-tile');
-const { OEE_LOSS_COLOURS, OEE_SERIES_COLOURS } = await import('../model/oee-colours');
-const { CLASS_COLOURS } = await import('@/features/downtime-analysis/model/class-colours');
+const { OEE_SERIES_COLOURS, oeeSeriesColour } = await import('../model/oee-colours');
 
-const SERIES_TOKEN = /^var\(--traverse-chart-series-[1-6]\)$/;
 const partsOf = (type: string) => seen.parts.filter((part) => part.type === type).map((part) => part.props);
 const last = (type: string) => partsOf(type).at(-1) as Record<string, unknown>;
 const tick = (value: string) => (last('XAxis').tickFormatter as (value: unknown) => string)(value);
@@ -58,18 +54,16 @@ beforeEach(() => {
   seen.parts = [];
 });
 
-/** UI review 39.5 and D16: series in the chart series tokens, time axes in the short plant date, lines broken over missing days. */
+/** UI review 39.5 and D16: time axes in the short plant date, lines broken over missing days; the established chart colours (owner D34). */
 describe('Plan trend', () => {
   const rows = [
     { label: '17 Oct 2026', tick: '17 Oct', gap: false, actual: '300', explained: '20', unexplained: '10' },
     { label: '18 Oct 2026', tick: '18 Oct', gap: true, actual: null, explained: null, unexplained: null },
   ];
 
-  it('fills every series from the chart tokens, with no status colour', () => {
+  it('keeps its established colours: actual slate, explained orange, not explained the loss red (owner D34)', () => {
     render(<PlanTrendBars rows={rows} uom="t" />);
-    const fills = partsOf('Bar').map((bar) => bar.fill);
-    expect(fills).toHaveLength(3);
-    for (const fill of fills) expect(fill).toMatch(SERIES_TOKEN);
+    expect(partsOf('Bar').map((bar) => bar.fill)).toEqual(['hsl(var(--chart-8))', 'hsl(var(--chart-2))', 'hsl(var(--chart-danger))']);
   });
 
   it('ticks the axis in the short plant date and writes the legend in a text token', () => {
@@ -108,12 +102,10 @@ describe('Series chart (OEE trend, unaccounted trend)', () => {
   });
 });
 
-describe('OEE colours (Dashboard and PLA trends, "Where production was lost")', () => {
-  it('are chart series tokens, one per component', () => {
-    const colours = [...Object.values(OEE_SERIES_COLOURS), ...Object.values(OEE_LOSS_COLOURS)];
-    for (const colour of colours) expect(colour).toMatch(SERIES_TOKEN);
-    expect(new Set(Object.values(OEE_SERIES_COLOURS)).size).toBe(4);
-    expect(OEE_LOSS_COLOURS.availability).toBe(OEE_SERIES_COLOURS.availability);
+describe('OEE colours (Dashboard OEE trend and PLA OEE over time)', () => {
+  it('are the dashboard colours as before (owner D34): Availability the neutral slate, never the alarm red', () => {
+    expect(OEE_SERIES_COLOURS).toEqual({ oee: 'hsl(var(--chart-1))', availability: 'hsl(var(--chart-8))', performance: 'hsl(var(--chart-2))', quality: 'hsl(var(--chart-warning))' });
+    expect(oeeSeriesColour('reconciled_quality')).toBe('hsl(var(--chart-warning))');
   });
 });
 
@@ -131,32 +123,5 @@ describe('Loss treemap and MTBF chart', () => {
   it('writes the MTBF legend in a text token', () => {
     render(<MtbfTrendLines rows={[{ label: 'Oct 2026', mtbf: '3600', mttr: '600' }]} />);
     expect(legendColour()).toBe('var(--traverse-text-secondary)');
-  });
-});
-
-/** Status colours are for labelled states (Traverse §4, §6): none of the chart pass's files draws one as a series. */
-describe('no status colour as a series', () => {
-  const files = [
-    'src/features/pla-analytics/charts/plan-trend-bars.tsx',
-    'src/features/pla-analytics/charts/downtime-trend-bars.tsx',
-    'src/features/pla-analytics/charts/downtime-pareto-bars.tsx',
-    'src/features/pla-analytics/charts/oee-loss-chart.tsx',
-    'src/features/pla-analytics/charts/oee-trend-chart.tsx',
-    'src/features/pla-analytics/model/oee-colours.ts',
-    'src/features/pla-analytics/charts/loss-treemap.tsx',
-    'src/features/pla-analytics/charts/treemap-tile.tsx',
-    'src/features/pla-analytics/charts/series-chart.tsx',
-    'src/features/pla-analytics/tabs/oee-trend-card.tsx',
-    'src/features/downtime-analysis/components/charts/pareto-chart.tsx',
-    'src/features/downtime-analysis/components/charts/trend-chart.tsx',
-  ];
-  const STATUS = /--(?:chart-(?:danger|warning|success)|state-[a-z-]+|traverse-status-[a-z-]+|danger|warning|success)\b/;
-
-  it.each(files)('%s', (file) => {
-    expect(readFileSync(join(process.cwd(), file), 'utf8')).not.toMatch(STATUS);
-  });
-
-  it('the schedule-class chart colours are series tokens', () => {
-    for (const colour of Object.values(CLASS_COLOURS)) expect(colour.chart).toMatch(SERIES_TOKEN);
   });
 });

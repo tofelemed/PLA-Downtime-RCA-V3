@@ -12,7 +12,7 @@ import { OEE_METRIC_LABELS } from '../model/display';
 import { OEE_SERIES_COLOURS } from '../model/oee-colours';
 import { oeeRows, seriesOnTimeAxis } from '../model/series';
 
-/** Chart series tokens shared with the PLA OEE trend (charts ignore the plant branding; never a status colour, UI review 39.5). */
+/** Chart palette only (charts ignore the plant branding); Availability is a neutral slate, never the alarm red. */
 const OEE_SERIES = { key: 'oee', label: OEE_METRIC_LABELS.oee, colour: OEE_SERIES_COLOURS.oee };
 const COMPONENT_SERIES = [
   { key: 'availability', label: OEE_METRIC_LABELS.availability, colour: OEE_SERIES_COLOURS.availability },

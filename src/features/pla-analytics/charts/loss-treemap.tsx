@@ -18,8 +18,8 @@ interface Leaf {
 
 /**
  * Treemap of the server's loss groups (lazy chunk, plan 3.6): tile areas are the server amounts; groups
- * without an amount (unvalued) are not drawn — the table lists them with their reason. Tiles are drawn in chart
- * series 1 and named only where the name fits (D16 chart pass).
+ * without an amount (unvalued) are not drawn — the table lists them with their reason. Tiles are named only where the
+ * name fits (D16 chart pass).
  */
 export function LossTreemap({ groups, unit, linkOf }: { groups: readonly LossTreeGroupView[]; unit: string | null; linkOf?: (group: LossTreeGroupView) => To | null }) {
   const navigate = useNavigate();

@@ -28,9 +28,9 @@ describe('Treemap tile labels', () => {
     expect(small.container.querySelector('rect')).not.toBeNull();
   });
 
-  it('fills the tile with chart series 1 and writes its name in the matching text token', () => {
+  it('fills the tile with the loss red as before (owner D34) and writes its name in the theme-flipping text token', () => {
     const { container } = render(tile(320, 120));
-    expect(container.querySelector('rect')).toHaveAttribute('fill', 'var(--traverse-chart-series-1)');
+    expect(container.querySelector('rect')).toHaveAttribute('fill', 'hsl(var(--chart-danger))');
     expect(container.querySelector('text')).toHaveAttribute('fill', 'var(--traverse-action-on)');
   });
 

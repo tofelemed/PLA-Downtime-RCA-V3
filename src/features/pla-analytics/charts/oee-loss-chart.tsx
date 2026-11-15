@@ -8,15 +8,13 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { OEE_METRIC_LABELS } from '../model/display';
-import { OEE_LOSS_COLOURS } from '../model/oee-colours';
 
-/** Each OEE category in its OEE trend colour, from the chart series tokens (UI review 39.5); a category is named on its bar. */
 const CATEGORY_COLOURS: Readonly<Record<string, string>> = {
-  availability: OEE_LOSS_COLOURS.availability,
-  performance: OEE_LOSS_COLOURS.performance,
-  quality: OEE_LOSS_COLOURS.quality,
+  availability: 'hsl(var(--chart-danger))',
+  performance: 'hsl(var(--chart-2))',
+  quality: 'hsl(var(--chart-warning))',
 };
-const FALLBACK_COLOUR = OEE_LOSS_COLOURS.notCategorised;
+const FALLBACK_COLOUR = 'hsl(var(--chart-8))';
 const LOSS_TITLE = 'Where production was lost';
 const NOT_CODED = 'Not categorised';
 

@@ -1,7 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { legendText } from '@/features/ux-kit/chart-legend';
-import { CHART_SERIES } from '@/features/ux-kit/chart-series';
 import { tickFormatterOf } from '@/features/ux-kit/chart-text';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -17,11 +16,10 @@ export interface PlanBar {
   unexplained: string | null;
 }
 
-/** Chart series tokens (UI review 39.5): actual the neutral slate as before, the two loss parts the best-separated pair beside it. */
 export const PLAN_BAR_SERIES = [
-  { key: 'actual', label: 'Actual', colour: CHART_SERIES[5] },
-  { key: 'explained', label: 'Explained by causes', colour: CHART_SERIES[3] },
-  { key: 'unexplained', label: 'Not explained by a cause', colour: CHART_SERIES[6] },
+  { key: 'actual', label: 'Actual', colour: 'hsl(var(--chart-8))' },
+  { key: 'explained', label: 'Explained by causes', colour: 'hsl(var(--chart-2))' },
+  { key: 'unexplained', label: 'Not explained by a cause', colour: 'hsl(var(--chart-danger))' },
 ] as const;
 
 const TOOLTIP_STYLE = {

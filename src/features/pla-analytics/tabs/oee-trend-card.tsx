@@ -16,7 +16,7 @@ import { TREND_POLICY_LABELS } from '../model/view-modes';
 
 const SeriesChart = lazy(() => import('../charts/series-chart').then((module) => ({ default: module.SeriesChart })));
 
-/** The server's OEE series in the order OEE, Availability, Performance, Quality, each in its dashboard colour (chart series tokens). */
+/** The server's OEE series in the order OEE, Availability, Performance, Quality, each in its dashboard colour. */
 function oeeSeries(metrics: readonly string[]) {
   return oeeColumnOrder(metrics).map((metric) => {
     const base = metric.replace('reconciled_', '');

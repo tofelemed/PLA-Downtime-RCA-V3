@@ -1,7 +1,6 @@
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
-import { CHART_SERIES } from '@/features/ux-kit/chart-series';
 import { CHART_TOOLTIP_STYLE, slantedAxisRoom, tickFormatterOf, unbreakable } from '@/features/ux-kit/chart-text';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 import { localizeNumber, useCalendarPreference } from '@/lib/dates';
@@ -25,8 +24,7 @@ const TIME_AXIS_WIDTH = 80;
 const MIN_AXIS_HEIGHT = 64;
 
 /**
- * Bars = the server's downtime per reason in chart series 1; line = the server's cumulative share (scaled to 0–100 for
- * drawing only). Each tick is the reason's code, and the axis gets the room its slanted ticks need, so none is clipped.
+ * Bars = the server's downtime per reason; line = the server's cumulative share (scaled to 0–100 for drawing only). Each tick is the reason's code, and the axis gets the room its slanted ticks need, so none is clipped.
  */
 export function DowntimeParetoBars({ rows }: { rows: readonly ParetoBar[] }) {
   const { digits } = useCalendarPreference();
@@ -53,7 +51,7 @@ export function DowntimeParetoBars({ rows }: { rows: readonly ParetoBar[] }) {
           <YAxis yAxisId="time" tick={{ fontSize: 11 }} width={TIME_AXIS_WIDTH} tickFormatter={(value: unknown) => unbreakable(seconds(value))} />
           <YAxis yAxisId="share" orientation="right" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v: number) => localizeNumber(`${v} %`, digits)} />
           <Tooltip {...CHART_TOOLTIP_STYLE} formatter={(value: unknown, name: string, item: TooltipItem) => (name === 'Cumulative share' ? formatRatio(item.payload?.cumulativeShare, 1, digits) : seconds(value))} />
-          <Bar yAxisId="time" dataKey="seconds" name="Unplanned downtime" fill={CHART_SERIES[1]} isAnimationActive={false} />
+          <Bar yAxisId="time" dataKey="seconds" name="Unplanned downtime" fill="hsl(var(--chart-danger))" isAnimationActive={false} />
           <Line yAxisId="share" dataKey="cumulative" name="Cumulative share" stroke="var(--heading)" dot isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>

@@ -33,8 +33,8 @@ vi.mock('recharts', () => {
 
 const { ParetoChart } = await import('./pareto-chart');
 const { TrendChart } = await import('./trend-chart');
+const { CLASS_COLOURS } = await import('../../model/class-colours');
 
-const SERIES_TOKEN = /^var\(--traverse-chart-series-[1-6]\)$/;
 const partsOf = (type: string) => seen.parts.filter((part) => part.type === type).map((part) => part.props);
 const last = (type: string) => partsOf(type).at(-1) as Record<string, unknown>;
 
@@ -47,11 +47,11 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** UI review 39.5 on the Downtime pages (13, 15, 16): series tokens, unclipped slanted ticks, a time-scale trend axis. */
+/** UI review 39.5 on the Downtime pages (13, 15, 16): unclipped slanted ticks, a time-scale trend axis; colours as before (owner D34). */
 describe('Downtime Pareto (page 15)', () => {
-  it('draws the bars in chart series 1, never the danger red', () => {
+  it('draws the bars in the loss red, as before (owner D34)', () => {
     render(<ParetoChart groups={[group('g', 'GEARBOX · Gearbox failure')]} unit="s" labelOf={(g) => g.label ?? 'Not coded'} onBar={() => undefined} />);
-    expect(last('Bar').fill).toBe('var(--traverse-chart-series-1)');
+    expect(last('Bar').fill).toBe('hsl(var(--chart-danger))');
   });
 
   it('gives a long first code the left room and the axis height it needs', () => {
@@ -68,11 +68,11 @@ describe('Downtime trend (pages 13 and 16)', () => {
     { key: '2026-10-18', label: '18 Oct 2026', tick: '18 Oct', gap: true, values: {} },
   ];
 
-  it('fills every class from the chart series tokens', () => {
+  it('fills each class with its established colour from the shared class map (owner D34)', () => {
     render(<TrendChart rows={rows} classes={['planned', 'unplanned', 'external', 'unknown']} unit="s" />);
     const fills = partsOf('Bar').map((bar) => bar.fill);
-    expect(fills).toHaveLength(4);
-    for (const fill of fills) expect(fill).toMatch(SERIES_TOKEN);
+    expect(fills).toEqual([CLASS_COLOURS.planned.chart, CLASS_COLOURS.unplanned.chart, CLASS_COLOURS.external.chart, CLASS_COLOURS.unknown.chart]);
+    expect(CLASS_COLOURS.unplanned.chart).toBe('hsl(var(--chart-danger))');
   });
 
   it('ticks the short date and counts only the drawn periods', () => {
