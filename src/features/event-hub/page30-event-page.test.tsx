@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -248,6 +248,23 @@ describe('page 30: cards', () => {
     expect(status.querySelector('svg.lucide-circle-dashed')).not.toBeNull();
     expect(status.querySelector('svg.lucide-triangle-alert')).toBeNull();
     expect(within(card('Attributed losses')).getByTestId('attributed-status').querySelector('svg.lucide-circle-check')).toBeNull();
+  });
+
+  it('attributed losses: a valued zero says why, "0.00 USD · no lost sale: demand was not constrained" (owner D30)', () => {
+    const [stored] = LOSSES.items[0].values ?? [];
+    const zero = { ...stored, amount: '0.00000000', zeroReason: 'demand_not_constrained' };
+    world.losses = { ...LOSSES, valuationView: 'economic_impact', items: [{ ...LOSSES.items[0], values: [zero] }] };
+    const { unmount } = openEvent(GEARBOX);
+    const value = within(card('Attributed losses')).getByTestId('attributed-value');
+    expect(value).toHaveTextContent(/^0\.00\sUSD · no lost sale: demand was not constrained$/);
+    expect(card('Attributed losses')).not.toHaveTextContent('demand_not_constrained');
+    fireEvent.click(within(card('Attributed losses')).getByRole('button', { name: 'About this card: Attributed losses' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('a zero value says why it is zero ("no lost sale" when demand was not constrained)');
+    unmount();
+    // a zero stored before the reason was (no reason sent) reads as before: the amount alone
+    world.losses = { ...LOSSES, items: [{ ...LOSSES.items[0], values: [{ ...zero, zeroReason: null }] }] };
+    openEvent(GEARBOX);
+    expect(within(card('Attributed losses')).getByTestId('attributed-value')).toHaveTextContent(/^0\.00\sUSD$/);
   });
 
   it('attributed losses: the declared-plant empty text', () => {

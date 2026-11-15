@@ -244,6 +244,11 @@ export interface AttributedValueView {
   provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
   fxProvisional: boolean;
+  /**
+   * owner D30: why the amount is exactly zero, as a stored code (`demand_not_constrained`); null otherwise and for
+   * zeros stored before the reason was. Shown in words (`VALUED_ZERO_REASON_LABELS`).
+   */
+  zeroReason: string | null;
 }
 
 export interface AttributedQuantityView {

@@ -128,6 +128,11 @@ export const VALUATION_REASON_LABELS: Readonly<Record<string, string>> = {
   uom_mismatch: 'Rate unit differs from the loss unit',
 };
 
+/** Why a valued amount is exactly zero (owner D30), after the amount: "0.00 USD · no lost sale: …". */
+export const VALUED_ZERO_REASON_LABELS: Readonly<Record<string, string>> = {
+  demand_not_constrained: 'no lost sale: demand was not constrained',
+};
+
 /** Period workflow commands, as shown in the period history. */
 export const WORKFLOW_ACTION_LABELS: Readonly<Record<string, string>> = {
   save_draft: 'Saved draft',
