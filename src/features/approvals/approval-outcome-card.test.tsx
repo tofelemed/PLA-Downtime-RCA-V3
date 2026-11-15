@@ -103,4 +103,18 @@ describe('decided states (UI review 42.5)', () => {
     expect(document.body.textContent).not.toContain('Returned to author');
     expect(document.body.textContent).not.toContain('No longer pending');
   });
+
+  it('a month reopened after its quantity close reads "Reopened" for the finance sign-off, neutral, with the reopen reason', async () => {
+    const reopened = approvalItem({
+      id: 'mc-2', commandId: 'mc-2', kind: 'month-finance', kindLabel: 'Month finance sign-off', title: '2026-10 finance sign-off', state: 'open', resource: null,
+      version: null, supersede: false, actions: [], canDecide: false, requiredRoles: ['finance_approver'], reviewHref: '/month-close?month=2026-10#close-step-finance-sign-off',
+      outcome: { decision: 'reopened', decidedBy: 'u-jonas', decidedByName: 'Jonas Weber', decidedAt: '2026-11-13T07:12:00Z', reason: 'Late correction on the 14th', selfDecided: false },
+    });
+    const card = await openDecided(reopened);
+    const outcome = within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome');
+    expect(outcome).toHaveTextContent(/^Reopened$/);
+    expect(outcome).toHaveAttribute('data-tone', 'neutral');
+    expect(within(card).getByText('Late correction on the 14th')).toBeInTheDocument();
+    expect(within(card).getByText('Jonas Weber · 13 Nov 10:42')).toBeInTheDocument();
+  });
 });

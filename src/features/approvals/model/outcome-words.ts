@@ -21,6 +21,8 @@ export const OUTCOME_LABELS: Readonly<Record<ApprovalDecisionWord, string>> = {
   undone: 'Merge undone',
   expired: 'Expired',
   withdrawn: 'Withdrawn',
+  // UI review 42.5: an RCA closure or a month step undone by a reopen
+  reopened: 'Reopened',
 };
 
 /**

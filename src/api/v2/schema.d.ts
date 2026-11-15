@@ -4784,7 +4784,7 @@ export interface paths {
         put?: never;
         /**
          * Retire a rule (no longer applied; versions and runs stay)
-         * @description Requires `Idempotency-Key` and `If-Match`. Rules are tenant-wide: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 409 RULE_RETIRED.
+         * @description Requires `Idempotency-Key` and `If-Match`. Rules are tenant-wide: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 409 RULE_RETIRED. The optional reason is kept with the rule and shown on its approval record.
          */
         post: operations["RulesV2Controller_retire_v2"];
         delete?: never;
@@ -8059,7 +8059,7 @@ export interface components {
         };
         ApprovalOutcomeView: {
             /** @enum {string} */
-            decision: "approved" | "rejected" | "returned" | "retired" | "activated" | "posted" | "accepted" | "dismissed" | "closed" | "reviewed" | "signed_off" | "locked" | "merged" | "kept_both" | "undone" | "expired" | "withdrawn";
+            decision: "approved" | "rejected" | "returned" | "retired" | "activated" | "posted" | "accepted" | "dismissed" | "closed" | "reviewed" | "signed_off" | "locked" | "merged" | "kept_both" | "undone" | "expired" | "withdrawn" | "reopened";
             decidedBy: string | null;
             decidedByName: string | null;
             decidedAt: string | null;
@@ -18708,7 +18708,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleV2ReasonDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
