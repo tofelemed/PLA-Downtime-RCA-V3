@@ -185,8 +185,10 @@ describe('nextSetupLink', () => {
 
   it('skips steps on the same page and pages the user cannot open', () => {
     expect(nextSetupLink('/connectivity')?.path).toBe('/master-data/unit-state');
+    // UI review 43.1: a master-data step follows its page gate, and every analysis role reads Stop and plan policy (Ask 51.2)
     const analyst = { ...capabilitiesOf([]), canViewAnalysis: true };
-    expect(nextSetupLink('/master-data/codes-rules', { capabilities: analyst })?.path).toBe('/setup/calendars');
+    expect(nextSetupLink('/master-data/codes-rules', { capabilities: analyst })?.path).toBe('/master-data/stop-policy');
+    expect(nextSetupLink('/master-data/codes-rules', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/events');
   });
 
   it('falls back to the master-data group outside the guide; null at the end', () => {

@@ -25,7 +25,7 @@ function Tiles({ summary }: { summary: MasterDataSummaryView }) {
   return (
     <KpiTileRow className="xl:grid-cols-6">
       {TILES.map((tile) => (
-        <KpiTile key={tile.to} testId={`plant-records-${tile.count}`} spec={{ title: tile.title }} value={number(summary[tile.count])} drill={{ to: tile.to, label: 'List', name: `${tile.title} list` }} stacked />
+        <KpiTile key={tile.to} testId={`plant-records-${tile.count}`} spec={{ title: tile.title }} value={number(summary[tile.count])} drill={{ to: tile.to, label: 'List', name: `${tile.title} list` }} stacked titleLines={2} />
       ))}
     </KpiTileRow>
   );

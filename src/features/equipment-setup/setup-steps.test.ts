@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { setupStep, SETUP_STEPS } from './setup-steps';
+import { capabilitiesOf } from '@/features/auth/capabilities';
+import { canOpenStep, openRelatedLinks, setupStep, SETUP_STEPS } from './setup-steps';
+
+const opens = (role: string, ids: string[]) => ids.map((id) => canOpenStep(setupStep(id), capabilitiesOf([role])));
+const relatedOf = (role: string, id: string) => openRelatedLinks(setupStep(id), capabilitiesOf([role])).map((link) => link.label);
 
 /** Today's ids, capabilities and links of the 19 steps: `next-setup-link.ts` and the save dialogs read them (page 43). */
 const FROZEN: ReadonlyArray<[string, string, string, string]> = [
@@ -36,5 +40,38 @@ describe('setup steps (page 43 ruling 13)', () => {
 
   it('keeps every step id, capability and link as it was', () => {
     expect(SETUP_STEPS.map((step) => [step.id, step.capability, step.to({ unitId: '' }), step.to({ unitId: 'u1' })])).toEqual(FROZEN);
+  });
+
+  it('words (UI review 43.4): no "payload", and the control names match Connectivity\'s labels', () => {
+    const words = SETUP_STEPS.map((step) => [step.action, step.verify, step.hint ?? '', ...(step.related ?? []).map((link) => link.label)].join(' ')).join(' ');
+    expect(words).not.toMatch(/payload/i);
+    expect(setupStep('connection').action).toContain('topics and the correct message profile.');
+    expect(setupStep('signals').action).toContain('Use New signal for state and output.');
+    expect(setupStep('connection').related?.map((link) => link.label)).toEqual(['New connection']);
+    expect(setupStep('telemetry').hint).toBe('Open the saved connection, then its Setup readiness, Signals and Quarantine tabs.');
+  });
+});
+
+describe('who opens a step (UI review 43.1): a master-data step follows its page gate', () => {
+  it('a manager approver opens Assets and Products and gets Plant hierarchy, not Organizations & plants or Production units', () => {
+    expect(opens('manager_approver', ['plant', 'unit', 'assets', 'products'])).toEqual([false, false, true, true]);
+    expect(relatedOf('manager_approver', 'assets')).toEqual(['Plant hierarchy']);
+  });
+
+  it('a production accountant opens Stop and plan policy, Unit impact rules and Unit state, without the Failure dictionary link', () => {
+    expect(opens('production_accountant', ['stop-policy', 'impact', 'state'])).toEqual([true, true, true]);
+    expect(opens('production_accountant', ['codes'])).toEqual([true]);
+    expect(relatedOf('production_accountant', 'codes')).toEqual([]);
+  });
+
+  it('a reliability engineer opens Stop and plan policy and Unit state, and gets the Failure dictionary link', () => {
+    expect(opens('reliability_engineer', ['stop-policy', 'state'])).toEqual([true, true]);
+    expect(relatedOf('reliability_engineer', 'codes')).toEqual(['Failure dictionary']);
+  });
+
+  it('a related link outside master data keeps the step\'s own gate; one the reader cannot open is left out', () => {
+    expect(relatedOf('SuperAdmin', 'plant')).toEqual(['Plant settings']);
+    expect(relatedOf('SuperAdmin', 'unit')).toEqual(['Create production unit']);
+    expect(relatedOf('manager_approver', 'unit')).toEqual([]);
   });
 });

@@ -6,16 +6,18 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StepReadinessBadge } from './readiness-status';
-import { canOpenStep, SETUP_STEPS, type SetupStep } from './setup-steps';
+import { canOpenStep, openRelatedLinks, SETUP_STEPS, type SetupStep } from './setup-steps';
 
 const DENIED = 'Your role cannot open this page.';
 
 /**
  * The step's page outlined with ↗ (its name visible, "Go to <page>" for screen readers) and its related pages flat with
- * ↗; no primary (ruling 8). A page the role cannot open keeps its button, disabled, with the reason beside it.
+ * ↗; no primary (ruling 8). A page the role cannot open keeps its button, disabled, with the reason beside it; a related
+ * page the role cannot open is left out (UI review 43.1: each link follows its page's own gate).
  */
 function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
-  const allowed = canOpenStep(step, useCapabilities());
+  const capabilities = useCapabilities();
+  const allowed = canOpenStep(step, capabilities);
   const reasonId = `setup-step-${step.id}-denied`;
   if (!allowed) {
     return (
@@ -36,7 +38,7 @@ function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
           <ExitGlyph />
         </Link>
       </Button>
-      {step.related?.map((link) => (
+      {openRelatedLinks(step, capabilities).map((link) => (
         <Link key={link.label} to={link.to} className="text-sm font-medium text-primary hover:underline">
           {link.label}
           <ExitGlyph />

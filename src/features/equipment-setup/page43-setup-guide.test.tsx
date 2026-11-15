@@ -7,6 +7,8 @@ import { EquipmentSetupPage } from './equipment-setup-page';
 
 const unitId = '10000000-0000-4000-8000-000000000001';
 const summary = vi.hoisted(() => ({ state: 'ok' as 'ok' | 'error' | 'loading', refetch: vi.fn() }));
+let wide = true;
+vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: string, fallback: boolean) => (query === '(min-width: 640px)' ? wide : fallback) }));
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
@@ -48,7 +50,7 @@ const chooseUnit = (label: string) => {
   fireEvent.click(screen.getByRole('option', { name: label }));
 };
 
-beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; sessionStorage.clear(); });
+beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; wide = true; sessionStorage.clear(); });
 afterEach(() => { actAs('SuperAdmin'); });
 
 describe('page 43 setup guide', () => {
@@ -81,6 +83,16 @@ describe('page 43 setup guide', () => {
     expect(screen.queryByRole('region', { name: 'Readiness checks' })).toBeNull();
   });
 
+  it('band at 390 (UI review 43.2): with no unit the one field stays and nothing folds; with a unit the band folds into its summary', () => {
+    wide = false;
+    const { unmount } = show();
+    expect(within(band()).getByRole('combobox', { name: 'Production unit' })).toBeInTheDocument();
+    expect(screen.queryByTestId('band-summary')).toBeNull();
+    unmount();
+    show(`/equipment-setup?unitId=${unitId}`);
+    expect(screen.getByTestId('band-summary')).toHaveTextContent('Extruder1 — HDPE Extruder 1');
+  });
+
   it('pending approvals: at the band end with a unit, for a role that reaches the inbox only', () => {
     actAs('manager_approver');
     const { unmount } = show(`/equipment-setup?unitId=${unitId}`);
@@ -101,6 +113,8 @@ describe('page 43 setup guide', () => {
     expect(tiles.map((tile) => tile.textContent?.replace(/List$/, ''))).toEqual(['Production units2', 'Assets2', 'Products3', 'RCA templates0', 'Cause library8', 'Verification checklists0']);
     const paths = tiles.map((tile) => within(tile).getByRole('link').getAttribute('href'));
     expect(paths).toEqual(['/master-data/units', '/master-data/assets', '/master-data/products', '/master-data/rca/templates', '/master-data/rca/causes', '/master-data/rca/checklists']);
+    // UI review 43.3: each title reserves two lines, so the six values share one line at every width
+    expect(tiles.map((tile) => tile.querySelector('[data-title-lines="2"]'))).not.toContain(null);
     unmount();
     summary.state = 'error';
     const second = show();
@@ -163,6 +177,25 @@ describe('page 43 setup guide', () => {
     expect(screen.queryByText(/ask a permitted user to do this step/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Define the equipment' }));
     expect(screen.getByRole('dialog')).toHaveTextContent(/ask a permitted user to do this step/);
+  });
+
+  it('disabled step (UI review 43.1): for a manager approver only steps 1 and 2 of the first phase are disabled; Plant hierarchy shows', () => {
+    actAs('manager_approver');
+    show();
+    const disabled = ['plant', 'unit', 'assets', 'products'].filter((id) => within(stepRow(id)).queryByText('Your role cannot open this page.'));
+    expect(disabled).toEqual(['plant', 'unit']);
+    expect(within(stepRow('assets')).getByRole('link', { name: 'Go to Assets' })).toHaveAttribute('href', '/master-data/assets');
+    expect(within(stepRow('assets')).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(within(stepRow('products')).getByRole('link', { name: 'Go to Products' })).toBeInTheDocument();
+  });
+
+  it('related links (UI review 43.1): a production accountant gets Codes & rules without the Failure dictionary link', () => {
+    actAs('production_accountant');
+    show('/equipment-setup?phase=rules');
+    expect(within(stepRow('codes')).getByRole('link', { name: 'Go to Codes & rules' })).toBeInTheDocument();
+    expect(within(stepRow('codes')).queryByRole('link', { name: 'Failure dictionary' })).toBeNull();
+    expect(within(stepRow('stop-policy')).getByRole('link', { name: 'Go to Stop and plan policy' })).toBeInTheDocument();
+    expect(within(stepRow('impact')).getByRole('link', { name: 'Go to Unit impact rules' })).toBeInTheDocument();
   });
 
   it('optional step: a neutral badge', () => {

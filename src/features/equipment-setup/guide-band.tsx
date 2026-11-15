@@ -41,7 +41,8 @@ function filterLine(guide: GuideReadiness) {
 /**
  * The guide's band (page 43 rulings 2–4): line 1 the unit selector, unlabelled and named by its options ("No unit
  * chosen" clears `unitId`); with a unit, line 2 holds the readiness filters and the far end "Pending approvals ↗" for the
- * roles that reach the inbox. Below 640 px the whole band folds into one summary button.
+ * roles that reach the inbox. Below 640 px the whole band folds into one summary button, but only with a unit: a band of one
+ * field never folds (UI review 43.2).
  */
 export function GuideBand({ guide, onUnitChange }: GuideBandProps) {
   const units = useGuideUnitOptions(guide.unitId);
@@ -49,7 +50,7 @@ export function GuideBand({ guide, onUnitChange }: GuideBandProps) {
   const summary = useGuideBandSummary(guide, units.text);
   const end = guide.unitId && canReachApprovals ? <ApprovalsLink /> : undefined;
   return (
-    <PageBand label="Guide scope" testId="guide-band" summary={summary} end={end} second={{ label: 'Readiness filters', summary, content: filterLine(guide) }}>
+    <PageBand label="Guide scope" testId="guide-band" summary={guide.unitId ? summary : undefined} end={end} second={{ label: 'Readiness filters', summary, content: filterLine(guide) }}>
       <ObjectSearchSelect
         mode="single"
         label="Production unit"

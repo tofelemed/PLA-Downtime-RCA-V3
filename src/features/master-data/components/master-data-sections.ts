@@ -82,11 +82,15 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   },
 ];
 
+/** The master-data page holding a path (longest matching section); undefined outside master data. */
+export function masterDataSectionOf(pathname: string): MasterDataSection | undefined {
+  const matches = MASTER_DATA_SECTIONS.filter((s) => pathname === s.to || (!s.end && pathname.startsWith(`${s.to}/`)));
+  return matches.sort((a, b) => b.to.length - a.to.length)[0];
+}
+
 /** The group of a master-data path (longest matching section); null outside master data. */
 export function masterDataGroupOf(pathname: string): MasterDataGroup | null {
-  const matches = MASTER_DATA_SECTIONS.filter((s) => pathname === s.to || (!s.end && pathname.startsWith(`${s.to}/`)));
-  const best = matches.sort((a, b) => b.to.length - a.to.length)[0];
-  return best?.group ?? null;
+  return masterDataSectionOf(pathname)?.group ?? null;
 }
 
 /** The sections the user may open, in menu order. */

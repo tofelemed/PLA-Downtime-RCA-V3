@@ -35,6 +35,11 @@ export interface KpiTileProps {
    * its own line under the value and the caption, at the tile's foot
    */
   stacked?: boolean;
+  /**
+   * opt-in (UI review 43.3): the title slot reserves two lines, so a row of tiles whose titles wrap differently keeps its
+   * values on one line
+   */
+  titleLines?: 1 | 2;
 }
 
 /** Grid for a section's tiles. */
@@ -62,10 +67,10 @@ function Caption({ caption }: { caption: ReactNode }) {
 const tileClass = (spec: KpiTileSpec, stacked: boolean) =>
   cn('min-w-0 rounded-md border bg-canvas p-3', stacked && 'flex h-full flex-col', spec.highlight && 'border-primary shadow-[inset_3px_0_0_var(--primary)]');
 
-function TitleRow({ spec }: { spec: KpiTileSpec }) {
+function TitleRow({ spec, lines }: { spec: KpiTileSpec; lines: 1 | 2 }) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <span className="line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">{spec.title}</span>
+      <span data-title-lines={lines} className={cn('line-clamp-2 min-w-0 text-xs font-medium uppercase tracking-wider text-muted-foreground', lines === 2 && 'min-h-8')}>{spec.title}</span>
       {spec.info && <KpiInfo label={spec.title} text={spec.info} />}
     </div>
   );
@@ -82,10 +87,10 @@ function ValueRow({ value, drill }: { value: ReactNode | null; drill?: KpiDrill 
 }
 
 /** One figure: small uppercase label (with its ⓘ when the card has no card help), large value. No change/previous-period line. */
-export function KpiTile({ spec, value, testId, drill, caption, stacked = false }: KpiTileProps) {
+export function KpiTile({ spec, value, testId, drill, caption, stacked = false, titleLines = 1 }: KpiTileProps) {
   return (
     <div data-testid={testId} className={tileClass(spec, stacked)}>
-      <TitleRow spec={spec} />
+      <TitleRow spec={spec} lines={titleLines} />
       <ValueRow value={value} drill={stacked ? undefined : drill} />
       {caption && <Caption caption={caption} />}
       {stacked && drill && (
