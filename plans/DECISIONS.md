@@ -1690,3 +1690,25 @@ Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md`; plan `docs/superpowers/plans/2026-
 
   Each is recorded here once created. HDPE-TRAIN is not touched.
 - **"In force" tone:** green (success) on approval delegations, as on every other page (X-4; design system §13 rule 5). Page 61 ruling 5's blue (info) is replaced (UI review 61.2).
+
+## 2026-11-15 — Screenshot test data created on the demo plant (owner D26)
+
+These were created through the app's own v2 API on Demo Org › HDPE, as the plant's own users, and marked "Demo:":
+- **Source status rules:** a draft version of `demo-lims`, from 1 Dec 2026, by diego.herrera (integration administrator). Not approved.
+- **Source priority:** a proposed unit200 version, by diego.herrera. Not approved.
+- **Loss accounting:** a proposed whole-plant version, with identity tolerance 0.5, by david.chen (production accountant). Not approved.
+- **Approval delegations:**
+  - a planned manager-approver delegation, erik.johansson to laura.rossi, 1–15 Dec 2026, recorded by erik.johansson;
+  - a finance-approver delegation, reza.karimi to sofia.lindqvist, 20–30 Nov 2026, recorded and then revoked by reza.karimi.
+
+HDPE-TRAIN was not touched.
+
+## 2026-11-15 — Record pages, Codes & failures titles, calendar publication line, feed age (owner, plan.md D27)
+
+- **Unit and asset pages follow one pattern (UI reviews 46.4, 46.5):**
+  - Retire sits at the band's far end on both pages.
+  - The band field shows the name; the code is in Details.
+  - When both extra cards (custom attributes, data source mappings) are empty, one note with "Connectivity ↗" replaces them. A card folds only when it has rows.
+- **Codes & failures titles (50.2):** the title follows the tab: "Code libraries", "Rules", "Failure dictionary". The refusal and the browser tab follow it.
+- **Calendar publication (52.2):** a calendar version says how it was published when a reason is stored, in words, for example "Published by Reza with loss accounting policy version 1". A re-publish adds "Published again: <reason>".
+- **Feed age (56.5):** the Connectivity Feed cell gives the age of the last message, for example "Disconnected · 18 d". It comes from an additive backend field, with the OpenAPI snapshot updated.
