@@ -156,7 +156,7 @@ describe('Work summary under Audit Logs', () => {
   it.each(['Operator', 'Engineer', 'viewer'])('keeps summary behind the audit access gate for %s', async (role) => {
     actAs(role);
     open(`/audit?view=work-summary&${WINDOW}`);
-    expect(await screen.findByText("You don't have permission to read the audit log.")).toBeInTheDocument();
+    expect(await screen.findByText('Your roles in this plant do not include Audit log.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Work summary' })).not.toBeInTheDocument();
     expect(calls.some((url) => url.pathname.endsWith('/activity-summary'))).toBe(false);
   });

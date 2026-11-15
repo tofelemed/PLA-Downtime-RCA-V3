@@ -29,7 +29,7 @@ export function AuditEntryPage() {
   const entry = useAuditEntry(entryId);
   const back = useReturnTo('/audit', ['/audit']);
   return (
-    <PageGate title={TITLE} allowed={canViewAuditLogs} deniedText="You don't have permission to read the audit log." eyebrow={EYEBROW}>
+    <PageGate title={TITLE} allowed={canViewAuditLogs} deniedText="Your roles in this plant do not include Audit log." eyebrow={EYEBROW}>
       {entry.data ? (
         <EntryDetail entry={entry.data} back={back} />
       ) : (

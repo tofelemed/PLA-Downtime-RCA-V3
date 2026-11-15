@@ -33,6 +33,15 @@ describe('page 63: an audit entry', () => {
     expect(screen.queryByText(TASK_ENTRY.entityId as string)).toBeNull();
   });
 
+  it('refusal: a production engineer is refused the entry under "Administration", in the current words (fix round 6)', () => {
+    actAs('production_engineer');
+    renderAt(<AuditEntryPage />, '/audit/e1', '/audit/:entryId');
+    const header = screen.getByRole('heading', { level: 1, name: 'Audit entry' }).closest('header') as HTMLElement;
+    expect(within(header).getByText('Administration')).toBeInTheDocument();
+    expect(screen.getByText('Your roles in this plant do not include Audit log.')).toBeInTheDocument();
+    expect(screen.queryByText(/permission/)).toBeNull();
+  });
+
   it('the band names the entry: the action badge and the record type first, "Audit log ↗" last; the card leaves them out (UI review 63.7)', async () => {
     renderAt(<AuditEntryPage />, '/audit/e1', '/audit/:entryId');
     const band = await screen.findByRole('group', { name: 'Audit entry' });

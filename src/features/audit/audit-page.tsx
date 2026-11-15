@@ -40,7 +40,7 @@ const optionsOf = (keys: readonly string[], label: (key: string) => string, allL
 export function AuditPage() {
   const { canViewAuditLogs } = useCapabilities();
   return (
-    <PageGate title="Audit log" allowed={canViewAuditLogs} deniedText="You don't have permission to read the audit log." eyebrow="Administration">
+    <PageGate title="Audit log" allowed={canViewAuditLogs} deniedText="Your roles in this plant do not include Audit log." eyebrow="Administration">
       <AuditScreen />
     </PageGate>
   );
