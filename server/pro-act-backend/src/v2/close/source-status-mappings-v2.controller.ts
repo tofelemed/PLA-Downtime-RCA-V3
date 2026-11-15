@@ -118,6 +118,8 @@ export interface SourceStatusMappingV2View {
   effectiveTo: string | null;
   createdBy: string | null;
   createdByName: string | null;
+  /** UI review 57.5: when the version was drafted (who and when, X-4) */
+  createdAt: string;
   approvedBy: string | null;
   approvedByName: string | null;
   approvedAt: string | null;
@@ -154,6 +156,7 @@ function toView(
     effectiveTo: m.effectiveTo ? m.effectiveTo.toISOString() : null,
     createdBy: m.createdBy,
     createdByName: nameOf(m.createdBy),
+    createdAt: m.createdAt.toISOString(),
     approvedBy: m.approvedBy,
     approvedByName: nameOf(m.approvedBy),
     approvedAt: m.approvedAt ? m.approvedAt.toISOString() : null,
@@ -179,6 +182,9 @@ export class SourceStatusMappingsV2Controller {
   @ApiOperation({
     summary:
       'Status mapping versions per source system, newest first, with the version in force now',
+    description:
+      'Each version carries who drafted it and when (`createdBy`, `createdByName`, `createdAt`), who approved it ' +
+      'and when, whether it is in force, and who retired it, when and why.',
   })
   async list(
     @Ctx() ctx: RequestContext,
