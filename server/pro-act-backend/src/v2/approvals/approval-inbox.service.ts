@@ -21,6 +21,7 @@ import {
   ApprovalItemView,
 } from './approval-inbox-v2.dto';
 import { ApprovalChangesService } from './changes/approval-changes.service';
+import { decidedAfterLabel, PENDING_LABEL } from './changes/decided-label';
 import {
   cursorBinding,
   decodeApprovalCursor,
@@ -100,7 +101,8 @@ export class ApprovalInboxService {
   /**
    * "Exactly the value needing approval" of one record: its fields against the approved / effective predecessor, or its
    * full content without one. A decided record reads against the predecessor in force when it was decided, never
-   * today's (UI review 42.5). Same 404 / 400 as `get`.
+   * today's (UI review 42.5), its value column headed by the decision, never "Pending" (fix round 9). Same 404 / 400
+   * as `get`.
    */
   async changesOf(
     context: RequestContext,
@@ -117,10 +119,15 @@ export class ApprovalInboxService {
     const set = sets.get(id) ?? {
       mode: 'full',
       beforeLabel: null,
-      afterLabel: 'Pending',
+      afterLabel: PENDING_LABEL,
       fields: [],
     };
-    return { kind: item.kind, id: item.id, ...set };
+    const afterLabel = decidedAfterLabel(
+      item.kind,
+      item.outcome?.decision ?? null,
+      set.afterLabel,
+    );
+    return { kind: item.kind, id: item.id, ...set, afterLabel };
   }
 
   /**

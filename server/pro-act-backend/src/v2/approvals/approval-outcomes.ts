@@ -123,24 +123,29 @@ const RCA_CLOSURE: ApprovalOutcomeSql = {
 const LAST_MONTH_STEP = (column: string) =>
   `(SELECT mca.${column} FROM month_close_actions mca WHERE mca.tenant_id = r.tenantId AND mca.month_close_id = r.id ORDER BY mca.created_at DESC, mca.id DESC LIMIT 1)`;
 const MONTH_REOPENED = `${LAST_MONTH_STEP('action')} = 'reopen'`;
-/** The materiality review was due when the month was reopened: its last quantity close found materiality findings. */
-const MATERIALITY_WAS_DUE =
-  "coalesce((SELECT jsonb_typeof(mca.detail->'materiality') = 'array' AND mca.detail->'materiality' <> '[]'::jsonb FROM month_close_actions mca WHERE mca.tenant_id = r.tenantId AND mca.month_close_id = r.id AND mca.action = 'close_quantities' ORDER BY mca.created_at DESC, mca.id DESC LIMIT 1), false)";
+
+/**
+ * The step was signed in the close the reopen undid (owner D35): its own sign-off is the month's latest step since the
+ * last quantity close. A reopen ends a close cycle and a new cycle starts with a quantity close, so a step still pending
+ * at the reopen has no sign-off after it.
+ */
+export const monthStepSignedSql = (action: string): string =>
+  `(SELECT mca.action FROM month_close_actions mca WHERE mca.tenant_id = r.tenantId AND mca.month_close_id = r.id AND mca.action IN ('close_quantities', '${action}') ORDER BY mca.created_at DESC, mca.id DESC LIMIT 1) = '${action}'`;
 
 /**
  * A month step signed off (`by` / `at`), else undone by the month's reopen (UI review 42.5): who reopened it, when and
- * the reason they gave. `due` limits the reopened read to months where the step was due.
+ * the reason they gave. "Reopened" only when the reopen undid the step's own sign-off (owner D35); a step still
+ * pending when the month was reopened is not decided (the approval page reads "No longer pending").
  */
 function monthStep(step: {
   by: string;
   at: string;
   word: ApprovalDecision;
   selfDecided: string;
-  due?: string;
+  /** the step's own month close action (`review_materiality`, `sign_off_finance`) */
+  action: string;
 }): ApprovalOutcomeSql {
-  const reopened = step.due
-    ? `(${MONTH_REOPENED} AND ${step.due})`
-    : MONTH_REOPENED;
+  const reopened = `(${MONTH_REOPENED} AND ${monthStepSignedSql(step.action)})`;
   const signed = `${step.by} IS NOT NULL`;
   return {
     decided: `(${signed} OR ${reopened})`,
@@ -218,7 +223,7 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
     at: 'r.materialityReviewedAt',
     word: 'reviewed',
     selfDecided: 'r.materialityReviewedBy = r.quantitiesClosedBy',
-    due: MATERIALITY_WAS_DUE,
+    action: 'review_materiality',
   }),
   'month-finance': monthStep({
     by: 'r.financeSignedOffBy',
@@ -226,6 +231,7 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
     word: 'signed_off',
     selfDecided:
       'r.financeSignedOffBy IN (r.quantitiesClosedBy, r.materialityReviewedBy)',
+    action: 'sign_off_finance',
   }),
   'month-lock': {
     decided: 'r.lockedBy IS NOT NULL',

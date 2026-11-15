@@ -3,7 +3,11 @@ import { caseParticipantSql } from '../../rca-case/case-transition-rules';
 import { transitionVerb } from '../../rca-case/rca-case-workflow.service';
 import { InboxRow } from './approval-inbox-query';
 import { outcomeOf } from './approval-outcome-item';
-import { APPROVAL_DECISIONS, APPROVAL_OUTCOMES } from './approval-outcomes';
+import {
+  APPROVAL_DECISIONS,
+  APPROVAL_OUTCOMES,
+  monthStepSignedSql,
+} from './approval-outcomes';
 import {
   CASE_REOPENED,
   CLOSURE_APPROVED,
@@ -94,7 +98,7 @@ describe('decided states of page 42 (UI review 42.5)', () => {
     );
   });
 
-  it('month finance sign-off: a reopened month reads as reopened, with who reopened it and why', () => {
+  it('month finance sign-off: a reopen of a signed-off month reads as reopened, with who reopened it and why', () => {
     const finance = APPROVAL_OUTCOMES['month-finance'];
     expect(finance.decided).toContain('r.financeSignedOffBy IS NOT NULL');
     expect(finance.decided).toContain("= 'reopen'");
@@ -103,11 +107,32 @@ describe('decided states of page 42 (UI review 42.5)', () => {
     expect(finance.reason).toContain('mca.reason');
   });
 
-  it('month materiality review: reopened only when the review was due at the last quantity close', () => {
+  // owner D35: "Reopened" only on steps that had been signed; a step still pending at the reopen is not decided
+  it.each([
+    ['month-finance', 'sign_off_finance'],
+    ['month-materiality', 'review_materiality'],
+  ])(
+    '%s: reopened only when the reopen undid its own sign-off (owner D35)',
+    (kind, action) => {
+      const outcome = APPROVAL_OUTCOMES[kind];
+      const signed = monthStepSignedSql(action);
+      expect(outcome.decided).toContain(`AND ${signed})`);
+      expect(signed).toContain(
+        `mca.action IN ('close_quantities', '${action}')`,
+      );
+      expect(signed).toMatch(
+        new RegExp(
+          `ORDER BY mca\\.created_at DESC, mca\\.id DESC LIMIT 1\\) = '${action}'$`,
+        ),
+      );
+      // the old rules: every reopen (finance), or a materiality review that was only due
+      expect(outcome.decided).not.toContain("mca.detail->'materiality'");
+    },
+  );
+
+  it('month materiality review: reads "reviewed" when signed, else "reopened"', () => {
     const materiality = APPROVAL_OUTCOMES['month-materiality'];
     expect(materiality.decided).toContain("= 'reopen'");
-    expect(materiality.decided).toContain("mca.action = 'close_quantities'");
-    expect(materiality.decided).toContain("mca.detail->'materiality'");
     expect(materiality.decision).toMatch(/THEN 'reviewed' ELSE 'reopened'/);
   });
 

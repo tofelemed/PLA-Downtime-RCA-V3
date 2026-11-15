@@ -76,6 +76,8 @@ describe('decided What changes: the predecessor in force at the decision (UI rev
     expect(after.mode).toBe('diff');
     expect(Number(rateField(after)?.before)).toBe(28);
     expect(Number(rateField(after)?.after)).toBe(29);
+    // fix round 9: a decided record's value column reads its decision, never "Pending"
+    expect(after.afterLabel).toBe('Approved');
   });
 
   it('a retired draft reads against the version then in force, never one approved after it', async () => {
@@ -87,6 +89,7 @@ describe('decided What changes: the predecessor in force at the decision (UI rev
     expect(view.mode).toBe('diff');
     expect(Number(rateField(view)?.before)).toBe(29);
     expect(Number(rateField(view)?.after)).toBe(30);
+    expect(view.afterLabel).toBe('Value');
   });
 
   it('plan: the first approved version has no predecessor, never its successor; the next reads against it', async () => {
@@ -113,6 +116,7 @@ describe('decided What changes: the predecessor in force at the decision (UI rev
     ).body as VersionBody;
     const firstView = await changes('plan', first.id);
     expect(firstView.mode).toBe('full');
+    expect(firstView.afterLabel).toBe('Approved');
     const secondView = await changes('plan', second.id);
     expect(secondView.mode).toBe('diff');
     const target = secondView.fields.find(

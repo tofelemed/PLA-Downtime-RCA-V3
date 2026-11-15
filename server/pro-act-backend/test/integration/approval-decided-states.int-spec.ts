@@ -167,38 +167,70 @@ describe('decided states of the approval page (UI review 42.5, isolated test DB)
     await env.get(`approval-inbox/rca-closure/${id}`, superAdmin).expect(404);
   });
 
-  it('month steps: a reopened month reads "reopened" for finance, and for materiality only where it was due', async () => {
-    await seedApprovalMonths(env, actor);
-    const months = await env.rows<{ id: string; month_key: string }>(
-      "SELECT id, month_key FROM month_closes WHERE tenant_id = $1 AND month_key IN ('2027-01', '2027-02') ORDER BY month_key",
-      [env.world.tenantA],
-    );
-    for (const [index, month] of months.entries()) {
-      const findings = index === 0 ? [{ code: 'adjustment_share' }] : [];
+  /** One month's close cycle as `month_close_actions` records it, `steps` hours apart, then the reopen (now). */
+  const reopenAfter = async (
+    monthId: string,
+    steps: ReadonlyArray<{ action: string; from: string; to: string }>,
+    findings: unknown[] = [],
+  ) => {
+    for (const [index, step] of steps.entries())
       await env.rows(
         `INSERT INTO month_close_actions (tenant_id, row_version, month_close_id, action, from_state, to_state, actor_id, reason, detail, created_at)
-         VALUES ($1, 1, $2, 'close_quantities', 'open', 'quantities_closed', $3, NULL, $4::jsonb, now() - interval '2 hours'),
-                ($1, 1, $2, 'reopen', 'quantities_closed', 'open', $5, 'Late correction on the 14th', '{}'::jsonb, now())`,
+         VALUES ($1, 1, $2, $3, $4, $5, $6, NULL, $7::jsonb, now() - make_interval(hours => $8))`,
         [
           env.world.tenantA,
-          month.id,
+          monthId,
+          step.action,
+          step.from,
+          step.to,
           actor,
           JSON.stringify({ materiality: findings }),
-          people.approver,
+          steps.length - index,
         ],
       );
-      await env.rows(
-        `UPDATE month_closes SET state = 'open', quantities_closed_by = NULL, quantities_closed_at = NULL, materiality_required = false,
-                materiality_reviewed_by = NULL, materiality_reviewed_at = NULL, finance_signed_off_by = NULL, finance_signed_off_at = NULL,
-                reopen_count = reopen_count + 1 WHERE id = $1`,
-        [month.id],
-      );
-    }
-    const [january, february] = months;
+    await env.rows(
+      `INSERT INTO month_close_actions (tenant_id, row_version, month_close_id, action, from_state, to_state, actor_id, reason, detail, created_at)
+       VALUES ($1, 1, $2, 'reopen', $3, 'open', $4, 'Late correction on the 14th', '{}'::jsonb, now())`,
+      [env.world.tenantA, monthId, steps.at(-1)?.to, people.approver],
+    );
+    await env.rows(
+      `UPDATE month_closes SET state = 'open', quantities_closed_by = NULL, quantities_closed_at = NULL, materiality_required = false,
+              materiality_reviewed_by = NULL, materiality_reviewed_at = NULL, finance_signed_off_by = NULL, finance_signed_off_at = NULL,
+              reopen_count = reopen_count + 1 WHERE id = $1`,
+      [monthId],
+    );
+  };
+  const CLOSE = {
+    action: 'close_quantities',
+    from: 'open',
+    to: 'quantities_closed',
+  };
+  const REVIEW = {
+    action: 'review_materiality',
+    from: 'quantities_closed',
+    to: 'quantities_closed',
+  };
+  const SIGN_OFF = {
+    action: 'sign_off_finance',
+    from: 'quantities_closed',
+    to: 'finance_signed_off',
+  };
+
+  it('month steps: "reopened" only on the steps the reopen undid; a step still pending reads "No longer pending" (owner D35)', async () => {
+    await seedApprovalMonths(env, actor);
+    const [january, february, march] = await env.rows<{ id: string }>(
+      "SELECT id FROM month_closes WHERE tenant_id = $1 AND month_key IN ('2027-01', '2027-02', '2027-03') ORDER BY month_key",
+      [env.world.tenantA],
+    );
+    const findings = [{ code: 'adjustment_share' }];
+    // January: reviewed and signed off, then reopened; February: quantities closed only; March: reviewed, finance pending
+    await reopenAfter(january.id, [CLOSE, REVIEW, SIGN_OFF], findings);
+    await reopenAfter(february.id, [CLOSE]);
+    await reopenAfter(march.id, [CLOSE, REVIEW], findings);
     for (const path of [
       `month-finance/${january.id}`,
       `month-materiality/${january.id}`,
-      `month-finance/${february.id}`,
+      `month-materiality/${march.id}`,
     ])
       expect([path, (await item(path)).outcome]).toMatchObject([
         path,
@@ -209,9 +241,12 @@ describe('decided states of the approval page (UI review 42.5, isolated test DB)
           selfDecided: false,
         },
       ]);
-    await env
-      .get(`approval-inbox/month-materiality/${february.id}`, superAdmin)
-      .expect(404);
+    for (const path of [
+      `month-finance/${february.id}`,
+      `month-materiality/${february.id}`,
+      `month-finance/${march.id}`,
+    ])
+      await env.get(`approval-inbox/${path}`, superAdmin).expect(404);
   });
 
   it('plan: a returned version reads "returned" with its reason, also once a legacy save relabels the header "Draft"', async () => {

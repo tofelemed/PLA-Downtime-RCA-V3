@@ -5,6 +5,7 @@ import {
   ChangeSource,
   FieldSpec,
 } from './change-types';
+import { PENDING_LABEL } from './decided-label';
 
 /** The value as sent to the client: decimal strings, ISO instants, `true` / `false`, JSON for the rest. */
 export function valueText(value: unknown): string | null {
@@ -70,7 +71,7 @@ export function changeSetOf(source: ChangeSource): ChangeSet {
     mode,
     beforeLabel:
       mode === 'full' ? null : (source.beforeLabel ?? 'Approved now'),
-    afterLabel: source.afterLabel ?? 'Pending',
+    afterLabel: source.afterLabel ?? PENDING_LABEL,
     fields,
   };
 }

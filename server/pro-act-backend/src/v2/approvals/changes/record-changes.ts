@@ -4,6 +4,7 @@ import { MonthClose } from '../../../close/entities/month-close.entity';
 import { StopReconciliation } from '../../../stop-events/entities/stop-reconciliation.entity';
 import { ProductionEvent } from '../../../production-event/production-event.entity';
 import { ChangeRow, ChangeSource, FieldSpec } from './change-types';
+import { PENDING_LABEL } from './decided-label';
 
 async function rowsOf<T extends ObjectLiteral>(
   manager: EntityManager,
@@ -82,7 +83,7 @@ export async function loadRecordChanges(
     after: { ...row },
     before: null,
     specs,
-    afterLabel: 'Pending',
+    afterLabel: PENDING_LABEL,
     ...(kind === 'rca-closure' ? { headlineKeys: RCA_HEADLINE } : {}),
   }));
 }
