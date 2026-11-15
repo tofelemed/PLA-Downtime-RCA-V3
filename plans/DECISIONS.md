@@ -1817,3 +1817,13 @@ Phase A, created through the app's own v2 API on Demo Org › HDPE, all marked "
 
 Phase B, the return of plan version 3 by jonas.weber, follows after the submitted state is captured.
 - **Phase B (15 Nov):** plan version 3 was returned to its author by jonas.weber, with the reason "Demo: targets need rework before approval (owner D33)". It is a draft again, with its generated periods. The returned state is captured (`evidence/pages-demo/34-plan-page/v3-returned-author/`).
+
+## 2026-11-15 — Chart colours: industry standard over the design system's series palette (owner, plan.md D34)
+
+- **The chart pass (UI review 39.5, D16)** fixes:
+  - time axes in the short plant date, on a time scale;
+  - lines and slots that break over missing days;
+  - Pareto ticks that are never clipped;
+  - treemap labels shown only where they fit.
+- **Series colours are not changed:** the charts keep their industry-standard colours, red for unplanned stops and losses and the established downtime and loss colours. This follows the standing rule ("Use relevant industry-standard colors for graphs, charts, and trends") and D4-C.
+- **Where this rule and the design system disagree** (the design system keeps status colours for status only), the industry-standard rule wins for charts.
