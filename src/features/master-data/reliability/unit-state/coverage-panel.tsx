@@ -43,7 +43,7 @@ export function CoveragePanel({ unitId, format }: { unitId: string; format: Reli
     <Section framed title="Coverage" help={coverageHelp(dayStart)} attributes={{ 'data-testid': 'unit-state-coverage' }}>
       <div className="space-y-3">
         <div className="space-y-1" data-testid="coverage-window">
-          <DateRangeInput label="Window" toLabel="To" value={range} timeZone={format.timezone} onChange={setRange} textEntry calendarPicker toolbar />
+          <DateRangeInput label="Window" toLabel="To" value={range} timeZone={format.timezone} onChange={setRange} textEntry calendarPicker hideLegend />
           <p className="text-xs text-muted-foreground">Whole production days, at most 31</p>
         </div>
         <DataState state={dataStateOf(coverage)} error={coverage.error} onRetry={() => void coverage.refetch()}>

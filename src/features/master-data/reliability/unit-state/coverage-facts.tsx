@@ -10,9 +10,10 @@ export function CoverageFacts({ coverage, format }: { coverage: StateCoverage; f
       <dt className="text-muted-foreground">Scheduled availability</dt>
       <dd>{availability.text}</dd>
       <dt className="text-muted-foreground">Data covers</dt>
-      <dd>{coverage.coverage === null ? ratio(null, format) : `${ratio(coverage.coverage, format)} of the scheduled time`}</dd>
+      <dd>{coverage.coverage === null ? 'Not computed: no scheduled time' : `${ratio(coverage.coverage, format)} of the scheduled time`}</dd>
       <dt className="text-muted-foreground">On observed time only</dt>
-      <dd>{ratio(coverage.knownTimeAvailability, format)} (not the certified availability)</dd>
+      {/* absence words, never a bare dash (shared rule; UI review 51, 15 Nov) */}
+      <dd>{coverage.knownTimeAvailability === null ? 'Not computed: no observed time' : `${ratio(coverage.knownTimeAvailability, format)} (not the certified availability)`}</dd>
       <dt className="text-muted-foreground">Scheduled time</dt>
       <dd>{format.duration(coverage.scheduledSeconds)}</dd>
       <dt className="text-muted-foreground">Running · known stopped · unknown</dt>
