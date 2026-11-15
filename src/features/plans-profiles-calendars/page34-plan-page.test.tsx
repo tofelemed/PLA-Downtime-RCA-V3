@@ -41,8 +41,8 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(within(band).getByRole('button', { name: 'Older plan' })).toBeTruthy();
     expect(within(band).getByText('HDPE Extruder 1')).toBeTruthy();
     const select = within(band).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement;
-    await waitFor(() => expect(select.selectedOptions[0]?.textContent).toBe('Version 1 · Approved (current)'));
-    // each fact once: the select says "Approved (current)", the Version card's head carries the badge with its glyph
+    await waitFor(() => expect(select.selectedOptions[0]?.textContent).toBe('Version 1 · Approved (in force)'));
+    // each fact once: the select says "Approved (in force)" (34.13), the Version card's head carries the badge with its glyph
     expect(within(band).queryByTestId('version-state')).toBeNull();
     expect(within(card('Version 1')).getAllByTestId('version-state')[0].textContent).toMatch(/Approved/);
     const periods = within(band).getByRole('link', { name: 'Period accounting' });
@@ -112,7 +112,8 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(tr.textContent).toContain('None');
     expect(tr.textContent).toContain('Not stated');
     expect(tr.textContent).toContain('Shown');
-    expect(tr.textContent).toContain('plan target 672.00');
+    // 34.14: basis and distribution are the same on every listed version, so Content names only the plan target
+    expect(within(tr).getByTestId('history-content').textContent).toBe('plan target 672.00');
     expect(within(history).queryByRole('columnheader', { name: 'Approval reason' })).toBeNull();
     await waitFor(() => expect(document.getElementById('plan-version-1')?.dataset.highlighted).toBe('true'));
   });
@@ -154,7 +155,7 @@ describe('page 34 — earlier version read-only (Ask 34.3)', () => {
     await screen.findByTestId('plan-summary', undefined, { timeout: 15000 });
     const version = card('Version 1');
     expect(within(version).getAllByTestId('version-state')[0].textContent).toMatch(/Superseded/);
-    expect(within(version).getByTestId('earlier-version-note').textContent).toBe('Version 1 is superseded: version 2 is the current version.');
+    expect(within(version).getByTestId('earlier-version-note').textContent).toBe('Version 1 is superseded: version 2 is in force.');
     await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('11,132.00 t'));
     expect(within(version).queryByTestId('frozen-version')).toBeNull();
     expect(screen.queryByTestId('open-version-actions')).toBeNull();
@@ -166,11 +167,27 @@ describe('page 34 — earlier version read-only (Ask 34.3)', () => {
     expect(within(history).getByText('Self-approved (SuperAdmin)')).toBeTruthy();
   });
 
+  it('history content: only the plan target while every version shares basis and distribution; the full content once one differs (34.14)', async () => {
+    const first = openPlanPage('/planning/plans/p1');
+    const history = await screen.findByTestId('version-history', undefined, { timeout: 15000 });
+    await waitFor(() => expect(within(history).getAllByTestId('history-content').map((cell) => cell.textContent)).toEqual(['plan target 11,299.00', 'plan target 11,132.00']));
+    first.unmount();
+    vi.unstubAllGlobals();
+    const timed = version({ ...DEMO_V1, basis: 'time', distribution: 'equal' });
+    stubPlanWorld({ plan: plan(DEMO_V2, { name: 'unit200 – November 2026' }), versions: [timed, DEMO_V2] });
+    openPlanPage('/planning/plans/p1');
+    const mixed = await screen.findByTestId('version-history', undefined, { timeout: 15000 });
+    await waitFor(() => expect(within(mixed).getAllByTestId('history-content').map((cell) => cell.textContent)).toEqual([
+      'Quantity-based · Proportional to scheduled planning capacity · plan target 11,299.00',
+      'Time-based · Equal per eligible shift · plan target 11,132.00',
+    ]));
+  });
+
   it('the version select lists every version newest first and writes ?version', async () => {
     openPlanPage('/planning/plans/p1');
     await screen.findByTestId('plan-summary');
     const select = screen.getByRole('combobox', { name: 'Version' }) as HTMLSelectElement;
-    await waitFor(() => expect([...select.options].map((o) => o.textContent)).toEqual(['Version 2 · Approved (current)', 'Version 1 · Superseded']));
+    await waitFor(() => expect([...select.options].map((o) => o.textContent)).toEqual(['Version 2 · Approved (in force)', 'Version 1 · Superseded']));
     fireEvent.change(select, { target: { value: '1' } });
     await waitFor(() => expect(screen.getByTestId('address').textContent).toContain('version=1'));
   });

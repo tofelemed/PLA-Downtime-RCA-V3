@@ -38,7 +38,7 @@ function PlanExits({ planId }: { planId: string | null }) {
 }
 
 /**
- * The unit and the version select. The select names the shown version and its state ("Version 1 · Approved (current)"),
+ * The unit and the version select. The select names the shown version and its state ("Version 1 · Approved (in force)", UI review 34.13),
  * so the band carries no state badge: the Version card's head shows it with its glyph (UI review 34.1, refining ruling 3).
  */
 function VersionPart({ plan, unitName }: { plan: PlanView; unitName: string | null }) {

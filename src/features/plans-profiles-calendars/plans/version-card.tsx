@@ -53,7 +53,7 @@ function VersionBody({ version, current, history, refs }: { version: PlanVersion
       <VersionHeadLine version={version} history={history} timezone={refs.timezone} />
       {!isCurrent && (
         <p className="text-sm" role="note" data-testid="earlier-version-note">
-          {earlierVersionNote(version, current)}
+          {earlierVersionNote(version, history, current)}
         </p>
       )}
       <PlanVersionSummary version={version} timezone={refs.timezone} uom={uom} withPeriods={!(isCurrent && open)} />

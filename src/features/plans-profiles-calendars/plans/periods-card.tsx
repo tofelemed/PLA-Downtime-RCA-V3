@@ -6,7 +6,7 @@ import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accou
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { refusalTitle } from '@/features/ux-kit/errors';
-import { DISTRIBUTION_LABELS, labelOf } from '@/features/ux-kit/labels';
+import { DISTRIBUTION_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { WarningNote } from '@/features/ux-kit/report-look';
@@ -67,14 +67,18 @@ export function PeriodsCard({ version, timezone, productName, job }: PeriodsCard
     const accepted = await generate.submit(input).catch(() => null);
     if (accepted) job.onAccepted(accepted.jobId);
   };
-  const optionLabel = (value: Distribution | '') => (value ? DISTRIBUTION_LABELS[value] : `As saved: ${labelOf(DISTRIBUTION_LABELS, version.distribution)}`);
+  // UI review 34.11: the Version card names the saved distribution, so its option reads "As saved"
+  const optionLabel = (value: Distribution | '') => (value ? DISTRIBUTION_LABELS[value] : 'As saved');
   return (
     <Section framed title="Periods" help={planPeriodsHelp({ declared: isDeclared })} attributes={{ 'data-testid': 'open-version-actions' }}>
       <div className="space-y-3">
         <GeneratedLine version={version} timezone={timezone} />
         {canWritePlans && (
           <div className="flex flex-wrap items-end gap-2">
-            <BandSelect<Distribution | ''> id="previewDistribution" label="Distribution for the preview" value={distribution} options={DISTRIBUTION_OPTIONS} labelOf={optionLabel} onChange={setDistribution} widthClass="sm:w-80" />
+            {/* below 640 px the select takes the card's width, never the page's (UI review 34.11) */}
+            <div className="w-full min-w-0 sm:w-auto" data-testid="preview-distribution-field">
+              <BandSelect<Distribution | ''> id="previewDistribution" label="Distribution for the preview" value={distribution} options={DISTRIBUTION_OPTIONS} labelOf={optionLabel} onChange={setDistribution} widthClass="w-full sm:w-80" />
+            </div>
             <Button size="sm" onClick={() => void preview.submit(input).catch(() => undefined)} disabled={preview.isPending} data-testid="plan-preview">
               Preview periods
             </Button>

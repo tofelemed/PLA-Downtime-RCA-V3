@@ -6,6 +6,7 @@ import { BASIS_SHORT_LABELS, DISTRIBUTION_LABELS, labelOf } from '@/features/ux-
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
+import { isOpenVersion } from '../model/plan-form';
 
 /** What the history's cells need. */
 export interface HistoryContext {
@@ -20,15 +21,24 @@ export interface HistoryContext {
   hrefOf: (version: number) => string;
   /** any row carries an approval reason: the column shows (Ask 34.1) */
   withApprovalReason: boolean;
+  /** the plan's approved version, which an open version replaces on approval (UI review 34.12) */
+  inForce: number | null;
+  /** every listed version has the same basis and distribution, the Version card's facts (UI review 34.14) */
+  sameContent: boolean;
 }
 
 const muted = (text: string) => <span className="text-muted-foreground">{text}</span>;
 
-const contentOf = (v: PlanVersionView, ctx: HistoryContext) =>
-  [labelOf(BASIS_SHORT_LABELS, v.basis), labelOf(DISTRIBUTION_LABELS, v.distribution), ...(v.headerTarget ? [`plan target ${ctx.figure(v.headerTarget)}`] : [])].join(' · ');
+/** "Quantity-based · Proportional to … · plan target 11,299.00", only the plan target while the rest is the same on every row. */
+function contentOf(v: PlanVersionView, ctx: HistoryContext): ReactNode {
+  const target = v.headerTarget ? [`plan target ${ctx.figure(v.headerTarget)}`] : [];
+  const parts = ctx.sameContent ? target : [labelOf(BASIS_SHORT_LABELS, v.basis), labelOf(DISTRIBUTION_LABELS, v.distribution), ...target];
+  return <span data-testid="history-content">{parts.length > 0 ? parts.join(' · ') : muted('No plan target')}</span>;
+}
 
+/** When and by whom; an open version "Not yet" (its badge carries the state, 34.12). */
 function approvedOf(v: PlanVersionView, ctx: HistoryContext): ReactNode {
-  if (!v.approvedAt) return muted('Not approved');
+  if (!v.approvedAt) return muted(isOpenVersion(v) ? 'Not yet' : 'Not approved');
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       <span className="whitespace-nowrap">
@@ -39,7 +49,13 @@ function approvedOf(v: PlanVersionView, ctx: HistoryContext): ReactNode {
   );
 }
 
-const replacesOf = (v: PlanVersionView, ctx: HistoryContext): ReactNode => (v.supersedesVersionId ? `Version ${ctx.numberOf.get(v.supersedesVersionId) ?? 'earlier'}` : muted('None'));
+/** The version this one replaced; an open version names the version in force it replaces on approval (34.12). */
+function replacesOf(v: PlanVersionView, ctx: HistoryContext): ReactNode {
+  if (v.supersedesVersionId) return `Version ${ctx.numberOf.get(v.supersedesVersionId) ?? 'earlier'}`;
+  if (isOpenVersion(v) && ctx.inForce !== null && ctx.inForce !== v.version) return `Version ${ctx.inForce} on approval`;
+  return muted('None');
+}
+
 const reasonOf = (text: string | null | undefined): ReactNode => (text ? text : muted('Not stated'));
 
 /** "Open" (the version read-only, `?version=<n>`), or "Shown" for the one on screen (Ask 34.3). */
@@ -72,7 +88,10 @@ export function historyColumns(ctx: HistoryContext): DataTableColumn<PlanVersion
   return [...columns, ...approval, { id: 'open', header: 'Open', headerLabel: 'Open', cell: (v) => openOf(v, ctx) }];
 }
 
-/** Below 640 px each version is one stacked row with every fact of the wide row (X16). */
+/**
+ * Below 640 px each version is one stacked row with every fact of the wide row (X16), labels with their colons (34.12);
+ * the version on screen leaves the action slot empty, as the band summary names it.
+ */
 export function historyStackedColumns(ctx: HistoryContext): DataTableColumn<PlanVersionView>[] {
   return [
     {
@@ -83,11 +102,11 @@ export function historyStackedColumns(ctx: HistoryContext): DataTableColumn<Plan
           lines={[
             { parts: [versionCell(v)], badge: <VersionStateBadge state={v.approvalState} />, tone: 'strong' },
             { parts: [contentOf(v, ctx)], tone: 'muted' },
-            { parts: [<span key="a">Approved {approvedOf(v, ctx)}</span>, <span key="r">Replaces {replacesOf(v, ctx)}</span>] },
+            { parts: [<span key="a">Approved: {approvedOf(v, ctx)}</span>, <span key="r">Replaces: {replacesOf(v, ctx)}</span>] },
             { parts: [<span key="c">Change reason: {reasonOf(v.changeReason)}</span>] },
             { parts: ctx.withApprovalReason ? [<span key="p">Approval reason: {reasonOf(v.approvalReason)}</span>] : [] },
           ]}
-          action={openOf(v, ctx)}
+          action={v.version === ctx.shown ? null : openOf(v, ctx)}
         />
       ),
     },

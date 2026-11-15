@@ -34,6 +34,15 @@ describe('plan page help (page 34 rulings 4, 9–12, 14, Ask 34.4)', () => {
     expect(help.title).toBe('About the version history');
     expect(headings(help)).toEqual(['What it shows', 'Columns']);
     expect(textOf(help)).toMatch(/Approval reason/);
+    // UI review 34.12 / 34.14: the open version's words and the content rule
+    expect(textOf(help)).toMatch(/Not yet.{1,2} on an open version/);
+    expect(textOf(help)).toMatch(/the version in force it replaces once approved/);
+    expect(textOf(help)).toMatch(/only the plan target/);
+  });
+
+  it('version: the band marks the version in force, never the latest (UI review 34.13)', () => {
+    expect(textOf(planVersionHelp())).toMatch(/The approved version is in force/);
+    expect(textOf(planVersionHelp())).not.toMatch(/current version/);
   });
 
   it('uses no code words', () => {

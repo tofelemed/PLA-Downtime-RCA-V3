@@ -22,15 +22,33 @@ export function inForceSentence(version: VersionFacts, history: readonly Version
   return inForce === null ? null : `Version ${inForce} stays in force until this version is approved.`;
 }
 
-/** An earlier version opened read-only: "Version 1 is superseded: version 2 is the current version." (Ask 34.3). */
-export function earlierVersionNote(version: VersionFacts, current: number): string {
-  return `Version ${version.version} is ${labelOf(VERSION_STATE_LABELS, version.approvalState).toLowerCase()}: version ${current} is the current version.`;
+/** The plan's version in force: its approved version (a plan has at most one), else null. */
+export function inForceOf(history: readonly VersionFacts[]): number | null {
+  return history.find((v) => v.approvalState === 'approved')?.version ?? null;
 }
 
-/** A version select option: "Version 2 · Approved (current)" (ruling 3). */
-export function versionOptionLabel(version: VersionFacts, current: number): string {
+/** How the latest version stands while the one in force is shown. */
+const OPEN_WORDS: Readonly<Partial<Record<VersionFacts['approvalState'], string>>> = { draft: 'an open draft', submitted: 'submitted for approval' };
+
+/**
+ * A version other than the latest, opened read-only (Ask 34.3; UI review 34.13, owner D28): the version in force while
+ * a later one is open, "Version 2 is in force: version 3 is an open draft."; an earlier one, "Version 1 is superseded:
+ * version 2 is in force.". The note never calls a draft the plan of record.
+ */
+export function earlierVersionNote(version: VersionFacts, history: readonly VersionFacts[], current: number): string {
+  const inForce = inForceOf(history) ?? (version.approvalState === 'approved' ? version.version : null);
+  if (version.version === inForce) {
+    const latest = history.find((v) => v.version === current);
+    return `Version ${version.version} is in force: version ${current} is ${(latest && OPEN_WORDS[latest.approvalState]) ?? 'the latest version'}.`;
+  }
+  const state = labelOf(VERSION_STATE_LABELS, version.approvalState).toLowerCase();
+  return `Version ${version.version} is ${state}: ${inForce === null ? `version ${current} is the latest version` : `version ${inForce} is in force`}.`;
+}
+
+/** A version select option, marking the version in force, never merely the latest: "Version 2 · Approved (in force)" (34.13). */
+export function versionOptionLabel(version: VersionFacts, inForce: number | null): string {
   const state = labelOf(VERSION_STATE_LABELS, version.approvalState);
-  return `Version ${version.version} · ${state}${version.version === current ? ' (current)' : ''}`;
+  return `Version ${version.version} · ${state}${version.version === inForce ? ' (in force)' : ''}`;
 }
 
 export type ReviewState = 'submitted' | 'returned' | 'unsubmitted' | null;

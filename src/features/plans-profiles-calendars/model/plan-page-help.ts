@@ -8,7 +8,7 @@ export function planVersionHelp(): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About plan versions',
     sections: [
-      { heading: 'What a version is', text: 'A plan changes through versions. Each version holds the unit, the window, the basis, the targets and the products; the latest one is the current version. Earlier versions open read-only from the band or the history.' },
+      { heading: 'What a version is', text: 'A plan changes through versions. Each version holds the unit, the window, the basis, the targets and the products. The approved version is in force; the band marks it "(in force)", and a later version takes over only once it is approved. Other versions open read-only from the band or the history.' },
       {
         heading: 'States',
         lines: [
@@ -96,9 +96,9 @@ export function planHistoryHelp(): CardHelpContent {
       {
         heading: 'Columns',
         terms: [
-          { term: 'Content', text: 'Basis, distribution and plan target, in the unit of the version’s profiles; open the version to see it with its unit.' },
-          { term: 'Approved', text: 'When and by whom; "Self-approved (SuperAdmin)" when the author approved it.' },
-          { term: 'Replaces', text: 'The approved version this one superseded.' },
+          { term: 'Content', text: 'Basis, distribution and plan target, in the unit of the version’s profiles; while every version has the same basis and distribution (the Version card’s facts), only the plan target. Open the version to see it with its unit.' },
+          { term: 'Approved', text: 'When and by whom; "Self-approved (SuperAdmin)" when the author approved it; "Not yet" on an open version.' },
+          { term: 'Replaces', text: 'The approved version this one superseded; on an open version, the version in force it replaces once approved.' },
           { term: 'Change reason', text: 'The author’s reason for the version.' },
           { term: 'Approval reason', text: 'The approver’s reason, when one was given; the column shows only then.' },
         ],

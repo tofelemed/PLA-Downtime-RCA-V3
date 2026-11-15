@@ -8,6 +8,7 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { planHistoryHelp } from '../model/plan-page-help';
+import { inForceOf } from '../model/plan-version-facts';
 import { historyColumns, historyStackedColumns, type HistoryContext } from './history-columns';
 
 /** This page's address showing version `n` (other parameters, the list's `back` included, kept). */
@@ -40,6 +41,8 @@ export function VersionHistory({ planId, timezone, shown }: { planId: string; ti
     shown,
     hrefOf,
     withApprovalReason: items.some((v) => Boolean(v.approvalReason)),
+    inForce: inForceOf(items),
+    sameContent: items.every((v) => v.basis === items[0].basis && v.distribution === items[0].distribution),
   };
   return (
     <Section framed title="Version history" help={planHistoryHelp()} attributes={{ 'data-testid': 'version-history' }}>
