@@ -19,17 +19,17 @@ Detailed plans: P0 + P1 [2026-11-29-p0-p1-time-foundation.md](../superpowers/pla
 | Phase | Detailed plan | Status |
 |---|---|---|
 | P0 + P1 | `docs/superpowers/plans/2026-11-29-p0-p1-time-foundation.md` | ☑ written, owner approved |
-| P2 | `docs/superpowers/plans/2026-11-29-p2-usd-only.md` | ◐ being written |
-| P3 | `docs/superpowers/plans/2026-11-29-p3-mqtt-gateway.md` | ◐ being written |
+| P2 | `docs/superpowers/plans/2026-11-29-p2-usd-only.md` | ☑ written (11 tasks) |
+| P3 | `docs/superpowers/plans/2026-11-29-p3-mqtt-gateway.md` | ☑ written (15 tasks; P3-1…P3-9 ruled) |
 | P4–P8 | — | ☐ |
 
 ## P0 — Safety net
 
 | Task | What | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|
-| 0.2 | Branch check | ☐ | — | — | | |
-| 0.3 | As-is Marun snapshot + compare script | ☐ | ☐ | ☐ | | DB dump/restore waits for owner "go" |
-| 0.4 | Green-start log | ☐ | ☐ | ☐ | | |
+| 0.2 | Branch check | ☑ | — | ☑ | c562158b | on fix/foundation, clean |
+| 0.3 | As-is Marun snapshot + compare script | ☐ | ☐ | ☐ | | owner go received; runs after 0.4 |
+| 0.4 | Green-start log | ◐ | ☐ | ☐ | | running |
 | 0.5a | Config module (schema, load once, refuse invalid start) | ☐ | ☐ | ☐ | | |
 | 0.5b | Move scattered env reads + constants into config | ☐ | ☐ | ☐ | | |
 
@@ -110,6 +110,7 @@ Detailed plans: P0 + P1 [2026-11-29-p0-p1-time-foundation.md](../superpowers/pla
 | 5.11 | First-out, derate consistency and cap | D01, D06, D07 | ☐ | ☐ | ☐ | | |
 | 5.12 | One rule for overrun, unknown time, starvation | D04, D08, D09 | ☐ | ☐ | ☐ | | |
 | 5.13 | Server summarisation, late-data window | I08, I12 | ☐ | ☐ | ☐ | | |
+| 5.14 | Partial reason split prefill (P3-6 follow-up) | decision 15 | ☐ | ☐ | ☐ | | |
 
 ## P6 — Configuration clean-up (Lane D)
 

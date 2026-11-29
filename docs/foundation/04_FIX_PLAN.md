@@ -185,6 +185,7 @@ Limit (decision 18): day grain only on the declared basis.
 | 5.11 | D01, D06, D07 | First-out by occurrence start everywhere; derate component applied the same in ledger and KPI; overlapping derates capped at capacity | Split stop keeps allocation; two 0.6 derates ≤ 100 % |
 | 5.12 | D04, D08, D09 | One rule for planned overrun, unknown time and starvation in both ledger and KPI | Ledger A = KPI A on fixtures |
 | 5.13 | I08, I12 | Server-side summarisation (no 50 000-sample cap); late-data recompute window from policy, reconciled periods get a proposal | 1 Hz day → actuals; sample 10 days late → proposal |
+| 5.14 | decision 15 | Partial reason split from a PLA message (Σ share < 1) prefills the coding; the remainder is an uncoded share that stays Unaccounted until a person codes it (P3-6 follow-up) | Sample 2 (0.5 + 0.35) → two prefilled lines + 15 % uncoded share |
 
 Exit: compare-baseline diffs all explained by 5.x faults; restatement proposals listed for approved days (decision 3).
 
