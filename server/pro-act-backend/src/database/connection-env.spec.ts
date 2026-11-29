@@ -3,7 +3,7 @@ import {
   dbMigrationsDir,
   dbSsl,
   dbUser,
-  schemaPoolOptions,
+  sessionPoolOptions,
 } from './connection-env';
 import { dataSourceOptionsFrom, runtimeDataSourceOptions } from './data-source';
 
@@ -18,10 +18,12 @@ describe('database connection settings from the configuration (TF-PREP-001 §4.2
     expect(dbUser(config({}))).toBe('postgres');
   });
 
-  it('sets the search_path only when DB_SCHEMA is given', () => {
-    expect(schemaPoolOptions(config({}))).toEqual({});
-    expect(schemaPoolOptions(config({ DB_SCHEMA: 'forge' }))).toEqual({
-      options: '-c search_path=forge',
+  it('sets the Postgres session zone to UTC, with and without a schema', () => {
+    expect(sessionPoolOptions({ DB_SCHEMA: null })).toEqual({
+      options: '-c TimeZone=UTC',
+    });
+    expect(sessionPoolOptions({ DB_SCHEMA: 'forge' })).toEqual({
+      options: '-c TimeZone=UTC -c search_path=forge',
     });
   });
 
@@ -50,14 +52,28 @@ describe('database connection settings from the configuration (TF-PREP-001 §4.2
       database: string;
     };
     expect(base.ssl).toEqual({ rejectUnauthorized: true });
-    expect(base.extra).toEqual({ options: '-c search_path=forge' });
+    expect(base.extra).toEqual({
+      options: '-c TimeZone=UTC -c search_path=forge',
+    });
     expect(base.database).toBe('traverse_forge');
     const runtime = runtimeDataSourceOptions(env) as unknown as {
       extra: Record<string, unknown>;
     };
     expect(runtime.extra).toMatchObject({
-      options: '-c search_path=forge',
+      options: '-c TimeZone=UTC -c search_path=forge',
       max: 7,
+    });
+  });
+
+  it('pins the session zone in both the base and the runtime pool without a schema', () => {
+    const env = config({});
+    const extraOf = (options: unknown) =>
+      (options as { extra: Record<string, unknown> }).extra;
+    expect(extraOf(dataSourceOptionsFrom(env))).toEqual({
+      options: '-c TimeZone=UTC',
+    });
+    expect(extraOf(runtimeDataSourceOptions(env))).toMatchObject({
+      options: '-c TimeZone=UTC',
     });
   });
 

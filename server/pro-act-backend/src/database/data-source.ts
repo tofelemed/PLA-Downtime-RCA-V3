@@ -1,13 +1,18 @@
 import 'reflect-metadata';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { AppConfig, appConfig } from '../config/app-config';
+import { pinProcessTimeZone } from '../config/process-time-zone';
 import {
   dbMigrationsDir,
   dbSsl,
   dbUser,
-  schemaPoolOptions,
+  sessionPoolOptions,
 } from './connection-env';
 import { SlowQueryLogger } from './slow-query.logger';
+
+// The TypeORM CLI and the maintenance scripts load this file without going through main.ts / worker.ts:
+// pin the process to UTC before any options are built or a connection opens (A07).
+pinProcessTimeZone();
 
 // Globs are anchored on this file so they work from src/database (ts-node, Jest) and dist/src/database
 // (compiled) alike. Forward slashes keep them valid on Windows as well as Linux.
@@ -31,7 +36,7 @@ export function dataSourceOptionsFrom(
     password: config.DB_PASSWORD,
     database: config.DB_NAME,
     ssl: dbSsl(config),
-    extra: schemaPoolOptions(config),
+    extra: sessionPoolOptions(config),
     entities: [`${here}/../**/*.entity{.ts,.js}`],
     migrations: [`${dbMigrationsDir(config, `${here}/migrations`)}/*{.ts,.js}`],
     synchronize: false,
@@ -58,7 +63,7 @@ export function runtimeDataSourceOptions(
     maxQueryExecutionTime: config.DB_SLOW_QUERY_MS,
     logger: new SlowQueryLogger(config.DB_LOGGING),
     extra: {
-      ...schemaPoolOptions(config),
+      ...sessionPoolOptions(config),
       max: config.DB_POOL_MAX,
       statement_timeout: config.DB_STATEMENT_TIMEOUT_MS,
       connectionTimeoutMillis: config.DB_CONNECT_TIMEOUT_MS,

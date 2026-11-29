@@ -828,3 +828,25 @@ Task 0.3b ran `server/pro-act-backend/scripts/foundation/BASELINE_RUNBOOK.md` on
   - Left `METRICS_PORT` unset (metrics off). Nothing else in the schema connects outward; broker and PI intake are switched off in the copy by the runbook's `UPDATE`.
   - Unset legacy keys such as `CONCURRENT_PRODUCTS` and `NOTIFY_*` took their defaults.
   - Skipped `npm run testdb:up`, because the running proact-test-postgres is shared with other lanes.
+
+## 1.1 Node and the Postgres pool pinned to UTC
+
+Task 1.1 (2026-11-30, on top of `46f30c98`). Every API, worker, CLI and Jest process now runs in UTC, and every pooled Postgres connection sets `TimeZone=UTC` itself.
+
+- **Process:** `pinProcessTimeZone()` (`src/config/process-time-zone.ts`) sets `process.env.TZ = 'UTC'` and checks `Intl`; if the zone does not take, it throws an `AppConfigError` for `TZ` (exit 78). It runs first in `loadConfigOrExit()` (shared by `main.ts` and `worker.ts`, before `.env` is read) and when `src/database/data-source.ts` is imported (TypeORM CLI, scripts). The Docker runtime stage and `x-backend-env` also set `TZ=UTC`.
+- **Pool:** `sessionPoolOptions()` (was `schemaPoolOptions`) always sends `-c TimeZone=UTC`, plus `-c search_path=<DB_SCHEMA>` when set. Both `extra` sites (`dataSourceOptionsFrom`, `runtimeDataSourceOptions`) use it.
+- **Postgres servers:** `docker-compose.yml` (`TZ`/`PGTZ` and `-c timezone=UTC`) and `docker-compose.testdb.yml` (`-c timezone=UTC`) are edited, but **no container was recreated**. proact-postgres needs the owner's go-ahead and the devdb override; the controller recreates proact-test-postgres at a quiet point. The pool option does not depend on either: the integration test checks `source = 'client'`.
+- **Jest:** the first line of `jest.config.js` is `process.env.TZ = process.env.TEST_TZ || 'UTC';`. A plain `TZ=` is overwritten; `TEST_TZ` picks another zone.
+
+| # | Command (from `server/pro-act-backend`) | Result | Counts |
+|---|---|---|---|
+| 1.1-a | `npx jest src/domain --selectProjects unit` | pass | 93 suites, 1345 tests (green start: 1344; one test was added since) |
+| 1.1-b | `npx cross-env TEST_TZ=Asia/Tehran npx jest src/domain --selectProjects unit` | pass | 93 suites, 1345 tests, the same as 1.1-a |
+| 1.1-c | `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_test npx jest test/integration/db-session-timezone.int-spec.ts --selectProjects integration --runInBand` | pass | 1 suite, 1 test (`setting UTC, source client`) |
+| 1.1-d | `npx jest src/config --selectProjects unit` and `npx jest src/database --selectProjects unit` | pass | 5 suites, 31 tests; 4 suites, 22 tests |
+| 1.1-e | `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| 1.1-f | `npx eslint` on the 8 touched `.ts` files | pass | 0 problems before (the 5 that existed) and after |
+
+**`TEST_TZ` really reaches Jest.** With `TEST_TZ=Asia/Tehran`, a suite that imports `src/database/data-source.ts` stops at the import-time pin. `pinProcessTimeZone()` cannot change the zone of a Jest sandbox, because each test file gets its own copy of `process.env`, so it refuses. Today two unit suites do this: `src/database/connection-env.spec.ts` and `src/database/run-migrations-on-boot.spec.ts` (`--findRelatedTests` lists no others). They pass under the default UTC run. A full unit run under `TEST_TZ` other than UTC fails these two at load time by design; it does not mean the code depends on the zone. `src/domain` does not import the data source, so 1.1-b is a real check of its own.
+
+**Before the phase-exit compare:** the 0.3b baseline export ran the built server with Node in the host zone (`Asia/Dubai`, UTC+4, no `TZ` set). From 1.1 on, the server runs in UTC. A difference at the P1 exit compare that comes from Node's local zone is caused by this change, not by a calculation change. The task changes no calculation code, so no engine version is bumped.

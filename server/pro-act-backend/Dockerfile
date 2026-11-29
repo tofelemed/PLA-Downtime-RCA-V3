@@ -24,9 +24,11 @@ RUN npm prune --omit=dev --legacy-peer-deps
 
 
 FROM node:24-bookworm-slim AS runtime
+# TZ=UTC: the processes run in UTC whatever the host zone (task 1.1, A07); they also pin it at start-up.
 ENV NODE_ENV=production \
     PORT=4004 \
-    WORKER_PORT=4005
+    WORKER_PORT=4005 \
+    TZ=UTC
 WORKDIR /app
 
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

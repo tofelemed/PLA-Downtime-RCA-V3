@@ -12,12 +12,23 @@ export function dbUser(
   return config.DB_USER || config.DB_USERNAME;
 }
 
-/** pg pool options carrying the schema (`-c search_path=…`); empty when `DB_SCHEMA` is unset. */
-export function schemaPoolOptions(config: Pick<AppConfig, 'DB_SCHEMA'>): {
-  options?: string;
+/** Session time zone of every pooled connection, whatever the server's `timezone` default (A08). */
+const SESSION_TIME_ZONE = '-c TimeZone=UTC';
+
+/**
+ * pg startup options of every pooled connection: the session time zone UTC, so `timestamptz` text,
+ * `::date` and `date_trunc` never follow the server's zone, plus the schema (`-c search_path=…`) when
+ * `DB_SCHEMA` is set.
+ */
+export function sessionPoolOptions(config: Pick<AppConfig, 'DB_SCHEMA'>): {
+  options: string;
 } {
   const schema = config.DB_SCHEMA;
-  return schema ? { options: `-c search_path=${schema}` } : {};
+  return {
+    options: schema
+      ? `${SESSION_TIME_ZONE} -c search_path=${schema}`
+      : SESSION_TIME_ZONE,
+  };
 }
 
 /**

@@ -23,6 +23,9 @@ services:
       - full_page_writes=off
       - -c
       - max_wal_size=2GB
+      # Server default session zone UTC, as in docker-compose.yml (task 1.1, A08)
+      - -c
+      - timezone=UTC
     tmpfs:
       - /var/lib/postgresql/data
     ports:

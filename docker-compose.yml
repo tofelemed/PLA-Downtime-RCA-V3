@@ -28,6 +28,8 @@ x-backend-build: &backend-build
 # where empty = the application default. APP_VERSION and GIT_COMMIT come from the image build arguments.
 x-backend-env: &backend-env
   NODE_ENV: production
+  # The API and worker run in UTC whatever the host zone (task 1.1, A07); they also pin it at start-up
+  TZ: UTC
   DB_HOST: ${DB_HOST:-postgres}
   DB_PORT: ${DB_PORT:-5432}
   DB_USERNAME: ${POSTGRES_USER:-postgres}
@@ -141,6 +143,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-proact}
+      # The server, its logs and psql sessions in the container run in UTC (task 1.1, A08)
+      TZ: UTC
+      PGTZ: UTC
     # DB audit F08/F14 (docs/db-audit/AUDIT_REPORT.md): statement statistics, slow-query/lock/temp logging
     # and OLTP-on-SSD planner settings. The dev container proact-postgres carries the same via ALTER SYSTEM.
     command:
@@ -167,6 +172,10 @@ services:
       - idle_in_transaction_session_timeout=15min
       - -c
       - jit=off
+      # Server default session zone UTC (A08); the backend pool also sets TimeZone=UTC per connection.
+      # Takes effect only when the container is recreated (owner go-ahead and the devdb override, C14).
+      - -c
+      - timezone=UTC
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:

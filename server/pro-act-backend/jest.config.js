@@ -1,3 +1,8 @@
+process.env.TZ = process.env.TEST_TZ || 'UTC';
+// Every Jest process runs in UTC, like the API and worker (task 1.1, A07); the workers inherit the zone.
+// `TEST_TZ=Asia/Tehran` runs the suites in another zone to prove they do not depend on it (a plain `TZ=`
+// is overwritten by the line above).
+//
 // Jest projects (plan 0.3 step 6):
 //   unit         src/**/*.spec.ts, scripts/**/*.spec.ts  no I/O, runs in parallel
 //   fixtures     test/fixtures/**/*.spec.ts        validates the spec §19 acceptance fixtures
