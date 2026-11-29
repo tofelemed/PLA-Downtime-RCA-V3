@@ -841,7 +841,7 @@ Lane note (N3): `PolicyDecisionsService` refuses the author, SuperAdmin included
   - N3 approve gates: `src/features/settings/loss-accounting/loss-accounting-version-actions.tsx:18`, `src/features/integration-console/source-authority/source-authority-page.tsx:100` and `version-actions.tsx:24` call `approvalAccess(…, version.createdBy, userId)` without `isSuperAdmin`. `src/features/auth/approval-gate.ts:1-5` gets a doc line: plant-rule callers pass no `isSuperAdmin` (N3).
   - `src/features/approvals/approval-eligibility.tsx:48-53`: `separationCase` returns `'own'` (the warning "As SuperAdmin you may decide it") only while the server leaves a decision open (`isSuperAdmin && ownRequest && decisionOpen(item)`). Otherwise the `Refusal` line shows the server's reason. No kind list is copied to the frontend.
   - Tests: `approval-inbox.test.tsx` (fixture above); `page42-approval-detail.test.tsx` gets a new case. As `actAs('SuperAdmin', AUTHOR)`, `{ ...LOSS_ACCOUNTING, authorId: AUTHOR, canDecide: false }` with both actions disabled shows no `approval-own-request` note, and `approval-refusal` reads "Approve and Reject are not open to you: A different approver must decide your own request." `source-authority-page.test.tsx` gets a new case: `actAs('SuperAdmin', 'author-1')` sees both `authority-approve` buttons disabled, with "You authored this: another approver must approve it (separation of duties)."
-- Modify (seeders and e2e, not run; integration specs, run): every hit of `grep -rln "micro-stop-policies\|transition-allowance-policies\|stop-event-policies\|rca-policies\|adopt-as-tolerance" server/pro-act-backend/scripts server/pro-act-backend/test/integration e2e`. After each write, add an approval by a second persona. On HDPE, reza drafts and admin approves, which N3 allows because it is another person's draft; tolerance is drafted by sara and approved by reza. A draft by admin is approved by reza, never by admin.
+- Modify (seeders and e2e, not run; integration specs, run): every hit of `grep -rln "micro-stop-policies\|transition-allowance-policies\|stop-event-policies\|rca-policies\|adopt-as-tolerance" server/pro-act-backend/scripts server/pro-act-backend/test/integration e2e`. After each write, add an approval by a second persona. On HDPE, reza drafts and maryam approves (both `manager_approver`, `train-catalog.ts:136`; the same pair as P5 Task 5.1); admin is not used as an approver; tolerance is drafted by sara and approved by reza. A draft by admin is approved by reza, never by admin.
 - Modify: `openapi/v2.json`, `src/api/v2/schema.d.ts`
 
 **Interfaces:**
@@ -1813,7 +1813,7 @@ Frontend: `select-placeholders.test.ts` passes from its new path. `ls src/featur
     - omid sees facts without "New version";
     - leila and farid see the facts their pages allow;
     - the "Work reminders" card shows its 6.6 seed version as "Approved by System (migration)" (N2);
-    - whether HDPE-TRAIN has a second manager_approver besides reza. If not, OEE and RCA changes drafted by reza can be approved only by admin, which N3 allows because the draft is another person's, and a draft by admin only by reza. Record it (N09).
+    - HDPE-TRAIN has a second `manager_approver` besides reza: maryam (`train-catalog.ts:136`, as P5 Task 5.1 uses). Confirm she exists on the restored DB; OEE and RCA changes drafted by reza are approved by maryam. Record it (N09).
 - [ ] **Step 7: Merge preparation.**
   - Rebase on `fix/foundation`.
   - Regenerate `openapi/v2.json` and `schema.d.ts` (never hand-merge).
