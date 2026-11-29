@@ -1838,3 +1838,52 @@ Phase B, the return of plan version 3 by jonas.weber, follows after the submitte
 
   The investigation goes back to monitoring, as before.
 - **A reopened month** shows "Reopened" only on steps that had been signed. A step that was still pending reads "No longer pending".
+
+## 2026-11-15 — Marun only: other plants deleted, the full HDPE line, two weeks of test data (owner)
+
+The owner tests by hand on Marun's real plant only: "follow the Marun plant … remove all other hierarchy … see data into it so I can test it manually". Answers: delete after a backup; full HDPE line; two weeks, all modules; keep the test data out of production.
+
+- **Backup first:** `D:\HMI_Project_Usama\backups\proact-2026-11-15-before-marun-cleanup.dump` (pg_dump -Fc of `proact`, 35 MB, 154 tables). It is also Marun's state before the test data.
+- **Plants deleted** in one transaction (dry run first):
+  - the plants demo-plant, demo-plant-2, partner-plant and HDPE1;
+  - their organisations, Demo Org, Partner Org and ASPC;
+  - their 52 users with their 270 refresh tokens, and all their rows.
+  - Marun's 466,302 rows were counted before and after and are unchanged.
+  - Left: organisation Marun, plant HDPE-TRAIN, the 14 `@hdpe-train.mpc` accounts.
+- **Consequence:** the 36 e2e specs and the screenshot runner that sign in as `@acme.com` / `@demo.acme.com` fail until they are moved to Marun. The CLAUDE.md demo logins (`test@example.com`, `*@acme.com`) no longer exist.
+- **Hierarchy (ISA-95 site › unit, ISO 14224 unit › equipment; PI AF `\\PIAF-MARUN\HDPE\Marun\Polymer\Line1`)**, through the API: bahram authors, reza approves the flow.
+  - **POLY1 Polymerization:** POLY1-R1 Reactor 1, POLY1-R2 Reactor 2, POLY1-CMP Recycle gas compressor.
+  - **DRY1 Separation and drying:** DRY1-CF Centrifuge, DRY1-DRYER Fluid-bed powder dryer.
+  - **Extruder1 (kept; owns the production account; description now "Extrusion and pelletizing"):** EXT1-Main (kept), EXT1-GP Melt gear pump, EXT1-SC Screen changer, Pelletizer1 Underwater pelletizer.
+  - **BAG1 Pellet storage and bagging:** BAG1-SILO Pellet silos, BAG1-BAG Bagging line.
+  - **Flow routes:** POLY1 → DRY1 → Extruder1 → BAG1 (feed, effective 31 Oct 2026 00:00 Tehran).
+  - **Retired:** EXT-Line2 (test unit) and its asset EXT2.
+  - Equipment codes are illustrative; replace them with Marun's tag numbers when known.
+- **Codes added:**
+  - 11 reason codes: MECH-SEAL, MECH-BEARING, MECH-VIBRATION, MECH-KNIFE, MECH-JAM, PROC-REACTOR, PROC-SCREEN, PROC-BLOCKAGE, INSTR-FAULT, PLANNED-MAINT, UTIL-POWER.
+  - 2 RCA causes: ME-CONTROL-TUNING, EQ-CUTTER-WEAR.
+- **Test data, 1–14 Nov 2026** (production day 00:00–24:00 Tehran per loss accounting policy v3; idempotency keys `mtd-*`; scripts kept in the session scratchpad `marun-seed/`):
+  - **Stops (45, plus one still open).**
+    - 33 come in on the OT downtime feed (MQTT `proact/marun/hdpe/downtime`). The local broker was started for this.
+    - 12 bagging-line stops and today's open stop are recorded by omid, because BAG1 has no signal.
+    - The repeat failures: gear pump ×5, pelletizer knife ×4, compressor ×2, screen changer ×3.
+    - Each upstream stop has a matching "No powder feed" stop on Extruder1.
+    - Up to 11 Nov the stops are coded (omid and leila); stops from 12 Nov on are left uncoded; shirin verified 26 stops of 1–8 Nov.
+  - **Declared days (MQTT `proact/marun/hdpe/pla`):**
+    - target 672 t/day (HD5502 28 t/h), actual 604–656 t;
+    - each shortfall equals the day's Extruder1 stop minutes × 28/60 plus the speed and off-grade losses;
+    - 1–13 Nov CONFIRMED, 14 Nov DETECTED only;
+    - 10 Nov carries OT's identity mismatch (shortfall 4 t short of planned − actual, review item open).
+  - **Days:**
+    - 7–10 Nov periods materialised (they were missing);
+    - leila codes the declared loss of 1–11 Nov by quantity;
+    - 1–6 Nov submitted by sara and approved by reza; 1–4 Nov certified by maryam; 6 Nov carries a manual availability line for the planned grade change;
+    - 7–9 Nov are in review;
+    - 11 Nov is coded but not submitted; 12–14 Nov are uncoded.
+  - **Lots:** HD5502-261106-T1, transition off-grade 8 t, approved by neda; HD5502-261111-D1, downgrade 5 t, proposed and waiting for neda.
+  - **Investigations** (farid creates and leads; maryam approves closure):
+    - A, Reactor 1 excursion (8 Nov): closed with a verified action;
+    - B, repeated gear pump trips: monitoring, two actions open;
+    - C, pelletizer knife wear: analysis;
+    - D, bagging jams: draft.
+- **Production seed (TF-PREP-001):** HDPE-TRAIN now holds test data created after 15 Nov 2026 18:00 UTC. The next reference-seed extraction uses the backup above, or leaves out every record created after that instant, until the owner says otherwise.
