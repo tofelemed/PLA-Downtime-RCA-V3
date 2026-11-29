@@ -1922,7 +1922,7 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 | 24 | Every figure-changing policy (OEE / stop policy, RCA policy, coding gates) needs a second person to approve. |
 | 25 | Coding-gate defaults: shift submit warns below 95 %, day certification warns below 99 %; each plant can switch to block. |
 | 26 | Reminder timings become a per-plant setting. |
-| 27 | **Raw MQTT messages are kept 7 days.** Parsed events and samples have their own retention (follow-up). |
+| 27 | **Raw MQTT messages are kept 30 days** (owner changed 7 → 30 the same day). Raw is a replay and audit buffer only; the app keeps the parsed events permanently and measurement samples by their own retention. Raw rows go into daily partitions so the window is exact; `raw_identities` and `source_objects` are pruned at the same 30 days (events keep their own source revision for late corrections). |
 | 28 | Out of scope for now: multi-language, unit-of-measure conversion catalogue, sites in other time zones, area level, onboarding templates, OPC UA / REST / file sources. |
 | 29 | One detailed plan per phase; a fresh sub-agent per task plus a reviewer; unit tests + typecheck per task; tests use a realistic HDPE petrochemical example; full-plant e2e only at the end after the owner's go-ahead. |
 | 30 | Not answered; the data answers it: HDPE-TRAIN's flow map is in use (POLY1 → DRY1 → Extruder1 → BAG1, entry "2026-11-15 — Marun only"), so the flow fixes stay in Phase 7. Only Extruder1 owns the production account today. |

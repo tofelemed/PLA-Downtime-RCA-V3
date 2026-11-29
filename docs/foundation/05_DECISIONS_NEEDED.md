@@ -30,7 +30,7 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 | 24 | P6 | Second approver for figure-changing policies | Yes |
 | 25 | P6 | Coding-gate defaults | Warn < 95 % shift, warn < 99 % day; plant can block |
 | 26 | P6 | Reminder timings | Per-plant setting |
-| 27 | P3 | Raw MQTT retention | **7 days** (consequence in F2) |
+| 27 | P3 | Raw MQTT retention | **30 days** (changed from 7 on 29 Nov; raw is a replay and audit buffer, parsed events are kept permanently; see F2) |
 | 28 | — | Out of scope for now | As proposed |
 | 29 | — | Execution and testing | As proposed; tests use a realistic HDPE petrochemical example |
 | 30 | P5/P7 | Flow map in use? | Not answered; the Marun data has POLY1 → DRY1 → Extruder1 → BAG1, so yes (F6) |
@@ -41,7 +41,7 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 |---|---|---|---|---|
 | F0 | Baseline source (#2) | You asked which is better: the Marun data or a fresh seed. The 1–14 Nov stops, declared days, approvals and investigations were created partly over MQTT and by hand with scratch scripts that are not in the repo, so a seed cannot rebuild them exactly | Use the Marun HDPE-TRAIN data: pg_dump the dev DB (read-only) → restore into `proact-test-postgres` → baseline and all recalculations there. The dev DB is never recalculated. I start the containers only after your "go" | |
 | F1 | Grade scope (#21) | A grade code like HD5502 is a company product: the same code and spec at every Marun plant that makes it. What differs per plant/line is its rate, transition times, plan and price. Today products belong to one plant; organisation products exist but cannot be planned | **Grade catalogue at organisation level** (one code, name, family, spec), each plant enables the grades it makes; rates, transition standards, plans and prices stay per unit. Built in P5; HDPE-TRAIN's grades move to the Marun catalogue | |
-| F2 | Data after the 7-day raw window (#27) | Raw messages are only for replay. Recalculating an old day must not need them | Parsed events kept permanently; measurement samples kept 90 days; per-period actuals summaries stored permanently so any restatement works without raw data. Corrections older than 7 days arrive as a new revision from the gateway | |
+| F2 | Data after the 30-day raw window (#27) | Raw messages are only for replay and audit. Recalculating an old day must not need them | Parsed events kept permanently; measurement samples kept 90 days; per-period actuals summaries stored permanently so any restatement works without raw data. Corrections older than 30 days arrive as a new revision from the gateway and still apply | |
 | F3 | Removing IRR data (#10) | Approved valuation rows are locked by design, and every migration must be reversible | One migration copies IRR rows and FX rates into an `archive` schema, deletes them, drops the FX table; `down` restores. The archive is dropped at the end of the fix work after you check it | |
 | F4 | Wording for day-accounted days (#17) | You asked for friendly text | "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." | |
 | F5 | Grade-change time (#20) | Confirming my reading of your answer | Every grade change costs plan output (the plan does not schedule it). It shows as **transition loss**, split into "within standard" (normal for that grade pair) and "over standard" (the part to improve). HDPE-TRAIN's policy moves to `loss` with a new version | |
