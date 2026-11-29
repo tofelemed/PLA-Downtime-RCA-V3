@@ -19,3 +19,9 @@ export const EnvBoolean = (): PropertyDecorator =>
     if (value === 'false') return false;
     return value;
   });
+
+/** Enumerated key compared case-insensitively (`WORKER` = `worker`), as its readers did before task 0.5. */
+export const EnvLowercase = (): PropertyDecorator =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toLowerCase() : value,
+  );

@@ -1,8 +1,11 @@
+import { resetAppConfigForTests } from '../../../config/app-config';
 import { AdapterRegistry } from '../adapter-registry';
 import { IntegrationConnectionService } from '../../connections/integration-connection.service';
 import { IntegrationConnection } from '../../entities/integration-connection.entity';
 import { exampleMqttConfig } from './mqtt-config.example';
 import { MqttAdapter } from './mqtt.adapter';
+
+jest.mock('dotenv');
 
 function connection(
   endpointConfig: Record<string, unknown>,
@@ -31,6 +34,7 @@ describe('MqttAdapter (plan 1.8 step 1 skeleton)', () => {
   afterEach(() => {
     if (env === undefined) delete process.env.CONNECTOR_EGRESS_ALLOWLIST;
     else process.env.CONNECTOR_EGRESS_ALLOWLIST = env;
+    resetAppConfigForTests();
   });
 
   it('registers itself for mqtt and declares its capabilities', () => {
@@ -75,6 +79,7 @@ describe('MqttAdapter (plan 1.8 step 1 skeleton)', () => {
     });
     expect(invalid.message).toContain('mqtt.brokerUrl');
     process.env.CONNECTOR_EGRESS_ALLOWLIST = 'pi.plant.local';
+    resetAppConfigForTests();
     const denied = await adapter.test(connection(exampleMqttConfig()));
     expect(denied).toMatchObject({
       connected: false,

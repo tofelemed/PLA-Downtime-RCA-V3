@@ -1,12 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import {
-  backoffSeconds,
-  envInt,
-  withTimeout,
-} from '../../common/helpers/time-bounds';
+import { backoffSeconds, withTimeout } from '../../common/helpers/time-bounds';
 import { runnerIdentity } from '../../common/scheduling/runner-identity';
+import { appConfig } from '../../config/app-config';
 import { adapterErrorOf } from '../adapters/adapter-error';
 import { AdapterRegistry } from '../adapters/adapter-registry';
 import { ReadPage } from '../adapters/adapter.interface';
@@ -78,7 +75,7 @@ export class JobRunnerService {
 
   /** Claims a job; a take-over of an expired lease is audited. */
   async claim(owner: string): Promise<JobLease | null> {
-    const leaseSeconds = envInt('INTAKE_LEASE_SECONDS', 60);
+    const leaseSeconds = appConfig().INTAKE_LEASE_SECONDS;
     return this.dataSource.transaction(async (manager) => {
       const claimed = await claimDueJob(manager, owner, leaseSeconds);
       if (!claimed) return null;
@@ -107,7 +104,7 @@ export class JobRunnerService {
         pageSize: job.cadence.pageSize ?? 500,
         jobId: job.id,
       }),
-      envInt('INTAKE_READ_TIMEOUT_MS', 120_000),
+      appConfig().INTAKE_READ_TIMEOUT_MS,
       `read job ${job.id}`,
     );
   }
@@ -179,7 +176,7 @@ export class JobRunnerService {
     const state = await failPage(this.dataSource.manager, lease, {
       error: classified ? `${classified.code}: ${message}` : message,
       delaySeconds: backoffSeconds(job.retryCount, 5, 900),
-      maxRetries: fatal ? 0 : envInt('INTAKE_MAX_RETRIES', 10),
+      maxRetries: fatal ? 0 : appConfig().INTAKE_MAX_RETRIES,
       health: classified?.health ? { [classified.health]: 1 } : null,
     });
     if (state === 'failed') {

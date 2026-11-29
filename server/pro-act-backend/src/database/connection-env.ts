@@ -1,49 +1,33 @@
-/**
- * Connection settings read from the environment that go beyond host/port/name (TF-PREP-001 §4.2):
- * the login role, the application schema and TLS. Shared by the app, the worker and the migration CLI.
- */
-
-const SCHEMA_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
-
-/** `DB_USER` (deployment name) wins over the older `DB_USERNAME`; `postgres` for local development. */
-export function dbUser(env: NodeJS.ProcessEnv = process.env): string {
-  return env.DB_USER || env.DB_USERNAME || 'postgres';
-}
+import { AppConfig } from '../config/app-config';
 
 /**
- * `DB_SCHEMA` sets the session `search_path` (production: `forge`); unset keeps the server's default,
- * which is `public` on the development database. SQL stays unqualified, so nothing else changes.
+ * Connection settings beyond host/port/name (TF-PREP-001 §4.2): the login role, the application schema
+ * and TLS, from the configuration (validated there). Shared by the app, the worker and the migration CLI.
  */
-export function dbSchema(env: NodeJS.ProcessEnv = process.env): string | null {
-  const schema = env.DB_SCHEMA?.trim();
-  if (!schema) return null;
-  if (!SCHEMA_NAME.test(schema)) {
-    throw new Error(
-      `DB_SCHEMA must be a lowercase identifier, got "${schema}"`,
-    );
-  }
-  return schema;
+
+/** `DB_USER` (deployment name) wins over the older `DB_USERNAME` (default `postgres`). */
+export function dbUser(
+  config: Pick<AppConfig, 'DB_USER' | 'DB_USERNAME'>,
+): string {
+  return config.DB_USER || config.DB_USERNAME;
 }
 
 /** pg pool options carrying the schema (`-c search_path=…`); empty when `DB_SCHEMA` is unset. */
-export function schemaPoolOptions(env: NodeJS.ProcessEnv = process.env): {
+export function schemaPoolOptions(config: Pick<AppConfig, 'DB_SCHEMA'>): {
   options?: string;
 } {
-  const schema = dbSchema(env);
+  const schema = config.DB_SCHEMA;
   return schema ? { options: `-c search_path=${schema}` } : {};
 }
 
 /**
- * `DB_SSL`: unset/`false` = plain, `true` = TLS with certificate check. A server certificate from a
- * private CA is trusted through Node's `NODE_EXTRA_CA_CERTS`, never by switching the check off.
+ * `DB_SSL`: false = plain, true = TLS with certificate check. A server certificate from a private CA is
+ * trusted through Node's `NODE_EXTRA_CA_CERTS`, never by switching the check off.
  */
 export function dbSsl(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'DB_SSL'>,
 ): false | { rejectUnauthorized: true } {
-  const mode = (env.DB_SSL || 'false').trim().toLowerCase();
-  if (mode === 'false') return false;
-  if (mode === 'true') return { rejectUnauthorized: true };
-  throw new Error(`DB_SSL must be true or false, got "${mode}"`);
+  return config.DB_SSL ? { rejectUnauthorized: true } : false;
 }
 
 /**
@@ -51,10 +35,10 @@ export function dbSsl(
  * of migration files there). Returned with forward slashes and no trailing slash, as TypeORM globs need.
  */
 export function dbMigrationsDir(
-  env: NodeJS.ProcessEnv,
+  config: Pick<AppConfig, 'DB_MIGRATIONS_DIR'>,
   fallback: string,
 ): string {
-  const dir = env.DB_MIGRATIONS_DIR?.trim();
+  const dir = config.DB_MIGRATIONS_DIR;
   if (!dir) return fallback;
   return dir.replace(/\\/g, '/').replace(/\/+$/, '');
 }

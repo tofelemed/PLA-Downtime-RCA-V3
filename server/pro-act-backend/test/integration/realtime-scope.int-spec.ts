@@ -20,6 +20,7 @@ import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 /** In-memory stand-in for a connected Socket.IO client: rooms, received messages, disconnects. */
 class FakeSocket {
@@ -125,6 +126,7 @@ describe('scoped realtime channel (plan 3.1)', () => {
 
   beforeAll(async () => {
     process.env.REALTIME_FEED_ENABLED = 'false';
+    resetAppConfigForTests();
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
     app = await createIntegrationApp(harness, {
@@ -163,6 +165,7 @@ describe('scoped realtime channel (plan 3.1)', () => {
 
   afterAll(async () => {
     delete process.env.REALTIME_FEED_ENABLED;
+    resetAppConfigForTests();
     await app?.close();
     await harness.stop();
   });

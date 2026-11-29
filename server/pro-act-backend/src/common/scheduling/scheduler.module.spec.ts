@@ -7,6 +7,7 @@ import { PIConnection } from '../../pi-connection/pi-connection.entity';
 import { PISyncJob } from '../../pi-sync-job/pi-sync-job.entity';
 import { PISyncSchedulerService } from '../../pi-sync-job/pi-sync-scheduler.service';
 import { PISyncWatermark } from '../../pi-sync-watermark/pi-sync-watermark.entity';
+import { loadAppConfig, resetAppConfigForTests } from '../../config/app-config';
 import { getProcessRole, ProcessRole } from './process-role';
 import { SchedulerModule } from './scheduler.module';
 import { ShutdownCoordinator } from './shutdown-coordinator.service';
@@ -95,10 +96,12 @@ describe('SchedulerModule (PROCESS_ROLE gating)', () => {
     afterEach(() => {
       if (original === undefined) delete process.env.PROCESS_ROLE;
       else process.env.PROCESS_ROLE = original;
+      resetAppConfigForTests();
     });
 
     it('reads PROCESS_ROLE from the environment', async () => {
       process.env.PROCESS_ROLE = 'api';
+      resetAppConfigForTests();
       app = await Test.createTestingModule({
         imports: [SchedulerModule.register()],
       })
@@ -110,20 +113,21 @@ describe('SchedulerModule (PROCESS_ROLE gating)', () => {
 });
 
 describe('getProcessRole', () => {
+  const roleOf = (raw?: string) =>
+    getProcessRole(loadAppConfig({ PROCESS_ROLE: raw }));
+
   it('defaults to "all" when PROCESS_ROLE is unset or blank', () => {
-    expect(getProcessRole({})).toBe('all');
-    expect(getProcessRole({ PROCESS_ROLE: '  ' })).toBe('all');
+    expect(roleOf()).toBe('all');
+    expect(roleOf('  ')).toBe('all');
   });
 
   it('accepts api, worker and all case-insensitively', () => {
-    expect(getProcessRole({ PROCESS_ROLE: 'api' })).toBe('api');
-    expect(getProcessRole({ PROCESS_ROLE: ' Worker ' })).toBe('worker');
-    expect(getProcessRole({ PROCESS_ROLE: 'ALL' })).toBe('all');
+    expect(roleOf('api')).toBe('api');
+    expect(roleOf(' Worker ')).toBe('worker');
+    expect(roleOf('ALL')).toBe('all');
   });
 
   it('rejects unknown values instead of silently running a default', () => {
-    expect(() => getProcessRole({ PROCESS_ROLE: 'scheduler' })).toThrow(
-      /PROCESS_ROLE must be one of/,
-    );
+    expect(() => roleOf('scheduler')).toThrow(/PROCESS_ROLE: must be one of/);
   });
 });

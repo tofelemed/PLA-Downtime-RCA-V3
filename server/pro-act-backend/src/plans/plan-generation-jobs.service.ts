@@ -2,7 +2,7 @@ import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { scopedQuery } from '../common/query/scoped-query';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
 import { Distribution } from '../domain/plans/plan.types';
@@ -196,5 +196,5 @@ function refused(code: string, message: string): Outcome {
 }
 
 function leaseSeconds(): number {
-  return envInt('PLAN_GENERATION_LEASE_SECONDS', 120);
+  return appConfig().PLAN_GENERATION_LEASE_SECONDS;
 }

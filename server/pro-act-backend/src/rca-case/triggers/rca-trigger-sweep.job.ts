@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt } from '../../common/helpers/time-bounds';
+import { appConfig } from '../../config/app-config';
 import { ShutdownCoordinator } from '../../common/scheduling/shutdown-coordinator.service';
 import { RcaTriggerService } from './rca-trigger.service';
 
@@ -35,7 +35,7 @@ export class RcaTriggerSweepJob {
         `SELECT e."id", e."tenant_id" FROM "production_events" e
         WHERE e."end_time" IS NULL AND e."physical_state" = 'open' AND e."start_time" < $1
         ORDER BY e."start_time", e."id" LIMIT $2`,
-        [now, envInt('RCA_SWEEP_BATCH', 500)],
+        [now, appConfig().RCA_SWEEP_BATCH],
       );
     let fired = 0;
     for (const row of rows) {

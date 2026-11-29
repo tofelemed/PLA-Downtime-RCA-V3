@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { AppConfig, appConfig } from '../../config/app-config';
 import { latinOnly, PdfFonts } from '../pdf/pdf-fonts';
 
 /** The part of pdfkit's `PDFDocument` the report renderer uses (pdfkit ships no types of its own). */
@@ -111,10 +112,10 @@ export const PAGE = {
  * when the file is missing (the header then shows the plant name alone).
  */
 export function reportLogo(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'REPORT_LOGO_PATH'> = appConfig(),
 ): Buffer | null {
   const path =
-    env.REPORT_LOGO_PATH?.trim() || join(process.cwd(), 'assets', 'marun.png');
+    config.REPORT_LOGO_PATH || join(process.cwd(), 'assets', 'marun.png');
   return existsSync(path) ? readFileSync(path) : null;
 }
 

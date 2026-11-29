@@ -13,6 +13,8 @@ import {
   UNIT,
 } from './decode-spec-support';
 
+jest.mock('dotenv');
+
 describe('MQTT decode stages shared by every profile (plan 1.8 WP3 step 2, design §4.2 stages 2–4, 9)', () => {
   it('registers one decoder per profile kind', () => {
     expect(Object.keys(PROFILE_DECODERS).sort()).toEqual([
@@ -158,7 +160,7 @@ describe('MQTT decode stages shared by every profile (plan 1.8 WP3 step 2, desig
     });
 
     it('STALE_TIMESTAMP: events reject by default, samples flag by default, both configurable', () => {
-      const old = '2026-10-02T06:00:00.000Z';
+      const old = '2025-08-01T06:00:00.000Z'; // beyond MQTT_MAX_PAST_DAYS (400) before the receive time
       expectFailure(decode(events({ ...EVENT, ts: old })), 'STALE_TIMESTAMP');
       const flagged = decodeOk(events({ ...EVENT, ts: old }), {
         payloadProfile: { time: { onStale: 'flag' } },

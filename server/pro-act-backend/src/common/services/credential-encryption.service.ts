@@ -5,6 +5,7 @@ import {
   randomBytes,
   scryptSync,
 } from 'crypto';
+import { AppConfig, appConfig } from '../../config/app-config';
 
 const PREFIX_V1 = 'enc:v1:';
 const PREFIX_V2 = 'enc:v2:';
@@ -12,7 +13,7 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 const SALT = 'pro-act-salt';
 const KEY_ID = /^[A-Za-z0-9_-]{1,32}$/;
-/** Optional provider token to inject a keyring (tests); the environment is used otherwise. */
+/** Optional provider token to inject a keyring (tests); the configuration is used otherwise. */
 export const CREDENTIAL_KEYRING = 'CREDENTIAL_KEYRING';
 
 /** Key material from the environment (plan 3.11 secret rotation). */
@@ -29,16 +30,21 @@ function derive(secret: string): Buffer {
   return scryptSync(secret, SALT, 32);
 }
 
+type KeyringKeys = Pick<
+  AppConfig,
+  | 'CREDENTIAL_ENCRYPTION_KEY'
+  | 'CREDENTIAL_ENCRYPTION_KEYS'
+  | 'CREDENTIAL_ENCRYPTION_KEY_ID'
+  | 'JWT_SECRET'
+>;
+
 /** Reads the keyring; a malformed entry or an unknown current id fails at boot rather than at use. */
 export function keyringFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
+  config: KeyringKeys = appConfig(),
 ): CredentialKeyring {
-  const legacySecret =
-    env.CREDENTIAL_ENCRYPTION_KEY ||
-    env.JWT_SECRET ||
-    'pro-act-default-credential-key-change-me';
+  const legacySecret = config.CREDENTIAL_ENCRYPTION_KEY || config.JWT_SECRET;
   const keys = new Map<string, Buffer>();
-  for (const entry of (env.CREDENTIAL_ENCRYPTION_KEYS ?? '').split(',')) {
+  for (const entry of (config.CREDENTIAL_ENCRYPTION_KEYS ?? '').split(',')) {
     const trimmed = entry.trim();
     if (!trimmed) continue;
     const separator = trimmed.indexOf(':');
@@ -51,7 +57,7 @@ export function keyringFromEnv(
     }
     keys.set(id, derive(secret));
   }
-  const currentKeyId = env.CREDENTIAL_ENCRYPTION_KEY_ID?.trim() || null;
+  const currentKeyId = config.CREDENTIAL_ENCRYPTION_KEY_ID;
   if (currentKeyId && !keys.has(currentKeyId)) {
     throw new Error(
       `CREDENTIAL_ENCRYPTION_KEY_ID "${currentKeyId}" is not in CREDENTIAL_ENCRYPTION_KEYS`,

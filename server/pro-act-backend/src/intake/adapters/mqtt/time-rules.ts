@@ -1,3 +1,4 @@
+import { appConfig } from '../../../config/app-config';
 import { PayloadProfile, PayloadProfileKind } from './payload-profile';
 
 /**
@@ -20,11 +21,8 @@ export interface TimeRules {
   onStale: StaleHandling;
 }
 
-export const TIME_RULE_DEFAULTS = {
-  unit: 'iso',
-  maxFutureSkewSeconds: 300,
-  maxPastSeconds: 7 * 24 * 3600,
-} as const;
+const DEFAULT_TIME_UNIT: TimeUnit = 'iso';
+const DAY_SECONDS = 86_400;
 
 const STALE_DEFAULT_BY_KIND: Record<PayloadProfileKind, StaleHandling> = {
   interval_event_json: 'reject',
@@ -51,14 +49,19 @@ export type EventTimeResolution =
       detail: string;
     };
 
-/** The effective rules of a profile: its `time` block over the defaults, stale handling per kind. */
+/**
+ * The effective rules of a profile: its `time` block over the defaults (skew and past window from the
+ * configuration: `MQTT_MAX_FUTURE_SKEW_SECONDS`, `MQTT_MAX_PAST_DAYS`), stale handling per kind.
+ */
 export function timeRulesOf(profile: PayloadProfile): TimeRules {
   const time = profile.time ?? {};
+  const config = appConfig();
   return {
-    unit: time.unit ?? TIME_RULE_DEFAULTS.unit,
+    unit: time.unit ?? DEFAULT_TIME_UNIT,
     maxFutureSkewSeconds:
-      time.maxFutureSkewSeconds ?? TIME_RULE_DEFAULTS.maxFutureSkewSeconds,
-    maxPastSeconds: time.maxPastSeconds ?? TIME_RULE_DEFAULTS.maxPastSeconds,
+      time.maxFutureSkewSeconds ?? config.MQTT_MAX_FUTURE_SKEW_SECONDS,
+    maxPastSeconds:
+      time.maxPastSeconds ?? config.MQTT_MAX_PAST_DAYS * DAY_SECONDS,
     onStale: time.onStale ?? STALE_DEFAULT_BY_KIND[profile.kind],
   };
 }

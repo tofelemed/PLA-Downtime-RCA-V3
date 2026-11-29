@@ -16,6 +16,7 @@ import {
   measurement,
 } from './support/intake-fixtures';
 import { createIntegrationApp } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 /** Plan 1.5: intake accept (FND01/FND02, ING01), T10 inbox, transactional outbox relay (API05). */
 describe('durable intake core (plan 1.5)', () => {
@@ -374,6 +375,7 @@ describe('durable intake core (plan 1.5)', () => {
 
     it('marks a row failed after OUTBOX_MAX_ATTEMPTS', async () => {
       process.env.OUTBOX_MAX_ATTEMPTS = '2';
+      resetAppConfigForTests();
       try {
         const d = await enqueue('Z');
         failing = new Set([d]);
@@ -390,6 +392,7 @@ describe('durable intake core (plan 1.5)', () => {
         });
       } finally {
         delete process.env.OUTBOX_MAX_ATTEMPTS;
+        resetAppConfigForTests();
       }
     });
   });

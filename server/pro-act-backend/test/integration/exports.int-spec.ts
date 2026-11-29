@@ -7,6 +7,7 @@ import { ExportRenderer } from '../../src/exports/export-renderer';
 import { NEXT_DAY } from './support/actuals-world';
 import { ApiError, DAY1 } from './support/plan-world';
 import { ExportWorld } from './support/export-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 /**
  * Plan 2.9 exports on real Postgres (AN03, API04, NFR02, T39 export half): a CSV bound to the approved
@@ -113,6 +114,7 @@ describe('report exports (plan 2.9)', () => {
 
   it('refuses a PDF larger than EXPORT_PDF_MAX_SOURCES (422 EXPORT_TOO_LARGE)', async () => {
     process.env.EXPORT_PDF_MAX_SOURCES = '1';
+    resetAppConfigForTests();
     try {
       const response = await env.requestExport({
         reportType: 'period_summary',
@@ -128,6 +130,7 @@ describe('report exports (plan 2.9)', () => {
       ]);
     } finally {
       delete process.env.EXPORT_PDF_MAX_SOURCES;
+      resetAppConfigForTests();
     }
   });
 
@@ -244,6 +247,7 @@ describe('report exports (plan 2.9)', () => {
 
   it('a running export stops at the next page when cancelled: partial, no file kept', async () => {
     process.env.EXPORT_PAGE_SIZE = '1';
+    resetAppConfigForTests();
     try {
       const jobId = await env.exportDay();
       await env.rows(
@@ -262,6 +266,7 @@ describe('report exports (plan 2.9)', () => {
       expect((await env.download(jobId)).status).toBe(410);
     } finally {
       delete process.env.EXPORT_PAGE_SIZE;
+      resetAppConfigForTests();
     }
   });
 

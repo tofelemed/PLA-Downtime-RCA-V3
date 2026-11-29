@@ -1,9 +1,11 @@
+import { AppConfig, appConfig } from '../../config/app-config';
+
 /**
  * Connector egress allowlist (plan 3.11 step 3, NFR02): `CONNECTOR_EGRESS_ALLOWLIST` lists the hosts
  * outbound connector calls may reach — `pi.plant.local`, `*.corp.example` (any subdomain), optionally
  * with a port (`pi.plant.local:8443`). Unset or empty = no restriction (development); production sets it.
  */
-export function parseEgressAllowlist(raw: string | undefined): string[] {
+export function parseEgressAllowlist(raw: string | null | undefined): string[] {
   return (raw ?? '')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
@@ -21,9 +23,9 @@ function hostMatches(pattern: string, host: string): boolean {
 /** Whether `url` may be called; malformed URLs never are. */
 export function isEgressAllowed(
   url: string,
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'CONNECTOR_EGRESS_ALLOWLIST'> = appConfig(),
 ): boolean {
-  const allowlist = parseEgressAllowlist(env.CONNECTOR_EGRESS_ALLOWLIST);
+  const allowlist = parseEgressAllowlist(config.CONNECTOR_EGRESS_ALLOWLIST);
   let parsed: URL;
   try {
     parsed = new URL(url);

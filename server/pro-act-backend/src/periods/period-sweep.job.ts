@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
 import { PeriodMaterializerService } from './period-materializer.service';
 
@@ -81,7 +81,7 @@ export class PeriodSweepJob {
   }
 
   private async materialize(tenantId: string, now: Date): Promise<number> {
-    const lookback = envInt('PERIOD_MATERIALIZE_LOOKBACK_HOURS', 48) * HOUR_MS;
+    const lookback = appConfig().PERIOD_MATERIALIZE_LOOKBACK_HOURS * HOUR_MS;
     const result = await this.dataSource.transaction((manager) =>
       this.materializer.materialize(manager, {
         tenantId,
@@ -94,8 +94,8 @@ export class PeriodSweepJob {
   }
 
   private async queueSettled(tenantId: string, now: Date): Promise<number> {
-    const settle = envInt('ACTUALS_SETTLE_SECONDS', 900);
-    const recheck = envInt('ACTUALS_RECHECK_DAYS', 7);
+    const { ACTUALS_SETTLE_SECONDS: settle, ACTUALS_RECHECK_DAYS: recheck } =
+      appConfig();
     const rows: unknown[] = await this.dataSource.query(
       `INSERT INTO "actuals_jobs" ("tenant_id", "row_version", "kind", "state", "period_id", "request")
        SELECT p."tenant_id", 1, 'recompute', 'queued', p."id", '{"trigger":"period_settled","scopeUnitIds":null}'::jsonb

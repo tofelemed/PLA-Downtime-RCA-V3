@@ -8,7 +8,8 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt, withTimeout } from '../common/helpers/time-bounds';
+import { withTimeout } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { OutboxTail } from './outbox-tail';
 import { OutboxFeedRow, routeOutboxRow } from './realtime-message';
 import { ScopedRealtimeGateway } from './scoped-realtime.gateway';
@@ -41,7 +42,7 @@ export class RealtimeFeedService
 
   async onApplicationBootstrap(): Promise<void> {
     if (this.autostart === false) return;
-    if (process.env.REALTIME_FEED_ENABLED === 'false') return;
+    if (!appConfig().REALTIME_FEED_ENABLED) return;
     await this.start();
   }
 
@@ -53,7 +54,7 @@ export class RealtimeFeedService
   /** Begins after the newest existing row: history is never replayed to browsers. */
   async start(): Promise<void> {
     await this.ensureTail();
-    const interval = envInt('REALTIME_POLL_MS', 1000);
+    const interval = appConfig().REALTIME_POLL_MS;
     this.timer = setInterval(() => void this.tick(), interval);
     this.timer.unref?.();
   }
@@ -65,9 +66,9 @@ export class RealtimeFeedService
       this.dataSource.query(
         `SELECT "id", "tenant_id", "aggregate_type", "aggregate_id", "type", "version", "payload", "created_at"
            FROM "outbox" WHERE "id" > $1 ORDER BY "id" LIMIT $2`,
-        [tail.floor, envInt('REALTIME_BATCH_SIZE', 500)],
+        [tail.floor, appConfig().REALTIME_BATCH_SIZE],
       ),
-      envInt('REALTIME_QUERY_TIMEOUT_MS', 5000),
+      appConfig().REALTIME_QUERY_TIMEOUT_MS,
       'realtime outbox read',
     );
     const byId = new Map(rows.map((row) => [Number(row.id), row]));
@@ -103,7 +104,7 @@ export class RealtimeFeedService
     const [row] = rows;
     this.tail = new OutboxTail(
       Number(row?.max ?? 0),
-      envInt('REALTIME_GAP_GRACE_MS', 10_000),
+      appConfig().REALTIME_GAP_GRACE_MS,
     );
     return this.tail;
   }

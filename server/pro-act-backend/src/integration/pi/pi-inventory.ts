@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt } from '../../common/helpers/time-bounds';
+import { legacyEnvInt } from '../../config/legacy-env';
 import { ReadPage, ReadRequest } from '../../intake/adapters/adapter.interface';
 import { piDeletionEnvelope } from '../pi-envelope';
 import { PiFrameReader, PiSource } from './pi-frame-reader';
@@ -99,7 +99,7 @@ export class PiInventory {
     search: PiSearchScope,
     window: PiActiveWindow,
   ): Promise<Set<string>> {
-    const pageSize = envInt('PI_INVENTORY_PAGE_SIZE', 1000);
+    const pageSize = legacyEnvInt('PI_INVENTORY_PAGE_SIZE', 1000);
     const listed = new Set<string>();
     for (let startIndex = 0; ; startIndex += pageSize) {
       const frames = await searchFramePage(source.client, search, {

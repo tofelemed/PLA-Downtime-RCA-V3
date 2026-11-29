@@ -1927,6 +1927,8 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 | 29 | One detailed plan per phase; a fresh sub-agent per task plus a reviewer; unit tests + typecheck per task; tests use a realistic HDPE petrochemical example; full-plant e2e only at the end after the owner's go-ahead. |
 | 30 | Not answered; the data answers it: HDPE-TRAIN's flow map is in use (POLY1 → DRY1 → Extruder1 → BAG1, entry "2026-11-15 — Marun only"), so the flow fixes stay in Phase 7. Only Extruder1 owns the production account today. |
 
+**Also supersedes (task 0.5b):** the 2026-10-26 line "`RAW_RETENTION_DAYS` / `SAMPLE_RETENTION_DAYS` stay unset in production (data kept)": decision 27 (raw 30 days) and F2 (samples 90 days) apply in production too; `deploy/.env.example` sets 30 and 90.
+
 ### 2026-11-29 — follow-up answers F0–F9 (owner)
 
 | # | Decision |

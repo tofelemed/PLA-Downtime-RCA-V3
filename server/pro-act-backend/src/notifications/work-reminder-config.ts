@@ -1,4 +1,4 @@
-import { envInt } from '../common/helpers/time-bounds';
+import { legacyEnvInt } from '../config/legacy-env';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -22,16 +22,16 @@ export interface WorkReminderConfig {
 
 export function workReminderConfig(): WorkReminderConfig {
   return {
-    dueLeadMs: envInt('NOTIFY_DUE_LEAD_DAYS', 2) * DAY_MS,
-    overdueEscalateMs: envInt('NOTIFY_OVERDUE_ESCALATE_DAYS', 7) * DAY_MS,
+    dueLeadMs: legacyEnvInt('NOTIFY_DUE_LEAD_DAYS', 2) * DAY_MS,
+    overdueEscalateMs: legacyEnvInt('NOTIFY_OVERDUE_ESCALATE_DAYS', 7) * DAY_MS,
     uncodedLevelsMs: [
-      envInt('NOTIFY_UNCODED_AGE_HOURS', 4) * HOUR_MS,
-      envInt('NOTIFY_UNCODED_ESCALATE_HOURS', 24) * HOUR_MS,
+      legacyEnvInt('NOTIFY_UNCODED_AGE_HOURS', 4) * HOUR_MS,
+      legacyEnvInt('NOTIFY_UNCODED_ESCALATE_HOURS', 24) * HOUR_MS,
     ],
     longStopLevelsMs: [
-      envInt('NOTIFY_LONG_STOP_HOURS', 2) * HOUR_MS,
-      envInt('NOTIFY_LONG_STOP_ESCALATE_HOURS', 8) * HOUR_MS,
+      legacyEnvInt('NOTIFY_LONG_STOP_HOURS', 2) * HOUR_MS,
+      legacyEnvInt('NOTIFY_LONG_STOP_ESCALATE_HOURS', 8) * HOUR_MS,
     ],
-    lookbackMs: envInt('NOTIFY_LOOKBACK_DAYS', 62) * DAY_MS,
+    lookbackMs: legacyEnvInt('NOTIFY_LOOKBACK_DAYS', 62) * DAY_MS,
   };
 }

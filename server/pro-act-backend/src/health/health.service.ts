@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
+import { appConfig } from '../config/app-config';
 import { buildInfo } from './build-info';
 
 @Injectable()
@@ -39,7 +40,7 @@ export class HealthService {
       status: dbStatus ? 'healthy' : 'unhealthy',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
-      environment: process.env.NODE_ENV || 'development',
+      environment: appConfig().NODE_ENV,
       database: {
         status: dbStatus ? 'connected' : 'disconnected',
         type: this.dataSource.options.type,

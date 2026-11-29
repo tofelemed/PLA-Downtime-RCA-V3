@@ -1,4 +1,7 @@
+import { resetAppConfigForTests } from '../../config/app-config';
 import { ShutdownCoordinator } from './shutdown-coordinator.service';
+
+jest.mock('dotenv');
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
@@ -24,6 +27,7 @@ describe('ShutdownCoordinator', () => {
     if (originalTimeout === undefined)
       delete process.env.SHUTDOWN_DRAIN_TIMEOUT_MS;
     else process.env.SHUTDOWN_DRAIN_TIMEOUT_MS = originalTimeout;
+    resetAppConfigForTests();
   });
 
   it('is not shutting down until the shutdown hook runs', async () => {
@@ -68,6 +72,7 @@ describe('ShutdownCoordinator', () => {
 
   it('gives up after SHUTDOWN_DRAIN_TIMEOUT_MS when work never finishes', async () => {
     process.env.SHUTDOWN_DRAIN_TIMEOUT_MS = '20';
+    resetAppConfigForTests();
     void coordinator.track(new Promise(() => undefined));
 
     const startedAt = Date.now();

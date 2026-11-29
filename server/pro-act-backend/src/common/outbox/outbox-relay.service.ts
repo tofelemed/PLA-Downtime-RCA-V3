@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
+import { appConfig } from '../../config/app-config';
 import { domainEventViolations } from '../domain-events/domain-event-validator';
-import { backoffSeconds, envInt, withTimeout } from '../helpers/time-bounds';
+import { backoffSeconds, withTimeout } from '../helpers/time-bounds';
 import {
   OUTBOX_TRANSPORT,
   OutboxTransport,
@@ -52,7 +53,7 @@ export class OutboxRelayService {
   ) {}
 
   /** One batch; returns what happened to the claimed rows. */
-  relayBatch(limit = envInt('OUTBOX_BATCH_SIZE', 100)): Promise<RelayResult> {
+  relayBatch(limit = appConfig().OUTBOX_BATCH_SIZE): Promise<RelayResult> {
     return this.dataSource.transaction(async (manager) => {
       const rows: OutboxRow[] = await manager.query(
         `SELECT "id", "tenant_id", "aggregate_type", "aggregate_id", "type", "version", "payload", "scope",
@@ -110,7 +111,7 @@ export class OutboxRelayService {
     try {
       await withTimeout(
         this.transport.publish(toPublished(row)),
-        envInt('OUTBOX_PUBLISH_TIMEOUT_MS', 10_000),
+        appConfig().OUTBOX_PUBLISH_TIMEOUT_MS,
         `publish ${row.type} #${row.id}`,
       );
       return null;
@@ -131,8 +132,7 @@ export class OutboxRelayService {
     permanent: boolean,
   ): Promise<void> {
     const attempts = row.attempts + 1;
-    const exhausted =
-      permanent || attempts >= envInt('OUTBOX_MAX_ATTEMPTS', 12);
+    const exhausted = permanent || attempts >= appConfig().OUTBOX_MAX_ATTEMPTS;
     if (exhausted) {
       this.logger.error(
         `Outbox ${row.type} #${row.id} dead-lettered after ${attempts} attempt(s): ${error}`,

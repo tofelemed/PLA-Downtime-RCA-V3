@@ -97,6 +97,28 @@ describe('loadAppConfig', () => {
     expect(config.DB_HOST).toBe('db.local');
   });
 
+  it('keeps secrets as given (no trimming), except JWT_SECRET', () => {
+    const config = loadAppConfig({
+      DB_PASSWORD: '  pass word  ',
+      CREDENTIAL_ENCRYPTION_KEY: ' key ',
+      JWT_SECRET: ' signing-key ',
+    });
+    expect(config.DB_PASSWORD).toBe('  pass word  ');
+    expect(config.CREDENTIAL_ENCRYPTION_KEY).toBe(' key ');
+    expect(config.JWT_SECRET).toBe('signing-key');
+    expect(loadAppConfig({ DB_PASSWORD: '' }).DB_PASSWORD).toBe('');
+  });
+
+  it('accepts PROCESS_ROLE and NODE_ENV in any case, as before', () => {
+    const config = loadAppConfig({
+      PROCESS_ROLE: 'WORKER',
+      NODE_ENV: ' Test ',
+    });
+    expect(config.PROCESS_ROLE).toBe('worker');
+    expect(config.NODE_ENV).toBe('test');
+    expect(loadAppConfig({ PROCESS_ROLE: ' Api ' }).PROCESS_ROLE).toBe('api');
+  });
+
   it('refuses values outside a key’s allowed set', () => {
     expect(
       keysOf({
@@ -198,6 +220,23 @@ describe('appConfig', () => {
     });
   });
 
+  it('re-reads the environment after resetAppConfigForTests() without loading .env again', async () => {
+    process.env = { NODE_ENV: 'test', JWT_SECRET: 'x'.repeat(32) };
+    await jest.isolateModulesAsync(async () => {
+      const dotenv = await import('dotenv');
+      jest.mocked(dotenv.config).mockClear();
+      const { appConfig, resetAppConfigForTests } = await import(
+        './app-config'
+      );
+      expect(appConfig().EXPORT_PAGE_SIZE).toBe(200);
+      process.env.EXPORT_PAGE_SIZE = '7';
+      expect(appConfig().EXPORT_PAGE_SIZE).toBe(200); // memoised
+      resetAppConfigForTests();
+      expect(appConfig().EXPORT_PAGE_SIZE).toBe(7);
+      expect(jest.mocked(dotenv.config)).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('logs one warning when the development JWT_SECRET fallback is used', async () => {
     process.env = { NODE_ENV: 'development' };
     await jest.isolateModulesAsync(async () => {
@@ -210,6 +249,19 @@ describe('appConfig', () => {
       appConfig();
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0][0]).toMatch(/^JWT_SECRET /);
+    });
+  });
+
+  it('does not warn about the JWT_SECRET fallback in test runs', async () => {
+    process.env = { NODE_ENV: 'test' };
+    await jest.isolateModulesAsync(async () => {
+      const { Logger } = await import('@nestjs/common');
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const { appConfig } = await import('./app-config');
+      expect(appConfig().JWT_SECRET).toBe('changeme');
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

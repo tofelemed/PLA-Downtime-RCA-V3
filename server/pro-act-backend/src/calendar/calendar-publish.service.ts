@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
+import { appConfig } from '../config/app-config';
 import { addDays, isLocalDate } from '../domain/calendar/wall-clock';
 import { requestRecalculation } from '../periods/period-recalc';
 import { conflict, invalid } from './calendar-errors';
@@ -19,11 +20,6 @@ import { definitionOf } from './calendar-resolution';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
 import { SitesService } from './sites.service';
-
-/** Instances are kept generated this many operational days ahead (plan 2.1 step 4). */
-export const HORIZON_DAYS = 90;
-/** A publication generates missing past dates at most this far back. */
-export const BACKFILL_DAYS = 366;
 
 export interface PublishCommand {
   /** required to re-publish; recorded on the version and in the audit log */
@@ -145,9 +141,11 @@ export class CalendarPublishService {
     command: PublishCommand,
   ): { from: string; to: string; replaceFrom: string } | null {
     const today = this.materializer.today(site);
-    const earliest = addDays(today, -BACKFILL_DAYS);
+    // CALENDAR_BACKFILL_DAYS back at most; instances kept CALENDAR_HORIZON_DAYS ahead (plan 2.1 step 4)
+    const { CALENDAR_BACKFILL_DAYS, CALENDAR_HORIZON_DAYS } = appConfig();
+    const earliest = addDays(today, -CALENDAR_BACKFILL_DAYS);
     const from = maxDate(version.effectiveFrom, earliest);
-    const horizon = addDays(today, HORIZON_DAYS);
+    const horizon = addDays(today, CALENDAR_HORIZON_DAYS);
     const to = version.effectiveTo
       ? minDate(addDays(version.effectiveTo, -1), horizon)
       : horizon;

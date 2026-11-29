@@ -791,3 +791,19 @@ Task 0.5a (one validated configuration module, `server/pro-act-backend/src/confi
 
 - PORT defaults to 4004 (was `|| 3000`; intentional, CLAUDE.md).
 - Production `.env` needs a ≥ 32-character `JWT_SECRET`; start-up refuses a missing, `changeme` or shorter secret.
+
+## 0.5b intentional changes
+
+Task 0.5b moves every operational `process.env` / `envInt` read and the listed constants of the backend into `src/config` (`appConfig()`). Only the allowlist in `src/config/legacy-env-readers.ts` (`NOTIFY_*`, `CONCURRENT_PRODUCTS` → P6.6; `PI_*` → P8.1) and the applied migrations still read the environment. Behaviour that changes on purpose (none is a regression against the green start):
+
+- An invalid value (`0`, a negative number, junk, `DB_SSL=TRUE`) refuses start with exit 78; `envInt` and the other readers used to fall back to the default silently.
+- Retention is on by default: audit tables 30 days, raw observations 30 days (decision 27), signal samples 90 days (F2). Before, unset meant keep forever (outside Docker). `deploy/.env.example` sets `RAW_RETENTION_DAYS=30` and `SAMPLE_RETENTION_DAYS=90` (DECISIONS: the 2026-10-26 "stay unset in production" line is superseded).
+- MQTT event times older than `MQTT_MAX_PAST_DAYS` (400 days, was 7) are stale (decision 27, contract §4.6).
+- The downstream recalculation of a stop follows `FLOW_MAX_DEPTH` (8) levels, the same limit as the engine; the SQL used 32.
+- `PROCESS_ROLE` and `NODE_ENV` are read case-insensitively (`NODE_ENV=Production` is now production).
+- `.env` is loaded before any module is imported, so import-time reads (MQTT host `@Interval`s, rate limit, JWT module) see `.env` values.
+- Stored connector credentials (`enc:v1:`) are keyed by `CREDENTIAL_ENCRYPTION_KEY`, else `JWT_SECRET` as configured; the last-resort key string used when neither was set is gone (with no `JWT_SECRET` at all the key now derives from the development fallback `changeme`).
+
+The dev Docker stack runs `NODE_ENV=production`; after the next image rebuild it exits 78 unless `.env` has a `JWT_SECRET` of ≥ 32 characters. Before changing it, set `CREDENTIAL_ENCRYPTION_KEY` to the old `JWT_SECRET` value, because stored connector credentials (`enc:v1:`) are keyed by `CREDENTIAL_ENCRYPTION_KEY`, else `JWT_SECRET` (credential-encryption.service.ts:45 after 0.5b; lines 36-39 before).
+
+**`docker-compose.yml` `x-backend-env`** (rendered with `docker compose config` and placeholder secrets, before and after; backend and worker alike): docker network values render exactly as before (`DB_HOST=postgres`, `DB_PORT=5432`, `DB_NAME=proact`, `DB_USERNAME=postgres`, `MQTT_URL=mqtt://mqtt:1883`, `KAFKA_BROKERS=kafka:29092`, `EXPORT_STORAGE_DIR=/app/storage/exports`, `TRUST_PROXY=loopback, uniquelocal`, `NODE_ENV=production`, the `:?` guards). `RAW_RETENTION_DAYS` 365 → empty (= 30, decision 27). Six keys whose compose default equalled the application default now pass through empty, same effective value (`AUDIT_REQUEST_LOG_RETENTION_DAYS` 30, `AUDIT_TRAIL_RETENTION_DAYS` 30, `SAMPLE_RETENTION_DAYS` 90, `RETENTION_BATCH` 1000, `EXPORT_TTL_HOURS` 168, `AUTH_ALLOW_PUBLIC_REGISTRATION` false). 63 keys are newly listed as `${KEY:-}`. Every schema key is now listed except `APP_VERSION` and `GIT_COMMIT` (baked into the image by its build arguments; an empty compose value would blank them). Loading both renders through `loadAppConfig` gives one difference per service: `RAW_RETENTION_DAYS` 365 → 30.

@@ -7,7 +7,7 @@ import {
   RequestContext,
   requireTenantId,
 } from '../common/context/request-context';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { scopedQuery } from '../common/query/scoped-query';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
 import { notFound } from '../profiles/profile-errors';
@@ -204,7 +204,7 @@ export class ActualsJobsService {
                             OR ("state" = 'running' AND ("lease_expiry" IS NULL OR "lease_expiry" < now()))
                          ORDER BY "created_at" LIMIT 1 FOR UPDATE SKIP LOCKED)
           RETURNING "id"`,
-      [owner, envInt('ACTUALS_JOB_LEASE_SECONDS', 120)],
+      [owner, appConfig().ACTUALS_JOB_LEASE_SECONDS],
     );
     return rows[0]?.id ?? null;
   }

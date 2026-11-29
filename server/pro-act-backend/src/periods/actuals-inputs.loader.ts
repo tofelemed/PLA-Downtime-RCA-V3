@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
+import { appConfig } from '../config/app-config';
 import { EngineSample } from '../domain/actuals/actuals.types';
 import { ExternalLineInput } from '../domain/actuals/period/external-line-candidate';
 import { ExternalReportLine } from '../domain/actuals/period/external-report';
@@ -55,9 +56,6 @@ export const LOT_DISPOSITIONS_SQL = `SELECT "id", "product_id", "production_star
 
 /** A lot disposition of the period's unit with the product it belongs to. */
 export type PeriodLotDisposition = LotDispositionInput & { productId: string };
-
-/** Samples read per signal for one period at most (more → `too_many_samples`, not quantified). */
-export const PERIOD_SAMPLE_CAP = 50_000;
 
 /** A counter or rate signal of the unit (latest version over the period) with its samples. */
 export interface SignalInput {
@@ -285,15 +283,17 @@ export class ActualsInputsLoader {
     const lag = of.lagSeconds * 1000;
     const all: EngineSample[] = [];
     let truncated = false;
+    // samples read per signal for one period at most (more → `too_many_samples`, not quantified)
+    const cap = appConfig().PERIOD_SAMPLE_CAP;
     for (const version of group) {
       const rows = await this.samples.latestSamples(manager, {
         tenantId: period.tenantId,
         signalId: version.id,
         from: new Date(period.utcStart.getTime() - margin),
         to: new Date(period.utcEnd.getTime() + margin + lag),
-        limit: PERIOD_SAMPLE_CAP + 1,
+        limit: cap + 1,
       });
-      truncated ||= rows.length > PERIOD_SAMPLE_CAP;
+      truncated ||= rows.length > cap;
       all.push(
         ...rows.map((row) => ({
           at: row.observedAt,

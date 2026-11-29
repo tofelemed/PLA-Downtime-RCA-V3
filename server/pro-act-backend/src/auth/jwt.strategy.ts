@@ -11,7 +11,7 @@ import {
   AuthenticatedUser,
   JwtPayload,
 } from './interfaces/jwt-payload.interface';
-import { JWT_SECRET } from './jwt.constants';
+import { jwtSecret } from './jwt.constants';
 import { isAccessToken } from './tokens/token-config';
 
 @Injectable()
@@ -22,10 +22,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: JWT_SECRET,
+      secretOrKey: jwtSecret(),
       passReqToCallback: true,
     });
-    if (JWT_SECRET === 'changeme' || JWT_SECRET.length < 32) {
+    const secret = jwtSecret();
+    if (secret === 'changeme' || secret.length < 32) {
       this.logger.warn(
         'JWT_SECRET is weak (default or shorter than 32 characters); set a strong secret in .env',
       );

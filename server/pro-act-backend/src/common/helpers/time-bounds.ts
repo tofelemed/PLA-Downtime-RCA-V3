@@ -34,9 +34,3 @@ export function backoffSeconds(
   const exponent = Math.min(Math.max(attempt, 0), 30);
   return Math.min(baseSeconds * 2 ** exponent, capSeconds);
 }
-
-/** Positive integer from the environment, or `fallback`. */
-export function envInt(name: string, fallback: number): number {
-  const parsed = Number.parseInt(process.env[name] ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}

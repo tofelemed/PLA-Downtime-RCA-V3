@@ -26,7 +26,8 @@ export async function bootstrap() {
   app.enableShutdownHooks();
 
   // Enable CORS - Allow all origins in development, configured origins in production
-  const isDevelopment = process.env.NODE_ENV !== 'production';
+  const { NODE_ENV, CORS_ORIGIN } = appConfig();
+  const isDevelopment = NODE_ENV !== 'production';
 
   console.log('🔧 CORS Configuration:');
   console.log(
@@ -37,8 +38,8 @@ export async function bootstrap() {
   const corsOptions = {
     origin: isDevelopment
       ? true // Allow all origins in development
-      : process.env.CORS_ORIGIN
-        ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+      : CORS_ORIGIN
+        ? CORS_ORIGIN.split(',').map((origin) => origin.trim())
         : true,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],

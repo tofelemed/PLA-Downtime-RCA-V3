@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { getRequestContext } from '../../common/context/request-context';
+import { appConfig } from '../../config/app-config';
 import { rlsTenantIds, sessionBindingSql } from './rls-tenant-ids';
 
 type Release = (error?: unknown) => void;
@@ -83,7 +84,7 @@ export class TenantSessionBinding implements OnApplicationBootstrap {
   constructor(private readonly dataSource: DataSource) {}
 
   onApplicationBootstrap(): void {
-    if (process.env.DB_RLS_TENANT_BINDING === 'false') return;
+    if (!appConfig().DB_RLS_TENANT_BINDING) return;
     if (installTenantSessionBinding(this.dataSource)) {
       this.logger.log('Row-level security tenant binding is on');
     }

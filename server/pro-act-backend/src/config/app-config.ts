@@ -85,9 +85,15 @@ const TYPE_CONSTRAINTS = ['isInt', 'isBoolean'];
 
 type RawSection = Record<string, string | undefined>;
 
-/** The trimmed value of `key`; empty or blank = unset, so the property default applies. */
+/** Secrets are used exactly as given (a password may start or end with a space), JWT_SECRET excepted. */
+const UNTRIMMED_KEYS: readonly string[] = SECRET_KEYS.filter(
+  (key) => key !== 'JWT_SECRET',
+);
+
+/** The trimmed value of `key` (secrets: as given); empty or blank = unset, so the property default applies. */
 function envValue(env: NodeJS.ProcessEnv, key: string): string | undefined {
-  const value = env[key]?.trim();
+  const raw = env[key];
+  const value = UNTRIMMED_KEYS.includes(key) ? raw : raw?.trim();
   return value ? value : undefined;
 }
 
@@ -167,21 +173,36 @@ export function configDefaults(): Record<string, string> {
   return defaults;
 }
 
+/** Development runs only: test runs use the fallback on purpose and reload the configuration often. */
 function warnOnDevelopmentFallback(config: AppConfig): void {
   if (config.JWT_SECRET !== JWT_SECRET_FALLBACK) return;
+  if (config.NODE_ENV === 'test') return;
   new Logger('Config').warn(
     'JWT_SECRET is not set: tokens are signed with the development fallback (start-up refuses it when NODE_ENV=production)',
   );
 }
 
 let loaded: AppConfig | undefined;
+let dotenvLoaded = false;
 
 /** The process configuration: `.env` (working directory) and the environment, read and validated once. */
 export function appConfig(): AppConfig {
   if (loaded) return loaded;
-  dotenv.config({ quiet: true });
+  if (!dotenvLoaded) {
+    dotenv.config({ quiet: true });
+    dotenvLoaded = true;
+  }
   const config = loadAppConfig(process.env);
   warnOnDevelopmentFallback(config);
   loaded = config;
   return loaded;
+}
+
+/**
+ * Tests only: drops the memoised configuration, so the next `appConfig()` validates `process.env` again
+ * (`.env` is not loaded a second time, so a key a test deleted stays deleted). Call it after changing
+ * `process.env` and again after restoring it.
+ */
+export function resetAppConfigForTests(): void {
+  loaded = undefined;
 }

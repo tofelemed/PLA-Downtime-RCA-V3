@@ -1,5 +1,5 @@
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import {
   Distribution,
   PlanBasis,
@@ -43,9 +43,9 @@ export interface PlanWindow {
 
 const DAY_MS = 86_400_000;
 
-/** Longest plan window generated in one go (env PLAN_MAX_DAYS, default 400 days). */
+/** Longest plan window generated in one go (PLAN_MAX_DAYS, default 400 days). */
 export function maxPlanDays(): number {
-  return envInt('PLAN_MAX_DAYS', 400);
+  return appConfig().PLAN_MAX_DAYS;
 }
 
 /** Whole-second UTC instant (durations are integer seconds). */

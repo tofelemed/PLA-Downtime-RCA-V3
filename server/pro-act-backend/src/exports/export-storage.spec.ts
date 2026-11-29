@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
+import { resetAppConfigForTests } from '../config/app-config';
 import { ExportStorage, UnsafeStorageKeyError } from './export-storage';
+
+jest.mock('dotenv');
 
 describe('export storage (plan 2.9)', () => {
   const storage = new ExportStorage();
@@ -14,11 +17,13 @@ describe('export storage (plan 2.9)', () => {
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'proact-exports-'));
     process.env.EXPORT_STORAGE_DIR = root;
+    resetAppConfigForTests();
   });
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
     if (previous === undefined) delete process.env.EXPORT_STORAGE_DIR;
     else process.env.EXPORT_STORAGE_DIR = previous;
+    resetAppConfigForTests();
   });
 
   it('writes to a partial file and renames it into place on commit', async () => {
@@ -61,6 +66,7 @@ describe('export storage (plan 2.9)', () => {
 
   it('refuses a root inside the publicly served uploads directory', () => {
     process.env.EXPORT_STORAGE_DIR = resolve('uploads', 'exports');
+    resetAppConfigForTests();
     expect(() => storage.root()).toThrow('uploads');
   });
 });

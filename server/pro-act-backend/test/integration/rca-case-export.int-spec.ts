@@ -7,6 +7,7 @@ import { ApiError } from './support/plan-world';
 import { addCodedRootCause } from './support/rca-causes';
 import { CaseBody, RcaWorld } from './support/rca-world';
 import { bearer } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 interface JobBody {
   id: string;
@@ -70,6 +71,7 @@ describe('RCA case PDF export (item 2.5)', () => {
     previousStorage = process.env.EXPORT_STORAGE_DIR;
     storageDir = mkdtempSync(join(tmpdir(), 'proact-rca-export-it-'));
     process.env.EXPORT_STORAGE_DIR = storageDir;
+    resetAppConfigForTests();
     await env.start();
     caseA1 = await env.createCase(env.example());
     await addCodedRootCause(env, env.world.tenantA, caseA1.id);
@@ -82,6 +84,7 @@ describe('RCA case PDF export (item 2.5)', () => {
     rmSync(storageDir, { recursive: true, force: true });
     if (previousStorage === undefined) delete process.env.EXPORT_STORAGE_DIR;
     else process.env.EXPORT_STORAGE_DIR = previousStorage;
+    resetAppConfigForTests();
   });
 
   it('queues, pins the case, renders a hashed PDF and reproduces it', async () => {

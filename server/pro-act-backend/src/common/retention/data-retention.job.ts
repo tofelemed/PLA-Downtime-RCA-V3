@@ -23,9 +23,9 @@ const describeRun = (policy: RetentionPolicy, result: RetentionResult) =>
 
 /**
  * Daily data retention (DB-07, worker/all roles): the audit request log, the audit trail and old raw
- * observation and signal sample partitions, by the windows of `readRetentionPolicy`. Unset = keep forever;
- * the owner set both audit tables to 30 days (2026-10-14), raw observations to 1 year and samples to 90
- * days (2026-10-15), all passed by docker-compose. A bad value is logged and nothing is deleted.
+ * observation and signal sample partitions, by the windows of `readRetentionPolicy` (configuration
+ * defaults: audit tables 30 days, raw observations 30 days, samples 90 days). A failure is logged and the
+ * next run tries again.
  */
 @Injectable()
 export class DataRetentionJob {

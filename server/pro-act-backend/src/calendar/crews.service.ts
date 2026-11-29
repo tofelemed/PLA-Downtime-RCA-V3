@@ -6,6 +6,7 @@ import {
   requireTenantId,
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
+import { appConfig } from '../config/app-config';
 import { RotationPattern } from '../domain/calendar/crew-rotation';
 import {
   addDays,
@@ -22,7 +23,6 @@ import {
   CalendarMaterializerService,
   UnitMaterialization,
 } from './calendar-materializer.service';
-import { HORIZON_DAYS } from './calendar-publish.service';
 import { CrewRotation } from './entities/crew-rotation.entity';
 import { Crew } from './entities/crew.entity';
 import { assertSiteWideWriter } from './calendar-scope';
@@ -114,7 +114,7 @@ export class CrewsService {
       site,
       unitIds: await this.sites.unitIdsOf(site),
       from: tomorrow,
-      to: addDays(tomorrow, HORIZON_DAYS - 1),
+      to: addDays(tomorrow, appConfig().CALENDAR_HORIZON_DAYS - 1),
       replaceFrom: tomorrow,
       actorId: context.userId,
     });

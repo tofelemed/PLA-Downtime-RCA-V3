@@ -15,8 +15,6 @@ interface Outage {
   originUnitId: string;
 }
 
-/** Upstream levels followed at most (a longer chain is a configuration error, not a plant). */
-const MAX_DEPTH = 8;
 const MS_PER_HOUR = 3_600_000;
 
 const inForce = (route: FlowRoute, at: number) =>
@@ -141,7 +139,7 @@ function starvedBy(route: FlowRoute, walk: Walk): Outage[] {
  * every alternate's upstream is out too.
  */
 function starvationOf(unitId: string, walk: Walk): Outage[] {
-  if (walk.depth >= MAX_DEPTH || walk.visiting.has(unitId)) return [];
+  if (walk.depth >= walk.flow.maxDepth || walk.visiting.has(unitId)) return [];
   const next: Walk = {
     ...walk,
     depth: walk.depth + 1,

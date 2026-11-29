@@ -7,13 +7,15 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { EnvBoolean, EnvInt } from './env-parsers';
+import { EnvBoolean, EnvInt, EnvLowercase } from './env-parsers';
 
 export const NODE_ENVS = ['development', 'production', 'test'] as const;
 export type NodeEnv = (typeof NODE_ENVS)[number];
 
 /** HTTP server of the API process: port, CORS, proxy, rate limits, Swagger, metrics, build info. */
 export class HttpConfig {
+  /** any case (`Production` = `production`) */
+  @EnvLowercase()
   @IsIn(NODE_ENVS)
   NODE_ENV: NodeEnv = 'development';
 

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt } from '../../common/helpers/time-bounds';
+import { appConfig } from '../../config/app-config';
 import { CanonicalEnvelope } from '../envelope/canonical-envelope';
 import { ReplayCounts, ReplayRun } from '../entities/replay-run.entity';
 import { SourceObject } from '../entities/source-object.entity';
@@ -92,7 +92,7 @@ export class ReplayExecutor {
     if (cursor) qb.andWhere('so.sourceObjectId > :cursor', { cursor });
     return qb
       .orderBy('so.sourceObjectId', 'ASC')
-      .take(envInt('REPLAY_PAGE_SIZE', 200))
+      .take(appConfig().REPLAY_PAGE_SIZE)
       .getMany();
   }
 
@@ -145,7 +145,7 @@ export class ReplayExecutor {
         owner,
         progress.cursor,
         JSON.stringify(progress.counts),
-        envInt('REPLAY_LEASE_SECONDS', 120),
+        appConfig().REPLAY_LEASE_SECONDS,
       ],
     );
     return rows.length > 0;

@@ -18,6 +18,7 @@ import {
   measurement,
 } from './support/intake-fixtures';
 import { createIntegrationApp } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 /** A promise with its resolver: the tests wait on events, never on wall-clock sleeps. */
 function deferred<T = void>(): {
@@ -299,6 +300,7 @@ describe('ingestion jobs and leases (plan 1.5)', () => {
 
     it('a failing source backs off and fails the job after INTAKE_MAX_RETRIES', async () => {
       process.env.INTAKE_MAX_RETRIES = '2';
+      resetAppConfigForTests();
       try {
         const id = await startJob({ case: 'failing' });
         fake.next = () => Promise.reject(new Error('source unreachable'));
@@ -322,6 +324,7 @@ describe('ingestion jobs and leases (plan 1.5)', () => {
         expect(await actions(id)).toContain('failed');
       } finally {
         delete process.env.INTAKE_MAX_RETRIES;
+        resetAppConfigForTests();
       }
     });
   });

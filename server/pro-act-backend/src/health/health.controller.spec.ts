@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Server } from 'http';
 import * as request from 'supertest';
+import { loadAppConfig } from '../config/app-config';
 import { HealthController } from './health.controller';
 import { buildInfo } from './build-info';
 import { HealthService } from './health.service';
@@ -74,6 +75,9 @@ describe('buildInfo (TF-PREP-001 §4.4)', () => {
       version: '1.0.0',
       commit: 'abc1234',
     });
-    expect(buildInfo({})).toEqual({ version: 'dev', commit: 'unknown' });
+    expect(buildInfo(loadAppConfig({}))).toEqual({
+      version: 'dev',
+      commit: 'unknown',
+    });
   });
 });

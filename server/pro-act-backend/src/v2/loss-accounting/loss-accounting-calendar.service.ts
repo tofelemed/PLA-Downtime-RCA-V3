@@ -1,16 +1,14 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Repository } from 'typeorm';
-import {
-  BACKFILL_DAYS,
-  CalendarPublishService,
-} from '../../calendar/calendar-publish.service';
+import { CalendarPublishService } from '../../calendar/calendar-publish.service';
 import { versionOn } from '../../calendar/calendar-resolution';
 import { CalendarVersionsService } from '../../calendar/calendar-versions.service';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { Site } from '../../calendar/entities/site.entity';
 import { SitesService } from '../../calendar/sites.service';
 import { RequestContext } from '../../common/context/request-context';
+import { appConfig } from '../../config/app-config';
 import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
 import {
   addDays,
@@ -305,7 +303,7 @@ export class LossAccountingCalendarService {
       plan.site.timezone,
       normalizeTime(plan.site.operationalDayStart),
     );
-    const earliest = addDays(today, -BACKFILL_DAYS);
+    const earliest = addDays(today, -appConfig().CALENDAR_BACKFILL_DAYS);
     return plan.effectiveFrom > earliest ? plan.effectiveFrom : earliest;
   }
 

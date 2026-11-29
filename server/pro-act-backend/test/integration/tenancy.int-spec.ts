@@ -15,6 +15,7 @@ import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 class ProbeDto {
   @IsString()
@@ -82,6 +83,7 @@ describe('tenancy, scopes and API02 concurrency (plan 0.4 part 2)', () => {
   beforeAll(async () => {
     previousRegistrationFlag = process.env.AUTH_ALLOW_PUBLIC_REGISTRATION;
     process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = 'false';
+    resetAppConfigForTests();
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
     app = await createIntegrationApp(harness, {
@@ -101,7 +103,10 @@ describe('tenancy, scopes and API02 concurrency (plan 0.4 part 2)', () => {
   });
 
   afterAll(async () => {
-    process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = previousRegistrationFlag;
+    if (previousRegistrationFlag === undefined)
+      delete process.env.AUTH_ALLOW_PUBLIC_REGISTRATION;
+    else process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = previousRegistrationFlag;
+    resetAppConfigForTests();
     await app?.close();
     await harness.stop();
   });

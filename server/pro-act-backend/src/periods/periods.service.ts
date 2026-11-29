@@ -7,6 +7,7 @@ import {
   RequestContext,
   requireTenantId,
 } from '../common/context/request-context';
+import { appConfig } from '../config/app-config';
 import { invalid, invalidReference } from '../profiles/profile-errors';
 import {
   MaterializeResult,
@@ -15,8 +16,6 @@ import {
 import { assertBodyUnitsInScope, assertTenantWide } from './period-scope';
 import { PERIOD_WRITERS } from '../v2/periods/period-roles';
 
-/** A backfill covers at most this many days (D07 pilot sizing: 5 units × 3 shifts × 92 days). */
-const MATERIALIZE_MAX_DAYS = 92;
 const DAY_MS = 86_400_000;
 
 /**
@@ -39,10 +38,12 @@ export class PeriodsService {
     const from = new Date(body.from);
     const to = new Date(body.to);
     if (!(from < to)) throw invalid('INVALID_RANGE', 'from must be before to');
-    if (to.getTime() - from.getTime() > MATERIALIZE_MAX_DAYS * DAY_MS) {
+    // D07 pilot sizing: 5 units × 3 shifts × 92 days (PERIOD_MATERIALIZE_MAX_DAYS)
+    const maxDays = appConfig().PERIOD_MATERIALIZE_MAX_DAYS;
+    if (to.getTime() - from.getTime() > maxDays * DAY_MS) {
       throw invalid(
         'WINDOW_TOO_LARGE',
-        `materialize at most ${MATERIALIZE_MAX_DAYS} days at once`,
+        `materialize at most ${maxDays} days at once`,
       );
     }
     const unitIds = body.unitIds?.length ? [...new Set(body.unitIds)] : null;

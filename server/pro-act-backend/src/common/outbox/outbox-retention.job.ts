@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { envInt } from '../helpers/time-bounds';
+import { appConfig } from '../../config/app-config';
 import { ShutdownCoordinator } from '../scheduling/shutdown-coordinator.service';
 import { OutboxRetentionService } from './outbox-retention.service';
 
@@ -25,8 +25,8 @@ export class OutboxRetentionJob {
     try {
       const result = await this.shutdown.track(
         this.retention.purge(new Date(), {
-          retentionDays: envInt('OUTBOX_RETENTION_DAYS', 90),
-          batchSize: envInt('OUTBOX_RETENTION_BATCH', 1000),
+          retentionDays: appConfig().OUTBOX_RETENTION_DAYS,
+          batchSize: appConfig().OUTBOX_RETENTION_BATCH,
         }),
       );
       if (result.outbox + result.inbox > 0) {

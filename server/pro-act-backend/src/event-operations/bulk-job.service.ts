@@ -5,7 +5,7 @@ import {
   anonymousContext,
   RequestContext,
 } from '../common/context/request-context';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { scopedQuery } from '../common/query/scoped-query';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
 import { BulkCodeService } from './bulk-code.service';
@@ -182,7 +182,7 @@ interface Progress {
 class LeaseLostError extends Error {}
 
 function leaseSeconds(): number {
-  return envInt('BULK_JOB_LEASE_SECONDS', 120);
+  return appConfig().BULK_JOB_LEASE_SECONDS;
 }
 
 function withChunk(progress: Progress, chunk: BulkJobChunk): Progress {

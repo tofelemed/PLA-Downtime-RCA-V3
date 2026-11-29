@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { envInt } from '../../common/helpers/time-bounds';
+import { legacyEnvInt } from '../../config/legacy-env';
 import { IntegrationConnection } from '../../intake/entities/integration-connection.entity';
 import { PiFramePayload } from '../pi-envelope';
 import { PiEventFrame } from '../pi-frame-ingest.service';
@@ -26,7 +26,7 @@ export interface PiSource {
 export class PiFrameReader {
   private readonly logger = new Logger(PiFrameReader.name);
   private readonly ancestors = new PiAncestorResolver(
-    envInt('PI_ELEMENT_CACHE_TTL_MS', 10 * 60_000),
+    legacyEnvInt('PI_ELEMENT_CACHE_TTL_MS', 10 * 60_000),
   );
 
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}

@@ -8,6 +8,7 @@ import { UsersModule } from '../../src/users/users.module';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 interface ErrorBody {
   code: string;
@@ -163,6 +164,7 @@ describe('v1 administration access', () => {
       expect((viaUsers.body as ErrorBody).code).toBe('ROLE_GRANT_NOT_ALLOWED');
       const previous = process.env.AUTH_ALLOW_PUBLIC_REGISTRATION;
       process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = 'true';
+      resetAppConfigForTests();
       try {
         // the bearer token is honoured on the conditionally public route: rank rules apply
         const viaRegister = await http()
@@ -186,11 +188,13 @@ describe('v1 administration access', () => {
           .expect(401);
         // closed (the production default): anonymous registration is 401
         process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = 'false';
+        resetAppConfigForTests();
         await http().post('/api/auth/register').send(attempt()).expect(401);
       } finally {
         if (previous === undefined)
           delete process.env.AUTH_ALLOW_PUBLIC_REGISTRATION;
         else process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = previous;
+        resetAppConfigForTests();
       }
     });
 

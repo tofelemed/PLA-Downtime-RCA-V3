@@ -2,7 +2,7 @@ import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RequestContext } from '../../common/context/request-context';
-import { envInt } from '../../common/helpers/time-bounds';
+import { appConfig } from '../../config/app-config';
 import { runnerIdentity } from '../../common/scheduling/runner-identity';
 import { IntegrationConnectionService } from '../connections/integration-connection.service';
 import { IngestionException } from '../entities/ingestion-exception.entity';
@@ -92,7 +92,7 @@ export class ReplayService {
                        WHERE "state" = 'queued' OR ("state" = 'running' AND "lease_expiry" < now())
                        ORDER BY "created_at" LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING "id"`,
-      [owner, envInt('REPLAY_LEASE_SECONDS', 120)],
+      [owner, appConfig().REPLAY_LEASE_SECONDS],
     );
     return rows[0] ? this.runs.findOneBy({ id: rows[0].id }) : null;
   }

@@ -3,11 +3,14 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Server } from 'http';
 import * as request from 'supertest';
+import { loadAppConfig, resetAppConfigForTests } from '../../config/app-config';
 import {
   configureHttpApp,
   keepAliveTimeoutMs,
   trustProxySetting,
 } from './configure-http-app';
+
+jest.mock('dotenv');
 
 @Controller('ping')
 class PingController {
@@ -46,25 +49,24 @@ describe('configureHttpApp server settings (perf audit P14)', () => {
   });
 
   it('reads the keep-alive timeout from HTTP_KEEP_ALIVE_TIMEOUT_MS', () => {
-    expect(keepAliveTimeoutMs({ HTTP_KEEP_ALIVE_TIMEOUT_MS: '75000' })).toBe(
-      75_000,
-    );
-    expect(keepAliveTimeoutMs({ HTTP_KEEP_ALIVE_TIMEOUT_MS: 'x' })).toBe(
-      65_000,
-    );
+    const keepAlive = (raw?: string) =>
+      keepAliveTimeoutMs(loadAppConfig({ HTTP_KEEP_ALIVE_TIMEOUT_MS: raw }));
+    expect(keepAlive('75000')).toBe(75_000);
+    expect(keepAlive()).toBe(65_000);
+    expect(() => keepAlive('x')).toThrow(/HTTP_KEEP_ALIVE_TIMEOUT_MS/);
   });
 });
 
 describe('trust proxy (perf audit P11)', () => {
   it('parses TRUST_PROXY as boolean, hop count or address list; unset keeps the default', () => {
-    expect(trustProxySetting({})).toBeUndefined();
-    expect(trustProxySetting({ TRUST_PROXY: ' ' })).toBeUndefined();
-    expect(trustProxySetting({ TRUST_PROXY: 'true' })).toBe(true);
-    expect(trustProxySetting({ TRUST_PROXY: 'false' })).toBe(false);
-    expect(trustProxySetting({ TRUST_PROXY: '1' })).toBe(1);
-    expect(trustProxySetting({ TRUST_PROXY: 'loopback, uniquelocal' })).toBe(
-      'loopback, uniquelocal',
-    );
+    const proxy = (raw?: string) =>
+      trustProxySetting(loadAppConfig({ TRUST_PROXY: raw }));
+    expect(proxy()).toBeUndefined();
+    expect(proxy(' ')).toBeUndefined();
+    expect(proxy('true')).toBe(true);
+    expect(proxy('false')).toBe(false);
+    expect(proxy('1')).toBe(1);
+    expect(proxy(' loopback, uniquelocal ')).toBe('loopback, uniquelocal');
   });
 
   it('takes the client address from X-Forwarded-For only when the proxy is trusted', async () => {
@@ -79,6 +81,7 @@ describe('trust proxy (perf audit P11)', () => {
       const previous = process.env.TRUST_PROXY;
       if (trustProxy) process.env.TRUST_PROXY = trustProxy;
       else delete process.env.TRUST_PROXY;
+      resetAppConfigForTests();
       const moduleRef = await Test.createTestingModule({
         controllers: [WhoAmIController],
       }).compile();
@@ -96,6 +99,7 @@ describe('trust proxy (perf audit P11)', () => {
         await app.close();
         if (previous === undefined) delete process.env.TRUST_PROXY;
         else process.env.TRUST_PROXY = previous;
+        resetAppConfigForTests();
       }
     };
     expect(await ipSeen()).not.toBe('203.0.113.7');

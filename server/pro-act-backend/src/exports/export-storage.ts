@@ -8,9 +8,9 @@ import {
   WriteStream,
 } from 'fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'path';
+import { appConfig } from '../config/app-config';
 import { ExportFormat } from './entities/export-job.entity';
 
-const DEFAULT_ROOT = './storage/exports';
 /** directory `main.ts` serves publicly under `/uploads/`; export files must never live below it */
 const PUBLIC_UPLOADS = 'uploads';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -48,7 +48,7 @@ function within(root: string, path: string): boolean {
 @Injectable()
 export class ExportStorage {
   root(): string {
-    const root = resolve(process.env.EXPORT_STORAGE_DIR || DEFAULT_ROOT);
+    const root = resolve(appConfig().EXPORT_STORAGE_DIR);
     const uploads = resolve(PUBLIC_UPLOADS);
     if (root === uploads || within(uploads, root)) {
       throw new Error(

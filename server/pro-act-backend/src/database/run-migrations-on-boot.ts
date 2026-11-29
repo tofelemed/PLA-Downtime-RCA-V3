@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { AppConfig, appConfig } from '../config/app-config';
 import { dataSourceOptions } from './data-source';
 
 /**
@@ -9,9 +10,9 @@ import { dataSourceOptions } from './data-source';
  * step with the migration scripts under deploy/db (TF-PREP-001 §4.6).
  */
 export async function runMigrationsOnBoot(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'DB_MIGRATIONS_RUN'> = appConfig(),
 ): Promise<void> {
-  if (env.DB_MIGRATIONS_RUN !== 'true') return;
+  if (!config.DB_MIGRATIONS_RUN) return;
   const logger = new Logger('Migrations');
   const dataSource = new DataSource({
     ...dataSourceOptions,

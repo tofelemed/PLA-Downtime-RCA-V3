@@ -3,15 +3,15 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
+import { appConfig } from '../config/app-config';
 import { addDays } from '../domain/calendar/wall-clock';
 import { CalendarMaterializerService } from './calendar-materializer.service';
-import { HORIZON_DAYS } from './calendar-publish.service';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
 import { SitesService } from './sites.service';
 
 /**
- * Keeps shift instances generated `HORIZON_DAYS` ahead for every site with a published calendar (plan
+ * Keeps shift instances generated `CALENDAR_HORIZON_DAYS` ahead for every site with a published calendar (plan
  * 2.1 step 4). Gap-fill only: stored instances are never replaced here, so the run is idempotent and
  * safe next to a publication (per-unit advisory locks). Worker/all roles only (SchedulerModule).
  */
@@ -59,7 +59,7 @@ export class CalendarMaterializationJob {
         site,
         unitIds: await this.siteUnits.unitIdsOf(site),
         from: today,
-        to: addDays(today, HORIZON_DAYS),
+        to: addDays(today, appConfig().CALENDAR_HORIZON_DAYS),
         replaceFrom: null,
         actorId: null,
       });

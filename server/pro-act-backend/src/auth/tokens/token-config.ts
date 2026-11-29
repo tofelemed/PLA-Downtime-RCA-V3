@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto';
-import { JWT_SECRET } from '../jwt.constants';
+import { AppConfig, appConfig } from '../../config/app-config';
 
 /** `typ` claim of the two token kinds (plan 3.11): a refresh token is never accepted as an access token. */
 export type TokenType = 'access' | 'refresh';
@@ -38,35 +38,45 @@ export interface TokenConfig {
   refreshSecretDerived: boolean;
 }
 
+type TokenConfigKeys = Pick<
+  AppConfig,
+  | 'JWT_SECRET'
+  | 'JWT_REFRESH_SECRET'
+  | 'JWT_ACCESS_TTL'
+  | 'JWT_REFRESH_EXPIRATION'
+  | 'JWT_REFRESH_REUSE_GRACE'
+>;
+
 /**
- * Token settings from the environment (D15: local JWT, short-lived access tokens, rotated refresh tokens,
+ * Token settings from the configuration (D15: local JWT, short-lived access tokens, rotated refresh tokens,
  * separate signing keys). `JWT_ACCESS_TTL` (default 15 min), `JWT_REFRESH_EXPIRATION` (default 7 d),
  * `JWT_REFRESH_SECRET` (default: an HMAC of JWT_SECRET, so the two keys always differ).
  */
 export function loadTokenConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  config: TokenConfigKeys = appConfig(),
 ): TokenConfig {
-  const configured = (env.JWT_REFRESH_SECRET ?? '').trim();
+  const secret = config.JWT_SECRET;
+  const configured = (config.JWT_REFRESH_SECRET ?? '').trim();
   return {
     accessTtlSeconds: parseDurationSeconds(
-      env.JWT_ACCESS_TTL,
+      config.JWT_ACCESS_TTL,
       DEFAULT_ACCESS_TTL_SECONDS,
     ),
     refreshTtlSeconds: parseDurationSeconds(
-      env.JWT_REFRESH_EXPIRATION,
+      config.JWT_REFRESH_EXPIRATION,
       DEFAULT_REFRESH_TTL_SECONDS,
     ),
     reuseGraceSeconds: parseDurationSeconds(
-      env.JWT_REFRESH_REUSE_GRACE,
+      config.JWT_REFRESH_REUSE_GRACE,
       DEFAULT_REUSE_GRACE_SECONDS,
     ),
     refreshSecret:
-      configured && configured !== JWT_SECRET
+      configured && configured !== secret
         ? configured
-        : createHmac('sha256', JWT_SECRET)
+        : createHmac('sha256', secret)
             .update('pro-act refresh tokens')
             .digest('hex'),
-    refreshSecretDerived: !configured || configured === JWT_SECRET,
+    refreshSecretDerived: !configured || configured === secret,
   };
 }
 

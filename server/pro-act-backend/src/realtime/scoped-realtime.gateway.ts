@@ -14,6 +14,7 @@ import {
   RealtimeAuthError,
   RealtimeSession,
 } from './realtime-authenticator';
+import { appConfig } from '../config/app-config';
 import { RealtimeMessage } from './realtime-message';
 import { roomsForContext } from './realtime-rooms';
 import { ReplayBuffer, ResumeResult } from './replay-buffer';
@@ -74,9 +75,7 @@ export class ScopedRealtimeGateway
   server?: Server;
 
   private readonly logger = new Logger(ScopedRealtimeGateway.name);
-  readonly buffer = new ReplayBuffer(
-    Number(process.env.REALTIME_REPLAY_SIZE) || 500,
-  );
+  readonly buffer = new ReplayBuffer(appConfig().REALTIME_REPLAY_SIZE);
 
   constructor(private readonly authenticator: RealtimeAuthenticator) {}
 

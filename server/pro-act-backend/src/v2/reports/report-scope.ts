@@ -3,6 +3,7 @@ import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
+import { appConfig } from '../../config/app-config';
 import {
   assertBodyUnitsInScope,
   periodScopeUnits,
@@ -14,7 +15,6 @@ import {
   ReportWindowQueryDto,
 } from './kpi-reports-v2.dto';
 
-const MAX_DAYS = 400;
 const DAY_MS = 86_400_000;
 
 /** A validated report request: tenant, the units it may read, the window and the run selection. */
@@ -69,11 +69,9 @@ export async function resolveReportScope(
   const from = new Date(query.from);
   const to = new Date(query.to);
   if (!(from < to)) throw invalid('INVALID_RANGE', 'from must be before to');
-  if (to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) {
-    throw invalid(
-      'WINDOW_TOO_LARGE',
-      `report at most ${MAX_DAYS} days at once`,
-    );
+  const maxDays = appConfig().REPORT_MAX_WINDOW_DAYS;
+  if (to.getTime() - from.getTime() > maxDays * DAY_MS) {
+    throw invalid('WINDOW_TOO_LARGE', `report at most ${maxDays} days at once`);
   }
   const restricted = periodScopeUnits(context);
   const named = await namedReportUnits(manager, context, query.unitIds);

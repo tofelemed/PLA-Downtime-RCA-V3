@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { envInt } from '../../../../common/helpers/time-bounds';
 import { InProcessEventBus } from '../../../../common/outbox/in-process-event-bus';
 import {
   getProcessRole,
@@ -14,6 +13,7 @@ import {
 } from '../../../../common/scheduling/process-role';
 import { runnerIdentity } from '../../../../common/scheduling/runner-identity';
 import { ShutdownCoordinator } from '../../../../common/scheduling/shutdown-coordinator.service';
+import { appConfig } from '../../../../config/app-config';
 import { IntegrationConnection } from '../../../entities/integration-connection.entity';
 import { IntakeService } from '../../../intake.service';
 import { scopeHash } from '../../../jobs/ingestion-jobs.service';
@@ -164,7 +164,7 @@ export class MqttSubscriberHost
           intake: this.intake,
           shutdown: this.shutdown,
           owner: runnerIdentity(),
-          leaseSeconds: envInt('INTAKE_LEASE_SECONDS', 60),
+          leaseSeconds: appConfig().INTAKE_LEASE_SECONDS,
         },
         connection.id,
       );

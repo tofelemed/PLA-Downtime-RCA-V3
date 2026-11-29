@@ -6,6 +6,7 @@ import { PublishedMessage } from '../../src/common/outbox/outbox-transport';
 import { A, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ExportWorld } from './support/export-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 interface OutboxRow {
   id: string;
@@ -154,6 +155,7 @@ describe('domain messages and downstream delivery (plan 2.9)', () => {
 
   it('a delivery that keeps failing retries with backoff, ends dead and never undoes the approval', async () => {
     process.env.OUTBOX_MAX_ATTEMPTS = '2';
+    resetAppConfigForTests();
     const unsubscribe = env.app
       .get(InProcessEventBus)
       .subscribe('PeriodApproved', () =>
@@ -192,6 +194,7 @@ describe('domain messages and downstream delivery (plan 2.9)', () => {
     } finally {
       unsubscribe();
       delete process.env.OUTBOX_MAX_ATTEMPTS;
+      resetAppConfigForTests();
     }
   });
 

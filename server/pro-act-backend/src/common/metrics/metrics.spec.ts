@@ -2,6 +2,7 @@ import { AddressInfo } from 'net';
 import * as express from 'express';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
+import { loadAppConfig } from '../../config/app-config';
 import {
   metricsMiddleware,
   metricsPort,
@@ -38,10 +39,13 @@ describe('Prometheus metrics (perf audit P13)', () => {
     expect(text).toContain('db_pool_connections{state="waiting"} 2');
   });
 
-  it('is off without a valid METRICS_PORT', () => {
-    expect(metricsPort({})).toBeNull();
-    expect(metricsPort({ METRICS_PORT: 'x' })).toBeNull();
-    expect(metricsPort({ METRICS_PORT: '9464' })).toBe(9464);
+  it('is off without METRICS_PORT; an invalid port refuses to start', () => {
+    const port = (raw?: string) =>
+      metricsPort(loadAppConfig({ METRICS_PORT: raw }));
+    expect(port()).toBeNull();
+    expect(port('9464')).toBe(9464);
+    expect(() => port('x')).toThrow(/METRICS_PORT/);
+    expect(() => port('65536')).toThrow(/METRICS_PORT/);
   });
 
   it('serves GET /metrics in Prometheus text format and nothing else', async () => {

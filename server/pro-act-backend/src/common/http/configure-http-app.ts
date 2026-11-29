@@ -1,5 +1,6 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Server } from 'http';
+import { AppConfig, appConfig } from '../../config/app-config';
 import { ApiExceptionFilter } from '../filters/api-exception.filter';
 import { createValidationPipe } from '../validation/validation-pipe.factory';
 
@@ -30,9 +31,9 @@ interface ExpressSettingsHost {
  * calls (login, refresh) stops sharing one bucket for every client behind the proxy.
  */
 export function trustProxySetting(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'TRUST_PROXY'> = appConfig(),
 ): boolean | number | string | undefined {
-  const raw = env.TRUST_PROXY?.trim();
+  const raw = config.TRUST_PROXY;
   if (!raw) return undefined;
   if (raw === 'true' || raw === 'false') return raw === 'true';
   return /^\d+$/.test(raw) ? Number(raw) : raw;
@@ -48,10 +49,9 @@ function hasExpressSettings(app: unknown): app is ExpressSettingsHost {
  * exceed it. `HTTP_KEEP_ALIVE_TIMEOUT_MS` overrides.
  */
 export function keepAliveTimeoutMs(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'HTTP_KEEP_ALIVE_TIMEOUT_MS'> = appConfig(),
 ): number {
-  const parsed = Number(env.HTTP_KEEP_ALIVE_TIMEOUT_MS);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 65_000;
+  return config.HTTP_KEEP_ALIVE_TIMEOUT_MS;
 }
 
 function configureServerTimeouts(app: INestApplication): void {

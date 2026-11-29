@@ -9,6 +9,7 @@ import { ScopedRealtimeModule } from '../../src/realtime/scoped-realtime.module'
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 type Middleware = (socket: Socket, next: (error?: Error) => void) => void;
 
@@ -92,6 +93,7 @@ describe('legacy /socket.io gateway scope (plan 3.11)', () => {
 
   beforeAll(async () => {
     process.env.REALTIME_FEED_ENABLED = 'false';
+    resetAppConfigForTests();
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
     app = await createIntegrationApp(harness, {
@@ -109,6 +111,7 @@ describe('legacy /socket.io gateway scope (plan 3.11)', () => {
 
   afterAll(async () => {
     delete process.env.REALTIME_FEED_ENABLED;
+    resetAppConfigForTests();
     await app?.close();
     await harness.stop();
   });

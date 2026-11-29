@@ -1,6 +1,5 @@
 import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
-
-const DEFAULT_DRAIN_TIMEOUT_MS = 30_000;
+import { appConfig } from '../../config/app-config';
 
 /**
  * Graceful drain for background work (NFR07; ING02 "stop means finish or persist in-flight work").
@@ -47,7 +46,7 @@ export class ShutdownCoordinator implements BeforeApplicationShutdown {
       return;
     }
 
-    const timeoutMs = drainTimeoutMs();
+    const timeoutMs = appConfig().SHUTDOWN_DRAIN_TIMEOUT_MS;
     this.logger.log(
       `${trigger} received: waiting up to ${timeoutMs} ms for ${pending} in-flight job(s)`,
     );
@@ -73,14 +72,4 @@ export class ShutdownCoordinator implements BeforeApplicationShutdown {
       clearTimeout(timer);
     }
   }
-}
-
-function drainTimeoutMs(): number {
-  const parsed = Number.parseInt(
-    process.env.SHUTDOWN_DRAIN_TIMEOUT_MS ?? '',
-    10,
-  );
-  return Number.isFinite(parsed) && parsed >= 0
-    ? parsed
-    : DEFAULT_DRAIN_TIMEOUT_MS;
 }

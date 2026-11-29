@@ -22,6 +22,10 @@ name: proact
 x-backend-build: &backend-build
   context: ./server/pro-act-backend
 
+# Configuration of the backend (server/pro-act-backend/src/config, documented in .env.example): docker
+# network values (service names, the postgres service's credentials, volume paths) and values that differ
+# from the application default are set here; every other key is passed through from .env as `${KEY:-}`,
+# where empty = the application default. APP_VERSION and GIT_COMMIT come from the image build arguments.
 x-backend-env: &backend-env
   NODE_ENV: production
   DB_HOST: ${DB_HOST:-postgres}
@@ -29,11 +33,23 @@ x-backend-env: &backend-env
   DB_USERNAME: ${POSTGRES_USER:-postgres}
   DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   DB_NAME: ${POSTGRES_DB:-proact}
+  DB_USER: ${DB_USER:-}
+  DB_SCHEMA: ${DB_SCHEMA:-}
+  DB_SSL: ${DB_SSL:-}
+  DB_POOL_MAX: ${DB_POOL_MAX:-}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-}
+  DB_CONNECT_TIMEOUT_MS: ${DB_CONNECT_TIMEOUT_MS:-}
+  DB_SLOW_QUERY_MS: ${DB_SLOW_QUERY_MS:-}
+  DB_LOGGING: ${DB_LOGGING:-}
+  DB_MIGRATIONS_DIR: ${DB_MIGRATIONS_DIR:-}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
   # Refresh tokens are signed with their own key (plan 3.11, owner decision 2026-10-10)
   JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env (different from JWT_SECRET)}
+  JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-}
+  JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-}
+  JWT_REFRESH_REUSE_GRACE: ${JWT_REFRESH_REUSE_GRACE:-}
   # Registration is admin-only unless explicitly opened (local dev / e2e)
-  AUTH_ALLOW_PUBLIC_REGISTRATION: ${AUTH_ALLOW_PUBLIC_REGISTRATION:-false}
+  AUTH_ALLOW_PUBLIC_REGISTRATION: ${AUTH_ALLOW_PUBLIC_REGISTRATION:-}
   # Encrypts PI/connector credentials at rest; falls back to JWT_SECRET when empty
   CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:-}
   # Named credential keys for rotation ("id:secret,...") and the current one (plan 3.11)
@@ -50,18 +66,72 @@ x-backend-env: &backend-env
   # Prometheus metrics of the API on this port inside the network (GET /metrics); empty = off. Never
   # publish it on the host or route it through nginx (perf audit P13).
   METRICS_PORT: ${METRICS_PORT:-}
+  HTTP_KEEP_ALIVE_TIMEOUT_MS: ${HTTP_KEEP_ALIVE_TIMEOUT_MS:-}
+  THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-}
+  THROTTLE_LIMIT: ${THROTTLE_LIMIT:-}
   # Report export files (plan 2.9): private volume shared by API and worker, never under /app/uploads
   EXPORT_STORAGE_DIR: /app/storage/exports
-  EXPORT_TTL_HOURS: ${EXPORT_TTL_HOURS:-168}
-  # Daily retention job (DB-07, runs in the worker): audit request log (audit_logs) and audit trail
-  # (audit_log) kept 30 days (owner decision 2026-10-14); raw source observations (raw_observations) kept
-  # 1 year and signal samples (measurement_samples) 90 days, both dropped by whole monthly partition
-  # (owner decision 2026-10-15). Empty = keep forever.
-  AUDIT_REQUEST_LOG_RETENTION_DAYS: ${AUDIT_REQUEST_LOG_RETENTION_DAYS:-30}
-  AUDIT_TRAIL_RETENTION_DAYS: ${AUDIT_TRAIL_RETENTION_DAYS:-30}
-  RAW_RETENTION_DAYS: ${RAW_RETENTION_DAYS:-365}
-  SAMPLE_RETENTION_DAYS: ${SAMPLE_RETENTION_DAYS:-90}
-  RETENTION_BATCH: ${RETENTION_BATCH:-1000}
+  EXPORT_TTL_HOURS: ${EXPORT_TTL_HOURS:-}
+  EXPORT_PAGE_SIZE: ${EXPORT_PAGE_SIZE:-}
+  EXPORT_PDF_MAX_SOURCES: ${EXPORT_PDF_MAX_SOURCES:-}
+  EXPORT_MAX_SOURCES: ${EXPORT_MAX_SOURCES:-}
+  EXPORT_MAX_WINDOW_DAYS: ${EXPORT_MAX_WINDOW_DAYS:-}
+  EXPORT_JOB_LEASE_SECONDS: ${EXPORT_JOB_LEASE_SECONDS:-}
+  EXPORT_JOB_MAX_ATTEMPTS: ${EXPORT_JOB_MAX_ATTEMPTS:-}
+  EXPORT_PDF_FONT: ${EXPORT_PDF_FONT:-}
+  EXPORT_PDF_FONT_BOLD: ${EXPORT_PDF_FONT_BOLD:-}
+  REPORT_LOGO_PATH: ${REPORT_LOGO_PATH:-}
+  REPORT_MAX_WINDOW_DAYS: ${REPORT_MAX_WINDOW_DAYS:-}
+  # Daily retention job (DB-07, runs in the worker), application defaults: audit request log (audit_logs)
+  # and audit trail (audit_log) 30 days (owner decision 2026-10-14); raw source observations
+  # (raw_observations) 30 days (decision 27, 29 Nov 2026) and signal samples (measurement_samples) 90 days
+  # (F2), both dropped by whole monthly partition.
+  AUDIT_REQUEST_LOG_RETENTION_DAYS: ${AUDIT_REQUEST_LOG_RETENTION_DAYS:-}
+  AUDIT_TRAIL_RETENTION_DAYS: ${AUDIT_TRAIL_RETENTION_DAYS:-}
+  RAW_RETENTION_DAYS: ${RAW_RETENTION_DAYS:-}
+  SAMPLE_RETENTION_DAYS: ${SAMPLE_RETENTION_DAYS:-}
+  RETENTION_BATCH: ${RETENTION_BATCH:-}
+  OUTBOX_RETENTION_DAYS: ${OUTBOX_RETENTION_DAYS:-}
+  OUTBOX_RETENTION_BATCH: ${OUTBOX_RETENTION_BATCH:-}
+  # Background jobs, intake and the MQTT subscriber (worker)
+  SHUTDOWN_DRAIN_TIMEOUT_MS: ${SHUTDOWN_DRAIN_TIMEOUT_MS:-}
+  OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-}
+  OUTBOX_PUBLISH_TIMEOUT_MS: ${OUTBOX_PUBLISH_TIMEOUT_MS:-}
+  OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-}
+  BULK_JOB_LEASE_SECONDS: ${BULK_JOB_LEASE_SECONDS:-}
+  ACTUALS_JOB_LEASE_SECONDS: ${ACTUALS_JOB_LEASE_SECONDS:-}
+  PLAN_GENERATION_LEASE_SECONDS: ${PLAN_GENERATION_LEASE_SECONDS:-}
+  RCA_SWEEP_BATCH: ${RCA_SWEEP_BATCH:-}
+  INTAKE_LEASE_SECONDS: ${INTAKE_LEASE_SECONDS:-}
+  INTAKE_READ_TIMEOUT_MS: ${INTAKE_READ_TIMEOUT_MS:-}
+  INTAKE_MAX_RETRIES: ${INTAKE_MAX_RETRIES:-}
+  REPLAY_PAGE_SIZE: ${REPLAY_PAGE_SIZE:-}
+  REPLAY_LEASE_SECONDS: ${REPLAY_LEASE_SECONDS:-}
+  STATE_ENGINE_LOOKBACK_HOURS: ${STATE_ENGINE_LOOKBACK_HOURS:-}
+  STATE_ENGINE_LATE_SAMPLE_HOURS: ${STATE_ENGINE_LATE_SAMPLE_HOURS:-}
+  MQTT_RECONCILE_INTERVAL_MS: ${MQTT_RECONCILE_INTERVAL_MS:-}
+  MQTT_HEARTBEAT_INTERVAL_MS: ${MQTT_HEARTBEAT_INTERVAL_MS:-}
+  MQTT_MAX_FUTURE_SKEW_SECONDS: ${MQTT_MAX_FUTURE_SKEW_SECONDS:-}
+  MQTT_MAX_PAST_DAYS: ${MQTT_MAX_PAST_DAYS:-}
+  MQTT_SESSION_EXPIRY_SECONDS: ${MQTT_SESSION_EXPIRY_SECONDS:-}
+  MQTT_KEEPALIVE_SECONDS: ${MQTT_KEEPALIVE_SECONDS:-}
+  # Realtime feed to the browser (API)
+  REALTIME_FEED_ENABLED: ${REALTIME_FEED_ENABLED:-}
+  REALTIME_POLL_MS: ${REALTIME_POLL_MS:-}
+  REALTIME_BATCH_SIZE: ${REALTIME_BATCH_SIZE:-}
+  REALTIME_QUERY_TIMEOUT_MS: ${REALTIME_QUERY_TIMEOUT_MS:-}
+  REALTIME_GAP_GRACE_MS: ${REALTIME_GAP_GRACE_MS:-}
+  REALTIME_REPLAY_SIZE: ${REALTIME_REPLAY_SIZE:-}
+  # Shift calendar, production periods, actuals and plan / flow limits
+  CALENDAR_HORIZON_DAYS: ${CALENDAR_HORIZON_DAYS:-}
+  CALENDAR_BACKFILL_DAYS: ${CALENDAR_BACKFILL_DAYS:-}
+  PERIOD_MATERIALIZE_MAX_DAYS: ${PERIOD_MATERIALIZE_MAX_DAYS:-}
+  PERIOD_MATERIALIZE_LOOKBACK_HOURS: ${PERIOD_MATERIALIZE_LOOKBACK_HOURS:-}
+  ACTUALS_SETTLE_SECONDS: ${ACTUALS_SETTLE_SECONDS:-}
+  ACTUALS_RECHECK_DAYS: ${ACTUALS_RECHECK_DAYS:-}
+  PERIOD_SAMPLE_CAP: ${PERIOD_SAMPLE_CAP:-}
+  FLOW_MAX_DEPTH: ${FLOW_MAX_DEPTH:-}
+  PLAN_MAX_DAYS: ${PLAN_MAX_DAYS:-}
 
 services:
   postgres:

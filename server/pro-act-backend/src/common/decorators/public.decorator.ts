@@ -1,5 +1,6 @@
 import { ExecutionContext, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { appConfig, BooleanConfigKey } from '../../config/app-config';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 export const PUBLIC_IF_ENV_KEY = 'publicIfEnv';
@@ -8,14 +9,14 @@ export const PUBLIC_IF_ENV_KEY = 'publicIfEnv';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
 /**
- * Route is public only while the named environment variable is `'true'`
+ * Route is public only while the named configuration flag is true
  * (e.g. `AUTH_ALLOW_PUBLIC_REGISTRATION` for local development); otherwise the
  * global guard chain applies as usual. A request that presents a bearer token is
  * never treated as anonymous on such a route: the token is verified and the role,
  * scope and rank rules apply exactly as when the route is closed.
  */
-export const PublicIf = (envVar: string) =>
-  SetMetadata(PUBLIC_IF_ENV_KEY, envVar);
+export const PublicIf = (key: BooleanConfigKey) =>
+  SetMetadata(PUBLIC_IF_ENV_KEY, key);
 
 /** Shared by every global guard so they agree on what "public" means. */
 export function isPublicRoute(
@@ -26,11 +27,11 @@ export function isPublicRoute(
   if (reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) {
     return true;
   }
-  const envVar = reflector.getAllAndOverride<string>(
+  const flag = reflector.getAllAndOverride<BooleanConfigKey | undefined>(
     PUBLIC_IF_ENV_KEY,
     targets,
   );
-  if (!envVar || process.env[envVar] !== 'true') {
+  if (!flag || !appConfig()[flag]) {
     return false;
   }
   return !carriesBearerToken(context);

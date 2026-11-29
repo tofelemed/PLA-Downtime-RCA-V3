@@ -1,10 +1,10 @@
+import { AppConfig, appConfig } from '../../config/app-config';
+
 /**
- * Data retention windows (DB-07), read from the environment only: unset or empty = keep forever. Owner
- * decisions: 30 days for both audit tables (2026-10-14), raw source observations 1 year and signal samples
- * 90 days (2026-10-15). docker-compose passes `AUDIT_REQUEST_LOG_RETENTION_DAYS` /
- * `AUDIT_TRAIL_RETENTION_DAYS` = 30, `RAW_RETENTION_DAYS` = 365 and `SAMPLE_RETENTION_DAYS` = 90 by
- * default; other runs set them in `.env`. A set value must be a whole number of days ≥ 1; anything else is
- * a configuration error and nothing is deleted.
+ * Data retention windows (DB-07), from the configuration: both audit tables 30 days (owner decision
+ * 2026-10-14), raw source observations 30 days (decision 27, 29 Nov 2026) and signal samples 90 days (F2),
+ * each overridable in `.env`. The configuration refuses to start on a value that is not a whole number of
+ * days ≥ 1. A policy built in code may set a window to null to keep that table.
  */
 export interface RetentionPolicy {
   /** `audit_logs`, the request log of the global audit interceptor (by `timestamp`) */
@@ -19,34 +19,24 @@ export interface RetentionPolicy {
   batchSize: number;
 }
 
-export class RetentionConfigError extends Error {}
-
-const DEFAULT_BATCH = 1000;
-
-/** A whole number ≥ 1, or null when unset / empty. */
-function positiveInt(
-  env: Readonly<Record<string, string | undefined>>,
-  name: string,
-): number | null {
-  const raw = env[name]?.trim();
-  if (!raw) return null;
-  if (!/^\d+$/.test(raw) || Number(raw) < 1) {
-    throw new RetentionConfigError(
-      `${name} must be a whole number >= 1 (unset = keep forever), got "${raw}"`,
-    );
-  }
-  return Number(raw);
-}
+type RetentionKeys = Pick<
+  AppConfig,
+  | 'AUDIT_REQUEST_LOG_RETENTION_DAYS'
+  | 'AUDIT_TRAIL_RETENTION_DAYS'
+  | 'RAW_RETENTION_DAYS'
+  | 'SAMPLE_RETENTION_DAYS'
+  | 'RETENTION_BATCH'
+>;
 
 export function readRetentionPolicy(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  config: RetentionKeys = appConfig(),
 ): RetentionPolicy {
   return {
-    requestLogDays: positiveInt(env, 'AUDIT_REQUEST_LOG_RETENTION_DAYS'),
-    auditTrailDays: positiveInt(env, 'AUDIT_TRAIL_RETENTION_DAYS'),
-    rawDays: positiveInt(env, 'RAW_RETENTION_DAYS'),
-    sampleDays: positiveInt(env, 'SAMPLE_RETENTION_DAYS'),
-    batchSize: positiveInt(env, 'RETENTION_BATCH') ?? DEFAULT_BATCH,
+    requestLogDays: config.AUDIT_REQUEST_LOG_RETENTION_DAYS,
+    auditTrailDays: config.AUDIT_TRAIL_RETENTION_DAYS,
+    rawDays: config.RAW_RETENTION_DAYS,
+    sampleDays: config.SAMPLE_RETENTION_DAYS,
+    batchSize: config.RETENTION_BATCH,
   };
 }
 

@@ -7,6 +7,7 @@ import {
   PlanWorld,
   PreviewBody,
 } from './support/plan-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 const EIGHT_HOURS_LATER = '2027-03-01T10:30:00Z';
 
@@ -23,6 +24,7 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
   beforeAll(() => env.start());
   afterAll(async () => {
     process.env.CONCURRENT_PRODUCTS = flag;
+    resetAppConfigForTests();
     await env.stop();
   });
 
@@ -103,6 +105,7 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
 
   it('concurrent streams are refused while CONCURRENT_PRODUCTS is off (D14)', async () => {
     delete process.env.CONCURRENT_PRODUCTS;
+    resetAppConfigForTests();
     const response = await preview(
       {
         unitId: env.world.unitA2,
@@ -171,6 +174,7 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
 
     beforeAll(() => {
       process.env.CONCURRENT_PRODUCTS = 'true';
+      resetAppConfigForTests();
     });
 
     it('refuses an infeasible combined rate (shares above the shared capacity)', async () => {

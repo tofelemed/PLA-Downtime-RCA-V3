@@ -110,8 +110,11 @@ describe('report export renderers', () => {
       {
         document: SAMPLE,
         presentation,
-        fonts: resolvePdfFonts({}),
-        logo: reportLogo(),
+        fonts: resolvePdfFonts({
+          EXPORT_PDF_FONT: null,
+          EXPORT_PDF_FONT_BOLD: null,
+        }),
+        logo: reportLogo({ REPORT_LOGO_PATH: null }),
         generatedAt,
       },
       sink,
@@ -128,7 +131,12 @@ describe('report export renderers', () => {
   it('writes a workbook: a summary and one sheet per table', async () => {
     const sink = new Sink();
     const rows = await writeReportXlsx(
-      { document: SAMPLE, presentation, logo: reportLogo(), generatedAt },
+      {
+        document: SAMPLE,
+        presentation,
+        logo: reportLogo({ REPORT_LOGO_PATH: null }),
+        generatedAt,
+      },
       sink,
     );
     expect(rows).toBe(46);

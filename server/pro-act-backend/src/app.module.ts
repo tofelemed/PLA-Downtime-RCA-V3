@@ -45,8 +45,6 @@ import { IdempotencyInterceptor } from './common/idempotency/idempotency.interce
 import { MoneyRedactionInterceptor } from './auth/money/money-redaction.interceptor';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { RetentionModule } from './common/retention/retention.module';
-import * as dotenv from 'dotenv';
-dotenv.config();
 
 registerPgTypeParsers();
 
@@ -57,7 +55,7 @@ registerPgTypeParsers();
     AccessModule,
     // Idempotency-Key storage for @Idempotent() commands (API02)
     IdempotencyModule,
-    // Audit-table and raw-partition retention (DB-07), disabled until windows are configured
+    // Audit-table and raw/sample-partition retention (DB-07), windows from the configuration
     RetentionModule,
     // Global rate limit (429 + Retry-After); per user when authenticated, per IP otherwise
     ThrottlerModule.forRoot(throttlerOptionsFromEnv()),

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
 import { ExportJob } from './entities/export-job.entity';
 import { Checkpoint, ExportRenderer, RenderResult } from './export-renderer';
@@ -68,14 +68,14 @@ export class ExportJobsService {
                           OR ("state" = 'running' AND ("lease_expiry" IS NULL OR "lease_expiry" < now()))
                        ORDER BY "created_at" LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING "id"`,
-      [owner, envInt('EXPORT_JOB_LEASE_SECONDS', 300)],
+      [owner, appConfig().EXPORT_JOB_LEASE_SECONDS],
     );
     return rows[0]?.id ?? null;
   }
 
   private async process(jobId: string, owner: string): Promise<void> {
     const job = await this.jobs.findOneByOrFail({ id: jobId });
-    if (job.attempts > envInt('EXPORT_JOB_MAX_ATTEMPTS', 3)) {
+    if (job.attempts > appConfig().EXPORT_JOB_MAX_ATTEMPTS) {
       await this.fail(
         job,
         owner,
@@ -119,7 +119,7 @@ export class ExportJobsService {
         [
           job.id,
           owner,
-          envInt('EXPORT_JOB_LEASE_SECONDS', 300),
+          appConfig().EXPORT_JOB_LEASE_SECONDS,
           processed,
           Math.max(job.counts.accepted - processed, 0),
         ],
@@ -172,7 +172,7 @@ export class ExportJobsService {
         result.sizeBytes,
         result.rowCount,
         result.processed,
-        envInt('EXPORT_TTL_HOURS', 168) * HOUR_SECONDS,
+        appConfig().EXPORT_TTL_HOURS * HOUR_SECONDS,
       ],
     );
     return rows.length > 0;

@@ -94,6 +94,7 @@ function input(
       upstreamStops: [],
       levels: [],
       maxLevelAgeSeconds: 86_400,
+      maxDepth: 8,
       ...flow,
     },
   };
@@ -177,6 +178,24 @@ describe('plant flow and buffers (SME E2)', () => {
     expect(sum(lines)).toBe('60');
     expect(lines.every((l) => l.cause?.eventId === 'Q-8H')).toBe(true);
     expect(lines[0].flags).toContain('origin_unit:Q');
+  });
+
+  it('follows upstream levels only up to the given maxDepth (FLOW_MAX_DEPTH, passed in by the loader)', () => {
+    const chain = (maxDepth: number) =>
+      starvation(
+        computePeriodAccounting(
+          input({
+            routes: [
+              route('Q', 'R', { usableInventory: null, drawRatePerHour: null }),
+              route('R', 'X'),
+            ],
+            upstreamStops: [{ unitId: 'Q', event: stop('Q-8H', 2, 10) }],
+            maxDepth,
+          }),
+        ).lines,
+      );
+    expect(chain(1)).toEqual([]); // Q is two levels above X
+    expect(sum(chain(2))).toBe('60');
   });
 
   it('an alternate route that keeps running prevents starvation; when it stops too, the extruder starves', () => {

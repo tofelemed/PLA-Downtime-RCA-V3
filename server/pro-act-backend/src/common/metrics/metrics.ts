@@ -2,6 +2,7 @@ import { createServer, Server } from 'http';
 import type { NextFunction, Request, Response } from 'express';
 import { collectDefaultMetrics, Gauge, Histogram, Registry } from 'prom-client';
 import { DataSource } from 'typeorm';
+import { AppConfig, appConfig } from '../../config/app-config';
 
 /**
  * Prometheus metrics of the API process (perf audit P13): request latency per route template, the database
@@ -71,10 +72,9 @@ export function registerPoolMetrics(dataSource: DataSource): void {
 
 /** `METRICS_PORT` as a port number, or null (metrics off). */
 export function metricsPort(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<AppConfig, 'METRICS_PORT'> = appConfig(),
 ): number | null {
-  const port = Number(env.METRICS_PORT);
-  return Number.isInteger(port) && port > 0 && port < 65536 ? port : null;
+  return config.METRICS_PORT;
 }
 
 /** Plain HTTP server answering `GET /metrics` with the registry (Prometheus text format). */

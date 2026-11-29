@@ -1,3 +1,5 @@
+import { AppConfig, appConfig } from '../../config/app-config';
+
 /** Fonts a PDF is drawn with. */
 export interface PdfFonts {
   regular: string;
@@ -12,15 +14,18 @@ export interface PdfFonts {
  * is used, Persian digits fall back to Latin and characters it cannot draw are printed as `?`.
  */
 export function resolvePdfFonts(
-  env: NodeJS.ProcessEnv = process.env,
+  config: Pick<
+    AppConfig,
+    'EXPORT_PDF_FONT' | 'EXPORT_PDF_FONT_BOLD'
+  > = appConfig(),
 ): PdfFonts {
-  const regular = env.EXPORT_PDF_FONT?.trim();
+  const regular = config.EXPORT_PDF_FONT;
   if (!regular) {
     return { regular: 'Helvetica', bold: 'Helvetica-Bold', unicode: false };
   }
   return {
     regular,
-    bold: env.EXPORT_PDF_FONT_BOLD?.trim() || regular,
+    bold: config.EXPORT_PDF_FONT_BOLD || regular,
     unicode: true,
   };
 }

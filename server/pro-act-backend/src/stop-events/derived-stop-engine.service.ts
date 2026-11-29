@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import {
   DerivedSlowdown,
   deriveSlowdowns,
@@ -114,8 +114,8 @@ export class DerivedStopEngineService {
       cursor,
       settings,
       now,
-      lookbackMs: envInt('STATE_ENGINE_LOOKBACK_HOURS', 24) * HOUR_MS,
-      lateHorizonMs: envInt('STATE_ENGINE_LATE_SAMPLE_HOURS', 168) * HOUR_MS,
+      lookbackMs: appConfig().STATE_ENGINE_LOOKBACK_HOURS * HOUR_MS,
+      lateHorizonMs: appConfig().STATE_ENGINE_LATE_SAMPLE_HOURS * HOUR_MS,
     });
     const span = { start: window.start, end: now };
     const { messages, outcome } = await this.writeDerived(manager, {

@@ -1,5 +1,6 @@
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 // Jest may be launched from any directory; the backend .env lives two levels up from test/integration.
 // Variables already present in the environment (CI) win over the file.
@@ -13,3 +14,5 @@ if (process.env.TEST_DB_HOST) {
   process.env.DB_USERNAME = process.env.TEST_DB_USERNAME ?? 'postgres';
   process.env.DB_PASSWORD = process.env.TEST_DB_PASSWORD ?? '';
 }
+// the configuration is validated on first use, after the overrides above
+resetAppConfigForTests();

@@ -1,4 +1,4 @@
-import { envInt } from '../../common/helpers/time-bounds';
+import { legacyEnvInt } from '../../config/legacy-env';
 import { PiHttpClient, PiRequestError } from './pi-http-client';
 
 /** The answer to one GET of a batch. */
@@ -45,7 +45,7 @@ async function batched(
   client: PiHttpClient,
   paths: string[],
 ): Promise<BatchAnswer[]> {
-  const size = envInt('PI_BATCH_SIZE', 250);
+  const size = legacyEnvInt('PI_BATCH_SIZE', 250);
   const answers: BatchAnswer[] = [];
   for (let offset = 0; offset < paths.length; offset += size) {
     const chunk = paths.slice(offset, offset + size);

@@ -17,11 +17,14 @@ import {
   SIM_PASSWORD,
   SIM_USERNAME,
 } from '../../simulators/pi-web-api/pi-web-api-simulator';
+import { resetAppConfigForTests } from '../../../src/config/app-config';
 
 /** Fast retries against the simulator (production default 500 ms base, 3 attempts). */
 export function usePiTestTimings(): void {
   process.env.PI_HTTP_RETRY_BASE_MS = '5';
   process.env.PI_HTTP_MAX_ATTEMPTS = '3';
+  // PI_* are still read from the environment (legacy reader until P8.1); the reset keeps the rule uniform
+  resetAppConfigForTests();
 }
 
 export interface StoredJob {

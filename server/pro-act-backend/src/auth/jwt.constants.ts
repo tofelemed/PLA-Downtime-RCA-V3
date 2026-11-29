@@ -1,9 +1,9 @@
+import { appConfig } from '../config/app-config';
+
 /**
- * JWT Constants
- *
- * Centralized JWT configuration to ensure signing and verification
+ * JWT signing key of access tokens, from the configuration (trimmed there), so signing and verification
  * use the EXACT same secret value.
  */
-
-// Get JWT_SECRET from environment, ensuring it's trimmed and consistent
-export const JWT_SECRET = (process.env.JWT_SECRET || 'changeme').trim();
+export function jwtSecret(): string {
+  return appConfig().JWT_SECRET;
+}

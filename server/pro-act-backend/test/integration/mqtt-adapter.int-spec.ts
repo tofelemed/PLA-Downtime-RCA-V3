@@ -7,6 +7,7 @@ import { IntakeModule } from '../../src/intake/intake.module';
 import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 /** The Compose `mqtt` service (anonymous dev broker); `MQTT_TEST_URL` overrides it. */
 const BROKER_URL = process.env.MQTT_TEST_URL ?? 'mqtt://localhost:1884';
@@ -112,6 +113,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
 
   afterEach(async () => {
     delete process.env.CONNECTOR_EGRESS_ALLOWLIST;
+    resetAppConfigForTests();
     await rows('DELETE FROM integration_connections');
     await rows('DELETE FROM secrets');
   });
@@ -444,6 +446,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
     it('refuses a broker outside CONNECTOR_EGRESS_ALLOWLIST without opening a socket', async () => {
       const created = await createMqtt('Lab broker', labConfig()).expect(201);
       process.env.CONNECTOR_EGRESS_ALLOWLIST = 'pi.plant.local';
+      resetAppConfigForTests();
       const tested = await http()
         .post(`/api/v2/connections/${(created.body as ConnectionBody).id}/test`)
         .set(bearer(admin))

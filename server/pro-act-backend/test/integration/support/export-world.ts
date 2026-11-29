@@ -12,6 +12,7 @@ import {
   ReconciliationWorld,
 } from './reconciliation-world';
 import { bearer } from './test-app';
+import { resetAppConfigForTests } from '../../../src/config/app-config';
 
 export interface ExportBody {
   id: string;
@@ -56,6 +57,7 @@ export class ExportWorld extends ReconciliationWorld {
     this.previousStorage = process.env.EXPORT_STORAGE_DIR;
     this.storageDir = mkdtempSync(join(tmpdir(), 'proact-export-it-'));
     process.env.EXPORT_STORAGE_DIR = this.storageDir;
+    resetAppConfigForTests();
     await super.start();
   }
 
@@ -65,6 +67,7 @@ export class ExportWorld extends ReconciliationWorld {
     if (this.previousStorage === undefined)
       delete process.env.EXPORT_STORAGE_DIR;
     else process.env.EXPORT_STORAGE_DIR = this.previousStorage;
+    resetAppConfigForTests();
   }
 
   /** Closes the draft of `periodId` with one manual line of the gap, submits (admin) and approves (approver). */

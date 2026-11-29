@@ -479,13 +479,21 @@ describe('PDF drawing', () => {
 
 describe('PDF fonts', () => {
   it('uses Helvetica unless a Persian-capable font is configured', () => {
-    expect(resolvePdfFonts({})).toEqual(LATIN);
+    expect(
+      resolvePdfFonts({ EXPORT_PDF_FONT: null, EXPORT_PDF_FONT_BOLD: null }),
+    ).toEqual(LATIN);
     expect(
       resolvePdfFonts({
         EXPORT_PDF_FONT: '/f/r.ttf',
         EXPORT_PDF_FONT_BOLD: '/f/b.ttf',
       }),
     ).toEqual({ regular: '/f/r.ttf', bold: '/f/b.ttf', unicode: true });
+    expect(
+      resolvePdfFonts({
+        EXPORT_PDF_FONT: '/f/r.ttf',
+        EXPORT_PDF_FONT_BOLD: null,
+      }),
+    ).toEqual({ regular: '/f/r.ttf', bold: '/f/r.ttf', unicode: true });
   });
 
   it('replaces what Helvetica cannot draw', () => {

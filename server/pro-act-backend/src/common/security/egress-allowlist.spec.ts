@@ -8,7 +8,11 @@ describe('connector egress allowlist', () => {
   };
 
   it('allows everything while unset (development)', () => {
-    expect(isEgressAllowed('https://anything.example/piwebapi', {})).toBe(true);
+    expect(
+      isEgressAllowed('https://anything.example/piwebapi', {
+        CONNECTOR_EGRESS_ALLOWLIST: null,
+      }),
+    ).toBe(true);
   });
 
   it('matches exact hosts, subdomain wildcards and ports', () => {

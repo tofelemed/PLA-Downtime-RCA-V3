@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { envInt } from '../../common/helpers/time-bounds';
+import { legacyEnvInt } from '../../config/legacy-env';
 import { IntegrationConnectionService } from '../../intake/connections/integration-connection.service';
 import { IntegrationConnection } from '../../intake/entities/integration-connection.entity';
 import { connectionBaseUrl } from '../../pi-proxy/pi-proxy-policy';
@@ -49,10 +49,13 @@ export class PiClientFactory {
       username: typeof config.username === 'string' ? config.username : null,
       password: await this.connections.revealSecret(connection),
       verifyTls: !insecure,
-      timeoutMs: envInt('PI_HTTP_TIMEOUT_MS', 30_000),
-      maxAttempts: envInt('PI_HTTP_MAX_ATTEMPTS', 3),
-      retryBaseMs: envInt('PI_HTTP_RETRY_BASE_MS', 500),
-      maxResponseBytes: envInt('PI_HTTP_MAX_RESPONSE_BYTES', 64 * 1024 * 1024),
+      timeoutMs: legacyEnvInt('PI_HTTP_TIMEOUT_MS', 30_000),
+      maxAttempts: legacyEnvInt('PI_HTTP_MAX_ATTEMPTS', 3),
+      retryBaseMs: legacyEnvInt('PI_HTTP_RETRY_BASE_MS', 500),
+      maxResponseBytes: legacyEnvInt(
+        'PI_HTTP_MAX_RESPONSE_BYTES',
+        64 * 1024 * 1024,
+      ),
     });
   }
 }

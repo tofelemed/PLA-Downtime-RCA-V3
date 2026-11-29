@@ -4,7 +4,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash, Hash } from 'crypto';
 import { once } from 'events';
 import { DataSource } from 'typeorm';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { CSV_BOM, csvRow } from './csv';
 import { SliceProductLabel } from './entities/export-job-source.entity';
 import { ExportJob } from './entities/export-job.entity';
@@ -219,7 +219,7 @@ export class ExportRenderer {
     checkpoint: CheckpointFn,
     consume: (source: RenderSource) => Promise<void>,
   ): Promise<Outcome> {
-    const pageSize = envInt('EXPORT_PAGE_SIZE', 200);
+    const pageSize = appConfig().EXPORT_PAGE_SIZE;
     let after = 0;
     let processed = 0;
     for (;;) {

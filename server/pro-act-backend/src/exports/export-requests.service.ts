@@ -6,7 +6,7 @@ import {
   RequestContext,
   requireTenantId,
 } from '../common/context/request-context';
-import { envInt } from '../common/helpers/time-bounds';
+import { appConfig } from '../config/app-config';
 import { restrictedUnitIds } from '../common/query/scoped-query';
 import {
   assertBodyUnitsInScope,
@@ -76,8 +76,8 @@ function countsOf(accepted: number): ExportCounts {
 function assertExportSize(format: ExportFormat, accepted: number): void {
   const max =
     format === 'pdf'
-      ? envInt('EXPORT_PDF_MAX_SOURCES', 500)
-      : envInt('EXPORT_MAX_SOURCES', 50_000);
+      ? appConfig().EXPORT_PDF_MAX_SOURCES
+      : appConfig().EXPORT_MAX_SOURCES;
   if (accepted <= max) return;
   throw invalid(
     'EXPORT_TOO_LARGE',
@@ -234,7 +234,7 @@ export class ExportRequestsService {
     const from = new Date(body.from);
     const to = new Date(body.to);
     if (!(from < to)) throw invalid('INVALID_RANGE', 'from must be before to');
-    const maxDays = envInt('EXPORT_MAX_WINDOW_DAYS', 400);
+    const maxDays = appConfig().EXPORT_MAX_WINDOW_DAYS;
     if (to.getTime() - from.getTime() > maxDays * DAY_MS) {
       throw invalid(
         'WINDOW_TOO_LARGE',

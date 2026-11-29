@@ -4,8 +4,10 @@
  * place before `./harness` or `src/app.module` are loaded. setup-env.ts has already loaded `.env` by now,
  * so this only redirects the database and turns off boot-time migrations and schedulers.
  */
+import { resetAppConfigForTests } from '../../../src/config/app-config';
+
 process.env.DB_NAME = process.env.TEST_DB_NAME || 'proact_test';
 process.env.DB_MIGRATIONS_RUN = 'false';
 process.env.PROCESS_ROLE = process.env.PROCESS_ROLE || 'api';
-
-export {};
+// the configuration is validated on first use, after the overrides above
+resetAppConfigForTests();

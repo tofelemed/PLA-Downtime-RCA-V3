@@ -1,6 +1,5 @@
 import 'reflect-metadata';
-import { Logger } from '@nestjs/common';
-import { AppConfigError, appConfig } from './config/app-config';
+import { loadConfigOrExit } from './config/load-config-or-exit';
 
 /**
  * Worker process entry (`node dist/src/worker.js`, PROCESS_ROLE=worker): schedulers and jobs only. The
@@ -8,14 +7,7 @@ import { AppConfigError, appConfig } from './config/app-config';
  * every invalid key and exits with code 78, without a stack trace.
  */
 async function startWorker(): Promise<void> {
-  try {
-    appConfig();
-  } catch (error) {
-    if (!(error instanceof AppConfigError)) throw error;
-    new Logger('Config').error(error.message);
-    process.exitCode = 78;
-    return;
-  }
+  if (!loadConfigOrExit()) return;
   const { bootstrapWorker } = await import('./bootstrap-worker');
   await bootstrapWorker();
 }

@@ -154,6 +154,8 @@ export interface FlowInput {
   levels: readonly BufferLevel[];
   /** a recorded level older than this at a stop's start is not used (configured inventory applies) */
   maxLevelAgeSeconds: number;
+  /** upstream levels followed at most (`FLOW_MAX_DEPTH`; a longer chain is a configuration error, not a plant) */
+  maxDepth: number;
 }
 
 /** A loss-explaining event revision effective at run time (evidence of ACC05). */

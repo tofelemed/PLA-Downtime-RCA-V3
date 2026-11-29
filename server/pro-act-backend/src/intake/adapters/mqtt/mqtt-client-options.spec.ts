@@ -1,7 +1,10 @@
+import { resetAppConfigForTests } from '../../../config/app-config';
 import { AdapterError } from '../adapter-error';
 import { buildMqttClientOptions } from './mqtt-client-options';
 import { exampleMqttConfig } from './mqtt-config.example';
 import { parseMqttConfig } from './mqtt-config';
+
+jest.mock('dotenv');
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 
@@ -23,6 +26,7 @@ describe('buildMqttClientOptions (one factory for test() and the subscriber)', (
   afterEach(() => {
     if (env === undefined) delete process.env.CONNECTOR_EGRESS_ALLOWLIST;
     else process.env.CONNECTOR_EGRESS_ALLOWLIST = env;
+    resetAppConfigForTests();
   });
 
   it('builds the persistent subscriber session with the derived client id', () => {
@@ -133,6 +137,7 @@ describe('buildMqttClientOptions (one factory for test() and the subscriber)', (
 
   it('refuses brokers outside the egress allowlist before any socket is opened', () => {
     process.env.CONNECTOR_EGRESS_ALLOWLIST = 'pi.plant.local';
+    resetAppConfigForTests();
     let caught: unknown;
     try {
       build();
@@ -146,6 +151,7 @@ describe('buildMqttClientOptions (one factory for test() and the subscriber)', (
       health: 'egress_denied',
     });
     process.env.CONNECTOR_EGRESS_ALLOWLIST = 'pi.plant.local, *.plant.local';
+    resetAppConfigForTests();
     expect(build().url).toBe('mqtts://broker.plant.local:8883');
   });
 });

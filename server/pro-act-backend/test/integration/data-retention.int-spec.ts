@@ -4,6 +4,7 @@ import {
   readRetentionPolicy,
   RetentionPolicy,
 } from '../../src/common/retention/retention-policy';
+import { loadAppConfig } from '../../src/config/app-config';
 import { IntegrationHarness } from './harness';
 import { seedPlant } from './support/seed-plant';
 
@@ -11,8 +12,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * DB-07: retention of the audit request log, the append-only audit trail and old raw observation and
- * signal sample partitions. Off by default (every window null); when set, only what is older than the
- * window goes — in batches for the audit tables, by whole monthly partition for raw observations and
+ * signal sample partitions. The windows come from the configuration (audit 30 d, raw 30 d, samples 90 d
+ * by default); a null window keeps that table. Only what is older than the window goes — in batches for the audit tables, by whole monthly partition for raw observations and
  * samples (never the current month) — and the audit trail stays append-only for everything else.
  */
 describe('data retention (DB-07)', () => {
@@ -92,17 +93,23 @@ describe('data retention (DB-07)', () => {
   });
   afterAll(() => harness.stop());
 
-  it('is off by default: unset windows keep everything; a bad value is a configuration error', async () => {
-    expect(readRetentionPolicy({})).toEqual({ ...off, batchSize: 1000 });
-    expect(() => readRetentionPolicy({ RAW_RETENTION_DAYS: '0' })).toThrow(
+  it('defaults to the owner windows; a bad value is a configuration error; null windows keep everything', async () => {
+    expect(readRetentionPolicy(loadAppConfig({}))).toEqual({
+      requestLogDays: 30,
+      auditTrailDays: 30,
+      rawDays: 30,
+      sampleDays: 90,
+      batchSize: 1000,
+    });
+    expect(() => loadAppConfig({ RAW_RETENTION_DAYS: '0' })).toThrow(
       /RAW_RETENTION_DAYS/,
     );
-    expect(() =>
-      readRetentionPolicy({ AUDIT_TRAIL_RETENTION_DAYS: '30.5' }),
-    ).toThrow(/whole number/);
-    expect(() =>
-      readRetentionPolicy({ SAMPLE_RETENTION_DAYS: '90 days' }),
-    ).toThrow(/SAMPLE_RETENTION_DAYS/);
+    expect(() => loadAppConfig({ AUDIT_TRAIL_RETENTION_DAYS: '30.5' })).toThrow(
+      /AUDIT_TRAIL_RETENTION_DAYS: must be an integer/,
+    );
+    expect(() => loadAppConfig({ SAMPLE_RETENTION_DAYS: '90 days' })).toThrow(
+      /SAMPLE_RETENTION_DAYS/,
+    );
     const before = await rawPartitions();
     const samplesBefore = await samplePartitions();
     expect(await service().apply(now, off)).toEqual({
@@ -181,10 +188,12 @@ describe('data retention (DB-07)', () => {
     expect(await ids('audit_log', other)).toEqual(
       [oldTrail.id, keptTrail.id].sort(),
     );
-    const policy = readRetentionPolicy({
-      AUDIT_REQUEST_LOG_RETENTION_DAYS: '30',
-      AUDIT_TRAIL_RETENTION_DAYS: '30',
-    });
+    // the configured audit windows only (raw and samples kept here)
+    const policy: RetentionPolicy = {
+      ...readRetentionPolicy(loadAppConfig({})),
+      rawDays: null,
+      sampleDays: null,
+    };
     expect(policy).toEqual({
       requestLogDays: 30,
       auditTrailDays: 30,
@@ -210,10 +219,9 @@ describe('data retention (DB-07)', () => {
   });
 
   it('drops whole sample partitions older than the 90-day owner window and never the current month', async () => {
-    const policy = readRetentionPolicy({
-      RAW_RETENTION_DAYS: '365',
-      SAMPLE_RETENTION_DAYS: '90',
-    });
+    const policy = readRetentionPolicy(
+      loadAppConfig({ RAW_RETENTION_DAYS: '365', SAMPLE_RETENTION_DAYS: '90' }),
+    );
     expect(policy).toMatchObject({ rawDays: 365, sampleDays: 90 });
     const raw = await rawPartitions();
 

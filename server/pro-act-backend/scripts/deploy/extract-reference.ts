@@ -10,6 +10,7 @@
 import 'dotenv/config';
 import { join, resolve } from 'path';
 import { Client, TypeOverrides } from 'pg';
+import { loadAppConfig } from '../../src/config/app-config';
 import { dbUser } from '../../src/database/connection-env';
 import { extractReference } from './extract/extractor';
 import { writeManifest } from './extract/manifest';
@@ -50,7 +51,7 @@ function connect(env: NodeJS.ProcessEnv): Client {
   return new Client({
     host: env.DB_HOST || 'localhost',
     port: parseInt(env.DB_PORT || '5432', 10),
-    user: dbUser(env),
+    user: dbUser(loadAppConfig(env)),
     password: env.DB_PASSWORD || '',
     database: env.DB_NAME,
     options:

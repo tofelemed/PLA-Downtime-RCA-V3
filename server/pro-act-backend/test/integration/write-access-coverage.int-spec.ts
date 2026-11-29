@@ -19,6 +19,7 @@ import {
   READ_ONLY_ALLOWED_ROUTES,
 } from './support/route-allowlists';
 import { seedEventWorld } from './support/seed-event-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -47,6 +48,7 @@ describe('write access coverage for read-only callers (plan 3.11)', () => {
     // production setting: `register` is an admin route (the dev .env may open it)
     previousRegistration = process.env.AUTH_ALLOW_PUBLIC_REGISTRATION;
     process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = 'false';
+    resetAppConfigForTests();
     await harness.start();
     const world = await seedEventWorld(harness.dataSource);
     const moduleRef = await Test.createTestingModule({
@@ -67,6 +69,7 @@ describe('write access coverage for read-only callers (plan 3.11)', () => {
     } else {
       process.env.AUTH_ALLOW_PUBLIC_REGISTRATION = previousRegistration;
     }
+    resetAppConfigForTests();
     await app?.close();
     await harness.stop();
   });

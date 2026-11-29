@@ -8,8 +8,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { DataSource } from 'typeorm';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
-
-const DEFAULT_WORKER_PORT = 4005;
+import { appConfig } from '../config/app-config';
 
 /**
  * Liveness/readiness probes for the worker process. The worker is a Nest application context
@@ -30,7 +29,7 @@ export class WorkerHealthServer
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    const port = workerPort();
+    const port = appConfig().WORKER_PORT;
     const server = createServer((req, res) => void this.handle(req, res));
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
@@ -90,9 +89,4 @@ function sendJson(
 ): void {
   res.writeHead(statusCode, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
-}
-
-function workerPort(): number {
-  const parsed = Number.parseInt(process.env.WORKER_PORT ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_WORKER_PORT;
 }

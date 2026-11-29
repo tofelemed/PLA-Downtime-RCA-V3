@@ -11,6 +11,7 @@ import { TenantService } from '../tenant/tenant.service';
 import * as bcrypt from 'bcryptjs';
 import { User } from '../users/user.entity';
 import { getRequestContext } from '../common/context/request-context';
+import { appConfig } from '../config/app-config';
 import { AuthenticatedUser } from './interfaces/jwt-payload.interface';
 import { assertCallerMayRegister } from './roles/grant-policy';
 import { mapLegacyRole } from './roles/role-model';
@@ -160,7 +161,7 @@ export class AuthService {
     const callerIsAuthenticated = Boolean(caller?.userId);
     if (callerIsAuthenticated) {
       assertCallerMayRegister(caller!, data);
-    } else if (process.env.AUTH_ALLOW_PUBLIC_REGISTRATION !== 'true') {
+    } else if (!appConfig().AUTH_ALLOW_PUBLIC_REGISTRATION) {
       throw new UnauthorizedException('Registration requires an administrator');
     }
 

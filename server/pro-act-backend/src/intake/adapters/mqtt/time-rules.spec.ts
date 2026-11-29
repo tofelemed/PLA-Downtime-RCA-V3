@@ -6,6 +6,8 @@ import {
   timeRulesOf,
 } from './time-rules';
 
+jest.mock('dotenv');
+
 const RECEIVED = new Date('2026-10-11T06:10:00.000Z');
 const RULES: TimeRules = {
   unit: 'iso',
@@ -136,12 +138,13 @@ describe('time rules (design §4.2 stage 9, contract §3, MQ03)', () => {
   });
 
   it('derives the rules of a profile: contract defaults, stale handling by kind', () => {
+    // MQTT_MAX_PAST_DAYS = 400: a late correction still applies (decision 27, 06 contract §4.6)
     expect(
       timeRulesOf({ kind: 'interval_event_json', topicTemplate: 't' }),
     ).toEqual({
       unit: 'iso',
       maxFutureSkewSeconds: 300,
-      maxPastSeconds: 604_800,
+      maxPastSeconds: 400 * 86_400,
       onStale: 'reject',
     });
     expect(

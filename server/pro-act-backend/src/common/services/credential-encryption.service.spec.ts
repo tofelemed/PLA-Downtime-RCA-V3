@@ -1,7 +1,11 @@
+import { loadAppConfig } from '../../config/app-config';
 import {
   CredentialEncryptionService,
-  keyringFromEnv,
+  keyringFromEnv as keyringFromConfig,
 } from './credential-encryption.service';
+
+const keyringFromEnv = (env: NodeJS.ProcessEnv) =>
+  keyringFromConfig(loadAppConfig(env));
 
 const legacyEnv = { CREDENTIAL_ENCRYPTION_KEY: 'legacy-key-0123456789' };
 const rotatedEnv = {

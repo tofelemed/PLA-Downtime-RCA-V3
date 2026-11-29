@@ -1,3 +1,4 @@
+import { appConfig } from '../../../config/app-config';
 import { AdapterError } from '../adapter-error';
 import { BrokerUrl, parseBrokerUrl } from './broker-url';
 import { PayloadProfile, validatePayloadProfile } from './payload-profile';
@@ -54,12 +55,11 @@ export interface MqttConnectionConfig {
   broker: BrokerUrl;
 }
 
+/** Transport defaults; session expiry and keepalive come from the configuration (`MQTT_*_SECONDS`). */
 export const MQTT_DEFAULTS = {
   protocolVersion: 5,
   qos: 1,
   cleanStart: false,
-  sessionExpirySeconds: 86_400,
-  keepaliveSeconds: 60,
   connectTimeoutSeconds: 30,
   reconnect: { minSeconds: 1, maxSeconds: 60 },
   tls: { mode: 'system' },
@@ -346,10 +346,10 @@ export function parseMqttConfig(
       (block.cleanStart as boolean | undefined) ?? MQTT_DEFAULTS.cleanStart,
     sessionExpirySeconds:
       (block.sessionExpirySeconds as number | undefined) ??
-      MQTT_DEFAULTS.sessionExpirySeconds,
+      appConfig().MQTT_SESSION_EXPIRY_SECONDS,
     keepaliveSeconds:
       (block.keepaliveSeconds as number | undefined) ??
-      MQTT_DEFAULTS.keepaliveSeconds,
+      appConfig().MQTT_KEEPALIVE_SECONDS,
     connectTimeoutSeconds:
       (block.connectTimeoutSeconds as number | undefined) ??
       MQTT_DEFAULTS.connectTimeoutSeconds,

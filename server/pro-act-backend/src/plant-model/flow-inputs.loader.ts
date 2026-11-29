@@ -1,4 +1,5 @@
 import { EntityManager } from 'typeorm';
+import { appConfig } from '../config/app-config';
 import {
   EventRow,
   toEvent,
@@ -133,6 +134,7 @@ export async function loadFlowInputs(
       })),
       levels: bufferLevels,
       maxLevelAgeSeconds: MAX_LEVEL_AGE_SECONDS,
+      maxDepth: appConfig().FLOW_MAX_DEPTH,
     },
     material: [
       ...routes.map((r) => `route:${r.id}`),
@@ -144,13 +146,16 @@ export async function loadFlowInputs(
   };
 }
 
-/** $1 tenant, $2 unit, $3 / $4 window: units downstream of the unit in the approved map (cycles cut). */
+/**
+ * $1 tenant, $2 unit, $3 / $4 window, $5 depth limit (`FLOW_MAX_DEPTH`, the engine's): units downstream of
+ * the unit in the approved map (cycles cut).
+ */
 const DOWNSTREAM_SQL = `WITH RECURSIVE down("unit_id", "depth") AS (
     SELECT $2::uuid, 0
   UNION
     SELECT r."to_unit_id", down."depth" + 1
       FROM "plant_flow_routes" r JOIN down ON r."from_unit_id" = down."unit_id"
-     WHERE r."tenant_id" = $1 AND r."state" = 'approved' AND down."depth" < 32
+     WHERE r."tenant_id" = $1 AND r."state" = 'approved' AND down."depth" < $5
        AND tstzrange(r."effective_from", r."effective_to", '[)') && tstzrange($3, $4, '[)'))
 SELECT DISTINCT "unit_id" FROM down WHERE "unit_id" <> $2::uuid`;
 
@@ -167,6 +172,7 @@ export async function downstreamUnits(
     window.unitId,
     window.from,
     window.to,
+    appConfig().FLOW_MAX_DEPTH,
   ]);
   return rows.map((r) => r.unit_id).sort();
 }

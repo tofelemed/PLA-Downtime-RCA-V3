@@ -1,13 +1,11 @@
 import { IsIn, IsInt, Max, Min } from 'class-validator';
-import {
-  PROCESS_ROLES,
-  ProcessRole,
-} from '../../common/scheduling/process-role';
-import { EnvInt } from './env-parsers';
+import { EnvInt, EnvLowercase } from './env-parsers';
+import { PROCESS_ROLES, ProcessRole } from './process-roles';
 
 /** Process role, worker health port, shutdown drain, outbox relay and the leases of background jobs. */
 export class JobsConfig {
-  /** api = HTTP only, worker = schedulers only, all = both in one process */
+  /** api = HTTP only, worker = schedulers only, all = both in one process (any case) */
+  @EnvLowercase()
   @IsIn(PROCESS_ROLES)
   PROCESS_ROLE: ProcessRole = 'all';
 
