@@ -1953,3 +1953,12 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 - **Supersedes the 2026-10-28 rule "OT never re-codes a stop".** A later, higher gateway revision may replace coding the source itself set (reason code, reason split, schedule class) while no person has coded, recoded, split or verified the event since; it goes through the normal coding path as the connector and is kept in the coding history.
 - **Coding a person entered is never overwritten.** If anyone has coded, edited, split or verified the event, a differing source reason raises the review item `source_reason_changed`, as before.
 - Follows the payload contract (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §4.3); built in Phase 3 (task 3.4).
+
+### 2026-11-30 — Policy sign-off follow-ups N2–N5 (owner, "go with recommendations")
+
+| # | Decision | Built in |
+|---|---|---|
+| N2 | Existing plants: the policy kinds they use today through first-use seeding are inserted **once as approved rows**, history actor "System (migration)", so no figure and no reminder changes. New plants get **drafts** that need approval. | P6 6.0 / 6.3a / 6.6 (pre-flight F27) |
+| N3 | **No SuperAdmin exception for plant-rule sign-off.** The author of a draft can never approve it, whatever their role; SuperAdmin may approve other people's drafts. Self-approval answers 403 `SEPARATION_OF_DUTIES`. Follows decision 24 ("a second person"). | P6 6.2 (pre-flight N01) |
+| N4 | **No code-default fallbacks for plant rules.** When no approved OEE / tolerance policy is in force, the downtime report's calendar basis and the day-coding gate answer 422 "not configured" (`POLICY_NOT_APPROVED`) like every other policy read, and readiness shows the missing sign-off. | P6 (pre-flight N04) |
+| N5 | HDPE-TRAIN's policy change for transition loss (P5 5.1) goes through **draft and second-person approval** via the API (a planner drafts, a second person approves), not a direct insert. | P5 5.1 / 5.15 (pre-flight N16) |
