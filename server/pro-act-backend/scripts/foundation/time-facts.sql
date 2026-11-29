@@ -3,16 +3,39 @@
 -- Task 1.5 reads the T06 count and the seconds-less exclusion count (A04).
 -- Run on the throwaway restore only (BASELINE_RUNBOOK.md):
 --   docker exec -i proact-test-postgres psql -U postgres -d proact_baseline < scripts/foundation/time-facts.sql
+-- Policies are listed by the engine's own resolution rules, not by a literal "latest approved" filter:
+--   loss_accounting: accounting-policies.service.ts find() / policy-bodies-in-force.ts IN_FORCE_SQL;
+--   month_close:     workflow-policies.service.ts find() and close/month-context.ts loadMonthContext().
 \set ON_ERROR_STOP on
 \set tenant_code 'HDPE-TRAIN'
+-- the export window: 1 Nov 00:00 -> 15 Nov 00:00 Asia/Tehran (instants), and its plant dates [first, end)
+\set window_from '2026-10-31T20:30:00Z'
+\set window_to '2026-11-14T20:30:00Z'
+\set window_first_date '2026-11-01'
+\set window_end_date '2026-11-15'
 
 \echo '== tenant: time zone, calendar system, week start =='
 SELECT t.code, t.timezone, t.calendar_system, t.week_start
   FROM tenants t
  WHERE t.code = :'tenant_code';
 
-\echo '== latest approved month_close policy (plant-wide): weekend days, financial calendar =='
-SELECT p.version, p.effective_from, p.effective_to,
+\echo '== loss_accounting versions in force at some period start of the window (approved only; at each period start the engine takes the unit row over the plant-wide row, then the highest version; none: the engine seeds its default) =='
+SELECT p.unit_id, u.code AS unit_code, p.version, p.approved_at,
+       p.effective_from, p.effective_to,
+       p.body ->> 'grain' AS grain,
+       p.body ->> 'dayStart' AS day_start
+  FROM accounting_policies p
+  JOIN tenants t ON t.id = p.tenant_id
+  LEFT JOIN units u ON u.id = p.unit_id
+ WHERE t.code = :'tenant_code'
+   AND p.policy_kind = 'loss_accounting'
+   AND p.approved_at IS NOT NULL
+   AND p.effective_from < :'window_to'::timestamptz
+   AND (p.effective_to IS NULL OR p.effective_to > :'window_from'::timestamptz)
+ ORDER BY p.unit_id NULLS FIRST, p.version DESC;
+
+\echo '== month_close in force now (the engine reads only the plant-wide approved version in force when it runs; none: it seeds its default) =='
+SELECT p.version, p.approved_at, p.effective_from, p.effective_to,
        p.body -> 'weekendDays' AS weekend_days,
        p.body ->> 'financialCalendar' AS financial_calendar
   FROM accounting_policies p
@@ -21,21 +44,31 @@ SELECT p.version, p.effective_from, p.effective_to,
    AND p.policy_kind = 'month_close'
    AND p.unit_id IS NULL
    AND p.approved_at IS NOT NULL
+   AND p.effective_from <= now()
+   AND (p.effective_to IS NULL OR p.effective_to > now())
  ORDER BY p.version DESC
  LIMIT 1;
 
-\echo '== latest approved loss_accounting policy (plant-wide): grain, day start =='
-SELECT p.version, p.effective_from, p.effective_to,
-       p.body ->> 'grain' AS grain,
-       p.body ->> 'dayStart' AS day_start
+\echo '== month_close versions kept by months that cover the window (a month already acted on keeps its own version) =='
+SELECT mc.month_key, mc.calendar, mc.first_date, mc.end_date, mc.state,
+       p.version, p.approved_at,
+       p.body -> 'weekendDays' AS weekend_days,
+       p.body ->> 'financialCalendar' AS financial_calendar
+  FROM month_closes mc
+  JOIN tenants t ON t.id = mc.tenant_id
+  JOIN accounting_policies p ON p.id = mc.policy_id
+ WHERE t.code = :'tenant_code'
+   AND mc.first_date < :'window_end_date'::date
+   AND mc.end_date > :'window_first_date'::date
+ ORDER BY mc.first_date;
+
+\echo '== month_close rows the engine never reads (unit-scoped, or plant-wide and not approved) =='
+SELECT count(*) FILTER (WHERE p.unit_id IS NOT NULL) AS unit_scoped,
+       count(*) FILTER (WHERE p.unit_id IS NULL AND p.approved_at IS NULL) AS plant_wide_unapproved
   FROM accounting_policies p
   JOIN tenants t ON t.id = p.tenant_id
  WHERE t.code = :'tenant_code'
-   AND p.policy_kind = 'loss_accounting'
-   AND p.unit_id IS NULL
-   AND p.approved_at IS NOT NULL
- ORDER BY p.version DESC
- LIMIT 1;
+   AND p.policy_kind = 'month_close';
 
 \echo '== sites =='
 SELECT s.name, s.timezone, s.timezone_fallback, s.operational_day_start, s.is_default
