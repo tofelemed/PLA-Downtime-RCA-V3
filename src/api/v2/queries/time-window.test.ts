@@ -5,7 +5,7 @@ import { shouldRetryQuery } from '@/app/query-client';
 import { jobPollInterval, JOB_POLL_MS } from './ingestion-jobs';
 import { sameEntityQuery, sameTenantQuery } from './placeholder';
 import { stableWindow, v2Keys } from './query-keys';
-import { ceilToMinute, DAY_MS, floorToMinute, rollingWindow, stabilizeWindowParams } from './time-window';
+import { ceilToMinute, DAY_MS, floorToMinute, rollingWindow, stabilizeWindowParams, urlInstant } from './time-window';
 
 describe('minute-stable windows', () => {
   it('widens instants to whole minutes and leaves whole minutes and dates alone', () => {
@@ -15,6 +15,22 @@ describe('minute-stable windows', () => {
     expect(ceilToMinute('2026-10-12T06:30:00.000Z')).toBe('2026-10-12T06:30:00.000Z');
     expect(floorToMinute('2026-10-12')).toBe('2026-10-12');
     expect(ceilToMinute(undefined)).toBeUndefined();
+  });
+
+  it('a seconds-less instant with an offset leaves in the API shape even on a whole minute (R4)', () => {
+    expect(floorToMinute('2026-10-12T06:30+03:30')).toBe('2026-10-12T03:00:00.000Z');
+    expect(ceilToMinute('2026-10-12T06:30Z')).toBe('2026-10-12T06:30:00.000Z');
+  });
+
+  it('urlInstant reads a link bound: date-only (UTC midnight, as the server read it before) and seconds-less become toISOString()', () => {
+    expect(urlInstant('2026-11-01')).toBe('2026-11-01T00:00:00.000Z');
+    expect(urlInstant('2026-11-01T06:00+03:30')).toBe('2026-11-01T02:30:00.000Z');
+    expect(urlInstant('2026-11-01T06:00 03:30')).toBe('2026-11-01T02:30:00.000Z');
+    expect(urlInstant('2026-11-01T02:30:00Z')).toBe('2026-11-01T02:30:00.000Z');
+    expect(urlInstant('2026-11-01T06:00:00')).toBeNull();
+    expect(urlInstant('yesterday')).toBeNull();
+    expect(urlInstant('2026-02-30')).toBeNull();
+    expect(urlInstant(null)).toBeNull();
   });
 
   it('two rolling windows computed within one minute share a key', () => {

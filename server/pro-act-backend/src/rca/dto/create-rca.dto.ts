@@ -21,7 +21,6 @@ function IsJsonTextOrArray(): PropertyDecorator {
     },
   });
 }
-import { Type } from 'class-transformer';
 
 export class CreateRcaDto {
   @ApiProperty({
@@ -68,14 +67,12 @@ export class CreateRcaDto {
   @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
   @IsInstant()
-  @Type(() => Date)
-  targetCloseDate?: Date;
+  targetCloseDate?: string;
 
   @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
   @IsInstant()
-  @Type(() => Date)
-  actualCloseDate?: Date;
+  actualCloseDate?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
@@ -150,8 +147,7 @@ export class CreateRcaDto {
   @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
   @IsInstant()
-  @Type(() => Date)
-  lastUpdated?: Date;
+  lastUpdated?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

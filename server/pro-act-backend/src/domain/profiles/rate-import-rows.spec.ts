@@ -51,6 +51,40 @@ describe('rate import rows (plan 2.2 step 4)', () => {
     expect(rows).toHaveLength(1);
   });
 
+  it('refuses seconds-less and offset-less instants in JSON and CSV rows (R4)', () => {
+    const json = parseImport(
+      {
+        rows: [
+          row({ effectiveFrom: '2026-11-01T00:00Z' }),
+          row({ effectiveTo: '2026-12-01T00:00+03:30' }),
+          row({ effectiveFrom: '2026-11-01T00:00:00' }),
+          row({ effectiveFrom: '2026-11-01T03:30:00+03:30' }),
+        ],
+      },
+      false,
+    );
+    expect(json.errors.map((e) => [e.line, e.code])).toEqual([
+      [1, 'invalid_interval'],
+      [2, 'invalid_interval'],
+      [3, 'invalid_interval'],
+    ]);
+    expect(json.errors[0].message).toBe(
+      'effectiveFrom/effectiveTo must be RFC 3339 instants with seconds and an offset, from < to',
+    );
+    const csv = parseImport(
+      {
+        csv: [
+          HEADER,
+          'unit100,HDPE-A,,115.5,h,2026-11-01T00:00Z,2026-12-01T00:00:00Z',
+        ].join('\n'),
+      },
+      false,
+    );
+    expect(csv.errors.map((e) => [e.line, e.code])).toEqual([
+      [2, 'invalid_interval'],
+    ]);
+  });
+
   it('accepts a zero budget but not a zero sustained (MPC) rate', () => {
     expect(parseImport({ rows: [row({ rate: '0' })] }, false).errors).toEqual(
       [],

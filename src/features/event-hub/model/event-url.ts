@@ -1,3 +1,4 @@
+import { urlWindow } from '@/api/v2/queries/time-window';
 import {
   ARRAY_PARAMS,
   DEFAULT_PHYSICAL_STATES,
@@ -31,7 +32,6 @@ const PARAM_NAMES: Readonly<Record<ArrayFilter, string>> = {
 /** `states=all`: the user cleared the state filter (superseded and retracted rows included). */
 const ALL_STATES = 'all';
 
-const isInstant = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
 const listOf = (value: string | null) => (value ? value.split(',').filter(Boolean) : []);
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
@@ -48,9 +48,7 @@ function openFilterOf(value: string | null): OpenFilter {
 
 /** True when the URL holds explicit bounds (a custom range, a shift, or a link written before A-5). */
 export function hasAbsoluteWindow(params: URLSearchParams): boolean {
-  const from = params.get('from');
-  const to = params.get('to');
-  return isInstant(from) && isInstant(to) && Date.parse(from) < Date.parse(to);
+  return urlWindow(params) !== null;
 }
 
 /** True when the URL names its window (explicit bounds or a rolling key); otherwise the default applies. */
@@ -60,9 +58,8 @@ export function hasWindowParams(params: URLSearchParams): boolean {
 
 function windowOf(params: URLSearchParams, now: number, preset: WindowPreset): FilterWindow {
   const name = params.get('window');
-  if (hasAbsoluteWindow(params)) {
-    return { from: params.get('from') ?? '', to: params.get('to') ?? '', label: relativeWindowOf(name)?.label ?? name ?? 'Custom window' };
-  }
+  const bounds = urlWindow(params);
+  if (bounds) return { ...bounds, label: relativeWindowOf(name)?.label ?? name ?? 'Custom window' };
   const relative = relativeWindowOf(name) ?? preset;
   return { ...presetWindow(relative.hours, relative.label, now), relative: relative.key };
 }

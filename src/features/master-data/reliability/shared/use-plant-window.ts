@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { urlWindow } from '@/api/v2/queries/time-window';
 import { nextPlantDayUtc, startOfPlantDayUtc, utcToPlantLocal } from '@/lib/dates';
 import type { InstantRange } from '@/features/ux-kit/date-inputs';
 
@@ -12,14 +13,9 @@ export function lastPlantDays(days: number, timeZone: string, now: Date = new Da
   return { from: startOfPlantDayUtc(first, timeZone), to: nextPlantDayUtc(today, timeZone) };
 }
 
-const isInstant = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
-
-/** The window named in the address (`from` / `to`, ISO instants), or null when absent or not ordered. */
+/** The window named in the address (`from` / `to`, sent in the API's shape), or null when absent, unreadable or not ordered. */
 export function windowFromParams(params: URLSearchParams): InstantRange | null {
-  const from = params.get('from');
-  const to = params.get('to');
-  if (!isInstant(from) || !isInstant(to) || Date.parse(to) <= Date.parse(from)) return null;
-  return { from, to };
+  return urlWindow(params);
 }
 
 /**

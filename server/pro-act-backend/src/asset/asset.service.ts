@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
+import { assetFieldsOf } from './asset-fields';
 import { Asset } from './asset.entity';
+import { CreateAssetDto } from './dto/create-asset.dto';
+import { UpdateAssetDto } from './dto/update-asset.dto';
 import { RealtimeGateway } from '../realtime.gateway';
 import { findOrThrow } from '../common/helpers/find-or-throw';
 
@@ -22,19 +25,19 @@ export class AssetService {
     return this.assetRepository.findOneBy({ id });
   }
 
-  async create(data: Partial<Asset>): Promise<Asset> {
+  async create(data: CreateAssetDto): Promise<Asset> {
     const asset = this.assetRepository.create({
       id: randomUUID(),
-      ...data,
+      ...assetFieldsOf(data),
     });
     const saved = await this.assetRepository.save(asset);
     this.realtimeGateway.broadcastEntityEvent('Created', 'asset', saved);
     return saved;
   }
 
-  async update(id: string, data: Partial<Asset>): Promise<Asset | null> {
+  async update(id: string, data: UpdateAssetDto): Promise<Asset | null> {
     await findOrThrow(this.findOne(id), 'Asset', id);
-    await this.assetRepository.update(id, data);
+    await this.assetRepository.update(id, assetFieldsOf(data));
     const updated = await findOrThrow(this.findOne(id), 'Asset', id);
     this.realtimeGateway.broadcastEntityEvent('Updated', 'asset', updated);
     return updated;

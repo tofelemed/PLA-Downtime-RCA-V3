@@ -1,5 +1,6 @@
 import { RateTimebase } from '../actuals/actuals.types';
 import { toDec } from '../actuals/decimal';
+import { isInstant } from '../time/instant';
 import { CsvFormatError, readCsv } from './csv-table';
 import { RATE_TIMEBASES, Validity } from './profile.types';
 import { isValidValidity, overlaps } from './version-window';
@@ -7,8 +8,6 @@ import { isValidValidity, overlaps } from './version-window';
 /** At most this many rows per import document. */
 export const MAX_IMPORT_ROWS = 5000;
 
-const INSTANT_WITH_OFFSET =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 const MAX_CODE_LENGTH = 255;
 const DEFAULT_MODE = 'normal';
 
@@ -88,7 +87,7 @@ export function parseImport(
 }
 
 const INTERVAL_MESSAGE =
-  'effectiveFrom/effectiveTo must be ISO instants with an offset, from < to';
+  'effectiveFrom/effectiveTo must be RFC 3339 instants with seconds and an offset, from < to';
 
 function parseRow(
   line: number,
@@ -158,12 +157,9 @@ function code(value: unknown): string | null {
   return trimmed && trimmed.length <= MAX_CODE_LENGTH ? trimmed : null;
 }
 
-/** A Date for an ISO instant with offset; undefined when malformed. */
+/** A Date for an RFC 3339 instant with seconds and an offset (`isInstant`, R4); undefined otherwise. */
 function instant(value: unknown): Date | undefined {
-  if (typeof value !== 'string' || !INSTANT_WITH_OFFSET.test(value))
-    return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  return isInstant(value) ? new Date(value) : undefined;
 }
 
 function overlappingRows(rows: readonly ParsedImportRow[]): ImportRowError[] {

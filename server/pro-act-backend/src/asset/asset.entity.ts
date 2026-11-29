@@ -62,21 +62,21 @@ export class Asset {
   location?: string;
 
   @Column({ name: 'installation_date', type: 'timestamptz', nullable: true })
-  installationDate?: Date;
+  installationDate?: Date | null;
 
   @Column({
     name: 'last_maintenance_date',
     type: 'timestamptz',
     nullable: true,
   })
-  lastMaintenanceDate?: Date;
+  lastMaintenanceDate?: Date | null;
 
   @Column({
     name: 'next_maintenance_date',
     type: 'timestamptz',
     nullable: true,
   })
-  nextMaintenanceDate?: Date;
+  nextMaintenanceDate?: Date | null;
 
   @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
   tenantId?: string;

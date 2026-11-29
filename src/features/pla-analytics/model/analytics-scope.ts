@@ -10,7 +10,7 @@ import type { DowntimeReportQuery, ExportRequest, OeeReportQuery, ReportQueryBas
 import type { QueryOf } from '@/api/v2/schema-types';
 import type { LedgerKind } from '@/api/v2/types/period-overview';
 import type { LossTreeGroupBy, LossTreeMetricParam, TrendGroup } from '@/api/v2/types/pla-analytics';
-import { HOUR_MS, rollingWindow } from '@/api/v2/queries/time-window';
+import { HOUR_MS, rollingWindow, urlWindow } from '@/api/v2/queries/time-window';
 import { DEFAULT_PRESET } from '@/features/downtime-analysis/model/downtime-filters';
 import { relativeWindowOf } from '@/features/event-hub/model/relative-window';
 import { snapToProductionDays } from './window-range';
@@ -89,8 +89,6 @@ function windowLabelOf(name: string | null): string {
   return relativeWindowOf(name)?.label ?? name;
 }
 
-const isInstant = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
-
 /** Page-level defaults: management reports show approved figures unless the user chooses otherwise (SME R12). */
 export interface ScopeDefaults {
   approvedByDefault?: boolean;
@@ -128,12 +126,11 @@ function approvedOf(params: URLSearchParams, defaults: ScopeDefaults): boolean {
  * (`window=24h`, or its label) resolved at `now`, else the last 7 days ending `now`.
  */
 function windowOf(params: URLSearchParams, now: number, defaults: ScopeDefaults): Pick<AnalyticsScope, 'from' | 'to' | 'windowLabel'> {
-  const from = params.get('from');
-  const to = params.get('to');
+  const asked = urlWindow(params);
   const name = params.get('window');
   const rolling = relativeWindowOf(name);
-  if (isInstant(from) && isInstant(to) && Date.parse(from) < Date.parse(to)) {
-    const bounds = rolling ? snapped({ from, to }, rolling.hours, defaults) : { from, to };
+  if (asked) {
+    const bounds = rolling ? snapped(asked, rolling.hours, defaults) : asked;
     return { ...bounds, windowLabel: windowLabelOf(name) };
   }
   const preset = rolling ?? DEFAULT_PRESET;

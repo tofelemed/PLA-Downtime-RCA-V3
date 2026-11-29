@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsUUID, IsOptional } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 export class CreateAssetDto {
   @ApiProperty()
@@ -57,20 +57,20 @@ export class CreateAssetDto {
   @IsOptional()
   location?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false, nullable: true })
   @IsOptional()
-  @Type(() => Date)
-  installationDate?: Date;
+  @IsInstant()
+  installationDate?: string | null;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false, nullable: true })
   @IsOptional()
-  @Type(() => Date)
-  lastMaintenanceDate?: Date;
+  @IsInstant()
+  lastMaintenanceDate?: string | null;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false, nullable: true })
   @IsOptional()
-  @Type(() => Date)
-  nextMaintenanceDate?: Date;
+  @IsInstant()
+  nextMaintenanceDate?: string | null;
 
   @ApiProperty({ required: false })
   @IsUUID()

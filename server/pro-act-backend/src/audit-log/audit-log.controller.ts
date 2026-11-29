@@ -15,9 +15,9 @@ import {
   ApiTags,
   ApiBearerAuth,
   ApiResponse,
-  ApiQuery,
   ApiOperation,
 } from '@nestjs/swagger';
+import { AuditLogQueryDto } from './dto/audit-log-query.dto';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { SkipAudit } from './skip-audit.decorator';
@@ -52,43 +52,14 @@ export class AuditLogController {
     description:
       'FORBIDDEN_ROLE, or TENANT_MISMATCH when tenantId names another tenant',
   })
-  @ApiQuery({
-    name: 'tenantId',
-    required: false,
-    description: 'must be the acting tenant when given',
-  })
-  @ApiQuery({ name: 'userId', required: false })
-  @ApiQuery({ name: 'entityType', required: false })
-  @ApiQuery({ name: 'entityId', required: false })
-  @ApiQuery({ name: 'action', required: false })
-  @ApiQuery({ name: 'startDate', required: false })
-  @ApiQuery({ name: 'endDate', required: false })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    description: 'page size 1-500 (default 500; larger values are capped)',
-  })
-  @ApiQuery({ name: 'offset', required: false })
   findAll(
     @Ctx() ctx: RequestContext,
-    @Query('tenantId') tenantId?: string,
-    @Query('userId') userId?: string,
-    @Query('entityType') entityType?: string,
-    @Query('entityId') entityId?: string,
-    @Query('action') action?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
+    @Query() query: AuditLogQueryDto,
   ): Promise<AuditLog[]> {
+    const { tenantId, limit, offset, ...filters } = query;
     return this.auditLogService.findWithFilters({
+      ...filters,
       tenantId: this.auditLogService.readableTenant(ctx, tenantId),
-      userId,
-      entityType,
-      entityId,
-      action,
-      startDate,
-      endDate,
       limit: auditListLimit(limit),
       offset: offset ? parseInt(offset, 10) : undefined,
     });

@@ -8,13 +8,44 @@
 export const MINUTE_MS = 60_000;
 
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+/** A zoned time without seconds (`…T06:30+03:30`, `…T06:30Z`): the API refuses it (R4), so it is rewritten. */
+const SECONDS_LESS_ZONED = /T\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/;
+const URL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const URL_ZONED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 function roundInstant(value: string | undefined | null, direction: 'down' | 'up'): string | undefined | null {
   if (typeof value !== 'string' || !INSTANT.test(value)) return value;
   const ms = Date.parse(value);
   if (Number.isNaN(ms)) return value;
   const rounded = direction === 'down' ? Math.floor(ms / MINUTE_MS) * MINUTE_MS : Math.ceil(ms / MINUTE_MS) * MINUTE_MS;
-  return rounded === ms ? value : new Date(rounded).toISOString();
+  return rounded === ms && !SECONDS_LESS_ZONED.test(value) ? value : new Date(rounded).toISOString();
+}
+
+function isCalendarDay(day: string): boolean {
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+}
+
+/**
+ * A window bound read from an address (`from` / `to` of a bookmark or an old link) in the API's shape
+ * (`toISOString()`, R4). A date-only bound is UTC midnight, as the server read such links before; a seconds-less
+ * zoned time keeps its instant; a `+` the query string decoded to a space is restored. An offset-less time is not
+ * guessed in the browser's zone: it, an impossible date and anything unreadable give null (the page's default window).
+ */
+export function urlInstant(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const text = value.trim().replace(/ (\d{2}:\d{2})$/, '+$1');
+  if (!URL_DATE.test(text) && !URL_ZONED.test(text)) return null;
+  const ms = Date.parse(text);
+  if (Number.isNaN(ms) || !isCalendarDay(text.slice(0, 10))) return null;
+  return new Date(ms).toISOString();
+}
+
+/** The `from` / `to` window of an address in the API's shape (`urlInstant`), or null when absent, unreadable or not ordered. */
+export function urlWindow(params: URLSearchParams): { from: string; to: string } | null {
+  const from = urlInstant(params.get('from'));
+  const to = urlInstant(params.get('to'));
+  return from && to && Date.parse(from) < Date.parse(to) ? { from, to } : null;
 }
 
 /** `from` floored to the minute (date-only and non-instant values are returned unchanged). */

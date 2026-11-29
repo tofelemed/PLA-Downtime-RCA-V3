@@ -1,4 +1,5 @@
 import type { DowntimeReportQuery } from '@/api/v2/queries/reports';
+import { urlWindow } from '@/api/v2/queries/time-window';
 import { relativeWindowOf, resolveRelativeWindow, type RelativeWindowKey } from '@/features/event-hub/model/relative-window';
 
 /** Schedule class filter of the report (`all` = parameter left out). */
@@ -57,15 +58,11 @@ export function presetWindow(hours: number, now: number): { from: string; to: st
 const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
   value !== null && (values as readonly string[]).includes(value) ? (value as T) : fallback;
 
-const isInstant = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
-
 const list = (value: string | null) => (value ? value.split(',').filter(Boolean) : []);
 
 /** True when the URL holds explicit bounds (chosen dates, or a link written before A-5). */
 export function hasAbsoluteWindow(params: URLSearchParams): boolean {
-  const from = params.get('from');
-  const to = params.get('to');
-  return isInstant(from) && isInstant(to) && Date.parse(from) < Date.parse(to);
+  return urlWindow(params) !== null;
 }
 
 /** True when the URL names its window (explicit bounds or a rolling key); otherwise the default applies. */
@@ -73,9 +70,8 @@ export const hasWindowParams = (params: URLSearchParams) => hasAbsoluteWindow(pa
 
 function windowOf(params: URLSearchParams, now: number): Pick<DowntimeFilters, 'from' | 'to' | 'windowLabel' | 'relativeWindow'> {
   const name = params.get('window');
-  if (hasAbsoluteWindow(params)) {
-    return { from: params.get('from') ?? '', to: params.get('to') ?? '', windowLabel: relativeWindowOf(name)?.label ?? name ?? 'Custom window', relativeWindow: null };
-  }
+  const bounds = urlWindow(params);
+  if (bounds) return { ...bounds, windowLabel: relativeWindowOf(name)?.label ?? name ?? 'Custom window', relativeWindow: null };
   const relative = relativeWindowOf(name) ?? DEFAULT_PRESET;
   return { ...presetWindow(relative.hours, now), windowLabel: relative.label, relativeWindow: relative.key };
 }

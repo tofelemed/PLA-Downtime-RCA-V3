@@ -58,7 +58,7 @@ function swaggerFormat(target: Constructor, property: string): unknown {
 
 /** `Class.property` of each validated property, with the wire rule it carries and the format it documents. */
 async function validatedFields(): Promise<
-  Array<{ field: string; rules: string[]; format: unknown }>
+  Array<{ field: string; rules: string[]; format: unknown; type: unknown }>
 > {
   const storage = getMetadataStorage();
   return (await dtoClasses()).flatMap((target) => {
@@ -79,6 +79,11 @@ async function validatedFields(): Promise<
       field: `${target.name}.${property}`,
       rules,
       format: swaggerFormat(target, property),
+      type: Reflect.getMetadata(
+        'design:type',
+        target.prototype as object,
+        property,
+      ) as unknown,
     }));
   });
 }
@@ -144,17 +149,23 @@ describe('instants and dates at the API boundary (R4, Task 1.2)', () => {
     ).toContain('changeDate');
   });
 
-  it('no DTO under src/ still uses IsISO8601, IsDateString or Matches(INSTANT)', () => {
+  it('no DTO under src/ still uses IsISO8601, IsDateString, Matches(INSTANT) or @Type(() => Date)', () => {
     expect(sourceFiles()).toContain('src/main.ts');
     expect(
-      grepSources(/@IsISO8601\(|@IsDateString\(|Matches\(INSTANT/),
+      grepSources(
+        /@IsISO8601\(|@IsDateString\(|Matches\(INSTANT|Type\(\(\) => Date\)/,
+      ),
     ).toEqual([]);
   });
 
-  it('every validated field documented as date-time or date carries IsInstant or IsOperationalDate, and the reverse', async () => {
+  it('every validated field documented as date-time or date carries IsInstant or IsOperationalDate, the reverse, and none is declared as Date', async () => {
     const fields = await validatedFields();
-    const problems = fields.flatMap(({ field, rules, format }) => {
+    const problems = fields.flatMap(({ field, rules, format, type }) => {
       const found: string[] = [];
+      if (type === Date)
+        found.push(
+          `${field}: declared as Date (an instant arrives as a string)`,
+        );
       for (const [wire, rule] of Object.entries(WIRE_RULE)) {
         if (format === wire && !rules.includes(rule))
           found.push(`${field}: format ${wire} without ${rule}`);
