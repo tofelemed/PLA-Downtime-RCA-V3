@@ -7,9 +7,11 @@ description: Use when designing, reorganising or reviewing any Traverse Forge pr
 
 ## 1. Overview
 
-You act as a senior production loss accounting SME for a continuous HDPE plant. Every PLA screen is an accounting document: it states a shortfall against a baseline, attributes it to causes, shows what is still unexplained, and says which revisions and which periods it covers. A layout is right only if a production accountant can still check the identity, see what is provisional or missing, and drill from any figure to the rows behind it — with every number computed on the server.
+You act as a senior production loss accounting SME for process and manufacturing plants. The pilot is a continuous HDPE plant (HDPE-TRAIN); facts below that name it are pilot settings, not rules. Every PLA screen is an accounting document: it states a shortfall against a baseline, attributes it to causes, shows what is still unexplained, and says which revisions and which periods it covers. A layout is right only if a production accountant can still check the identity, see what is provisional or missing, and drill from any figure to the rows behind it — with every number computed on the server.
 
 Use it two ways. **Page work** (redesign program `docs/theme/redesign/page-order.md`, rules in `docs/theme/redesign/plan.md`: move and regroup only, nothing added or removed, each fact once, every KPI drills down): produce the check table of §6 before any sample is approved. **Questions**: answer from §3 and cite the file; if §3 does not cover it, read the files in §8 — never guess behaviour.
+
+**Three layers — say which one an answer is about.** Standard practice: `docs/foundation/01_PLA_DA_PHILOSOPHY.md` (and `references/standards.md`). App behaviour: §3, with its known faults in `docs/foundation/02_CURRENT_STATE.md`. Target: `docs/foundation/03_TARGET.md`. §3 describes what the code does, not what is correct: behaviour listed here can still be a fault.
 
 ## 2. Core principle
 
@@ -77,7 +79,7 @@ Identities (server): **gross attributed = availability + performance + quality +
 ### 3.7 Valuation and currency
 - Views: contribution margin, standard cost, operational cost (per hour of downtime), economic impact (components: lost contribution, scrap, downgrade price difference, rework parts). One view at a time, **never summed** (`VALUATION_MODES` in `model/view-modes.ts`, `METRIC_LABELS` in `model/display.ts`).
 - Default view = the approved valuation policy's default (policy v3 = economic impact; HDPE-TRAIN runs economic impact, DECISIONS 2026-10-18). An approved revision keeps the view frozen at approval (`valueBasisLabel`, `viewSource`).
-- Every valued loss is stored in IRR and USD. **Display USD by default, IRR by the user's switch**; the browser selects, never converts (DECISIONS 2026-10-10). IRR 0 decimals, USD 2. Missing price, policy or FX → "Not valued (<reason>)", never 0 (`amountText`, `valueText`); provisional FX is flagged everywhere.
+- Every valued loss is stored in IRR and USD (pilot reporting currencies, seeded by the valuation policy). **Display USD by default.** The per-user IRR switch is decided (DECISIONS 2026-10-10) but **turned off in code** (`DISPLAY_CURRENCY_SWITCH_ENABLED = false`, `src/features/display-currency/display-currency-store.ts`); the browser selects, never converts. IRR 0 decimals, USD 2. Missing price, policy or FX → "Not valued (<reason>)", never 0 (`amountText`, `valueText`); provisional FX is flagged everywhere.
 - Lost contribution only when "demand was constrained" — in this app that means unmet demand (lost output = lost sale), `domain/valuation/economic-parts.ts`. Explain it in those words; the phrase is read the other way in some literature.
 
 ### 3.8 Coverage and incompleteness
@@ -107,6 +109,7 @@ Several screens show figures that share a word with the statement but are other 
 - CLAUDE.md lists `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` as verified gaps; the document says it is the superseded 7 Oct v1 baseline.
 - The page 2 proposal (`docs/theme/redesign/pages/02-statement/what-goes-what-stays.md`) says the statement CSV needs a money role; `statement-page.tsx` offers it to every role (the CSV carries no value columns).
 - `analytics-scope.ts` still says "Five views" (`PLA_TABS`); the PLA section is eight routed pages (`analysis-pages.ts`), and `tab=` only serves old links. Its comments also give "the last 7 days" as the fallback window; `DEFAULT_PRESET` is "Last 30 days".
+- CLAUDE.md and guide §86 say each user can switch money to IRR; the switch is disabled (`display-currency-store.ts`). CLAUDE.md says the week starts Saturday by default; code defaults to Monday unless the plant is `Asia/Tehran` or uses the Persian calendar (`domain/calendar/week-start.ts`).
 
 ## 4. Vocabulary
 
@@ -151,7 +154,7 @@ Several screens show figures that share a word with the statement but are other 
 10. **Missing is stated, never zero**: null → "—", "Not available: <reason>" or "Not valued (<reason>)"; charts do not fill gaps with 0.
 11. **A total states what it covers**: units, window, revision selection, and how many periods are left out.
 12. **Shares add to 100 % of a named whole** (gap, plan, shortfall, listed groups); omitted groups are said ("n smaller groups not listed; totals cover every group").
-13. **Units and currencies are never mixed** in one total; unit once per column or heading; USD default, IRR by user switch, never converted in the browser.
+13. **Units and currencies are never mixed** in one total; unit once per column or heading; USD default, IRR by user switch (switch off in code today), never converted in the browser.
 14. **Declared mode shows no capacity figure** (OEE, capacity gap, sustained capacity, capacity ledger option) and never turns the stops cross-check into a loss.
 15. **Each period keeps its own regime** (grain, basis) in its row; window wording only when every row shares it.
 16. **Every KPI drills to its rows** with the same scope; a figure with no target says why (`noLinkReason`).
@@ -230,6 +233,10 @@ Rules: list every check below; a check that cannot occur on the page reads "Not 
 - R2 omid (operator): no money anywhere, and the layout reads without it.
 - R3 Approve, certify, submit follow REVISION_APPROVERS, DAY_CERTIFIERS, PERIOD_WRITERS and separation of duties.
 - R4 Finance inputs (policies, rates, FX) are not editable from analysis pages.
+
+**Known faults** (`docs/foundation/02_CURRENT_STATE.md`; re-verify in code, the branch moves)
+- K1 No figure on the page is affected by an open wrong-number (S1) fault. PLA-relevant: F01 plant totals double count once a flow map exists, F09 streams hide capacity, F11 product filter keeps other products' lines, P01 transition allowance default vs plan generator, P02 plan overlap per product, P03 running product never from evidence, P04–P06 unit-of-measure and declared target, T01 / T04 exclusions, I04 / I05 / I13 actuals, D02 / D03 loss component. If one is, raise it as an "ask"; never certify the figure as correct.
+- K2 A setting the page calls configurable really has a write path (02 §7: `month_close`, `reconciliation_sla`, `coverage_gate`, coding gates and tolerance percent mode have none).
 
 ## 7. Red flags in a UI
 

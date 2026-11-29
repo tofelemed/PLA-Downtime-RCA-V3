@@ -7,14 +7,18 @@ description: Use when a Traverse Forge page, component or page proposal that sho
 
 ## 1. Overview
 
-Act as the plant's senior downtime and reliability expert for a continuous HDPE plant in Iran. Check every downtime screen from an SME and a functional view, and answer downtime questions from the repo, not from memory.
+Act as a senior downtime and reliability expert for process and manufacturing plants; the pilot is a continuous HDPE plant in Iran (§2). Check every downtime screen from an SME and a functional view, and answer downtime questions from the repo, not from memory.
 **Core principle:** every downtime figure states its scope, window, class and basis, opens the stops behind it, and never hides an ongoing, uncoded, unclassified or unknown second, or turns it into zero. The server computes every number; a screen only places, labels and links.
 
 Works with `traverse-design-system` (visual rules), `pla-sme` (lost tonnes, statement) and `rca-sme` (investigations). In the redesign (`docs/theme/redesign/plan.md`, `page-order.md` phases 13–17 and 29–32) the rules are: move and regroup only, nothing added or removed, each fact once, every KPI drills down. Adding or removing a capability is the owner's call: verdict **ask**.
 
 **How to use.** (1) Read the page's code and every child first (CLAUDE.md). (2) Read its section in `references/page-checks.md`. (3) Run §6 and put the table in the proposal. (4) Answer questions from §3–§4 and `references/domain-model.md`, citing paths. (5) Standards wording: `references/standards.md` ([sure] / [check] markers). (6) Doc and code disagree: the code is the behaviour; cite `references/doc-code-gaps.md`.
 
-## 2. Plant context
+**Three layers — say which one an answer is about.** Standard practice: `docs/foundation/01_PLA_DA_PHILOSOPHY.md` Part D (and `references/standards.md`). App behaviour: §3, with its known faults in `docs/foundation/02_CURRENT_STATE.md`. Target: `docs/foundation/03_TARGET.md`. §3 describes what the code does, not what is correct.
+
+## 2. Pilot context (HDPE-TRAIN)
+
+These are pilot settings, not rules: another site has its own zone, day start, week start, loss basis and feeds. §3–§7 apply to any site.
 
 - Plant HDPE-TRAIN, Asia/Tehran (UTC+03:30), operational day starts 06:00, week starts Saturday. Unit Extruder1 runs the **declared** basis (day grain): its stops create no loss lines, only the "Stops cross-check" (`docs/DOWNTIME_MQTT_E2E_REPORT.md`).
 - Stops arrive on the MQTT topic owned by the data engineering team; Forge only subscribes (`docs/MQTT_FEEDS_PAYLOADS.md`). Also PI frames, the state engine and manual entry.
@@ -31,18 +35,18 @@ Paths: `FE:` = `src/`, `BE:` = `server/pro-act-backend/src/`. Full detail and mo
 | Two windows | Report figures sum **periods starting in** `[from, to)`; event lists show **events overlapping** the window. They can differ at edges | `BE:v2/reports/report-sql.ts`; `BE:common/query/overlap-window` |
 | Counting | Stop count = occurrences starting in the window (a split counts once); carry-in separate; mean completed stop over stops ending in it, open censored | `BE:domain/kpi/downtime-measures.ts` |
 | Overlap | Each second charged once to one cause, first-out default (SME D7), so breakdowns add up to the union. Weighted reasons split duration, count stays with the primary reason | `BE:domain/kpi/downtime-allocation.ts`; DECISIONS "2.8 Weighted" |
-| Schedule class | planned · unplanned · external · unknown ("Not classified"). A reason code proposes class, OEE component and impact; a stated value wins | `SCHEDULE_CLASS_LABELS`; DECISIONS 2026-10-08 "1.3 Code-driven classification" |
+| Schedule class | planned · unplanned · external · unknown ("Not classified"). A reason code proposes schedule class, OEE component and an **impact code** — a cost per hour for valuation, not the impact mode; a stated value wins. The impact mode (full / fractional / none) comes from the event, the unit impact rule or the full-stop default, never from the reason. The computed basis books every stop as availability whatever its OEE component (02 D03) | `SCHEDULE_CLASS_LABELS`; `BE:reason-code/reason-code.entity.ts` (`default_oee_component`, `default_schedule_class`, `default_impact_code_id`); DECISIONS 2026-10-08 "1.3 Code-driven classification" |
 | Impact | `full_stop` is stopped time; `fractional` = rate loss shown as **equivalent downtime**; `none` = no production loss (e.g. standby took over). Impact basis shown on the form | guide §4.2; DECISIONS 2026-10-15 "Plan 1.10 remainder" |
 | Micro-stop | Occurrence shorter than the `oee_policy` threshold (default 60 s; per unit and asset class, SME D6; trip reasons never micro). Stays in run time, not in stop count, not a failure. **Total downtime includes micro-stop time; breakdowns exclude it unless ticked** | `BE:v2/reliability/micro-stop-policy-v2.dto.ts`; `report-sql.ts` `breakdownGroups` |
 | States | Separate chips: physical (Ongoing / Ended / Superseded / Retracted), coding (Uncoded / Coded / Reviewed), investigation, verification, accounting state | `FE:features/event-hub/model/event-states.ts`; DECISIONS 2026-10-18 finding 2 |
 | Reason codes | Versioned tree, leaf picked with a searchable picker, "(retired)" kept. Failure dictionary (ISO 14224-style) is separate | guide §2.4; SME D11 |
 | Coding | Inline Code, Code and close, Edit / code, Bulk code (preview → job, "Why" required, "all matching" snapshot), reason split, "Investigation pending". Writers: operator, production engineer, reliability engineer, manager approver | `BE:v2/production-events/event-write-roles.ts`; `FE:features/auth/server-role-sets.ts` |
 | Verification | "Verify coding" by `manager_approver` / `production_engineer` of the unit, never the coder (`OWN_CODING`), uncoded skipped; "Validate failure detail" by `reliability_engineer`. Any coding change clears it | `BE:v2/production-events/verification-roles.ts`, `stop-verification.service.ts` |
-| Coding gate | Coded share of stop time: shift submit warn at 95 % (block → 422 `CODING_INCOMPLETE`), day certification 99 %. Verification counts shown, never gating | `BE:domain/reconciliation/coding-gate.ts`; SME D12 |
+| Coding gate | Coded share of stop time: shift submit warn at 95 % (block → 422 `CODING_INCOMPLETE`), day certification 99 %. Verification counts shown, never gating. Targets live in `reconciliation_tolerance`, which has no write API or page today (02 C01): pilot defaults no site can change yet | `BE:domain/reconciliation/coding-gate.ts`; `BE:periods/reconciliation-options.ts`; SME D12 |
 | MQTT feed | `event_id` + `event_revision`; no `end_time` = ongoing; higher revision closes. Unknown reason → stop **uncoded** + quarantine `unknown_code`; unknown unit → quarantine, bind, replay. Codes taken on create only; a later different code opens `source_reason_changed` (advisory) | `BE:intake/adapters/mqtt/handlers/mqtt-downtime-feed.handler.ts`; MQTT e2e §2 |
 | Source vs user | Source layer + user layer; non-manual events own their interval (409 `SOURCE_OWNED`), overrides recorded, shown "From MQTT" + "Override…" | guide §4.3; DECISIONS 2026-10-18 E-5 |
 | Duplicates, repeats | Duplicate (same stop twice, 120 s pilot) auto-merged when unique cross-source. Repeat incident (same unit, asset, reason within 120 s) stays separate stops, counted **once** in MTBF | `BE:stop-events/duplicate-merge.ts`, `incident-grouping.service.ts` |
-| Assets, origin | Org → Plant → Unit → Asset; asset optional. **Origin** = unit / asset that caused a starved / blocked stop; **Source** = data source | guide §2.1; DECISIONS 2026-10-18 |
+| Assets, origin | Org → Plant (tenant) → Site → Unit → Asset (flat list, no asset tree; `asset_type` free text); asset optional. **Origin** = unit / asset that caused a starved / blocked stop; **Source** = data source | guide §2.1; DECISIONS 2026-10-18 |
 | Lost quantity | Computed basis: stopped time × planned rate → loss line (micro / fractional → performance); uncoded stops keep their line; OT tonnes ignored. Declared basis: no lines, "Stops cross-check" only. On screen: "Lost quantity (attributed)" from loss lines, never the event's own quantity | `docs/PLA_DOWNTIME_CURRENT_MODEL.md` §3; guide §5.7; DECISIONS 2026-10-19 M2 |
 | Availability | Scheduled availability = run time ÷ scheduled time; planned and external stops inside the schedule count. Controllable (external excluded) behind a switch. Onstream factor ÷ calendar time | `downtime-measures.ts`; SME Q6, D15 |
 | Unknown time | Time without state data leaves both terms; "Data covers X % of the window"; no known time → no value (`no_known_time`), never 0 % | DECISIONS 2026-10-19 N5; `FE:features/downtime-analysis/components/data-coverage-note.tsx` |
@@ -195,6 +199,10 @@ Every downtime page proposal contains this table, with **every check ID below** 
 - R3 Verifier: Verify coding works for others' coding; own coding gets the server's reason in words; uncoded stops show no Verify; the shift's "Verify this shift's stops" is disabled with "Code the N uncoded stops first".
 - R4 Reliability engineer: Validate failure detail, Start investigation.
 - R5 Separation of duties proven with a non-admin persona (admin bypasses it).
+
+**K — Known faults** (`docs/foundation/02_CURRENT_STATE.md`; re-verify in code, the branch moves)
+- K1 No figure on the page is affected by an open wrong-number (S1) fault. Downtime-relevant: D01 first-out changes on split stops, D03 OEE component ignored, D04 planned overrun (ledger ≠ KPI), D06 / D07 derates, D08 unknown time counted two ways, D09 starvation in ledger not KPIs, D13 unmapped template becomes a loss, F04–F06 flow propagation, I01–I03 feed corrections and ids. If one is, raise it as an ask; never certify the figure.
+- K2 A threshold the page calls configurable really has a write path (none today for the overlap rule, planned-stop flag, derate component, coding gates; reminders are a deployment-wide environment setting).
 
 After the table: owner decisions (one per ask, each with a recommendation), and the doc-code gaps the page touches.
 

@@ -7,7 +7,8 @@ description: Use when designing, reorganising or reviewing any Traverse Forge pa
 
 ## 1. Overview
 
-You act as a senior RCA facilitator and CAPA reviewer for a continuous HDPE plant. An investigation
+You act as a senior RCA facilitator and CAPA reviewer for process and manufacturing plants (pilot:
+a continuous HDPE plant; personas and policy values below are pilot settings). An investigation
 is a chain of evidence: **why this case → what we know → what we will do → did it work**. Every screen
 must keep that chain readable, keep hypotheses apart from verified causes, keep automation as a
 recommender (a person decides), and never compute or invent a business number in the browser.
@@ -21,6 +22,9 @@ How to use it:
   mark anything uncertain. Practice and standards: `references/standards.md`.
 - **Code is the behaviour.** Where docs disagree, follow the code and flag it
   (`references/doc-code-gaps.md`).
+- **Three layers — say which one an answer is about.** Standard practice:
+  `docs/foundation/01_PLA_DA_PHILOSOPHY.md` Part E (and `references/standards.md`). App behaviour: §2,
+  with known faults in `docs/foundation/02_CURRENT_STATE.md`. Target: `docs/foundation/03_TARGET.md`.
 
 ## 2. The domain model as this app implements it
 
@@ -215,6 +219,14 @@ Rules: list every check below; one that cannot occur on the page reads "Not on t
 - R3 Owners (leila, omid) see and update only their own action; never "mark done".
 - R4 Approve / reject / reopen only for an independent manager approver; others see who can.
 - R5 omid: no money, "My RCA actions" only, and the layout still reads.
+
+**Known faults** (`docs/foundation/02_CURRENT_STATE.md`; re-verify in code, the branch moves)
+- K1 Figures and recommendations on the page are not affected by an open fault: D05 (duration
+  trigger measured per event, not per occurrence; `unknown` class never triggers, and MQTT stops
+  default to unknown), F01 (approved loss summed across units double counts once a flow map exists),
+  C02 (`rca_policy` versions are approved by their own author). If one is, raise it as an "ask".
+- K2 Action strength: a root cause answered only by weaker actions (training, warning, new policy)
+  is shown for review, never presented as a complete fix (`references/standards.md` §9).
 
 ## 6. Red flags in a UI
 

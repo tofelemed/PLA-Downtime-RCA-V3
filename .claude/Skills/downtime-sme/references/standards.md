@@ -70,3 +70,20 @@ Applies to an HDPE plant (petrochemical). **[sure]** unless marked.
 - A reliability engineer asks: which assets and failure modes repeat, and is MTBF falling? Show failures, exposure, incidents, the failure definition.
 - A manager asks: how much availability did we lose, to what, and are the figures approved? Show the headline with its denominator, the class split, provisional / approved.
 - Every answer ends at the stop records that make it up.
+
+## 8. Added from web research (22 Nov 2026)
+
+Full write-up with worked examples: `docs/foundation/01_PLA_DA_PHILOSOPHY.md` Part D. App faults named here: `docs/foundation/02_CURRENT_STATE.md`.
+
+| Practice | What it says | Certainty | In the app |
+|---|---|---|---|
+| **SMRP 3.5.2 MTTR** | "Mean Time To Repair or Replace" = total repair / replacement time ÷ events, delays included; EN 15341 reads the R as *restore*; SMRP calls the difference academic | **[practice]** (copy of the SMRP sheet); settles §3's "repair vs restoration" [check] for SMRP | "Mean active repair time (MTTR)" + "Mean time to restore production", side by side |
+| **ISO 14224 taxonomy** | 9 levels: industry, business category, installation, plant / unit, section / system, equipment unit, subunit, component / maintainable item, part. Levels 1–5 use / location, 6–9 equipment subdivision; level 6 is the common reporting level | **[practice]** (secondary sources agree; level-6 name varies) | Organization → Plant → Site → Unit → Asset (flat); failure dictionary adds equipment class and maintainable item |
+| **ISO 14224 mechanism vs cause** | Mechanism = physical / chemical process that leads to failure (observed); cause = underlying root. Do not confuse them | **[sure]** | Separate fields in the failure dictionary |
+| **JIPM process losses** | Eight process-plant losses (list in `pla-sme` standards §6); confirms §5's [check] list | **[practice]** | — |
+| **Reason-code design** | 2–3 levels (4 causes selection fatigue); one-sentence operational definition per leaf; smallest actionable set; named owner; micro-stops aggregated, not coded by hand; micro-stop cut-offs of 1–5 min are conventions, no standard | **[practice]** (vendor guides agree) | Versioned tree; micro-stop threshold per unit / asset class (60 s pilot) |
+| **Chronic vs sporadic** | Sporadic = large visible deviation, triggers RCA; chronic = small, frequent, accepted as normal, usually larger in total and below RCA triggers | **[practice]** (Reliability Center) | Repeat-failure and cumulative-loss triggers; no chronic view |
+| **Frequency × duration (jack-knife) log scatter** | Stop count vs mean duration per reason / asset: many short = chronic (reliability), few long = acute (maintainability) | **[check]** citation (Knights, 2001) | Not built |
+| **Bad actors** | Pareto of failure frequency, downtime hours or repair cost, weighted by criticality; track after the fix | **[practice]** | Bad-actor report |
+
+Sources: [SMRP MTTR (copy)](https://www.scribd.com/document/694169486/MTTR-Fuente-SMRP) · [ReliaMag: ISO 14224 hierarchy](https://reliamag.com/guides/how-to-build-asset-hierarchy-cmms/) · [Tetra Pak: mechanism vs cause](https://maintenance.tetrapak.com/service/tpms/help/b-features/ampc/maintenance-plan-development/failure-analysis-configuration/failure-mechanisms/failure-mechanisms.html) · [Vorne: downtime reasons](https://www.vorne.com/solutions/use-cases/reduce-down-time/optimizing-downtime-reasons/) · [Symestic reason catalog](https://www.symestic.com/en-us/what-is/downtime-reason-catalog) · [Reliability Center: chronic failures](https://reliability.com/resources/articles/hidden-treasure-eliminating-chronic-failures-can-cut-maintenance-costs-up-to-60/)

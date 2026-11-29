@@ -56,3 +56,21 @@ Rules **[repo]**: one view at a time, never summed or stacked (DECISIONS 2026-10
 - "OEE" for the reconciled PLA OEE without its own name.
 - A tolerance percentage as an industry standard.
 - SME pilot values (95 % shift and 99 % day coding coverage, 2 % unaccounted target, RCA trigger ≥ 2 h or ≥ 1 % of daily plan) as standards: they are policy settings to calibrate on plant data (EXPERT_REVIEW §2.1).
+
+## 6. Added from web research (22 Nov 2026)
+
+Full write-up with worked examples: `docs/foundation/01_PLA_DA_PHILOSOPHY.md` Part C. App faults named here: `docs/foundation/02_CURRENT_STATE.md`.
+
+| Practice | What it says | Certainty | In the app |
+|---|---|---|---|
+| **ISO 20815** (production assurance, ed. 2026) + **ISO/TS 3250:2021** (loss accounting) | Harmonised production-loss categorisation and production efficiency for upstream, midstream, downstream and petrochemical; categories include planned / unplanned events, turnaround, modification, pre-production, flaring / venting, injection, accounting period; supplements ISO 14224 | **[sure]** of scope; **[check]** category definitions and formula (paywalled) | No mapping; loss classes are the app's own |
+| **TEEP and loading** | Loading = scheduled ÷ calendar time; TEEP = OEE × loading; OEE for daily improvement, TEEP for capacity strategy. Sources differ on whether planned downtime is inside OEE | **[sure]** | No TEEP figure; capacity ledger and capacity gap carry planning losses |
+| **JIPM process-plant losses** | Shutdown, production adjustment, equipment failure, process failure, normal production loss, abnormal production loss, quality defect, reprocessing | **[practice]**; secondary sources quoting the JIPM TPM Encyclopedia | Not used as a list; closest are loss kinds + schedule classes |
+| **Demonstrated capacity** | No universally accepted definition of plant capacity; demonstrated = measured from operating performance (e.g. best sustained multi-day run); product-specific | **[practice]** (AIChE CEP) | Sustained rate per unit × product × mode, versioned |
+| **Accounting points and consolidation** | Loss booked once at accounting points; series lines account at the constraint, upstream stops count only while it is starved; site = Σ boundary points | **[practice]** | Unit only; plant totals add every unit (02 F01); the boundary rule exists only in `GET /v2/reports/site-loss` |
+| **Data cadence vs grain** | Finer data → aggregate; coarser → raise the grain or prorate and flag "estimated"; never present an estimate as measured | **[practice]** | Output events prorated; declared figures and external reports need an exact window (02 §5.2, I10) |
+| **Running product from evidence** | Product slices follow the product actually made (grade tag, MES order, transition event), not only the plan | **[practice]** | Slices from plan or default profile only (02 P03) |
+| **Lost production ≠ lost sale** | Make-up capacity or inventory may cover orders; forensic loss accounting checks this | **[practice]** | Demand status per product; see the "demand constrained" wording note in §4 |
+| **Prior-period amendments** | Late corrections are amendments to the production period, kept with their date; regulators allow years (e.g. 72 months in British Columbia) | **[practice]** | Restatement as a new revision with delta |
+
+Sources: [ISO 20815](https://www.iso.org/standard/89174.html) · [ISO/TS 3250](https://www.iso.org/standard/79553.html?browse=tc) · [IBM: OEE vs TEEP](https://www.ibm.com/think/topics/oee-vs-teep) · [JIPM losses (PDF)](https://leanmanufacturing.online/wp-content/uploads/2017/09/Production-equipment-loss.pdf) · [AIChE CEP (PDF)](https://aiche.org/sites/default/files/cep/20140859.pdf) · [CLM: lost sales](https://www.theclm.org/Magazine/articles/large-loss-forensic-investigation-techniques/473) · [BC amendments](https://www2.gov.bc.ca/gov/content/taxes/natural-resource-taxes/oil-gas-royalty/report/amendments)

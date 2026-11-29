@@ -116,7 +116,7 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 
 ## 9. Assets and origin
 
-- Hierarchy: Organization → Plant (tenant) → Unit → Asset (guide §2.1). Most stops carry no asset; the Event Hub shows the asset under the unit when it differs.
+- Hierarchy: Organization → Plant (tenant) → Site → Unit → Asset (guide §2.1 omits Site; `calendar/entities/site.entity.ts`, `units.site_id`). Assets are a flat list under a unit, no parent asset. Most stops carry no asset; the Event Hub shows the asset under the unit when it differs.
 - **Origin** unit / asset = the unit or asset that caused a starved / blocked stop (SME D3). **Source** = the data source ("MQTT", "State engine · Derived"). Never swap the words (DECISIONS 2026-10-18).
 - Starved / blocked stays in the affected unit's availability, classed external.
 

@@ -84,3 +84,19 @@ The app's values are pilot settings to calibrate, not standards (`references/app
 
 - Promote a solution as verified practice only after its effectiveness is approved; share failed
   actions early as cautions (SME CA9). The app's lesson status labels follow this.
+
+## 9. Added from web research (22 Nov 2026)
+
+Full write-up with a worked investigation: `docs/foundation/01_PLA_DA_PHILOSOPHY.md` Part E. App faults named here: `docs/foundation/02_CURRENT_STATE.md`.
+
+| Practice | What it says | Certainty | In the app |
+|---|---|---|---|
+| **IEC 62740 scope** | Covers a-posteriori analysis only (events that occurred); its techniques are not designed to assign responsibility or liability | **[sure]** (public scope text) | No-blame rules; "operator error" refused |
+| **PROACT steps** | **PR**eserve evidence (5 P's) · **O**rder the analysis team · **A**nalyse (logic tree, hypotheses verified) · **C**ommunicate findings · **T**rack bottom-line results | **[practice]** (Reliability Center) | Draft → analysis → monitoring → closure follows the same shape |
+| **Apollo** | Four principles: cause and effect are the same thing; each effect has at least two causes (actions + conditions); causes form a continuum; causes coexist in space and time. Four steps: define, chart, challenge solutions, implement and track. Warns against the single-root-cause myth | **[practice]** (secondary sources on Gano 1999) | No action / condition field |
+| **Action strength (RCA² hierarchy)** | Stronger: physical change, forcing functions, eliminate the hazard. Intermediate: standardise, simplify, checklists, software enhancements. Weaker: training, warnings, new policy. Pair each root cause with at least one stronger or intermediate action; weaker ones as stopgaps | **[practice]** (IHI / NPSF RCA², Joint Commission) | Action types exist; no strength rating (see SKILL K2) |
+| **Process vs outcome measures** | Process measure = the action was implemented; outcome measure = it worked. Define what, when and the acceptance standard in advance; e.g. check at 3 months and reopen on recurrence | **[practice]** (Joint Commission, NSF) | Done-with-evidence + separate effectiveness verdict over a frozen window |
+| **Trigger calibration** | No standard; define criteria before starting. Examples: > 4 h on a critical asset, ≥ 3 same component in 6 months, same code ≥ 3 in 90 days, repair cost limit. Calibrate so the team gets about 1–2 analyses a month and lower as performance improves | **[practice]** (GE APM, Plant Engineering) | `rca_policy` any-of triggers, pilot values |
+| **Chronic losses** | Chronic failures sit below pain thresholds and are accepted as normal; select them from Pareto / bad actors, not only from triggers | **[practice]** (Reliability Center) | Bad-actor and repeat triggers; no chronic selection view |
+
+Sources: [IEC 62740](https://webstore.iec.ch/en/publication/21810) · [PROACT](https://reliability.com/the-proact-approach-to-rca) · [Apollo RCA](https://realitycharting.com/apollo-root-cause-analysis-problem-solving-methodology) · [RCA² action hierarchy](https://casrai.org/guides/rca2-action-hierarchy) · [Joint Commission: strong actions (PDF)](https://jointcommission.org/-/media/jcconnect/ao/sentinel-event/guidelines-for-development-of-strong-corrective-actions.pdf) · [NSF: CAPA effectiveness](https://www.nsf.org/knowledge-library/capa-hierarchy-effectiveness) · [GE APM: RCA criteria](https://www.gevernova.com/software/documentation/cloud-apm/euc/race-general-reference.html) · [Plant Engineering: RCA cadence](https://www.plantengineering.com/setting-a-cadence-for-your-failure-analysis-efforts) · [Reliability Center: chronic failures](https://reliability.com/resources/articles/hidden-treasure-eliminating-chronic-failures-can-cut-maintenance-costs-up-to-60/)
