@@ -807,3 +807,99 @@ Task 0.5b moves every operational `process.env` / `envInt` read and the listed c
 The dev Docker stack runs `NODE_ENV=production`; after the next image rebuild it exits 78 unless `.env` has a `JWT_SECRET` of ≥ 32 characters. Before changing it, set `CREDENTIAL_ENCRYPTION_KEY` to the old `JWT_SECRET` value, because stored connector credentials (`enc:v1:`) are keyed by `CREDENTIAL_ENCRYPTION_KEY`, else `JWT_SECRET` (credential-encryption.service.ts:45 after 0.5b; lines 36-39 before).
 
 **`docker-compose.yml` `x-backend-env`** (rendered with `docker compose config` and placeholder secrets, before and after; backend and worker alike): docker network values render exactly as before (`DB_HOST=postgres`, `DB_PORT=5432`, `DB_NAME=proact`, `DB_USERNAME=postgres`, `MQTT_URL=mqtt://mqtt:1883`, `KAFKA_BROKERS=kafka:29092`, `EXPORT_STORAGE_DIR=/app/storage/exports`, `TRUST_PROXY=loopback, uniquelocal`, `NODE_ENV=production`, the `:?` guards). `RAW_RETENTION_DAYS` 365 → empty (= 30, decision 27). Six keys whose compose default equalled the application default now pass through empty, same effective value (`AUDIT_REQUEST_LOG_RETENTION_DAYS` 30, `AUDIT_TRAIL_RETENTION_DAYS` 30, `SAMPLE_RETENTION_DAYS` 90, `RETENTION_BATCH` 1000, `EXPORT_TTL_HOURS` 168, `AUTH_ALLOW_PUBLIC_REGISTRATION` false). 63 keys are newly listed as `${KEY:-}`. Every schema key is now listed except `APP_VERSION` and `GIT_COMMIT` (baked into the image by its build arguments; an empty compose value would blank them). Loading both renders through `loadAppConfig` gives one difference per service: `RAW_RETENTION_DAYS` 365 → 30.
+
+## P3 start (Task 3.0, lane C)
+
+- **Date:** 2026-11-29, runs 19:05–21:14 UTC. **Commit:** `6734965f` (0.5b), branch `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`. No source change in the worktree; `node_modules` (root and backend) are junctions to the main checkout's.
+- **Phase 0 present (Step 2):** `RAW_RETENTION_DAYS|MQTT_MAX_PAST_DAYS|MQTT_SESSION_EXPIRY_SECONDS` in `src/config/schema/*.ts`: 3 (`mqtt.config.ts` 2, `retention.config.ts` 1). `resetAppConfigForTests` in `src/config/app-config.ts`: 1. `npx jest src/config --selectProjects unit`: pass, 4 suites, 25 tests.
+- **Database:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`. The container is shared with the P2 lane (`proact_p2_test`, `proact_baseline`); its CPU read 47–180 % during the runs. `testdb:up` was not run; `proact-postgres` was not used.
+- **Integration command** (from `server/pro-act-backend`): `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest <files> --selectProjects integration --runInBand`. Chunks 01–07 ran the same jest through `npm run test:int:ci -- <files>` with the same five variables exported.
+- **No MQTT broker:** nothing listened on `localhost:1884` (anonymous), `1885` (password) or `8885` (TLS); the Compose `mqtt` service (`proact-mqtt-1`) is exited.
+
+### Unit and Vitest
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P3-U1 | `npx jest src/intake src/integration --selectProjects unit` | pass | 40 suites, 482 tests |
+| P3-U2 | `npx jest src/signals src/periods src/domain/actuals --selectProjects unit` | pass | 25 suites, 182 tests |
+| P3-V1 | `npx vitest run src/features/integration-console` (working directory `D:\HMI_Project_Usama\wt\proact-p3`) | pass after a load re-run | 30 files, 239 tests; 1 failed in the folder run and passed when its file ran alone (7 of 7) |
+
+P3-V1 load-sensitive test (not counted): `src/features/integration-console/page56-connection.test.tsx > page 56 — one connection > tabs: five links in work order, no Production loss events tab; the old tab opens Subscription` (5245 ms in the folder run).
+
+### Integration
+
+The specs that the P3 plan names in a Step 2 or Step 4 and that exist today (`mqtt-*`, `intake-*`, `connections-feed`, `pi-*`, `migrations`, `declared-*`, `data-retention`, `actuals*`, `source-authority-maker-checker`, `api-contract`: 31 files), plus the 8 other files on the Task 3.2 flag list (`grep -ln "pi_web_api\|external-production-reports\|attribute-mappings\|kind: 'feeds'\|_json'" test/integration`; chunks 10–11). Files the plan creates later (`mqtt-gateway-*`, `legacy-intake-off`, `mqtt-feed-monitor`, `raw-retention`, `actuals-sample-horizon`) do not exist yet.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| 01 | migrations api-contract source-authority-maker-checker | **fail** (hook timeout) | 3 (1 failed) | 19 (4 failed) | 789s |
+| 02 | intake-api intake-core intake-jobs intake-pi-pipeline | pass | 4 (0 failed) | 26 (0 failed) | 730s |
+| 03 | intake-replay connections-feed data-retention | pass | 3 (0 failed) | 11 (0 failed) | 292s |
+| 04 | declared-accounting declared-reconciliation actuals-role-scope actuals-running-split | pass | 4 (0 failed) | 31 (0 failed) | 973s |
+| 05 | mqtt-adapter mqtt-adapter-auth mqtt-feeds mqtt-persist-before-ack-spike | **fail** (no broker) | 4 (3 failed) | 34 (14 failed) | 325s |
+| 06 | mqtt-state-signal mqtt-subscriber-burst mqtt-subscriber-e2e mqtt-subscriber-lifecycle | **fail** (no broker) | 4 (3 failed) | 15 (13 failed) | 476s |
+| 07 | mqtt-subscriber-recovery mqtt-subscriber-redelivery pi-certified-connection | **fail** (no broker) | 3 (2 failed) | 11 (6 failed) | 259s |
+| 08 | pi-certified-deletes pi-certified-frames pi-certified-paging pi-real-shape | pass | 4 (0 failed) | 15 (0 failed) | 494s |
+| 09 | pi-signal-updates pi-signals | pass | 2 (0 failed) | 11 (0 failed) | 343s |
+| 10 | external-report-source-figures integration-console periods-adjustments periods-scope | pass | 4 (0 failed) | 34 (0 failed) | 991s |
+| 11 | restatement-source-status security-limits signals-crosswalk typed-attribute-mapping | **fail** (hook timeout) | 4 (1 failed) | 13 (1 failed) | 1121s |
+| 12 | source-authority-maker-checker (alone, re-run of 01) | pass | 1 (0 failed) | 4 (0 failed) | 204s |
+| 13 | signals-crosswalk (alone, re-run of 11) | **fail** (hook timeout) | 1 (1 failed) | 1 (1 failed) | 322s |
+
+Chunk 08 started twice before the run shown: the first attempt was stopped by hand, and the second overlapped a stray chunk-09 run on `proact_p3_test` for about two minutes. Both were discarded; 08 to 13 then ran one at a time.
+
+### P3 start: failures not in the green-start list
+
+**No code regression found.** Every failure is an environment failure (no broker) or a `beforeAll` timeout at 300 s; one of the timeouts (`signals-crosswalk`) also failed alone and stays unclassified.
+
+**Hook timeouts.** `beforeAll` (schema reset + all migrations) ran out at 300 s while the P2 lane was migrating on the same container:
+
+| File | Test | First error line | Alone |
+|---|---|---|---|
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a draft is not in force; only production accounting other than the author approves it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a rejection records the reason and keeps the version in force | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › the next approved version of the unit ends the one before it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a plant-wide draft is listed with the unit and approved by plant-wide production accounting | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `signals-crosswalk.int-spec.ts` | SignalsAndSamples crosswalk from historian_tags › seeds exactly the tag bound to one unit, as an unconfigured signal | thrown: "Exceeded timeout of 300000 ms for a hook. | **fail** again, same first error line (chunk 13): unclassified (not in green-start run) |
+
+`signals-crosswalk` (on the Task 3.2 flag list): its `beforeAll` applies all 155 migrations, undoes them back to `SignalsAndSamples1792102400000` (the 10th) and applies them again, about three times the migration work of an ordinary file (about 2.7 min per pass at green start), so it may time out on this machine whatever the code. Task 3.2 re-runs it on an idle container, or on `6734965f` beside its change, before counting it.
+
+**No broker (environment; unclassified, not in green-start run).** 31 tests in 6 files; the two `mqtt-adapter` broker tests are already on the green-start list and failed the same way. Every one refuses at connect (`ECONNREFUSED` on 1884, 1885 or 8885, or the adapter's `Broker unreachable: …`). Re-running them on the green-start commit cannot classify them without a broker either.
+
+| File | Test | First error line |
+|---|---|---|
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › redelivers exactly the messages whose callback never ran | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › redelivers exactly the messages whose callback never ran | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › connects with the right password | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 5) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 4) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › the read-only subscriber user may subscribe but not publish (ACL) | AggregateError: connect ECONNREFUSED ::1:1885 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects with the CA (tls.mode caPem) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails without the CA (tls.mode system) and points at the SAN / servername / CA settings | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails with the CA when tls.servername is not in the SAN (IP broker URL: for a DNS host mqtt.js verifies the host itself) | expect(received).toContain(expected) // indexOf — Received string: "Broker unreachable: Error: connect ECONNREFUSED 127.0.0.1:8885" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects without verification in tls.mode insecure (dev only) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › creates one running subscribe job per active connection, never due, and connects with the derived client id | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › open event → created; end_ts revision → closed; delete → retracted (one event, source MQTT) | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › parks an unplaceable element as unknown_template and an unresolved reason as a linked unknown_code | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › stores a measurement for a registered signal and quarantines unknown_signal otherwise | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › availability ONLINE / OFFLINE updates the source health and publishes SourceHealthChanged, never a stop | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (g) the pull runner never claims a subscribe job, even when it looks due | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (e) a later overlapping connection of the tenant is parked as a duplicate-feed loser; deactivating it retires the subscription | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) pause keeps the session (the broker queues), resume drains it, stop drops the session | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) drain unsubscribes, finishes the message in flight and stops the job (audited drained) | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › a configuration change restarts the client at the new version with the new filters | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close → attribute update → delete in one burst: one event, four revisions, retracted | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close in one burst: one closed event with two revisions | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (b) a persist failure is not acknowledged: the client disconnects, reconnects and the broker redelivers dup=1; accepted once | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (c) a retained re-send is a duplicate and a late older revision is stale: one event, end time kept | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (d) poison messages are quarantined with the decode code and acknowledged; the next message still flows | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a wrong password fails the job at config version 1 and later sweeps leave it failed | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › correcting the secret (config version 2) restarts the job: running and connected, audited config_changed | AggregateError: connect ECONNREFUSED ::1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a job that fails again at the current version stays failed until an operator starts it | AggregateError: connect ECONNREFUSED ::1:1884 |
+
+`mqtt-subscriber-e2e` and `mqtt-subscriber-redelivery` are Step 4 checks of Tasks 3.7 and 3.5: those steps need the Compose broker (`proact-mqtt-1`, ports 1884/1885/8885) running first, or they cannot show green.
+
+Of the four green-start integration failures only the two `mqtt-adapter` tests are in these files; both failed again, same cause (no broker).
