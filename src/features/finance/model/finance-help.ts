@@ -14,7 +14,7 @@ export function policiesHelp(): CardHelpContent {
     sections: [
       { heading: 'What it shows', text: 'Every valuation policy version of the plant, newest first, 20 per page. A row opens the version and its approval.' },
       { heading: 'Default valuation view', text: 'One view at a time values the losses; views are never added together.' },
-      { heading: 'Reporting currencies', text: 'Every valued loss is stored in each reporting currency (IRR and USD).' },
+      { heading: 'Reporting currency', text: 'Every valued loss is in USD, the only reporting currency; nothing is converted.' },
       {
         heading: 'In force',
         text: 'Valuation uses the newest approved version whose start has passed, marked "In force". An approved version stays in use until the next approved version starts, where its Valid ends; a newer version that is not approved never replaces it. Version 1 is the earlier setup, kept as history.',
@@ -61,7 +61,7 @@ export function policyVersionHelp(): CardHelpContent {
     eyebrow: 'Valuation policy',
     title: 'About this policy version',
     sections: [
-      { heading: 'Settings', text: 'The default valuation view, the reporting currencies, how time-based costs and currencies are handled, and the economic view’s rules, as the approver signs them.' },
+      { heading: 'Settings', text: 'The default valuation view, the reporting currency (USD), how time-based costs are handled, and the economic view’s rules, as the approver signs them.' },
       { heading: 'Frozen', text: 'An approved version never changes; a change is a new version. A version that does not state a setting uses the default named beside it.' },
       { heading: 'Who approves', text: 'A finance approver who did not write the version.' },
       APPROVAL,

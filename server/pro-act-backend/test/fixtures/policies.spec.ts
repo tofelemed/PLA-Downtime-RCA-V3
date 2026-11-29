@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 import Ajv2020, { ErrorObject, ValidateFunction } from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
+import { parseValuationPolicy } from '../../src/domain/valuation/valuation-policy';
 
 /**
  * Plan 0.2 steps 3-5: every accounting policy default validates against its
@@ -228,7 +229,7 @@ describe('contracts/policies', () => {
     },
   );
 
-  it('valuation_basis: version 2 reports IRR and USD, version 1 keeps the XXX placeholder', () => {
+  it('valuation_basis history: version 2 reported IRR and USD, version 1 keeps the XXX placeholder', () => {
     const v1 = readPolicyDefault('valuation_basis');
     const v2 = readJson(
       resolve(DEFAULTS_DIR, 'valuation_basis.v2.default.json'),
@@ -243,6 +244,27 @@ describe('contracts/policies', () => {
     const neither = clone(v2);
     delete neither.body.reportingCurrencies;
     expect(validate(neither)).toBe(false);
+  });
+
+  it('valuation_basis: version 4 is USD only without FX fields; ["USD","IRR"] or fxPolicy fail the schema', () => {
+    const v4 = readJson(
+      resolve(DEFAULTS_DIR, 'valuation_basis.v4.default.json'),
+    ) as PolicyDocument;
+    const validate = validatorFor('valuation_basis');
+    expect(validate(v4)).toBe(true);
+    expect(
+      Object.keys(v4.body).filter((k) => /^fx|^currency$/.test(k)),
+    ).toEqual([]);
+    const both = clone(v4);
+    both.body.reportingCurrencies = ['USD', 'IRR'];
+    expect(validate(both)).toBe(false);
+    const fx = clone(v4);
+    fx.body.fxPolicy = 'snapshot';
+    expect(validate(fx)).toBe(false);
+    expect(
+      parseValuationPolicy(v4.body, { id: null, version: 4, approved: false })
+        .currencies,
+    ).toEqual(['USD']);
   });
 
   it('micro-stop thresholds agree between oee_policy and state_rules defaults', () => {

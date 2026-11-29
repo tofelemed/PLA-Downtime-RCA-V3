@@ -5,8 +5,6 @@ import type {
   DefaultBasis,
   DemandRule,
   DemandStatusValue,
-  FxDateRule,
-  FxPolicy,
   FxRateType,
   QualityDisposition,
   TimeBasisRule,
@@ -99,11 +97,6 @@ export const FX_RATE_TYPE_LABELS: Readonly<Record<FxRateType, string>> = {
   budget: 'Budget / constant currency',
 };
 
-export const FX_DATE_RULE_LABELS: Readonly<Record<FxDateRule, string>> = {
-  event_date: 'Rate of each loss date, summed into the month',
-  period_average: 'Average rate of the month',
-};
-
 export const DEMAND_RULE_LABELS: Readonly<Record<DemandRule, string>> = {
   demand_constrained_only: 'Lost sale only when the product was sold out',
   all_lost_output: 'Every lost tonne is a lost sale',
@@ -123,11 +116,6 @@ export const DEMAND_STATUS_LABELS: Readonly<Record<DemandStatusValue, string>> =
 export const TIME_BASIS_RULE_LABELS: Readonly<Record<TimeBasisRule, string>> = {
   exclusive: 'Each hour counted once',
   independent_components: 'Each component counted on its own',
-};
-
-export const FX_POLICY_LABELS: Readonly<Record<FxPolicy, string>> = {
-  none: 'No currency conversion',
-  snapshot: 'Rate of the day (snapshot)',
 };
 
 export const EXCLUSION_KIND_LABELS: Readonly<Record<ExclusionKind, string>> = {

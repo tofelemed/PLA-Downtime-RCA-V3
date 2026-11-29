@@ -4131,7 +4131,7 @@ export interface paths {
         put?: never;
         /**
          * Create a new (unapproved) valuation policy version
-         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
+         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
          */
         post: operations["ValuationPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -4168,7 +4168,7 @@ export interface paths {
         put?: never;
         /**
          * Record the finance approval of a valuation policy version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for the XXX placeholder. SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for a version without USD (the XXX placeholder). SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
          */
         post: operations["ValuationPoliciesV2Controller_approve_v2"];
         delete?: never;
@@ -10169,30 +10169,13 @@ export interface components {
             /** @enum {string} */
             timeBasisRule: "exclusive" | "independent_components";
             /**
+             * @description USD only (owner decision 9, 29 Nov 2026): exactly ["USD"]. The FX fields of versions 1–3 (fxPolicy, fxRateType, fxDateRule, fxAverageMaxDeviation) are no longer accepted (422 VALIDATION_FAILED).
              * @example [
-             *       "IRR",
              *       "USD"
              *     ]
              */
-            reportingCurrencies: string[];
-            /** @enum {string} */
-            fxPolicy: "none" | "snapshot";
+            reportingCurrencies: "USD"[];
             independentImpactCodeIds?: string[];
-            /**
-             * @description SME V5 (version 3): the FX rate table that converts (default economic)
-             * @enum {string}
-             */
-            fxRateType?: "economic" | "group_reporting" | "budget";
-            /**
-             * @description SME V6: event_date (rate at each loss, summed into the month) or period_average (local-month average)
-             * @enum {string}
-             */
-            fxDateRule?: "event_date" | "period_average";
-            /**
-             * @description period_average only: refuse the average when a rate of the month deviates more than this ratio
-             * @example 0.05
-             */
-            fxAverageMaxDeviation?: Record<string, never> | null;
             /**
              * @description SME V3: presence enables the economic view; demand_constrained_only charges lost contribution only where an approved demand status says the product was sold out
              * @enum {string}

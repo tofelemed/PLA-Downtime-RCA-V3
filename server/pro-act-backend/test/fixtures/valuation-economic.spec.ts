@@ -11,7 +11,7 @@ import {
 } from '../../src/domain/valuation/valuation-snapshot';
 import {
   parseValuationPolicy,
-  VALUATION_POLICY_V3_BODY,
+  VALUATION_POLICY_V4_BODY,
   ValuationPolicyError,
 } from '../../src/domain/valuation/valuation-policy';
 import {
@@ -455,34 +455,31 @@ describe('V4 hourly cost of manual lines needs verified hours', () => {
   });
 });
 
-describe('V8 policy version 3 and snapshots', () => {
-  it('the v3 body parses with the economic view as the default and equals the contracts default', () => {
-    const parsed = parseValuationPolicy(VALUATION_POLICY_V3_BODY, {
+describe('V8 policy version 4 and snapshots', () => {
+  it('the v4 body parses with the economic view as the default, USD only without an FX rule, and equals the contracts default', () => {
+    const parsed = parseValuationPolicy(VALUATION_POLICY_V4_BODY, {
       id: 'p',
-      version: 3,
+      version: 4,
       approved: true,
     });
     expect(parsed.defaultBasis).toBe('economic_impact');
-    expect(parsed.fx).toEqual({
-      rateType: 'economic',
-      dateRule: 'event_date',
-      maxAverageDeviation: '0.05',
-    });
+    expect(parsed).toMatchObject({ currencies: ['USD'], fxPolicy: 'none' });
+    expect(parsed).not.toHaveProperty('fx');
     expect(parsed.economic?.demandRule).toBe('demand_constrained_only');
     const doc = JSON.parse(
       fs.readFileSync(
         path.join(
           __dirname,
-          '../../../../contracts/policies/defaults/valuation_basis.v3.default.json',
+          '../../../../contracts/policies/defaults/valuation_basis.v4.default.json',
         ),
         'utf8',
       ),
     ) as { body: unknown };
-    expect(doc.body).toEqual(VALUATION_POLICY_V3_BODY);
+    expect(doc.body).toEqual(VALUATION_POLICY_V4_BODY);
   });
 
   it('refuses the economic default without economic rules, and bad dispositions', () => {
-    const withoutRules = { ...VALUATION_POLICY_V3_BODY, demandRule: undefined };
+    const withoutRules = { ...VALUATION_POLICY_V4_BODY, demandRule: undefined };
     expect(() =>
       parseValuationPolicy(withoutRules, {
         id: null,
@@ -493,7 +490,7 @@ describe('V8 policy version 3 and snapshots', () => {
     expect(() =>
       parseValuationPolicy(
         {
-          ...VALUATION_POLICY_V3_BODY,
+          ...VALUATION_POLICY_V4_BODY,
           qualityDispositions: { [SCRAP_CODE]: 'landfill' },
         },
         { id: null, version: null, approved: false },
@@ -501,7 +498,7 @@ describe('V8 policy version 3 and snapshots', () => {
     ).toThrow(ValuationPolicyError);
   });
 
-  it('a v2 body parses to the same snapshot as before (no v3 fields, run hashes unchanged)', () => {
+  it('a stored v2 body parses to the classic snapshot (no economic or FX rule), its IRR entry dropped (USD only)', () => {
     const v2 = parseValuationPolicy(
       {
         defaultBasis: 'contribution_margin',
@@ -511,6 +508,7 @@ describe('V8 policy version 3 and snapshots', () => {
       },
       { id: 'p2', version: 2, approved: true },
     );
+    expect(v2).toMatchObject({ currencies: ['USD'], fxPolicy: 'none' });
     expect(Object.keys(v2).sort()).toEqual([
       'approved',
       'currencies',

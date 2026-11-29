@@ -149,7 +149,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(await screen.findByRole('button', { name: /All currency pairs · All states/ })).toBeInTheDocument();
   });
 
-  it('policy page (F12–F14): eyebrow and "Valuation policy"; the version band; the card with "In force" and four fact groups', async () => {
+  it('policy page (F12–F14): eyebrow and "Valuation policy"; the version band; the card with "In force" and three fact groups (no FX)', async () => {
     open('/finance/policies/pol-2');
     const heading = await screen.findByRole('heading', { level: 1, name: 'Valuation policy' });
     expect(within(heading.closest('header') as HTMLElement).getByText('Configuration')).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     const version = card('Version 2');
     expect(within(version).queryByTestId('policy-status')).toBeNull();
     expect(within(version).getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
-    expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currencies', 'Exchange rates', 'Economic view', 'Record']);
+    expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currencies', 'Economic view', 'Record']);
     expect(version).toHaveTextContent('Default valuation view');
     expect(version).toHaveTextContent('18 Oct 2026 15:40 · Kamran');
     expect(within(headOf(version)).getByTestId('policy-copy')).toBeInTheDocument();
@@ -194,9 +194,9 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'New policy version' })).toBeInTheDocument();
     const details = await waitFor(() => card('Details'));
     const parts = [...details.querySelectorAll('fieldset')].filter((f) => !f.parentElement?.closest('fieldset')).map((f) => f.querySelector('legend')?.textContent);
-    expect(parts).toEqual(['Valuation view', 'Currencies', 'Exchange rates', 'Economic view', 'Start', 'Notes']);
+    expect(parts).toEqual(['Valuation view', 'Economic view', 'Start', 'Notes']);
     expect(details.querySelector('fieldset.rounded-md')).toBeNull();
-    for (const id of ['defaultBasis', 'timeBasisRule', 'fxPolicy', 'fxRateType', 'fxDateRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-10');
+    for (const id of ['defaultBasis', 'timeBasisRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-10');
     expect(screen.getByLabelText('Default valuation view')).toBeInTheDocument();
   });
 });

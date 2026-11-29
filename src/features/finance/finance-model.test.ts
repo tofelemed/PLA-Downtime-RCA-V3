@@ -50,28 +50,37 @@ describe('FX rate form (mirrors the 422 fieldErrors of POST /fx-rates)', () => {
 });
 
 describe('valuation policy form and status', () => {
-  it('a new version copies the stored body; a fresh one starts from the SME pilot settings (IRR + USD, economic view)', () => {
+  it('a new version copies the stored body; a fresh one starts from the SME pilot settings (economic view)', () => {
     const copied = policyFormOf(policy({ body: { defaultBasis: 'standard_cost', timeBasisRule: 'independent_components', fxPolicy: 'none', independentImpactCodeIds: ['c1'] }, reportingCurrencies: ['USD'] }));
-    expect(copied).toMatchObject({ defaultBasis: 'standard_cost', timeBasisRule: 'independent_components', fxPolicy: 'none', reportingCurrencies: ['USD'], independentImpactCodeIds: ['c1'], effectiveFrom: null });
-    expect(policyFormOf(null)).toMatchObject({ defaultBasis: 'economic_impact', timeBasisRule: 'exclusive', fxPolicy: 'snapshot', reportingCurrencies: ['IRR', 'USD'] });
-    expect(policyFormOf(null).economic).toMatchObject({ demandRule: 'demand_constrained_only', fxRateType: 'economic', fxDateRule: 'event_date' });
+    expect(copied).toMatchObject({ defaultBasis: 'standard_cost', timeBasisRule: 'independent_components', independentImpactCodeIds: ['c1'], effectiveFrom: null });
+    // a copy keeps the stored setting: no lost-sales rule = no economic view
+    expect(copied.economic.demandRule).toBe('none');
+    expect(policyFormOf(null)).toMatchObject({ defaultBasis: 'economic_impact', timeBasisRule: 'exclusive' });
+    expect(policyFormOf(null).economic).toMatchObject({ demandRule: 'demand_constrained_only', manualLineHours: true });
   });
 
-  it('validates start and currencies; impact codes are sent only for independent components', () => {
+  it('USD only (owner decision 9): the body sends reportingCurrencies ["USD"] and no FX key, also from a stored IRR / FX version', () => {
+    const fresh = policyCreateBody(policyFormOf(null));
+    expect(fresh.reportingCurrencies).toEqual(['USD']);
+    expect(Object.keys(fresh).filter((key) => /^fx/.test(key))).toEqual([]);
+    const stored = { ...policy({}).body, fxRateType: 'economic', fxDateRule: 'period_average', fxAverageMaxDeviation: '0.05', demandRule: 'demand_constrained_only' };
+    const copied = policyCreateBody(policyFormOf(policy({ body: stored })));
+    expect(copied.reportingCurrencies).toEqual(['USD']);
+    expect(Object.keys(copied).filter((key) => /^fx|^currency$/.test(key))).toEqual([]);
+  });
+
+  it('validates the start; impact codes are sent only for independent components', () => {
     const values = { ...policyFormOf(null), effectiveFrom: '2026-11-01T02:30:00.000Z', independentImpactCodeIds: ['c1'] };
     expect(validatePolicyForm(values, NOW)).toEqual({});
     expect(policyCreateBody(values)).toEqual({
-      defaultBasis: 'economic_impact', timeBasisRule: 'exclusive', reportingCurrencies: ['IRR', 'USD'], fxPolicy: 'snapshot',
+      defaultBasis: 'economic_impact', timeBasisRule: 'exclusive', reportingCurrencies: ['USD'],
       independentImpactCodeIds: [], effectiveFrom: '2026-11-01T02:30:00.000Z', notes: null,
-      fxRateType: 'economic', fxDateRule: 'event_date', fxAverageMaxDeviation: '0.05',
       demandRule: 'demand_constrained_only', qualityDispositions: {}, defaultQualityDisposition: null, manualLineHours: true,
     });
     const off = { ...values, economic: { ...values.economic, demandRule: 'none' as const } };
     expect(validatePolicyForm(off, NOW)).toEqual({ defaultBasis: 'The economic view needs a lost-sales rule.' });
     expect(policyCreateBody({ ...off, defaultBasis: 'contribution_margin' })).not.toHaveProperty('demandRule');
-    expect(validatePolicyForm({ ...values, effectiveFrom: null, reportingCurrencies: [] }, NOW)).toEqual({
-      effectiveFrom: 'Enter the date and time it starts.', reportingCurrencies: 'Choose at least one reporting currency.',
-    });
+    expect(validatePolicyForm({ ...values, effectiveFrom: null }, NOW)).toEqual({ effectiveFrom: 'Enter the date and time it starts.' });
   });
 
   it('a past start is a commissioning backdate: it needs a reason and is sent with it (owner, 18 Oct 2026)', () => {

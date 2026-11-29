@@ -31,7 +31,7 @@ describe('valuation rates (plan 2.2, v2 API)', () => {
           profileId: profileA1.id,
           basis: 'contribution_margin',
           value: '42.5',
-          currency: 'IRR',
+          currency: 'USD',
           effectiveFrom: '2026-10-01T00:00:00Z',
           ...body,
         },
@@ -84,7 +84,7 @@ describe('valuation rates (plan 2.2, v2 API)', () => {
       impactCodeId: env.impactCodes.iA,
       basis: 'cost_per_hour',
       value: '1000',
-      currency: 'IRR',
+      currency: 'USD',
       effectiveFrom: '2026-10-01T00:00:00Z',
     };
     await env.post('valuation-rates', hourly, env.finance).expect(201);
@@ -184,7 +184,7 @@ describe('valuation rates (plan 2.2, v2 API)', () => {
       profileId: (created.body as ProfileBody).id,
       basis: 'standard_cost',
       value: '1',
-      currency: 'IRR',
+      currency: 'USD',
       effectiveFrom: '2026-10-01T00:00:00Z',
     };
     expect(

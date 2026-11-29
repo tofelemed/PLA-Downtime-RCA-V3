@@ -5,7 +5,7 @@ import { plus } from './support/accounting-world';
 import { EquipmentReadinessView } from '../../src/v2/equipment-setup/readiness-v2.view';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
 import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
-import { VALUATION_POLICY_V3_BODY } from '../../src/domain/valuation/valuation-policy';
+import { VALUATION_POLICY_V4_BODY } from '../../src/domain/valuation/valuation-policy';
 import { ReadinessStore } from '../../src/v2/equipment-setup/readiness-store';
 import { ProductionProfile } from '../../src/profiles/entities/production-profile.entity';
 import { ReadinessProfilesService } from '../../src/v2/equipment-setup/readiness-profiles.service';
@@ -213,11 +213,8 @@ describe('equipment setup automatic readiness', () => {
     expect(item(stale, 'state_coverage').status).toBe('needs_attention');
     expect(item(stale, 'state_coverage').coverage).toBeLessThan(1);
   });
-  it('requires margin approval and matching FX coverage; same-currency conversions need no FX row', async () => {
-    await policy('valuation_basis', {
-      ...VALUATION_POLICY_V3_BODY,
-      reportingCurrencies: ['USD'],
-    });
+  it('requires margin approval; a USD margin needs no FX row, also under a stored body that still lists IRR', async () => {
+    await policy('valuation_basis', VALUATION_POLICY_V4_BODY);
     const profileId = env.profiles.get(
       `${env.world.unitA1}:${env.products.p1}`,
     )!;
@@ -234,12 +231,12 @@ describe('equipment setup automatic readiness', () => {
     const approved = await read();
     expect(item(approved, 'margin').status).toBe('ready');
     expect(item(approved, 'fx').status).toBe('ready');
-    await policy('valuation_basis', VALUATION_POLICY_V3_BODY);
-    expect(item(await read(), 'fx').status).toBe('needs_attention');
-    await env.rows(
-      "INSERT INTO fx_rates (tenant_id, row_version, rate_type, from_currency, to_currency, rate, effective_from, version, state, approved_at) VALUES ($1, 1, 'economic', 'USD', 'IRR', 600000, $2, 1, 'approved', now())",
-      [env.world.tenantA, A],
-    );
+    // review focus 5: a stored version 3 body with IRR reads as USD only (owner decision 9), so nothing converts
+    await policy('valuation_basis', {
+      ...VALUATION_POLICY_V4_BODY,
+      reportingCurrencies: ['IRR', 'USD'],
+      fxPolicy: 'snapshot',
+    });
     expect(item(await read(), 'fx').status).toBe('ready');
   });
   it('checks the remembered plan and period for the selected unit and product without approving them', async () => {

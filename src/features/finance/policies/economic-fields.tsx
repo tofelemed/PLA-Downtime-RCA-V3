@@ -1,10 +1,9 @@
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { QUALITY_DISPOSITIONS, type DemandRule, type FxDateRule, type FxRateType, type QualityDisposition } from '@/api/v2/types/valuation';
+import { QUALITY_DISPOSITIONS, type DemandRule, type QualityDisposition } from '@/api/v2/types/valuation';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { DEMAND_RULE_LABELS, FX_DATE_RULE_LABELS, FX_RATE_TYPE_LABELS, QUALITY_DISPOSITION_LABELS } from '@/features/ux-kit/labels';
+import { DEMAND_RULE_LABELS, QUALITY_DISPOSITION_LABELS } from '@/features/ux-kit/labels';
 import { FinanceField } from '../components/finance-field';
 import type { EconomicFormValues } from '../model/policy-economic';
 import { ImpactCodePicker } from './impact-code-picker';
@@ -39,26 +38,6 @@ function DispositionPickers({ values, onChange }: Pick<EconomicFieldsProps, 'val
         />
       ))}
     </div>
-  );
-}
-
-/** The "Exchange rates" part (page 55 ruling 12): the rate table, the rate date and, for the monthly average, its limit. */
-export function ExchangeRateFields({ values, errors, onChange }: EconomicFieldsProps) {
-  const set = <K extends keyof EconomicFormValues>(key: K, value: EconomicFormValues[K]) => onChange({ ...values, [key]: value });
-  return (
-    <FormPart title="Exchange rates" testId="exchange-rate-fields">
-      <FinanceField id="fxRateType" label="Exchange-rate table" error={errors('fxRateType')}>
-        <NativeSelect id="fxRateType" size="form" value={values.fxRateType} options={options(FX_RATE_TYPE_LABELS)} onChange={(v) => set('fxRateType', v as FxRateType)} />
-      </FinanceField>
-      <FinanceField id="fxDateRule" label="Rate date" error={errors('fxDateRule')}>
-        <NativeSelect id="fxDateRule" size="form" value={values.fxDateRule} options={options(FX_DATE_RULE_LABELS)} onChange={(v) => set('fxDateRule', v as FxDateRule)} />
-      </FinanceField>
-      {values.fxDateRule === 'period_average' && (
-        <FinanceField id="fxAverageMaxDeviation" label="Refuse the average beyond (ratio)" hint="e.g. 0.05 = a rate more than 5 % from the average" error={errors('fxAverageMaxDeviation')}>
-          <Input id="fxAverageMaxDeviation" value={values.fxAverageMaxDeviation} onChange={(e) => set('fxAverageMaxDeviation', e.target.value)} />
-        </FinanceField>
-      )}
-    </FormPart>
   );
 }
 

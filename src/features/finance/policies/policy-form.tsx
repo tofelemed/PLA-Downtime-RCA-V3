@@ -14,8 +14,8 @@ import { serverFieldErrors, type FieldErrors } from '../model/field-errors';
 import { policyFormHelp } from '../model/finance-help';
 import { POLICY_FIELD_VOCABULARY } from '../model/policy-field-vocabulary';
 import { policyCreateBody, policyFormOf, validatePolicyForm, type PolicyFormValues } from '../model/policy-form';
-import { EconomicFields, ExchangeRateFields } from './economic-fields';
-import { CurrenciesPart, NotesPart, StartPart, ValuationViewPart, type PolicyPartProps } from './policy-form-parts';
+import { EconomicFields } from './economic-fields';
+import { NotesPart, StartPart, ValuationViewPart, type PolicyPartProps } from './policy-form-parts';
 
 export interface PolicyFormProps {
   source: ValuationPolicyView | null;
@@ -61,8 +61,6 @@ export function PolicyForm({ source, freshBasis = null, onSaved, cancelTo }: Pol
       <div className="space-y-4">
         {feedback.alert}
         <ValuationViewPart {...parts} />
-        <CurrenciesPart {...parts} />
-        <ExchangeRateFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
         <EconomicFields values={values.economic} errors={fieldError} onChange={(economic) => set('economic', economic)} />
         <StartPart {...parts} timezone={timezone} calendar={calendar} errors={{ ...serverErrors, ...errors }} saveError={create.error} />
         <NotesPart {...parts} />

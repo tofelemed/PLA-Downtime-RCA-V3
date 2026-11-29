@@ -1,5 +1,5 @@
 import { policyStandings } from '../../domain/valuation/policy-standing';
-import { VALUATION_POLICY_V3_BODY } from '../../domain/valuation/valuation-policy';
+import { VALUATION_POLICY_V4_BODY } from '../../domain/valuation/valuation-policy';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { toValuationPolicyView } from './valuation-v2.view';
 
@@ -16,7 +16,7 @@ function version(
     unitId: null,
     scopeKey: 'tenant',
     version: number,
-    body: { ...VALUATION_POLICY_V3_BODY },
+    body: { ...VALUATION_POLICY_V4_BODY },
     effectiveFrom: new Date(effectiveFrom),
     effectiveTo: null,
     approvedBy: 'user-kamran',

@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import {
   parseValuationPolicy,
-  VALUATION_POLICY_V3_BODY,
+  VALUATION_POLICY_V4_BODY,
 } from '../domain/valuation/valuation-policy';
 import {
   DefaultBasis,
@@ -11,11 +11,11 @@ import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 
 const KIND = 'valuation_basis';
 const FIRST_USE_NOTE =
-  'Built-in default (IRR and USD, economic view); not approved until a finance approver records the sign-off.';
+  'Built-in default (USD, economic view); not approved until a finance approver records the sign-off.';
 
 /**
- * A tenant without any `valuation_basis` version gets version 1 with the SME V1–V8 body (v3 defaults: IRR
- * and USD, economic view), unapproved — existing tenants got v1 (XXX history), v2 and v3 from the
+ * A tenant without any `valuation_basis` version gets version 1 with the v4 body (SME V1–V8 without FX: USD only,
+ * economic view; owner decision 9), unapproved — existing tenants got v1 (XXX history), v2 and v3 from the
  * migrations. Idempotent under concurrency.
  */
 export async function ensureValuationPolicy(
@@ -28,7 +28,7 @@ export async function ensureValuationPolicy(
      SELECT $1, 1, $2::accounting_policy_kind, NULL, 'tenant', 1, $3::jsonb, '1970-01-01T00:00:00Z', NULL, $4
       WHERE NOT EXISTS (SELECT 1 FROM "accounting_policies" WHERE "tenant_id" = $1 AND "policy_kind" = $2::accounting_policy_kind)
      ON CONFLICT DO NOTHING`,
-    [tenantId, KIND, JSON.stringify(VALUATION_POLICY_V3_BODY), FIRST_USE_NOTE],
+    [tenantId, KIND, JSON.stringify(VALUATION_POLICY_V4_BODY), FIRST_USE_NOTE],
   );
 }
 
@@ -74,7 +74,7 @@ export async function resolveValuationPolicy(
   return found;
 }
 
-/** Reporting currencies of the tenant's newest tenant-wide version (rates must be entered in one of them). */
+/** Reporting currencies of the tenant's newest tenant-wide version as valuation reads them (USD, or none). */
 export async function reportingCurrencies(
   manager: EntityManager,
   tenantId: string,

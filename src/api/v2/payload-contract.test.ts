@@ -159,6 +159,14 @@ describe('command payloads match the OpenAPI v2 request schemas', () => {
     expect(contractProblems(route, method, body())).toEqual([]);
   });
 
+  it('USD only (owner decision 9): the policy body sends ["USD"]; an FX field of versions 1–3 breaks the contract', () => {
+    const body = policyCreateBody(policyFormOf(null));
+    expect(body.reportingCurrencies).toEqual(['USD']);
+    expect(contractProblems('/api/v2/valuation-policies', 'post', { ...body, fxPolicy: 'snapshot' })).toEqual([
+      'body.fxPolicy is not declared (the server answers "property fxPolicy should not exist")',
+    ]);
+  });
+
   it('a new plan version without its change reason breaks the contract (UI review 35.10, owner D25)', () => {
     const { changeReason: _dropped, ...withoutReason } = planNewVersionBody(plan, TZ);
     expect(contractProblems('/api/v2/production-plans/{id}/versions', 'post', withoutReason)).toEqual(['body.changeReason is required']);

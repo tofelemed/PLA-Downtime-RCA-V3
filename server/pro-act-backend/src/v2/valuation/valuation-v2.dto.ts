@@ -19,11 +19,13 @@ import {
   VersionState,
 } from '../../domain/profiles/profile.types';
 import {
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
+import {
   DEMAND_RULES,
   DemandRule,
-  FX_DATE_RULES,
   FX_RATE_TYPES,
-  FxDateRule,
   FxRateType,
   QUALITY_DISPOSITIONS,
   QualityDisposition,
@@ -139,19 +141,22 @@ export class ValuationPolicyCreateDto {
   @IsIn(['exclusive', 'independent_components'])
   timeBasisRule: 'exclusive' | 'independent_components';
 
-  @ApiProperty({ example: ['IRR', 'USD'], type: [String] })
+  @ApiProperty({
+    example: ['USD'],
+    enum: REPORTING_CURRENCIES,
+    isArray: true,
+    description:
+      'USD only (owner decision 9, 29 Nov 2026): exactly ["USD"]. The FX fields of versions 1–3 (fxPolicy, ' +
+      'fxRateType, fxDateRule, fxAverageMaxDeviation) are no longer accepted (422 VALIDATION_FAILED).',
+  })
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(2)
-  @Matches(CURRENCY, {
+  @ArrayMaxSize(1)
+  @IsIn(REPORTING_CURRENCIES, {
     each: true,
-    message: `reportingCurrencies ${CURRENCY_MESSAGE}`,
+    message: 'reportingCurrencies must be ["USD"]',
   })
-  reportingCurrencies: string[];
-
-  @ApiProperty({ enum: ['none', 'snapshot'] })
-  @IsIn(['none', 'snapshot'])
-  fxPolicy: 'none' | 'snapshot';
+  reportingCurrencies: ReportingCurrency[];
 
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
@@ -159,36 +164,6 @@ export class ValuationPolicyCreateDto {
   @ArrayMaxSize(500)
   @IsUUID('all', { each: true })
   independentImpactCodeIds?: string[];
-
-  @ApiPropertyOptional({
-    enum: FX_RATE_TYPES,
-    description:
-      'SME V5 (version 3): the FX rate table that converts (default economic)',
-  })
-  @IsOptional()
-  @IsIn(FX_RATE_TYPES)
-  fxRateType?: FxRateType;
-
-  @ApiPropertyOptional({
-    enum: FX_DATE_RULES,
-    description:
-      'SME V6: event_date (rate at each loss, summed into the month) or period_average (local-month average)',
-  })
-  @IsOptional()
-  @IsIn(FX_DATE_RULES)
-  fxDateRule?: FxDateRule;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    example: '0.05',
-    description:
-      'period_average only: refuse the average when a rate of the month deviates more than this ratio',
-  })
-  @IsOptional()
-  @Matches(/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/, {
-    message: 'fxAverageMaxDeviation must be a ratio between 0 and 1',
-  })
-  fxAverageMaxDeviation?: string | null;
 
   @ApiPropertyOptional({
     enum: DEMAND_RULES,

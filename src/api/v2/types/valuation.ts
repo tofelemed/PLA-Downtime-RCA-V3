@@ -41,12 +41,6 @@ export type DefaultBasis = (typeof DEFAULT_BASES)[number];
 export const TIME_BASIS_RULES = ['exclusive', 'independent_components'] as const;
 export type TimeBasisRule = (typeof TIME_BASIS_RULES)[number];
 
-export const FX_POLICIES = ['none', 'snapshot'] as const;
-export type FxPolicy = (typeof FX_POLICIES)[number];
-
-export const FX_DATE_RULES = ['event_date', 'period_average'] as const;
-export type FxDateRule = (typeof FX_DATE_RULES)[number];
-
 export const DEMAND_RULES = ['demand_constrained_only', 'all_lost_output'] as const;
 export type DemandRule = (typeof DEMAND_RULES)[number];
 
@@ -73,9 +67,9 @@ export interface ValuationPolicyView {
    * null = open-ended. Absent from older servers: read `validUntil ?? effectiveTo`.
    */
   validUntil?: string | null;
-  /** the stored body, unchanged (v1 may carry the `XXX` placeholder) */
+  /** the stored body, unchanged (v1 may carry the `XXX` placeholder; versions 1–3 may still carry IRR and FX keys) */
   body: Record<string, unknown>;
-  /** reporting currencies as valuation applies them (empty for the `XXX` placeholder) */
+  /** reporting currencies as valuation applies them: `["USD"]` (owner decision 9), empty for the `XXX` placeholder */
   reportingCurrencies: string[];
   notes: string | null;
   /** commissioning backdate reason; null = not backdated (owner, 18 Oct 2026) */

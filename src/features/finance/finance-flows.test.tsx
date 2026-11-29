@@ -37,8 +37,9 @@ const TZ = 'Asia/Tehran';
 
 const POLICY: ValuationPolicyView = {
   id: 'p3', version: 3, approved: false, approvedBy: null, approvedAt: null, effectiveFrom: '2026-11-01T02:30:00.000Z', effectiveTo: null,
-  body: { defaultBasis: 'contribution_margin', timeBasisRule: 'exclusive', reportingCurrencies: ['IRR', 'USD'], fxPolicy: 'snapshot' },
-  reportingCurrencies: ['IRR', 'USD'], notes: null, createdBy: 'author-1', createdAt: '2026-10-10T00:00:00.000Z',
+  // a version 4 body as the server stores it (USD only, owner decision 9: no FX field)
+  body: { defaultBasis: 'contribution_margin', timeBasisRule: 'exclusive', reportingCurrencies: ['USD'] },
+  reportingCurrencies: ['USD'], notes: null, createdBy: 'author-1', createdAt: '2026-10-10T00:00:00.000Z',
 };
 
 const FX: FxRateView = {

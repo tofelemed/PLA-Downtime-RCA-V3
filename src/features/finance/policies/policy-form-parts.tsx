@@ -1,15 +1,15 @@
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { DefaultBasis, FxPolicy, TimeBasisRule } from '@/api/v2/types/valuation';
+import type { DefaultBasis, TimeBasisRule } from '@/api/v2/types/valuation';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { DEFAULT_BASIS_LABELS, FX_POLICY_LABELS, TIME_BASIS_RULE_LABELS } from '@/features/ux-kit/labels';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { DEFAULT_BASIS_LABELS, TIME_BASIS_RULE_LABELS } from '@/features/ux-kit/labels';
 import type { CalendarSystem } from '@/lib/dates';
+import { Fact } from '../components/fact';
 import { FinanceField } from '../components/finance-field';
 import type { FieldErrors } from '../model/field-errors';
-import { REPORTING_CURRENCIES, type PolicyFormValues } from '../model/policy-form';
+import type { PolicyFormValues } from '../model/policy-form';
 import { ImpactCodePicker } from './impact-code-picker';
 import { PolicyBackdateFields } from './policy-backdate-fields';
 
@@ -22,13 +22,19 @@ export interface PolicyPartProps {
   fieldError: (key: string) => string | undefined;
 }
 
-/** "Valuation view": the default view and the time-based costs; the independent components picker under it when chosen. */
+/**
+ * "Valuation view": the default view, the reporting currency (a fact: USD only, owner decision 9) and the time-based
+ * costs; the independent components picker under it when chosen.
+ */
 export function ValuationViewPart({ values, set, fieldError }: PolicyPartProps) {
   return (
     <FormPart title="Valuation view">
       <FinanceField id="defaultBasis" label="Default valuation view" error={fieldError('defaultBasis')}>
         <NativeSelect id="defaultBasis" size="form" value={values.defaultBasis} options={options(DEFAULT_BASIS_LABELS)} onChange={(v) => set('defaultBasis', v as DefaultBasis)} />
       </FinanceField>
+      <dl data-testid="policy-reporting-currency">
+        <Fact label="Reporting currency">{REPORTING_CURRENCY}</Fact>
+      </dl>
       <FinanceField id="timeBasisRule" label="Time-based costs">
         <NativeSelect id="timeBasisRule" size="form" value={values.timeBasisRule} options={options(TIME_BASIS_RULE_LABELS)} onChange={(v) => set('timeBasisRule', v as TimeBasisRule)} />
       </FinanceField>
@@ -37,28 +43,6 @@ export function ValuationViewPart({ values, set, fieldError }: PolicyPartProps) 
           <ImpactCodePicker selected={values.independentImpactCodeIds} onChange={(ids) => set('independentImpactCodeIds', ids)} />
         </div>
       )}
-    </FormPart>
-  );
-}
-
-/** "Currencies": the reporting currencies (every valued loss is stored in each) and the currency conversion. */
-export function CurrenciesPart({ values, set, fieldError }: PolicyPartProps) {
-  const toggle = (code: string, on: boolean) => set('reportingCurrencies', on ? [...values.reportingCurrencies, code] : values.reportingCurrencies.filter((entry) => entry !== code));
-  return (
-    <FormPart title="Currencies">
-      <FinanceField id="reportingCurrencies" label="Reporting currencies" error={fieldError('reportingCurrencies')}>
-        <div className="flex h-10 items-center gap-4" id="reportingCurrencies" role="group" aria-label="Reporting currencies">
-          {REPORTING_CURRENCIES.map((code) => (
-            <div key={code} className="flex items-center gap-1">
-              <Checkbox id={`currency-${code}`} checked={values.reportingCurrencies.includes(code)} onCheckedChange={(on) => toggle(code, on === true)} />
-              <Label htmlFor={`currency-${code}`}>{code}</Label>
-            </div>
-          ))}
-        </div>
-      </FinanceField>
-      <FinanceField id="fxPolicy" label="Currency conversion">
-        <NativeSelect id="fxPolicy" size="form" value={values.fxPolicy} options={options(FX_POLICY_LABELS)} onChange={(v) => set('fxPolicy', v as FxPolicy)} />
-      </FinanceField>
     </FormPart>
   );
 }

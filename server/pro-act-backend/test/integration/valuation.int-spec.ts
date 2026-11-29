@@ -7,15 +7,24 @@ import {
   viewOf as view,
 } from './support/valuation-world';
 
+/** A version 4 policy request (owner decision 9: USD only, no FX field); it starts after the 2027 test days. */
+const V4_INPUT = {
+  defaultBasis: 'contribution_margin',
+  timeBasisRule: 'exclusive',
+  reportingCurrencies: ['USD'],
+  demandRule: 'demand_constrained_only',
+  defaultQualityDisposition: 'downgrade',
+  manualLineHours: false,
+  effectiveFrom: '2028-01-01T00:00:00Z',
+};
+
 /**
- * Plan 2.6 valuation on real Postgres (VAL01–VAL03, D08 IRR / USD): valuation runs inside the calculation
- * run from a frozen context (policy, rate and FX versions), nothing values before the policy is approved,
- * a missing price keeps the quantity with a null amount (T38), the other currency is null without an
- * approved FX rate and filled with its version recorded once one exists (T45), views stay separate
- * (VAL02), the approved figures carry their valuation into the snapshot, PeriodApproved and the export,
- * and a later revaluation of an approved period opens a change proposal instead of overwriting it.
- * Authorization: tenant-wide writes need a tenant-wide grant, body ids of another tenant are 422, path ids
- * 404. Test data only; all dates are the fixed 2027 test days.
+ * Plan 2.6 valuation on real Postgres (VAL01–VAL03; USD only, owner decision 9): valuation runs inside the
+ * calculation run from a frozen context (policy and rate versions), nothing values before the policy is approved,
+ * a missing price keeps the quantity with a null amount (T38), every value is one USD amount and an approved FX
+ * rate converts nothing (T45), views stay separate (VAL02), approved figures carry their valuation into the
+ * snapshot, PeriodApproved and the export, and a later revaluation of an approved period opens a change proposal.
+ * Authorization: tenant-wide writes need a tenant-wide grant, foreign body ids 422, path ids 404. Test data only.
  */
 describe('valuation (plan 2.6)', () => {
   const env = new ValuationWorld();
@@ -52,15 +61,17 @@ describe('valuation (plan 2.6)', () => {
       status: 'unvalued',
       reason: 'policy_unapproved',
     });
-    expect(margin.amounts.map((a) => a.amount)).toEqual([null, null]);
-    expect(total(body, 'contribution_margin', 'IRR')).toMatchObject({
+    expect(margin.amounts.map((a) => [a.currency, a.amount])).toEqual([
+      ['USD', null],
+    ]);
+    expect(total(body, 'contribution_margin', 'USD')).toMatchObject({
       amount: null,
       status: 'unvalued',
       unvaluedQuantity: '100',
     });
   });
 
-  it('valuation rates are entered in a reporting currency only (IRR or USD)', async () => {
+  it('valuation rates are entered in the reporting currency only (USD)', async () => {
     const response = await env
       .post(
         'valuation-rates',
@@ -86,7 +97,7 @@ describe('valuation (plan 2.6)', () => {
         items: Array<{ id: string; reportingCurrencies: string[] }>;
       }
     ).items;
-    expect(seeded.reportingCurrencies).toEqual(['IRR', 'USD']);
+    expect(seeded.reportingCurrencies).toEqual(['USD']);
     const limited = await env
       .post(`valuation-policies/${seeded.id}/approve`, {}, unitUser)
       .expect(403);
@@ -110,8 +121,7 @@ describe('valuation (plan 2.6)', () => {
     const content = {
       defaultBasis: 'contribution_margin',
       timeBasisRule: 'independent_components',
-      reportingCurrencies: ['IRR', 'USD'],
-      fxPolicy: 'snapshot',
+      reportingCurrencies: ['USD'],
       effectiveFrom: '2020-01-01T00:00:00Z',
       backdateReason: 'test plant valued from its first test day',
     };
@@ -162,6 +172,24 @@ describe('valuation (plan 2.6)', () => {
     });
   });
 
+  it('a policy with ["USD","IRR"] or an FX field is refused by the DTO (v2: 422 VALIDATION_FAILED); ["USD"] creates an unapproved USD version', async () => {
+    const policies = 'valuation-policies';
+    const irr = { ...V4_INPUT, reportingCurrencies: ['USD', 'IRR'] };
+    const fx = { ...V4_INPUT, fxPolicy: 'snapshot' };
+    for (const body of [irr, fx]) {
+      const refused = await env.post(policies, body, env.finance).expect(422);
+      expect((refused.body as { code: string }).code).toBe('VALIDATION_FAILED');
+    }
+    const res = await env.post(policies, V4_INPUT, env.finance).expect(201);
+    const created = res.body as { body: Record<string, unknown> };
+    expect(created).toMatchObject({
+      approved: false,
+      reportingCurrencies: ['USD'],
+    });
+    const keys = Object.keys(created.body);
+    expect(keys.filter((k) => /^fx|^currency$/.test(k))).toEqual([]);
+  });
+
   it('T38: an approved policy without a margin keeps the quantity, amount null, unvalued rate_missing', async () => {
     const body = await recompute();
     expect(body.data.run.policyVersions).toContainEqual(
@@ -173,7 +201,7 @@ describe('valuation (plan 2.6)', () => {
       status: 'unvalued',
       reason: 'rate_missing',
     });
-    expect(total(body, 'contribution_margin', 'IRR')).toMatchObject({
+    expect(total(body, 'contribution_margin', 'USD')).toMatchObject({
       amount: null,
       status: 'unvalued',
       unvaluedQuantity: '100',
@@ -181,12 +209,12 @@ describe('valuation (plan 2.6)', () => {
     });
   });
 
-  it('T45: an IRR margin and a USD cost per hour without FX — native amounts, the other currency null (fx_rate_missing), views never summed', async () => {
+  it('T45: a USD margin and a USD cost per hour: one USD amount per view, views never summed', async () => {
     await valuationRate({
       profileId,
       basis: 'contribution_margin',
-      value: '1000000',
-      currency: 'IRR',
+      value: '2',
+      currency: 'USD',
     });
     await valuationRate({
       impactCodeId: impact,
@@ -196,41 +224,18 @@ describe('valuation (plan 2.6)', () => {
     });
     const body = await recompute();
     const line = stopLine(body);
-    const margin = view(line, 'contribution_margin');
-    expect(amount(margin, 'IRR').amount).toBe('100000000');
-    expect(amount(margin, 'USD')).toMatchObject({
-      amount: null,
-      reason: 'fx_rate_missing',
-    });
-    const time = view(line, 'cost_per_hour');
-    expect(amount(time, 'USD').amount).toBe('120');
-    expect(amount(time, 'IRR').amount).toBeNull();
+    const usd = (name: string) =>
+      view(line, name).amounts.map((a) => [a.currency, a.amount]);
+    expect(usd('contribution_margin')).toEqual([['USD', '200']]);
+    expect(usd('cost_per_hour')).toEqual([['USD', '120']]);
     expect(total(body, 'contribution_margin', 'USD')).toMatchObject({
-      amount: null,
-      nativeAmount: '0',
-      status: 'mixed',
-      reasons: ['fx_rate_missing'],
+      amount: '200',
+      status: 'valued',
     });
-    expect(total(body, 'independent_components', 'IRR')?.amount).toBeNull();
+    expect(total(body, 'independent_components', 'USD')?.amount).toBe('320');
   });
 
-  it('T45: with an approved FX rate both currencies are filled and the FX version is recorded', async () => {
-    const limited = await env
-      .post(
-        'fx-rates',
-        {
-          fromCurrency: 'USD',
-          source: 'treasury fixing (test data)',
-          toCurrency: 'IRR',
-          rate: '500000',
-          effectiveFrom: '2027-01-01T00:00:00Z',
-        },
-        unitUser,
-      )
-      .expect(403);
-    expect((limited.body as { code: string }).code).toBe(
-      'TENANT_SCOPE_REQUIRED',
-    );
+  it('T45: an approved FX rate (finance roles, author is not approver) converts nothing: USD only, no FX version recorded', async () => {
     const fx = {
       fromCurrency: 'USD',
       toCurrency: 'IRR',
@@ -238,6 +243,7 @@ describe('valuation (plan 2.6)', () => {
       effectiveFrom: '2027-01-01T00:00:00Z',
       source: 'treasury',
     };
+    await env.post('fx-rates', fx, unitUser).expect(403);
     await env.post('fx-rates', fx, env.admin).expect(403);
     const created = await env.post('fx-rates', fx, env.financeDual).expect(201);
     fxId = (created.body as { id: string }).id;
@@ -255,14 +261,12 @@ describe('valuation (plan 2.6)', () => {
     const line = stopLine(body);
     expect(amount(view(line, 'contribution_margin'), 'USD')).toMatchObject({
       amount: '200',
-      fxRateIds: [fxId],
+      fxRateIds: [],
     });
-    expect(amount(view(line, 'cost_per_hour'), 'IRR').amount).toBe('60000000');
-    expect(total(body, 'contribution_margin', 'IRR')?.amount).toBe('100000000');
-    expect(total(body, 'cost_per_hour', 'IRR')?.amount).toBe('60000000');
-    expect(total(body, 'independent_components', 'IRR')).toMatchObject({
-      amount: '160000000',
-      fxRateIds: [fxId],
+    expect(view(line, 'contribution_margin').amounts).toHaveLength(1);
+    expect(total(body, 'independent_components', 'USD')).toMatchObject({
+      amount: '320',
+      fxRateIds: [],
     });
   });
 
@@ -284,7 +288,6 @@ describe('valuation (plan 2.6)', () => {
     };
     expect(report.data.view).toBe('contribution_margin');
     expect(report.data.total.currencies).toEqual([
-      expect.objectContaining({ currency: 'IRR', amount: '100000000' }),
       expect.objectContaining({ currency: 'USD', amount: '200' }),
     ]);
     expect(report.policyVersion).toContain('valuation_basis@2');
@@ -301,7 +304,7 @@ describe('valuation (plan 2.6)', () => {
     expect((other.body as { code: string }).code).toBe('INVALID_REFERENCE');
   });
 
-  it('approval carries the reconciled valuation into the snapshot, PeriodApproved and the export (both currencies)', async () => {
+  it('approval carries the reconciled valuation into the snapshot, PeriodApproved and the export (USD)', async () => {
     const approved = await env.approvePeriod(env.periodA1, reason);
     const [snapshot] = await env.rows<{
       content: {
@@ -322,7 +325,6 @@ describe('valuation (plan 2.6)', () => {
       (s) => s.view === 'contribution_margin',
     );
     expect(sliceTotals.map((s) => [s.currency, s.amount])).toEqual([
-      ['IRR', '150000000'],
       ['USD', '300'],
     ]);
     const reported = await env
@@ -339,10 +341,7 @@ describe('valuation (plan 2.6)', () => {
         };
       }
     ).data.total.currencies;
-    expect(totals.map((c) => [c.currency, c.amount])).toEqual([
-      ['IRR', '150000000'],
-      ['USD', '300'],
-    ]);
+    expect(totals.map((c) => [c.currency, c.amount])).toEqual([['USD', '300']]);
     const [message] = await env.rows<{ payload: Record<string, unknown> }>(
       `SELECT payload FROM outbox WHERE aggregate_id = $1 AND type = 'PeriodApproved'`,
       [env.periodA1],
@@ -352,7 +351,7 @@ describe('valuation (plan 2.6)', () => {
       status: 'valued',
       currency: null,
       defaultView: 'contribution_margin',
-      currencies: ['IRR', 'USD'],
+      currencies: ['USD'],
       policyVersion: { version: 2 },
     });
     const jobId = await env.exportDay();
@@ -362,10 +361,10 @@ describe('valuation (plan 2.6)', () => {
     );
     expect(row).toMatchObject({
       valuation_view: 'contribution_margin',
-      value_1: '150000000',
-      currency_1: 'IRR',
-      value_2: '300.00',
-      currency_2: 'USD',
+      value_1: '300.00',
+      currency_1: 'USD',
+      value_2: '',
+      currency_2: '',
       valuation_status: 'valued',
     });
   });

@@ -15,11 +15,12 @@ const codeOf = (response: { body: unknown }) =>
   (response.body as { code: string }).code;
 
 /**
- * SME answers V1–V8 (14 Oct 2026) on real Postgres: a tenant's first policy carries the v3 pilot settings
- * (economic view by default), finance roles author and approve demand statuses and FX rates, the economic
- * view waits for an approved demand status (never a zero), an approval queues the revaluation it names
- * and the worker path revalues the period (V7), FX rates of another rate table are never used (V5), and
- * the loss-value report opens on the policy's default view with its approval status (V8). Test data only.
+ * SME answers V1–V8 (14 Oct 2026) on real Postgres: a tenant's first policy carries the v4 settings (economic
+ * view by default, USD only without an FX rule: owner decision 9), finance roles author and approve demand
+ * statuses and FX rates, the economic view waits for an approved demand status (never a zero), an approval
+ * queues the revaluation it names and the worker path revalues the period (V7), an approved FX rate converts
+ * nothing, and the loss-value report opens on the policy's default view with its approval status (V8). Test
+ * data only.
  */
 describe('valuation economic view (SME V1–V8)', () => {
   const env = new ValuationWorld();
@@ -35,7 +36,7 @@ describe('valuation economic view (SME V1–V8)', () => {
   });
   afterAll(() => env.stop());
 
-  it('the seeded version 1 has the v3 body; finance approves it; the economic view needs a demand status', async () => {
+  it('the seeded version 1 has the v4 body (USD, no FX key); finance approves it; the economic view needs a demand status', async () => {
     const list = await env.get('valuation-policies').expect(200);
     const [seeded] = (
       list.body as {
@@ -45,8 +46,9 @@ describe('valuation economic view (SME V1–V8)', () => {
     expect(seeded.body).toMatchObject({
       defaultBasis: 'economic_impact',
       demandRule: 'demand_constrained_only',
-      fxRateType: 'economic',
+      reportingCurrencies: ['USD'],
     });
+    expect(Object.keys(seeded.body).filter((k) => /^fx/.test(k))).toEqual([]);
     const approved = await env
       .post(`valuation-policies/${seeded.id}/approve`, {}, env.financeApprover)
       .expect(200);
@@ -136,14 +138,12 @@ describe('valuation economic view (SME V1–V8)', () => {
     const body = await env.valued();
     const economic = view(env.stopLine(body), 'economic_impact');
     expect(economic.status).toBe('valued');
-    expect(amount(economic, 'USD').amount).toBe('30000');
-    expect(amount(economic, 'IRR')).toMatchObject({
-      amount: null,
-      reason: 'fx_rate_missing',
-    });
+    expect(economic.amounts.map((a) => [a.currency, a.amount])).toEqual([
+      ['USD', '30000'],
+    ]);
   });
 
-  it('V5: only the policy rate table converts; a group_reporting rate is ignored, an economic one is used', async () => {
+  it('USD only: approved FX rates of any table convert nothing; the value stays one USD amount', async () => {
     const fx = (rateType: string, rate: string) => ({
       rateType,
       fromCurrency: 'USD',
@@ -178,7 +178,13 @@ describe('valuation economic view (SME V1–V8)', () => {
     await env.settle();
     const body = await env.valued();
     const economic = view(env.stopLine(body), 'economic_impact');
-    expect(amount(economic, 'IRR').amount).toBe('18000000000');
+    expect(economic.amounts).toEqual([
+      expect.objectContaining({
+        currency: 'USD',
+        amount: '30000',
+        fxRateIds: [],
+      }),
+    ]);
     const listed = await env
       .get('fx-rates?rateType=group_reporting')
       .expect(200);
