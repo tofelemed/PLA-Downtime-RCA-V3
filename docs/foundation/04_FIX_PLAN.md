@@ -81,8 +81,8 @@ flowchart LR
 | Task | What | Test / exit |
 |---|---|---|
 | 0.1 | Record the owner's answers as one `plans/DECISIONS.md` entry; reverse the old D08 currency decision and the 2026-10-10 entries explicitly | Entry merged |
-| 0.2 | Branching per decision 1 (land the redesign work, then one branch per phase) | Clean `git status` before P1 |
-| 0.3 | **Baseline snapshot** (read-only, after go-ahead): for HDPE-TRAIN 1–14 Nov, export per day the statement figures, loss lines by kind/reason, downtime KPIs and OEE to `server/pro-act-backend/test/baseline/hdpe-2026-11.json`; script `scripts/foundation/compare-baseline.ts` diffs a later run against it with a per-figure tolerance of 0 | Script re-run without changes gives zero diffs |
+| 0.2 | One branch for every phase: `fix/foundation` (created 29 Nov from `feat/forge-redesign`, decision 1) | Done |
+| 0.3 | **Baseline snapshot** from the Marun HDPE-TRAIN 1–14 Nov test data (decision 2), after the owner's go-ahead: pg_dump `proact` (read-only) → restore into `proact-test-postgres` (:5434) → export per day the statement figures, loss lines by kind/reason, downtime KPIs and OEE to `server/pro-act-backend/test/baseline/hdpe-2026-11.json`; script `scripts/foundation/compare-baseline.ts` diffs a later run against it with a per-figure tolerance of 0. The dev DB is never recalculated | Script re-run without changes gives zero diffs |
 | 0.4 | Green start: run lint, typecheck and unit suites in chunks; record pre-existing failures in the phase log so later tasks are not blamed | Log committed |
 
 Every later phase ends by running 0.3's compare; each diff must map to a fault ID fixed in that phase.
@@ -118,9 +118,9 @@ Faults made moot: P09, P10, T11. Contract changes: 5 `/v2/fx-rates*` routes remo
 | 2.2 | Valuation policy v4: `reportingCurrencies = ['USD']`, no FX fields; DTO requires `['USD']`; parser still reads v1–v3 for history | `test/fixtures/policies.spec.ts`: v4 parses; `['USD','IRR']` → 422 |
 | 2.3 | Narrow every currency list to USD: RCA cost and claim, PDF, bad actors, portfolio, cause report, valuation-rate DTO (`CURRENCY_NOT_REPORTED` → USD only) | DTO specs: IRR → 400 |
 | 2.4 | Remove FX from the backend: controller, service, entity registration, approval kind `fx-rate`, recalc subject `fx_rate`, proposal reason `fx_rate_changed`, readiness FX check; `fx.ts` reduced to pass-through | `valuation.spec` fixtures give USD-only totals with no FX ids; route-guard allowlist test passes |
-| 2.5 | Migration: `CHECK (currency IS NULL OR currency='USD') NOT VALID` on `valuation_rates`, `rca_actions.claimed_currency`; `fx_rates` left in place until P8 | Int-spec: IRR insert fails; old rows remain |
-| 2.6 | Reads filter valuation rows to USD so frozen IRR rows never surface (decision 10) | Int-spec with an IRR history row: API shows USD only |
-| 2.7 | Exports: CSV single `currency`/`value` pair (decision 11), PDF USD only | `export-valuation.spec.ts`, `export-pdf.spec.ts` |
+| 2.5 | Migration: `CHECK (currency IS NULL OR currency='USD')` on `valuation_rates`, the four valuation tables and `rca_actions.claimed_currency` | Int-spec: IRR insert fails |
+| 2.6 | **Remove IRR and FX data** (decision 10): migration copies IRR valuation rows, IRR policy bodies and `fx_rates` to schema `archive`, deletes them (immutability trigger lifted only inside the migration), drops `fx_rates`; `down` restores from `archive`. The archive is dropped in P8 after the owner checks it | Int-spec on test DB: up leaves no IRR row and no `fx_rates`; down restores row counts |
+| 2.7 | Exports: CSV keeps one value column in USD (second pair removed, decision 11), PDF USD only | `export-valuation.spec.ts`, `export-pdf.spec.ts` |
 | 2.8 | Frontend: delete `display-currency`, FX tab/route/detail, `CurrenciesPart`, FX policy fields, currency selects (fixed USD); keep `formatCurrencyAmount` | Vitest finance flows; typecheck |
 | 2.9 | Seeders and e2e: remove FX steps from marun-train and demo-showcase; update `e2e/finance-valuation.spec.ts` | e2e after go-ahead |
 
@@ -134,12 +134,12 @@ Faults: I01, I02, I03, I06, I07, I09, I11, I13, I15, I16, I18, D13. **Tasks 3.3�
 |---|---|---|
 | 3.1 | Move the shared event-ingest path (`integration/pi-frame-ingest.service.ts`, `master-data-code-resolver.service.ts`) to `src/intake/events/`; MQTT downtime no longer depends on PI modules | Downtime-feed int-spec passes with PI modules not loaded |
 | 3.2 | PI, external reports, CSV jobs, contract-v1 profiles and attribute mappings behind an env flag (default off); removed from menus and setup guide | App boots with flag off; route allowlist updated |
-| 3.3 | **Message-type registry**: one module per owner schema (`pla_declared`, `downtime_stop`, `gateway_status`, and `measurement` only per decision 12); each = topic + JSON Schema (ajv, already in use) + `schema_version` + typed mapper | Fixture per schema → expected event; invalid payload quarantined with the failing field path |
+| 3.3 | **Message-type registry**: one module per schema in `06_MQTT_PAYLOAD_CONTRACT.md` (`pla_declared`, `downtime_stop`, `measurement`, `gateway_status`; decision 12: the gateway publishes tags); each = topic + JSON Schema (ajv, already in use) + `schema_version` + typed mapper | Fixture per schema → expected event; invalid payload quarantined with the failing field path |
 | 3.4 | **Code mapping**: unit code → `units.code`, equipment → asset code, reason → leaf reason code, shift → calendar shift name, product/grade → product code; one alias table only where gateway codes differ; unknown code → event uncoded + review item; unknown unit → quarantine + bind + replay | Unknown reason → uncoded + review item; alias resolves |
 | 3.5 | **Ingestion correctness**: revision-first ordering (time only as tie-break); same id + same revision + different content → `order_conflict`; event ids namespaced by connection; time rules (offset required, future skew, max age) on every message type; `production_date` Gregorian and within ±1 day of the window; transient handler errors retried with backoff before quarantine | I01/I02 fixtures; two sites with the same `event_id` stay separate; `+0330` and naive times quarantined |
 | 3.6 | **Unmapped message never becomes a loss**: unknown template/type → quarantine (D13) | Fixture: unknown type → quarantine, no event |
 | 3.7 | **Gateway health and feed monitoring**: status topic; last message per type per unit; expected cadence per unit (from P4 setting) → "no PLA for 3 Nov shift B by 15:00" alert; Prometheus counters (received, quarantined, conflicts, lag) | Alert fires once after the SLO window; counters exported |
-| 3.8 | **Retention and growth**: raw MQTT kept per decision 27; prune `raw_identities` / `source_objects` beyond it; broker session expiry ≥ outage budget | Int-spec prune job; config test |
+| 3.8 | **Retention and growth**: raw MQTT kept **7 days** (decision 27); prune `raw_identities` / `source_objects` beyond it; parsed events kept permanently; measurement samples kept per follow-up F2 (per-period summaries stored so a restatement never needs expired raw data); broker session expiry ≥ outage budget | Int-spec prune job; recompute of a 30-day-old period gives the same actuals |
 | 3.9 | **Authority simplified**: one source per unit (MQTT); `manual` allowed as an explicit override with a candidate (I06); stale detection real (I07) or removed | Fixture: manual override produces actuals |
 | 3.10 | **Connectivity UI slimmed**: connection, message types (topic + schema version, read-only), code aliases, health; the profile wizard, field-path overrides and `marun/hdpe/...` templates removed | Vitest; page checked as admin, mina |
 
@@ -170,7 +170,7 @@ Limit (decision 18): day grain only on the declared basis.
 
 | Task | Faults | What | Test |
 |---|---|---|---|
-| 5.1 | P01 | Transition allowance per decision 20: default `loss`; when `planned`, the plan generator deducts standard transition time of planned campaign changes | Fixture: 8 h, 2 h change in standard → 0 unaccounted |
+| 5.1 | P01 | Transition allowance per decision 20: grade changes are demand-driven, so the plan has no grade-change time → `transitionAllowanceInPlan = loss` for every plant (new default, HDPE-TRAIN migrated by a new policy version); lines split "within standard" / "over standard" | Fixture: 8 h at 28 t/h, 2 h change within standard → transition loss 56 t, 0 unaccounted |
 | 5.2 | P02 | Plan overlap checked per unit for single-stream units | Two baseline plans A and B same week, one unit → 422 |
 | 5.3 | P03 | Running product per decision 21: payload product → `grade_transition` events → plan → default profile; evidence splits slices; other-product evidence flagged, not dropped | A→B change at 10:00 splits slices; B rate used after 10:00 |
 | 5.4 | P04, P05 | UoM required on every quantity; case-insensitive compare; `offgrade_uom` loaded; mismatched units refused with a flag (no `'t'` default) | kg vs t standard → flag, not 1000× |
@@ -228,7 +228,7 @@ Exit: compare-baseline diffs all explained by 5.x faults; restatement proposals 
 | 7.4 | D05 | RCA duration trigger per occurrence; `unknown` class evaluated (MQTT default) | 1.5 h + 1 h split fires the 2 h trigger |
 | 7.5 | D10, D14 | One "stop" and one "failure" definition in policy, used by coding gate, reminders, MTBF, RCA; one MTBF exposure | Same counts on every screen |
 | 7.6 | D11, D12 | v2 writes accept only active, effective leaf codes; checklist code unique per tenant | Retired code → 422 |
-| 7.7 | F03–F06, F09 | Flow fixes only if decision 30 says the flow map is used: full downstream recalc, feed shares, buffer draw-down, first-out across upstream stops, warning when streams leave time without capacity | Series + parallel fixtures |
+| 7.7 | F03–F06, F09 | Flow fixes (decision 30: HDPE-TRAIN uses POLY1 → DRY1 → Extruder1 → BAG1): full downstream recalc, feed shares, buffer draw-down, first-out across upstream stops, warning when streams leave time without capacity; replaces the manual "No powder feed" stops in the test data | Series fixture POLY1 → DRY1 → Extruder1; parallel fixture |
 | 7.8 | 02 §8 | Setup guide becomes a go-live gate including cadence, MQTT message types and code mapping | Unit with failing check cannot be marked live |
 
 ---
@@ -238,7 +238,7 @@ Exit: compare-baseline diffs all explained by 5.x faults; restatement proposals 
 | Task | What | Test |
 |---|---|---|
 | 8.1 | Delete PI, external reports, CSV jobs, attribute mappings, contract-v1 profiles (made moot: I14, I17) | Build, route allowlist, OpenAPI diff |
-| 8.2 | Per decision 10: keep or drop `fx_rates` and IRR history | Migration up/down |
+| 8.2 | Drop the `archive` schema from 2.6 after the owner has checked it | Migration up/down |
 | 8.3 | Docs: CLAUDE.md drift (IRR switch, week-start default, date-format setting), application guide, glossary, SME skills, 02 marked fixed per ID | Docs reviewed |
 | 8.4 | Final compare-baseline; full suites; e2e on HDPE-TRAIN after go-ahead; every changed page checked as admin, reza, omid, sara, leila, farid | All green; diffs explained |
 

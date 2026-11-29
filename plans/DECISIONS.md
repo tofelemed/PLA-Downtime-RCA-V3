@@ -1887,3 +1887,42 @@ The owner tests by hand on Marun's real plant only: "follow the Marun plant … 
     - C, pelletizer knife wear: analysis;
     - D, bagging jams: draft.
 - **Production seed (TF-PREP-001):** HDPE-TRAIN now holds test data created after 15 Nov 2026 18:00 UTC. The next reference-seed extraction uses the backup above, or leaves out every record created after that instant, until the owner says otherwise.
+
+## 2026-11-29 — Foundation fix plan: owner decisions (owner)
+
+The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` for the fix plan `docs/foundation/04_FIX_PLAN.md` (fault IDs from `docs/foundation/02_CURRENT_STATE.md`). Constraints given with them: the MQTT gateway is the only OT source and can publish anything we ask; the owner supplies payload schemas, or we propose a realistic PI → MQTT sample (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`); week start configurable; USD only; UTC in the backend.
+
+**Supersedes:** 2026-10-10 "Display currency" (USD default with a per-user IRR switch) and D08 Q2 (values in IRR and USD); the Tehran week-start and month-close defaults; the 2026-10-27 D10 mechanism that switches a unit to day grain by publishing a daily calendar (the day cadence itself stays, see 16).
+
+| # | Decision |
+|---|---|
+| 1 | Current work committed on `feat/forge-redesign`; **every fix of every phase goes on one new branch, `fix/foundation`**. |
+| 2 | Baseline = the Marun HDPE-TRAIN 1–14 Nov test data (entry "2026-11-15 — Marun only"). Taken read-only: pg_dump of `proact` → restore into `proact-test-postgres` (:5434) → compute and export the baseline there; the dev DB is never recalculated. Container start and dump need the owner's go-ahead at that step. |
+| 3 | Approved days never change; a fix that moves figures produces a restatement proposal per day; the owner approves restatements month by month. |
+| 4 | Time zone owner = the plant. Sites and calendars inherit it; a different zone is refused. |
+| 5 | Production-day start owner = the calendar version in force (dated); removed from the loss-accounting policy and the site; must equal a shift start. |
+| 6 | Week start = explicit plant setting at plant creation (Saturday pre-selected), editable; the automatic Tehran rule is removed. |
+| 7 | Weekend days and the month calendar are editable plant settings, one value used by reports and month close. **Both Gregorian and Persian (Jalali) calendars stay supported; the plant chooses.** |
+| 8 | UTC: DB and API in UTC (ISO 8601 `Z`); incoming times without an offset are refused; production day, shift, week and month computed only on the server in the plant zone; the frontend shows the plant zone (never the browser's) and converts typed plant times with one helper; Node and the Postgres pool pinned to UTC. |
+| 9 | **USD only.** Rates and costs only in USD; FX rates, the currency switch and every IRR option removed. |
+| 10 | **IRR values and FX rates are removed**, not hidden. Because approved valuation tables are immutable and every migration needs a `down`, the migration first copies the rows to an `archive` schema, then deletes them; `down` restores them. The archive is dropped after the owner checks it. |
+| 11 | CSV exports: the second currency/value pair is removed; one value column in USD. |
+| 12 | The gateway will publish tags: a `measurement` message type (totalizer, rate, run state) is in scope. |
+| 13 | PI, external reports, CSV import, contract-v1 profiles and attribute mappings: switched off in Phase 3, deleted in Phase 8. |
+| 14 | Payload contract fields accepted as proposed (event id unique across sites, increasing revision, unit code, RFC 3339 with offset, end exclusive, Gregorian production date; PLA shift name, product/grade, planned/actual/shortfall with unit, status; stops: optional equipment, reason, start/end). |
+| 15 | PLA messages may carry the reason split or not; both accepted. Reasons in the message prefill the coding; user edits are recorded as overrides. |
+| 16 | PLA cadence (shift or day) is a per-unit setting with a start date, switchable both ways for days not yet approved, two-person approval. A message that does not fit the cadence is flagged with "account this day per day"; never switched automatically. |
+| 17 | Shift and crew views on a day accounted per day show a friendly note instead of figures (proposed wording: "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals."). |
+| 18 | Day cadence only on the declared basis for now. |
+| 19 | Each unit gets a "counts in plant total" flag (finishing units on); every plant total uses it. |
+| 20 | Grade changes follow market demand, not a planned schedule, so the plan carries no grade-change time: **transition time counts as transition loss against the plan** (policy `transitionAllowanceInPlan = loss`). The approved transition standard still splits it into "within standard" and "over standard". |
+| 21 | Running product: from the MQTT message's product/grade, else grade-change events, else the plan, else the unit's default product. Grade scope (plant-only or organisation-wide catalogue): open, see the 29 Nov follow-up. |
+| 22 | Unused configuration objects are deleted, each with a reversible migration. |
+| 23 | "Impact code" renamed "cost code"; cost per hour kept only in valuation rates. |
+| 24 | Every figure-changing policy (OEE / stop policy, RCA policy, coding gates) needs a second person to approve. |
+| 25 | Coding-gate defaults: shift submit warns below 95 %, day certification warns below 99 %; each plant can switch to block. |
+| 26 | Reminder timings become a per-plant setting. |
+| 27 | **Raw MQTT messages are kept 7 days.** Parsed events and samples have their own retention (follow-up). |
+| 28 | Out of scope for now: multi-language, unit-of-measure conversion catalogue, sites in other time zones, area level, onboarding templates, OPC UA / REST / file sources. |
+| 29 | One detailed plan per phase; a fresh sub-agent per task plus a reviewer; unit tests + typecheck per task; tests use a realistic HDPE petrochemical example; full-plant e2e only at the end after the owner's go-ahead. |
+| 30 | Not answered; the data answers it: HDPE-TRAIN's flow map is in use (POLY1 → DRY1 → Extruder1 → BAG1, entry "2026-11-15 — Marun only"), so the flow fixes stay in Phase 7. Only Extruder1 owns the production account today. |

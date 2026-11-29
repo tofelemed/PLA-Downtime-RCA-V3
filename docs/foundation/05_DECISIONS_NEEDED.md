@@ -1,38 +1,48 @@
-# 05 · Decisions needed before fixing
+# 05 · Decisions
 
-Fill the **Your answer** column: "OK" accepts the proposal; anything else replaces it. Answers go into `plans/DECISIONS.md` (task 0.1) and unblock the phases in [04_FIX_PLAN.md](04_FIX_PLAN.md).
+Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026-11-29 — Foundation fix plan: owner decisions"). The plan [04_FIX_PLAN.md](04_FIX_PLAN.md) follows these answers. Open points are at the end.
 
-| # | Phase | Question | Proposed decision | Your answer |
+| # | Phase | Question | Decision (owner's answer) |
+|---|---|---|---|
+| 1 | P0 | Branching | Current work committed; **all phases on one new branch `fix/foundation`** (created 29 Nov) |
+| 2 | P0 | Baseline for comparing every phase | The Marun HDPE-TRAIN 1–14 Nov test data, dumped read-only and restored into the throwaway test DB (see F0) |
+| 3 | P0 | Fix changes figures of approved days | Approved days unchanged; restatement proposal per day; owner approves month by month |
+| 4 | P1 | Time zone owner | The plant |
+| 5 | P1 | Production-day start owner | Calendar version in force; must equal a shift start |
+| 6 | P1 | Week start | Explicit plant setting at creation (Saturday pre-selected), editable; Tehran rule removed |
+| 7 | P1 | Weekend days, month calendar | Editable plant settings used by reports and close; **both Gregorian and Persian supported, plant chooses** |
+| 8 | P1 | Time handling | UTC in DB and API; offset required on input; calendar maths on the server; frontend shows plant zone |
+| 9 | P2 | Currency | USD only |
+| 10 | P2 | Existing IRR values | **Remove them** (via an archive so the migration stays reversible, see F3) |
+| 11 | P2 | CSV currency columns | Second pair removed; one USD value column |
+| 12 | P3 | Gateway tags | Yes, the gateway publishes anything we ask: `measurement` message type in scope |
+| 13 | P3 | PI and other non-MQTT paths | Off in P3, deleted in P8 |
+| 14 | P3 | Payload contract fields | As proposed; realistic PI → MQTT samples in [06_MQTT_PAYLOAD_CONTRACT.md](06_MQTT_PAYLOAD_CONTRACT.md) |
+| 15 | P3 | Reasons in PLA messages | Both: with or without the reason split |
+| 16 | P4 | Shift / day PLA cadence | Per-unit dated setting, both ways, two-person approval, mismatches flagged |
+| 17 | P4 | Shift and crew views on a day accounted per day | A friendly note (wording in F4) |
+| 18 | P4 | Day cadence on the computed basis | Not for now |
+| 19 | P5 | Plant totals | "Counts in plant total" flag per unit |
+| 20 | P5 | Grade-change time | Grade changes follow market demand, so the plan has no grade-change time → **transition time is a loss against plan**, split within / over standard (see F5) |
+| 21 | P5 | Running product | Payload product → grade-change events → plan → default; grade scope open (F1) |
+| 22 | P6 | Unused configuration objects | Delete, reversible migrations |
+| 23 | P6 | Impact code | Renamed "cost code" |
+| 24 | P6 | Second approver for figure-changing policies | Yes |
+| 25 | P6 | Coding-gate defaults | Warn < 95 % shift, warn < 99 % day; plant can block |
+| 26 | P6 | Reminder timings | Per-plant setting |
+| 27 | P3 | Raw MQTT retention | **7 days** (consequence in F2) |
+| 28 | — | Out of scope for now | As proposed |
+| 29 | — | Execution and testing | As proposed; tests use a realistic HDPE petrochemical example |
+| 30 | P5/P7 | Flow map in use? | Not answered; the Marun data has POLY1 → DRY1 → Extruder1 → BAG1, so yes (F6) |
+
+## Follow-up (29 Nov) — confirm or replace
+
+| # | Topic | Why it needs a word | Proposed decision | Your answer |
 |---|---|---|---|---|
-| 1 | P0 | How do we branch? | Commit and merge the current redesign work first; then one branch per phase (`fix/p1-time`, `fix/p2-usd`, …), each merged after review | |
-| 2 | P0 | May I start `proact-postgres` and take a **read-only** baseline of HDPE-TRAIN 1–14 Nov figures to compare every phase against? | Yes — read-only export, no seeding | |
-| 3 | P0 | A fix changes figures of days already approved. What happens? | Approved days stay unchanged; the app lists a restatement proposal per day with the delta; you approve restatements month by month | |
-| 4 | P1 | Who owns the time zone? | The plant. Sites and calendars inherit it; a different zone is refused. Sites in other zones: later | |
-| 5 | P1 | Who owns the production-day start? | The calendar version in force (dated). Removed from the loss-accounting policy and the site. The day start must equal a shift start | |
-| 6 | P1 | Week start | Explicit plant setting, chosen at plant creation (Saturday pre-selected), editable later; the automatic Tehran rule is removed | |
-| 7 | P1 | Weekend days and the month calendar for reports **and** month close | Both become editable plant settings, one value used everywhere. HDPE-TRAIN: weekend Thu + Fri; month calendar = its current setting (tell me if Persian or Gregorian months) | |
-| 8 | P1 | Time handling (UTC) | Database and API in UTC (ISO 8601 with `Z`); every incoming time must carry an offset or is refused. Production day, shift, week and month are computed **only on the server** in the plant zone. The frontend shows times in the **plant** zone (never the browser's) and converts typed plant times to UTC with one helper. Server processes pinned to UTC | |
-| 9 | P2 | Currency | USD only. All rates and costs entered in USD (anything else refused); FX rates, the currency switch and every IRR option removed | |
-| 10 | P2 | Existing IRR values in approved history | Keep them in the database (approved records are immutable) but never show them; drop the FX table in the final clean-up | |
-| 11 | P2 | CSV exports today have two currency/value column pairs | Single `currency` / `value` pair | |
-| 12 | P3 | Besides PLA events and stops, will the gateway publish **tags** (throughput counter, unit run/stop state)? | If yes: one `measurement` message type (needed for automatic stop detection and measured actuals). If no: remove signals and state mapping from setup | |
-| 13 | P3 | PI, external reports, CSV import, contract-v1 profiles, attribute mappings | Switched off in P3, deleted in P8 | |
-| 14 | P3 | Gateway payload contract (you send the schemas; these fields are what our app needs) | Every message: `event_id` unique across sites · `event_revision` that increases on each correction · `unit_code` · times RFC 3339 with offset, end exclusive · Gregorian `production_date`. PLA: `shift_name` when per shift · product/grade code · planned / actual / shortfall with unit of measure · status. Stops: `equipment_code` optional · reason code · start/end (no end = ongoing) | |
-| 15 | P3 | Will PLA messages carry the loss split by reason, or do users code reasons after arrival? | Accept both: reasons in the message prefill the coding; users can still edit (edits recorded as overrides) | |
-| 16 | P4 | Shift or day PLA cadence | Per-unit setting with a start date; switchable both ways for days not yet approved; two-person approval. A message that does not fit the current cadence is **flagged** with a one-click "account this day per day" — never switched automatically | |
-| 17 | P4 | On a day accounted per day, what do shift and crew reports show? | "Not available — accounted per day" (no invented shift figures) | |
-| 18 | P4 | Day cadence for units on the computed (bottom-up) basis | Not allowed for now: day cadence only on the declared basis | |
-| 19 | P5 | Plant totals double count when units feed each other | Each unit gets a "counts in plant total" flag (finishing units on); every plant total uses it. Full flow-based consolidation later | |
-| 20 | P5 | Grade-change standard time: is it already removed from the plan? | Default "loss": standard transition time shows as a transition loss line. "Planned" only after the plan generator deducts planned grade changes | |
-| 21 | P5 | Which product is running in a period? | From the MQTT message's product/grade; else from grade-change events; else from the plan; else the unit's default product | |
-| 22 | P6 | Unused configuration objects (OEE codes, loss categories, failure code groups, never-applied rule kinds, never-read policy fields, unit capacity / ideal cycle time, product standard rate, v1 display-settings route, feature flags) | Delete, each with a reversible migration | |
-| 23 | P6 | "Impact code" is really a cost per hour | Rename to "cost code"; cost per hour kept only in valuation rates | |
-| 24 | P6 | Who approves changes to OEE / stop policy, RCA policy and coding gates? | Always a second person (as for loss accounting and valuation today) | |
-| 25 | P6 | Coding-gate defaults once editable | Shift submit: warn below 95 %; day certification: warn below 99 %; each plant can switch to block | |
-| 26 | P6 | Reminder timings (2 h / 8 h ongoing, 4 h / 24 h uncoded) | Per-plant setting instead of a server-wide value | |
-| 27 | P3 | How long do we keep raw MQTT messages? | 400 days (covers the year plus month close and late corrections) | |
-| 28 | — | Out of scope for now | Multi-language, unit-of-measure conversion catalogue, sites in different time zones, area level, onboarding templates, OPC UA / REST / file sources | |
-| 29 | — | How do we execute and test? | One detailed plan per phase; a fresh sub-agent per task plus a reviewer; unit tests + typecheck per task; full-plant e2e only at the end after your go-ahead | |
-| 30 | P5/P7 | Is the plant flow map (unit → unit routes, buffers) used at HDPE-TRAIN? | If not: flow fixes deferred and flow screens hidden; if yes: flow fixes in P7 | |
-
-**Also needed from you:** the MQTT payload schemas (decision 14) — Phase 3 message mappers start when they arrive; everything else can start once the table is answered.
+| F0 | Baseline source (#2) | You asked which is better: the Marun data or a fresh seed. The 1–14 Nov stops, declared days, approvals and investigations were created partly over MQTT and by hand with scratch scripts that are not in the repo, so a seed cannot rebuild them exactly | Use the Marun HDPE-TRAIN data: pg_dump the dev DB (read-only) → restore into `proact-test-postgres` → baseline and all recalculations there. The dev DB is never recalculated. I start the containers only after your "go" | |
+| F1 | Grade scope (#21) | A grade code like HD5502 is a company product: the same code and spec at every Marun plant that makes it. What differs per plant/line is its rate, transition times, plan and price. Today products belong to one plant; organisation products exist but cannot be planned | **Grade catalogue at organisation level** (one code, name, family, spec), each plant enables the grades it makes; rates, transition standards, plans and prices stay per unit. Built in P5; HDPE-TRAIN's grades move to the Marun catalogue | |
+| F2 | Data after the 7-day raw window (#27) | Raw messages are only for replay. Recalculating an old day must not need them | Parsed events kept permanently; measurement samples kept 90 days; per-period actuals summaries stored permanently so any restatement works without raw data. Corrections older than 7 days arrive as a new revision from the gateway | |
+| F3 | Removing IRR data (#10) | Approved valuation rows are locked by design, and every migration must be reversible | One migration copies IRR rows and FX rates into an `archive` schema, deletes them, drops the FX table; `down` restores. The archive is dropped at the end of the fix work after you check it | |
+| F4 | Wording for day-accounted days (#17) | You asked for friendly text | "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." | |
+| F5 | Grade-change time (#20) | Confirming my reading of your answer | Every grade change costs plan output (the plan does not schedule it). It shows as **transition loss**, split into "within standard" (normal for that grade pair) and "over standard" (the part to improve). HDPE-TRAIN's policy moves to `loss` with a new version | |
+| F6 | Flow map (#30) | Unanswered; the data answers it | Flow map is in use → flow fixes in P7; automatic "starved by upstream" replaces the manually entered "No powder feed" stops for new data | |
