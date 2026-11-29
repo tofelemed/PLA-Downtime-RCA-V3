@@ -43,14 +43,16 @@
 - Every operational value through `appConfig()` (Phase 0): existing keys `RAW_RETENTION_DAYS=30`, `SAMPLE_RETENTION_DAYS=90`, `MQTT_MAX_FUTURE_SKEW_SECONDS=300`, `MQTT_MAX_PAST_DAYS=400`, `MQTT_SESSION_EXPIRY_SECONDS=86400`, `MQTT_KEEPALIVE_SECONDS=60`; new keys (schema class + `.env.example` + compose pass-through, as 0.5a): `LEGACY_INTAKE_ENABLED=false`, `NORMALIZATION_RETRY_ATTEMPTS=3` (`intake.config.ts`), `MQTT_MAX_PUBLISHED_AGE_DAYS=30`, `MQTT_SAMPLE_STALE_DAYS=7`, `FEED_MONITOR_LOOKBACK_HOURS=48` (`mqtt.config.ts`). No `process.env` outside `src/config` (0.5b hygiene spec stays green).
 - Contract 1.0 values are verbatim: topic `proact/<site>/<plant>/<message_type>[/<unit_code>]` with suffixes `pla`, `downtime`, `measurement/<unit_code>`, `status`; payload ≤ 64 KiB (65 536 bytes); QoS 1; only `gateway_status` retained; event-id prefix `MRN-HDPE-` for HDPE-TRAIN; heartbeat offline after 3 × `heartbeat_interval_s`.
 - Approved revisions are immutable; a source change to an approved period goes through the existing restatement path (decision 3).
-- Integration tests only on `proact-test-postgres` (127.0.0.1:5434, `npm run test:int`) with `TEST_DB_NAME=proact_p3_test` (the Phase 1 lane uses the same container). Unit tests never need a broker: decoder and handler fixtures only. No broker publishing, seeding, dev-DB writes or full-plant e2e without the owner's go-ahead.
-- Files ≤ 400 lines, functions ≤ 40 lines and ≤ 4 parameters, no `any`, no `console.log`, named exports, kebab-case files, Nest `Logger`.
+- Integration tests only on `proact-test-postgres` (127.0.0.1:5434) with `TEST_DB_NAME=proact_p3_test` (the Phase 1 and Phase 2 lanes use the same container). This lane **never runs `testdb:up`**: `npm run test:int` starts the container from this worktree's `docker-compose.testdb.yml`, and Phase 1 changes that file, so a lane with a different copy recreates the container and wipes the in-RAM databases of every other lane (C01). Throughout this plan, "`npm run test:int -- <spec>`" means `cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npm run test:int:ci -- <spec>`, run against the container started from the main checkout. Unit tests never need a broker: decoder and handler fixtures only. No broker publishing, seeding, dev-DB writes or full-plant e2e without the owner's go-ahead.
+- Entity parity (`migrations.int-spec.ts` "no pending schema changes"): every index, CHECK and FK a migration creates is mirrored in its entity — `@Index(name, cols, { where })`, `@Check(name, expr)`, `@ManyToOne` + `@JoinColumn({ foreignKeyConstraintName })`; an expression index is `@Index(name, { synchronize: false })` as `IDX_production_events_tenant_duration` (C03). Composite and unique keys of new tenant tables start with `tenant_id` (MIGRATIONS.md rule 4, C04).
+- Files ≤ 400 lines, functions ≤ 40 lines and ≤ 4 parameters, no `any`, no `console.log`, named exports, kebab-case files, Nest `Logger`. Oversized files this plan touches (`integration-connection.service.ts` 509, `production-event.entity.ts` 747, `v2.module.ts` 418) take only the lines a task names (a call, a column, a registration) (C02).
+- `git add` only the files a task names; never `eslint --fix` / prettier over whole files that Phase 1 or Phase 2 also edit (merge list below).
 - Tests per task; lint + typecheck + the touched suites before a task is done; run tests in chunks; Vitest from `D:\` (uppercase drive). Backend lint check: `npx eslint "{src,test,scripts}/**/*.ts"`.
 - Refer to the product as Traverse Forge. Every commit ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
 
-1. **Gateway restart resend:** after a restart the gateway re-publishes every open stop (and sample 6) at its current revision with a new `published_at` → `accept()` returns `duplicate`, no raw revision, no event revision. Pinned: Task 3.5 (`mqtt-gateway-ordering.int-spec.ts`).
+1. **Gateway restart resend:** after a restart the gateway re-publishes every open stop (and sample 6) at its current revision with a new `published_at` (`WORLD_NOW + 5 min`, explicitly restamped) → `accept()` returns `duplicate`, no raw revision, no event revision. Pinned: Task 3.5 (`mqtt-gateway-ordering.int-spec.ts`).
 2. **Night-shift stop after local midnight:** `start_time 2026-11-03T20:45:00Z` (00:15 Tehran on 4 Nov) with `production_date 2026-11-03` is accepted (± 1 day rule), never quarantined. Pinned: Task 3.5 (`gateway-semantics.spec.ts`).
 3. **Same-revision correction after pruning:** raw rows, identity and source object of a stop are gone (> 30 days); a message with the same `event_revision` and different content still becomes `order_conflict` (event-level guard), a higher revision applies, a lower one is ignored. Pinned: Task 3.8a (`raw-retention.int-spec.ts`).
 4. **Retained Last Will on our reconnect:** sample 11 delivered twice (retained redelivery) → second is `duplicate`; `offline_since` keeps the first receive time; open stops are never closed. Pinned: Task 3.3c (`mqtt-gateway-status.int-spec.ts`).
@@ -60,17 +62,17 @@
 
 | Task | Route / DTO / view | Change | Frontend in the same task |
 |---|---|---|---|
-| 3.2 | **new** `GET /v2/intake/capabilities` | `IntakeCapabilitiesV2View { legacyIntakeEnabled: boolean }` | `useIntakeCapabilities`; PI source type and Mappings tab hidden when false |
+| 3.2 | **new** `GET /v2/intake/capabilities` | `IntakeCapabilitiesV2View { legacyIntakeEnabled: boolean }` | `useIntakeCapabilities`; PI source type and the console "Source mappings" tab hidden when false |
 | 3.2 | `external-production-reports*`, `attribute-mappings*`, `field-catalog`; `POST /v2/connections` | 404 `LEGACY_INTAKE_OFF` when the flag is off; `sourceType pi_web_api` → 422 `SOURCE_TYPE_SWITCHED_OFF`; legacy MQTT profile kinds → 422 problem `PROFILE_KIND_SWITCHED_OFF` | as above |
 | 3.3a | `endpointConfig.payloadProfile` of MQTT connections; capabilities view | kind `gateway` (`topicPrefix`, `eventIdPrefix`, `monitoring`); view + `gateway: { schemaVersion: '1.0'; messageTypes: GatewayMessageTypeV2View[] }` | none (wizard in 3.10) |
-| 3.3a | `POST /v2/connections/:id/mqtt-preview` response | + `messageType: string \| null`, + `gateway: { eventId, revision, contentHash } \| null` | none (3.10) |
+| 3.3a | `POST /v2/connections/:id/mqtt-preview` response | + `messageType: string \| null`, + `gateway: { eventId, revision, contentHash } \| null` (the route has no OpenAPI response schema, so `v2.json` does not change) | none (3.10 extends the component-local `SampleResult`) |
 | 3.4 | **new** `GET/POST /v2/connections/:id/code-aliases`, `DELETE /v2/connections/:id/code-aliases/:aliasId`; ingestion error-code enum | + `unknown_equipment`, `unknown_product`, `reason_split_invalid`, `uom_mismatch` | labels in `integration-labels.ts`, `exception-flow.ts` |
 | 3.7 | **new** `GET /v2/connections/:id/gateway-health`; notification kinds | + `feed_gateway_offline`, `feed_pla_missing`, `feed_pla_unconfirmed` | notification text |
 | 3.9 | source-authority version DTO `fallback.conditions`, measurement hierarchy `conditions` | `primary_stale` refused (400) | source-authority condition options |
 
-## Merge points with Phase 1 (both branches touch; resolve at merge)
+## Merge points with Phase 1 and Phase 2 (both branches touch; resolve at merge)
 
-`openapi/v2.json`, `src/api/v2/schema.d.ts` (regenerate) · `src/v2/v2.module.ts` (controller lists) · `src/v2/intake/mqtt-preview-v2.dto.ts` (P1 swaps `@IsISO8601`; P3 leaves the DTO alone) · `src/v2/source-authority/source-authority-v2.dto.ts` (P1 instants, P3 conditions) · `src/api/v2/queries/invalidation.ts`, `query-keys.ts` · `docs/foundation/07_BUILD_CHECKLIST.md`, `08_PHASE_LOG.md`. Migrations never conflict (P1 `17948…`, P3 `17950…`; TypeORM runs every pending one).
+`openapi/v2.json`, `src/api/v2/schema.d.ts` (regenerate, never hand-merge) · `src/v2/v2.module.ts` (P1 and P3 controller lists; P2 2.4a removes the FX controller) · `src/v2/intake/mqtt-preview-v2.dto.ts` (P1 swaps `@IsISO8601`; P3 leaves the DTO alone) · `src/v2/source-authority/source-authority-v2.dto.ts` (P1 instants, P3 conditions) · `docker-compose.yml` `x-backend-env` (P1 1.1 `TZ`; P3 3.2 / 3.5 / 3.7 keys) and `docker-compose.testdb.yml` (P1 1.1; P3 never edits it, C01) · `.env.example` (P3 keys under P0's section) · `plans/DECISIONS.md` (P2 2.10, P3 3.11) · `docs/foundation/07_BUILD_CHECKLIST.md`, `08_PHASE_LOG.md` (P1, P2, P3). P3 keys every new query under the existing `'connections'` resource (`v2Keys.detail(tenant, 'connections', id, 'code-aliases' | 'gateway-health')`, capabilities `v2Keys.detail(tenant, 'connections', 'capabilities')`), so `src/api/v2/queries/query-keys.ts` and `invalidation.ts` (edited by P1 and P2) stay untouched. Migrations never conflict (P1 `17948…`, P2 `17949…`, P3 `17950…`; TypeORM runs every pending one).
 
 ## Phase 4 hand-off (where P3 stores what P4 needs)
 
@@ -107,9 +109,9 @@ export function gatewayPacket(topic: string, payload: unknown, receivedAt: strin
 **Files:** Modify `docs/foundation/08_PHASE_LOG.md`.
 
 - [ ] **Step 1: Worktree** (superpowers:using-git-worktrees): confirm Phase 0 landed — `git log --oneline fix/foundation | grep "(0.5b)"` prints the 0.5b commit — then `git worktree add D:/HMI_Project_Usama/worktrees/p3-mqtt-gateway -b fix/foundation-p3 fix/foundation`.
-- [ ] **Step 2: Phase 0 present:** `grep -c "RAW_RETENTION_DAYS\|MQTT_MAX_PAST_DAYS\|MQTT_SESSION_EXPIRY_SECONDS" server/pro-act-backend/src/config/schema/*.ts` → ≥ 3 in total; `npx jest src/config` → PASS.
-- [ ] **Step 3:** `npm ci --legacy-peer-deps` at the root and in `server/pro-act-backend`; export `TEST_DB_NAME=proact_p3_test` for every `npm run test:int` of this lane.
-- [ ] **Step 4: Start delta:** `npx jest src/intake src/integration src/signals src/periods src/domain/actuals` (chunks) and `npx vitest run src/features/integration-console` (from `D:\`); record under "P3 start" in `08_PHASE_LOG.md` every failure not already in the green-start list, verbatim.
+- [ ] **Step 2: Phase 0 present:** `grep -c "RAW_RETENTION_DAYS\|MQTT_MAX_PAST_DAYS\|MQTT_SESSION_EXPIRY_SECONDS" server/pro-act-backend/src/config/schema/*.ts` → ≥ 3 in total; `grep -c "resetAppConfigForTests" server/pro-act-backend/src/config/app-config.ts` → ≥ 1 (the seam of the 3.2 flag lines); `npx jest src/config` → PASS.
+- [ ] **Step 3:** `npm ci --legacy-peer-deps` at the root and in `server/pro-act-backend`. Integration runs use the no-`testdb:up` command of Global Constraints (`TEST_DB_NAME=proact_p3_test`); if the container is down, ask the controller to start it from the main checkout instead of running `testdb:up` here.
+- [ ] **Step 4: Start delta:** `npx jest src/intake src/integration src/signals src/periods src/domain/actuals` (chunks), `npx vitest run src/features/integration-console` (from `D:\`) and, in chunks of three or four, every integration spec this plan names in a Step 2 or Step 4 (`mqtt-*`, `intake-*`, `connections-feed`, `pi-*`, `migrations`, `declared-*`, `data-retention`, `actuals*`, `source-authority-maker-checker`, `api-contract`); record under "P3 start" in `08_PHASE_LOG.md` every failure not already in the green-start list, verbatim.
 - [ ] **Step 5: Commit** `git add docs/foundation/08_PHASE_LOG.md && git commit -m "docs(foundation/p3): lane C start delta (3.0)"`.
 
 ### Task 3.1: Shared event-ingest path moves to `src/intake/events/`
@@ -146,14 +148,15 @@ it('runs the downtime feed with no PI module loaded (3.1)', async () => {
 - Create: `src/intake/legacy-intake.ts`, `src/intake/legacy-intake.guard.ts`, `src/intake/legacy-intake.spec.ts`
 - Modify: `src/app.module.ts`, `src/worker.module.ts` (`IntegrationModule`, `PISyncJobModule` → `...legacyIntakeModules()`)
 - Modify: `src/v2/periods/external-reports-v2.controller.ts`, `src/v2/attribute-mappings/attribute-mappings-v2.controller.ts` (`@UseGuards(LegacyIntakeGuard)` on the class)
-- Modify: `src/intake/connections/integration-connection.service.ts` (create/update: `pi_web_api` refused when off), `src/intake/adapters/mqtt/payload-profile.ts` (`LEGACY_PROFILE_KINDS`; validation problem when off), `src/intake/adapters/mqtt/host/mqtt-subscriber-host.ts` (a legacy-kind connection parks with `parkedReason 'legacy_profile_switched_off'`; extend the `parkedReason` union in `subscription-health.ts`; `feed-status.ts` labels it "Parked: legacy profile switched off", + spec row)
+- Modify: `src/intake/connections/integration-connection.service.ts` (509 lines: one call `assertSourceTypeOn(input.sourceType)` as the first line of `assertValidConfig`, which create and update both run; the rule lives in `legacy-intake.ts`. Without it a `pi_web_api` connection would be saved unvalidated, because `adapters.find('pi_web_api')` is null once `IntegrationModule` is not loaded), `src/intake/adapters/mqtt/payload-profile.ts` (`LEGACY_PROFILE_KINDS`; validation problem when off), `src/intake/adapters/mqtt/host/mqtt-subscriber-host.ts` (a legacy-kind connection parks with `parkedReason 'legacy_profile_switched_off'`; extend the `parkedReason` union in `subscription-health.ts`; `feed-status.ts` labels it "Parked: legacy profile switched off", + spec row)
 - Create: `src/v2/intake/intake-capabilities-v2.controller.ts`, `intake-capabilities-v2.view.ts`; register in `src/v2/v2.module.ts`
-- Modify (frontend, same task): create `src/api/v2/queries/intake-capabilities.ts` (`useIntakeCapabilities`), `src/api/v2/types/intake-capabilities.ts`; `src/features/integration-console/connections/source-type-picker.tsx` (PI hidden when off), `console/console-tabs.ts` (Mappings tab hidden when off); tests in `integration-console-flows.test.tsx`
-- Modify: every int spec that drives PI, external reports, attribute mappings or a legacy MQTT kind — first line `process.env.LEGACY_INTAKE_ENABLED = 'true';` (list: `grep -ln "pi_web_api\|external-production-reports\|attribute-mappings\|kind: 'feeds'\|_json'" test/integration`)
+- Modify (frontend, same task): create `src/api/v2/queries/intake-capabilities.ts` (`useIntakeCapabilities`, key `v2Keys.detail(tenant, 'connections', 'capabilities')`), `src/api/v2/types/intake-capabilities.ts`; `src/features/integration-console/connections/source-type-picker.tsx` (PI hidden when off), `console/console-tabs.ts` (the "Source mappings" tab, `/source-mappings`, hidden when off: source mappings serve only PI and the legacy MQTT kinds, the gateway binds points as signals; backend routes stay on); tests in `integration-console-flows.test.tsx`
+- Modify: every int spec that drives PI, external reports, attribute mappings or a legacy MQTT kind — first lines `process.env.LEGACY_INTAKE_ENABLED = 'true'; resetAppConfigForTests();` (P0 0.5b seam; `appConfig()` is memoised per file), before the world starts (list: `grep -ln "pi_web_api\|external-production-reports\|attribute-mappings\|kind: 'feeds'\|_json'" test/integration`; 18 files today)
+- Create: `test/integration/legacy-intake-off.int-spec.ts` (the flag-off cases; `connections-feed.int-spec.ts` is on the flag list, and one file cannot hold both values)
 - Modify: `openapi/v2.json`, `src/api/v2/schema.d.ts`
 
 **Interfaces:**
-- Produces: `legacyIntakeEnabled(): boolean` (= `appConfig().LEGACY_INTAKE_ENABLED`); `legacyIntakeModules(): Array<Type<unknown>>` (`[IntegrationModule, PISyncJobModule]` when on, else `[]`); `class LegacyIntakeGuard implements CanActivate` (off → `NotFoundException({ code: 'LEGACY_INTAKE_OFF', message: 'This intake path is switched off (LEGACY_INTAKE_ENABLED)' })`); `LEGACY_PROFILE_KINDS = ['interval_event_json', 'measurement_json', 'state_json', 'availability', 'feeds']`; `GET /v2/intake/capabilities` → `IntakeCapabilitiesV2View { legacyIntakeEnabled: boolean }` (any plant member, no `@Roles`).
+- Produces: `legacyIntakeEnabled(): boolean` (= `appConfig().LEGACY_INTAKE_ENABLED`); `assertSourceTypeOn(sourceType: SourceType): void` (`pi_web_api` while off → `UnprocessableEntityException({ code: 'SOURCE_TYPE_SWITCHED_OFF', … })`); `legacyIntakeModules(): Array<Type<unknown>>` (`[IntegrationModule, PISyncJobModule]` when on, else `[]`); `class LegacyIntakeGuard implements CanActivate` (off → `NotFoundException({ code: 'LEGACY_INTAKE_OFF', message: 'This intake path is switched off (LEGACY_INTAKE_ENABLED)' })`); `LEGACY_PROFILE_KINDS = ['interval_event_json', 'measurement_json', 'state_json', 'availability', 'feeds']`; `GET /v2/intake/capabilities` → `IntakeCapabilitiesV2View { legacyIntakeEnabled: boolean }` (any plant member, no `@Roles`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -163,7 +166,7 @@ it('loads no PI module and refuses legacy kinds when the flag is off', () => {
   expect(legacyIntakeModules()).toEqual([]);
   expect(validatePayloadProfile({ kind: 'feeds', feeds: [] }, [])).toContain('payloadProfile.kind: PROFILE_KIND_SWITCHED_OFF (feeds; LEGACY_INTAKE_ENABLED is off)');
 });
-// connections-feed.int-spec.ts (flag left off in a new describe)
+// legacy-intake-off.int-spec.ts (new file, flag left at its default: off)
 it('a PI connection is 422 SOURCE_TYPE_SWITCHED_OFF and external reports are 404 LEGACY_INTAKE_OFF', async () => {
   expect((await env.post('connections', piConnectionBody()).expect(422)).body.code).toBe('SOURCE_TYPE_SWITCHED_OFF');
   expect((await env.get('external-production-reports').expect(404)).body.code).toBe('LEGACY_INTAKE_OFF');
@@ -171,11 +174,11 @@ it('a PI connection is 422 SOURCE_TYPE_SWITCHED_OFF and external reports are 404
 });
 ```
 
-Frontend: the source-type picker offers only MQTT and the console shows no Mappings tab when `GET /v2/intake/capabilities` answers `{ legacyIntakeEnabled: false }`.
+Frontend: the source-type picker offers only MQTT and the console shows no "Source mappings" tab when `GET /v2/intake/capabilities` answers `{ legacyIntakeEnabled: false }`.
 
-- [ ] **Step 2: Run** `npx jest src/intake/legacy-intake.spec.ts` and `npm run test:int -- test/integration/connections-feed.int-spec.ts` → FAIL.
+- [ ] **Step 2: Run** `npx jest src/intake/legacy-intake.spec.ts` and `npm run test:int -- test/integration/legacy-intake-off.int-spec.ts` → FAIL.
 - [ ] **Step 3: Implement** config key, helpers, guard, module wiring, validation, host parking, capabilities route, frontend.
-- [ ] **Step 4: Run** → PASS; the legacy int specs (with the flag line) → green; the app boots with the flag off: `cross-env PORT=4014 npm run start` reaches "Nest application successfully started" (stop it); `npm run test:int -- test/integration/api-contract.int-spec.ts` → green (update `test/integration/support/route-allowlists.ts` only for routes that disappear); `npx vitest run src/features/integration-console` → PASS.
+- [ ] **Step 4: Run** → PASS; the legacy int specs (with the flag lines) → green; the API boots with the flag off, on the throwaway database and without schedulers (the dev `.env` points at `proact` on proact-postgres, and the default `PROCESS_ROLE=all` would start the subscriber host and cron jobs there): `cross-env PORT=4014 PROCESS_ROLE=api DB_HOST=127.0.0.1 DB_PORT=5434 DB_USERNAME=postgres DB_PASSWORD=postgres DB_NAME=proact_p3_test npm run start` reaches "Nest application successfully started" (stop it); `npm run test:int -- test/integration/api-contract.int-spec.ts` → green (update `test/integration/support/route-allowlists.ts` only for routes that disappear); `npx vitest run src/features/integration-console` → PASS.
 - [ ] **Step 5: Contract.** `npm run openapi:v2:update`; root `npm run api:types`.
 - [ ] **Step 6: Commit** `git commit -m "feat(foundation/p3): PI, external reports, attribute mappings and legacy MQTT kinds behind LEGACY_INTAKE_ENABLED (3.2) — contract change"`.
 
@@ -184,12 +187,12 @@ The MQTT wizard cannot save a legacy kind from here until Task 3.10; expected in
 ### Task 3.3a: Contract schemas, message-type registry and gateway decoder
 
 **Files:**
-- Create: `contracts/mqtt/1.0/{common,pla_declared,downtime_stop,measurement,gateway_status}.schema.json` (the five JSON blocks of 06 §2.4 / §3, verbatim)
+- Create: `server/pro-act-backend/contracts/mqtt/1.0/{common,pla_declared,downtime_stop,measurement,gateway_status}.schema.json` (the five JSON blocks of 06 §2.4 / §3, verbatim; beside `contracts/canonical-event.schema.json`)
 - Create: `server/pro-act-backend/src/intake/adapters/mqtt/gateway/contract/gateway-schemas.ts` (checked TS copies), `contract/gateway-validator.ts`, `contract/contract-parity.spec.ts`
 - Create: `.../gateway/message-types/message-type.ts`, `pla-declared.ts`, `downtime-stop.ts`, `measurement.ts`, `gateway-status.ts`, `registry.ts`
-- Create: `.../gateway/gateway-topic.ts`, `gateway-ids.ts`, `gateway-profile.ts`, `gateway.decoder.ts`, `gateway.decoder.spec.ts`
+- Create: `.../gateway/gateway-topic.ts`, `gateway-ids.ts`, `gateway-profile.ts` (+ `plantTimeZoneOf(manager, tenantId): Promise<string | null>`), `gateway-transport.ts` (gateway transport defaults; 3.8a adds the session floor), `gateway.decoder.ts`, `gateway.decoder.spec.ts`
 - Create: the shared fixtures (section above)
-- Modify: `src/intake/adapters/mqtt/payload-profile.ts` (kind `gateway`, delegates to `validateGatewayProfile`), `mqtt-config.ts` (gateway: `topics` default `[<topicPrefix>/#]`, `qos` 1, `cleanStart` false, `maxMessageBytes` 65 536), `decode-result.ts` (`DecodeConnection.plantTimeZone: string`), `profiles/index.ts` (`gateway: gatewayDecoder`), `host/mqtt-subscription.ts` + `src/v2/intake/mqtt-preview-v2.service.ts` + `mqtt-decode.example.ts` (load `tenants.timezone` into `plantTimeZone`; missing → subscription `connectionError 'plant time zone missing'`)
+- Modify: `src/intake/adapters/mqtt/payload-profile.ts` (kind `gateway`, delegates to `validateGatewayProfile`), `mqtt-config.ts` (377 lines: one call to `gatewayTransportDefaults(topicPrefix)` = `topics` default `[<topicPrefix>/#]`, `qos` 1, `cleanStart` false, `maxMessageBytes` 65 536), `decode-result.ts` (`DecodeConnection.plantTimeZone: string | null`), `profiles/index.ts` (`gateway: gatewayDecoder`), `host/mqtt-subscription.ts` + `src/v2/intake/mqtt-preview-v2.service.ts` + `mqtt-decode.example.ts` (each fills `plantTimeZone` with `plantTimeZoneOf`; only a gateway-profile connection with no zone refuses to start, `connectionError 'plant time zone missing'`; legacy kinds ignore the field, since test tenants have no zone)
 - Modify: `src/intake/envelope/canonical-envelope.ts`, `canonical-event-values.schema.ts`, `contracts/canonical-event.schema.json` (`values.samples`, measurement requires `sample` or `samples`); `canonical-event.schema.spec.ts` stays green
 - Modify: `src/signals/measurement.handler.ts`, `intake/adapters/mqtt/handlers/mqtt-interval-event.handler.ts`, `mqtt-state.handler.ts` (`supports` false when `sourceControls.mqtt.messageType` is set; measurement handler also requires `values.sample`)
 - Modify: `src/v2/intake/mqtt-preview-v2.service.ts` (gateway facts), `intake-capabilities-v2.view.ts`; `openapi/v2.json`, `src/api/v2/schema.d.ts`
@@ -201,10 +204,10 @@ The MQTT wizard cannot save a legacy kind from here until Task 3.10; expected in
   - typed messages `PlaDeclaredMessage`, `DowntimeStopMessage`, `MeasurementMessage`, `GatewayStatusMessage` (camelCase fields of the schemas; quantities `{ value: number; uom: string }`)
   - `interface EnvelopeSample { signalRef: string; observedAt: string; value: number | string | null; unit: string | null; quality: EnvelopeQuality; systemState?: string }` in `canonical-envelope.ts`; `EnvelopeValues.samples?: EnvelopeSample[]` (schema `maxItems` 500)
   - `GATEWAY_MESSAGE_TYPES: Readonly<Record<GatewayMessageTypeName, GatewayMessageType<unknown>>>`; `gatewayTypeOfTopic(topic: string, prefix: string): { type: GatewayMessageTypeName; unitCode: string | null } | string` (string = problem)
-  - `validateGatewayPayload(type: GatewayMessageTypeName, json: unknown): MessageViolation[]` (ajv 2020 with `addSchema(COMMON)`, options as `mqtt-message-validator.ts`; `path` = `instancePath` + `/<additionalProperty>` or `/<missingProperty>` when ajv names one)
+  - `validateGatewayPayload(type: GatewayMessageTypeName, json: unknown): MessageViolation[]` (ajv 2020 with `addSchema(COMMON)`, options as `src/intake/adapters/mqtt/contracts/mqtt-message-validator.ts` — `allErrors, strict, strictRequired: false, allowUnionTypes`, which the measurement `value` union needs; checked: the five schemas compile and samples 1–11 validate; `path` = `instancePath` + `/<additionalProperty>` or `/<missingProperty>` when ajv names one)
   - `gatewayContentHash(json: Record<string, unknown>): string` (= `payloadHash` of the object without `published_at`); `gatewayMessageId(type, eventId: string, revision: number | string, contentHash: string): string` = `` `${prefix}:${eventId}:${revision}:${contentHash.slice(7, 39)}` `` with prefix `pla` / `downtime` / `measurement`; status id `status:<gateway_id>:<boot_id>:<published_at>:<hash32>`
   - `gatewayDecoder: ProfileDecoder` (kind `gateway`); stage order: allowed topic / size / JSON (`parsePacket`) → `schema_version` "1.0" (`UNSUPPORTED_VERSION`) → topic type (`TOPIC_SHAPE`) → payload `message_type` / `unit_code` agree with the topic (`TOPIC_SHAPE`) → schema (`SCHEMA_INVALID`, detail = `describeViolations`) → `event_id` starts with `eventIdPrefix` (`IDENTITY_MISMATCH`) → envelope. Time and semantic stages are added in 3.5.
-  - Envelopes: `pla_declared` / `downtime_stop` → `kind 'interval_event'`, `operation 'observe'` (CANCELLED handled by the handler), `sourceObjectId 'pla:<event_id>'` / `'downtime:<event_id>'`, `sourceRevision String(event_revision)`, `observedAt = published_at`, `startTime/endTime` from the window / stop (`end_time` absent → `null`), `values { templateName: <type> }`; `measurement` → `kind 'measurement'`, `sourceObjectId 'measurement:<event_id>'`, revision `'1'`, `values.samples[] { signalRef: point, observedAt: timestamp, value, unit: uom, quality, systemState? }` with quality `good:false → bad`, `questionable → uncertain`, else `good`, flags `substituted` / `annotated`; `gateway_status` → `kind 'state'`, `sourceObjectId 'status:<gateway_id>'`, `values.state { stateRef: 'status:<gateway_id>', value: state }`, revision = `String(Date.parse(published_at))`, or the receive time in ms for `OFFLINE`. Every envelope: `sourceControls.mqtt.{ messageType, eventId | gatewayId, unitCode, publishedAt, contentHash }`; handlers read the typed message with `GATEWAY_MESSAGE_TYPES[type].parse(envelope.provenance.rawPayload)`.
+  - Envelopes: `pla_declared` / `downtime_stop` → `kind 'interval_event'`, `operation 'observe'` (CANCELLED handled by the handler), `sourceObjectId 'pla:<event_id>'` / `'downtime:<event_id>'`, `sourceRevision String(event_revision)`, `observedAt = published_at`, `startTime/endTime` from the window / stop (`end_time` absent → `null`), `values { templateName: <type> }`; `measurement` → `kind 'measurement'`, `sourceObjectId 'measurement:<event_id>:<contentHash.slice(7, 23)>'` (one source object per distinct batch content, so ordering never compares two batch contents: a PI archive edit re-sent under the same `event_id` and revision 1 replaces per sample, 06 §4.3), revision `'1'`, `values.samples[] { signalRef: point, observedAt: timestamp, value, unit: uom, quality, systemState? }` with quality `good:false → bad`, `questionable → uncertain`, else `good`, flags `substituted` / `annotated`; `gateway_status` → `kind 'state'`, `sourceObjectId 'status:<gateway_id>'`, `values.state { stateRef: 'status:<gateway_id>', value: state }`, revision = `String(Date.parse(published_at))`, or the receive time in ms for `OFFLINE`, and `observedAt` = the same instant (`published_at`, or the receive time for `OFFLINE`), so today's time-first ordering (until 3.5) and revision-first agree: a Last Will registered on 1 Nov still sorts after the 3 Nov heartbeat. Every envelope: `sourceControls.mqtt.{ messageType, eventId | gatewayId, unitCode, publishedAt, contentHash }`; handlers read the typed message with `GATEWAY_MESSAGE_TYPES[type].parse(envelope.provenance.rawPayload)`.
   - `GatewayProfile { kind: 'gateway'; schemaVersion: '1.0'; topicPrefix: string; eventIdPrefix: string; monitoring: { plaUnits: string[]; plaDueMinutes: number; confirmDueMinutes: number } }`; `validateGatewayProfile(profile: unknown): string[]` (`topicPrefix ^proact/[a-z0-9_-]+/[a-z0-9_-]+$`; `eventIdPrefix ^[A-Z0-9]+(-[A-Z0-9]+)*-$`; `plaUnits` ≤ 20 codes; `plaDueMinutes` 1–1440 default 30; `confirmDueMinutes` 1–10080 default 120)
   - Capabilities: `GatewayMessageTypeV2View { messageType; topic: string /* '<prefix>/pla' or '<prefix>/measurement/{unit_code}' */; retained: boolean; schemaId: string }`.
 
@@ -264,7 +267,12 @@ it.each([
   expect(failure).toMatchObject({ ok: false, code });
   expect((failure as DecodeFailure).detail).toContain(named);
 });
-it('a 65 537-byte payload is TOO_LARGE', () => { /* pad description of sample 4 */ });
+it('65 536 bytes pass the size stage; 65 537 bytes are TOO_LARGE (06 §1.2)', () => {
+  const padded = (bytes: number) => { const base = JSON.stringify({ ...contractSample(4), description: '' });
+    return Buffer.from(base.replace('"description":""', `"description":"${'x'.repeat(bytes - Buffer.byteLength(base))}"`)); };
+  expect(gatewayDecoder.decode({ ...gatewayPacket(TOPIC.downtime, {}, '2026-11-03T12:05:22Z'), payload: padded(65_537) })).toMatchObject({ ok: false, code: 'TOO_LARGE' });
+  expect(gatewayDecoder.decode({ ...gatewayPacket(TOPIC.downtime, {}, '2026-11-03T12:05:22Z'), payload: padded(65_536) })).not.toMatchObject({ code: 'TOO_LARGE' });
+});
 ```
 
 - [ ] **Step 2: Run** `npx jest src/intake/adapters/mqtt/gateway` → FAIL.
@@ -277,23 +285,24 @@ it('a 65 537-byte payload is TOO_LARGE', () => { /* pad description of sample 4 
 
 **Files:**
 - Create: `src/database/migrations/1795000000000-ProductionEventSourceIdentity.ts`
-- Modify: `src/production-event/production-event.entity.ts` (`sourceConnectionId: string | null`, `sourceEventRevision: number | null`, `sourceContentHash: string | null`)
+- Modify: `src/production-event/production-event.entity.ts` (747 lines; columns and parity decorators only: `sourceConnectionId: string | null` with `@ManyToOne(() => IntegrationConnection, { onDelete: 'SET NULL' })` + `@JoinColumn({ name: 'source_connection_id', foreignKeyConstraintName: 'FK_production_events_source_connection' })`, `sourceEventRevision: number | null`, `sourceContentHash: string | null`, `@Index('IDX_production_events_source_identity', ['tenantId', 'sourceConnectionId', 'eventId'], { where: '"source_connection_id" IS NOT NULL' })`, `@Check('CHK_production_events_source_event_revision', …)`)
 - Create: `src/intake/events/event-revision-guard.ts` + `.spec.ts`
-- Modify: `src/intake/events/event-ingest.service.ts` (`findSourceEvent`, `markSourceIdentity`, `retractEvent`)
+- Modify: `src/intake/source-object-ordering.ts` (export the private `compareRevisions` as `compareSourceRevisions`; behaviour unchanged)
+- Modify: `src/intake/events/event-ingest.service.ts` (`findSourceEvent`, `markSourceIdentity`, `retractEvent`; `storeEvent` looks the event up through `findSourceEvent`)
 - Create: `src/intake/adapters/mqtt/gateway/handlers/gateway-message.ts`, `pla-declared.handler.ts`, `downtime-stop.handler.ts`, `pla-figures.ts` + `pla-figures.spec.ts`; register both handlers in `mqtt-adapter.module.ts`
 - Modify: `src/production-event/revisions/event-facts.ts` (`SOURCE_ATTRIBUTE_FACTS` + `productionDate`, `shiftName`, `cadence`, `productCode`, `reasonSplit`, `piSource`; the last two in `STRUCTURED_FIELDS`)
-- Modify: `src/domain/events/declared-figures.ts` (`DECLARED_CONFIRMED_STATUSES = ['CONFIRMED', 'CORRECTED']`; `weigherFault: boolean | null`, `qualityNote: string | null` parsed tolerantly), `src/domain/reconciliation/declared-confirmation.ts` (I18), `src/production-event/production-loss.ts` (negative shortfall only with `quantity` 0, P3-7)
-- Create: `test/integration/support/gateway-world.ts`, `test/integration/mqtt-gateway-events.int-spec.ts`
+- Modify: `src/domain/events/declared-figures.ts` (`DECLARED_CONFIRMED_STATUSES = ['CONFIRMED', 'CORRECTED']` replaces `DECLARED_CONFIRMED_STATUS` and is used by its own `isDeclaredConfirmed(figures)` too; `weigherFault: boolean | null`, `qualityNote: string | null` parsed tolerantly), `src/domain/reconciliation/declared-confirmation.ts` (I18; manual: null, `CONFIRMED` or `CORRECTED`), `src/production-event/production-loss.ts` (negative shortfall only with `quantity` 0, P3-7)
+- Create: `test/integration/support/gateway-world.ts` (setup, `deliver`, `fresh`), `test/integration/support/gateway-world-reads.ts` (the row readers; later tasks add theirs here), `test/integration/mqtt-gateway-events.int-spec.ts`. Each file ≤ 400 lines.
 
 **Interfaces:**
 - Consumes: `EventIngestService.storeEvent` (3.1); decoder envelopes and `GATEWAY_MESSAGE_TYPES[..].parse` (3.3a).
 - Produces:
   - Migration `ProductionEventSourceIdentity1795000000000` up: `ADD COLUMN "source_connection_id" uuid NULL REFERENCES "integration_connections"("id") ON DELETE SET NULL` (FK `FK_production_events_source_connection`), `"source_event_revision" integer NULL CHECK ("source_event_revision" >= 1)` (`CHK_production_events_source_event_revision`), `"source_content_hash" text NULL`; index `IDX_production_events_source_identity ("tenant_id", "source_connection_id", "event_id") WHERE "source_connection_id" IS NOT NULL`; backfill `UPDATE production_events e SET source_connection_id = so.connection_id FROM source_objects so WHERE so.canonical_event_id = e.id AND e.source_connection_id IS NULL`. Down: drop index, constraints, columns.
-  - `interface SourceEventRef { id: string; sourceEventRevision: number | null; sourceContentHash: string | null }`; `EventIngestService.findSourceEvent(context: SourceEventContext, eventId: string): Promise<SourceEventRef | null>` (MQTT with `connectionId` → by `(tenant_id, source_connection_id, event_id)`; otherwise tenant-wide as today; oldest `created_at` first); `markSourceIdentity(eventId: string, identity: { connectionId: string; revision: number; contentHash: string }): Promise<void>`; `retractEvent(eventId: string, reason: string, sourceRevision: string): Promise<void>` (`EventRevisionService.retract` with `CONNECTOR_ACTOR`).
-  - `decideEventRevision(stored: SourceEventRef | null, incoming: { revision: number; contentHash: string }): 'create' | 'apply' | 'duplicate' | 'out_of_order' | 'conflict'` (null → create; stored revision null → apply; higher → apply; lower → out_of_order; equal → duplicate when hashes equal, else conflict).
+  - `interface SourceEventRef { id: string; sourceEventRevision: number | null; sourceContentHash: string | null }`; `type SourceIdentity = { connectionId: string; revision: number; contentHash: string }`; `SourceEventVersion` gains `identity: SourceIdentity | null` (PI and legacy callers pass null); `EventIngestService.findSourceEvent(context: SourceEventContext, eventId: string): Promise<SourceEventRef | null>` (MQTT with `connectionId` → by `(tenant_id, source_connection_id, event_id)`; otherwise tenant-wide as today; oldest `created_at` first). `storeEvent` resolves the existing row through `findSourceEvent` — never today's tenant-wide `{ eventId, tenantId }` lookup, which would write connection B's message onto connection A's event (I03). On create the identity columns go into the create input (same insert). `markSourceIdentity(eventId: string, identity: SourceIdentity): Promise<void>` runs after a source revision or a retraction; a redelivery repeats it, so a crash in between heals. `retractEvent(eventId: string, reason: string, sourceRevision: string): Promise<void>` (`EventRevisionService.retract` with `CONNECTOR_ACTOR`).
+  - `decideEventRevision(stored: SourceEventRef | null, incoming: { revision: number; contentHash: string }): 'create' | 'apply' | 'duplicate' | 'out_of_order' | 'conflict'` (null → create; stored revision null → apply; otherwise `compareSourceRevisions` decides higher → apply, lower → out_of_order; equal → duplicate when hashes equal, else conflict). 3.5 reuses the same comparator, so there is one revision rule.
   - `plaDeclaredFigures(message: PlaDeclaredMessage): DeclaredFigures` (planned / actual / shortfall values signed, `uom` = shortfall uom, `measurementQuality` = flag, `weigherFault`, `qualityNote`, `sourceStatus` = status, `plan` null, `piSource { actualTag: points[0] ?? null, eventFrameId }`).
-  - `GatewayWorld extends AccountingWorld` (`extraModules` `[MqttAdapterModule]`; tenant A zone `Asia/Tehran`; unit A1 code `Extruder1`, A2 `POLY1`, asset A1 `EXT1-GP`, reason R1 `MECH-VIBRATION` plus copies `SPEED-LOSS`, `FEED-STARVED`, `PROC-SCREEN`, product p1 `HD5502`, Extruder1 profile uom `t`; MQTT connection A and a copy B with `HDPE_GATEWAY_PROFILE`): `deliver(topic, payload, opts?: { receivedAt?: string; connectionId?: string; retained?: boolean }): Promise<{ accepted: AcceptResult; outcome: InboxOutcome<NormalizationResult> | null }>` (decode → `accept` + inline `normalize`; a decode failure → `quarantineDelivery(rejectedDeliveryOf(…))`, `outcome` null; `receivedAt` defaults to now); `fresh(n, change?)`; `events(eventId)` (rows ordered by `created_at`); `latestSourceFacts(eventRowId)`; `openExceptions(code)`; `rawOutcomes(sourceObjectId)`; `samples(point)`; `pointIssues()`; `gatewayStatus(gatewayId)`; `alerts(keyPrefix)`; `replayException(id)`; `partitionExists(name)`; fields `connection`, `connectionB`, `extruder1`, `poly1`. Later tasks add to it.
-  - `PlaDeclaredHandler` (`name 'gateway-pla-declared'`) and `DowntimeStopHandler` (`'gateway-downtime-stop'`), both `supports` = mqtt + `messageType` match. Flow: unit by `units.code` (case-insensitive; 3.4 adds aliases) — unknown → quarantine `unknown_unit` `{ field: 'unit_code', delivered }`; `decideEventRevision` → `out_of_order` / `duplicate` applied with outcome of that name (no change), `conflict` → quarantine `order_conflict`; `CANCELLED` → `retractEvent`; else `storeEvent` then `markSourceIdentity`. PLA dto: `eventType 'ProductionLoss'`, `classification { physicalType: 'production_loss' }`, `quantity max(shortfall, 0)`, `quantityUom`, `declaredFigures`, description `'Production loss declared by the plant (gateway)'`. Downtime dto: `eventType 'ProductionLoss'`, on create `classification { physicalType: 'downtime', scheduleClass: schedule_class ?? 'unknown', oeeComponent: 'availability', impactMode: impact === 'partial' ? 'fractional' : 'full_stop' }`, `impactFraction` = `capacity_loss_fraction`, `assetId` from `equipment_code` under the unit (`assets.code`, case-insensitive), facts `reason` = `reason_code` (resolved by `MasterDataCodeResolverService` at `start_time`), `description`; a resolved reason's defaults win over `schedule_class` (existing `withCodeDefaults`).
+  - `GatewayWorld extends AccountingWorld` (`extraModules` `[MqttAdapterModule]`; tenant A zone `Asia/Tehran`; unit A1 code `Extruder1`, A2 `POLY1`, asset A1 `EXT1-GP`, reason R1 `MECH-VIBRATION` plus copies `SPEED-LOSS`, `FEED-STARVED`, `PROC-SCREEN`, product p1 `HD5502`, Extruder1 profile uom `t`; MQTT connection A (`mqtts://broker.test:8883`) and B with the same `HDPE_GATEWAY_PROFILE` on `mqtts://broker-b.test:8883` — a second site's gateway; the same broker and topics would be refused 422 `DUPLICATE_FEED`); `static WORLD_NOW = new Date('2026-11-06T00:00:00Z')` (fixed clock: the specs never age into `STALE_TIMESTAMP` and staleness flags do not drift with the run date): `deliver(topic, payload, opts?: { receivedAt?: string; connectionId?: string; retained?: boolean }): Promise<{ accepted: AcceptResult; outcome: InboxOutcome<NormalizationResult> | null }>` (decode → `accept` + inline `normalize`; a decode failure → `quarantineDelivery(rejectedDeliveryOf(…))`, `outcome` null; `receivedAt` defaults to `WORLD_NOW + 1 s`); `fresh(n, change?)`; `events(eventId)` (rows ordered by `created_at`); `latestSourceFacts(eventRowId)`; `openExceptions(code)`; `rawOutcomes(sourceObjectId)`; `samples(point)`; `pointIssues()`; `gatewayStatus(gatewayId)`; `alerts(keyPrefix)`; `replayException(id)`; `partitionExists(name)`; fields `connection`, `connectionB`, `extruder1`, `poly1`, `reasons` (code → id). The row readers live in `gateway-world-reads.ts`. Later tasks add to them.
+  - `PlaDeclaredHandler` (`name 'gateway-pla-declared'`) and `DowntimeStopHandler` (`'gateway-downtime-stop'`), both `supports` = mqtt + `messageType` match. Flow: unit by `units.code` (case-insensitive; 3.4 adds aliases) — unknown → quarantine `unknown_unit` `{ field: 'unit_code', delivered }`; `decideEventRevision` → `out_of_order` / `duplicate` applied with outcome of that name (no change), `conflict` → quarantine `order_conflict` (detail `sourceRevision`, as intake's conflict); `CANCELLED` → `retractEvent` then `markSourceIdentity` (so a late lower revision stays `out_of_order` after pruning); `CANCELLED` for an event that does not exist → applied, outcome `cancelled_unknown`, nothing created; else `storeEvent` with the identity (create: in the insert; update: `markSourceIdentity` after the revision). PLA dto: `eventType 'ProductionLoss'`, `classification { physicalType: 'production_loss' }`, `quantity max(shortfall, 0)`, `quantityUom`, `declaredFigures`, description `'Production loss declared by the plant (gateway)'`. Downtime dto: `eventType 'ProductionLoss'`, on create `classification { physicalType: 'downtime', scheduleClass: schedule_class ?? 'unknown', oeeComponent: 'availability', impactMode: impact === 'partial' ? 'fractional' : 'full_stop' }`, `impactFraction` = `capacity_loss_fraction`, `assetId` from `equipment_code` under the unit (`assets.code`, case-insensitive), facts `reason` = `reason_code` (resolved by `MasterDataCodeResolverService` at `start_time`), `description`; a resolved reason's defaults win over `schedule_class` (existing `withCodeDefaults`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -306,9 +315,13 @@ it.each([
   const ref = stored && { id: 'e', sourceEventRevision: stored.rev, sourceContentHash: stored.hash };
   expect(decideEventRevision(ref, { revision, contentHash })).toBe(expected);
 });
-// declared-confirmation.spec.ts (I18)
+// declared-confirmation.spec.ts (I18) — both readers of the confirmed statuses
 it('CORRECTED counts as confirmed; DETECTED and REPORTED do not', () => {
   expect(['CONFIRMED', 'CORRECTED', 'DETECTED', 'REPORTED'].map((s) => isDeclaredConfirmed('connector', s))).toEqual([true, true, false, false]);
+  expect(isDeclaredConfirmed('manual', 'CORRECTED')).toBe(true);
+  // declared-figures.ts isDeclaredConfirmed(figures), imported as isFiguresConfirmed; figures of sample 3
+  const sample3 = GATEWAY_MESSAGE_TYPES.pla_declared.parse({ ...contractSample(3), status: 'CORRECTED' }) as PlaDeclaredMessage;
+  expect(isFiguresConfirmed(plaDeclaredFigures(sample3))).toBe(true);
 });
 // mqtt-gateway-events.int-spec.ts (GatewayWorld: Extruder1, POLY1, EXT1-GP, MECH-VIBRATION, HD5502, tenant zone Asia/Tehran)
 it('sample 1 becomes one declared loss of 14.6 t on Extruder1 for the Day shift', async () => {
@@ -323,7 +336,11 @@ it('sample 3 revises it to 12.8 t CONFIRMED (revision 2)', async () => { /* quan
 it('sample 2 is a 672 t day plan with the weigher fault kept', async () => { /* window 2026-11-04T02:30Z–2026-11-05T02:30Z, quantity 54, measurementQuality SUBSTITUTED, weigherFault true, facts cadence 'day', shiftName null */ });
 it('a CANCELLED revision retracts the event; a negative shortfall is stored as quantity 0', async () => {
   await env.deliver(TOPIC.pla, env.fresh(1, { event_revision: 4, status: 'CANCELLED' }));
-  expect((await env.events('pla:MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY'))[0].retracted_at).not.toBeNull();
+  const [cancelled] = await env.events('pla:MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY');
+  expect([cancelled.retracted_at !== null, cancelled.source_event_revision]).toEqual([true, 4]);
+  const unknown = await env.deliver(TOPIC.pla, env.fresh(1, { event_id: 'MRN-HDPE-EXT1-PLA-20261106-SHIFT-DAY', status: 'CANCELLED' }));
+  expect(unknown.outcome).toMatchObject({ result: { status: 'applied', outcome: 'cancelled_unknown' } });
+  expect(await env.events('pla:MRN-HDPE-EXT1-PLA-20261106-SHIFT-DAY')).toEqual([]);
   await env.deliver(TOPIC.pla, env.fresh(1, { event_id: 'MRN-HDPE-EXT1-PLA-20261105-SHIFT-DAY', production_date: '2026-11-05',
     period_start: '2026-11-05T02:30:00Z', period_end: '2026-11-05T14:30:00Z', actual_good: { value: 340, uom: 't' }, shortfall: { value: -4, uom: 't' }, reasons: undefined }));
   expect((await env.events('pla:MRN-HDPE-EXT1-PLA-20261105-SHIFT-DAY'))[0]).toMatchObject({ quantity: 0, declared_figures: expect.objectContaining({ shortfall: -4 }) });
@@ -335,7 +352,7 @@ it('samples 4 and 7: an open coded stop on EXT1-GP and an open uncoded stop on P
 it('an unknown unit code is quarantined unknown_unit and creates nothing', async () => { /* unit_code 'EXT9' on topic + payload → open exception unknown_unit, 0 events */ });
 ```
 
-`env.fresh(n, change?)` = `withPublishedAt({ ...contractSample(n), ...change }, new Date())`, so the 30-day `published_at` rule of 3.5 never trips these specs.
+`env.fresh(n, change?)` = `withPublishedAt({ ...contractSample(n), ...change }, GatewayWorld.WORLD_NOW)`, and `deliver` receives at `WORLD_NOW + 1 s`, so neither the 30-day `published_at` rule nor the 400-day window rule of 3.5 ever trips these specs, whatever the run date. Two `fresh` deliveries of one event carry the same `published_at`; ordering before 3.5 then falls to the revision tie-break, as it does after 3.5.
 
 - [ ] **Step 2: Run** `npx jest src/intake/events src/domain/reconciliation src/intake/adapters/mqtt/gateway` and `npm run test:int -- test/integration/mqtt-gateway-events.int-spec.ts` → FAIL.
 - [ ] **Step 3: Implement** migration + entity, guard, service methods, facts, figures, I18, production-loss rule, handlers, world.
@@ -345,18 +362,18 @@ it('an unknown unit code is quarantined unknown_unit and creates nothing', async
 ### Task 3.3c: Measurement batches and gateway status
 
 **Files:**
-- Create: `src/database/migrations/1795000100000-GatewayStatusAndPointIssues.ts`; entities `src/intake/adapters/mqtt/gateway/entities/gateway-status.entity.ts`, `gateway-point-issue.entity.ts` (register in `intake.module.ts` `forFeature`)
+- Create: `src/database/migrations/1795000100000-GatewayStatusAndPointIssues.ts`; entities `src/intake/adapters/mqtt/gateway/entities/gateway-status.entity.ts`, `gateway-point-issue.entity.ts` (register in `MqttAdapterModule`'s `TypeOrmModule.forFeature`: adapter-owned tables stay out of the core intake module; CHECKs mirrored with `@Check`)
 - Create: `.../gateway/handlers/measurement-batch.handler.ts`, `sample-rows.ts` + `sample-rows.spec.ts`, `gateway-status.handler.ts`; register in `mqtt-adapter.module.ts` (imports `SignalsModule`)
 - Modify: `src/signals/sample-store.ts` (`insertSamples(manager: EntityManager, rows: NewSample[]): Promise<number>`, one `INSERT … SELECT FROM unnest(…) ON CONFLICT DO NOTHING`, returns rows inserted)
 - Create: `test/integration/mqtt-gateway-status.int-spec.ts`, `test/integration/mqtt-gateway-measurement.int-spec.ts`
 
 **Interfaces:**
 - Produces:
-  - `gateway_status` (`TenantScopedEntity` + `connection_id uuid NOT NULL`, `gateway_id varchar(64)`, `boot_id varchar(64)`, `state varchar(8) CHECK IN ('ONLINE','OFFLINE')`, `published_at timestamptz`, `received_at timestamptz`, `heartbeat_interval_s int CHECK 10–300`, `pi_connected boolean NULL`, `buffered_messages int NULL`, `offline_since timestamptz NULL`; `UQ_gateway_status_connection_gateway (connection_id, gateway_id)`; index `IDX_gateway_status_tenant_connection (tenant_id, connection_id)`; RLS).
-  - `gateway_point_issues` (`connection_id`, `point varchar(128)`, `unit_code varchar(64)`, `issue varchar(16) CHECK IN ('unmapped','uom_mismatch')`, `delivered_uom varchar(16) NULL`, `first_seen`, `last_seen`, `samples bigint DEFAULT 0`; `UQ_gateway_point_issues (connection_id, point, issue)`; RLS). Down drops both tables.
+  - `gateway_status` (`TenantScopedEntity` + `connection_id uuid NOT NULL`, `gateway_id varchar(64)`, `boot_id varchar(64)`, `state varchar(8) CHECK IN ('ONLINE','OFFLINE')`, `published_at timestamptz`, `received_at timestamptz`, `heartbeat_interval_s int CHECK 10–300`, `pi_connected boolean NULL`, `buffered_messages int NULL`, `offline_since timestamptz NULL`; `UQ_gateway_status_connection_gateway (tenant_id, connection_id, gateway_id)`, which also serves the per-connection reads; RLS).
+  - `gateway_point_issues` (`connection_id`, `point varchar(128)`, `unit_code varchar(64)`, `issue varchar(16) CHECK IN ('unmapped','uom_mismatch')`, `delivered_uom varchar(16) NULL`, `first_seen`, `last_seen`, `samples bigint DEFAULT 0`; `UQ_gateway_point_issues (tenant_id, connection_id, point, issue)`; RLS). Down drops both tables.
   - `sampleRowOf(sample: EnvelopeSample, signal: Signal | null, context: { receivedAt: Date; staleDays: number }): { row: NewSample | null; issue: 'unmapped' | 'uom_mismatch' | null }` — no signal → `unmapped`; numeric with `unit` ≠ `signal.canonicalUom` (case-insensitive) → `uom_mismatch` (row still stored with `quality 'bad'` and flag `'uom_mismatch'`, never converted); `systemState` → `state_name = systemState`, `quality 'bad'`, flag `'system_state'`; text value on a state signal → `state_name`; older than `staleDays` → flag `'stale'`; `source_revision` = first 16 hex of the sample's content hash.
-  - `MeasurementBatchHandler` (`'gateway-measurement'`): unit code must resolve (else `unknown_unit`); one query for every point's signal version at its timestamp (`connection_id`, `source_key = ANY($points)`); `insertSamples`; upsert `gateway_point_issues`; outcome `'samples_stored'`, detail `{ stored, unchanged, unmapped, uomMismatch }`.
-  - `GatewayStatusHandler` (`'gateway-status'`): upsert by `(connection_id, gateway_id)`; `ONLINE` → state, boot, `published_at`, `received_at = envelope.receivedAt` (the packet's receive time, not the raw commit time), interval, `pi_connected`, `buffered_messages`, `offline_since NULL`; `OFFLINE` → `state 'OFFLINE'`, `offline_since = envelope.receivedAt`; never touches events. `sampleRowOf` also measures staleness from `envelope.receivedAt`.
+  - `MeasurementBatchHandler` (`'gateway-measurement'`): unit code must resolve (else `unknown_unit`); one query for every point's signal version at its timestamp (`connection_id`, `source_key = ANY($points)`); `insertSamples`; upsert `gateway_point_issues`; outcome `'samples_stored'`, detail `{ stored, unchanged, unmapped, uomMismatch }` (`unchanged` = bound rows the insert skipped). `sampleRowOf` measures staleness from `envelope.receivedAt` (the packet's receive time).
+  - `GatewayStatusHandler` (`'gateway-status'`): upsert by `(tenant_id, connection_id, gateway_id)`; `ONLINE` → state, boot, `published_at`, `received_at = envelope.receivedAt` (the packet's receive time, not the raw commit time), interval, `pi_connected`, `buffered_messages`, `offline_since NULL`; `OFFLINE` → `state 'OFFLINE'`, `offline_since = envelope.receivedAt` unless the stored row is already `OFFLINE` with the same `boot_id` (then it keeps its first `offline_since`); `received_at` is left at the last heartbeat; never touches events.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -370,7 +387,13 @@ it('sample 8 stores the bound totaliser and run-state samples and lists the unbo
   expect((await env.samples('MRN.HDPE.EXT1.YS1001.ST'))[0]).toMatchObject({ state_name: 'STOP' });
   expect((await env.pointIssues()).map((p) => [p.point, p.issue, Number(p.samples)])).toEqual([['MRN.HDPE.EXT1.FI1001.PV', 'unmapped', 2]]);
 });
-it('the same batch again stores nothing; an edited value for the same point and time replaces it', async () => { /* stored 0; then 182734.70 at 12:06:00Z → latest value 182734.70 */ });
+it('the same batch again is a duplicate; an edited value for the same point and time replaces it (06 §4.3)', async () => {
+  expect((await env.deliver(TOPIC.measurement('Extruder1'), env.fresh(8))).accepted.status).toBe('duplicate');
+  const edited = env.fresh(8); (edited.samples as Array<Record<string, unknown>>)[4].value = 182734.70;   // FQ1001.TOT at 12:06:00Z
+  const { outcome } = await env.deliver(TOPIC.measurement('Extruder1'), edited);   // same event_id and revision 1, new content → its own source object
+  expect(outcome?.status === 'processed' && outcome.result).toMatchObject({ status: 'applied', detail: { stored: 1, unchanged: 2, unmapped: 2 } });
+  expect(Number((await env.samples('MRN.HDPE.EXT1.FQ1001.TOT')).at(-1)?.value)).toBe(182734.70);   // the reader keeps the newest row per observed_at
+});
 // mqtt-gateway-status.int-spec.ts
 it('heartbeat then Last Will: online, then offline from the receive time; open stops stay open', async () => {
   await env.deliver(TOPIC.downtime, env.fresh(4));
@@ -386,7 +409,7 @@ it('a retained Last Will redelivered on our reconnect is a duplicate and keeps o
 });
 ```
 
-(`env.deliver` with an explicit `receivedAt` passes it to the decoder; status messages are exempt from the 30-day `published_at` rule of 3.5.)
+(`env.deliver` with an explicit `receivedAt` passes it to the decoder; status messages are exempt from the 30-day `published_at` rule of 3.5. The Last Will sorts after the heartbeat because its `observedAt` is its receive time (3.3a), so this spec passes on today's time-first ordering too. `env.samples(point)` returns the newest row per `observed_at`, ordered by `observed_at`.)
 
 - [ ] **Step 2: Run** `npx jest src/intake/adapters/mqtt/gateway/handlers` and the two int specs → FAIL.
 - [ ] **Step 3: Implement** migration, entities, `insertSamples`, `sampleRowOf`, both handlers.
@@ -396,9 +419,9 @@ it('a retained Last Will redelivered on our reconnect is a duplicate and keeps o
 ### Task 3.4: Code mapping and the alias table
 
 **Files:**
-- Create: `src/database/migrations/1795000200000-GatewayIngestionErrorCodes.ts` (`ALTER TYPE "public"."ingestion_error_code" ADD VALUE IF NOT EXISTS` × `unknown_equipment`, `unknown_product`, `reason_split_invalid`, `uom_mismatch`; `down` intentionally empty, as `SourceReasonChangedReviewKind`), `1795000300000-MqttCodeAliases.ts`
+- Create: `src/database/migrations/1795000200000-GatewayIngestionErrorCodes.ts` (the rebuild pattern of this enum's own precedent `1793657600000` `rebuildErrorCodes`: drop `UQ_ingestion_exceptions_open_object_code`, rename the type, create it with `unknown_equipment`, `unknown_product`, `reason_split_invalid`, `uom_mismatch` added, alter the column, drop the old type, recreate the index; `down` deletes `ingestion_exceptions` rows with the four codes, then rebuilds without them — a working `down`, MIGRATIONS.md rule 1), `1795000300000-MqttCodeAliases.ts`
 - Modify: `src/intake/entities/ingestion-exception.entity.ts` (four codes)
-- Create: `.../gateway/codes/code-alias.entity.ts`, `code-aliases.service.ts`, `alias-map.ts` + `alias-map.spec.ts`, `gateway-code-resolver.service.ts`
+- Create: `.../gateway/codes/code-alias.entity.ts` (the expression unique index as `@Index('UQ_mqtt_code_aliases_source', { synchronize: false })`), `code-aliases.service.ts`, `alias-map.ts` + `alias-map.spec.ts`, `gateway-code-resolver.service.ts` (applies the alias, then delegates reasons to `MasterDataCodeResolverService`; replaces 3.3b's handler-local unit lookup)
 - Create: `.../gateway/handlers/reason-split.ts` + `reason-split.spec.ts`
 - Modify: `pla-declared.handler.ts`, `downtime-stop.handler.ts`, `measurement-batch.handler.ts` (resolver; linked quarantines; PLA uom vs the unit's production profile `quantity_uom`)
 - Modify: `src/intake/normalization/normalization-handler.ts` (`quarantines?: LinkedQuarantine[]` replaces `quarantine?`), `normalization.service.ts`, `src/intake/exceptions/exception-store.ts` (`resolveOpenExceptions` keeps a list of codes open), legacy callers of `quarantine:`
@@ -408,11 +431,11 @@ it('a retained Last Will redelivered on our reconnect is a duplicate and keeps o
 
 **Interfaces:**
 - Produces:
-  - `mqtt_code_aliases` (`TenantScopedEntity` + `connection_id uuid NOT NULL REFERENCES integration_connections ON DELETE CASCADE`, `field varchar(16) CHECK IN ('unit','equipment','reason','shift','product')`, `source_code varchar(64)`, `target_code varchar(64)`; unique index `UQ_mqtt_code_aliases_source (connection_id, field, lower(source_code))`; index `IDX_mqtt_code_aliases_tenant_connection (tenant_id, connection_id)`; RLS). Down drops it.
-  - `type CodeField = 'unit' | 'equipment' | 'reason' | 'shift' | 'product'`; `applyAlias(map: AliasMap, field: CodeField, code: string): string` (case-insensitive; no alias → `code`); `CodeAliasesService.aliasesOf(scope: { tenantId: string; connectionId: string }): Promise<AliasMap>` (cache TTL 60 s, key `${tenantId}:${connectionId}`, dropped on every write in this process; the worker sees writes within 60 s), `list(context, connectionId)`, `create(context, connectionId, dto)`, `remove(context, connectionId, aliasId)`.
-  - `type CodeLookup = { status: 'resolved'; id: string; code: string } | { status: 'unknown'; delivered: string }`; `GatewayCodeResolver.unit(scope, code)`, `.equipment(scope, unitId, code)`, `.reason(scope, code, at: Date)`, `.product(scope, code)`: `Promise<CodeLookup>`; `.shift(scope, name): Promise<string>` (canonical name; checked against the calendar in 4.7).
-  - `reasonWeightsOf(split: readonly ReasonSplitItem[], shortfall: number, resolved: ReadonlyMap<string, string | null>): { kind: 'weights'; weights: ReasonWeight[] } | { kind: 'partial' } | { kind: 'invalid'; reason: string }` — mixed quantity/share, Σ quantity > shortfall or Σ share > 1 → invalid; any code unresolved or Σ below the whole → partial; else weights (8 places, last takes the remainder, `MAX_REASON_WEIGHTS` 10).
-  - Handler effects: unknown unit → quarantine `unknown_unit` (bind with a `unit` alias, then replay); unknown equipment → stop on the unit, linked `unknown_equipment`; unknown reason → uncoded, linked `unknown_code`; unknown product → linked `unknown_product` (`productCode` fact keeps the delivered code); `reasons` invalid → linked `reason_split_invalid`, event uncoded; complete split → created coded (`reasonWeights`, `reasonCodeId` = largest weight); PLA uom ≠ the unit's profile `quantity_uom` (case-insensitive) → linked `uom_mismatch`, figures stored unconverted (the declared ledger already holds other units out).
+  - `mqtt_code_aliases` (`TenantScopedEntity` + `connection_id uuid NOT NULL REFERENCES integration_connections ON DELETE CASCADE`, `field varchar(16) CHECK IN ('unit','equipment','reason','shift','product')`, `source_code varchar(64)`, `target_code varchar(64)`; unique index `UQ_mqtt_code_aliases_source (tenant_id, connection_id, field, lower(source_code))`, which also serves the per-connection reads; RLS). Down drops it.
+  - `type CodeField = 'unit' | 'equipment' | 'reason' | 'shift' | 'product'`; `applyAlias(map: AliasMap, field: CodeField, code: string): string` (case-insensitive; no alias → `code`); `CodeAliasesService.aliasesOf(scope: { tenantId: string; connectionId: string }): Promise<AliasMap>` (no cache: one indexed query on a small table per message, so a binding works at once in the worker that runs the replay job), `list(context, connectionId)`, `create(context, connectionId, dto)`, `remove(context, connectionId, aliasId)`.
+  - `type CodeLookup = { status: 'resolved'; id: string; code: string } | { status: 'unknown'; delivered: string }`; `GatewayCodeResolver.unit(scope, code)`, `.equipment(scope, unitId, code)`, `.reason(scope, code, at: Date)` (delegates to `MasterDataCodeResolverService`, code in force at `at`), `.product(scope, code)`: `Promise<CodeLookup>`; `.shift(scope, name): Promise<string>` (canonical name; checked against the calendar in 4.7).
+  - `reasonWeightsOf(split: readonly ReasonSplitItem[], shortfall: number, resolved: ReadonlyMap<string, string | null>): { kind: 'weights'; weights: ReasonWeight[] } | { kind: 'partial' } | { kind: 'invalid'; reason: string }` — sums and comparisons in 8-decimal fixed point (numeric scale 8; in binary floats 11.7 + 1.1 = 12.799999999999999 and 0.7 + 0.2 + 0.1 = 0.9999999999999999). Mixed quantity/share, or Σ above the whole by more than 1e-8 → invalid; any code unresolved, or Σ below the whole by more than 1e-8 → partial; else weights (8 places, last takes the remainder, `MAX_REASON_WEIGHTS` 10).
+  - Handler effects: unknown unit → quarantine `unknown_unit` (bind with a `unit` alias, then replay); unknown equipment → stop on the unit, linked `unknown_equipment`; unknown reason → uncoded, linked `unknown_code`; unknown product → linked `unknown_product` (`productCode` fact keeps the delivered code); `reasons` invalid → linked `reason_split_invalid`, event uncoded; complete split → created coded (`reasonWeights`, `reasonCodeId` = largest weight); every PLA revision stores its split as the `reasonSplit` fact. **A later revision codes an event that is still uncoded** (06 §3.2 "codes the stop only while nobody has coded it"): when the stored event has `coding_state 'uncoded'` and the revision resolves a reason (or a complete split), the handler codes it with `CONNECTOR_ACTOR` through the existing coding path, never as a user override. A coded event keeps the 2026-10-28 rule (never re-coded; a different source reason raises `source_reason_changed`). Whether a source may re-code its own earlier coding is an open owner question (preflight N1), so P3 does not. PLA uom ≠ the unit's profile `quantity_uom` (case-insensitive) → linked `uom_mismatch`, figures stored unconverted (the declared ledger already holds other units out).
   - Routes (roles `INTEGRATION_WRITERS` for writes, any member for `GET`): `GET /v2/connections/:id/code-aliases` → `{ items: CodeAliasV2View[] }`; `POST` body `CreateCodeAliasV2Dto { field: CodeField; sourceCode: string; targetCode: string }` (both `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`) → 201 view; 422 `ALIAS_TARGET_UNKNOWN` when the target is not a unit / asset / reason / product code of the plant (shift not checked); 409 `ALIAS_EXISTS`; `DELETE …/:aliasId` → 204. `CodeAliasV2View { id; field; sourceCode; targetCode; createdAt; createdBy }`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -435,11 +458,22 @@ it('mixed kinds or a sum above the shortfall is invalid', () => {
   expect(reasonWeightsOf([q('MECH-VIBRATION', 11.7), s('SPEED-LOSS', 0.2)], 14.6, known).kind).toBe('invalid');
   expect(reasonWeightsOf([q('MECH-VIBRATION', 15)], 14.6, known).kind).toBe('invalid');
 });
+it('decimal sums that binary floats miss are complete: sample 3 (11.7 + 1.1 of 12.8) and shares 0.7 + 0.2 + 0.1', () => {
+  expect(reasonWeightsOf([q('MECH-VIBRATION', 11.7), q('SPEED-LOSS', 1.1)], 12.8, known)).toEqual({ kind: 'weights',
+    weights: [{ reasonCodeId: 'r-mech', weight: '0.91406250' }, { reasonCodeId: 'r-speed', weight: '0.08593750' }] });
+  expect(reasonWeightsOf([s('FEED-STARVED', 0.7), s('PROC-SCREEN', 0.2), s('MECH-VIBRATION', 0.1)], 54, known).kind).toBe('weights');
+});
 // mqtt-gateway-codes.int-spec.ts
 it('an unknown reason (PROC-KILL) creates the POLY1 stop uncoded with an open unknown_code item', async () => {
   await env.deliver(TOPIC.downtime, env.fresh(7, { reason_code: 'PROC-KILL' }));
   expect((await env.events('downtime:MRN-HDPE-POLY1-DT-20261104T0550Z'))[0]).toMatchObject({ reason_code_id: null, coding_state: 'uncoded' });
   expect(await env.openExceptions('unknown_code')).toEqual([expect.objectContaining({ detail: expect.objectContaining({ delivered: 'PROC-KILL' }) })]);
+});
+it('a later revision with a reason codes a stop nobody has coded yet (06 §3.2)', async () => {
+  const stop = { event_id: 'MRN-HDPE-POLY1-DT-20261104T0550Z-2' };
+  await env.deliver(TOPIC.downtime, env.fresh(7, stop));
+  await env.deliver(TOPIC.downtime, env.fresh(7, { ...stop, event_revision: 2, reason_code: 'PROC-SCREEN' }));
+  expect((await env.events('downtime:MRN-HDPE-POLY1-DT-20261104T0550Z-2'))[0]).toMatchObject({ reason_code_id: env.reasons['PROC-SCREEN'], coding_state: 'coded' });
 });
 it('an unknown equipment keeps the stop on the unit with an open unknown_equipment item', async () => {
   /* sample 4 with equipment_code 'EXT1-XX' → event on Extruder1, asset_id null; open unknown_equipment, detail.delivered 'EXT1-XX' */
@@ -470,7 +504,7 @@ it('an alias to a code the plant does not have is 422 ALIAS_TARGET_UNKNOWN', asy
 ### Task 3.5: Ingestion correctness (I01, I02, I03, I09, I11, R3, R4)
 
 **Files:**
-- Modify: `src/intake/source-object-ordering.ts` (revision first), `source-object-ordering.spec.ts`; `src/intake/intake.service.ts` (`recordConflict` reason text)
+- Modify: `src/intake/source-object-ordering.ts` (revision first through `compareSourceRevisions` of 3.3b; `contentHashOf` takes `sourceControls.mqtt.contentHash` in place of `provenance.payloadHash` when present), `source-object-ordering.spec.ts`; `src/intake/intake.service.ts` (400 lines: `recordConflict` reason text only)
 - Create: `.../gateway/gateway-time-rules.ts` + `.spec.ts`, `.../gateway/gateway-semantics.ts` + `.spec.ts`; Modify `gateway.decoder.ts` (two stages after the prefix stage)
 - Modify: `src/config/schema/mqtt.config.ts` (`MQTT_MAX_PUBLISHED_AGE_DAYS=30`, `MQTT_SAMPLE_STALE_DAYS=7`), `src/config/schema/intake.config.ts` (`NORMALIZATION_RETRY_ATTEMPTS=3`), `.env.example`, `docker-compose.yml`
 - Create: `src/intake/normalization/transient-error.ts` + `.spec.ts`; Modify `normalization.service.ts` (`run` retries), `normalization.service.spec.ts` (create or extend)
@@ -478,8 +512,8 @@ it('an alias to a code the plant does not have is 422 ALIAS_TARGET_UNKNOWN', asy
 
 **Interfaces:**
 - Produces:
-  - `decideOrdering(stored, incoming)`: both revisions match `^\d+$` → higher `revision`, lower `stale`, equal → same hash `duplicate_content`, else `conflict`; otherwise today's time-first rule (PI end-time revisions, legacy kinds). Conflict detail reason: `'Same source revision <n> with different content; the stored version was kept'`.
-  - `interface GatewayTimeRules { maxFutureSkewSeconds: number; maxPublishedAgeDays: number; maxPastDays: number; sampleStaleDays: number }`; `gatewayTimeRulesOf(config: AppConfig): GatewayTimeRules`; `checkGatewayTimes(type: GatewayMessageTypeName, message: Record<string, unknown>, receivedAt: Date, rules: GatewayTimeRules): { ok: true } | { ok: false; code: 'FUTURE_TIMESTAMP' | 'STALE_TIMESTAMP'; path: string; detail: string }` — every instant > receive + skew → future; `published_at` older than `maxPublishedAgeDays` (not `gateway_status`) → stale; `period_start`, `start_time`, sample `timestamp` older than `maxPastDays` → stale (P3-4). Sample staleness (`sampleStaleDays`) is a flag set by `sampleRowOf` (3.3c), never a rejection.
+  - `decideOrdering(stored, incoming)`: both revisions match `^\d+$` → `compareSourceRevisions` decides: higher `revision`, lower `stale`, equal → same hash `duplicate_content`, else `conflict`; otherwise today's time-first rule (PI end-time revisions, legacy kinds). Conflict detail reason: `'Same source revision <n> with different content; the stored version was kept'`. `contentHashOf` uses the gateway content hash (every field except `published_at`, 06 §4.3), so a restart resend whose message id has left `raw_identities` is still `duplicate_content`, never `conflict`.
+  - `interface GatewayTimeRules { maxFutureSkewSeconds: number; maxPublishedAgeDays: number; maxPastDays: number; sampleStaleDays: number }`; `gatewayTimeRulesOf(config: AppConfig): GatewayTimeRules`; `checkGatewayTimes(type: GatewayMessageTypeName, message: Record<string, unknown>, receivedAt: Date, rules: GatewayTimeRules): { ok: true } | { ok: false; code: 'FUTURE_TIMESTAMP' | 'STALE_TIMESTAMP'; path: string; detail: string }` — every instant > receive + skew → future; `published_at` older than `maxPublishedAgeDays` (not `gateway_status`) → stale; `period_start` and `start_time` older than `maxPastDays` → stale (P3-4 bounds "the window or stop" only). A sample `timestamp` is never refused for its age (06 §4.4: flagged, never refused; one old sample must not refuse a 500-sample batch). Its staleness (`sampleStaleDays`) is a flag set by `sampleRowOf` (3.3c).
   - `checkGatewaySemantics(type, message, plantTimeZone: string): { path: string; detail: string } | null` → `SCHEMA_INVALID`: a date or instant that does not exist (`2026-11-31`); end ≤ start (`/period_end`, `/end_time`); `|production_date − plant-local date of the start| > 1` day (luxon, `plantTimeZone`); `planned` or `actual_good` negative; `planned` / `actual_good` / `shortfall` uom differ; PLA `period_end` after `published_at`.
   - `isTransientError(error: unknown): boolean` (pg codes `40001`, `40P01`, `55P03`, `57014`, `53300`, `57P01`, `08000`, `08003`, `08006`; Node codes `ECONNRESET`, `ECONNREFUSED`, `ETIMEDOUT`; message `/Connection terminated/`); `NormalizationService.run`: transient → retry after `backoffSeconds(attempt, 0.25, 4)` up to `NORMALIZATION_RETRY_ATTEMPTS` attempts, then quarantine `processing_failed` with `detail { attempts, transient: true }`; non-transient → quarantine at once (`attempts: 1`). A thrown connection loss outside the handler still propagates to the outbox relay retry.
 
@@ -491,6 +525,11 @@ it('an alias to a code the plant does not have is 422 ALIAS_TARGET_UNKNOWN', asy
 ['lower revision, newer observation', version('a', 0, '3'), version('b', 5, '2'), 'stale'],
 ['same revision, different content (I01)', version('a', 0, '2'), version('b', 5, '2'), 'conflict'],
 ['same revision, same content', version('a', 0, '2'), version('a', 5, '2'), 'duplicate_content'],
+// contentHashOf: two gateway envelopes of sample 6 that differ only in published_at hash equally
+it('the gateway content hash ignores published_at', () => {
+  const envelopeOf = (p: Record<string, unknown>) => decoded(gatewayDecoder.decode(gatewayPacket(TOPIC.downtime, p, '2026-11-04T00:00:01Z')));
+  expect(contentHashOf(envelopeOf(contractSample(6)))).toBe(contentHashOf(envelopeOf(withPublishedAt(contractSample(6), new Date('2026-11-04T00:00:00Z')))));
+});
 // gateway-time-rules.spec.ts (sample 1 published 2026-11-03T14:42:10Z)
 it('300 s ahead is accepted, 301 s is future_timestamp on /published_at (review focus 5)', () => {
   expect(checkGatewayTimes('pla_declared', contractSample(1), new Date('2026-11-03T14:37:10Z'), RULES)).toEqual({ ok: true });
@@ -505,6 +544,10 @@ it('a stop start 401 days old is stale; a correction of a 40-day-old stop publis
   const late = (start: string) => ({ ...contractSample(6), start_time: start, published_at: '2026-12-03T00:00:00Z' });
   expect(checkGatewayTimes('downtime_stop', late('2025-10-28T12:05:03Z'), now, RULES)).toMatchObject({ code: 'STALE_TIMESTAMP', path: '/start_time' });
   expect(checkGatewayTimes('downtime_stop', late('2026-10-24T12:05:03Z'), now, RULES)).toEqual({ ok: true });
+});
+it('an old sample timestamp is not refused (06 §4.4: the sample is flagged stale instead)', () => {
+  const batch = contractSample(8); (batch.samples as Array<Record<string, unknown>>)[0].timestamp = '2025-10-01T00:00:00Z';
+  expect(checkGatewayTimes('measurement', batch, new Date('2026-11-03T12:06:03Z'), RULES)).toEqual({ ok: true });
 });
 // gateway-semantics.spec.ts
 it('a Night-shift stop at 00:15 Tehran on 4 Nov keeps production_date 2026-11-03 (review focus 2)', () => {
@@ -543,7 +586,8 @@ it('I01: on a second stop, revision 2 again with end 12:31:03Z is order_conflict
   expect((await env.events('downtime:MRN-HDPE-EXT1-DT-20261103T1205Z-2'))[0].end_time).toEqual(new Date('2026-11-03T12:32:03Z'));
 });
 it('a gateway restart re-sends sample 6 with a new published_at: duplicate (review focus 1)', async () => {
-  expect((await env.deliver(TOPIC.downtime, env.fresh(6))).accepted.status).toBe('duplicate');
+  const restamped = withPublishedAt(contractSample(6), new Date(GatewayWorld.WORLD_NOW.getTime() + 5 * 60_000));   // later than the stored copy
+  expect((await env.deliver(TOPIC.downtime, restamped, { receivedAt: '2026-11-06T00:05:01Z' })).accepted.status).toBe('duplicate');
 });
 it('I03: the same event_id on two connections of one plant makes two stops', async () => {
   await env.deliver(TOPIC.downtime, env.fresh(4), { connectionId: env.connectionB });
@@ -566,9 +610,9 @@ it('R4: a start_time without offset is quarantined schema_invalid naming /start_
 
 **Files:**
 - Modify: `src/integration/pi-event-mapper.ts` (`resolveEventType(...): string | null`, no `'ProductionLoss'` fallback), `src/attribute-mapping/attribute-mapping.service.ts` (`eventTypeOf(): string | null`), `src/intake/events/frame-ingest.service.ts` (null → `FrameResult { outcome: 'unmapped', reason: 'unknown_template' }`), the three callers (`pi-interval.handler.ts`, `mqtt-interval-event.handler.ts`, `mqtt-downtime-feed.handler.ts`) → quarantine `unknown_template`
-- Test: `src/integration/pi-event-mapper.spec.ts` (create or extend), `src/intake/events/frame-ingest.service.spec.ts`, `src/intake/adapters/mqtt/gateway/gateway.decoder.spec.ts`
+- Test: `src/integration/pi-event-mapper.spec.ts` (create or extend), `src/intake/events/frame-ingest.service.spec.ts`. The gateway side of D13 is already pinned by 3.3a's `proact/marun/hdpe/alarm` → `TOPIC_SHAPE` row; no second copy here.
 
-**Interfaces:** Consumes `FrameIngestService` (3.1), gateway decoder (3.3a). Produces `FrameResult.reason?: 'unknown_template'`.
+**Interfaces:** Consumes `FrameIngestService` (3.1). Produces `FrameResult.reason?: 'unknown_template'`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -581,12 +625,9 @@ it('a frame of an unknown template is unmapped unknown_template and creates no e
   expect(result).toMatchObject({ outcome: 'unmapped', reason: 'unknown_template' });
   expect(lifecycle.create).not.toHaveBeenCalled();
 });
-it('gateway: an unknown message type topic is quarantined, never decoded into an event', () => {
-  expect(gatewayDecoder.decode(gatewayPacket('proact/marun/hdpe/alarm', { ...contractSample(4), message_type: 'alarm' }, '2026-11-03T12:05:22Z'))).toMatchObject({ ok: false, code: 'TOPIC_SHAPE' });
-});
 ```
 
-- [ ] **Step 2: Run** `npx jest src/integration/pi-event-mapper.spec.ts src/intake/events src/intake/adapters/mqtt/gateway/gateway.decoder.spec.ts` → FAIL.
+- [ ] **Step 2: Run** `npx jest src/integration/pi-event-mapper.spec.ts src/intake/events` → FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** → PASS; `npm run test:int -- test/integration/intake-pi-pipeline.int-spec.ts` → green.
 - [ ] **Step 5: Commit** `git commit -m "fix(foundation/p3): an unmapped template or message type is quarantined, never a full-stop loss (3.6, D13)"`.
@@ -595,20 +636,20 @@ it('gateway: an unknown message type topic is quarantined, never decoded into an
 
 **Files:**
 - Create: `src/database/migrations/1795000400000-GatewayFeedMonitoring.ts`, `1795000500000-FeedAlertNotificationKinds.ts`
-- Create: `.../gateway/entities/gateway-feed-arrival.entity.ts`, `gateway-feed-alert.entity.ts`
-- Create: `.../gateway/monitoring/feed-conditions.ts` + `.spec.ts`, `feed-monitor.service.ts`, `feed-monitor.job.ts` (provider of `MqttAdapterModule`; `@Cron(CronExpression.EVERY_MINUTE)`, skipped while shutting down), `gateway-arrivals.ts`, `gateway-metrics.ts` + `.spec.ts`
-- Modify: `src/intake/adapters/mqtt/host/message-persister.ts` (after a gateway accept: `recordArrival` + `recordGatewayPersist`), `src/health/worker-health.server.ts` (`GET /metrics` serves `metricsRegistry`), `src/intake/adapters/mqtt/handlers/mqtt-state.handler.ts` (drop the unconsumed `SourceHealthChanged` enqueue) + its spec
+- Create: `.../gateway/entities/gateway-feed-arrival.entity.ts`, `gateway-feed-alert.entity.ts` (registered in `MqttAdapterModule`'s `forFeature`, as 3.3c)
+- Create: `.../gateway/monitoring/feed-conditions.ts` + `.spec.ts`, `feed-monitor.service.ts`, `feed-monitor.job.ts` (provider of `MqttAdapterModule`; `@Cron(CronExpression.EVERY_MINUTE)`, skipped while shutting down), `gateway-arrivals.ts` (`recordArrival` and the injectable `GatewayArrivals`), `gateway-metrics.ts` + `.spec.ts`
+- Modify: `src/intake/adapters/mqtt/host/message-persister.ts` (`PersisterDeps.arrivals: GatewayArrivals`; after every persist `arrivals.afterPersist(input, decoded, result)`; a failure there is logged and never blocks the acknowledgement), `host/mqtt-subscriber-host.ts` (injects `GatewayArrivals` and passes it into `PersisterDeps`), `src/common/metrics/metrics.ts` (extract `writeMetrics(res: ServerResponse): Promise<void>` from `startMetricsServer`), `src/health/worker-health.server.ts` (`GET /metrics` calls `writeMetrics`), `src/intake/adapters/mqtt/handlers/mqtt-state.handler.ts` (drop the unconsumed `SourceHealthChanged` enqueue) + its spec
 - Modify: `src/config/schema/mqtt.config.ts` (`FEED_MONITOR_LOOKBACK_HOURS=48`), `.env.example`, `docker-compose.yml`
-- Modify: `src/notifications/entities/user-notification.entity.ts` (`NOTIFICATION_KINDS` + 3, CHECK text); frontend `src/features/notifications/work-reminder-text.ts` (+ test)
-- Create: `src/v2/intake/gateway-health-v2.controller.ts`, `gateway-health-v2.service.ts`, `gateway-health-v2.view.ts`; register in `v2.module.ts`
-- Test: `test/integration/mqtt-feed-monitor.int-spec.ts`; `test/integration/support/gateway-world.ts` + `publishHdpeCalendar()` (site calendar Day 06:00–18:00 / Night 18:00–06:00, `Asia/Tehran`, `operationalDayStart '06:00'`, effective 2026-11-01, drafted and published through `calendar-versions` as `CalendarWorld.publish` does); `openapi/v2.json`, `src/api/v2/schema.d.ts`
+- Modify: `src/notifications/entities/user-notification.entity.ts` (`NOTIFICATION_KINDS` + 3, CHECK text); frontend `src/features/notifications/work-reminder-text.ts` (+ test; dates only through `formatShortDate` of `@/lib/dates` in the plant zone, no day-start helper that Phase 1 deletes)
+- Create: `src/v2/intake/gateway-health-v2.controller.ts`, `gateway-health-v2.service.ts`, `gateway-health-v2.view.ts`; register in `v2.module.ts` (registration lines only)
+- Test: `test/integration/mqtt-feed-monitor.int-spec.ts`; `test/integration/support/hdpe-calendar.ts` `publishHdpeCalendar(world)`: drafts and publishes the site calendar Day 06:00–18:00 / Night 18:00–06:00, `Asia/Tehran`, `operationalDayStart '06:00'`, effective 2026-11-01 (as `CalendarWorld.publish` does). It then materialises 2026-11-01 … 2026-11-05 for Extruder1 and POLY1 with `replaceFrom '2026-11-01'` (as `ActualsWorld.dailyCalendar` does). The world's seeded 3 × 8 h calendar has already materialised A/B/C instances for those days, and a publish only regenerates from tomorrow; the explicit window also keeps the spec independent of the run date. `openapi/v2.json`, `src/api/v2/schema.d.ts`
 
 **Interfaces:**
 - Produces:
-  - `gateway_feed_arrivals` (`connection_id`, `message_type varchar(32)`, `unit_code varchar(64)` (`''` for status), `last_received_at`, `last_published_at`, `last_event_id varchar(96)`, `messages bigint`; `UQ_gateway_feed_arrivals (connection_id, message_type, unit_code)`; RLS) and `gateway_feed_alerts` (`connection_id`, `kind varchar(24) CHECK IN ('gateway_offline','pla_missing','pla_unconfirmed')`, `dedupe_key varchar(200)`, `unit_code`, `production_date date NULL`, `shift_name varchar(64) NULL`, `event_id uuid NULL`, `gateway_id varchar(64) NULL`, `due_at`, `raised_at`, `cleared_at NULL`, `detail jsonb`; `UQ_gateway_feed_alerts_key (connection_id, dedupe_key)`; index `IDX_gateway_feed_alerts_open (tenant_id, connection_id) WHERE cleared_at IS NULL`; RLS). `FeedAlertNotificationKinds` recreates `CHK_user_notifications_kind` with `feed_gateway_offline`, `feed_pla_missing`, `feed_pla_unconfirmed`; down deletes rows of those kinds, then restores the old CHECK.
-  - `feedConditions(input: FeedMonitorInput, now: Date): FeedCondition[]` (pure). `FeedMonitorInput { connectionId; monitoring: GatewayProfile['monitoring']; gateways: Array<Pick<GatewayStatus, 'gatewayId' | 'state' | 'receivedAt' | 'heartbeatIntervalS' | 'offlineSince'>>; shifts: Array<{ unitCode: string; localDate: string; shiftName: string; utcStart: Date; utcEnd: Date }>; plaEvents: Array<{ id: string; unitCode: string; start: Date; end: Date; sourceStatus: string | null; retracted: boolean }> }`; `FeedCondition { kind; dedupeKey; unitCode?; productionDate?; shiftName?; eventId?; gatewayId?; dueAt: Date }`. Rules: gateway offline when `state = 'OFFLINE'` or `now − received_at > 3 × heartbeat_interval_s` (key `feed:gateway_offline:<conn>:<gateway>:<offline_since or received_at ISO>`); `pla_missing` for a shift of a `plaUnits` unit with `utcEnd + plaDueMinutes ≤ now` and no non-retracted PLA event of that unit whose window contains the shift midpoint (key `feed:pla_missing:<conn>:<unit>:<date>:<shift>`); `pla_unconfirmed` for a PLA event with `sourceStatus 'DETECTED'` and `end + confirmDueMinutes ≤ now` (key `feed:pla_unconfirmed:<conn>:<eventId>`).
-  - `FeedMonitorService.runOnce(now: Date): Promise<{ raised: number; cleared: number }>`: per active gateway connection, loads input (non-excluded `shift_instances` of `plaUnits` with `utc_end` in `[now − FEED_MONITOR_LOOKBACK_HOURS, now]`; MQTT PLA events of those units in the same span); inserts alerts `ON CONFLICT (connection_id, dedupe_key) DO NOTHING RETURNING id`; for new rows `insertNotifications` to `roleHoldersOf` `integration_admin` and `production_engineer` on the unit (gateway offline: `integration_admin` on every `plaUnits` unit); sets `cleared_at = now` on open alerts whose condition is gone.
-  - `recordArrival(manager, arrival: { tenantId; connectionId; messageType; unitCode: string; eventId: string; publishedAt: Date; receivedAt: Date }): Promise<void>` (upsert, `messages + 1`).
+  - `gateway_feed_arrivals` (`connection_id`, `message_type varchar(32)`, `unit_code varchar(64)` (`''` for status), `last_received_at`, `last_published_at`, `last_event_id varchar(96)`, `messages bigint`; `UQ_gateway_feed_arrivals (tenant_id, connection_id, message_type, unit_code)`; RLS) and `gateway_feed_alerts` (`connection_id`, `kind varchar(24) CHECK IN ('gateway_offline','pla_missing','pla_unconfirmed')`, `dedupe_key varchar(200)`, `unit_code`, `production_date date NULL`, `shift_name varchar(64) NULL`, `event_id uuid NULL`, `gateway_id varchar(64) NULL`, `due_at`, `raised_at`, `cleared_at NULL`, `detail jsonb`; `UQ_gateway_feed_alerts_key (tenant_id, connection_id, dedupe_key)`; index `IDX_gateway_feed_alerts_open (tenant_id, connection_id) WHERE cleared_at IS NULL`; RLS). `FeedAlertNotificationKinds` recreates `CHK_user_notifications_kind` with `feed_gateway_offline`, `feed_pla_missing`, `feed_pla_unconfirmed`; down deletes rows of those kinds, then restores the old CHECK.
+  - `feedConditions(input: FeedMonitorInput, now: Date): FeedCondition[]` (pure). `FeedMonitorInput { connectionId; monitoring: GatewayProfile['monitoring']; gateways: Array<Pick<GatewayStatus, 'gatewayId' | 'state' | 'receivedAt' | 'heartbeatIntervalS' | 'offlineSince'>>; shifts: Array<{ unitCode: string; localDate: string; shiftName: string; utcStart: Date; utcEnd: Date }>; plaEvents: Array<{ id: string; unitCode: string; start: Date; end: Date; sourceStatus: string | null; retracted: boolean }> }`; `FeedCondition { kind; dedupeKey; unitCode?; productionDate?; shiftName?; eventId?; gatewayId?; dueAt: Date }`. Rules: gateway offline when `state = 'OFFLINE'` or `now − received_at > 3 × heartbeat_interval_s` (key `feed:gateway_offline:<conn>:<gateway>:<received_at ISO>`, the last `ONLINE` receive time, which the `OFFLINE` handler never changes; so a heartbeat timeout followed by the Last Will stays one alert); `pla_missing` for a shift of a `plaUnits` unit with `utcEnd + plaDueMinutes ≤ now` and no non-retracted PLA event of that unit whose window contains the shift midpoint (key `feed:pla_missing:<conn>:<unit>:<date>:<shift>`); `pla_unconfirmed` for a PLA event with `sourceStatus 'DETECTED'` and `end + confirmDueMinutes ≤ now` (key `feed:pla_unconfirmed:<conn>:<eventId>`).
+  - `FeedMonitorService.runOnce(now: Date): Promise<{ raised: number; cleared: number }>`: per active gateway connection, loads input (non-excluded `shift_instances` of `plaUnits` with `utc_end` in `[now − FEED_MONITOR_LOOKBACK_HOURS, now]`; MQTT PLA events of those units in the same span); inserts alerts `ON CONFLICT (tenant_id, connection_id, dedupe_key) DO NOTHING RETURNING id`; for new rows `insertNotifications` to `roleHoldersOf` `integration_admin` and `production_engineer` on the unit (gateway offline: `integration_admin` on every `plaUnits` unit); sets `cleared_at = now` on open alerts whose condition is gone.
+  - `recordArrival(manager, arrival: { tenantId; connectionId; messageType; unitCode: string; eventId: string; publishedAt: Date; receivedAt: Date }): Promise<void>` (upsert, `messages + 1`); `GatewayArrivals.afterPersist(input: DecodeInput, decoded: DecodeResult, result: AcceptResult): Promise<void>` (`recordArrival` for an accepted gateway envelope, then `recordGatewayPersist`; nothing for other kinds). The persister and `GatewayWorld.deliver` both call it, so the int specs run the production path.
   - Metrics on `metricsRegistry`: counters `mqtt_messages_received_total{connection_id,message_type}`, `mqtt_messages_quarantined_total{connection_id,code}`, `mqtt_order_conflicts_total{connection_id}`, `mqtt_out_of_order_total{connection_id}`, `mqtt_duplicates_total{connection_id}`; histogram `mqtt_delivery_lag_seconds{message_type}` (receive − `published_at`; buckets 1, 5, 15, 60, 300, 1800, 3600, 86400); `recordGatewayPersist(input: { connectionId: string; messageType: string | null; status: AcceptStatus | 'quarantined'; code?: string; publishedAt?: Date; receivedAt: Date }): void` (`stale` counts as out_of_order, `conflict` as order conflict).
   - `GET /v2/connections/:id/gateway-health` → `GatewayHealthV2View { gateways: Array<{ gatewayId; bootId; state; publishedAt; receivedAt; heartbeatIntervalS; piConnected; bufferedMessages; offline: boolean; offlineSince: string | null }>; arrivals: Array<{ messageType; unitCode; lastReceivedAt; lastPublishedAt; lastEventId; messages: number }>; pointIssues: Array<{ point; unitCode; issue; deliveredUom; lastSeen; samples: number }>; alerts: Array<{ kind; unitCode; productionDate; shiftName; dueAt; raisedAt }> }` (open alerts; any plant member).
 
@@ -636,7 +677,7 @@ it('counts receipts, quarantines and delivery lag per message type', async () =>
   expect(await metricsRegistry.getSingleMetricAsString('mqtt_messages_received_total')).toContain('mqtt_messages_received_total{connection_id="c1",message_type="pla_declared"} 1');
   expect(await metricsRegistry.getSingleMetricAsString('mqtt_delivery_lag_seconds')).toContain('le="5",message_type="pla_declared"} 1');
 });
-// mqtt-feed-monitor.int-spec.ts (GatewayWorld + published HDPE calendar Day/Night from 2026-11-01)
+// mqtt-feed-monitor.int-spec.ts (GatewayWorld + publishHdpeCalendar(env): Day/Night from 2026-11-01, instances 1–5 Nov materialised)
 it('the Day-shift alert of 3 Nov is raised once over two runs and cleared after sample 1 arrives', async () => {
   await monitor.runOnce(new Date('2026-11-03T15:01:00Z'));
   await monitor.runOnce(new Date('2026-11-03T15:02:00Z'));
@@ -663,13 +704,13 @@ it('GET gateway-health shows the gateway, the last PLA arrival per unit and the 
 
 **Files:**
 - Create: `src/database/migrations/1795000600000-RawObservationsDailyPartitions.ts`
-- Modify: `src/intake/partitions/raw-partitions.service.ts` (day keys; `maintain` = today … today + 7 days), `src/common/retention/data-retention.service.ts` (family regex, `pruneRawIdentities`, `pruneSourceObjects`), `data-retention.job.ts` (log line), their specs; `src/intake/adapters/mqtt/mqtt-config.ts` + `mqtt-config.spec.ts` (broker session covers the outage budget: a gateway connection's `sessionExpirySeconds` defaults to and must be ≥ `MQTT_SESSION_EXPIRY_SECONDS`)
+- Modify: `src/intake/partitions/raw-partitions.service.ts` (day keys; `maintain` = today … today + 7 days), `src/common/retention/data-retention.service.ts` (family regex, `pruneRawIdentities`, `pruneSourceObjects`), `data-retention.job.ts` (log line), their specs; `src/intake/entities/raw-identity.entity.ts`, `source-object.entity.ts` (`@Index` for the two new indexes, entity parity); `.../gateway/gateway-transport.ts` + `src/intake/adapters/mqtt/mqtt-config.spec.ts` (broker session covers the outage budget: a gateway connection's `sessionExpirySeconds` defaults to and must be ≥ `MQTT_SESSION_EXPIRY_SECONDS`; `mqtt-config.ts` only calls `gatewayTransportProblems`)
 - Test: `test/integration/raw-retention.int-spec.ts`, `test/integration/data-retention.int-spec.ts` (extend)
 
 **Interfaces:**
 - Produces:
   - Migration up: `CREATE OR REPLACE FUNCTION "raw_observations_ensure_partition"(p_at timestamptz) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp` — returns the existing monthly partition `raw_observations_yYYYYmMM` when one covers `p_at`, else creates/returns the UTC-day partition `raw_observations_dYYYYMMDD` `[day, day + 1)`; drops the **empty** monthly partitions whose lower bound is after `now()`; `CREATE INDEX "IDX_raw_identities_received_at" ON "raw_identities" ("received_at")`, `"IDX_source_objects_last_seen" ON "source_objects" ("last_seen")`. Down: drops the two indexes and the empty future daily partitions; restores a monthly function that first returns an existing daily partition of the day, creates the missing daily partition when the month already has daily ones, else creates the monthly one (no overlap error on rollback).
-  - `RetentionResult` + `rawIdentities: number`, `sourceObjects: number`; with `rawDays` set, `apply` drops raw partitions whose upper bound ≤ cutoff (regex `/^raw_observations_(y\d{4}m\d{2}|d\d{8})$/`), then calls `pruneRawIdentities(before: Date, batchSize: number): Promise<number>` (`received_at < before`) and `pruneSourceObjects(before: Date, batchSize: number): Promise<number>` (`last_seen < before`), both public, batched, oldest first.
+  - `RetentionResult` + `rawIdentities: number`, `sourceObjects: number`; with `rawDays` set, `apply` drops raw partitions whose upper bound ≤ cutoff (regex `/^raw_observations_(y\d{4}m\d{2}|d\d{8})$/`), then calls `pruneRawIdentities(before: Date, batchSize: number): Promise<number>` (`received_at < before`; the same step sets `state 'irrecoverable'`, `detail.reason 'raw message expired (RAW_RETENTION_DAYS)'` on open `ingestion_exceptions` with `raw_received_at < before`, since their replay can no longer work, 06 §4.1) and `pruneSourceObjects(before: Date, batchSize: number): Promise<number>` (`last_seen < before`), both public, batched, oldest first.
   - `validateMqttConfig` problem for a gateway profile: `mqtt.sessionExpirySeconds: must be at least 86400 (MQTT_SESSION_EXPIRY_SECONDS) for a gateway connection`.
 
 - [ ] **Step 1: Write the failing tests** (`raw-retention.int-spec.ts`, GatewayWorld, `RAW_RETENTION_DAYS=30`; `base` = today 01:00Z + 200 days, so no monthly partition covers it)
@@ -704,7 +745,7 @@ it('a gateway connection keeps its broker session at least MQTT_SESSION_EXPIRY_S
 });
 ```
 
-Unit (`data-retention.service.spec.ts` or the job spec): `apply` reports `rawIdentities` and `sourceObjects` counts; the job log line names both.
+Unit (`data-retention.service.spec.ts` or the job spec): `apply` reports `rawIdentities` and `sourceObjects` counts; the job log line names both; an open exception whose `raw_received_at` is older than the cutoff ends `irrecoverable`.
 
 - [ ] **Step 2: Run** `npm run test:int -- test/integration/raw-retention.int-spec.ts` and `npx jest src/intake/adapters/mqtt/mqtt-config.spec.ts` → FAIL.
 - [ ] **Step 3: Implement** migration, partition service, retention steps.
@@ -715,17 +756,17 @@ Unit (`data-retention.service.spec.ts` or the job spec): `apply` reports `rawIde
 
 **Files:**
 - Create: `src/database/migrations/1795000700000-PeriodSignalSummaries.ts`; `src/periods/entities/period-signal-summary.entity.ts` (register in `periods.module.ts`)
-- Create: `src/periods/period-signal-summaries.ts` + `.spec.ts`
-- Modify: `src/periods/period-actuals.compute.ts` (export `signalCandidateOf`; a `SignalInput` with `summary` becomes a candidate from it), `src/periods/actuals-inputs.loader.ts` (`load(manager, period, lagSeconds = 0, now = new Date())`; past the sample horizon → summaries instead of samples), `src/periods/actuals-runner.service.ts` (`runIn(manager, periodId, trigger, now = new Date())`, passes `now` to the loader; upserts summaries after a sample-based compute)
+- Create: `src/periods/period-signal-summaries.ts` + `.spec.ts` (also `loadSignalSummaries(manager, periodId)`, so the loader does not pass 400 lines)
+- Modify: `src/periods/period-actuals.compute.ts` (export `signalCandidateOf`; a `SignalInput` with `summary` becomes a candidate from it), `src/periods/actuals-inputs.loader.ts` (390 lines: `load(manager, period, lagSeconds = 0, now = new Date())`; past the sample horizon it branches to `loadSignalSummaries` instead of samples, and nothing more), `src/periods/actuals-runner.service.ts` (`runIn(manager, periodId, trigger, now = new Date())`, passes `now` to the loader; upserts summaries after a sample-based compute)
 - Test: `test/integration/actuals-sample-horizon.int-spec.ts`; `test/integration/support/gateway-world.ts` + `currentSliceActuals(periodId)` (the current run's slice row) and `dropRawPartitionsBefore(at: Date)` (DROP of raw partitions whose upper bound ≤ `at`; single-test file)
 
 **Interfaces:**
 - Produces:
-  - `period_signal_summaries` (`TenantScopedEntity` + `period_id uuid REFERENCES production_periods ON DELETE CASCADE`, `slice_id uuid`, `signal_id uuid`, `source varchar(32)`, `method varchar(32)`, `quantity numeric NULL`, `uom varchar(32) NULL`, `observed jsonb` (intervals), `findings jsonb`, `computed_from_samples int`, `computed_at timestamptz`; `UQ_period_signal_summaries_slice_signal (slice_id, signal_id)`; index `IDX_period_signal_summaries_period (period_id)`; RLS). Down drops it.
+  - `period_signal_summaries` (`TenantScopedEntity` + `period_id uuid REFERENCES production_periods ON DELETE CASCADE`, `slice_id uuid`, `signal_id uuid`, `source varchar(32)`, `method varchar(32)`, `quantity numeric NULL`, `uom varchar(32) NULL`, `observed jsonb` (intervals), `findings jsonb`, `computed_from_samples int`, `computed_at timestamptz`; `UQ_period_signal_summaries_slice_signal (tenant_id, slice_id, signal_id)`; index `IDX_period_signal_summaries_period (period_id)` (FK); RLS). Down drops it.
   - `interface StoredSignalSummary { signalId: string; sliceId: string; candidate: SourceCandidate }`; `signalSummariesOf(slices: readonly PeriodProductSlice[], inputs: PeriodInputs): PeriodSignalSummaryRow[]` (pure; one row per slice × authoritative signal, from `signalCandidateOf` on the slice window); `sampleHorizon(now: Date, sampleRetentionDays: number): Date` = `now − (SAMPLE_RETENTION_DAYS − 1) days`; `SignalInput.summary?: StoredSignalSummary` (samples `[]` then).
   - Runner: when no input came from summaries, upsert the summaries in the run's transaction; a period whose `utc_end ≤ sampleHorizon` is computed from summaries only.
 
-- [ ] **Step 1: Write the failing test** (`actuals-sample-horizon.int-spec.ts`, built with the `actuals-world.ts` helpers the existing actuals specs use: Extruder1 period = Day shift 2026-11-03 02:30Z–14:30Z, product HD5502; an approved `source_authority` version for Extruder1 with `primarySource 'mqtt'`, `fallback null`; MQTT counter signal FQ1001.TOT, canonical uom `t`, samples 182400.00 at 02:30Z and 182721.40 at 14:30Z → 321.4 t)
+- [ ] **Step 1: Write the failing test** (`actuals-sample-horizon.int-spec.ts`, built with the `actuals-world.ts` helpers the existing actuals specs use: `publishHdpeCalendar(env)` (3.7), then `env.materialize([env.extruder1], '2026-11-03T02:30:00Z', '2026-11-03T14:30:00Z')`, so the Extruder1 period is the Day shift 2026-11-03 02:30Z–14:30Z (the seeded 3 × 8 h calendar would give an 8 h A shift), product HD5502; an approved `source_authority` version for Extruder1 with `primarySource 'mqtt'`, `fallback null`; MQTT counter signal FQ1001.TOT, canonical uom `t`, samples 182400.00 at 02:30Z and 182721.40 at 14:30Z → 321.4 t)
 
 ```ts
 it('recomputing after raw expiry (60 days) and after sample expiry (100 days) gives the same actuals', async () => {
@@ -775,7 +816,9 @@ it('the default is one MQTT source and no fallback', () => {
 });
 it('a stored version listing primary_stale reads as primary_missing; a new one is refused (I07)', async () => {
   expect(parseSourceAuthority({ ...stored, fallback: { conditions: ['primary_stale'], source: 'pi_counter' } }).fallback?.conditions).toEqual(['primary_missing']);
-  expect(await rejectedFields(SourceAuthorityVersionV2Dto, { ...validBody, fallback: { conditions: ['primary_stale'], source: 'manual' } })).toContain('fallback');
+  // inline, as production-event-list-query.dto.spec.ts: P1's shared rejectedFields (test/support/dto-validation.ts) is not on this branch
+  await expect(createValidationPipe().transform({ ...validBody, fallback: { conditions: ['primary_stale'], source: 'manual' } },
+    { type: 'body', metatype: SourceAuthorityVersionDto })).rejects.toThrow(/fallback/);
 });
 ```
 
@@ -794,8 +837,9 @@ All paths under `src/features/integration-console/mqtt/` unless stated.
 **Files:**
 - Delete: `feeds/` (6 files), `hooks/use-feeds-draft.ts`, `hooks/use-profile-draft.ts`, `model/{feed-examples,feed-server-errors,feed-templates,feeds,profile-draft,profile-field-errors,profile-help,profile-labels,value-map-classify,preview-figures,coverage-text}.ts`, `{profile-editor,profile-fields-editor,profile-save-bar,profile-section,profile-settings-fields,value-map-editor,value-map-probe,preview-figures-list,production-loss-events-tab}.tsx`, `steps/{profile-step,advanced-step}.tsx`, tests `feeds-flows.test.tsx`, `profile-layout.test.tsx`, `model/feeds.test.ts`, `model/profile-field-errors.test.ts`
 - Create: `model/gateway-form.ts` + `gateway-form.test.ts`, `gateway/gateway-step.tsx`, `gateway/message-types-panel.tsx`, `gateway/code-aliases-panel.tsx`, `gateway/code-alias-form.tsx`, `gateway/gateway-health-panel.tsx`, tests `gateway/code-aliases-panel.test.tsx`, `gateway/gateway-health-panel.test.tsx`
-- Create: `src/api/v2/queries/gateway.ts` (`useCodeAliases`, `useCreateCodeAlias`, `useDeleteCodeAlias`, `useGatewayHealth` — `refetchInterval` 30 s, keys with the acting tenant `plantSelection?.tenant?.id || session?.tenant?.id`), `src/api/v2/types/gateway.ts` (aliases of the `schema.d.ts` views)
-- Modify: `model/mqtt-form.ts` (gateway + transport only; legacy kinds, presets, identity, time, quality removed), `model/mqtt-steps.ts` (steps `gateway` → `basics` → `connection`), `model/mqtt-validation.ts`, `mqtt-wizard-body.tsx`, `hooks/use-mqtt-wizard.ts`, `mqtt-connection-panel.tsx`, `mqtt-setup-panel.tsx` + `mqtt-sample-preview.tsx` (no `feeds` prop; the preview shows `messageType` and `gateway` facts), `../connections/connection-tabs.ts` (`MQTT_TAB_DEFS`: Subscription, Gateway health, Message types, Code aliases, Quarantine, Signals, Setup readiness), `../integration-console-hygiene.test.ts`, `mqtt-model.test.ts`, `mqtt-flows.test.tsx`, `mqtt-setup.test.tsx`
+- Create: `src/api/v2/queries/gateway.ts` (`useCodeAliases`, `useCreateCodeAlias`, `useDeleteCodeAlias`, `useGatewayHealth` — `refetchInterval` 30 s; keys under the existing `'connections'` resource, `v2Keys.detail(tenant, 'connections', id, 'code-aliases' | 'gateway-health')`, with the acting tenant from `useV2TenantId()` (`plantSelection?.tenant?.id || session?.tenant?.id`); `query-keys.ts` and `invalidation.ts` stay untouched), `src/api/v2/types/gateway.ts` (aliases of the `schema.d.ts` views)
+- Modify: `model/mqtt-form.ts` (gateway + transport only; legacy kinds, presets, identity, time, quality removed), `model/mqtt-steps.ts` (steps `gateway` → `basics` → `connection`), `model/mqtt-validation.ts`, `mqtt-wizard-body.tsx`, `hooks/use-mqtt-wizard.ts`, `mqtt-connection-panel.tsx`, `mqtt-setup-panel.tsx` + `mqtt-sample-preview.tsx` (no `feeds` prop; the preview shows `messageType` and `gateway` facts; its local `SampleResult` type gains them, since the preview route has no OpenAPI response schema), `mqtt-unit-readiness.tsx` (stops importing `model/coverage-text`), `../connections/connection-band.tsx` (stops importing `model/feeds` and `production-loss-events-tab`; renders the new tab panels), `../connections/connection-tabs.ts` (`MQTT_TAB_DEFS`: Subscription, Gateway health, Message types, Code aliases, Quarantine, Signals, Setup readiness), `../integration-console-hygiene.test.ts`, `../integration-console-qa-fixes.test.ts` (drops its `coverage-text` / `profile-labels` cases), `mqtt-model.test.ts`, `mqtt-flows.test.tsx`, `mqtt-setup.test.tsx`
+- A legacy-kind connection (parked by 3.2) opens the gateway form empty, with the "Parked: legacy profile switched off" status shown.
 
 **Interfaces:**
 - Consumes: `GET /v2/intake/capabilities` (3.2, 3.3a), code-alias routes (3.4), `GET /v2/connections/:id/gateway-health` (3.7), `POST …/mqtt-preview` (3.3a).
@@ -824,23 +868,75 @@ it('shows the offline gateway and the missing Day-shift PLA in plant time', asyn
   expect(await screen.findByText(/Offline since/)).toBeInTheDocument();
   expect(screen.getByText(/No PLA for Extruder1, 3 Nov .* Day shift/)).toBeInTheDocument();
 });
-// integration-console-hygiene.test.ts
+// integration-console-hygiene.test.ts — reuses the file's own sourceFiles(ROOT); P1 1.8a's shared scan is not on this branch
 it('no deleted MQTT profile module is imported', () => {
-  expect(offenders([/mqtt\/feeds\//, /use-feeds-draft/, /profile-draft/, /value-map-/, /feed-templates/, /PROFILE_PRESETS/])).toEqual([]);
+  const deleted = [/mqtt\/feeds\//, /use-feeds-draft/, /profile-draft/, /value-map-/, /feed-templates/, /coverage-text/, /production-loss-events-tab/, /PROFILE_PRESETS/];
+  const offenders = sourceFiles(ROOT).filter((file) => deleted.some((pattern) => pattern.test(readFileSync(file, 'utf8'))));
+  expect(offenders.map((file) => relative(ROOT, file))).toEqual([]);
 });
 ```
 
 - [ ] **Step 2: Run** (from `D:\HMI_Project_Usama\ProAct` or the worktree on `D:`) `npx vitest run src/features/integration-console/mqtt` → FAIL.
-- [ ] **Step 3: Implement** — components ≤ 150 lines; Traverse tokens and existing `ux-kit` parts only (`traverse-design-system` skill); dates through the plant date format helper; status colours per the design system.
+- [ ] **Step 3: Implement** — components ≤ 150 lines; Traverse tokens and existing `ux-kit` parts only (`traverse-design-system` skill); dates only through `formatShortDate` / `formatShortDateTime` of `@/lib/dates` in the zone of `usePlantTimezone()` (never the day-start helpers Phase 1 deletes: `plant-local-time.ts`, `production-day-window.ts`, `use-operational-day-start.ts`, `currentPlantMonth`); shown strings obey the hygiene test's `BANNED_WORDS` (no "payload", "server"); status colours per the design system.
 - [ ] **Step 4: Run** `npx vitest run src/features/integration-console src/api/v2` → PASS; `npm run typecheck`; `npm run lint` → green.
 - [ ] **Step 5: Commit** `git commit -m "feat(foundation/p3): Connectivity for the gateway — connection, message types, code aliases, health; profile wizard removed (3.10)"`.
 
 ### Task 3.11: Phase 3 exit
 
-**Files:** Modify `docs/foundation/08_PHASE_LOG.md`, `docs/foundation/07_BUILD_CHECKLIST.md` (P3 rows), `plans/DECISIONS.md` (one entry "2026-11-29 — Phase 3 implementation choices" restating P3-1 … P3-9 as ruled by the controller on 29 Nov; P3-6 partial splits follow up in Phase 5 task 5.14), `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §4.4 row "Age of the window or stop" (append "bounded at 400 days, `MQTT_MAX_PAST_DAYS`").
+**Files:** Modify `docs/foundation/08_PHASE_LOG.md`, `docs/foundation/07_BUILD_CHECKLIST.md` (P3 rows split into 3.3a / 3.3b / 3.3c and 3.8a / 3.8b; I18 belongs to 3.3b, not 3.10), `plans/DECISIONS.md` (one entry "2026-11-29 — Phase 3 implementation choices" restating P3-1 … P3-9 as ruled by the controller on 29 Nov; P3-6 partial splits follow up in Phase 5 task 5.14; the console "Source mappings" tab is hidden with the legacy flag, not deleted, and Phase 8 decides), `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`: §4.4 row "Age of the window or stop" (append "bounded at 400 days, `MQTT_MAX_PAST_DAYS`"); §5 target cells, not payload fields: `gateway_status` → table `gateway_status` (the old `connection_health` table was dropped in 1793990000000), `event_revision` → `production_events.source_event_revision` (P3-2).
 
 - [ ] **Step 1: Full checks in chunks** (as Task 0.4) → no failure beyond the green-start list and the 3.0 delta; `npx jest src/config/config-hygiene.spec.ts` → PASS.
-- [ ] **Step 2: STOP — owner go-ahead** for the snapshot restore. Then Task 0.3 Step 8 from the same dump (with `LEGACY_INTAKE_ENABLED=false`), export `test/baseline/hdpe-2026-11-asis.p3.json`, compare with `hdpe-2026-11-asis.json`. Expected: `0 differences` (P3 changes intake, not stored figures); every diff must map to I01–I18 / D13 or is a defect.
+- [ ] **Step 2: STOP — owner go-ahead** for the snapshot restore. Then Task 0.3 Step 8 from the same dump (with `LEGACY_INTAKE_ENABLED=false`), export `test/baseline/hdpe-2026-11-asis.p3.json`, compare with `hdpe-2026-11-asis.json`. Expected: `0 differences` (P3 changes intake, not stored figures), except units with no approved source-authority version. 3.9 moved the default from `pi_output_ef` with a `pi_counter` fallback to `mqtt` with none, so those units recompute from another source: list each one, mapped to I06. Every other diff must map to I01–I18 / D13 or is a defect.
 - [ ] **Step 3: STOP — owner go-ahead** for the dev stack (rebuild with `docker-compose.devdb.yml`) and for re-saving the HDPE-TRAIN MQTT connection as a `gateway` profile (prefix `proact/marun/hdpe`, `MRN-HDPE-`, PLA unit Extruder1) — a dev-DB write. Then check Connectivity (connection, Gateway health, Message types, Code aliases, Quarantine), Source priority and the notification list as admin, mina, reza, omid, sara, leila, farid (`<name>@hdpe-train.mpc`); record what each role saw (writers vs read-only).
-- [ ] **Step 4: Merge readiness:** rebase on `fix/foundation`; regenerate `openapi/v2.json` (`npm run openapi:v2:update`) and `src/api/v2/schema.d.ts` (`npm run api:types`) instead of merging them; rerun Step 1's typecheck and the touched suites.
+- [ ] **Step 4: Merge readiness:** rebase on `fix/foundation`; regenerate `openapi/v2.json` (`npm run openapi:v2:update`) and `src/api/v2/schema.d.ts` (`npm run api:types`) instead of merging them. If Phase 1 has landed: `test/fixtures/mqtt/gateway.ts` re-exports `HDPE_PLANNED_PER_SHIFT_T` / `HDPE_PLANNED_PER_DAY_T` from `test/fixtures/time/hdpe-clock.ts`, and 3.9's inline DTO check switches to `rejectedFields` of `test/support/dto-validation.ts`. Rerun Step 1's typecheck and the touched suites.
 - [ ] **Step 5: Commit** `git add docs/foundation plans/DECISIONS.md && git commit -m "docs(foundation/p3): phase 3 exit — baseline compared, roles checked, decisions recorded"`; hand over with superpowers:finishing-a-development-branch.
+
+---
+
+## Pre-flight rulings applied (29 Nov)
+
+Scan and rulings: `.superpowers/sdd/2026-11-29-p3-mqtt-gateway/preflight.md` (50 rows, 43 findings). N1 (whether a source may re-code its own earlier coding) waits for the owner and is not applied.
+
+- A01 → 3.3b Files (`event-ingest.service.ts`), Interfaces (`SourceIdentity`, `storeEvent` via `findSourceEvent`, identity in the insert, `markSourceIdentity` after a revision), handler flow
+- A02 → 3.3a Interfaces (status `observedAt`); 3.3c test note
+- A03 → 3.3a Interfaces (measurement `sourceObjectId` with content hash); 3.3c second measurement test
+- A04 → 3.5 Files, Interfaces (`contentHashOf`), ordering spec
+- A05 → 3.7 Test (`hdpe-calendar.ts`, explicit materialisation); 3.8b Step 1; feed-monitor spec comment
+- A06 → 3.7 Files (`GatewayArrivals`, `PersisterDeps`, host), Interfaces
+- A07 → 3.3b Files (`source-object-ordering.ts` export), Interfaces; 3.5 Interfaces
+- A08 → 3.4 Files and Interfaces (`GatewayCodeResolver` delegates)
+- A09 → 3.4 Interfaces (no alias cache)
+- A10 → 3.2 Files (flag lines with `resetAppConfigForTests()`, new `legacy-intake-off.int-spec.ts`), Step 1, Step 2
+- A11 → 3.3b Interfaces (`WORLD_NOW`), `fresh` note; 3.5 review-focus-1 test; Review Focus 1
+- A12 → 3.3b Interfaces (connection B on another broker)
+- A13 → 3.3a Files (`plantTimeZone: string | null`, `plantTimeZoneOf`, gateway-only refusal)
+- A14 → 3.7 Interfaces (dedupe key)
+- A15 → 3.3c Interfaces (`OFFLINE` keeps `offline_since`)
+- A16 → 3.8b Files (`loadSignalSummaries`)
+- A17 → 3.3a Files (`gateway-transport.ts`); 3.8a Files
+- A18 → Contract table 3.2 row; 3.2 Files and frontend note; 3.11 Files (DECISIONS)
+- A19 → Contract table 3.3a row; 3.10 Files (`SampleResult`)
+- A20 → 3.6 Files, Interfaces, Step 1, Step 2 (decoder test dropped)
+- A21 → 3.7 Files (`writeMetrics`)
+- A22 → 3.3c Files; 3.7 Files (entities in `MqttAdapterModule`)
+- B-3.0 → 3.0 Steps 2, 3, 4
+- B-3.2 → 3.2 Files (`assertSourceTypeOn`), Interfaces, Step 4 (boot check on the throwaway DB, `PROCESS_ROLE=api`)
+- B-3.3a → 3.3a Files (contracts path), Interfaces (validator path), TOO_LARGE test
+- B-3.3b → 3.3b Files (`DECLARED_CONFIRMED_STATUSES` in both readers), handler flow (CANCELLED), I18 spec, CANCELLED int test
+- B-3.3c → 3.3c Interfaces (staleness sentence moved, `unchanged`), measurement test
+- B-3.4a → 3.4 Interfaces (fixed-point sums), reason-split spec
+- B-3.4b → 3.4 Files (enum rebuild migration with a working `down`)
+- B-3.4c → 3.4 Interfaces (handler effects: an uncoded event coded by a later revision), codes int test; `GatewayWorld.reasons`
+- B-3.5 → 3.5 Interfaces (no age refusal for sample timestamps), time-rules spec; review-focus-1 test
+- B-3.8a → 3.8a Interfaces (`irrecoverable` expired quarantines), unit test line
+- B-3.9 → 3.9 test (`SourceAuthorityVersionDto`, inline validation pipe); 3.11 Step 4
+- B-3.10 → 3.10 Files (three importers, legacy-kind form), hygiene test, Step 3
+- B-3.11 → 3.11 Files (07 rows, 06 §5 cells), Steps 2 and 4
+- C01 → Global Constraints (no `testdb:up` in this lane; meaning of "`npm run test:int`"); 3.0 Step 3
+- C02 → Global Constraints; 3.2 Files; 3.3b Files (entity, test world split); 3.7 Files (`v2.module.ts` registration only)
+- C03 → Global Constraints; 3.3b Files (entity decorators); 3.3c Files; 3.4 Files (expression index); 3.8a Files (`raw-identity` / `source-object` entities)
+- C04 → Global Constraints; 3.3c, 3.4, 3.7, 3.8b Interfaces (unique keys start with `tenant_id`)
+- C05 → "Merge points with Phase 1 and Phase 2"; Global Constraints (`git add`, no whole-file formatting); 3.2 and 3.10 query keys
+- C06 → 3.7 Files (`work-reminder-text.ts`); 3.10 Step 3
+- C07 → 3.11 Step 4
+- C08 → 3.11 Step 2
