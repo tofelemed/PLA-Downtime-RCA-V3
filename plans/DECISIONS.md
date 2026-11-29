@@ -1940,3 +1940,8 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 | F4 | Day-accounted days show: "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." |
 | F7 | Operational environment variables live in `.env` (one validated config, task 0.5); plant settings live in the database (versioned, approved). New keys are added with defaults to `.env.example` and `docker-compose.yml`. |
 | F5, F6 | Still open (F6 re-explained to the owner on 29 Nov). |
+
+### 2026-11-29 — F5 and F6 (owner)
+
+- **F5:** confirmed. Grade changes are not scheduled in the plan, so every grade change shows as transition loss against plan, split "within standard" and "over standard". HDPE-TRAIN's policy moves to `transitionAllowanceInPlan = loss` with a new version.
+- **F6:** the app creates "starved by upstream" loss automatically from the flow map (POLY1 → DRY1 → Extruder1 → BAG1), charged to the upstream stop as cause and counted once (Phase 7). The owner does not know whether a powder silo buffers DRY1 → Extruder1: until it is known the route has **no buffer** (an upstream stop starves Extruder1 from its first second), and the data engineering team is asked for a silo level tag and capacity (contract open point). Once known, the buffer is set on the route and covers short upstream stops.

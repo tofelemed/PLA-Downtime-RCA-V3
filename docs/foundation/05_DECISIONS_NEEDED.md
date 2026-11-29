@@ -44,8 +44,8 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 | F2 | Data after the 30-day raw window | Parsed events permanent; samples 90 days; per-period actuals summaries permanent | Decided |
 | F3 | IRR data | Lab environment: deleted outright, FX table dropped, no archive | Decided |
 | F4 | Day-accounted wording | "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." | Decided |
-| F5 | Grade-change time | Every grade change costs plan output (the plan does not schedule it) → transition loss, split "within standard" / "over standard"; HDPE-TRAIN policy moves to `loss` | **Open — confirm** |
-| F6 | Flow map | See the plain explanation below | **Open — answer the two questions below** |
+| F5 | Grade-change time | Every grade change costs plan output (the plan does not schedule it) → transition loss, split "within standard" / "over standard"; HDPE-TRAIN policy moves to `loss` | Decided |
+| F6 | Flow map | Automatic "starved by upstream" loss from the flow map (Phase 7). Powder silo between DRY1 and Extruder1 unknown → no buffer until the data team sends a silo level tag and capacity | Decided |
 | F7 | Where settings live | Operational env variables in `.env` (one validated config); plant settings in the DB, versioned and approved | Decided |
 | F8 | Production day and shifts | **Day starts 06:00 Tehran; two 12-hour shifts: Day 06:00–18:00, Night 18:00–06:00** | Decided |
 | F9 | Payload contract choices | Signed shortfall, statuses incl. CANCELLED, `published_at`, closed schemas | Decided |

@@ -230,7 +230,7 @@ Exit: compare-baseline diffs all explained by 5.x faults; restatement proposals 
 | 7.4 | D05 | RCA duration trigger per occurrence; `unknown` class evaluated (MQTT default) | 1.5 h + 1 h split fires the 2 h trigger |
 | 7.5 | D10, D14 | One "stop" and one "failure" definition in policy, used by coding gate, reminders, MTBF, RCA; one MTBF exposure | Same counts on every screen |
 | 7.6 | D11, D12 | v2 writes accept only active, effective leaf codes; checklist code unique per tenant | Retired code → 422 |
-| 7.7 | F03–F06, F09 | Flow fixes (decision 30: HDPE-TRAIN uses POLY1 → DRY1 → Extruder1 → BAG1): full downstream recalc, feed shares, buffer draw-down, first-out across upstream stops, warning when streams leave time without capacity; replaces the manual "No powder feed" stops in the test data | Series fixture POLY1 → DRY1 → Extruder1; parallel fixture |
+| 7.7 | F03–F06, F09 | Flow fixes (decision 30, F6: automatic starvation; DRY1 → Extruder1 buffer unknown → none until the silo level tag and capacity arrive): full downstream recalc, feed shares, buffer draw-down, first-out across upstream stops, warning when streams leave time without capacity; replaces the manual "No powder feed" stops in the test data | Series fixture POLY1 → DRY1 → Extruder1; parallel fixture |
 | 7.8 | 02 §8 | Setup guide becomes a go-live gate including cadence, MQTT message types and code mapping | Unit with failing check cannot be marked live |
 
 ---
