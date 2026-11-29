@@ -1,8 +1,10 @@
-import { MappingProfile } from '../attribute-mapping/attribute-mapping.service';
-import { parseTenantMappingRules } from './pi-event-mapper';
-import { FrameContext, PiFrameIngestService } from './pi-frame-ingest.service';
-import { ResolvedMapping } from '../source-mapping/source-mapping.service';
-import { unresolvedReason } from './unresolved-reason';
+import { MappingProfile } from '../../attribute-mapping/attribute-mapping.service';
+import { parseTenantMappingRules } from '../../integration/pi-event-mapper';
+import { ResolvedMapping } from '../../source-mapping/source-mapping.service';
+import { EventIngestService } from './event-ingest.service';
+import { FrameIngestService } from './frame-ingest.service';
+import { FrameContext } from './frame-types';
+import { deliveredReasonOf, unresolvedReason } from './unresolved-reason';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const UNIT = '22222222-2222-4222-8222-222222222222';
@@ -19,7 +21,7 @@ const FRAME = {
  * Plan 1.2 step 3 (B5/I1) and plan 1.3: a PI re-sync is a source revision with typed attribute facts;
  * a frame without a unique mapping is quarantined, never placed by a guess.
  */
-describe('PiFrameIngestService', () => {
+describe('FrameIngestService', () => {
   const existing = { id: 'event-1' };
   let findOne: jest.Mock;
   let create: jest.Mock;
@@ -27,7 +29,7 @@ describe('PiFrameIngestService', () => {
   let activeRules: jest.Mock;
   let resolveFacts: jest.Mock;
   let placement: ResolvedMapping;
-  let service: PiFrameIngestService;
+  let service: FrameIngestService;
 
   beforeEach(() => {
     findOne = jest.fn();
@@ -50,15 +52,15 @@ describe('PiFrameIngestService', () => {
       planQuery[step] = jest.fn(() => planQuery);
     }
     planQuery.getOne = jest.fn().mockResolvedValue(null);
-    service = new PiFrameIngestService(
+    const events = new EventIngestService(
       stub({ findOne }),
       stub({ createQueryBuilder: () => planQuery }),
       stub({ create }),
       stub({ applySourceRevision }),
-      stub({ resolveFacts }),
       stub({ defaultsFor: jest.fn().mockResolvedValue({}) }),
       stub({ activeRules }),
     );
+    service = new FrameIngestService(stub({ resolveFacts }), events);
   });
 
   const context = (): FrameContext => ({
@@ -152,7 +154,9 @@ describe('PiFrameIngestService', () => {
     expect(result.diagnostics).toContainEqual(
       expect.objectContaining(unresolved),
     );
-    expect(unresolvedReason(result, attributes)).toMatchObject({
+    expect(
+      unresolvedReason(result.diagnostics, deliveredReasonOf(attributes)),
+    ).toMatchObject({
       errorCode: 'unknown_code',
       detail: { field: 'reason' },
     });

@@ -3,11 +3,11 @@ import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
+import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import {
   FrameContext,
   PiEventFrame,
-  PiFrameIngestService,
-} from '../../src/integration/pi-frame-ingest.service';
+} from '../../src/intake/events/frame-types';
 import { ProductionEventModule } from '../../src/production-event/production-event.module';
 import { SourceMappingService } from '../../src/source-mapping/source-mapping.service';
 import { V2Module } from '../../src/v2/v2.module';
@@ -118,7 +118,7 @@ describe('typed attribute mapping (plan 1.3, T05)', () => {
 
     it('maps the digital state, the TimeSpan and derives the unit from the asset', async () => {
       const result = await app
-        .get(PiFrameIngestService)
+        .get(FrameIngestService)
         .ingest(await frameContext(), frame, attributes);
 
       expect(result.outcome).toBe('created');
@@ -153,7 +153,7 @@ describe('typed attribute mapping (plan 1.3, T05)', () => {
 
     it('treats the identical redelivery as a duplicate (structured facts compare equal)', async () => {
       const result = await app
-        .get(PiFrameIngestService)
+        .get(FrameIngestService)
         .ingest(await frameContext(), frame, attributes);
       expect(result.outcome).toBe('unchanged');
     });

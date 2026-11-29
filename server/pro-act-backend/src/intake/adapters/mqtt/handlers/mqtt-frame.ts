@@ -1,4 +1,4 @@
-import type { PiEventFrame } from '../../../../integration/pi-frame-ingest.service';
+import type { PiEventFrame } from '../../../events/frame-types';
 import {
   CanonicalEnvelope,
   EnvelopeAttribute,

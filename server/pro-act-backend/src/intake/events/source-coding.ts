@@ -1,5 +1,5 @@
-import { FactValue } from '../production-event/revisions/event-facts';
-import { SourceCoding } from '../production-event/revisions/source-coding-review';
+import { FactValue } from '../../production-event/revisions/event-facts';
+import { SourceCoding } from '../../production-event/revisions/source-coding-review';
 
 /** Text of a delivered code value: a string, or the Name of a digital state. */
 export function codeTokenOf(value: FactValue | undefined): string | null {

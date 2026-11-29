@@ -1,4 +1,4 @@
-import type { PiEventFrame } from '../pi-frame-ingest.service';
+import type { PiEventFrame } from '../../intake/events/frame-types';
 
 /** `…/elements/{webId}` at the end of a PI Web API link. */
 const ELEMENT_LINK = /\/elements\/([^/?#]+)\/?(?:[?#].*)?$/i;

@@ -5,6 +5,7 @@ import { examplePacket } from '../../src/intake/adapters/mqtt/mqtt-decode.exampl
 import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
 import { IntakeService } from '../../src/intake/intake.service';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
+import { PiWebApiAdapter } from '../../src/integration/pi-web-api.adapter';
 import { AccountingWorld } from './support/accounting-world';
 
 /**
@@ -283,5 +284,17 @@ describe('MQTT PLA and downtime feeds', () => {
       `SELECT detail FROM ingestion_exceptions WHERE source_object_id = 'downtime:PEL-1' AND state = 'open'`,
     );
     expect(exception.detail.sourcePath).toBe('Pelletizer9');
+  });
+
+  it('runs the downtime feed with no PI module loaded (3.1)', async () => {
+    expect(() => env.app.get(PiWebApiAdapter, { strict: false })).toThrow();
+    const opened = await deliver(
+      'marun/hdpe/downtime',
+      stop({ event_id: 'EXT1-0700' }),
+    );
+    expect(opened.outcome).toMatchObject({
+      status: 'processed',
+      result: { status: 'applied', outcome: 'created' },
+    });
   });
 });

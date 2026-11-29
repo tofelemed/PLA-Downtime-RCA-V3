@@ -4,12 +4,12 @@ import { ObjectLiteral, Repository } from 'typeorm';
 import {
   diagnostic,
   MappingDiagnostic,
-} from '../attribute-mapping/attribute-conversion';
-import { CodeEntry, matchCode } from '../code-library/code-matching';
-import { ImpactCode } from '../impact-code/impact-code.entity';
-import { OEECode } from '../oee-code/oee-code.entity';
-import { EventFacts } from '../production-event/revisions/event-facts';
-import { ReasonCode } from '../reason-code/reason-code.entity';
+} from '../../attribute-mapping/attribute-conversion';
+import { CodeEntry, matchCode } from '../../code-library/code-matching';
+import { ImpactCode } from '../../impact-code/impact-code.entity';
+import { OEECode } from '../../oee-code/oee-code.entity';
+import { EventFacts } from '../../production-event/revisions/event-facts';
+import { ReasonCode } from '../../reason-code/reason-code.entity';
 import { codeTokenOf } from './source-coding';
 
 interface TenantCodes {

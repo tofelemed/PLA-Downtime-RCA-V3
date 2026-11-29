@@ -5,10 +5,8 @@ import { AttributeMappingService } from '../../src/attribute-mapping/attribute-m
 import { HierarchyMappingModule } from '../../src/hierarchy-mapping/hierarchy-mapping.module';
 import { HierarchyMappingService } from '../../src/hierarchy-mapping/hierarchy-mapping.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
-import {
-  FrameContext,
-  PiFrameIngestService,
-} from '../../src/integration/pi-frame-ingest.service';
+import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
+import { FrameContext } from '../../src/intake/events/frame-types';
 import { ProductionEventModule } from '../../src/production-event/production-event.module';
 import { SourceMappingService } from '../../src/source-mapping/source-mapping.service';
 import { V2Module } from '../../src/v2/v2.module';
@@ -192,7 +190,7 @@ describe('source → plant mapping (plan 1.3)', () => {
       expect(json<PreviewBody>(sample).results[0].candidates).toHaveLength(2);
 
       const webId = `EF-${randomUUID()}`;
-      const result = await app.get(PiFrameIngestService).ingest(
+      const result = await app.get(FrameIngestService).ingest(
         await frameContext(),
         {
           WebId: webId,

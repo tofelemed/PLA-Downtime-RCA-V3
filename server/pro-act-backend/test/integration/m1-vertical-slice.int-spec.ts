@@ -2,7 +2,7 @@ import { Type } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
-import { PiEventFrame } from '../../src/integration/pi-frame-ingest.service';
+import { PiEventFrame } from '../../src/intake/events/frame-types';
 import { PiIntakeBridge } from '../../src/integration/pi-intake-bridge';
 import { SourceMappingService } from '../../src/source-mapping/source-mapping.service';
 import { A, HOUR } from './support/actuals-world';

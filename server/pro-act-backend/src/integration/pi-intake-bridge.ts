@@ -9,7 +9,7 @@ import {
   FrameOutcome,
   FrameResult,
   PiEventFrame,
-} from './pi-frame-ingest.service';
+} from '../intake/events/frame-types';
 import { PiNormalizationHints } from './pi-interval.handler';
 
 /** One pull: the mapping context plus the intake identity of the PI connection. */

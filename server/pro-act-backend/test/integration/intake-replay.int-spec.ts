@@ -10,7 +10,7 @@ import { ReplayService } from '../../src/intake/replay/replay.service';
 import { contentHashOf } from '../../src/intake/source-object-ordering';
 import { IntegrationModule } from '../../src/integration/integration.module';
 import { piFrameEnvelope } from '../../src/integration/pi-envelope';
-import { PiEventFrame } from '../../src/integration/pi-frame-ingest.service';
+import { PiEventFrame } from '../../src/intake/events/frame-types';
 import { ProductionEventModule } from '../../src/production-event/production-event.module';
 import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';

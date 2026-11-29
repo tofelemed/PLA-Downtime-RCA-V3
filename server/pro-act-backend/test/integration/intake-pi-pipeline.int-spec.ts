@@ -8,7 +8,7 @@ import { IntakeBinding } from '../../src/intake/intake.types';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
 import { piFrameEnvelope } from '../../src/integration/pi-envelope';
-import { PiEventFrame } from '../../src/integration/pi-frame-ingest.service';
+import { PiEventFrame } from '../../src/intake/events/frame-types';
 import {
   PiIntakeBridge,
   PiPullScope,
