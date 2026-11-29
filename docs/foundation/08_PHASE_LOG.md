@@ -784,3 +784,10 @@ write-access
 ```
 
 </details>
+
+## 0.5a intentional changes
+
+Task 0.5a (one validated configuration module, `server/pro-act-backend/src/config`) changes two behaviours on purpose. Neither is a regression against the green start.
+
+- PORT defaults to 4004 (was `|| 3000`; intentional, CLAUDE.md).
+- Production `.env` needs a ≥ 32-character `JWT_SECRET`; start-up refuses a missing, `changeme` or shorter secret.

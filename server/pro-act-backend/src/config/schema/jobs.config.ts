@@ -1,0 +1,61 @@
+import { IsIn, IsInt, Max, Min } from 'class-validator';
+import {
+  PROCESS_ROLES,
+  ProcessRole,
+} from '../../common/scheduling/process-role';
+import { EnvInt } from './env-parsers';
+
+/** Process role, worker health port, shutdown drain, outbox relay and the leases of background jobs. */
+export class JobsConfig {
+  /** api = HTTP only, worker = schedulers only, all = both in one process */
+  @IsIn(PROCESS_ROLES)
+  PROCESS_ROLE: ProcessRole = 'all';
+
+  /** health probes of the worker process */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  WORKER_PORT = 4005;
+
+  /** in-flight jobs may finish this long on SIGTERM; 0 = do not wait */
+  @EnvInt()
+  @IsInt()
+  @Min(0)
+  SHUTDOWN_DRAIN_TIMEOUT_MS = 30_000;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  OUTBOX_BATCH_SIZE = 100;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  OUTBOX_PUBLISH_TIMEOUT_MS = 10_000;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  OUTBOX_MAX_ATTEMPTS = 12;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  BULK_JOB_LEASE_SECONDS = 120;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  ACTUALS_JOB_LEASE_SECONDS = 120;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  PLAN_GENERATION_LEASE_SECONDS = 120;
+
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  RCA_SWEEP_BATCH = 500;
+}

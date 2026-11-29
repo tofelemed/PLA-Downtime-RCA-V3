@@ -1,0 +1,215 @@
+import {
+  AppConfigError,
+  BooleanConfigKey,
+  configDefaults,
+  loadAppConfig,
+  SECRET_KEYS,
+} from './app-config';
+
+jest.mock('dotenv');
+
+const keysOf = (env: NodeJS.ProcessEnv): string[] => {
+  try {
+    loadAppConfig(env);
+    return [];
+  } catch (e) {
+    return (e as AppConfigError).keys;
+  }
+};
+
+describe('loadAppConfig', () => {
+  it('applies schema defaults when keys are unset or empty', () => {
+    const config = loadAppConfig({ PORT: '', JWT_SECRET: 's' });
+    expect(config.PORT).toBe(4004); // CLAUDE.md: the API runs on 4004 (was `|| 3000`)
+    expect(config.CALENDAR_HORIZON_DAYS).toBe(90);
+    expect(config.FLOW_MAX_DEPTH).toBe(8);
+    expect(config.AUDIT_REQUEST_LOG_RETENTION_DAYS).toBe(30);
+    expect(config.AUDIT_TRAIL_RETENTION_DAYS).toBe(30);
+    expect(config.RAW_RETENTION_DAYS).toBe(30);
+    expect(config.SAMPLE_RETENTION_DAYS).toBe(90);
+    expect(config.DB_SCHEMA).toBeNull();
+  });
+
+  it('parses booleans explicitly: "false" is false and "true" is true', () => {
+    expect(loadAppConfig({ JWT_SECRET: 's', DB_SSL: 'false' }).DB_SSL).toBe(
+      false,
+    );
+    expect(loadAppConfig({ JWT_SECRET: 's', DB_SSL: 'true' }).DB_SSL).toBe(
+      true,
+    );
+  });
+
+  it('refuses to start and names every invalid key', () => {
+    expect(() =>
+      loadAppConfig({
+        PORT: 'abc',
+        DB_POOL_MAX: '0',
+        DB_SSL: 'maybe',
+        DB_SCHEMA: 'Forge',
+      }),
+    ).toThrow(AppConfigError);
+    expect(
+      keysOf({
+        PORT: 'abc',
+        DB_POOL_MAX: '0',
+        DB_SSL: 'maybe',
+        DB_SCHEMA: 'Forge',
+      }),
+    ).toEqual(['DB_POOL_MAX', 'DB_SCHEMA', 'DB_SSL', 'PORT']);
+  });
+
+  it('refuses a missing, default or short JWT_SECRET in production and names it', () => {
+    for (const JWT_SECRET of [undefined, 'changeme', 'x'.repeat(31)]) {
+      expect(keysOf({ NODE_ENV: 'production', JWT_SECRET })).toContain(
+        'JWT_SECRET',
+      );
+    }
+    expect(
+      keysOf({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(32) }),
+    ).not.toContain('JWT_SECRET');
+    expect(keysOf({ NODE_ENV: 'development' })).not.toContain('JWT_SECRET'); // outside production: fallback + logged warning
+  });
+
+  it('keeps the pinned spec values and the existing envInt defaults', () => {
+    const config = loadAppConfig({});
+    expect(config).toMatchObject({
+      CALENDAR_BACKFILL_DAYS: 366,
+      PERIOD_MATERIALIZE_MAX_DAYS: 92,
+      REPORT_MAX_WINDOW_DAYS: 400,
+      MQTT_MAX_FUTURE_SKEW_SECONDS: 300,
+      MQTT_MAX_PAST_DAYS: 400,
+      MQTT_SESSION_EXPIRY_SECONDS: 86400,
+      MQTT_KEEPALIVE_SECONDS: 60,
+      PERIOD_SAMPLE_CAP: 50000,
+      OUTBOX_BATCH_SIZE: 100,
+      EXPORT_MAX_SOURCES: 50000,
+      INTAKE_READ_TIMEOUT_MS: 120000,
+      STATE_ENGINE_LATE_SAMPLE_HOURS: 168,
+      PROCESS_ROLE: 'all',
+      NODE_ENV: 'development',
+      JWT_SECRET: 'changeme',
+    });
+  });
+
+  it('treats a whitespace-only value as unset and trims the others', () => {
+    const config = loadAppConfig({ PORT: '  ', DB_HOST: ' db.local ' });
+    expect(config.PORT).toBe(4004);
+    expect(config.DB_HOST).toBe('db.local');
+  });
+
+  it('refuses values outside a key’s allowed set', () => {
+    expect(
+      keysOf({
+        PROCESS_ROLE: 'scheduler',
+        NODE_ENV: 'staging',
+        PORT: '70000',
+        JWT_ACCESS_TTL: '15 minutes',
+        SHUTDOWN_DRAIN_TIMEOUT_MS: '-1',
+      }),
+    ).toEqual([
+      'JWT_ACCESS_TTL',
+      'NODE_ENV',
+      'PORT',
+      'PROCESS_ROLE',
+      'SHUTDOWN_DRAIN_TIMEOUT_MS',
+    ]);
+    expect(keysOf({ SHUTDOWN_DRAIN_TIMEOUT_MS: '0' })).toEqual([]); // 0 = do not wait (unchanged)
+  });
+
+  it('writes one "KEY: reason" line per problem and never echoes a secret', () => {
+    let error: unknown;
+    try {
+      loadAppConfig({
+        NODE_ENV: 'production',
+        JWT_SECRET: 'short-secret-value',
+        PORT: 'abc',
+      });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(AppConfigError);
+    const lines = (error as AppConfigError).message.split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^JWT_SECRET: /);
+    expect(lines[1]).toBe('PORT: must be an integer number (got "abc")');
+    expect((error as AppConfigError).message).not.toContain(
+      'short-secret-value',
+    );
+  });
+});
+
+describe('AppConfigError', () => {
+  it('derives sorted, unique keys from its problems', () => {
+    const error = new AppConfigError([
+      { key: 'TZ', reason: 'must be UTC' },
+      { key: 'PORT', reason: 'must be an integer number' },
+      { key: 'TZ', reason: 'is set twice' },
+    ]);
+    expect(error.keys).toEqual(['PORT', 'TZ']);
+    expect(error.problems).toHaveLength(3);
+    expect(error.message).toBe(
+      'TZ: must be UTC\nPORT: must be an integer number\nTZ: is set twice',
+    );
+  });
+});
+
+describe('BooleanConfigKey', () => {
+  it('names the plain boolean keys only (checked by tsc)', () => {
+    const flag = (key: BooleanConfigKey): BooleanConfigKey => key;
+    const config = loadAppConfig({});
+    expect(config[flag('AUTH_ALLOW_PUBLIC_REGISTRATION')]).toBe(false);
+    expect(config[flag('REALTIME_FEED_ENABLED')]).toBe(true);
+    // @ts-expect-error PORT is a number, not a flag
+    expect(flag('PORT')).toBe('PORT');
+    // @ts-expect-error FORGE_SWAGGER can be null (unset: decided by NODE_ENV)
+    expect(flag('FORGE_SWAGGER')).toBe('FORGE_SWAGGER');
+  });
+});
+
+describe('configDefaults', () => {
+  it('renders each non-secret default as .env text and leaves secrets out', () => {
+    const defaults = configDefaults();
+    expect(defaults).toMatchObject({
+      PORT: '4004',
+      DB_SSL: 'false',
+      DB_RLS_TENANT_BINDING: 'true',
+      DB_SCHEMA: '',
+      JWT_ACCESS_TTL: '15m',
+    });
+    for (const key of SECRET_KEYS) expect(defaults).not.toHaveProperty(key);
+  });
+});
+
+describe('appConfig', () => {
+  const saved = process.env;
+  afterEach(() => {
+    process.env = saved;
+  });
+
+  it('loads .env and validates once, then returns the same object', async () => {
+    process.env = { NODE_ENV: 'test', JWT_SECRET: 'x'.repeat(32) };
+    await jest.isolateModulesAsync(async () => {
+      const dotenv = await import('dotenv');
+      const { appConfig } = await import('./app-config');
+      const first = appConfig();
+      expect(appConfig()).toBe(first);
+      expect(jest.mocked(dotenv.config)).toHaveBeenCalledTimes(1);
+      expect(first.NODE_ENV).toBe('test');
+    });
+  });
+
+  it('logs one warning when the development JWT_SECRET fallback is used', async () => {
+    process.env = { NODE_ENV: 'development' };
+    await jest.isolateModulesAsync(async () => {
+      const { Logger } = await import('@nestjs/common');
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const { appConfig } = await import('./app-config');
+      appConfig();
+      appConfig();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(/^JWT_SECRET /);
+    });
+  });
+});

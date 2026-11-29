@@ -1,24 +1,26 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { reportTzdataProblems } from './common/startup/report-tzdata';
-import { WorkerModule } from './worker.module';
+import { AppConfigError, appConfig } from './config/app-config';
 
 /**
- * Worker process entry (`node dist/src/worker.js`, PROCESS_ROLE=worker): schedulers and jobs
- * only, no HTTP API. Shutdown hooks make SIGTERM/SIGINT run ShutdownCoordinator, which lets
- * in-flight jobs finish (bounded by SHUTDOWN_DRAIN_TIMEOUT_MS) before TypeORM disconnects.
+ * Worker process entry (`node dist/src/worker.js`, PROCESS_ROLE=worker): schedulers and jobs only. The
+ * configuration is checked before WorkerModule is loaded: an invalid key logs one `Config` error naming
+ * every invalid key and exits with code 78, without a stack trace.
  */
-export async function bootstrapWorker(): Promise<void> {
-  reportTzdataProblems();
-  const app = await NestFactory.createApplicationContext(WorkerModule);
-  app.enableShutdownHooks();
-  new Logger('Worker').log(
-    'Worker process started: schedulers active, HTTP API disabled',
-  );
+async function startWorker(): Promise<void> {
+  try {
+    appConfig();
+  } catch (error) {
+    if (!(error instanceof AppConfigError)) throw error;
+    new Logger('Config').error(error.message);
+    process.exitCode = 78;
+    return;
+  }
+  const { bootstrapWorker } = await import('./bootstrap-worker');
+  await bootstrapWorker();
 }
 
-// main.ts imports bootstrapWorker for PROCESS_ROLE=worker; only run when this file is the entry.
+// Only run when this file is the process entry.
 if (require.main === module) {
-  void bootstrapWorker();
+  void startWorker();
 }
