@@ -1,0 +1,61 @@
+Run at 2026-11-29T19:55:07Z (2026-11-29 23:25 Asia/Tehran) on proact_baseline restored from proact-2026-11-29-baseline.dump at git 91b9aea3; month_close in force is resolved at now(), so this file is valid as of that time.
+== tenant: time zone, calendar system, week start ==
+    code    |  timezone   | calendar_system | week_start 
+------------+-------------+-----------------+------------
+ HDPE-TRAIN | Asia/Tehran | gregorian       | saturday
+(1 row)
+
+== loss_accounting versions in force at some period start of the window (approved only; at each period start the engine takes the unit row over the plant-wide row, then the highest version; none: the engine seeds its default) ==
+ unit_id | unit_code | version |        approved_at         |       effective_from       | effective_to | grain | day_start 
+---------+-----------+---------+----------------------------+----------------------------+--------------+-------+-----------
+         |           |       3 | 2026-10-27 13:06:32.762+00 | 2026-10-27 13:06:32.762+00 |              | day   | 00:00
+(1 row)
+
+== month_close in force now (the engine reads only the plant-wide approved version in force when it runs; none: it seeds its default) ==
+ version |          approved_at          |     effective_from     | effective_to | weekend_days | financial_calendar 
+---------+-------------------------------+------------------------+--------------+--------------+--------------------
+       1 | 2026-10-18 13:46:18.688836+00 | 1970-01-01 00:00:00+00 |              | [4, 5]       | persian
+(1 row)
+
+== month_close versions kept by months that cover the window (a month already acted on keeps its own version) ==
+ month_key | calendar | first_date | end_date | state | version | approved_at | weekend_days | financial_calendar 
+-----------+----------+------------+----------+-------+---------+-------------+--------------+--------------------
+(0 rows)
+
+== month_close rows the engine never reads (unit-scoped, or plant-wide and not approved) ==
+ unit_scoped | plant_wide_unapproved 
+-------------+-----------------------
+           0 |                     0
+(1 row)
+
+== sites ==
+    name    |  timezone   | timezone_fallback | operational_day_start | is_default 
+------------+-------------+-------------------+-----------------------+------------
+ HDPE plant | Asia/Tehran | f                 | 06:00:00              | t
+(1 row)
+
+== calendar versions (every non-draft one) ==
+               site_id                |               unit_id                | unit_code | version |   state   | effective_from | effective_to |  timezone   | operational_day_start |                                                                                  shift_templates                                                                                  
+--------------------------------------+--------------------------------------+-----------+---------+-----------+----------------+--------------+-------------+-----------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ab53ebde-9f70-4def-9493-5463db626da7 |                                      |           |       1 | published | 2026-10-17     |              | Asia/Tehran | 06:00:00              | [{"name": "A", "endLocal": "14:00", "startLocal": "06:00"}, {"name": "B", "endLocal": "22:00", "startLocal": "14:00"}, {"name": "C", "endLocal": "06:00", "startLocal": "22:00"}]
+ ab53ebde-9f70-4def-9493-5463db626da7 | d2cf159c-3c3b-43ba-a1ee-180594bae486 | EXT-Line2 |       1 | published | 2026-10-23     | 2026-10-27   | Asia/Tehran | 06:00:00              | [{"name": "A", "endLocal": "14:00", "startLocal": "06:00"}, {"name": "B", "endLocal": "22:00", "startLocal": "14:00"}, {"name": "C", "endLocal": "06:00", "startLocal": "22:00"}]
+ ab53ebde-9f70-4def-9493-5463db626da7 | da0560f4-2916-450d-9d30-4012e86fa17e | Extruder1 |       2 | published | 2026-10-28     |              | Asia/Tehran | 00:00:00              | [{"name": "Day", "endLocal": "00:00", "startLocal": "00:00"}]
+(3 rows)
+
+== T06: calendar versions whose operational day start is no shift template start ==
+ non_draft_versions | all_versions 
+--------------------+--------------
+                  0 |            0
+(1 row)
+
+== A04: calendar versions with an exclusion from / to without seconds (refused at write from Task 1.2; must keep generating shifts) ==
+ non_draft_versions | all_versions 
+--------------------+--------------
+                  0 |            0
+(1 row)
+
+== T13: sites and calendar versions whose time zone differs from the plant time zone ==
+ record | name | version | state | timezone | plant_timezone 
+--------+------+---------+-------+----------+----------------
+(0 rows)
+
