@@ -807,3 +807,68 @@ Task 0.5b moves every operational `process.env` / `envInt` read and the listed c
 The dev Docker stack runs `NODE_ENV=production`; after the next image rebuild it exits 78 unless `.env` has a `JWT_SECRET` of ≥ 32 characters. Before changing it, set `CREDENTIAL_ENCRYPTION_KEY` to the old `JWT_SECRET` value, because stored connector credentials (`enc:v1:`) are keyed by `CREDENTIAL_ENCRYPTION_KEY`, else `JWT_SECRET` (credential-encryption.service.ts:45 after 0.5b; lines 36-39 before).
 
 **`docker-compose.yml` `x-backend-env`** (rendered with `docker compose config` and placeholder secrets, before and after; backend and worker alike): docker network values render exactly as before (`DB_HOST=postgres`, `DB_PORT=5432`, `DB_NAME=proact`, `DB_USERNAME=postgres`, `MQTT_URL=mqtt://mqtt:1883`, `KAFKA_BROKERS=kafka:29092`, `EXPORT_STORAGE_DIR=/app/storage/exports`, `TRUST_PROXY=loopback, uniquelocal`, `NODE_ENV=production`, the `:?` guards). `RAW_RETENTION_DAYS` 365 → empty (= 30, decision 27). Six keys whose compose default equalled the application default now pass through empty, same effective value (`AUDIT_REQUEST_LOG_RETENTION_DAYS` 30, `AUDIT_TRAIL_RETENTION_DAYS` 30, `SAMPLE_RETENTION_DAYS` 90, `RETENTION_BATCH` 1000, `EXPORT_TTL_HOURS` 168, `AUTH_ALLOW_PUBLIC_REGISTRATION` false). 63 keys are newly listed as `${KEY:-}`. Every schema key is now listed except `APP_VERSION` and `GIT_COMMIT` (baked into the image by its build arguments; an empty compose value would blank them). Loading both renders through `loadAppConfig` gives one difference per service: `RAW_RETENTION_DAYS` 365 → 30.
+
+## Phase 2 — data check (2.1)
+
+Task 2.1 of [the P2 plan](../superpowers/plans/2026-11-29-p2-usd-only.md): the start check of the USD-only lane and a read-only check of the IRR / FX data that migration `UsdOnlyData` (Task 2.6) deletes or rewrites.
+
+- **Date:** 2026-11-29. **Base:** `6734965f` (Task 0.5b), lane worktree `D:/HMI_Project_Usama/wt/proact-p2`, branch `fix/foundation-p2-usd`. Phase 0 landed: `src/config/app-config.ts` is there and `npx jest src/config` passes (4 suites, 25 tests).
+- **Machine load:** other lanes ran tests on the same machine and the same test container; an integration file took about 4 min (2.7 min at the green start).
+
+### Start check
+
+Backend unit and fixtures (from `server/pro-act-backend`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| U1 | `npx jest src/domain/valuation src/valuation src/v2/valuation --selectProjects unit` | pass | 6 suites, 25 tests |
+| U2 | `npx jest src/exports src/rca-case src/domain/rca src/periods src/reconciliation --selectProjects unit` | pass | 61 suites, 407 tests |
+| U3 | `npx jest test/fixtures/policies.spec.ts test/fixtures/valuation.spec.ts` | pass | 2 suites, 79 tests |
+
+Integration, on the shared throwaway `proact-test-postgres` (127.0.0.1:5434), database `proact_p2_test`. The lane never runs `testdb:up` / `test:int` (the container is shared, P3 ruling C01); each chunk ran as `cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p2_test npm run test:int:ci -- <files>`. `TEST_DB_HOST` and friends are needed: the worktree has no `.env`, and without them the connection falls back to `localhost:5432`, which is `proact-postgres`.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| I1 | valuation valuation-backdate valuation-economic valuation-migration | pass | 4 (0 failed) | 22 (0 failed) | 998s |
+| I2 | valuation-provisional-fx valuation-rates valuation-valued-zero | **fail** (load, see below) | 3 (1 failed) | 11 (5 failed) | 611s |
+| I2r | valuation-provisional-fx, alone | pass | 1 (0 failed) | 5 (0 failed) | 141s |
+| I3 | exports rca-case-export rca-portfolio rca-d17-cost-trigger | pass | 4 (0 failed) | 21 (0 failed) | 584s |
+| I4 | bad-actor-report approval-inbox equipment-readiness money-redaction | pass | 4 (0 failed) | 31 (0 failed) | 583s |
+| I5 | profiles-api profiles-migration profiles-scope migrations | pass | 4 (0 failed) | 21 (0 failed) | 617s |
+| | **total (19 files)** | pass after the re-run | 19 (0 failed) | 106 (0 failed) | |
+
+`exports`, `rca-case-export`, `bad-actor-report`, `profiles-migration`, `valuation-migration` and `migrations` were in the integration green start and pass again; the other 13 files ran for the first time on this branch (they were among the 190 not run) and pass.
+
+Frontend (working directory `D:\HMI_Project_Usama\wt\proact-p2`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| F1 | `npx vitest run src/features/finance src/features/display-currency src/api/v2` | pass | 25 files, 161 tests |
+
+**Failures not on the green-start list:** none that hold. One load-sensitive integration file, added here so a later task re-runs it alone before counting it:
+
+| File | Tests | First error line | Alone |
+|---|---|---|---|
+| `valuation-provisional-fx.int-spec.ts` | all 5 (provisional FX rates (SME V7) › …), failed in `beforeAll` | thrown: "Exceeded timeout of 300000 ms for a hook." (the schema reset and migrations of `env.start()` ran past 5 min; then "Migration "CoreTenantUuid1794070000000" failed, error: Connection terminated") | pass, 141s |
+
+### IRR / FX data in `proact` (read-only)
+
+Script `server/pro-act-backend/scripts/foundation/usd-only-facts.sql` (SELECT only), run once against the dev database with `PGOPTIONS="-c default_transaction_read_only=on"` (the session refuses writes); output in [usd-only-facts-2026-11-29.txt](usd-only-facts-2026-11-29.txt). One tenant: `HDPE-TRAIN`.
+
+**Rows `UsdOnlyData` will delete or rewrite** (HDPE-TRAIN; "rewrite" counts only rows whose stored content changes):
+
+| Table | Action | Rows | Kept (USD) |
+|---|---|---|---|
+| `loss_line_valuations` | delete IRR | 664 (81 runs) | 664 |
+| `period_valuation_totals` | delete IRR | 604 (81 runs) | 604 |
+| `approved_loss_line_valuations` | delete IRR | 156 | 156 |
+| `approved_valuation_totals` | delete IRR | 121 (18 revisions) | 121 |
+| `valuation_rates` | delete non-USD | 0 | 3 (USD, approved) |
+| `fx_rates` | table dropped | 1 (approved, `economic`, final, USD→IRR) | — |
+| `rca_actions` | clear non-USD claim | 0 | 1 USD claim |
+| `accounting_policies` `valuation_basis` | body rewritten | 2 (v1 and v2, both approved, `["IRR", "USD"]`, all four FX keys, `fxPolicy` `snapshot`, no `currency`) | — |
+| `accounting_policies` `rca_policy` | cost limit cleared | 0 (v1 and v2 approved, `costThreshold` and `costCurrency` null or absent) | — |
+| `period_change_proposals` | IRR amounts removed | 10 (`before` only: 7 open, 3 accepted; `after` has none) | 15 proposals in all |
+
+- **In-review revisions that will need resubmission:** 3, all submitted 2026-11-15 (revision 1 of periods `840d8c42…`, `646a6475…`, `940b8f45…`); their submitted runs hold 14, 10 and 14 IRR line valuations.
+- **Pending `outbox` rows with `payload.subject = 'fx_rate'`:** 0 (Task 2.4a's no-op consumer has nothing queued on this database).
