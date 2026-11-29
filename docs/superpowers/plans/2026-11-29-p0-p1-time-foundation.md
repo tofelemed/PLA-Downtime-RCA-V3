@@ -177,12 +177,12 @@ Phases 1–3 each end with Step 8 (restore from the same dump) + export + compar
 
 ### Task 0.4: Green-start log
 
-**Files:** Create `docs/foundation/07_PHASE_LOG.md`.
+**Files:** Create `docs/foundation/08_PHASE_LOG.md`.
 
 - [ ] **Step 1: Backend checks in chunks** (from `server/pro-act-backend`): `npx eslint "{src,test,scripts}/**/*.ts"`; `npx tsc --noEmit -p tsconfig.json`; `npx jest --selectProjects unit src/domain`, then `src/v2`, `src/calendar src/close src/notifications src/periods`, the rest of `src`, `scripts`; `npx jest --selectProjects fixtures`.
 - [ ] **Step 2: Frontend checks in chunks** (from `D:\HMI_Project_Usama\ProAct`): `npm run lint`; `npm run typecheck`; `npx vitest run src/lib src/api`, then `src/features/<area>` folder by folder.
-- [ ] **Step 3: Record** in `07_PHASE_LOG.md` a "Green start (P0.4)" section: date, commit, each command, pass/fail counts, and every pre-existing failure verbatim (test name + first error line). Later tasks are not blamed for these.
-- [ ] **Step 4: Commit** `git add docs/foundation/07_PHASE_LOG.md && git commit -m "docs(foundation/p0): green-start log (0.4)"`.
+- [ ] **Step 3: Record** in `08_PHASE_LOG.md` a "Green start (P0.4)" section: date, commit, each command, pass/fail counts, and every pre-existing failure verbatim (test name + first error line). Later tasks are not blamed for these.
+- [ ] **Step 4: Commit** `git add docs/foundation/08_PHASE_LOG.md && git commit -m "docs(foundation/p0): green-start log (0.4)"`.
 
 ### Task 0.5a: Configuration module (schema, load-once, refuse invalid start)
 
@@ -225,7 +225,7 @@ it('documents every schema key in .env.example with the schema default', () => {
 ```
 
 - [ ] **Step 2: Run** `npx jest src/config` → FAIL (module missing).
-- [ ] **Step 3: Implement** the schema classes (class-validator: `@IsInt() @Min(1)`, `@IsIn([...])`, `@IsBoolean()`, `@IsOptional()`; `plainToInstance(..., { enableImplicitConversion: true, exposeDefaultValues: true })` after mapping `''` to `undefined`; `validateSync` per class; collect `property` of every error, sorted). Keep each key's current required/optional semantics; the `JWT_SECRET` `'changeme'` fallback is kept as is and listed as an open item in `07_PHASE_LOG.md`.
+- [ ] **Step 3: Implement** the schema classes (class-validator: `@IsInt() @Min(1)`, `@IsIn([...])`, `@IsBoolean()`, `@IsOptional()`; `plainToInstance(..., { enableImplicitConversion: true, exposeDefaultValues: true })` after mapping `''` to `undefined`; `validateSync` per class; collect `property` of every error, sorted). Keep each key's current required/optional semantics; the `JWT_SECRET` `'changeme'` fallback is kept as is and listed as an open item in `08_PHASE_LOG.md`.
 - [ ] **Step 4: Write the `.env.example` section** and trim `env.template`. Run `npx jest src/config` → PASS.
 - [ ] **Step 5: Wire start-up.** `main.ts` / `worker.ts`: `appConfig()` is the first call of `bootstrap()` / `bootstrapWorker()`; an `AppConfigError` is logged once (`Logger('Config').error(error.message)`) and the process exits with code 78. Verify: `cross-env PORT=abc npm run start` → exits naming `PORT`.
 - [ ] **Step 6: Commit** `git add server/pro-act-backend/src/config server/pro-act-backend/src/main.ts server/pro-act-backend/src/worker.ts .env.example server/pro-act-backend/env.template && git commit -m "feat(foundation/p0): one validated configuration module (0.5a)"`.
@@ -256,7 +256,7 @@ it('reads process.env and envInt only inside src/config or an allowlisted legacy
 
 - [ ] **Step 2: Run** `npx jest src/config/config-hygiene.spec.ts` → FAIL listing ~29 files.
 - [ ] **Step 3: Migrate** each reader to `appConfig().<KEY>` (module-level constants become functions or are read inside the function body, so tests can load a config); delete `envInt` from `time-bounds.ts`.
-- [ ] **Step 4: Run** hygiene spec → PASS; then the suites of every touched folder in chunks (`npx jest src/common`, `src/intake`, `src/periods`, `src/calendar`, `src/exports`, `src/v2/reports`, `src/domain/accounting`) and `npx tsc --noEmit -p tsconfig.json` → green except failures already in `07_PHASE_LOG.md`.
+- [ ] **Step 4: Run** hygiene spec → PASS; then the suites of every touched folder in chunks (`npx jest src/common`, `src/intake`, `src/periods`, `src/calendar`, `src/exports`, `src/v2/reports`, `src/domain/accounting`) and `npx tsc --noEmit -p tsconfig.json` → green except failures already in `08_PHASE_LOG.md`.
 - [ ] **Step 5: Compose.** Edit `x-backend-env` to pass-through form; `docker compose config` → renders without error.
 - [ ] **Step 6: Commit** `git commit -m "refactor(foundation/p0): every operational env read and constant through src/config (0.5b)"` (add only the touched files).
 
@@ -299,7 +299,7 @@ it('every pooled connection reports TimeZone UTC', async () => {
 - [ ] **Step 2: Run** `npx jest src/config/process-time-zone.spec.ts src/database/connection-env.spec.ts` → FAIL.
 - [ ] **Step 3: Implement** both functions; wire the calls; edit Dockerfile / compose / jest config.
 - [ ] **Step 4: Run** the unit specs → PASS; `npm run test:int -- test/integration/db-session-timezone.int-spec.ts` → PASS.
-- [ ] **Step 5: Zone-independence check.** `npx jest --selectProjects unit src/domain` and `npx cross-env TZ=Asia/Tehran npx jest --selectProjects unit src/domain` → identical pass/fail counts (record both in `07_PHASE_LOG.md`).
+- [ ] **Step 5: Zone-independence check.** `npx jest --selectProjects unit src/domain` and `npx cross-env TZ=Asia/Tehran npx jest --selectProjects unit src/domain` → identical pass/fail counts (record both in `08_PHASE_LOG.md`).
 - [ ] **Step 6: Commit** `git commit -m "fix(foundation/p1): pin Node and the Postgres pool to UTC (1.1)"`.
 
 ### Task 1.2: `@IsInstant()` / `@IsOperationalDate()` on every boundary field
@@ -778,10 +778,10 @@ it('day ticks sit on the server day starts, including a 25 h DST day', () => {})
 
 ### Task 1.9: Phase 1 exit
 
-**Files:** Modify `docs/foundation/07_PHASE_LOG.md`.
+**Files:** Modify `docs/foundation/08_PHASE_LOG.md`.
 
 - [ ] **Step 1: Full checks in chunks** (as Task 0.4) → no failure beyond the green-start list.
 - [ ] **Step 2: STOP — owner go-ahead** for the snapshot restore. Then Task 0.3 Step 8 from the same dump (the branch's migrations run on boot), export to `test/baseline/hdpe-2026-11-asis.p1.json`, compare with `hdpe-2026-11-asis.json`.
 - [ ] **Step 3: Explain every diff** in the phase log: expected are day-bucket diffs of downtime / OEE reports caused by T05 / T14 (reports used the site's 06:00 copy while the as-is data's calendar in force cuts days at 00:00 — itself wrong per F8, corrected in Task 4.11, not here), and month buckets on a Persian plant (T12). Any other diff is a defect to fix before exit. Restatement proposals for approved days are listed, not applied (decision 3).
 - [ ] **Step 4: Role check on screen** (owner go-ahead for the stack rebuild, `docker-compose.devdb.yml` override): Plant settings, Plants (create), Sites, Calendars, PLA overview, Downtime analysis, Month close as admin, reza, omid, sara, leila, farid (`<name>@hdpe-train.mpc`); record what each role saw.
-- [ ] **Step 5: Commit** `git add docs/foundation/07_PHASE_LOG.md && git commit -m "docs(foundation/p1): phase 1 exit — baseline diffs explained, roles checked"`.
+- [ ] **Step 5: Commit** `git add docs/foundation/08_PHASE_LOG.md && git commit -m "docs(foundation/p1): phase 1 exit — baseline diffs explained, roles checked"`.
