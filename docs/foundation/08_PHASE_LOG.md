@@ -32,7 +32,7 @@ Running record for branch `fix/foundation`: check results per phase, failures th
 
 B4 to B9 cover every unit suite exactly once (checked with `--listTests`: 93 + 102 + 22 + 98 + 54 + 6 = 375) and add up to the same 3176 tests as B3. Folders under `src/` that are not named in B7 or B8 have no `*.spec.ts`.
 
-**Note on the Jest command form.** `--selectProjects` takes a list, so in `npx jest --selectProjects unit src/domain` the path is read as a second project name and Jest runs the whole `unit` project (it prints "Running one project: unit" and "Ran all test suites."). Put the paths first: `npx jest src/domain --selectProjects unit`. The plan uses the same form again in task 1.1 step 5 (zone-independence check: `npx jest --selectProjects unit src/domain` with and without `TEST_TZ=Asia/Tehran`); written that way it compares the whole unit project, not `src/domain`.
+**Note on the Jest command form** (fixed in the plans by d62f15c6). `--selectProjects` takes a list, so in `npx jest --selectProjects unit src/domain` the path is read as a second project name and Jest runs the whole `unit` project (it prints "Running one project: unit" and "Ran all test suites."). Put the paths first: `npx jest src/domain --selectProjects unit`. The plan uses the same form again in task 1.1 step 5 (zone-independence check: `npx jest --selectProjects unit src/domain` with and without `TEST_TZ=Asia/Tehran`); written that way it compares the whole unit project, not `src/domain`.
 
 ### Frontend (repo root, working directory `D:\HMI_Project_Usama\ProAct`)
 
@@ -293,11 +293,11 @@ scripts/marun-train/repair-closed-case-texts.ts
 scripts/mqtt/publish-sim.ts
   21:9 error Replace `⏎··parseCliArgs,⏎··stringFlag,⏎` with `·parseCliArgs,·stringFlag·` prettier/prettier
 scripts/seed-demo-users.ts
-  17:4 error Replace `·email:·'admin@acme.com',·password:·'demo123',·name:·'Acme·Admin',·role:·'SuperAdmin'` with `⏎····email:·'admin@acme.com',⏎····password:·'demo123',⏎····name:·'Acme·Admin',⏎····role:·'SuperAdmin',⏎·` prettier/prettier
-  18:4 error Replace `·email:·'test@example.com',·password:·'Test123!@#',·name:·'Test·SuperAdmin',·role:·'SuperAdmin'` with `⏎····email:·'test@example.com',⏎····password:·'Test123!@#',⏎····name:·'Test·SuperAdmin',⏎····role:·'SuperAdmin',⏎·` prettier/prettier
-  19:4 error Replace `·email:·'manager@acme.com',·password:·'demo123',·name:·'Acme·Plant·Manager',·role:·'TenantAdmin'` with `⏎····email:·'manager@acme.com',⏎····password:·'demo123',⏎····name:·'Acme·Plant·Manager',⏎····role:·'TenantAdmin',⏎·` prettier/prettier
-  20:4 error Replace `·email:·'engineer@acme.com',·password:·'demo123',·name:·'Acme·Engineer',·role:·'Engineer'` with `⏎····email:·'engineer@acme.com',⏎····password:·'demo123',⏎····name:·'Acme·Engineer',⏎····role:·'Engineer',⏎·` prettier/prettier
-  21:4 error Replace `·email:·'operator@acme.com',·password:·'demo123',·name:·'Acme·Operator',·role:·'Operator'` with `⏎····email:·'operator@acme.com',⏎····password:·'demo123',⏎····name:·'Acme·Operator',⏎····role:·'Operator',⏎·` prettier/prettier
+  17:4 error Replace `·email:·'admin@acme.com',·password:·'***',·name:·'Acme·Admin',·role:·'SuperAdmin'` with `⏎····email:·'admin@acme.com',⏎····password:·'***',⏎····name:·'Acme·Admin',⏎····role:·'SuperAdmin',⏎·` prettier/prettier
+  18:4 error Replace `·email:·'test@example.com',·password:·'***',·name:·'Test·SuperAdmin',·role:·'SuperAdmin'` with `⏎····email:·'test@example.com',⏎····password:·'***',⏎····name:·'Test·SuperAdmin',⏎····role:·'SuperAdmin',⏎·` prettier/prettier
+  19:4 error Replace `·email:·'manager@acme.com',·password:·'***',·name:·'Acme·Plant·Manager',·role:·'TenantAdmin'` with `⏎····email:·'manager@acme.com',⏎····password:·'***',⏎····name:·'Acme·Plant·Manager',⏎····role:·'TenantAdmin',⏎·` prettier/prettier
+  20:4 error Replace `·email:·'engineer@acme.com',·password:·'***',·name:·'Acme·Engineer',·role:·'Engineer'` with `⏎····email:·'engineer@acme.com',⏎····password:·'***',⏎····name:·'Acme·Engineer',⏎····role:·'Engineer',⏎·` prettier/prettier
+  21:4 error Replace `·email:·'operator@acme.com',·password:·'***',·name:·'Acme·Operator',·role:·'Operator'` with `⏎····email:·'operator@acme.com',⏎····password:·'***',⏎····name:·'Acme·Operator',⏎····role:·'Operator',⏎·` prettier/prettier
   24:26 error Replace `client:·Client,·table:·string,·code:·string,·values:·Record<string,·unknown>` with `⏎··client:·Client,⏎··table:·string,⏎··code:·string,⏎··values:·Record<string,·unknown>,⏎` prettier/prettier
   25:39 error Replace ``SELECT·id·FROM·${table}·WHERE·code·=·$1`,·[code]` with `⏎····`SELECT·id·FROM·${table}·WHERE·code·=·$1`,⏎····[code],⏎··` prettier/prettier
   26:29 error Unsafe return of a value of type `any` @typescript-eslint/no-unsafe-return
