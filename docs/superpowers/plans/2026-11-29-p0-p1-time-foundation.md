@@ -223,7 +223,7 @@ Phases 1–3 each end with Step 8 (restore from the same dump) + export + compar
 
 **Files:** Create `docs/foundation/08_PHASE_LOG.md`.
 
-- [ ] **Step 1: Backend checks in chunks** (from `server/pro-act-backend`): `npx eslint "{src,test,scripts}/**/*.ts"`; `npx tsc --noEmit -p tsconfig.json`; `npx jest --selectProjects unit src/domain`, then `src/v2`, `src/calendar src/close src/notifications src/periods`, the rest of `src`, `scripts`; `npx jest --selectProjects fixtures`.
+- [ ] **Step 1: Backend checks in chunks** (from `server/pro-act-backend`): `npx eslint "{src,test,scripts}/**/*.ts"`; `npx tsc --noEmit -p tsconfig.json`; `npx jest src/domain --selectProjects unit`, then `src/v2`, `src/calendar src/close src/notifications src/periods`, the rest of `src`, `scripts`; `npx jest --selectProjects fixtures`.
 - [ ] **Step 2: Frontend checks in chunks** (from `D:\HMI_Project_Usama\ProAct`): `npm run lint`; `npm run typecheck`; `npx vitest run src/lib src/api`, then `src/features/<area>` folder by folder.
 - [ ] **Step 3: Record** in `08_PHASE_LOG.md` a "Green start (P0.4)" section: date, commit, each command, pass/fail counts, and every pre-existing failure verbatim (test name + first error line). Later tasks are not blamed for these.
 - [ ] **Step 4: Commit** `git add docs/foundation/08_PHASE_LOG.md && git commit -m "docs(foundation/p0): green-start log (0.4)"`.
@@ -387,7 +387,7 @@ it('every pooled connection sets TimeZone UTC itself', async () => {
 - [ ] **Step 2: Run** `npx jest src/config/process-time-zone.spec.ts src/database/connection-env.spec.ts` → FAIL (the control case passes; the pin case fails).
 - [ ] **Step 3: Implement** both functions; wire the calls; edit Dockerfile / compose / jest config.
 - [ ] **Step 4: Run** the unit specs → PASS; `npm run test:int -- test/integration/db-session-timezone.int-spec.ts` → PASS.
-- [ ] **Step 5: Zone-independence check.** `npx jest --selectProjects unit src/domain` and `npx cross-env TEST_TZ=Asia/Tehran npx jest --selectProjects unit src/domain` → identical pass/fail counts (record both in `08_PHASE_LOG.md`). `TEST_TZ` is honoured by `jest.config.js`; a plain `TZ=` would be overwritten by its first line.
+- [ ] **Step 5: Zone-independence check.** `npx jest src/domain --selectProjects unit` and `npx cross-env TEST_TZ=Asia/Tehran npx jest src/domain --selectProjects unit` (paths before the flag: `--selectProjects` takes a list, so a path after it is read as a project name) → identical pass/fail counts (record both in `08_PHASE_LOG.md`). `TEST_TZ` is honoured by `jest.config.js`; a plain `TZ=` would be overwritten by its first line.
 - [ ] **Step 6: Commit** `git commit -m "fix(foundation/p1): pin Node and the Postgres pool to UTC (1.1)"`.
 
 ### Task 1.2: `@IsInstant()` / `@IsOperationalDate()` on every boundary field
