@@ -208,6 +208,7 @@ Source: `.superpowers/sdd/2026-11-29-p6-config-cleanup/preflight.md` (52 finding
 
 ## Global Constraints
 
+- **Baseline compares (controller, 30 Nov, from the 0.3b review):** every phase-exit restore + export + compare runs the repeatable block in `server/pro-act-backend/scripts/foundation/BASELINE_RUNBOOK.md` (its `OUT` lies outside the repository, its time facts sit next to `OUT`, it compares the committed `test/baseline/hdpe-2026-11-asis.json` against `$OUT`). Wherever this plan says "Task 0.3 Step 8" or names `test/baseline/hdpe-2026-11-asis.pN.json` or `docs/foundation/time-facts-2026-11-29.txt` as an output, read the runbook block instead; never overwrite a committed baseline or time-facts file, and record the compare result plus the job-outcome counts in `08_PHASE_LOG.md`. Only P4 Task 4.11b writes a new committed baseline (`hdpe-2026-11.json`, the corrected one).
 From `04_FIX_PLAN.md` (verbatim):
 
 - Every schema change is a migration with a working `down` (`src/database/MIGRATIONS.md`); applied migrations are never edited.
