@@ -5,8 +5,6 @@ import { join, resolve } from 'path';
 import { resetAppConfigForTests } from '../config/app-config';
 import { ExportStorage, UnsafeStorageKeyError } from './export-storage';
 
-jest.mock('dotenv');
-
 describe('export storage (plan 2.9)', () => {
   const storage = new ExportStorage();
   const tenant = randomUUID();

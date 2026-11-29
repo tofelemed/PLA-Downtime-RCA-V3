@@ -7,8 +7,6 @@ import {
   RetentionResult,
 } from './data-retention.service';
 
-jest.mock('dotenv');
-
 const ENV_KEYS = [
   'AUDIT_REQUEST_LOG_RETENTION_DAYS',
   'AUDIT_TRAIL_RETENTION_DAYS',

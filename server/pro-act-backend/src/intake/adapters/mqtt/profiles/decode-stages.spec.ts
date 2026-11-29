@@ -13,8 +13,6 @@ import {
   UNIT,
 } from './decode-spec-support';
 
-jest.mock('dotenv');
-
 describe('MQTT decode stages shared by every profile (plan 1.8 WP3 step 2, design §4.2 stages 2–4, 9)', () => {
   it('registers one decoder per profile kind', () => {
     expect(Object.keys(PROFILE_DECODERS).sort()).toEqual([

@@ -6,8 +6,6 @@ import {
   SECRET_KEYS,
 } from './app-config';
 
-jest.mock('dotenv');
-
 const keysOf = (env: NodeJS.ProcessEnv): string[] => {
   try {
     loadAppConfig(env);

@@ -4,8 +4,6 @@ import { buildMqttClientOptions } from './mqtt-client-options';
 import { exampleMqttConfig } from './mqtt-config.example';
 import { parseMqttConfig } from './mqtt-config';
 
-jest.mock('dotenv');
-
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 
 function build(

@@ -1,8 +1,6 @@
 import { resetAppConfigForTests } from '../../config/app-config';
 import { ShutdownCoordinator } from './shutdown-coordinator.service';
 
-jest.mock('dotenv');
-
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;

@@ -5,8 +5,6 @@ import { IntegrationConnection } from '../../entities/integration-connection.ent
 import { exampleMqttConfig } from './mqtt-config.example';
 import { MqttAdapter } from './mqtt.adapter';
 
-jest.mock('dotenv');
-
 function connection(
   endpointConfig: Record<string, unknown>,
 ): IntegrationConnection {

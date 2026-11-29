@@ -6,8 +6,6 @@ import {
   timeRulesOf,
 } from './time-rules';
 
-jest.mock('dotenv');
-
 const RECEIVED = new Date('2026-10-11T06:10:00.000Z');
 const RULES: TimeRules = {
   unit: 'iso',

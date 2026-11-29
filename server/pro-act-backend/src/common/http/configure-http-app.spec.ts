@@ -10,8 +10,6 @@ import {
   trustProxySetting,
 } from './configure-http-app';
 
-jest.mock('dotenv');
-
 @Controller('ping')
 class PingController {
   @Get()

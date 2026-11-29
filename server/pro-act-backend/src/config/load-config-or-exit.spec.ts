@@ -3,8 +3,6 @@ import * as appConfigModule from './app-config';
 import { resetAppConfigForTests } from './app-config';
 import { loadConfigOrExit } from './load-config-or-exit';
 
-jest.mock('dotenv');
-
 describe('loadConfigOrExit (process entry check of main.ts and worker.ts)', () => {
   const saved = process.env;
   let error: jest.SpyInstance;

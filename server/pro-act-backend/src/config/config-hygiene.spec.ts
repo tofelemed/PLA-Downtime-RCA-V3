@@ -1,3 +1,4 @@
+import * as dotenv from 'dotenv';
 import { grepSources, sourceFiles } from '../../test/support/source-scan';
 import { LEGACY_ENV_READERS } from './legacy-env-readers';
 
@@ -21,5 +22,9 @@ describe('configuration hygiene', () => {
     expect(grepSources(/process\.env|legacyEnvInt\(/)).toEqual(
       expect.arrayContaining(allowlisted),
     );
+  });
+
+  it("never loads the developer's .env in a unit run (dotenv mocked by jest.config.js setupFiles)", () => {
+    expect(jest.isMockFunction(dotenv.config)).toBe(true); // no jest.mock in this file
   });
 });

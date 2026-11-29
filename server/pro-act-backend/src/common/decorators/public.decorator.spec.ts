@@ -3,8 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { resetAppConfigForTests } from '../../config/app-config';
 import { isPublicRoute, Public, PublicIf } from './public.decorator';
 
-jest.mock('dotenv');
-
 const FLAG = 'AUTH_ALLOW_PUBLIC_REGISTRATION';
 
 /** Sets (or, with undefined, removes) the flag and reloads the configuration. */

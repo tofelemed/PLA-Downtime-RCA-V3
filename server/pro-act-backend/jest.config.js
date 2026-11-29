@@ -3,7 +3,8 @@
 //   fixtures     test/fixtures/**/*.spec.ts        validates the spec §19 acceptance fixtures
 //   integration  test/integration/**/*.int-spec.ts real Postgres (proact_test); run serially (--runInBand)
 // Type errors are caught by `npx tsc --noEmit -p tsconfig.json`, so ts-jest runs transpile-only
-// (isolatedModules) for speed.
+// (isolatedModules) for speed. Unit and fixtures suites never load the developer's `.env` (dotenv is
+// mocked by test/support/mock-dotenv.ts); integration suites load it in setup-env.ts.
 const transform = {
   '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: { isolatedModules: true } }],
 };
@@ -24,12 +25,14 @@ module.exports = {
       displayName: 'unit',
       roots: ['<rootDir>/src', '<rootDir>/scripts'],
       testRegex: '.*\\.spec\\.ts$',
+      setupFiles: ['<rootDir>/test/support/mock-dotenv.ts'],
     },
     {
       ...base,
       displayName: 'fixtures',
       rootDir: 'test/fixtures',
       testRegex: '.*\\.spec\\.ts$',
+      setupFiles: ['<rootDir>/../support/mock-dotenv.ts'],
     },
     {
       ...base,
