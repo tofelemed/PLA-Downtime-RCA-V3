@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 /**
  * Commissioning backdate fields of a policy write (owner, 18 Oct 2026): absent = effective at approval /
@@ -15,7 +16,7 @@ export class CommissioningBackdateDto {
       'of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom?: string;
 
   @ApiPropertyOptional({

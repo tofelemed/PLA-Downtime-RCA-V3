@@ -5,7 +5,6 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -13,6 +12,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../../common/validation/instant.validator';
 import {
   toArrayParam,
   toBooleanParam,
@@ -134,9 +134,9 @@ export class CreateTaskV2Dto {
   @IsIn(TASK_STATUSES)
   status?: TaskStatus;
 
-  @ApiPropertyOptional({ description: 'ISO 8601 instant' })
+  @ApiPropertyOptional({ format: 'date-time', description: 'ISO 8601 instant' })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   dueDate?: string;
 
   @ApiPropertyOptional({ enum: TASK_LINK_TYPES })
@@ -189,12 +189,13 @@ export class UpdateTaskV2Dto {
   status?: TaskStatus;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     nullable: true,
     description: 'ISO 8601 instant; null clears it',
   })
   @IsOptional()
   @ValidateIf((_dto, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   dueDate?: string | null;
 
   @ApiPropertyOptional({

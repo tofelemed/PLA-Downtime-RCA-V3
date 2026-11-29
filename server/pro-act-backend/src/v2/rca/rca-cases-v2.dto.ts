@@ -5,7 +5,6 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -14,6 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
   RCA_STATUSES,
@@ -111,16 +111,16 @@ export class RcaCaseV2CreateDto {
   @IsUUID('all', { each: true })
   teamMemberIds?: string[];
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   targetCloseDate?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   actualCloseDate?: string | null;
 
   @OptionalText(8000) rootCause?: string | null;

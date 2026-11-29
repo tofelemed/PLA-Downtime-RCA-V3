@@ -3,7 +3,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -12,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { RECONCILIATION_STATES } from '../../stop-events/entities/stop-reconciliation.entity';
 import { ListQueryDto } from '../common/list-query.dto';
 import { CommissioningBackdateDto } from '../common/commissioning-backdate.dto';
@@ -171,14 +171,16 @@ export class DerivedStopPreviewQueryDto {
   unitId: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Window start, ISO 8601 (at most 7 days before `to`)',
   })
-  @IsISO8601()
+  @IsInstant()
   from: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Window end (exclusive); a stop reaching it is reported open',
   })
-  @IsISO8601()
+  @IsInstant()
   to: string;
 }

@@ -5,7 +5,6 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -14,6 +13,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   DURATION_UNITS,
   DurationUnit,
@@ -96,7 +96,7 @@ export class AttributeMappingV2CreateDto {
     description: 'Start of validity (default now)',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom?: string;
 }
 
@@ -126,15 +126,16 @@ export class AttributeMappingPreviewV2Dto {
   @IsObject()
   attributes: Record<string, unknown>;
 
-  @ApiProperty({ description: 'Record start, ISO 8601' })
-  @IsISO8601({ strict: true })
+  @ApiProperty({ format: 'date-time', description: 'Record start, ISO 8601' })
+  @IsInstant()
   startTime: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Record end, ISO 8601 (absent = still open)',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   endTime?: string;
 
   @ApiPropertyOptional({

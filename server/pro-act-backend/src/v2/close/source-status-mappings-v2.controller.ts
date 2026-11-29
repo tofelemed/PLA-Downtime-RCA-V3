@@ -32,6 +32,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -41,7 +42,6 @@ import {
   inForceIdsOf,
   SourceStatusMappingsService,
 } from '../../periods/source-status-mappings.service';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { SOURCE_OWNERS, STATUS_MAPPING_AUTHORS } from './close-roles';
 
@@ -70,8 +70,11 @@ export class SourceStatusMappingCreateDto {
   @Matches(SOURCE_SYSTEM)
   sourceSystem: string;
 
-  @ApiProperty({ description: 'UTC instant the version applies from' })
-  @Matches(INSTANT, { message: `effectiveFrom ${INSTANT_MESSAGE}` })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'UTC instant the version applies from',
+  })
+  @IsInstant()
   effectiveFrom: string;
 
   @ApiProperty({ type: [SourceStatusEntryDto] })

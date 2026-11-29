@@ -13,7 +13,10 @@ import { PlanScenariosService } from '../../plans/plan-scenarios.service';
 import { ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { PLAN_APPROVERS } from './plan-roles';
-import { ScenarioCreateDto, ScenarioListQueryDto } from './plan-v2.dto';
+import {
+  ScenarioCreateDto,
+  ScenarioListQueryDto,
+} from './plan-scenario-v2.dto';
 import { PlanScenarioV2View, toScenarioView } from './plan-v2.view';
 import { PlansV2Service } from './plans-v2.service';
 

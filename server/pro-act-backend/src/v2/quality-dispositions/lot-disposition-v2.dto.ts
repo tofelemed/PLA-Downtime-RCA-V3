@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -11,6 +10,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   DISPOSITION_CLASSES,
   DispositionClass,
@@ -64,17 +64,17 @@ export class LotDispositionCreateDto {
     description:
       'Start of the production interval of the lot (of the reprocessing for a recovery); the actuals are aligned to it, not to the lab release',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   productionStart: string;
 
   @ApiProperty({ format: 'date-time', description: 'Exclusive end' })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   productionEnd: string;
 
   @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601({ strict: true })
+  @IsInstant()
   labReleasedAt?: string | null;
 
   @ApiPropertyOptional({

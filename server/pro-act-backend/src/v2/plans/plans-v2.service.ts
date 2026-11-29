@@ -22,8 +22,8 @@ import {
   PlanListQueryDto,
   PlanPeriodListQueryDto,
   PlanVersionListQueryDto,
-  ScenarioListQueryDto,
 } from './plan-v2.dto';
+import { ScenarioListQueryDto } from './plan-scenario-v2.dto';
 import {
   decimalView,
   PlanPeriodV2View,

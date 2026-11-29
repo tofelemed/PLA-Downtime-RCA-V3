@@ -5,13 +5,13 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   toArrayParam,
   toBooleanParam,
@@ -49,11 +49,12 @@ export class FailureDictionaryListQueryDto extends MasterDataListQueryDto {
   equipmentClass?: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Instant the entries are in force at (default now); ignored with `history=true`',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   at?: string;
 
   @ApiPropertyOptional({
@@ -101,10 +102,11 @@ class DictionaryContentDto {
   isPending?: boolean;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Start of this version (default now)',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveFrom?: string;
 }
 
@@ -147,9 +149,12 @@ export class FailureDictionaryChangeDto extends DictionaryContentDto {
 }
 
 export class FailureDictionaryRetireDto {
-  @ApiPropertyOptional({ description: 'End of the entry (default now)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'End of the entry (default now)',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveTo?: string;
 }
 
@@ -221,10 +226,11 @@ export class FailureDictionaryImportDto {
   csv?: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Start of new and changed entries (default now)',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveFrom?: string;
 
   @ApiPropertyOptional({

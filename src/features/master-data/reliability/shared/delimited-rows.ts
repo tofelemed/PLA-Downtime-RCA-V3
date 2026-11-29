@@ -67,9 +67,12 @@ export function parseDelimitedRows(text: string): ParsedRows {
   return trimmed.startsWith('[') ? jsonRows(trimmed) : csvRows(trimmed);
 }
 
-/** An ISO 8601 instant with its UTC offset (`…Z` or `…+03:30`): a time without a zone is ambiguous. */
+/**
+ * An instant as the API takes it (R4): seconds and the UTC offset (`…:00Z` or `…:00+03:30`). A time without a zone
+ * is ambiguous, and the server refuses one without seconds.
+ */
 export const isZonedInstant = (value: string): boolean =>
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
 
 /** The cell, or undefined when empty (optional fields are left out of the payload). */
 export const optional = (row: TextRow, column: string): string | undefined => row[column] || undefined;

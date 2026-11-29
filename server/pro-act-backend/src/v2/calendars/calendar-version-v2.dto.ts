@@ -7,7 +7,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -19,6 +18,10 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import {
+  IsInstant,
+  IsOperationalDate,
+} from '../../common/validation/instant.validator';
 import { CALENDAR_VERSION_STATES } from '../../calendar/entities/calendar-version.entity';
 import {
   EXCLUSION_KINDS,
@@ -28,9 +31,7 @@ import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ListQueryDto } from '../common/list-query.dto';
 
 export const LOCAL_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-export const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_MESSAGE = 'must be a local time HH:mm';
-const DATE_MESSAGE = 'must be a local date YYYY-MM-DD';
 
 export class ShiftTemplateDto {
   @ApiProperty({ example: 'A' })
@@ -85,8 +86,12 @@ export class WorkingIntervalDto {
 }
 
 export class HolidayDto {
-  @ApiProperty({ example: '2026-03-21', description: 'Operational date' })
-  @Matches(LOCAL_DATE, { message: `date ${DATE_MESSAGE}` })
+  @ApiProperty({
+    format: 'date',
+    example: '2026-03-21',
+    description: 'Operational date',
+  })
+  @IsOperationalDate()
   date: string;
 
   @ApiProperty()
@@ -119,17 +124,19 @@ export class HolidayDto {
 
 export class ScheduleExclusionDto {
   @ApiProperty({
+    format: 'date-time',
     example: '2026-10-07T10:00:00+03:30',
     description: 'ISO 8601 with offset (inclusive)',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   from: string;
 
   @ApiProperty({
+    format: 'date-time',
     example: '2026-10-07T11:00:00+03:30',
     description: 'ISO 8601 with offset (exclusive)',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   to: string;
 
   @ApiProperty()
@@ -198,19 +205,21 @@ export class CalendarDefinitionDto {
 /** Definition plus the effective operational dates. */
 export class CalendarVersionContentDto extends CalendarDefinitionDto {
   @ApiProperty({
+    format: 'date',
     example: '2026-10-10',
     description: 'First operational date (inclusive)',
   })
-  @Matches(LOCAL_DATE, { message: `effectiveFrom ${DATE_MESSAGE}` })
+  @IsOperationalDate()
   effectiveFrom: string;
 
   @ApiPropertyOptional({
+    format: 'date',
     nullable: true,
     description: 'Operational date the version ends (exclusive)',
   })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LOCAL_DATE, { message: `effectiveTo ${DATE_MESSAGE}` })
+  @IsOperationalDate()
   effectiveTo?: string | null;
 }
 
@@ -250,12 +259,13 @@ export class CalendarPublishDto {
   reason?: string;
 
   @ApiPropertyOptional({
+    format: 'date',
     example: '2026-10-01',
     description:
       'With a reason: regenerate instances from this operational date (past included)',
   })
   @IsOptional()
-  @Matches(LOCAL_DATE, { message: `regenerateFrom ${DATE_MESSAGE}` })
+  @IsOperationalDate()
   regenerateFrom?: string;
 }
 

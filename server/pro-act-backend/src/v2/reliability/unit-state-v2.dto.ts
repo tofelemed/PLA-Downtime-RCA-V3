@@ -7,7 +7,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNumber,
   IsNotEmpty,
   IsOptional,
@@ -19,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { ANALOG_STOP_STATES } from '../../domain/reliability/analog-state';
 import { PHYSICAL_STATES } from '../../domain/reliability/unit-state';
 import { ListQueryDto } from '../common/list-query.dto';
@@ -171,9 +171,12 @@ export class UnitStateMappingCreateDto {
   @IsBoolean()
   isHeartbeat?: boolean;
 
-  @ApiPropertyOptional({ description: 'Start of this version (default now)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Start of this version (default now)',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveFrom?: string;
 
   @ApiPropertyOptional({ maxLength: 1000 })
@@ -195,12 +198,13 @@ export class UnitStateCoverageQueryDto {
   unitId: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Window start, ISO 8601 (at most 31 days before `to`)',
   })
-  @IsISO8601()
+  @IsInstant()
   from: string;
 
-  @ApiProperty({ description: 'Window end (exclusive)' })
-  @IsISO8601()
+  @ApiProperty({ format: 'date-time', description: 'Window end (exclusive)' })
+  @IsInstant()
   to: string;
 }

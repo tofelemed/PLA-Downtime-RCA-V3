@@ -77,13 +77,15 @@ describe('ProductionEventListQueryDto (v2 list query)', () => {
     );
   });
 
-  it('requires ISO 8601 window bounds', async () => {
+  it('requires instant window bounds with seconds and an offset (R4)', async () => {
     const parsed = await parse({
       from: '2026-10-01T00:00:00Z',
-      to: '2026-10-02',
+      to: '2026-10-02T00:00:00+03:30',
     });
     expect(parsed.from).toBe('2026-10-01T00:00:00Z');
     expect(await rejectedFields({ from: 'yesterday' })).toContain('from');
+    expect(await rejectedFields({ to: '2026-10-02' })).toContain('to');
+    expect(await rejectedFields({ to: '2026-10-02T00:00:00' })).toContain('to');
   });
 
   it('filters by source kind (enum) and severity labels', async () => {

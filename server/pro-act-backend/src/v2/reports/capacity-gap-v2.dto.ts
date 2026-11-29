@@ -6,24 +6,24 @@ import {
   IsInt,
   IsOptional,
   IsUUID,
-  Matches,
   Max,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 export const CAPACITY_GAP_LIMIT_MAX = 200;
 
 /** `GET /reports/capacity-gap`: approved rate kinds side by side per unit and product (plan 1.2). */
 export class CapacityGapQueryDto {
   @ApiPropertyOptional({
+    format: 'date-time',
     example: '2026-10-19T08:00:00Z',
     description:
       'Instant the approved profile and rate versions must be in force at (ISO 8601 with an offset); default now',
   })
   @IsOptional()
-  @Matches(INSTANT, { message: `at ${INSTANT_MESSAGE}` })
+  @IsInstant()
   at?: string;
 
   @ApiPropertyOptional({

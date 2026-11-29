@@ -1,12 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsISO8601,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   CODE_MAPPING_RULE_KINDS,
   CodeMappingRuleKind,
@@ -49,7 +43,7 @@ export class CodeMappingRuleV2CreateDto {
       'Start of validity (default now); not before the previous version',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom?: string;
 }
 
@@ -74,6 +68,6 @@ export class CodeMappingRuleV2ListQueryDto extends ListQueryDto {
     description: 'Only the version in force at this instant',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   asOf?: string;
 }

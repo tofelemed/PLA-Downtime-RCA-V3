@@ -1,22 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsDateString,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  MaxLength,
-} from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 export class EquipmentReadinessQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() unitId: string;
   @ApiProperty({ format: 'date-time' })
-  @IsDateString()
-  @Matches(/(Z|[+-]\d{2}:\d{2})$/)
+  @IsInstant()
   from: string;
   @ApiProperty({ format: 'date-time' })
-  @IsDateString()
-  @Matches(/(Z|[+-]\d{2}:\d{2})$/)
+  @IsInstant()
   to: string;
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

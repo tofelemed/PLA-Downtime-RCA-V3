@@ -5,8 +5,8 @@ import {
   IsUUID,
   IsOptional,
   IsNumber,
-  IsDateString,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 export class CreateProductionPlanDto {
   @ApiProperty()
@@ -43,12 +43,12 @@ export class CreateProductionPlanDto {
   @IsNumber()
   actualQuantity?: number;
 
-  @ApiProperty()
-  @IsDateString()
+  @ApiProperty({ format: 'date-time' })
+  @IsInstant()
   startDate: string;
 
-  @ApiProperty()
-  @IsDateString()
+  @ApiProperty({ format: 'date-time' })
+  @IsInstant()
   endDate: string;
 
   @ApiProperty({
@@ -129,9 +129,9 @@ export class CreateProductionPlanDto {
   @IsString()
   submittedBy?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   submittedAt?: string;
 
   @ApiProperty({ required: false })
@@ -139,9 +139,9 @@ export class CreateProductionPlanDto {
   @IsString()
   reviewedBy?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   reviewedAt?: string;
 
   @ApiProperty({ required: false })
@@ -149,9 +149,9 @@ export class CreateProductionPlanDto {
   @IsString()
   approvedBy?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   approvedAt?: string;
 
   @ApiProperty({ required: false })

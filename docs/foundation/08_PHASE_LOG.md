@@ -855,3 +855,25 @@ Task 1.1 (2026-11-30, on top of `46f30c98`). Every API, worker, CLI and Jest pro
 **`TEST_TZ` really reaches Jest.** With `TEST_TZ=Asia/Tehran`, a suite that imports `src/database/data-source.ts` stops at the import-time pin. `pinProcessTimeZone()` cannot change the zone of a Jest sandbox, because each test file gets its own copy of `process.env`, so it refuses. Today two unit suites do this: `src/database/connection-env.spec.ts` and `src/database/run-migrations-on-boot.spec.ts` (`--findRelatedTests` lists no others). They pass under the default UTC run. A full unit run under `TEST_TZ` other than UTC fails these two at load time by design; it does not mean the code depends on the zone. `src/domain` does not import the data source, so 1.1-b is a real check of its own.
 
 **Before the phase-exit compare:** the 0.3b baseline export ran the built server with Node in the host zone (`Asia/Dubai`, UTC+4, no `TZ` set). From 1.1 on, the server runs in UTC. A difference at the P1 exit compare that comes from Node's local zone is caused by this change, not by a calculation change. The task changes no calculation code, so no engine version is bumped.
+
+## 1.2 Instants need seconds and an offset; dates are real dates
+
+Task 1.2 (2026-11-30, on top of `56a2f2ee`). **Contract change.** Every API instant field (v1 and v2) takes only RFC 3339 with seconds and `Z` or `±HH:MM` (`@IsInstant()`, domain `isInstant` in `src/domain/time/instant.ts`); every date-only field takes only a real `YYYY-MM-DD` date (`@IsOperationalDate()`). Anything else is refused naming the field: v1 400, v2 422 `VALIDATION_FAILED`, constraint `isInstant` / `isOperationalDate`.
+
+- **Migrated:** 73 `@IsISO8601` (30 files), 34 `Matches(INSTANT)` (15 files), 16 `@IsDateString` (6 files), the `LOCAL_DATE` copies (14 fields) and two more inline date regexes (`production-days-v2.controller.ts` ×3, `restatement-v2.controller.ts` `postingDate`): 122 instant and 19 date fields. Only `ChangeRecordDto.changeDate` of the former instant validators is a date. The classification table is in the commit body.
+- **Calendar (A04):** `assertNewCalendarRules` (`src/domain/calendar/calendar-write-rules.ts`) refuses seconds-less exclusion instants (422 `INVALID_EXCLUSION`) on create, update and publish (`assertValid`). Generating shifts for stored versions is unchanged. The 0.3b time facts found 0 such exclusions (A04 = 0).
+- **Newly refused** (accepted before by `IsISO8601` or `Matches(INSTANT)`): date-only `2026-11-03` on an instant field, seconds-less `…T06:00Z` / `…T06:00+03:30`, offset-less `…T06:00:00`, `+0330`, impossible dates. External v1 callers (the PI bridge) must send offsets.
+- **OpenAPI:** `format: 'date-time'` / `format: 'date'` on the migrated fields (+331 / −2 lines in `openapi/v2.json`, annotations only); `schema.d.ts` comments only.
+- **Frontend:** the standby-log / CMMS paste import check (`isZonedInstant`) requires seconds like the server. Every other builder already sends `toISOString()`.
+
+| # | Command (from `server/pro-act-backend` unless noted) | Result | Counts |
+|---|---|---|---|
+| 1.2-a | `npx jest <path> --selectProjects unit` in 9 chunks covering every unit folder (`src/v2` in 3 chunks, then `src/production-event src/production-plan src/rca/ src/task src/domain/calendar src/domain/time src/calendar`, `src/audit-log src/common src/plans src/product src/tenant`, `src/domain`, `src/intake src/integration src/periods src/rca-case`, `scripts` + the other 23 folders) | pass | one spec corrected to the new contract (`production-event-list-query.dto.spec.ts` sent `to: '2026-10-02'`); no other change |
+| 1.2-b | `npx jest --selectProjects fixtures` | pass | 35 suites, 475 tests |
+| 1.2-c | `npm run openapi:v2:update`, then `npx jest src/v2/openapi-v2.spec.ts` | pass | +331 / −2 lines in `openapi/v2.json` |
+| 1.2-d | integration, 7 chunks of 3–4 files on `proact_test` (127.0.0.1:5434), 24 files: calendars-api, calendar-schedule, profiles-api, event-operations, standby-equipment, failure-dictionary, code-libraries, admin-tasks-audit-v2, event-revisions, connections-feed, production-events, event-interval, rca-workspace, role-delegations, measurement-uncertainty, work-order-operations, loss-statement, ops-reports, reconciliation-exceptions, declarative-rules, pi-signals, exports, restatement-source-status, day-certification | pass | 24 suites; calendars-api (beforeAll 300 s timeout) and event-revisions (`out of shared memory` in `resetSchema`) failed once while other lanes migrated on the same container, and passed on the re-run |
+| 1.2-e | `npx tsc --noEmit -p tsconfig.json`; root `npm run typecheck` | pass | 0 errors |
+| 1.2-f | Vitest (root, `D:\`): `row-import.test.ts`, `payload-contract.test.ts`, then `src/features/master-data/reliability src/api/v2` | pass | 2 files / 34 tests; 41 files / 262 tests |
+| 1.2-g | `npx eslint` on the 71 touched backend `.ts` files; frontend eslint on the 3 touched files | no new problem | backend 3 errors before and after (all in `create-production-event.dto.ts`, green start); frontend 0 |
+
+No calculation code changed; no engine version is bumped.

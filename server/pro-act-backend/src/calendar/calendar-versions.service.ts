@@ -8,6 +8,7 @@ import {
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import { assertEffectiveDates } from '../domain/calendar/calendar-definition';
+import { assertNewCalendarRules } from '../domain/calendar/calendar-write-rules';
 import {
   CalendarDefinition,
   Holiday,
@@ -156,14 +157,19 @@ export class CalendarVersionsService {
   }
 }
 
-/** 422 for anything the generator would refuse, found on two weeks from `effectiveFrom`. */
+/**
+ * 422 for anything the generator would refuse, found on two weeks from `effectiveFrom`, and for the rules
+ * only new writes must meet (create, update, publish; A04).
+ */
 export function assertValid(content: ResolvedContent): void {
   asUnprocessable(() => {
     assertEffectiveDates(content.effectiveFrom, content.effectiveTo ?? null);
-    generateShifts(definitionOfContent(content), {
+    const definition = definitionOfContent(content);
+    generateShifts(definition, {
       from: content.effectiveFrom,
       to: addDays(content.effectiveFrom, VALIDATION_DAYS - 1),
     });
+    assertNewCalendarRules(definition);
   });
 }
 

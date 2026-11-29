@@ -11,6 +11,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { RateTimebase } from '../../domain/actuals/actuals.types';
 import {
   CAPACITY_MODELS,
@@ -21,28 +22,25 @@ import {
 } from '../../domain/profiles/profile.types';
 import { ListQueryDto } from '../common/list-query.dto';
 
-/** ISO 8601 instant with an explicit offset (no server-local interpretation). */
-export const INSTANT =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
-export const INSTANT_MESSAGE = 'must be an ISO 8601 instant with an offset';
 /** numeric(24,8): up to 16 integer and 8 fraction digits, no sign (rates and values are ≥ 0). */
 export const DECIMAL = /^\d{1,16}(\.\d{1,8})?$/;
 const MODE = /^[A-Za-z0-9_.-]{1,64}$/;
 
 /** Validity of a version: `[effectiveFrom, effectiveTo)`, open-ended when `effectiveTo` is absent. */
 export class EffectiveDto {
-  @ApiProperty({ example: '2026-10-01T02:30:00Z' })
-  @Matches(INSTANT, { message: `effectiveFrom ${INSTANT_MESSAGE}` })
+  @ApiProperty({ format: 'date-time', example: '2026-10-01T02:30:00Z' })
+  @IsInstant()
   effectiveFrom: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     example: '2027-01-01T02:30:00Z',
     nullable: true,
     description: 'Exclusive end; absent or null = open-ended',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @Matches(INSTANT, { message: `effectiveTo ${INSTANT_MESSAGE}` })
+  @IsInstant()
   effectiveTo?: string | null;
 }
 
@@ -163,7 +161,7 @@ export class ProfileResolveQueryDto {
   @Matches(MODE)
   operatingMode?: string;
 
-  @ApiProperty({ example: '2026-10-09T10:15:00Z' })
-  @Matches(INSTANT, { message: `at ${INSTANT_MESSAGE}` })
+  @ApiProperty({ format: 'date-time', example: '2026-10-09T10:15:00Z' })
+  @IsInstant()
   at: string;
 }

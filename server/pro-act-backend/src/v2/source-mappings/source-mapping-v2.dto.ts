@@ -7,7 +7,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -18,6 +17,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
   MAPPING_TARGET_TYPES,
@@ -90,7 +90,7 @@ export class SourceMappingV2WriteDto {
   @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom?: string | null;
 
   @ApiPropertyOptional({
@@ -100,7 +100,7 @@ export class SourceMappingV2WriteDto {
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveTo?: string | null;
 
   @ApiPropertyOptional({ default: true })

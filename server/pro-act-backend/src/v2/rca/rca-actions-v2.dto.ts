@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -19,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   toArrayParam,
   toBooleanParam,
@@ -142,10 +142,10 @@ export class RcaActionV2CreateDto {
   @IsUUID()
   ownerId?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   dueDate?: string | null;
 
   @ApiPropertyOptional({
@@ -168,13 +168,14 @@ export class RcaActionV2CreateDto {
   actionType?: RcaActionType | null;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     nullable: true,
     description:
       'CA4 completion date (defaults to now when marked done; never in the future)',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   completedAt?: string | null;
 
   @ApiPropertyOptional({ type: [RcaCompletionAttachmentDto] })
@@ -197,16 +198,16 @@ export class RcaActionV2CreateDto {
   @MaxLength(2000)
   completionEvidenceRef?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   verificationWindowStart?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601()
+  @IsInstant()
   verificationWindowEnd?: string | null;
 
   @ApiPropertyOptional({

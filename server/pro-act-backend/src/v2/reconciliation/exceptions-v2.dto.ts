@@ -8,11 +8,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 
 /**
@@ -41,21 +41,21 @@ export const EXCEPTION_WORKFLOWS = [
 ] as const;
 export type ExceptionWorkflow = (typeof EXCEPTION_WORKFLOWS)[number];
 
-const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 export class ReconciliationExceptionsQueryDto {
   @ApiProperty({
+    format: 'date',
     description:
       'Periods of operational dates on or after this date (YYYY-MM-DD, plant production day)',
   })
-  @Matches(LOCAL_DATE, { message: 'fromDate must be YYYY-MM-DD' })
+  @IsOperationalDate()
   fromDate: string = '';
 
   @ApiProperty({
+    format: 'date',
     description:
       'Periods of operational dates before this date (exclusive, YYYY-MM-DD); ≤ 400 days after fromDate',
   })
-  @Matches(LOCAL_DATE, { message: 'toDate must be YYYY-MM-DD' })
+  @IsOperationalDate()
   toDate: string = '';
 
   @ApiPropertyOptional({

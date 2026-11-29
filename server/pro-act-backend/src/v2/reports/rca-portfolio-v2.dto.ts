@@ -8,17 +8,16 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import {
   RCA_CAUSE_KINDS,
   RcaCauseKind,
 } from '../../rca/entities/rca-cause.entity';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 export const RCA_PORTFOLIO_CURRENCIES = ['USD', 'IRR'] as const;
 export type RcaPortfolioCurrency = (typeof RCA_PORTFOLIO_CURRENCIES)[number];
@@ -27,17 +26,19 @@ export const RCA_PORTFOLIO_LIMIT_MAX = 50;
 /** `GET /reports/rca-portfolio`: loss → cause → action → outcome per coded cause (item 2.1). */
 export class RcaPortfolioQueryDto {
   @ApiProperty({
+    format: 'date-time',
     description:
       'Cases opened at or after this instant (ISO 8601 with offset); the window counts a case by its opening',
   })
-  @Matches(INSTANT, { message: `from ${INSTANT_MESSAGE}` })
+  @IsInstant()
   from: string = '';
 
   @ApiProperty({
+    format: 'date-time',
     description:
       'Cases opened before this instant (exclusive); ≤ 400 days after from',
   })
-  @Matches(INSTANT, { message: `to ${INSTANT_MESSAGE}` })
+  @IsInstant()
   to: string = '';
 
   @ApiPropertyOptional({

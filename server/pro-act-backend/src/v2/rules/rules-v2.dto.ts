@@ -5,7 +5,6 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -16,6 +15,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import {
   RULE_KINDS,
@@ -129,14 +129,14 @@ export class RuleV2RollbackDto extends RuleV2ReasonDto {
 
 export class RuleV2SimulateDto {
   @ApiProperty({ format: 'date-time' })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   from: string;
 
   @ApiProperty({
     format: 'date-time',
     description: 'Exclusive; at most 92 days after `from`',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   to: string;
 
   @ApiPropertyOptional({ type: [String], format: 'uuid' })

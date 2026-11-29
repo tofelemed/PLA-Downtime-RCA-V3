@@ -1,11 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsISO8601,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 /**
  * Client-side audit entry (sent with `X-Client-Audited`). `userId`, `tenantId` and `organizationId` are
@@ -80,6 +75,6 @@ export class CreateAuditLogDto {
 
   @ApiProperty({ required: false, type: String, format: 'date-time' })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   timestamp?: string;
 }

@@ -5,9 +5,9 @@ import {
   IsUUID,
   IsOptional,
   IsNumber,
-  IsDateString,
   IsEnum,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { Type, Transform } from 'class-transformer';
 
 export class CreateProductionEventDto {
@@ -45,13 +45,13 @@ export class CreateProductionEventDto {
   @IsNotEmpty()
   description: string;
 
-  @ApiProperty()
-  @IsDateString()
+  @ApiProperty({ format: 'date-time' })
+  @IsInstant()
   startTime: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   endTime?: string;
 
   @ApiProperty({ enum: ['Manual', 'Simulated PI', 'CMMS'] })

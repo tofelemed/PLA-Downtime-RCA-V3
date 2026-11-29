@@ -8,8 +8,8 @@ import {
   IsString,
   IsUUID,
   Length,
-  Matches,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import { SHIFT_NOTE_MAX } from '../../shift-notes/shift-note.entity';
 import {
@@ -42,15 +42,14 @@ export class ProductionByProductQueryDto extends ReportWindowQueryDto {
 /** `GET /reports/event-status` (R1, R2, R9): coding and verification state of the window's events. */
 export class EventStatusQueryDto extends ReportWindowQueryDto {}
 
-const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** `GET /reports/shift-handover` (R2): one shift of the plant calendar, on the caller's units. */
 export class ShiftHandoverQueryDto {
   @ApiProperty({
+    format: 'date',
     example: '2026-10-19',
     description: 'Plant date of the shift (YYYY-MM-DD)',
   })
-  @Matches(LOCAL_DATE, { message: 'localDate must be YYYY-MM-DD' })
+  @IsOperationalDate()
   localDate: string = '';
 
   @ApiProperty({
@@ -81,8 +80,8 @@ export class CreateShiftNoteDto {
   @IsUUID()
   unitId: string = '';
 
-  @ApiProperty({ example: '2026-10-19' })
-  @Matches(LOCAL_DATE, { message: 'localDate must be YYYY-MM-DD' })
+  @ApiProperty({ format: 'date', example: '2026-10-19' })
+  @IsOperationalDate()
   localDate: string = '';
 
   @ApiProperty({ example: 'A' })

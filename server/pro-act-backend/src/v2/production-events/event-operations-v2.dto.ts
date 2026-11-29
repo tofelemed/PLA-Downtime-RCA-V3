@@ -7,7 +7,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -18,6 +17,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   OEE_COMPONENTS,
   OeeComponent,
@@ -48,7 +48,7 @@ export class SplitEventV2Dto extends OperationReasonDto {
     format: 'date-time',
     description: 'Strictly inside the event (before now while it is open)',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   splitAt!: string;
 }
 
@@ -58,7 +58,7 @@ export class CloseEventV2Dto extends OperationReasonDto {
     format: 'date-time',
     description: 'Exclusive end: after the start, not in the future',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   endTime!: string;
 }
 

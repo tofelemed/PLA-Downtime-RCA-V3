@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUUID, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsUUID } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 export class UpdateTaskDto {
   @ApiProperty({ required: false })
@@ -12,14 +13,14 @@ export class UpdateTaskDto {
   @IsOptional()
   description?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   dueDate?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   completedDate?: string;
 
   @ApiProperty({ required: false })

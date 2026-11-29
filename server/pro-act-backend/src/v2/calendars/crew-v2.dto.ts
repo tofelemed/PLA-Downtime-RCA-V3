@@ -8,13 +8,12 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { ListQueryDto } from '../common/list-query.dto';
-import { LOCAL_DATE } from './calendar-version-v2.dto';
 import { IsShiftNameOrNullEach } from './shift-name-or-null.validator';
 
 export class CrewCreateDto {
@@ -42,12 +41,11 @@ export class CrewListQueryDto extends ListQueryDto {
 
 export class RotationPatternDto {
   @ApiProperty({
+    format: 'date',
     example: '2026-10-05',
     description: 'Operational date of cycle[0]',
   })
-  @Matches(LOCAL_DATE, {
-    message: 'anchorDate must be a local date YYYY-MM-DD',
-  })
+  @IsOperationalDate()
   anchorDate: string;
 
   @ApiProperty({
@@ -74,18 +72,18 @@ export class CrewRotationCreateDto {
   @Type(() => RotationPatternDto)
   pattern: RotationPatternDto;
 
-  @ApiProperty({ example: '2026-10-10' })
-  @Matches(LOCAL_DATE, {
-    message: 'effectiveFrom must be a local date YYYY-MM-DD',
-  })
+  @ApiProperty({ format: 'date', example: '2026-10-10' })
+  @IsOperationalDate()
   effectiveFrom: string;
 
-  @ApiPropertyOptional({ nullable: true, description: 'Exclusive end date' })
+  @ApiPropertyOptional({
+    format: 'date',
+    nullable: true,
+    description: 'Exclusive end date',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LOCAL_DATE, {
-    message: 'effectiveTo must be a local date YYYY-MM-DD',
-  })
+  @IsOperationalDate()
   effectiveTo?: string | null;
 }
 

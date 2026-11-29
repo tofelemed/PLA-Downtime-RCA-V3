@@ -26,10 +26,10 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -57,10 +57,11 @@ export class RestatementQueryDto {
 
 export class PostingDecisionDto {
   @ApiProperty({
+    format: 'date',
     example: '2026-11-03',
     description: 'Financial posting date chosen by finance (YYYY-MM-DD)',
   })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'postingDate must be YYYY-MM-DD' })
+  @IsOperationalDate()
   postingDate: string;
 
   @ApiProperty({ enum: POSTING_TREATMENTS })

@@ -8615,9 +8615,15 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             };
-            /** @description Record start, ISO 8601 */
+            /**
+             * Format: date-time
+             * @description Record start, ISO 8601
+             */
             startTime: string;
-            /** @description Record end, ISO 8601 (absent = still open) */
+            /**
+             * Format: date-time
+             * @description Record end, ISO 8601 (absent = still open)
+             */
             endTime?: string;
             /** @description Draft rules merged field by field over the effective ones (preview before saving a version) */
             fieldRules?: components["schemas"]["FieldRuleDto"][];
@@ -8793,9 +8799,15 @@ export interface components {
         CreateReplayV2Dto: {
             /** @description Why the replay runs (audited) */
             reason: string;
-            /** @description Window start on the source observation time (inclusive) */
+            /**
+             * Format: date-time
+             * @description Window start on the source observation time (inclusive)
+             */
             from?: string;
-            /** @description Window end (exclusive) */
+            /**
+             * Format: date-time
+             * @description Window end (exclusive)
+             */
             to?: string;
             sourceObjectIds?: string[];
             exceptionIds?: string[];
@@ -8809,7 +8821,10 @@ export interface components {
             topic: string;
             /** @description Raw JSON payload text; decoded by the saved profile */
             payload: string;
-            /** @description Receive instant for timestamp validation, ISO 8601 */
+            /**
+             * Format: date-time
+             * @description Receive instant for timestamp validation, ISO 8601
+             */
             receivedAt: string;
             /** @default false */
             retained: boolean;
@@ -8876,13 +8891,22 @@ export interface components {
             qualityPolicy?: components["schemas"]["SignalQualityPolicyDto"];
             /** @default false */
             isAuthority: boolean;
-            /** @description Start of validity (ISO 8601). Default: now for a next version, the epoch for a first one */
+            /**
+             * Format: date-time
+             * @description Start of validity (ISO 8601). Default: now for a next version, the epoch for a first one
+             */
             effectiveFrom?: string;
         };
         SignalWindowDto: {
-            /** @description Window start, ISO 8601 (inclusive) */
+            /**
+             * Format: date-time
+             * @description Window start, ISO 8601 (inclusive)
+             */
             from: string;
-            /** @description Window end, ISO 8601 (exclusive) */
+            /**
+             * Format: date-time
+             * @description Window end, ISO 8601 (exclusive)
+             */
             to: string;
         };
         ShiftTemplateDto: {
@@ -8910,6 +8934,7 @@ export interface components {
         };
         HolidayDto: {
             /**
+             * Format: date
              * @description Operational date
              * @example 2026-03-21
              */
@@ -8925,11 +8950,13 @@ export interface components {
         };
         ScheduleExclusionDto: {
             /**
+             * Format: date-time
              * @description ISO 8601 with offset (inclusive)
              * @example 2026-10-07T10:00:00+03:30
              */
             from: string;
             /**
+             * Format: date-time
              * @description ISO 8601 with offset (exclusive)
              * @example 2026-10-07T11:00:00+03:30
              */
@@ -8954,11 +8981,15 @@ export interface components {
             holidays?: components["schemas"]["HolidayDto"][];
             exclusions?: components["schemas"]["ScheduleExclusionDto"][];
             /**
+             * Format: date
              * @description First operational date (inclusive)
              * @example 2026-10-10
              */
             effectiveFrom: string;
-            /** @description Operational date the version ends (exclusive) */
+            /**
+             * Format: date
+             * @description Operational date the version ends (exclusive)
+             */
             effectiveTo?: Record<string, never> | null;
             /**
              * Format: uuid
@@ -8987,17 +9018,22 @@ export interface components {
             holidays?: components["schemas"]["HolidayDto"][];
             exclusions?: components["schemas"]["ScheduleExclusionDto"][];
             /**
+             * Format: date
              * @description First operational date (inclusive)
              * @example 2026-10-10
              */
             effectiveFrom?: string;
-            /** @description Operational date the version ends (exclusive) */
+            /**
+             * Format: date
+             * @description Operational date the version ends (exclusive)
+             */
             effectiveTo?: Record<string, never> | null;
         };
         CalendarPublishDto: {
             /** @description Required to re-publish a published version (audited) */
             reason?: string;
             /**
+             * Format: date
              * @description With a reason: regenerate instances from this operational date (past included)
              * @example 2026-10-01
              */
@@ -9023,11 +9059,13 @@ export interface components {
             /** Format: uuid */
             unitId: string;
             /**
+             * Format: date
              * @description First operational date (inclusive)
              * @example 2026-10-24
              */
             localFrom: string;
             /**
+             * Format: date
              * @description Last operational date (inclusive); at most 62 days
              * @example 2026-10-26
              */
@@ -9051,6 +9089,7 @@ export interface components {
         };
         RotationPatternDto: {
             /**
+             * Format: date
              * @description Operational date of cycle[0]
              * @example 2026-10-05
              */
@@ -9074,15 +9113,25 @@ export interface components {
             /** Format: uuid */
             crewId: string;
             pattern: components["schemas"]["RotationPatternDto"];
-            /** @example 2026-10-10 */
+            /**
+             * Format: date
+             * @example 2026-10-10
+             */
             effectiveFrom: string;
-            /** @description Exclusive end date */
+            /**
+             * Format: date
+             * @description Exclusive end date
+             */
             effectiveTo?: Record<string, never> | null;
         };
         ProfileCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9118,9 +9167,13 @@ export interface components {
             operatingMode: string;
         };
         ProfilePatchDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom?: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9154,9 +9207,13 @@ export interface components {
             supersede: boolean;
         };
         RateCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9172,9 +9229,13 @@ export interface components {
             timebase: "s" | "min" | "h" | "d";
         };
         ValuationRateCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9202,9 +9263,13 @@ export interface components {
             perUom?: string;
         };
         TransitionStandardCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9297,9 +9362,15 @@ export interface components {
              * @description Profile of the plan unit and this product whose operating mode the slice runs in (default normal)
              */
             profileId?: Record<string, never> | null;
-            /** @description Campaign start (inclusive); absent = plan start */
+            /**
+             * Format: date-time
+             * @description Campaign start (inclusive); absent = plan start
+             */
             campaignFrom?: Record<string, never> | null;
-            /** @description Campaign end (exclusive); absent = plan end */
+            /**
+             * Format: date-time
+             * @description Campaign end (exclusive); absent = plan end
+             */
             campaignTo?: Record<string, never> | null;
             /**
              * @description Weight for explicit_weights
@@ -9321,7 +9392,10 @@ export interface components {
         ManualTargetDto: {
             /** @description Index of the slice in `slices` */
             slicePosition: number;
-            /** @description UTC start of the leaf (shift instance) the target is for */
+            /**
+             * Format: date-time
+             * @description UTC start of the leaf (shift instance) the target is for
+             */
             utcStart: string;
             /** @example 120.5 */
             target: string;
@@ -9330,11 +9404,13 @@ export interface components {
             /** Format: uuid */
             unitId: string;
             /**
+             * Format: date-time
              * @description Plan window start (inclusive)
              * @example 2026-11-01T02:30:00Z
              */
             validFrom: string;
             /**
+             * Format: date-time
              * @description Plan window end (exclusive)
              * @example 2026-12-01T02:30:00Z
              */
@@ -9366,11 +9442,13 @@ export interface components {
             /** Format: uuid */
             unitId?: string;
             /**
+             * Format: date-time
              * @description Plan window start (inclusive)
              * @example 2026-11-01T02:30:00Z
              */
             validFrom?: string;
             /**
+             * Format: date-time
              * @description Plan window end (exclusive)
              * @example 2026-12-01T02:30:00Z
              */
@@ -9396,11 +9474,13 @@ export interface components {
             /** Format: uuid */
             unitId?: string;
             /**
+             * Format: date-time
              * @description Plan window start (inclusive)
              * @example 2026-11-01T02:30:00Z
              */
             validFrom?: string;
             /**
+             * Format: date-time
              * @description Plan window end (exclusive)
              * @example 2026-12-01T02:30:00Z
              */
@@ -9463,9 +9543,15 @@ export interface components {
         MaterializePeriodsDto: {
             /** @description Omit for every unit (tenant-wide grant required) */
             unitIds?: string[];
-            /** @description Shift starts from (inclusive), ISO 8601 with offset */
+            /**
+             * Format: date-time
+             * @description Shift starts from (inclusive), ISO 8601 with offset
+             */
             from: string;
-            /** @description Shift starts until (exclusive); at most 92 days after from */
+            /**
+             * Format: date-time
+             * @description Shift starts until (exclusive); at most 92 days after from
+             */
             to: string;
         };
         RecomputeRequestDto: {
@@ -9490,9 +9576,15 @@ export interface components {
             reason: string;
             /** @description Reference to the evidence (weighbridge ticket, lab report, ...) */
             evidenceRef: string;
-            /** @description Measurement window start, inside the slice window */
+            /**
+             * Format: date-time
+             * @description Measurement window start, inside the slice window
+             */
             windowFrom?: string;
-            /** @description Measurement window end (exclusive) */
+            /**
+             * Format: date-time
+             * @description Measurement window end (exclusive)
+             */
             windowTo?: string;
         };
         AdjustmentApproveDto: {
@@ -9629,9 +9721,13 @@ export interface components {
             notes?: string;
         };
         UnitStreamCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9667,9 +9763,13 @@ export interface components {
              * @example L-2027-0412
              */
             lotCode?: Record<string, never> | null;
-            /** @example 2027-03-01T06:00:00Z */
+            /**
+             * Format: date-time
+             * @example 2027-03-01T06:00:00Z
+             */
             startTime: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = still running
              * @example 2027-03-01T14:00:00Z
              */
@@ -9677,14 +9777,19 @@ export interface components {
             notes?: Record<string, never> | null;
         };
         StreamRunPatchDto: {
+            /** Format: date-time */
             endTime?: Record<string, never> | null;
             lotCode?: Record<string, never> | null;
             notes?: Record<string, never> | null;
         };
         FlowRouteCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9737,9 +9842,13 @@ export interface components {
             notes?: Record<string, never> | null;
         };
         UnitImpactRuleCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -9779,7 +9888,10 @@ export interface components {
             fromUnitId: string;
             /** Format: uuid */
             toUnitId: string;
-            /** @example 2027-05-01T03:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2027-05-01T03:30:00Z
+             */
             observedAt: string;
             /** @example 60 */
             level: string;
@@ -9916,16 +10028,25 @@ export interface components {
              * @description Default: the tenant’s default site
              */
             siteId?: string;
-            /** @example 2027-03-01 */
+            /**
+             * Format: date
+             * @example 2027-03-01
+             */
             localProductionDate: string;
             /**
              * @description Default: the site timezone
              * @example Asia/Tehran
              */
             timezone?: string;
-            /** @description UTC start of the production day (inclusive) */
+            /**
+             * Format: date-time
+             * @description UTC start of the production day (inclusive)
+             */
             utcStart: string;
-            /** @description UTC end of the production day (exclusive) */
+            /**
+             * Format: date-time
+             * @description UTC end of the production day (exclusive)
+             */
             utcEnd: string;
             /** @enum {string} */
             basis: "gross" | "good";
@@ -9936,6 +10057,7 @@ export interface components {
              * @example mes
              */
             sourceSystem?: string;
+            /** Format: date-time */
             approvedAtSource?: string;
             evidenceRef?: string;
             lines: components["schemas"]["ExternalReportLineDto"][];
@@ -9947,9 +10069,15 @@ export interface components {
         RecalculatePeriodsDto: {
             /** @description Omit for every unit (tenant-wide grant required) */
             unitIds?: string[];
-            /** @description Periods overlapping [from, to), ISO 8601 with offset */
+            /**
+             * Format: date-time
+             * @description Periods overlapping [from, to), ISO 8601 with offset
+             */
             from: string;
-            /** @description Window end (exclusive); at most 92 days after from */
+            /**
+             * Format: date-time
+             * @description Window end (exclusive); at most 92 days after from
+             */
             to: string;
         };
         DraftLineDto: {
@@ -10090,9 +10218,15 @@ export interface components {
              * @enum {string}
              */
             revisionSelector: "published" | "revision_ids" | "case";
-            /** @description Window start (inclusive), ISO 8601 */
+            /**
+             * Format: date-time
+             * @description Window start (inclusive), ISO 8601
+             */
             from?: string;
-            /** @description Window end (exclusive), ISO 8601 */
+            /**
+             * Format: date-time
+             * @description Window end (exclusive), ISO 8601
+             */
             to?: string;
             /** @description Units to export; omitted = every unit (needs a tenant-wide grant) */
             unitIds?: string[];
@@ -10102,9 +10236,13 @@ export interface components {
             rcaId?: string;
         };
         FxRateCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -10133,9 +10271,13 @@ export interface components {
             provisional: boolean;
         };
         DemandStatusCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
             effectiveFrom: string;
             /**
+             * Format: date-time
              * @description Exclusive end; absent or null = open-ended
              * @example 2027-01-01T02:30:00Z
              */
@@ -10207,6 +10349,7 @@ export interface components {
             /** @description SME V4: manual downtime lines get a cost-per-hour value from the hours of their evidenced events */
             manualLineHours?: boolean;
             /**
+             * Format: date-time
              * @description A past instant is a commissioning backdate (owner, 18 Oct 2026): it needs backdateReason (422 BACKDATE_REASON_REQUIRED), must follow the latest approved version (409 BACKDATE_REWRITES_HISTORY) and no period of the plant with an approved revision may overlap [effectiveFrom, now) (409 BACKDATE_OVERLAPS_APPROVED_VALUE, details.periods) unless restateApproved. Checked again at approval.
              * @example 2027-01-01T00:00:00Z
              */
@@ -10220,7 +10363,10 @@ export interface components {
         CreateShiftNoteDto: {
             /** Format: uuid */
             unitId: string;
-            /** @example 2026-10-19 */
+            /**
+             * Format: date
+             * @example 2026-10-19
+             */
             localDate: string;
             /** @example A */
             shiftName: string;
@@ -10419,7 +10565,9 @@ export interface components {
             assetId?: Record<string, never> | null;
             teamLeadId?: Record<string, never> | null;
             teamMemberIds?: string[];
+            /** Format: date-time */
             targetCloseDate?: Record<string, never> | null;
+            /** Format: date-time */
             actualCloseDate?: Record<string, never> | null;
             rootCause?: Record<string, never> | null;
             templateId?: Record<string, never> | null;
@@ -10452,7 +10600,9 @@ export interface components {
             assetId?: Record<string, never> | null;
             teamLeadId?: Record<string, never> | null;
             teamMemberIds?: string[];
+            /** Format: date-time */
             targetCloseDate?: Record<string, never> | null;
+            /** Format: date-time */
             actualCloseDate?: Record<string, never> | null;
             rootCause?: Record<string, never> | null;
             templateId?: Record<string, never> | null;
@@ -10571,7 +10721,10 @@ export interface components {
             /** @enum {string} */
             category: "People" | "Equipment" | "Process" | "Materials" | "Environment" | "Management";
             description: string;
-            /** @description Calendar date of the change (YYYY-MM-DD) */
+            /**
+             * Format: date
+             * @description Calendar date of the change (YYYY-MM-DD)
+             */
             changeDate: string;
             relatedToIncident: boolean;
             /** @enum {string} */
@@ -10608,6 +10761,7 @@ export interface components {
             title: string;
             description?: Record<string, never> | null;
             ownerId?: Record<string, never> | null;
+            /** Format: date-time */
             dueDate?: Record<string, never> | null;
             /**
              * @description open when omitted
@@ -10619,12 +10773,17 @@ export interface components {
              * @enum {string|null}
              */
             actionType?: "repair" | "design_change" | "procedure_change" | "instrument_change" | "training" | "other" | null;
-            /** @description CA4 completion date (defaults to now when marked done; never in the future) */
+            /**
+             * Format: date-time
+             * @description CA4 completion date (defaults to now when marked done; never in the future)
+             */
             completedAt?: Record<string, never> | null;
             completionAttachments?: components["schemas"]["RcaCompletionAttachmentDto"][];
             /** @description CA4 objective evidence: work order, test report, drawing / procedure revision, calibration record */
             completionEvidenceRef?: Record<string, never> | null;
+            /** Format: date-time */
             verificationWindowStart?: Record<string, never> | null;
+            /** Format: date-time */
             verificationWindowEnd?: Record<string, never> | null;
             /** @description CA4: how the completion will be verified (inspection, test, record review) */
             verificationMethod?: Record<string, never> | null;
@@ -10644,6 +10803,7 @@ export interface components {
             title?: string;
             description?: Record<string, never> | null;
             ownerId?: Record<string, never> | null;
+            /** Format: date-time */
             dueDate?: Record<string, never> | null;
             /**
              * @description open when omitted
@@ -10655,12 +10815,17 @@ export interface components {
              * @enum {string|null}
              */
             actionType?: "repair" | "design_change" | "procedure_change" | "instrument_change" | "training" | "other" | null;
-            /** @description CA4 completion date (defaults to now when marked done; never in the future) */
+            /**
+             * Format: date-time
+             * @description CA4 completion date (defaults to now when marked done; never in the future)
+             */
             completedAt?: Record<string, never> | null;
             completionAttachments?: components["schemas"]["RcaCompletionAttachmentDto"][];
             /** @description CA4 objective evidence: work order, test report, drawing / procedure revision, calibration record */
             completionEvidenceRef?: Record<string, never> | null;
+            /** Format: date-time */
             verificationWindowStart?: Record<string, never> | null;
+            /** Format: date-time */
             verificationWindowEnd?: Record<string, never> | null;
             /** @description CA4: how the completion will be verified (inspection, test, record review) */
             verificationMethod?: Record<string, never> | null;
@@ -10791,7 +10956,10 @@ export interface components {
              * @enum {string}
              */
             status: "Open" | "In Progress" | "Completed" | "Cancelled";
-            /** @description ISO 8601 instant */
+            /**
+             * Format: date-time
+             * @description ISO 8601 instant
+             */
             dueDate?: string;
             /** @enum {string} */
             linkType?: "RCA" | "RCARecommendation" | "ProductionEvent" | "ProductionPlan";
@@ -10808,7 +10976,10 @@ export interface components {
             priority?: "Low" | "Medium" | "High" | "Critical";
             /** @enum {string} */
             status?: "Open" | "In Progress" | "Completed" | "Cancelled";
-            /** @description ISO 8601 instant; null clears it */
+            /**
+             * Format: date-time
+             * @description ISO 8601 instant; null clears it
+             */
             dueDate?: Record<string, never> | null;
             /**
              * @description null removes the link
@@ -11238,7 +11409,10 @@ export interface components {
             assetTypes?: string[];
             /** @description The "unknown / investigation pending" choice of its list */
             isPending?: boolean;
-            /** @description Start of this version (default now) */
+            /**
+             * Format: date-time
+             * @description Start of this version (default now)
+             */
             effectiveFrom?: string;
             /** @enum {string} */
             kind: "equipment_class" | "maintainable_item" | "failure_mode" | "failure_mechanism" | "failure_cause" | "detection_method";
@@ -11264,7 +11438,10 @@ export interface components {
             entries?: components["schemas"]["FailureDictionaryRowDto"][];
             /** @description CSV with a header row: kind,equipmentClass,code,name,description,category,assetTypes,isPending (assetTypes separated by ";", isPending yes/no) */
             csv?: string;
-            /** @description Start of new and changed entries (default now) */
+            /**
+             * Format: date-time
+             * @description Start of new and changed entries (default now)
+             */
             effectiveFrom?: string;
             /** @description true = check and count only, store nothing */
             dryRun?: boolean;
@@ -11277,12 +11454,18 @@ export interface components {
             assetTypes?: string[];
             /** @description The "unknown / investigation pending" choice of its list */
             isPending?: boolean;
-            /** @description Start of this version (default now) */
+            /**
+             * Format: date-time
+             * @description Start of this version (default now)
+             */
             effectiveFrom?: string;
             name?: string;
         };
         FailureDictionaryRetireDto: {
-            /** @description End of the entry (default now) */
+            /**
+             * Format: date-time
+             * @description End of the entry (default now)
+             */
             effectiveTo?: string;
         };
         MicroStopPolicyCreateDto: {
@@ -11335,12 +11518,18 @@ export interface components {
              * @enum {string}
              */
             evaluation: "demand" | "running" | "demand_and_running";
-            /** @description Start of the standby duty (default now) */
+            /**
+             * Format: date-time
+             * @description Start of the standby duty (default now)
+             */
             effectiveFrom?: string;
             notes?: string;
         };
         StandbyEquipmentRetireDto: {
-            /** @description End of the standby duty (default now) */
+            /**
+             * Format: date-time
+             * @description End of the standby duty (default now)
+             */
             effectiveTo?: string;
         };
         StandbyRecordRowDto: {
@@ -11350,7 +11539,9 @@ export interface components {
             assetCode?: string;
             /** @enum {string} */
             kind: "demand" | "test" | "run";
+            /** Format: date-time */
             startedAt: string;
+            /** Format: date-time */
             endedAt?: Record<string, never> | null;
             /** @enum {string} */
             outcome: "success" | "failed_start" | "failed_while_running";
@@ -11376,9 +11567,15 @@ export interface components {
              * @enum {string}
              */
             kind: "diagnosis" | "repair" | "test" | "other";
-            /** @description Actual start of the operation (not the work-order creation) */
+            /**
+             * Format: date-time
+             * @description Actual start of the operation (not the work-order creation)
+             */
             startedAt: string;
-            /** @description Actual end; absent = still running */
+            /**
+             * Format: date-time
+             * @description Actual end; absent = still running
+             */
             endedAt?: Record<string, never> | null;
             /** @description Waiting for parts, permit or crew inside the operation (s) */
             waitingSeconds?: number;
@@ -11466,7 +11663,10 @@ export interface components {
              * @default true
              */
             isHeartbeat: boolean;
-            /** @description Start of this version (default now) */
+            /**
+             * Format: date-time
+             * @description Start of this version (default now)
+             */
             effectiveFrom?: string;
             notes?: string;
         };
@@ -11532,6 +11732,7 @@ export interface components {
         };
         PostingDecisionDto: {
             /**
+             * Format: date
              * @description Financial posting date chosen by finance (YYYY-MM-DD)
              * @example 2026-11-03
              */
@@ -11552,7 +11753,10 @@ export interface components {
              * @example lims
              */
             sourceSystem: string;
-            /** @description UTC instant the version applies from */
+            /**
+             * Format: date-time
+             * @description UTC instant the version applies from
+             */
             effectiveFrom: string;
             statuses: components["schemas"]["SourceStatusEntryDto"][];
             /** @description The source workflow documentation it follows */

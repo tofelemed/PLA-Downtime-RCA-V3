@@ -2,7 +2,6 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsInt,
-  IsISO8601,
   IsOptional,
   IsString,
   Matches,
@@ -10,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 export const LIST_LIMIT_DEFAULT = 100;
 export const LIST_LIMIT_MAX = 500;
@@ -50,15 +50,19 @@ export class ListQueryDto {
   sort?: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Window start, ISO 8601 (inclusive); intervals use overlap semantics',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   from?: string;
 
-  @ApiPropertyOptional({ description: 'Window end, ISO 8601 (exclusive)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Window end, ISO 8601 (exclusive)',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   to?: string;
 }

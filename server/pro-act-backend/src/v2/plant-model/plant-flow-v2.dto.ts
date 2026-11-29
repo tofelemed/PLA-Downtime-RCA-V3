@@ -10,6 +10,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   VERSION_STATES,
   VersionState,
@@ -25,12 +26,7 @@ import {
 import { ListQueryDto } from '../common/list-query.dto';
 import { FocusParam } from '../common/focus-param';
 import { LEDGERS, Ledger } from '../pla-reports/pla-reports.dto';
-import {
-  DECIMAL,
-  EffectiveDto,
-  INSTANT,
-  INSTANT_MESSAGE,
-} from '../profiles/profile-v2.dto';
+import { DECIMAL, EffectiveDto } from '../profiles/profile-v2.dto';
 import { ReportWindowQueryDto } from '../reports/kpi-reports-v2.dto';
 
 const DECIMAL_MESSAGE = 'must be a decimal string ≥ 0 with at most 8 decimals';
@@ -155,8 +151,8 @@ export class BufferLevelCreateDto {
   @IsUUID()
   toUnitId: string;
 
-  @ApiProperty({ example: '2027-05-01T03:30:00Z' })
-  @Matches(INSTANT, { message: `observedAt ${INSTANT_MESSAGE}` })
+  @ApiProperty({ format: 'date-time', example: '2027-05-01T03:30:00Z' })
+  @IsInstant()
   observedAt: string;
 
   @ApiProperty({ example: '60' })

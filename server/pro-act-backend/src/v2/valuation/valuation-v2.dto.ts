@@ -14,6 +14,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   VERSION_STATES,
   VersionState,
@@ -30,11 +31,7 @@ import {
 } from '../../domain/valuation/valuation.types';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ListQueryDto } from '../common/list-query.dto';
-import {
-  EffectiveDto,
-  INSTANT,
-  INSTANT_MESSAGE,
-} from '../profiles/profile-v2.dto';
+import { EffectiveDto } from '../profiles/profile-v2.dto';
 
 const CURRENCY = /^[A-Z]{3}$/;
 const CURRENCY_MESSAGE = 'must be an ISO 4217 code';
@@ -224,6 +221,7 @@ export class ValuationPolicyCreateDto {
   manualLineHours?: boolean;
 
   @ApiProperty({
+    format: 'date-time',
     example: '2027-01-01T00:00:00Z',
     description:
       'A past instant is a commissioning backdate (owner, 18 Oct 2026): it needs backdateReason (422 ' +
@@ -231,7 +229,7 @@ export class ValuationPolicyCreateDto {
       'no period of the plant with an approved revision may overlap [effectiveFrom, now) (409 ' +
       'BACKDATE_OVERLAPS_APPROVED_VALUE, details.periods) unless restateApproved. Checked again at approval.',
   })
-  @Matches(INSTANT, { message: `effectiveFrom ${INSTANT_MESSAGE}` })
+  @IsInstant()
   effectiveFrom: string;
 
   @ApiPropertyOptional({

@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsDecimal,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -18,6 +17,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { MAX_REASON_WEIGHTS } from '../../domain/events/reason-weights';
 import { DeclaredFiguresDto } from './declared-figures.dto';
 import { ReasonWeightInputDto } from './reason-weights.dto';
@@ -49,7 +49,7 @@ export class ProductionEventV2EditableDto {
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601({ strict: true })
+  @IsInstant()
   endTime?: string | null;
 
   @ApiPropertyOptional({
@@ -232,7 +232,7 @@ export class ProductionEventV2EditableDto {
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsISO8601({ strict: true })
+  @IsInstant()
   plannedEndTime?: string | null;
 
   @ApiPropertyOptional({
@@ -365,7 +365,7 @@ export class CreateProductionEventV2Dto extends ProductionEventV2EditableDto {
   unitId!: string;
 
   @ApiProperty({ format: 'date-time', description: 'Inclusive start (UTC)' })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   startTime!: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -394,7 +394,7 @@ export class CreateProductionEventV2Dto extends ProductionEventV2EditableDto {
 export class PatchProductionEventV2Dto extends ProductionEventV2EditableDto {
   @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   startTime?: string;
 
   @ApiPropertyOptional({

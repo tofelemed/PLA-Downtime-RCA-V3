@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -17,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { OptionalStrings, OptionalText } from './rca-dto-helpers';
 
 /**
@@ -191,8 +191,11 @@ export class ChangeRecordDto {
   @Text(64) id: string;
   @OneOf(CHANGE_CATEGORIES) category: string;
   @Text(1000, false) description: string;
-  @ApiProperty({ description: 'Calendar date of the change (YYYY-MM-DD)' })
-  @IsISO8601()
+  @ApiProperty({
+    format: 'date',
+    description: 'Calendar date of the change (YYYY-MM-DD)',
+  })
+  @IsOperationalDate()
   changeDate: string;
   @ApiProperty() @IsBoolean() relatedToIncident: boolean;
   @OneOf(LIKELIHOODS) impactLevel: string;

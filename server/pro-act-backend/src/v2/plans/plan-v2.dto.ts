@@ -24,6 +24,7 @@ import {
   ValidateNested,
   ValidationArguments,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { CHANGE_REASON_REQUIRED } from '../../plans/plan-change-reason';
 import {
   APPROVAL_STATES,
@@ -36,7 +37,7 @@ import {
   SliceStream,
 } from '../../domain/plans/plan.types';
 import { ListQueryDto } from '../common/list-query.dto';
-import { DECIMAL, INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
+import { DECIMAL } from '../profiles/profile-v2.dto';
 
 /** numeric(12,8) weights: up to 4 integer and 8 fraction digits. */
 const WEIGHT = /^\d{1,4}(\.\d{1,8})?$/;
@@ -77,21 +78,23 @@ export class PlanSliceDto {
   profileId?: string | null;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     nullable: true,
     description: 'Campaign start (inclusive); absent = plan start',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @Matches(INSTANT, { message: `campaignFrom ${INSTANT_MESSAGE}` })
+  @IsInstant()
   campaignFrom?: string | null;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     nullable: true,
     description: 'Campaign end (exclusive); absent = plan end',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @Matches(INSTANT, { message: `campaignTo ${INSTANT_MESSAGE}` })
+  @IsInstant()
   campaignTo?: string | null;
 
   @ApiPropertyOptional({
@@ -133,9 +136,10 @@ export class ManualTargetDto {
   slicePosition: number;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'UTC start of the leaf (shift instance) the target is for',
   })
-  @Matches(INSTANT, { message: `utcStart ${INSTANT_MESSAGE}` })
+  @IsInstant()
   utcStart: string;
 
   @ApiProperty({ example: '120.5' })
@@ -150,17 +154,19 @@ export class PlanContentDto {
   unitId: string;
 
   @ApiProperty({
+    format: 'date-time',
     example: '2026-11-01T02:30:00Z',
     description: 'Plan window start (inclusive)',
   })
-  @Matches(INSTANT, { message: `validFrom ${INSTANT_MESSAGE}` })
+  @IsInstant()
   validFrom: string;
 
   @ApiProperty({
+    format: 'date-time',
     example: '2026-12-01T02:30:00Z',
     description: 'Plan window end (exclusive)',
   })
-  @Matches(INSTANT, { message: `validTo ${INSTANT_MESSAGE}` })
+  @IsInstant()
   validTo: string;
 
   @ApiProperty({
@@ -363,35 +369,4 @@ export class PlanVersionListQueryDto extends ListQueryDto {
   @IsOptional()
   @IsIn(['-createdAt'])
   sort?: string = undefined;
-}
-
-export class ScenarioListQueryDto extends ListQueryDto {
-  @ApiPropertyOptional({ enum: ['createdAt'] })
-  @IsOptional()
-  @IsIn(['createdAt'])
-  sort?: string = undefined;
-}
-
-export class ScenarioCreateDto {
-  @ApiProperty({ example: 'Budget 2027' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  name: string;
-
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(2000)
-  description?: string | null;
-
-  @ApiPropertyOptional({
-    default: false,
-    description:
-      'Move the accounting-baseline flag to this scenario (exactly one per tenant)',
-  })
-  @IsOptional()
-  @IsBoolean()
-  isAccountingBaseline?: boolean;
 }

@@ -3,7 +3,6 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
-  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -12,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 
 export const PRODUCTION_EVENT_PAGE_SIZE_MAX = 200;
@@ -55,18 +55,20 @@ export class ProductionEventQueryDto {
   eventType?: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Window start (ISO 8601): events still running at or after it',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   startDate?: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Window end (ISO 8601, exclusive): events that started before it',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   endDate?: string;
 
   @ApiPropertyOptional()

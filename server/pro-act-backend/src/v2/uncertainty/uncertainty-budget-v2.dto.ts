@@ -6,7 +6,6 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -17,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   UNCERTAINTY_COMPONENT_KINDS,
   UncertaintyComponentKind,
@@ -154,14 +154,14 @@ export class UncertaintyBudgetCreateDto extends UncertaintyBudgetMathsDto {
     format: 'date-time',
     description: 'Next review of the budget',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   reviewDueAt: string;
 
   @ApiProperty({
     format: 'date-time',
     description: 'When the budget takes effect',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom: string;
 
   @ApiPropertyOptional({ nullable: true, maxLength: 2000 })

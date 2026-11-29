@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -17,6 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   INGESTION_JOB_STATES,
   IngestionJobState,
@@ -93,15 +93,19 @@ export class CreateReplayV2Dto {
   reason: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Window start on the source observation time (inclusive)',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   from?: string;
 
-  @ApiPropertyOptional({ description: 'Window end (exclusive)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Window end (exclusive)',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   to?: string;
 
   @ApiPropertyOptional({ type: [String], maxItems: 1000 })

@@ -8,13 +8,12 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 export const STATEMENT_REVISIONS = ['approved', 'provisional'] as const;
 export type StatementRevision = (typeof STATEMENT_REVISIONS)[number];
@@ -25,17 +24,19 @@ export const STATEMENT_LIMIT_MAX = 200;
 /** `GET /v2/reports/loss-statement` (Task 13): window, units, revision and the keyset page of the rows. */
 export class LossStatementQueryDto {
   @ApiProperty({
+    format: 'date-time',
     description:
       'Periods starting at or after this instant (ISO 8601 with offset)',
   })
-  @Matches(INSTANT, { message: `from ${INSTANT_MESSAGE}` })
+  @IsInstant()
   from: string = '';
 
   @ApiProperty({
+    format: 'date-time',
     description:
       'Periods starting before this instant (exclusive); ≤ 400 days after from',
   })
-  @Matches(INSTANT, { message: `to ${INSTANT_MESSAGE}` })
+  @IsInstant()
   to: string = '';
 
   @ApiPropertyOptional({

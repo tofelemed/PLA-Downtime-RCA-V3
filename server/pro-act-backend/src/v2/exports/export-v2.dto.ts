@@ -6,7 +6,6 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,6 +13,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import {
   REQUESTABLE_FORMATS,
@@ -71,14 +71,20 @@ export class CreateExportDto {
   @IsIn(REQUESTABLE_SELECTORS)
   revisionSelector: ExportSelector;
 
-  @ApiPropertyOptional({ description: 'Window start (inclusive), ISO 8601' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Window start (inclusive), ISO 8601',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   from?: string;
 
-  @ApiPropertyOptional({ description: 'Window end (exclusive), ISO 8601' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Window end (exclusive), ISO 8601',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   to?: string;
 
   @ApiPropertyOptional({
@@ -136,15 +142,17 @@ export class ExportSourcesQueryDto extends ExportListQueryDto {}
 /** `GET /deliveries/reconciliation`: revisions approved in [from, to). */
 export class DeliveryReconciliationQueryDto extends ListQueryDto {
   @ApiProperty({
+    format: 'date-time',
     description: 'Approval time window start (inclusive), ISO 8601',
   })
-  @IsISO8601()
+  @IsInstant()
   from: string = '';
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Approval time window end (exclusive), ISO 8601',
   })
-  @IsISO8601()
+  @IsInstant()
   to: string = '';
 
   @ApiPropertyOptional({ enum: ['approvedAt'] })

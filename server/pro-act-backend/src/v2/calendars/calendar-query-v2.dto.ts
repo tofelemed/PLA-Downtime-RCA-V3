@@ -5,12 +5,12 @@ import {
   IsIn,
   IsOptional,
   IsUUID,
-  Matches,
   ValidateNested,
 } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ListQueryDto } from '../common/list-query.dto';
-import { CalendarDefinitionDto, LOCAL_DATE } from './calendar-version-v2.dto';
+import { CalendarDefinitionDto } from './calendar-version-v2.dto';
 
 /** Body of POST /calendars/preview: one unit, operational dates, and exactly one candidate. */
 export class CalendarPreviewDto {
@@ -19,17 +19,19 @@ export class CalendarPreviewDto {
   unitId: string;
 
   @ApiProperty({
+    format: 'date',
     example: '2026-10-24',
     description: 'First operational date (inclusive)',
   })
-  @Matches(LOCAL_DATE, { message: 'localFrom must be a local date YYYY-MM-DD' })
+  @IsOperationalDate()
   localFrom: string;
 
   @ApiProperty({
+    format: 'date',
     example: '2026-10-26',
     description: 'Last operational date (inclusive); at most 62 days',
   })
-  @Matches(LOCAL_DATE, { message: 'localTo must be a local date YYYY-MM-DD' })
+  @IsOperationalDate()
   localTo: string;
 
   @ApiPropertyOptional({

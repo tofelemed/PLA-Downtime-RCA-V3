@@ -7,11 +7,10 @@ import {
   IsInt,
   IsOptional,
   IsUUID,
-  Matches,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { ListQueryDto } from '../common/list-query.dto';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 export const ACCOUNTING_VIEWS = ['draft', 'approved'] as const;
 
@@ -56,14 +55,16 @@ export class RecalculatePeriodsDto {
   unitIds?: string[];
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Periods overlapping [from, to), ISO 8601 with offset',
   })
-  @Matches(INSTANT, { message: `from ${INSTANT_MESSAGE}` })
+  @IsInstant()
   from: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Window end (exclusive); at most 92 days after from',
   })
-  @Matches(INSTANT, { message: `to ${INSTANT_MESSAGE}` })
+  @IsInstant()
   to: string;
 }

@@ -1,13 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
-  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
   Length,
   Matches,
 } from 'class-validator';
+import { IsInstant } from '../../../common/validation/instant.validator';
 import {
   DELEGABLE_ROLES,
   DELEGATION_SCOPE_KINDS,
@@ -64,14 +64,14 @@ export class CreateRoleDelegationDto {
   scopeId: string;
 
   @ApiProperty({ format: 'date-time', description: 'Start (UTC, inclusive)' })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   validFrom: string;
 
   @ApiProperty({
     format: 'date-time',
     description: 'End (UTC, exclusive); at most 90 days after the start',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   validUntil: string;
 
   @ApiProperty({

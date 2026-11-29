@@ -6,9 +6,9 @@ import {
   IsOptional,
   IsArray,
   IsNumber,
-  IsDateString,
   ValidateBy,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 /** JSON text (v1 clients) or the array itself (the service serializes it; plan 3.9). */
 function IsJsonTextOrArray(): PropertyDecorator {
@@ -65,15 +65,15 @@ export class CreateRcaDto {
   @IsNotEmpty()
   priority: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   @Type(() => Date)
   targetCloseDate?: Date;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   @Type(() => Date)
   actualCloseDate?: Date;
 
@@ -147,9 +147,9 @@ export class CreateRcaDto {
   @IsNumber()
   effectivenessScore?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'date-time', required: false })
   @IsOptional()
-  @IsDateString()
+  @IsInstant()
   @Type(() => Date)
   lastUpdated?: Date;
 

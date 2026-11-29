@@ -12,11 +12,11 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   toArrayParam,
   toBooleanParam,
 } from '../../common/dto/query-param.transformers';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
 
 export const OEE_GROUPS = [
   'period',
@@ -57,17 +57,19 @@ export const SCHEDULE_CLASSES = [
 /** Window, units and run selection shared by the KPI report read models (plan 2.7 step 5). */
 export class ReportWindowQueryDto {
   @ApiProperty({
+    format: 'date-time',
     description:
       'Periods starting at or after this instant (ISO 8601 with offset)',
   })
-  @Matches(INSTANT, { message: `from ${INSTANT_MESSAGE}` })
+  @IsInstant()
   from: string = '';
 
   @ApiProperty({
+    format: 'date-time',
     description:
       'Periods starting before this instant (exclusive); ≤ 400 days after from',
   })
-  @Matches(INSTANT, { message: `to ${INSTANT_MESSAGE}` })
+  @IsInstant()
   to: string = '';
 
   @ApiPropertyOptional({

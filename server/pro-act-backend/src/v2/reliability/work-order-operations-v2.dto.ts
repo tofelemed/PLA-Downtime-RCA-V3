@@ -6,7 +6,6 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -15,6 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import { OPERATION_KINDS } from '../../reliability/entities/work-order-operation.entity';
 import { ListQueryDto } from '../common/list-query.dto';
@@ -69,17 +69,19 @@ export class WorkOrderOperationRowDto {
   kind: (typeof OPERATION_KINDS)[number];
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Actual start of the operation (not the work-order creation)',
   })
-  @IsISO8601()
+  @IsInstant()
   startedAt: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     nullable: true,
     description: 'Actual end; absent = still running',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   endedAt?: string | null;
 
   @ApiPropertyOptional({

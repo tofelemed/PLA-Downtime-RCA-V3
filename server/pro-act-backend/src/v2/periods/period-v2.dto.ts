@@ -14,6 +14,10 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import {
+  IsInstant,
+  IsOperationalDate,
+} from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import {
   ADJUSTMENT_BASES,
@@ -21,11 +25,10 @@ import {
 } from '../../periods/entities/actuals-adjustment.entity';
 import { READINESS_STATES } from '../../periods/entities/production-period.entity';
 import { ListQueryDto } from '../common/list-query.dto';
-import { DECIMAL, INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
+import { DECIMAL } from '../profiles/profile-v2.dto';
 
 /** numeric(24,8), signed (corrections may reduce a component). */
 const SIGNED_DECIMAL = /^-?\d{1,16}(\.\d{1,8})?$/;
-const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class PeriodListQueryDto extends ListQueryDto {
   @ApiPropertyOptional({ enum: ['utcStart'] })
@@ -82,15 +85,17 @@ export class MaterializePeriodsDto {
   unitIds?: string[];
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Shift starts from (inclusive), ISO 8601 with offset',
   })
-  @Matches(INSTANT, { message: `from ${INSTANT_MESSAGE}` })
+  @IsInstant()
   from: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Shift starts until (exclusive); at most 92 days after from',
   })
-  @Matches(INSTANT, { message: `to ${INSTANT_MESSAGE}` })
+  @IsInstant()
   to: string;
 }
 
@@ -135,15 +140,19 @@ export class AdjustmentCreateDto {
   evidenceRef: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Measurement window start, inside the slice window',
   })
   @IsOptional()
-  @Matches(INSTANT, { message: `windowFrom ${INSTANT_MESSAGE}` })
+  @IsInstant()
   windowFrom?: string;
 
-  @ApiPropertyOptional({ description: 'Measurement window end (exclusive)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Measurement window end (exclusive)',
+  })
   @IsOptional()
-  @Matches(INSTANT, { message: `windowTo ${INSTANT_MESSAGE}` })
+  @IsInstant()
   windowTo?: string;
 }
 
@@ -222,8 +231,8 @@ export class ExternalReportCreateDto {
   @IsUUID()
   siteId?: string;
 
-  @ApiProperty({ example: '2027-03-01' })
-  @Matches(LOCAL_DATE, { message: 'localProductionDate must be YYYY-MM-DD' })
+  @ApiProperty({ format: 'date', example: '2027-03-01' })
+  @IsOperationalDate()
   localProductionDate: string;
 
   @ApiPropertyOptional({
@@ -235,12 +244,18 @@ export class ExternalReportCreateDto {
   @MaxLength(64)
   timezone?: string;
 
-  @ApiProperty({ description: 'UTC start of the production day (inclusive)' })
-  @Matches(INSTANT, { message: `utcStart ${INSTANT_MESSAGE}` })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'UTC start of the production day (inclusive)',
+  })
+  @IsInstant()
   utcStart: string;
 
-  @ApiProperty({ description: 'UTC end of the production day (exclusive)' })
-  @Matches(INSTANT, { message: `utcEnd ${INSTANT_MESSAGE}` })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'UTC end of the production day (exclusive)',
+  })
+  @IsInstant()
   utcEnd: string;
 
   @ApiProperty({ enum: ['gross', 'good'] })
@@ -262,9 +277,9 @@ export class ExternalReportCreateDto {
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/)
   sourceSystem?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
-  @Matches(INSTANT, { message: `approvedAtSource ${INSTANT_MESSAGE}` })
+  @IsInstant()
   approvedAtSource?: string;
 
   @ApiPropertyOptional()

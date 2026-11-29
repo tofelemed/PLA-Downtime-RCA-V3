@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
-import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { EnumArrayParam } from '../common/enum-array-param';
 import { ReportWindowQueryDto } from '../reports/kpi-reports-v2.dto';
 
@@ -134,10 +134,11 @@ export class ReconciliationTrendQueryDto extends ReportWindowQueryDto {
  */
 export class ReconciliationStatusQueryDto extends ReportWindowQueryDto {
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Instant the ages are measured at (ISO 8601 with offset); default: now',
   })
   @IsOptional()
-  @Matches(INSTANT, { message: `asOf ${INSTANT_MESSAGE}` })
+  @IsInstant()
   asOf?: string;
 }

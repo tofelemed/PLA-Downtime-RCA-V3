@@ -40,7 +40,7 @@ export function choiceProblem(row: TextRow, column: string, allowed: readonly st
 export function instantProblem(row: TextRow, column: string, required: boolean): string[] {
   const value = row[column] ?? '';
   if (!value) return required ? [`${column} is required`] : [];
-  return isZonedInstant(value) ? [] : [`${column} must be an ISO 8601 time with its offset, e.g. 2026-10-01T08:00:00Z`];
+  return isZonedInstant(value) ? [] : [`${column} must be an ISO 8601 time with seconds and its offset, e.g. 2026-10-01T08:00:00Z`];
 }
 
 /** Row problems of a 422 import refusal (`details.errors`); empty for any other failure. */

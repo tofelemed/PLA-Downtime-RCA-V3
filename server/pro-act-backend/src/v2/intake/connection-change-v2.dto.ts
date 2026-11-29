@@ -4,7 +4,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -13,6 +12,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 
 /** Body of PATCH /connections/{id}: only the listed fields change (plan 3.7). */
 export class UpdateConnectionV2Dto {
@@ -90,14 +90,18 @@ export class ConnectionSampleQueryV2Dto {
   @MaxLength(255)
   templateName?: string;
 
-  @ApiProperty({ description: 'Window start, ISO 8601 (inclusive)' })
-  @IsISO8601({ strict: true })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Window start, ISO 8601 (inclusive)',
+  })
+  @IsInstant()
   from: string;
 
   @ApiProperty({
+    format: 'date-time',
     description: 'Window end, ISO 8601 (exclusive); at most 31 days after from',
   })
-  @IsISO8601({ strict: true })
+  @IsInstant()
   to: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })

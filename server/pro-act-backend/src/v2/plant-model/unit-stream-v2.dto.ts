@@ -9,18 +9,14 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   VERSION_STATES,
   VersionState,
 } from '../../domain/profiles/profile.types';
 import { ListQueryDto } from '../common/list-query.dto';
 import { FocusParam } from '../common/focus-param';
-import {
-  DECIMAL,
-  EffectiveDto,
-  INSTANT,
-  INSTANT_MESSAGE,
-} from '../profiles/profile-v2.dto';
+import { DECIMAL, EffectiveDto } from '../profiles/profile-v2.dto';
 
 /** Stream code: the shape of a profile's operating mode. */
 export const STREAM_CODE = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -106,18 +102,19 @@ export class StreamRunCreateDto {
   @MaxLength(64)
   lotCode?: string | null;
 
-  @ApiProperty({ example: '2027-03-01T06:00:00Z' })
-  @Matches(INSTANT, { message: `startTime ${INSTANT_MESSAGE}` })
+  @ApiProperty({ format: 'date-time', example: '2027-03-01T06:00:00Z' })
+  @IsInstant()
   startTime: string;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     example: '2027-03-01T14:00:00Z',
     nullable: true,
     description: 'Exclusive end; absent or null = still running',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @Matches(INSTANT, { message: `endTime ${INSTANT_MESSAGE}` })
+  @IsInstant()
   endTime?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
@@ -130,10 +127,10 @@ export class StreamRunCreateDto {
 
 /** Body of PATCH /stream-runs/{id}: end the run or correct its lot / notes. */
 export class StreamRunPatchDto {
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @Matches(INSTANT, { message: `endTime ${INSTANT_MESSAGE}` })
+  @IsInstant()
   endTime?: string | null;
 
   @ApiPropertyOptional({ nullable: true })

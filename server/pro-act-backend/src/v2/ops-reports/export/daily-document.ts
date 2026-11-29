@@ -1,10 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, Matches } from 'class-validator';
+import { IsOptional } from 'class-validator';
+import { IsInstant } from '../../../common/validation/instant.validator';
 import {
   ReportSection,
   ReportTable,
 } from '../../../exports/report/report-document';
-import { INSTANT, INSTANT_MESSAGE } from '../../profiles/profile-v2.dto';
 import { ReportWindowQueryDto } from '../../reports/kpi-reports-v2.dto';
 import { resolveReportScope } from '../../reports/report-scope';
 import { EventStatusRowView } from '../event-status';
@@ -27,11 +27,12 @@ import {
 /** R1 export: the chosen days, and the month to date from `monthFrom` (the page's financial month start). */
 export class DailyExportQueryDto extends ReportWindowQueryDto {
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Start of the month to date (ISO 8601 with offset); absent = no month-to-date part',
   })
   @IsOptional()
-  @Matches(INSTANT, { message: `monthFrom ${INSTANT_MESSAGE}` })
+  @IsInstant()
   monthFrom?: string;
 }
 

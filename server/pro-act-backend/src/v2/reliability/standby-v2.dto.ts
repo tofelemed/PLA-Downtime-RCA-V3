@@ -5,13 +5,13 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
-  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import { STANDBY_EVALUATIONS } from '../../reliability/entities/standby-equipment.entity';
 import {
@@ -35,10 +35,11 @@ export class StandbyEquipmentCreateDto {
   evaluation: (typeof STANDBY_EVALUATIONS)[number];
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description: 'Start of the standby duty (default now)',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveFrom?: string;
 
   @ApiPropertyOptional({ maxLength: 1000 })
@@ -49,9 +50,12 @@ export class StandbyEquipmentCreateDto {
 }
 
 export class StandbyEquipmentRetireDto {
-  @ApiPropertyOptional({ description: 'End of the standby duty (default now)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'End of the standby duty (default now)',
+  })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveTo?: string;
 }
 
@@ -70,12 +74,18 @@ export class StandbyListQueryDto extends ListQueryDto {
 }
 
 export class StandbyMetricsQueryDto {
-  @ApiProperty({ description: 'Window start (inclusive), ISO 8601' })
-  @IsISO8601()
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Window start (inclusive), ISO 8601',
+  })
+  @IsInstant()
   from: string;
 
-  @ApiProperty({ description: 'Window end (exclusive), ISO 8601' })
-  @IsISO8601()
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Window end (exclusive), ISO 8601',
+  })
+  @IsInstant()
   to: string;
 
   @ApiPropertyOptional({
@@ -111,13 +121,13 @@ export class StandbyRecordRowDto {
   @IsIn(STANDBY_RECORD_KINDS)
   kind: (typeof STANDBY_RECORD_KINDS)[number];
 
-  @ApiProperty()
-  @IsISO8601()
+  @ApiProperty({ format: 'date-time' })
+  @IsInstant()
   startedAt: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ format: 'date-time', nullable: true })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   endedAt?: string | null;
 
   @ApiProperty({ enum: STANDBY_OUTCOMES })

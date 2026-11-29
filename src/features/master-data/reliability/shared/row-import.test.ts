@@ -19,11 +19,17 @@ describe('pasted import rows (CSV or JSON)', () => {
     expect(parseDelimitedRows('[{').error).toBe('The JSON is not valid.');
   });
 
-  it('accepts only instants with their offset (a time without a zone is ambiguous)', () => {
+  it('accepts only instants with seconds and their offset, as the server does (R4)', () => {
     expect(isZonedInstant('2026-10-01T08:00:00Z')).toBe(true);
-    expect(isZonedInstant('2026-10-01T08:00+03:30')).toBe(true);
+    expect(isZonedInstant('2026-10-01T08:00:00.250+03:30')).toBe(true);
+    expect(isZonedInstant('2026-10-01T08:00+03:30')).toBe(false);
     expect(isZonedInstant('2026-10-01T08:00:00')).toBe(false);
     expect(isZonedInstant('2026-13-01T08:00:00Z')).toBe(false);
+  });
+
+  it('names a seconds-less time before the rows are sent', () => {
+    const { problems } = workOrderRowOf({ workOrderId: 'W', operationId: '1', kind: 'repair', startedAt: '2026-10-01T10:00+03:30', assetCode: 'P-101' });
+    expect(problems).toEqual(['startedAt must be an ISO 8601 time with seconds and its offset, e.g. 2026-10-01T08:00:00Z']);
   });
 
   it('maps standby log rows and numbers the problems as the server does (1 = first data row)', () => {

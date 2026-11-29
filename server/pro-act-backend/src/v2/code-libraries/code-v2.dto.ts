@@ -5,7 +5,6 @@ import {
   IsDecimal,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -16,6 +15,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   FAILURE_GROUP_KINDS,
   FailureGroupKind,
@@ -150,7 +150,7 @@ export class CodeV2CreateDto extends CodeV2FieldsDto {
     description: 'Start of validity (default now)',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveFrom?: string;
 }
 
@@ -160,7 +160,7 @@ export class CodeV2RetireDto {
     description: 'End of validity, exclusive (default now)',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   effectiveTo?: string;
 }
 
@@ -190,7 +190,7 @@ export class CodeV2ListQueryDto extends ListQueryDto {
     description: 'Codes valid at this instant (retired ones included)',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
+  @IsInstant()
   asOf?: string;
 
   @ApiPropertyOptional({ description: 'Include retired and deactivated codes' })

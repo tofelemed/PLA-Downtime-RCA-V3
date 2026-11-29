@@ -622,6 +622,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -631,6 +632,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -1249,6 +1251,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -1258,6 +1261,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive); at most 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -1559,6 +1563,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -1568,6 +1573,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive); at most 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -1786,6 +1792,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -1795,6 +1802,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2200,6 +2208,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2209,6 +2218,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2548,6 +2558,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2557,6 +2568,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2896,6 +2908,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -2905,6 +2918,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3244,6 +3258,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3253,6 +3268,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3592,6 +3608,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3601,6 +3618,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3939,6 +3957,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -3948,6 +3967,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4109,6 +4129,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4118,6 +4139,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4387,6 +4409,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4396,6 +4419,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive); at most 31 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4602,6 +4626,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4611,6 +4636,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4824,6 +4850,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -4833,6 +4860,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5065,6 +5093,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5074,6 +5103,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5360,6 +5390,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5369,6 +5400,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5669,6 +5701,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5678,6 +5711,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5858,6 +5892,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5867,6 +5902,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5975,6 +6011,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -5984,6 +6021,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6119,6 +6157,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6128,6 +6167,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6234,6 +6274,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6243,6 +6284,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6377,6 +6419,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "date-time",
               "example": "2026-10-09T10:15:00Z",
               "type": "string"
             }
@@ -6605,6 +6648,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6614,6 +6658,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6872,6 +6917,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -6881,6 +6927,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7152,6 +7199,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7161,6 +7209,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7566,6 +7615,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7575,6 +7625,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7792,6 +7843,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -7801,6 +7853,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -8027,6 +8080,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -8036,6 +8090,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -8242,6 +8297,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -8251,6 +8307,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -8382,6 +8439,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -8391,6 +8449,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -8776,6 +8835,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -8785,6 +8845,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9074,6 +9135,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9083,6 +9145,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9446,6 +9509,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9455,6 +9519,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9698,6 +9763,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9707,6 +9773,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9862,6 +9929,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -9871,6 +9939,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10115,6 +10184,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10124,6 +10194,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10377,6 +10448,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10386,6 +10458,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10465,6 +10538,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10474,6 +10548,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10599,6 +10674,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10608,6 +10684,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10893,6 +10970,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -10902,6 +10980,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -11199,6 +11278,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -11208,6 +11288,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -11493,6 +11574,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -11502,6 +11584,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -11633,6 +11716,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -11642,6 +11726,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12155,6 +12240,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12164,6 +12250,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -12235,6 +12322,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12244,6 +12332,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -12314,6 +12403,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12323,6 +12413,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12364,6 +12455,7 @@
             "in": "query",
             "description": "Periods of operational dates on or after this date (YYYY-MM-DD, plant production day)",
             "schema": {
+              "format": "date",
               "type": "string"
             }
           },
@@ -12373,6 +12465,7 @@
             "in": "query",
             "description": "Periods of operational dates before this date (exclusive, YYYY-MM-DD); ≤ 400 days after fromDate",
             "schema": {
+              "format": "date",
               "type": "string"
             }
           },
@@ -12899,6 +12992,7 @@
             "in": "query",
             "description": "Approval time window start (inclusive), ISO 8601",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12908,6 +13002,7 @@
             "in": "query",
             "description": "Approval time window end (exclusive), ISO 8601",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12951,6 +13046,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -12960,6 +13056,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13046,6 +13143,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13055,6 +13153,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13215,6 +13314,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13224,6 +13324,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13357,6 +13458,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13366,6 +13468,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13459,6 +13562,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13468,6 +13572,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13733,6 +13838,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -13742,6 +13848,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14107,6 +14214,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14116,6 +14224,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -14252,6 +14361,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14261,6 +14371,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14457,6 +14568,7 @@
             "in": "query",
             "description": "Instant the approved profile and rate versions must be in force at (ISO 8601 with an offset); default now",
             "schema": {
+              "format": "date-time",
               "example": "2026-10-19T08:00:00Z",
               "type": "string"
             }
@@ -14525,6 +14637,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14534,6 +14647,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14604,6 +14718,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14613,6 +14728,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14666,6 +14782,7 @@
             "in": "query",
             "description": "Plant date of the shift (YYYY-MM-DD)",
             "schema": {
+              "format": "date",
               "example": "2026-10-19",
               "type": "string"
             }
@@ -14720,6 +14837,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14729,6 +14847,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14782,6 +14901,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14791,6 +14911,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14844,6 +14965,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14853,6 +14975,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14906,6 +15029,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14915,6 +15039,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14980,6 +15105,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -14989,6 +15115,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15055,6 +15182,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15064,6 +15192,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15117,6 +15246,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15126,6 +15256,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15179,6 +15310,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15188,6 +15320,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15241,6 +15374,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15250,6 +15384,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15303,6 +15438,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15312,6 +15448,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15618,6 +15755,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -15627,6 +15765,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -16107,6 +16246,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -16116,6 +16256,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -16864,6 +17005,7 @@
             "in": "query",
             "description": "Cases opened at or after this instant (ISO 8601 with offset); the window counts a case by its opening",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -16873,6 +17015,7 @@
             "in": "query",
             "description": "Cases opened before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -17075,6 +17218,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -17084,6 +17228,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -17672,6 +17817,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -17681,6 +17827,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18081,6 +18228,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18090,6 +18238,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18255,6 +18404,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18264,6 +18414,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18409,6 +18560,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18418,6 +18570,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -18744,6 +18897,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18753,6 +18907,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18923,6 +19078,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18932,6 +19088,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18998,6 +19155,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19007,6 +19165,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19141,6 +19300,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19150,6 +19310,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19237,6 +19398,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19246,6 +19408,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19314,6 +19477,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19323,6 +19487,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19354,6 +19519,7 @@
             "in": "query",
             "description": "Instant the ages are measured at (ISO 8601 with offset); default: now",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -19385,6 +19551,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19394,6 +19561,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19447,6 +19615,7 @@
             "in": "query",
             "description": "Records created at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19456,6 +19625,7 @@
             "in": "query",
             "description": "Records created before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -19523,6 +19693,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19532,6 +19703,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19922,6 +20094,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -19931,6 +20104,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20061,6 +20235,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20070,6 +20245,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20219,6 +20395,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20228,6 +20405,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20409,6 +20587,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20418,6 +20597,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20680,6 +20860,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20689,6 +20870,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20804,6 +20986,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20813,6 +20996,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20936,6 +21120,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -20945,6 +21130,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -21090,6 +21276,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -21099,6 +21286,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -21367,6 +21555,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -21376,6 +21565,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -21566,6 +21756,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -21575,6 +21766,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22058,6 +22250,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22067,6 +22260,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22371,6 +22565,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22380,6 +22575,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22676,6 +22872,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22685,6 +22882,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22978,6 +23176,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -22987,6 +23186,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23268,6 +23468,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23277,6 +23478,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23579,6 +23781,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23588,6 +23791,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23890,6 +24094,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23899,6 +24104,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -23963,6 +24169,7 @@
             "in": "query",
             "description": "Instant the entries are in force at (default now); ignored with `history=true`",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24376,6 +24583,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24385,6 +24593,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24467,6 +24676,7 @@
             "in": "query",
             "description": "Window start (inclusive), ISO 8601",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24476,6 +24686,7 @@
             "in": "query",
             "description": "Window end (exclusive), ISO 8601",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24595,6 +24806,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24604,6 +24816,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24716,6 +24929,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24725,6 +24939,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24882,6 +25097,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24891,6 +25107,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24978,6 +25195,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (at most 31 days before `to`)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -24987,6 +25205,7 @@
             "in": "query",
             "description": "Window end (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -25047,6 +25266,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -25056,6 +25276,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -25296,6 +25517,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -25305,6 +25527,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -25525,6 +25748,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (at most 7 days before `to`)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -25534,6 +25758,7 @@
             "in": "query",
             "description": "Window end (exclusive); a stop reaching it is reported open",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           }
@@ -26291,6 +26516,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "format": "date",
               "example": "2027-03-01",
               "type": "string"
             }
@@ -26301,6 +26527,7 @@
             "in": "query",
             "description": "Inclusive; at most 62 days after from",
             "schema": {
+              "format": "date",
               "example": "2027-03-31",
               "type": "string"
             }
@@ -26341,6 +26568,7 @@
             "in": "path",
             "description": "Operational date",
             "schema": {
+              "format": "date",
               "example": "2027-03-01",
               "type": "string"
             }
@@ -26382,6 +26610,7 @@
             "in": "path",
             "description": "Operational date",
             "schema": {
+              "format": "date",
               "example": "2027-03-01",
               "type": "string"
             }
@@ -26432,6 +26661,7 @@
             "in": "query",
             "description": "Periods starting at or after this instant (ISO 8601 with offset)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -26441,6 +26671,7 @@
             "in": "query",
             "description": "Periods starting before this instant (exclusive); ≤ 400 days after from",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -26549,6 +26780,7 @@
             "in": "query",
             "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -26558,6 +26790,7 @@
             "in": "query",
             "description": "Window end, ISO 8601 (exclusive)",
             "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -28189,10 +28422,12 @@
           },
           "startTime": {
             "type": "string",
+            "format": "date-time",
             "description": "Record start, ISO 8601"
           },
           "endTime": {
             "type": "string",
+            "format": "date-time",
             "description": "Record end, ISO 8601 (absent = still open)"
           },
           "fieldRules": {
@@ -28558,10 +28793,12 @@
           },
           "from": {
             "type": "string",
+            "format": "date-time",
             "description": "Window start on the source observation time (inclusive)"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "description": "Window end (exclusive)"
           },
           "sourceObjectIds": {
@@ -28603,6 +28840,7 @@
           },
           "receivedAt": {
             "type": "string",
+            "format": "date-time",
             "description": "Receive instant for timestamp validation, ISO 8601"
           },
           "retained": {
@@ -28758,6 +28996,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of validity (ISO 8601). Default: now for a next version, the epoch for a first one"
           }
         },
@@ -28774,10 +29013,12 @@
         "properties": {
           "from": {
             "type": "string",
+            "format": "date-time",
             "description": "Window start, ISO 8601 (inclusive)"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "description": "Window end, ISO 8601 (exclusive)"
           }
         },
@@ -28845,6 +29086,7 @@
         "properties": {
           "date": {
             "type": "string",
+            "format": "date",
             "example": "2026-03-21",
             "description": "Operational date"
           },
@@ -28878,11 +29120,13 @@
         "properties": {
           "from": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-07T10:00:00+03:30",
             "description": "ISO 8601 with offset (inclusive)"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-07T11:00:00+03:30",
             "description": "ISO 8601 with offset (exclusive)"
           },
@@ -28944,11 +29188,13 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-10",
             "description": "First operational date (inclusive)"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date",
             "nullable": true,
             "description": "Operational date the version ends (exclusive)"
           },
@@ -29007,11 +29253,13 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-10",
             "description": "First operational date (inclusive)"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date",
             "nullable": true,
             "description": "Operational date the version ends (exclusive)"
           }
@@ -29026,6 +29274,7 @@
           },
           "regenerateFrom": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-01",
             "description": "With a reason: regenerate instances from this operational date (past included)"
           }
@@ -29082,11 +29331,13 @@
           },
           "localFrom": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-24",
             "description": "First operational date (inclusive)"
           },
           "localTo": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-26",
             "description": "Last operational date (inclusive); at most 62 days"
           },
@@ -29132,6 +29383,7 @@
         "properties": {
           "anchorDate": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-05",
             "description": "Operational date of cycle[0]"
           },
@@ -29171,10 +29423,12 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-10"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date",
             "nullable": true,
             "description": "Exclusive end date"
           }
@@ -29190,10 +29444,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -29256,10 +29512,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -29312,10 +29570,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -29358,10 +29618,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -29415,10 +29677,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -29599,11 +29863,13 @@
           },
           "campaignFrom": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "Campaign start (inclusive); absent = plan start"
           },
           "campaignTo": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "Campaign end (exclusive); absent = plan end"
           },
@@ -29644,6 +29910,7 @@
           },
           "utcStart": {
             "type": "string",
+            "format": "date-time",
             "description": "UTC start of the leaf (shift instance) the target is for"
           },
           "target": {
@@ -29666,11 +29933,13 @@
           },
           "validFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-11-01T02:30:00Z",
             "description": "Plan window start (inclusive)"
           },
           "validTo": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-12-01T02:30:00Z",
             "description": "Plan window end (exclusive)"
           },
@@ -29742,11 +30011,13 @@
           },
           "validFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-11-01T02:30:00Z",
             "description": "Plan window start (inclusive)"
           },
           "validTo": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-12-01T02:30:00Z",
             "description": "Plan window end (exclusive)"
           },
@@ -29805,11 +30076,13 @@
           },
           "validFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-11-01T02:30:00Z",
             "description": "Plan window start (inclusive)"
           },
           "validTo": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-12-01T02:30:00Z",
             "description": "Plan window end (exclusive)"
           },
@@ -29963,10 +30236,12 @@
           },
           "from": {
             "type": "string",
+            "format": "date-time",
             "description": "Shift starts from (inclusive), ISO 8601 with offset"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "description": "Shift starts until (exclusive); at most 92 days after from"
           }
         },
@@ -30022,10 +30297,12 @@
           },
           "windowFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Measurement window start, inside the slice window"
           },
           "windowTo": {
             "type": "string",
+            "format": "date-time",
             "description": "Measurement window end (exclusive)"
           }
         },
@@ -30332,10 +30609,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -30395,10 +30674,12 @@
           },
           "startTime": {
             "type": "string",
+            "format": "date-time",
             "example": "2027-03-01T06:00:00Z"
           },
           "endTime": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-03-01T14:00:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = still running"
@@ -30420,6 +30701,7 @@
         "properties": {
           "endTime": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "lotCode": {
@@ -30437,10 +30719,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -30520,10 +30804,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -30591,6 +30877,7 @@
           },
           "observedAt": {
             "type": "string",
+            "format": "date-time",
             "example": "2027-05-01T03:30:00Z"
           },
           "level": {
@@ -30902,6 +31189,7 @@
           },
           "localProductionDate": {
             "type": "string",
+            "format": "date",
             "example": "2027-03-01"
           },
           "timezone": {
@@ -30911,10 +31199,12 @@
           },
           "utcStart": {
             "type": "string",
+            "format": "date-time",
             "description": "UTC start of the production day (inclusive)"
           },
           "utcEnd": {
             "type": "string",
+            "format": "date-time",
             "description": "UTC end of the production day (exclusive)"
           },
           "basis": {
@@ -30934,7 +31224,8 @@
             "description": "SME R13: the source system whose status mapping decides release (default `import`)"
           },
           "approvedAtSource": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "evidenceRef": {
             "type": "string"
@@ -30982,10 +31273,12 @@
           },
           "from": {
             "type": "string",
+            "format": "date-time",
             "description": "Periods overlapping [from, to), ISO 8601 with offset"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "description": "Window end (exclusive); at most 92 days after from"
           }
         },
@@ -31345,10 +31638,12 @@
           },
           "from": {
             "type": "string",
+            "format": "date-time",
             "description": "Window start (inclusive), ISO 8601"
           },
           "to": {
             "type": "string",
+            "format": "date-time",
             "description": "Window end (exclusive), ISO 8601"
           },
           "unitIds": {
@@ -31381,10 +31676,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -31436,10 +31733,12 @@
         "properties": {
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2026-10-01T02:30:00Z"
           },
           "effectiveTo": {
             "type": "object",
+            "format": "date-time",
             "example": "2027-01-01T02:30:00Z",
             "nullable": true,
             "description": "Exclusive end; absent or null = open-ended"
@@ -31607,6 +31906,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "example": "2027-01-01T00:00:00Z",
             "description": "A past instant is a commissioning backdate (owner, 18 Oct 2026): it needs backdateReason (422 BACKDATE_REASON_REQUIRED), must follow the latest approved version (409 BACKDATE_REWRITES_HISTORY) and no period of the plant with an approved revision may overlap [effectiveFrom, now) (409 BACKDATE_OVERLAPS_APPROVED_VALUE, details.periods) unless restateApproved. Checked again at approval."
           },
@@ -31641,6 +31941,7 @@
           },
           "localDate": {
             "type": "string",
+            "format": "date",
             "example": "2026-10-19"
           },
           "shiftName": {
@@ -32344,10 +32645,12 @@
           },
           "targetCloseDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "actualCloseDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "rootCause": {
@@ -32462,10 +32765,12 @@
           },
           "targetCloseDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "actualCloseDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "rootCause": {
@@ -33017,6 +33322,7 @@
           },
           "changeDate": {
             "type": "string",
+            "format": "date",
             "description": "Calendar date of the change (YYYY-MM-DD)"
           },
           "relatedToIncident": {
@@ -33142,6 +33448,7 @@
           },
           "dueDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "status": {
@@ -33169,6 +33476,7 @@
           },
           "completedAt": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "CA4 completion date (defaults to now when marked done; never in the future)"
           },
@@ -33186,10 +33494,12 @@
           },
           "verificationWindowStart": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "verificationWindowEnd": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "verificationMethod": {
@@ -33259,6 +33569,7 @@
           },
           "dueDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "status": {
@@ -33286,6 +33597,7 @@
           },
           "completedAt": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "CA4 completion date (defaults to now when marked done; never in the future)"
           },
@@ -33303,10 +33615,12 @@
           },
           "verificationWindowStart": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "verificationWindowEnd": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "verificationMethod": {
@@ -33705,6 +34019,7 @@
           },
           "dueDate": {
             "type": "string",
+            "format": "date-time",
             "description": "ISO 8601 instant"
           },
           "linkType": {
@@ -33766,6 +34081,7 @@
           },
           "dueDate": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "ISO 8601 instant; null clears it"
           },
@@ -35121,6 +35437,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of this version (default now)"
           },
           "kind": {
@@ -35215,6 +35532,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of new and changed entries (default now)"
           },
           "dryRun": {
@@ -35250,6 +35568,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of this version (default now)"
           },
           "name": {
@@ -35263,6 +35582,7 @@
         "properties": {
           "effectiveTo": {
             "type": "string",
+            "format": "date-time",
             "description": "End of the entry (default now)"
           }
         }
@@ -35362,6 +35682,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of the standby duty (default now)"
           },
           "notes": {
@@ -35379,6 +35700,7 @@
         "properties": {
           "effectiveTo": {
             "type": "string",
+            "format": "date-time",
             "description": "End of the standby duty (default now)"
           }
         }
@@ -35404,10 +35726,12 @@
             ]
           },
           "startedAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "endedAt": {
             "type": "object",
+            "format": "date-time",
             "nullable": true
           },
           "outcome": {
@@ -35479,10 +35803,12 @@
           },
           "startedAt": {
             "type": "string",
+            "format": "date-time",
             "description": "Actual start of the operation (not the work-order creation)"
           },
           "endedAt": {
             "type": "object",
+            "format": "date-time",
             "nullable": true,
             "description": "Actual end; absent = still running"
           },
@@ -35664,6 +35990,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "Start of this version (default now)"
           },
           "notes": {
@@ -35824,6 +36151,7 @@
         "properties": {
           "postingDate": {
             "type": "string",
+            "format": "date",
             "example": "2026-11-03",
             "description": "Financial posting date chosen by finance (YYYY-MM-DD)"
           },
@@ -35872,6 +36200,7 @@
           },
           "effectiveFrom": {
             "type": "string",
+            "format": "date-time",
             "description": "UTC instant the version applies from"
           },
           "statuses": {

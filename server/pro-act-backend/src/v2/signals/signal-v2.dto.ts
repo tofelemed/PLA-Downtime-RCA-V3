@@ -4,7 +4,6 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -15,6 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import {
   INTERPOLATIONS,
   RATE_TIMEBASES,
@@ -157,11 +157,12 @@ export class SignalV2WriteDto {
   isAuthority?: boolean;
 
   @ApiPropertyOptional({
+    format: 'date-time',
     description:
       'Start of validity (ISO 8601). Default: now for a next version, the epoch for a first one',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsInstant()
   effectiveFrom?: string;
 }
 
@@ -184,11 +185,17 @@ export class SignalListQueryDto extends ListQueryDto {
 
 /** Body of POST /signals/{id}/preview and POST /signals/{id}/backfill: half-open `[from, to)`. */
 export class SignalWindowDto {
-  @ApiProperty({ description: 'Window start, ISO 8601 (inclusive)' })
-  @IsISO8601()
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Window start, ISO 8601 (inclusive)',
+  })
+  @IsInstant()
   from: string;
 
-  @ApiProperty({ description: 'Window end, ISO 8601 (exclusive)' })
-  @IsISO8601()
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Window end, ISO 8601 (exclusive)',
+  })
+  @IsInstant()
   to: string;
 }

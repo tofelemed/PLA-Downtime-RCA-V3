@@ -17,13 +17,8 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
-import {
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  MaxLength,
-} from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { DayCertificationService } from '../../close/day-certification.service';
 import { LossStatementV2Service } from '../loss-statement/loss-statement-v2.service';
@@ -45,7 +40,6 @@ import {
   toDayView,
 } from './production-day.view';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 62;
 
 export class DayParamDto {
@@ -53,8 +47,12 @@ export class DayParamDto {
   @IsUUID()
   unitId: string;
 
-  @ApiProperty({ example: '2027-03-01', description: 'Operational date' })
-  @Matches(DATE)
+  @ApiProperty({
+    format: 'date',
+    example: '2027-03-01',
+    description: 'Operational date',
+  })
+  @IsOperationalDate()
   localDate: string;
 }
 
@@ -63,15 +61,16 @@ export class DayListQueryDto {
   @IsUUID()
   unitId: string;
 
-  @ApiProperty({ example: '2027-03-01' })
-  @Matches(DATE)
+  @ApiProperty({ format: 'date', example: '2027-03-01' })
+  @IsOperationalDate()
   from: string;
 
   @ApiProperty({
+    format: 'date',
     example: '2027-03-31',
     description: `Inclusive; at most ${MAX_DAYS} days after from`,
   })
-  @Matches(DATE)
+  @IsOperationalDate()
   to: string;
 }
 
