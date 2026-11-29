@@ -1926,3 +1926,17 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 | 28 | Out of scope for now: multi-language, unit-of-measure conversion catalogue, sites in other time zones, area level, onboarding templates, OPC UA / REST / file sources. |
 | 29 | One detailed plan per phase; a fresh sub-agent per task plus a reviewer; unit tests + typecheck per task; tests use a realistic HDPE petrochemical example; full-plant e2e only at the end after the owner's go-ahead. |
 | 30 | Not answered; the data answers it: HDPE-TRAIN's flow map is in use (POLY1 → DRY1 → Extruder1 → BAG1, entry "2026-11-15 — Marun only"), so the flow fixes stay in Phase 7. Only Extruder1 owns the production account today. |
+
+### 2026-11-29 — follow-up answers F0–F9 (owner)
+
+| # | Decision |
+|---|---|
+| F8 | **Marun's production day starts at 06:00 Tehran and runs two 12-hour shifts: Day 06:00–18:00, Night 18:00–06:00.** The HDPE-TRAIN calendar (3 × 8 h, A/B/C) and the 00:00 day cut of loss-accounting policy v3 and the OT day feed are wrong and get corrected. Day windows on the gateway: 02:30Z → 02:30Z; Day shift 02:30Z–14:30Z, Night 14:30Z–02:30Z; planned 336 t per shift, 672 t per day at 28 t/h (HD5502). |
+| F9 | Payload contract choices accepted: signed shortfall, statuses DETECTED / CONFIRMED / CORRECTED / CANCELLED, `published_at`, closed schemas, illustrative PI names until the data team sends the real list. |
+| F0 | Use the Marun data, in two steps because it is internally consistent but built on the wrong calendar (F8): (1) an as-is snapshot now, restored into `proact-test-postgres`, as the regression net while Phases 1–3 change code; (2) after Phase 4, the Marun setup is corrected (2 × 12 h from 06:00, cadence per unit) and two weeks of HDPE test data are regenerated with a committed, repeatable seeder; that becomes the baseline for Phases 5–8. |
+| F1 | Grade catalogue at organisation level (one code, name, family, spec per grade); each plant enables the grades it makes; rates, transition standards, plans and prices stay per unit. |
+| F2 | Parsed events kept permanently; measurement samples 90 days; per-period actuals summaries stored permanently. |
+| F3 | **Lab environment: IRR values and FX rates are deleted outright, no archive.** The migration deletes them and drops `fx_rates`; its `down` recreates the empty table only (data loss accepted by the owner). Supersedes the archive approach in decision 10. |
+| F4 | Day-accounted days show: "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." |
+| F7 | Operational environment variables live in `.env` (one validated config, task 0.5); plant settings live in the database (versioned, approved). New keys are added with defaults to `.env.example` and `docker-compose.yml`. |
+| F5, F6 | Still open (F6 re-explained to the owner on 29 Nov). |

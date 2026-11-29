@@ -5,7 +5,7 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 | # | Phase | Question | Decision (owner's answer) |
 |---|---|---|---|
 | 1 | P0 | Branching | Current work committed; **all phases on one new branch `fix/foundation`** (created 29 Nov) |
-| 2 | P0 | Baseline for comparing every phase | The Marun HDPE-TRAIN 1–14 Nov test data, dumped read-only and restored into the throwaway test DB (see F0) |
+| 2 | P0 | Baseline for comparing every phase | Marun data in two steps (see F0) |
 | 3 | P0 | Fix changes figures of approved days | Approved days unchanged; restatement proposal per day; owner approves month by month |
 | 4 | P1 | Time zone owner | The plant |
 | 5 | P1 | Production-day start owner | Calendar version in force; must equal a shift start |
@@ -13,7 +13,7 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 | 7 | P1 | Weekend days, month calendar | Editable plant settings used by reports and close; **both Gregorian and Persian supported, plant chooses** |
 | 8 | P1 | Time handling | UTC in DB and API; offset required on input; calendar maths on the server; frontend shows plant zone |
 | 9 | P2 | Currency | USD only |
-| 10 | P2 | Existing IRR values | **Remove them** (via an archive so the migration stays reversible, see F3) |
+| 10 | P2 | Existing IRR values | **Deleted outright** (lab environment, see F3) |
 | 11 | P2 | CSV currency columns | Second pair removed; one USD value column |
 | 12 | P3 | Gateway tags | Yes, the gateway publishes anything we ask: `measurement` message type in scope |
 | 13 | P3 | PI and other non-MQTT paths | Off in P3, deleted in P8 |
@@ -35,17 +35,29 @@ Answered by the owner on 29 Nov 2026 and recorded in `plans/DECISIONS.md` ("2026
 | 29 | — | Execution and testing | As proposed; tests use a realistic HDPE petrochemical example |
 | 30 | P5/P7 | Flow map in use? | Not answered; the Marun data has POLY1 → DRY1 → Extruder1 → BAG1, so yes (F6) |
 
-## Follow-up (29 Nov) — confirm or replace
+## Follow-up (29 Nov)
 
-| # | Topic | Why it needs a word | Proposed decision | Your answer |
-|---|---|---|---|---|
-| F0 | Baseline source (#2) | You asked which is better: the Marun data or a fresh seed. The 1–14 Nov stops, declared days, approvals and investigations were created partly over MQTT and by hand with scratch scripts that are not in the repo, so a seed cannot rebuild them exactly | Use the Marun HDPE-TRAIN data: pg_dump the dev DB (read-only) → restore into `proact-test-postgres` → baseline and all recalculations there. The dev DB is never recalculated. I start the containers only after your "go" | |
-| F1 | Grade scope (#21) | A grade code like HD5502 is a company product: the same code and spec at every Marun plant that makes it. What differs per plant/line is its rate, transition times, plan and price. Today products belong to one plant; organisation products exist but cannot be planned | **Grade catalogue at organisation level** (one code, name, family, spec), each plant enables the grades it makes; rates, transition standards, plans and prices stay per unit. Built in P5; HDPE-TRAIN's grades move to the Marun catalogue | |
-| F2 | Data after the 30-day raw window (#27) | Raw messages are only for replay and audit. Recalculating an old day must not need them | Parsed events kept permanently; measurement samples kept 90 days; per-period actuals summaries stored permanently so any restatement works without raw data. Corrections older than 30 days arrive as a new revision from the gateway and still apply | |
-| F3 | Removing IRR data (#10) | Approved valuation rows are locked by design, and every migration must be reversible | One migration copies IRR rows and FX rates into an `archive` schema, deletes them, drops the FX table; `down` restores. The archive is dropped at the end of the fix work after you check it | |
-| F4 | Wording for day-accounted days (#17) | You asked for friendly text | "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." | |
-| F5 | Grade-change time (#20) | Confirming my reading of your answer | Every grade change costs plan output (the plan does not schedule it). It shows as **transition loss**, split into "within standard" (normal for that grade pair) and "over standard" (the part to improve). HDPE-TRAIN's policy moves to `loss` with a new version | |
-| F7 | Where settings live (owner, 29 Nov: "should be in .env, not hardcoded") | Two kinds of setting: server operation vs plant business rules. CLAUDE.md also forbids me editing `.env*` files | **Operational** values (retention, job intervals, batch sizes, look-back windows, timeouts, retries, MQTT session) → `.env`, one validated config module (task 0.5). **Plant business rules** (reminders, coding gates, micro-stop, RCA triggers, cadence, flow look-back) → plant settings in the DB, versioned and approved, because they differ per plant and need an audit trail. I add new keys with defaults to `.env.example` and `docker-compose.yml` (permission for those two files only); your real `.env` files stay yours | |
-| F8 | When does Marun's production day start? | Today two values disagree: the HDPE calendar has shifts A 06–14, B 14–22, C 22–06 (day starts 06:00), but the loss-accounting policy and today's OT day feed cut days at 00:00. A day message can replace three shift messages only if the day equals the three shifts | **06:00 → 06:00 Tehran** (the shift calendar); the gateway sends day windows 02:30Z → 02:30Z. If Marun really reports 00:00 → 24:00, the shift times must change instead | |
-| F9 | Choices in the payload contract ([06](06_MQTT_PAYLOAD_CONTRACT.md)) | Beyond your field list | Shortfall is signed (negative = overproduction, never a loss); PLA status DETECTED / CONFIRMED / CORRECTED, plus CANCELLED for a withdrawn event or one replaced by a day message; `published_at` added for clock checks; unknown fields refused (new field = new `schema_version`); PI point names illustrative until the data team sends the real list | |
-| F6 | Flow map (#30) | Unanswered; the data answers it | Flow map is in use → flow fixes in P7; automatic "starved by upstream" replaces the manually entered "No powder feed" stops for new data | |
+| # | Topic | Decision | Status |
+|---|---|---|---|
+| F0 | Baseline source | Marun data in two steps: (1) as-is snapshot in the test DB as the regression net for Phases 1–3; (2) after Phase 4, Marun setup corrected (F8) and two weeks of HDPE test data regenerated by a committed seeder → baseline for Phases 5–8 | Decided |
+| F1 | Grade scope | Grade catalogue at organisation level; plants enable the grades they make; rates, transitions, plans, prices per unit | Decided |
+| F2 | Data after the 30-day raw window | Parsed events permanent; samples 90 days; per-period actuals summaries permanent | Decided |
+| F3 | IRR data | Lab environment: deleted outright, FX table dropped, no archive | Decided |
+| F4 | Day-accounted wording | "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals." | Decided |
+| F5 | Grade-change time | Every grade change costs plan output (the plan does not schedule it) → transition loss, split "within standard" / "over standard"; HDPE-TRAIN policy moves to `loss` | **Open — confirm** |
+| F6 | Flow map | See the plain explanation below | **Open — answer the two questions below** |
+| F7 | Where settings live | Operational env variables in `.env` (one validated config); plant settings in the DB, versioned and approved | Decided |
+| F8 | Production day and shifts | **Day starts 06:00 Tehran; two 12-hour shifts: Day 06:00–18:00, Night 18:00–06:00** | Decided |
+| F9 | Payload contract choices | Signed shortfall, statuses incl. CANCELLED, `published_at`, closed schemas | Decided |
+
+### F6 in plain words
+
+The **flow map** is the list of which unit feeds which: POLY1 (reactors) → DRY1 (dryer) → Extruder1 → BAG1 (silos, bagging). It is already set up for HDPE-TRAIN.
+
+Why it matters — an example: Reactor 1 trips for 2 hours. Extruder1 runs out of powder and stops too, although nothing is wrong with the extruder.
+- **Today** someone types a second stop on Extruder1, "No powder feed", for each upstream stop (the test data has one per upstream stop). The loss lands on Extruder1 and the link to the reactor is manual.
+- **With the flow fix** the app creates Extruder1's "starved by POLY1" loss automatically from the reactor stop, charges it to Reactor 1 as the cause, and counts it once.
+
+Two questions:
+1. Should the app create the "starved by upstream" loss automatically from the flow map? Proposed: **yes** (flow fixes in Phase 7).
+2. Is there a powder silo or buffer between DRY1 and Extruder1 that keeps the extruder running through short upstream stops? If yes, how many hours of cover at full rate? Proposed: enter it as the buffer on the DRY1 → Extruder1 route, so a stop shorter than the cover costs nothing.
