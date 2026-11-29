@@ -2,12 +2,12 @@
 
 This runbook exports the HDPE-TRAIN report figures of 1–14 Nov 2026 **as they are**, including the wrong 3 × 8 h calendar and the 00:00 day cut. It also compares two exports with zero tolerance. It catches unintended changes in Phases 1–3. It is not the truth about Marun: Task 4.11 makes the corrected baseline, `hdpe-2026-11.json`.
 
-- Exporter: `scripts/foundation/export-baseline.ts` → `test/baseline/hdpe-2026-11-asis.json`
+- Exporter: `scripts/foundation/export-baseline.ts` → `BASELINE_OUT`. The committed reference is `test/baseline/hdpe-2026-11-asis.json`, exported by 0.3b and never an output again.
 - Compare: `scripts/foundation/compare-baseline.ts <before.json> <after.json>`
   - exit 0: `0 differences`;
   - exit 1: differences;
   - exit 2: usage or read error.
-- Time facts: `scripts/foundation/time-facts.sql` → `docs/foundation/time-facts-2026-11-29.txt`
+- Time facts: `scripts/foundation/time-facts.sql`. 0.3b's run is committed as `docs/foundation/time-facts-2026-11-29.txt`; later runs write next to `$OUT`.
 
 > **The throwaway DB lives in RAM** (`docker-compose.testdb.yml` mounts its data dir on tmpfs).
 > `proact_baseline` is lost on any container restart or `npm run testdb:down`, so every run restores from
@@ -37,6 +37,8 @@ The file is 27,174,802 bytes, taken at 19:41:39 UTC. **Do not take it again.** E
 
 ```bash
 DUMP=D:/HMI_Project_Usama/backups/proact-2026-11-29-baseline.dump
+REFERENCE=test/baseline/hdpe-2026-11-asis.json   # the committed as-is baseline: read only, never an output
+OUT=D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-$(date -u +%Y%m%dT%H%M%SZ).json   # this run's export: outside the repository, a new name every run
 docker exec proact-test-postgres dropdb -U postgres --if-exists proact_baseline   # stop the baseline server first
 docker exec proact-test-postgres createdb -U postgres proact_baseline
 docker exec -i proact-test-postgres pg_restore -U postgres -d proact_baseline --no-owner --no-privileges < "$DUMP"
@@ -74,11 +76,18 @@ RECALC_FROM=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 curl -sS -X POST "$BASELINE_API/v2/production-periods/recalculate" -H "Authorization: Bearer $TOKEN" -H "X-Tenant-Id: $TENANT_ID" -H "Idempotency-Key: $(node -p 'crypto.randomUUID()')" -H "Content-Type: application/json" -d '{"from":"2026-10-31T20:30:00Z","to":"2026-11-14T20:30:00Z"}'   # {"queued":14} on this dump
 until [ "$(docker exec proact-test-postgres psql -U postgres -d proact_baseline -tAc "SELECT count(*) FROM actuals_jobs WHERE state IN ('queued','running')")" = 0 ]; do sleep 30; done   # ~15 s on 2026-11-29; give up after 60 min
 docker exec proact-test-postgres psql -U postgres -d proact_baseline -c "SELECT state, result->>'reused' AS actuals_reused, result->>'calculation' AS calculation, count(*) FROM actuals_jobs WHERE created_at >= '$RECALC_FROM' GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"   # record it next to the compare result
-docker exec -i proact-test-postgres psql -v ON_ERROR_STOP=1 -U postgres -d proact_baseline < scripts/foundation/time-facts.sql > ../../docs/foundation/time-facts-2026-11-29.txt   # 0.3b only; add the run time as the file's first line
-BASELINE_DUMP="$DUMP" BASELINE_OUT=test/baseline/hdpe-2026-11-asis.json npx ts-node scripts/foundation/export-baseline.ts
+docker exec proact-test-postgres psql -U postgres -d proact_baseline -c "SELECT 'actuals' AS stage, engine_version, count(*) FROM actuals_runs WHERE created_at >= '$RECALC_FROM' GROUP BY 2 UNION ALL SELECT 'calculation', engine_version, count(*) FROM calculation_runs WHERE created_at >= '$RECALC_FROM' GROUP BY 2 ORDER BY 1, 2"   # engine versions of the runs this recalculation created; record it too
+mkdir -p "$(dirname "$OUT")"
+docker exec -i proact-test-postgres psql -v ON_ERROR_STOP=1 -U postgres -d proact_baseline < scripts/foundation/time-facts.sql > "${OUT%.json}-time-facts.txt"
+BASELINE_DUMP="$DUMP" BASELINE_OUT="$OUT" npx ts-node scripts/foundation/export-baseline.ts
+npx ts-node scripts/foundation/compare-baseline.ts "$REFERENCE" "$OUT"
 ```
 
 After the export, stop the server (Ctrl+C in its terminal). Check that `netstat -ano | grep -E ':4014 .*LISTENING'` prints nothing.
+
+The block never writes into the repository:
+- `$OUT` and its `-time-facts.txt` file get a new name on every run, outside the repository. `test/baseline/` is not git-ignored.
+- The committed files come from 0.3b's own run and are never written again: `test/baseline/hdpe-2026-11-asis.json`, and `docs/foundation/time-facts-2026-11-29.txt` (run at 19:55:07 UTC, with the run time added as its first line).
 
 Notes:
 
@@ -92,22 +101,17 @@ Notes:
 
 ## Prove determinism
 
-Restore and run again (the block above, server stopped first). Use `BASELINE_OUT=test/baseline/hdpe-2026-11-asis.rerun.json` and skip the time-facts line. Then compare:
-
-```bash
-npx ts-node scripts/foundation/compare-baseline.ts test/baseline/hdpe-2026-11-asis.json test/baseline/hdpe-2026-11-asis.rerun.json
-```
-
-Expect `0 differences`, then delete the rerun file. On 2026-11-29 the result was `0 differences`.
-
-**Rerun the export on a different calendar day at least once (at Phase 1 exit) to catch clock-dependent figures.** The 0.3b rerun came 6 minutes after the first run, and the `month_close` version, for one, is resolved at `now()`.
+At the as-is code, the block's final compare (`$REFERENCE` against a fresh `$OUT`) must print `0 differences`. On 2026-11-29 it did so on two reruns at `91b9aea3`, both within 25 minutes of the reference export.
 
 ## After each of Phases 1–3
 
-1. Restore and run from the **same dump**, on that phase's build.
-2. Export to a new file, e.g. `test/baseline/hdpe-2026-11-asis.p1.json`. Never overwrite the committed baseline.
-3. Compare the new file with `test/baseline/hdpe-2026-11-asis.json`. Every difference must map to a fault ID fixed in that phase.
-4. Record the job-outcome table next to the compare result (next section).
+1. Restore and run the block from the **same dump**, on that phase's build. The block exports to a new `$OUT` outside the repository and compares it with `$REFERENCE`. Never write into `test/baseline/hdpe-2026-11-asis.json`.
+2. Record in `docs/foundation/08_PHASE_LOG.md`:
+   - the `$OUT` path and the compare output;
+   - the job-outcome table and the engine-version table;
+   - any migrations the boot applied.
+3. Every difference must map to a fault ID fixed in that phase. Every engine-logic change of the phase must show a recompute in its stage (next section).
+4. **Phase 1 only:** run the block again **on a different calendar day** with the same build. Compare the two Phase 1 exports (`compare-baseline.ts <first $OUT> <second $OUT>`); expect `0 differences`. Any difference is a clock-dependent figure. The 0.3b reruns came minutes after the reference, and the `month_close` version, for one, is resolved at `now()`.
 
 ## Reading a phase-exit compare
 
@@ -115,21 +119,32 @@ The recalculation does not always recompute. It reuses work whose input hash is 
 
 | Stage | Reused when | Hash includes | Job result |
 | --- | --- | --- | --- |
-| Actuals (plan 2.4) | actuals input hash unchanged | `ACTUALS_ENGINE_VERSION` (`src/periods/actuals-runner.service.ts:264`) | `reused: true`; recomputed: `reused: false` |
-| Calculation run (plan 2.5), draft day | run input hash unchanged | `RUN_ENGINE_VERSION` = accounting + KPI + valuation engine versions (`src/accounting/run-input-hash.ts:12,21`) | `calculation: unchanged`; recomputed: `validated` (or `failed`) |
-| Approved day | always kept | — | `calculation: revision_locked`. The approved figures stay. The current engine's result appears only as an open change proposal (`period-change-proposals/…` figures) |
+| Actuals (plan 2.4), every day | actuals input hash unchanged | `ACTUALS_ENGINE_VERSION` (`src/periods/actuals-runner.service.ts:264`) | `reused: true`; recomputed: `reused: false` |
+| Calculation run (plan 2.5), draft day (10–14 Nov) | run input hash unchanged | `RUN_ENGINE_VERSION` = accounting + KPI + valuation engine versions (`src/accounting/run-input-hash.ts:12,21`) | `calculation: unchanged`; recomputed: `validated` (or `failed`) |
+| In-review day (7–9 Nov) | always kept (lifecycle ≠ draft, `src/accounting/accounting-run.service.ts:121-131`) | — | `calculation: revision_locked`. No new run and no proposal: a changed hash only marks the revision stale (`src/reconciliation/workflow-revision-hooks.ts:40-52`), and all three are already stale in this dump. **These days never show an engine change, bumped or not.** |
+| Approved day (1–6 Nov) | always kept | — | `calculation: revision_locked`. The approved figures stay. A changed hash (inputs, policies, or a bumped engine version) opens or refreshes the change proposal with a preview from the current engine (`period-change-proposals/…` figures). An unchanged hash does nothing (`workflow-revision-hooks.ts:40-52`, `src/reconciliation/proposal-writer.ts:271-273`). Today 1, 2, 4 and 6 Nov have an open proposal; 3 and 5 Nov have none |
 
-**The baseline outcome** was the same on both 2026-11-29 runs. There were 14 jobs, all `completed`:
+**The baseline outcome** was the same on all three 2026-11-29 runs. There were 14 jobs, all `completed`:
 - actuals reused 14 of 14;
-- calculation `validated` 5 (10–14 Nov) and `revision_locked` 9 (1–9 Nov).
+- calculation `validated` 5 (draft, 10–14 Nov);
+- calculation `revision_locked` 9: 6 approved (1–6 Nov) and 3 in review (7–9 Nov).
 
-The 5 draft days are recomputed on every restore of this dump. Their stored runs (15 Nov, engine `2.9.0+kpi.2.7.11+val.2.8.1`) carry a different input hash than the same engine computes now.
+The engine-version table showed `calculation | 2.9.0+kpi.2.7.11+val.2.8.1 | 5` and no new actuals runs. The 5 draft days are recomputed on every restore of this dump. Their stored runs (15 Nov) were made by the same engine as now but carry a different input hash.
+
+**What the reports show.**
+- Downtime, OEE, loss tree and reconciliation trend read the shown revision's **stored run** (`SHOWN`, `src/v2/reports/report-sql.ts:21-40`): the approved revision's run, else the open revision's run. The loss statement also reads stored runs, by revision.
+- Only two things are computed at read time:
+  - the grouping (day, week and month keys and their boundaries);
+  - the downtime report's calendar basis. It holds day boundaries plus calendar-time downtime KPIs read live from `production_events` (`src/v2/reports/calendar-basis-sql.ts`).
+- So engine-output changes reach the report figures only through the recomputed draft days (10–14 Nov). For approved days, a changed hash reaches only the proposal figures.
 
 How to read a result:
 
-- **Every phase-exit run records the job-outcome table** (the `SELECT state, actuals_reused, calculation …` line above) next to the compare result.
-- **"0 differences" with every job reused (`reused: true`, `unchanged`, `revision_locked`) after an engine-logic change is a defect, not a pass.** It means the change forgot to bump its engine version constant. For example, an actuals change that still shows 14 of 14 `actuals_reused = true` did not bump `ACTUALS_ENGINE_VERSION`.
-- Read-time reports are computed on every request, so their changes show without any recalculation: downtime, OEE, loss tree and reconciliation trend.
+- **Every phase-exit run records the job-outcome table and the engine-version table** next to the compare result.
+- **After any engine-logic change in a phase, that stage's rows must show a recompute, whatever the difference count:**
+  - for an actuals change, actuals runs recomputed (`actuals_reused = false`) with the new `ACTUALS_ENGINE_VERSION` in the engine-version table;
+  - for an accounting, KPI or valuation change, the draft days recomputed.
+- **A changed stage that shows only reuse means a missed engine-version bump: a defect, not a pass.** On this dump the 5 draft days are recomputed on every restore anyway. So for a calculation change, the proof is the engine-version table: the new calculation runs must carry a `RUN_ENGINE_VERSION` other than `2.9.0+kpi.2.7.11+val.2.8.1`.
 
 ## What the export contains
 
@@ -150,4 +165,10 @@ These are left out:
 
 Decimals stay strings and are compared as strings.
 
-Only Extruder1 has production periods in the window. For POLY1, DRY1 and BAG1 the loss statement carries only its envelope figures. EXT-Line2 is not exported; it has no events and no periods in the window.
+**Coverage limits.** Each phase exit must read its compare with these in mind:
+
+- **Only Extruder1 has production periods in the window.** For POLY1, DRY1 and BAG1, every period-based report is empty: totals `"0"`, loss-tree `periods` 0, data-quality notes `["no_data"]`.
+- **The other three units' only content is `downtime-day/<unit>/calendarBasis/*`.** It holds the plant days on the 06:00 boundaries, which is useful for P1 day-cut changes. It also holds calendar-time downtime KPIs read live from `production_events`: downtime total and unplanned, stop count, calendar availability, and MTBF (unavailable: no failures).
+- **OEE values are null for every unit, day and week, Extruder1 included** (`no_data` / `actuals_missing`). The baseline cannot catch an OEE calculation regression in Phases 1–3. It checks only the OEE keys (Saturday weeks) and the row and missing counts.
+- **Engine-output changes reach the report figures only through the 5 recomputed draft days** (10–14 Nov; see "What the reports show"). In-review days (7–9 Nov) never show them. Approved days (1–6 Nov) show them only in the proposal figures, and only when the hash changes.
+- EXT-Line2 is not exported; it has no events and no periods in the window.
