@@ -15,7 +15,8 @@ const refusal = () =>
         message: 'defaultBasis must be one of the following values: economic_impact, contribution_margin, standard_cost',
         constraint: 'isIn',
       },
-      { field: 'reportingCurrencies', message: 'each value in reportingCurrencies must be an ISO 4217 code', constraint: 'matches' },
+      // USD only (owner decision 9, Task 2.2): the DTO's own message for any other currency
+      { field: 'reportingCurrencies', message: 'reportingCurrencies must be ["USD"]', constraint: 'isIn' },
       { field: 'ownerTestProbe', message: 'property ownerTestProbe should not exist', constraint: 'whitelistValidation' },
     ],
     correlationId: 'corr-1',
@@ -29,7 +30,7 @@ describe('refused fields read with the form’s own labels and choice names (own
       label: 'Default valuation view',
       message: 'Must be one of: Economic impact (lost sales + incremental costs), Contribution margin, Standard cost',
     });
-    expect(currencies).toMatchObject({ label: 'Reporting currencies', message: 'Each value in Reporting currencies must be an ISO 4217 code' });
+    expect(currencies).toMatchObject({ label: 'Reporting currency', message: 'Must be ["USD"]' });
     expect(unexpected).toMatchObject({ label: 'Unexpected field', message: 'ownerTestProbe', unexpected: true });
     expect([basis, currencies].map((entry) => `${entry.label}: ${entry.message}`).join(' ')).not.toMatch(
       /economic_impact|contribution_margin|defaultBasis|reportingCurrencies/,
