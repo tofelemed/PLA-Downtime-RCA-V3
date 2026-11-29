@@ -78,9 +78,9 @@ Topic rules:
 |---|---|---|---|---|---|---|---|
 | `schema_version` | string | ✓ | ✓ | ✓ | ✓ | `"1.0"`. The schema is closed: an unknown field is refused. A new field needs a new version agreed first | `"1.0"` |
 | `message_type` | enum | ✓ | ✓ | ✓ | ✓ | `pla_declared` · `downtime_stop` · `measurement` · `gateway_status`; must match the topic | `"pla_declared"` |
-| `event_id` | string ≤ 96 | ✓ | ✓ | ✓ | — | Namespaced, unique across sites, upper case: `<SITE>-<PLANT>-<UNIT>-<TYPE>-<key>`. Minted once, never reused, never changed by a correction | `"MRN-HDPE-EXT1-PLA-20261103-B"` |
+| `event_id` | string ≤ 96 | ✓ | ✓ | ✓ | — | Namespaced, unique across sites, upper case: `<SITE>-<PLANT>-<UNIT>-<TYPE>-<key>`. Minted once, never reused, never changed by a correction | `"MRN-HDPE-EXT1-PLA-20261103-SHIFT-NIGHT"` |
 | `event_revision` | integer ≥ 1 | ✓ | ✓ | ✓ (= 1) | — | Increases on every content change; gaps are allowed. The same revision with different content is a conflict | `2` |
-| `published_at` | instant | ✓ | ✓ | ✓ | ✓ | When the gateway built the message (UTC, `Z`) | `"2026-11-03T18:42:10Z"` |
+| `published_at` | instant | ✓ | ✓ | ✓ | ✓ | When the gateway built the message (UTC, `Z`) | `"2026-11-03T14:42:10Z"` |
 | `unit_code` | code | ✓ | ✓ | ✓ | — | Traverse Forge unit code: `POLY1`, `DRY1`, `Extruder1`, `BAG1` | `"Extruder1"` |
 | `production_date` | date | ✓ | ✓ | — | — | Gregorian `YYYY-MM-DD`: the operational day that contains the window or stop start | `"2026-11-03"` |
 | `pi_source` | object | opt | opt | — | — | PI provenance, stored as sent; never changes a figure (§2.3) | see §3 samples |
@@ -91,12 +91,11 @@ Topic rules:
 
 - RFC 3339 with `Z` (preferred) or `±HH:MM`. These forms are refused: `+0330`, a time with no offset (`2026-11-03T06:00:00`), epoch numbers, and the PI open-frame sentinel `9999-12-31T23:59:59Z`.
 - Precision is at most milliseconds. PI keeps 100 ns ticks, so truncate them.
-- Windows are half-open `[start, end)`: the end is the next boundary (`…T18:30:00Z`), never `…T18:29:59Z`.
+- Windows are half-open `[start, end)`: the end is the next boundary (`…T14:30:00Z`), never `…T14:29:59Z`.
 - PLA boundaries are whole minutes (seconds `00`, no fraction).
 - Durations are never sent; Traverse Forge computes them in seconds.
-- **HDPE-TRAIN calendar:** shifts A 06:00–14:00, B 14:00–22:00 and C 22:00–06:00 Tehran.
-- A production day runs 06:00 → 06:00 Tehran (02:30Z → 02:30Z), so it is the union of shifts A, B and C. Shift C belongs to the date it starts (C of 3 Nov: `2026-11-03T18:30:00Z` → `2026-11-04T02:30:00Z`, `production_date` `2026-11-03`).
-- See open point 1: today's PLA feed cuts days at 00:00 Tehran.
+- **HDPE-TRAIN calendar (owner, F8):** two 12-hour shifts, `Day` 06:00–18:00 (02:30Z–14:30Z) and `Night` 18:00–06:00 Tehran (14:30Z–02:30Z the next day).
+- A production day runs 06:00 → 06:00 Tehran (02:30Z → 02:30Z), so it is the union of the Day and Night shifts. The Night shift belongs to the date it starts (Night of 3 Nov: `2026-11-03T14:30:00Z` → `2026-11-04T02:30:00Z`, `production_date` `2026-11-03`).
 
 ### 2.2 `event_id` keys
 
@@ -104,8 +103,8 @@ Unit tags in ids are `POLY1`, `DRY1`, `EXT1` and `BAG1`. The id is opaque to Tra
 
 | Type | Key | Example |
 |---|---|---|
-| `pla_declared`, shift | production date + shift name | `MRN-HDPE-EXT1-PLA-20261103-B` |
-| `pla_declared`, day | production date + `DAY` | `MRN-HDPE-EXT1-PLA-20261104-DAY` |
+| `pla_declared`, shift | production date + `SHIFT-` + shift name in upper case | `MRN-HDPE-EXT1-PLA-20261103-SHIFT-NIGHT` |
+| `pla_declared`, day | production date + `DAILY` (never `DAY`, which is a shift name) | `MRN-HDPE-EXT1-PLA-20261104-DAILY` |
 | `downtime_stop` | Original start in UTC to the minute, plus `-2`, `-3` … if two stops on the unit start in the same minute. The id keeps the original start even if a later revision corrects it | `MRN-HDPE-EXT1-DT-20261103T1205Z` |
 | `measurement` | End of the batch in UTC | `MRN-HDPE-EXT1-MEAS-20261103T120600Z` |
 
@@ -179,10 +178,10 @@ The schemas check shape only. Calendar validity (`2026-11-31`), the order of tim
 |---|---|---|---|
 | envelope | — | ✓ | §2 (`event_id`, `event_revision`, `published_at`, `unit_code`, `production_date`) |
 | `cadence` | `shift` \| `day` | ✓ | The grain of this message. Day is used while the weigher is faulty |
-| `shift_name` | code | when `cadence` = `shift` | The calendar shift name (`A`, `B`, `C`); must be absent for `day` |
+| `shift_name` | code | when `cadence` = `shift` | The calendar shift name (`Day`, `Night`); must be absent for `day`. Not an enum in the schema: an unknown name is flagged (§4.2), and a calendar change needs no new schema version |
 | `period_start`, `period_end` | boundary | ✓ | The shift or day window in UTC, half-open |
-| `product_code` | code | ✓ | The grade that ran, e.g. `HD5502` (28 t/h). For a grade change inside the window, see open point 4 |
-| `planned` | quantity | ✓ | Planned output for the window (HD5502: 224 t per shift, 672 t per day) |
+| `product_code` | code | ✓ | The grade that ran, e.g. `HD5502` (28 t/h). For a grade change inside the window, see open point 3 |
+| `planned` | quantity | ✓ | Planned output for the window (HD5502: 12 h × 28 t/h = 336 t per shift, 672 t per day) |
 | `actual_good` | quantity | ✓ | Actual good output, ≥ 0 |
 | `shortfall` | quantity | ✓ | `planned − actual_good`, signed. A negative value means overproduction (stored, never a loss) |
 | `status` | enum | ✓ | See the vocabulary below |
@@ -220,7 +219,7 @@ A correction that nobody has confirmed yet is sent as `DETECTED` with a higher r
     "unit_code": { "$ref": "common.schema.json#/$defs/code" },
     "production_date": { "$ref": "common.schema.json#/$defs/date" },
     "cadence": { "enum": ["shift", "day"] },
-    "shift_name": { "$ref": "common.schema.json#/$defs/code" },
+    "shift_name": { "$ref": "common.schema.json#/$defs/code", "examples": ["Day", "Night"] },
     "period_start": { "$ref": "common.schema.json#/$defs/boundary" },
     "period_end": { "$ref": "common.schema.json#/$defs/boundary" },
     "product_code": { "$ref": "common.schema.json#/$defs/code" },
@@ -248,18 +247,18 @@ A correction that nobody has confirmed yet is sent as `DETECTED` with a higher r
 }
 ```
 
-**Sample 1: shift B, 3 Nov, first report** (14:00–22:00 Tehran; gear-pump stop of 25 min × 28/60 t/min = 11.7 t, plus 2.9 t of speed loss)
+**Sample 1: Day shift, 3 Nov, first report** (06:00–18:00 Tehran; gear-pump stop of 25 min × 28/60 t/min = 11.7 t, plus 2.9 t of speed loss). The id ends in `SHIFT-DAY`, so it cannot be confused with a `DAILY` message.
 
 ```json
 {
   "schema_version": "1.0", "message_type": "pla_declared",
-  "event_id": "MRN-HDPE-EXT1-PLA-20261103-B", "event_revision": 1,
-  "published_at": "2026-11-03T18:42:10Z", "unit_code": "Extruder1",
-  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "B",
-  "period_start": "2026-11-03T10:30:00Z", "period_end": "2026-11-03T18:30:00Z",
+  "event_id": "MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY", "event_revision": 1,
+  "published_at": "2026-11-03T14:42:10Z", "unit_code": "Extruder1",
+  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "Day",
+  "period_start": "2026-11-03T02:30:00Z", "period_end": "2026-11-03T14:30:00Z",
   "product_code": "HD5502",
-  "planned": { "value": 224.0, "uom": "t" },
-  "actual_good": { "value": 209.4, "uom": "t" },
+  "planned": { "value": 336.0, "uom": "t" },
+  "actual_good": { "value": 321.4, "uom": "t" },
   "shortfall": { "value": 14.6, "uom": "t" },
   "status": "DETECTED",
   "reasons": [
@@ -282,7 +281,7 @@ A correction that nobody has confirmed yet is sent as `DETECTED` with a higher r
 ```json
 {
   "schema_version": "1.0", "message_type": "pla_declared",
-  "event_id": "MRN-HDPE-EXT1-PLA-20261104-DAY", "event_revision": 1,
+  "event_id": "MRN-HDPE-EXT1-PLA-20261104-DAILY", "event_revision": 1,
   "published_at": "2026-11-05T03:20:00Z", "unit_code": "Extruder1",
   "production_date": "2026-11-04", "cadence": "day",
   "period_start": "2026-11-04T02:30:00Z", "period_end": "2026-11-05T02:30:00Z",
@@ -300,18 +299,18 @@ A correction that nobody has confirmed yet is sent as `DETECTED` with a higher r
 }
 ```
 
-**Sample 3: shift B, 3 Nov, revision 2 (corrected and confirmed).** Late totaliser values arrived from the PI interface buffer. The full message is sent again, never a delta. Had revision 1 already been `CONFIRMED`, revision 2 would carry `CORRECTED`.
+**Sample 3: Day shift, 3 Nov, revision 2 (corrected and confirmed).** Late totaliser values arrived from the PI interface buffer. The full message is sent again, never a delta. Had revision 1 already been `CONFIRMED`, revision 2 would carry `CORRECTED`.
 
 ```json
 {
   "schema_version": "1.0", "message_type": "pla_declared",
-  "event_id": "MRN-HDPE-EXT1-PLA-20261103-B", "event_revision": 2,
+  "event_id": "MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY", "event_revision": 2,
   "published_at": "2026-11-04T07:15:00Z", "unit_code": "Extruder1",
-  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "B",
-  "period_start": "2026-11-03T10:30:00Z", "period_end": "2026-11-03T18:30:00Z",
+  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "Day",
+  "period_start": "2026-11-03T02:30:00Z", "period_end": "2026-11-03T14:30:00Z",
   "product_code": "HD5502",
-  "planned": { "value": 224.0, "uom": "t" },
-  "actual_good": { "value": 211.2, "uom": "t" },
+  "planned": { "value": 336.0, "uom": "t" },
+  "actual_good": { "value": 323.2, "uom": "t" },
   "shortfall": { "value": 12.8, "uom": "t" },
   "status": "CONFIRMED",
   "reasons": [
@@ -457,7 +456,7 @@ A reason in the message codes the stop only while nobody has coded it. Once a pe
 - slowdowns (from the rate);
 - automatic stop detection, and the check of downtime messages against the run state (decision 12).
 
-**Points per unit.** The tag numbers below are illustrative until the data engineering team confirms the real ones (open point 2).
+**Points per unit.** The tag numbers below are illustrative until the data engineering team confirms the real ones (open point 1).
 
 | Unit | Throughput totaliser (t) | Rate (t/h) | Run state (digital set `RUNSTOP`: STOP = 0, RUN = 1) | Need |
 |---|---|---|---|---|
@@ -465,6 +464,7 @@ A reason in the message codes the stop only while nobody has coded it. Once a pe
 | POLY1 | `MRN.HDPE.POLY1.FQ2001.TOT` | `MRN.HDPE.POLY1.FI2001.PV` | `MRN.HDPE.POLY1.YS2001.ST` | required |
 | DRY1 | `MRN.HDPE.DRY1.FQ3001.TOT` | `MRN.HDPE.DRY1.FI3001.PV` | `MRN.HDPE.DRY1.YS3001.ST` | required |
 | BAG1 | `MRN.HDPE.BAG1.FQ4001.TOT` | `MRN.HDPE.BAG1.FI4001.PV` | `MRN.HDPE.BAG1.YS4001.ST` | when available (BAG1 has no signal today) |
+| DRY1 → Extruder1 powder buffer | — | — | — | optional: silo level `MRN.HDPE.DRY1.LI2101.PV` (% or t), if a buffer exists (open point 6); used to decide whether an upstream stop starves Extruder1 |
 
 **Publishing rules:**
 - Send the PI archive values as recorded. Do not interpolate, average or resample.
@@ -655,7 +655,7 @@ Each item appears in Connectivity → Quarantine with the failing field's JSON p
 | Unknown `reason_code`, `equipment_code` or `product_code` | §4.5 |
 | `DETECTED` with no `CONFIRMED` after the plant's confirmation window | Feed alert; the period cannot be approved |
 | A change to a period that is already approved | Restatement proposal; approved figures never change silently (decision 3) |
-| An expected PLA message missing after the window end plus the plant's window | Feed alert "no PLA for Extruder1, 3 Nov shift B" (task 3.7) |
+| An expected PLA message missing after the window end plus the plant's window | Feed alert "no PLA for Extruder1, 3 Nov Night shift" (task 3.7) |
 | A measurement sample older than 7 days at receipt | Stored with the flag `stale`; late-data recompute proposal (task 5.13) |
 | A sample with bad quality or a system state | Stored; excluded from measured actuals and stop detection |
 
@@ -695,7 +695,7 @@ There is one alias table per connection, used only where gateway codes differ fr
 | `unit_code` | `units.code` (`POLY1`, `DRY1`, `Extruder1`, `BAG1`) | Quarantine `unknown_unit`; bind, then replay |
 | `equipment_code` | `assets.code` under the unit | Stop created on the unit with no equipment; review item `unknown_equipment` |
 | `reason_code` (stop or split) | Leaf reason code in force at the start | Uncoded; review item `unknown_code` |
-| `shift_name` | Calendar shift names (`A`, `B`, `C`) | `declared_unknown_shift` |
+| `shift_name` | Calendar shift names (`Day`, `Night`) | `declared_unknown_shift` |
 | `product_code` | `products.code` (`HD5502`) | Review item `unknown_product`; the product is taken from grade-change events, then the plan, then the unit default (decision 21) |
 | `samples[].point` | Signal source id (= PI point name) | Sample counted as an unmapped point and listed in Connectivity for binding; no stop detection |
 
@@ -743,11 +743,13 @@ There is one alias table per connection, used only where gateway codes differ fr
 
 ## 6. Open points for the data engineering team
 
+**Resolved (owner, F8): day boundary.** Marun's production day starts at 06:00 Tehran and has two 12-hour shifts: `Day` 06:00–18:00 and `Night` 18:00–06:00 (§2.1). This replaces today's 00:00 cut.
+
 | # | Question | Proposed answer |
 |---|---|---|
-| 1 | **Day boundary.** Today's PLA feed and loss-accounting policy v3 cut days at 00:00 Tehran, but the shift calendar starts at 06:00 (A, B, C). A day message can only replace three shift messages if the day is the union of the shifts (decision 5: the day start equals a shift start) | Day 06:00 → 06:00 Tehran as in this contract. To be confirmed with the owner before go-live |
-| 2 | **Real PI names.** The real point names and AF element paths per unit; the digital set name for run state; totaliser reset and rollover rules; BAG1 signals and BAG1 stops (recorded by hand today) | The data engineering team sends a point list (point, engineering unit, digital set, reset rule) to replace the table in §3.3 |
-| 3 | **Confirmation.** Who sets `CONFIRMED` in PI (AF event-frame acknowledgement by the shift supervisor?) and by when after the shift end; can event-frame deletion produce `CANCELLED`? | Acknowledgement within 2 h of the window end; deletion → `CANCELLED` |
-| 4 | **Grade change inside a window.** One `product_code` per message | Send the grade that ran longer; Traverse Forge splits by grade-change events (decision 21). Say if PI can do better |
-| 5 | **Reason split.** Can the AF analysis produce `reasons`, by quantity or by share? Are the codes Traverse Forge leaf codes or names from a PI digital set? | Quantity in t, Traverse Forge leaf codes; any differing codes go in the alias table |
-| 6 | **Gateway buffering.** Store-and-forward depth, replay order after a broker outage, MQTT 5 support (Will Delay, session expiry), NTP source and measured drift | Buffer ≥ 7 days, oldest first, `published_at` set when the message is built, MQTT 5, drift < 1 s |
+| 1 | **Real PI names.** The real point names and AF element paths per unit; the digital set name for run state; totaliser reset and rollover rules; BAG1 signals and BAG1 stops (recorded by hand today) | The data engineering team sends a point list (point, engineering unit, digital set, reset rule) to replace the table in §3.3 |
+| 2 | **Confirmation.** Who sets `CONFIRMED` in PI (AF event-frame acknowledgement by the shift supervisor?) and by when after the shift end; can event-frame deletion produce `CANCELLED`? | Acknowledgement within 2 h of the window end; deletion → `CANCELLED` |
+| 3 | **Grade change inside a window.** One `product_code` per message | Send the grade that ran longer; Traverse Forge splits by grade-change events (decision 21). Say if PI can do better |
+| 4 | **Reason split.** Can the AF analysis produce `reasons`, by quantity or by share? Are the codes Traverse Forge leaf codes or names from a PI digital set? | Quantity in t, Traverse Forge leaf codes; any differing codes go in the alias table |
+| 5 | **Gateway buffering.** Store-and-forward depth, replay order after a broker outage, MQTT 5 support (Will Delay, session expiry), NTP source and measured drift | Buffer ≥ 7 days, oldest first, `published_at` set when the message is built, MQTT 5, drift < 1 s |
+| 6 | **Powder buffer DRY1 → Extruder1.** Is there a powder silo or buffer between DRY1 and Extruder1? | If yes, publish its level as a measurement point (e.g. `MRN.HDPE.DRY1.LI2101.PV`, % or t) and give its usable capacity. Traverse Forge uses it to decide whether an upstream stop starves Extruder1 |
