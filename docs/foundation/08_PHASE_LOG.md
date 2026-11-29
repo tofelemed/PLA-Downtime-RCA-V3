@@ -547,3 +547,240 @@ test/test-helpers.ts
 ```
 
 </details>
+
+## Integration green start (P0.4 addendum)
+
+- **Date:** 2026-11-29. **Commit:** `bbc565d4` (same code as `c562158b`; only `docs/` and `plans/DECISIONS.md` changed in between).
+- **Database:** the throwaway `proact-test-postgres` (127.0.0.1:5434, database `proact_test`), started with `npm run testdb:up`. `proact-postgres` was not touched.
+- **Command per chunk** (from `server/pro-act-backend`): `npm run test:int -- <files>`. Each file recreates the schema and runs all 155 migrations; on this machine (CPU 63–81 % busy with other agents) that took about 2.7 min per file.
+- **Coverage: partial.** 39 of 229 integration files ran: the six feature chunks of the plan (`calendar*`, `month-close*`, `pla-reports*`, `exports*`, `work-*`, `*-migration*`), then the existing files that the P0 + P1 plan names. The other 190 files were **not run**: at this speed they need about 9 hours (the full suite about 10). Task 1.9 (and any task before it that needs them) runs the missing files first and adds them here.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| 01 | calendar* (calendar-migration, calendar-schedule, calendars-api) | pass | 3 (0 failed) | 23 (0 failed) | 753s |
+| 02 | month-close* (month-close-declared, month-close) | pass | 2 (0 failed) | 19 (0 failed) | 426s |
+| 03 | pla-reports-large-scope pla-reports | **fail** | 2 (1 failed) | 16 (1 failed) | 408s |
+| 04 | exports-migration exports-scope exports | pass | 3 (0 failed) | 18 (0 failed) | 544s |
+| 05 | work-item-resolution work-item-role-lost work-order-operations work-reminder-notifications | pass | 4 (0 failed) | 22 (0 failed) | 458s |
+| 06 | accounting-migration kpi-migration periods-migration plans-migration profiles-migration reconciliation-migration valuation-migration | pass | 7 (0 failed) | 19 (0 failed) | 1562s |
+| 07 | hierarchy-edit-v2 sites-v2 migrations downtime-calendar-basis | pass | 4 (0 failed) | 19 (0 failed) | 510s |
+| 08 | bad-actor-report admin-config-v2 write-access-coverage v1-admin-access | **fail** | 4 (1 failed) | 24 (1 failed) | 429s |
+| 09 | tenancy realtime-scope legacy-realtime-scope rca-case-export | pass | 4 (0 failed) | 33 (0 failed) | 381s |
+| 10 | plans-generation mqtt-adapter intake-jobs intake-core | **fail** | 4 (1 failed) | 43 (2 failed) | 369s |
+| 11 | domain-events declared-accounting | pass | 2 (0 failed) | 13 (0 failed) | 522s |
+| | **total** | | 39 (3 failed) | 249 (4 failed) | 106 min |
+
+`calendar-migration` and `exports-migration` also match `*-migration*`; they ran once, in chunks 01 and 04.
+
+### Already failing: integration
+
+| File | Test | First error line |
+|---|---|---|
+| `pla-reports-large-scope.int-spec.ts` | PLA analytics over more than 1,500 periods (no period cap) › reconciliation status: 200 with workflow, age and overdue counts of all 1,600 periods | expect(received).toBe(expected) // Object.is equality — Expected: 1600; Received: 0 |
+| `write-access-coverage.int-spec.ts` | write access coverage for read-only callers (plan 3.11) › marks only the reviewed routes @ReadOnlyAllowed() | expect(received).toEqual(expected) // deep equality — +   "ReportExportsV2Controller.create", |
+| `mqtt-adapter.int-spec.ts` | MQTT adapter API (plan 1.8 step 1) › POST /connections/{id}/test against the Compose broker › connects with MQTT protocol version 5 using a throwaway client id | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter.int-spec.ts` | MQTT adapter API (plan 1.8 step 1) › POST /connections/{id}/test against the Compose broker › connects with MQTT protocol version 4 using a throwaway client id | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+
+Notes on these four:
+
+- The two `mqtt-adapter` tests connect to the Compose `mqtt` broker at `mqtt://localhost:1884` (`MQTT_TEST_URL` overrides it). No broker listened there during the run, so they fail on this machine for an environment reason; with the broker up they may pass.
+- `write-access-coverage`: `ReportExportsV2Controller.create` carries `@ReadOnlyAllowed()` but is not in the reviewed list `READ_ONLY_ALLOWED_ROUTES`.
+- `pla-reports-large-scope`: the reconciliation status returned 0 periods where the test seeds 1,600; not investigated.
+
+<details>
+<summary>The 190 integration files not run yet</summary>
+
+```text
+accounting-plan-split
+accounting-runs
+accounting-scope
+activity-summary
+actuals-role-scope
+actuals-running-split
+admin-tasks-audit-v2
+admin-users-cross-plant
+admin-users-v2
+analog-state-engine
+api-contract
+app-settings-scope
+approval-changes
+approval-decided-changes
+approval-decided-read
+approval-decided-states
+approval-inbox
+approval-inbox-titles
+approval-role-scope
+approval-rule-decisions
+approved-ledger
+audit-logs-scope
+auth-tokens
+baseline-recalc
+bridge-limits
+capacity-gap-report
+change-proposal-manual
+code-libraries
+connections-feed
+core-tenant-uuid
+data-retention
+day-certification
+declarative-rules
+declared-reconciliation
+demo-oee-policy
+downtime-drill
+downtime-unknown-time
+equipment-readiness
+event-backfill
+event-bulk-code
+event-close
+event-interval
+event-list-duration
+event-open-filter
+event-operations
+event-origin
+event-retract
+event-revisions
+event-revisions-recoding
+event-selection
+event-span-index
+external-report-source-figures
+failure-and-loss-libraries
+failure-detail
+failure-dictionary
+feature-flags
+grade-transitions
+historian-readers
+intake-api
+intake-pi-pipeline
+intake-replay
+integration-console
+keyset-page
+kpi-reports-scope
+kpi-results
+loss-accounting-policy
+loss-accounting-policy-settings
+loss-accounting-policy-switch
+loss-attribution-reads
+loss-statement
+m1-vertical-slice
+maintenance-overrun
+master-data-v2
+measurement-uncertainty
+micro-stop-policy
+money-redaction
+mqtt-adapter-auth
+mqtt-feeds
+mqtt-persist-before-ack-spike
+mqtt-state-signal
+mqtt-subscriber-burst
+mqtt-subscriber-e2e
+mqtt-subscriber-lifecycle
+mqtt-subscriber-recovery
+mqtt-subscriber-redelivery
+ops-report-exports
+ops-reports
+outbox-retention
+period-plan-link
+period-settle-recompute
+periods-actuals
+periods-adjustment-guard
+periods-adjustments
+periods-scope
+pi-certified-connection
+pi-certified-deletes
+pi-certified-frames
+pi-certified-paging
+pi-real-shape
+pi-signal-updates
+pi-signals
+plan-dashboard-reads
+plans-api
+plans-legacy
+plans-legacy-validation
+plans-review
+plans-scope
+plans-ui-reads
+plant-flow
+plant-month-key
+policy-commissioning-backdate
+possible-duplicate-stops
+possible-repeat-stops
+production-events
+production-events-export
+production-loss-event
+profiles-api
+profiles-scope
+quality-close-role-scope
+quality-dispositions
+query-budget
+rate-imports
+rca-action-owners
+rca-action-tasks
+rca-baseline-correction
+rca-cases
+rca-causes
+rca-closure-inbox
+rca-closure-independence
+rca-d17-cost-trigger
+rca-d17-triggers
+rca-history
+rca-investigation-depth
+rca-knowledge
+rca-knowledge-sharing
+rca-policies
+rca-portfolio
+rca-recurrence-watch
+rca-settings-codes
+rca-standby-exposure
+rca-state-exposure
+rca-triggers
+rca-workspace
+reconciliation-approval
+reconciliation-claims
+reconciliation-draft-lines
+reconciliation-exceptions
+reconciliation-late-corrections
+reconciliation-scope
+reconciliation-sla
+reconciliation-sla-notifications
+reliability-recalc
+request-overhead-budget
+restatement-posting-independence
+restatement-source-status
+reversal-lines
+rls-policy-form
+role-delegations
+route-guard-coverage
+security-limits
+signals-crosswalk
+sla-reminders
+source-authority-maker-checker
+source-event-rules
+source-mapping
+source-quantity-unit
+source-status-retire
+standby-equipment
+stop-coding-gate
+stop-events
+super-admin-approval
+tasks-tenant-binding
+tenant-display-settings
+tenant-rls
+transition-allowance-policy
+transition-standard-context
+typed-attribute-mapping
+uncertainty-role-scope
+unit-impact-rules
+unit-state
+unit-streams
+units-api
+valuation
+valuation-backdate
+valuation-economic
+valuation-provisional-fx
+valuation-rates
+valuation-valued-zero
+weighted-reasons
+write-access
+```
+
+</details>
