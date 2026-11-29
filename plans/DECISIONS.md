@@ -1945,3 +1945,9 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 
 - **F5:** confirmed. Grade changes are not scheduled in the plan, so every grade change shows as transition loss against plan, split "within standard" and "over standard". HDPE-TRAIN's policy moves to `transitionAllowanceInPlan = loss` with a new version.
 - **F6:** the app creates "starved by upstream" loss automatically from the flow map (POLY1 → DRY1 → Extruder1 → BAG1), charged to the upstream stop as cause and counted once (Phase 7). The owner does not know whether a powder silo buffers DRY1 → Extruder1: until it is known the route has **no buffer** (an upstream stop starves Extruder1 from its first second), and the data engineering team is asked for a silo level tag and capacity (contract open point). Once known, the buffer is set on the route and covers short upstream stops.
+
+### 2026-11-29 — Gateway re-coding (owner, N1)
+
+- **Supersedes the 2026-10-28 rule "OT never re-codes a stop".** A later, higher gateway revision may replace coding the source itself set (reason code, reason split, schedule class) while no person has coded, recoded, split or verified the event since; it goes through the normal coding path as the connector and is kept in the coding history.
+- **Coding a person entered is never overwritten.** If anyone has coded, edited, split or verified the event, a differing source reason raises the review item `source_reason_changed`, as before.
+- Follows the payload contract (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §4.3); built in Phase 3 (task 3.4).
