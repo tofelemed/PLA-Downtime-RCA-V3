@@ -26,6 +26,12 @@ services:
       # Server default session zone UTC, as in docker-compose.yml (task 1.1, A08)
       - -c
       - timezone=UTC
+      # One migration run creates thousands of objects in one transaction; the default 64 ran the lock
+      # table out of shared memory when several suites ran at once (30 Nov 2026)
+      - -c
+      - max_locks_per_transaction=256
+    # A test run must never starve the workstation: at most 4 cores, whatever the suites do
+    cpus: "4"
     tmpfs:
       - /var/lib/postgresql/data
     ports:
