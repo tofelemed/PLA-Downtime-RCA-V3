@@ -191,12 +191,15 @@ export async function plantTimeZoneOf(
   return zone.length > 0 && IANAZone.isValidZone(zone) ? zone : null;
 }
 
-/** Why a connection may not start: only a gateway profile needs the plant time zone (legacy kinds ignore it). */
+/**
+ * Why a connection may not start, read from its stored endpoint configuration (so it is known before any secret is
+ * revealed): only a gateway profile needs the plant time zone; legacy kinds ignore it.
+ */
 export function plantZoneProblem(
-  profileKind: string,
+  endpointConfig: Readonly<Record<string, unknown>>,
   plantTimeZone: string | null,
 ): string | null {
-  return profileKind === 'gateway' && plantTimeZone === null
-    ? PLANT_ZONE_MISSING
-    : null;
+  const profile = endpointConfig.payloadProfile;
+  const isGateway = isRecord(profile) && profile.kind === 'gateway';
+  return isGateway && plantTimeZone === null ? PLANT_ZONE_MISSING : null;
 }

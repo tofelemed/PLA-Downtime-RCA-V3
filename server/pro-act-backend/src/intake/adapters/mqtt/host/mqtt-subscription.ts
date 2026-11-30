@@ -202,14 +202,17 @@ export class MqttSubscription {
     return true;
   }
 
-  /** The client, and the plant time zone without which a gateway profile does not start (a retryable failure). */
+  /**
+   * The plant time zone, then the client: a gateway profile without a zone fails retryably before its secret is
+   * revealed, and starts on the first sweep after the plant has one.
+   */
   private async prepare(connection: IntegrationConnection): Promise<Prepared> {
-    const prepared = await this.deps.adapter.prepare(connection, 'subscribe');
     const { tenantId, id: connectionId, configVersion } = connection;
-    const { config } = prepared;
     const zone = await plantTimeZoneOf(this.deps.dataSource.manager, tenantId);
-    const problem = plantZoneProblem(config.payloadProfile.kind, zone);
+    const problem = plantZoneProblem(connection.endpointConfig, zone);
     if (problem) throw new AdapterError(problem, 'PLANT_ZONE_MISSING', true);
+    const prepared = await this.deps.adapter.prepare(connection, 'subscribe');
+    const { config } = prepared;
     const decodeConnection = { tenantId, connectionId, configVersion, config };
     return {
       ...prepared,

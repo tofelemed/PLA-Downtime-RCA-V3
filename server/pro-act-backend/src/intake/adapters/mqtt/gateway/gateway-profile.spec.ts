@@ -170,9 +170,12 @@ describe('plant time zone of a gateway connection', () => {
   });
 
   it('only a gateway profile refuses to start without it', () => {
-    expect(plantZoneProblem('gateway', null)).toBe(PLANT_ZONE_MISSING);
+    const gateway = { payloadProfile: HDPE_GATEWAY_PROFILE };
+    const legacy = { payloadProfile: { kind: 'interval_event_json' } };
+    expect(plantZoneProblem(gateway, null)).toBe(PLANT_ZONE_MISSING);
     expect(PLANT_ZONE_MISSING).toBe('plant time zone missing');
-    expect(plantZoneProblem('gateway', 'Asia/Tehran')).toBeNull();
-    expect(plantZoneProblem('interval_event_json', null)).toBeNull();
+    expect(plantZoneProblem(gateway, 'Asia/Tehran')).toBeNull();
+    expect(plantZoneProblem(legacy, null)).toBeNull();
+    expect(plantZoneProblem({}, null)).toBeNull();
   });
 });

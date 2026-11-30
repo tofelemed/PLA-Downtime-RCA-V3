@@ -10,9 +10,11 @@ import {
 } from './message-type';
 
 /** `downtime_stop` (06 §3.2): one stop of a unit, opened, closed and corrected through revisions. */
-export const STOP_STATUSES = ['OPEN', 'CLOSED', 'CANCELLED'] as const;
-export const SCHEDULE_CLASSES = ['planned', 'unplanned', 'external'] as const;
-export const STOP_IMPACTS = ['full_stop', 'partial'] as const;
+/** The schema's own enums, so a reader never refuses a value the schema let through. */
+const STOP = GATEWAY_SCHEMAS.downtime_stop.properties;
+export const STOP_STATUSES = STOP.status.enum;
+export const SCHEDULE_CLASSES = STOP.schedule_class.enum;
+export const STOP_IMPACTS = STOP.impact.enum;
 
 export interface DowntimeStopMessage extends GatewayEventEnvelope {
   messageType: 'downtime_stop';

@@ -10,19 +10,15 @@ import {
   utcInstant,
 } from './message-type';
 
-/** `pla_declared` (06 §3.1): the plant's declared production loss of one unit over one shift or day. */
-export const PLA_STATUSES = [
-  'DETECTED',
-  'CONFIRMED',
-  'CORRECTED',
-  'CANCELLED',
-] as const;
-export const MEASUREMENT_QUALITY_FLAGS = [
-  'GOOD',
-  'QUESTIONABLE',
-  'SUBSTITUTED',
-  'BAD',
-] as const;
+/**
+ * `pla_declared` (06 §3.1): the plant's declared production loss of one unit over one shift or day. The vocabularies
+ * are the schema's own enums, so a reader never refuses a value the schema let through.
+ */
+const PLA = GATEWAY_SCHEMAS.pla_declared.properties;
+export const PLA_STATUSES = PLA.status.enum;
+export const PLA_CADENCES = PLA.cadence.enum;
+export const MEASUREMENT_QUALITY_FLAGS =
+  PLA.measurement_quality.properties.flag.enum;
 
 /** One item of the reason split: a quantity or a share of the shortfall (never both). */
 export interface PlaReason {
@@ -40,7 +36,7 @@ export interface PlaMeasurementQuality {
 export interface PlaDeclaredMessage extends GatewayEventEnvelope {
   messageType: 'pla_declared';
   productionDate: string;
-  cadence: 'shift' | 'day';
+  cadence: (typeof PLA_CADENCES)[number];
   /** present exactly when `cadence` is `shift` */
   shiftName: string | null;
   periodStart: string;
@@ -84,7 +80,7 @@ function parse(json: Record<string, unknown>): PlaDeclaredMessage {
     ...eventEnvelopeOf(reader),
     messageType: 'pla_declared',
     productionDate: reader.string('production_date'),
-    cadence: reader.oneOf('cadence', ['shift', 'day'] as const),
+    cadence: reader.oneOf('cadence', PLA_CADENCES),
     shiftName: reader.optionalString('shift_name'),
     periodStart: reader.string('period_start'),
     periodEnd: reader.string('period_end'),

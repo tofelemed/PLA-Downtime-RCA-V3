@@ -9,7 +9,8 @@ import {
 } from './message-type';
 
 /** `gateway_status` (06 §3.4): retained online / offline state and heartbeat of one gateway; never a stop. */
-export const GATEWAY_STATES = ['ONLINE', 'OFFLINE'] as const;
+export const GATEWAY_STATES =
+  GATEWAY_SCHEMAS.gateway_status.properties.state.enum;
 
 export interface GatewayStatusMessage {
   schemaVersion: typeof GATEWAY_SCHEMA_VERSION;

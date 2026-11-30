@@ -9,6 +9,7 @@ import {
 } from '../decode-result';
 import { parsePacket, ParsedPacket } from '../decode-stages';
 import { buildEnvelope } from '../envelope-base';
+import { instantViolations } from './contract/gateway-instants';
 import { validateGatewayPayload } from './contract/gateway-validator';
 import { gatewayContentHash } from './gateway-ids';
 import { GatewayProfile, gatewayProfileOf } from './gateway-profile';
@@ -20,20 +21,32 @@ import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
  * Decoder of `payloadProfile.kind = 'gateway'` (contract 1.0, 06 §4.1). Stages in order, each a typed quarantine:
  * allowed topic / size / JSON object (`parsePacket`) → `schema_version` "1.0" (`UNSUPPORTED_VERSION`) → message
  * type of the topic (`TOPIC_SHAPE`) → payload `message_type` / `unit_code` agree with the topic (`TOPIC_SHAPE`) →
- * the type's closed schema (`SCHEMA_INVALID`) → `event_id` in the connection's namespace (`IDENTITY_MISMATCH`) →
- * one canonical envelope. The time and semantic stages come with P3 3.5.
+ * the type's closed schema, then every instant real (`SCHEMA_INVALID`) → `event_id` in the connection's namespace
+ * (`IDENTITY_MISMATCH`) → one canonical envelope. The time and semantic stages come with P3 3.5.
+ * A decode never throws: a message the host cannot acknowledge would be redelivered for ever (a poison message), so
+ * anything that still fails while the envelope is built is quarantined `SCHEMA_INVALID` too.
  */
 export const gatewayDecoder: ProfileDecoder = {
   kind: 'gateway',
   decode(input: DecodeInput): DecodeResult {
     const packet = parsePacket(input);
     if ('ok' in packet) return packet;
-    const profile = gatewayProfileOf(input.connection.config.payloadProfile);
-    const route = checkMessage(input.topic, packet, profile);
-    if ('ok' in route) return route;
-    return { ok: true, envelope: envelopeOf(input, packet, route) };
+    try {
+      return decodeParsed(input, packet);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      const detail = `message could not be read: ${reason}`;
+      return decodeFailure('SCHEMA_INVALID', detail, packet.rawRef);
+    }
   },
 };
+
+function decodeParsed(input: DecodeInput, packet: ParsedPacket): DecodeResult {
+  const profile = gatewayProfileOf(input.connection.config.payloadProfile);
+  const route = checkMessage(input.topic, packet, profile);
+  if ('ok' in route) return route;
+  return { ok: true, envelope: envelopeOf(input, packet, route) };
+}
 
 function checkMessage(
   topic: string,
@@ -49,7 +62,9 @@ function checkMessage(
   }
   const disagreement = topicDisagreement(json, route);
   if (disagreement) return decodeFailure('TOPIC_SHAPE', disagreement, rawRef);
-  const violations = validateGatewayPayload(route.type, json);
+  const schema = validateGatewayPayload(route.type, json);
+  const violations =
+    schema.length > 0 ? schema : instantViolations(route.type, json);
   if (violations.length > 0) {
     const detail = describeViolations(violations);
     return decodeFailure('SCHEMA_INVALID', detail, rawRef);
