@@ -1987,3 +1987,10 @@ Engineering rulings that follow decision 5 (one production day per plant, owned 
 - **DST:** a day start that occurs twice (a fall-back hour) is the later occurrence, as Postgres resolves `(date + time) AT TIME ZONE zone`, so the plant clock and `plant_operational_date` agree in every season. A day start that does not exist in the plant zone (inside a spring-forward gap, e.g. 02:30 in America/New_York) is refused at write time (422 `DAY_START_IN_DST_GAP`); a stored one still generates (A04).
 - **Re-publishing a stored version only has to generate**: the write-time rules (seconds on exclusion instants, Task 1.2; day start on a shift start and outside a DST gap, Task 1.5) and the day-start guards apply to drafts, so a stored legacy version can still be regenerated (A04).
 - **Sites of a plant without a valid zone still list** (shown in UTC with `timezoneFallback: true` and no day start), so the session bootstrap never fails on a legacy plant; creating a site there stays 422 `PLANT_TIMEZONE_MISSING` (Task 1.4).
+
+### 2026-11-30 — SuperAdmin full access; blocked downstream deferred (owner)
+
+| # | Decision | Built in |
+|---|---|---|
+| N3 (revised, supersedes N3 of the same day) | **Two-person approval stays for every role except SuperAdmin.** A SuperAdmin may set up and approve plant rules alone, including approving a draft they wrote themselves ("super admin should have all access"). Every such approval is recorded in the version history as a SuperAdmin self-approval (actor, time), so the audit trail shows that no second person signed. Self-approval by any other role still answers 403 `SEPARATION_OF_DUTIES`. | P6 6.2 (and every plant-rule approval P6 touches) |
+| OD1 | **Blocked-downstream is not built in Phase 7.** P7 builds starvation (a unit stops because the unit before it stopped feeding it, F6); blockage (a unit stops because the unit after it cannot take more product) is deferred. Fault F04 is recorded as partly fixed. | P7 7.7b (the owner STOP before 7.7b is answered) |
