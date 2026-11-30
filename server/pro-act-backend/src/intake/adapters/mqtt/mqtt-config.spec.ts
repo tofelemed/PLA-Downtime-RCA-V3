@@ -1,9 +1,14 @@
+import { resetAppConfigForTests } from '../../../config/app-config';
 import { exampleMqttConfig } from './mqtt-config.example';
 import {
   effectiveClientId,
   parseMqttConfig,
   validateMqttConfig,
 } from './mqtt-config';
+
+// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 const KEY = `${PEM}\n-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----`;

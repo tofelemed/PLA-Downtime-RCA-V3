@@ -17,6 +17,11 @@ import { IntegrationHarness } from './harness';
 import { countRows, insertConnection } from './support/intake-fixtures';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const minute = (value: number) => new Date(Date.UTC(2026, 9, 8, 6, value));
 

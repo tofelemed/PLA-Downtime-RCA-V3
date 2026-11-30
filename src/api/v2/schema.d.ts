@@ -1220,6 +1220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/intake/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which intake paths this deployment runs (any plant member)
+         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF.
+         */
+        get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/ingestion-jobs": {
         parameters: {
             query?: never;
@@ -8814,6 +8834,10 @@ export interface components {
             /** @default false */
             retained: boolean;
         };
+        IntakeCapabilitiesV2View: {
+            /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
+            legacyIntakeEnabled: boolean;
+        };
         JobCommandV2Dto: {
             reason?: string;
         };
@@ -13505,6 +13529,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    IntakeCapabilitiesV2Controller_capabilities_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeCapabilitiesV2View"];
+                };
             };
         };
     };

@@ -5,6 +5,11 @@ import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 3.11 step 3 (NFR02 / NFR03): request body and upload limits, upload type allowlist, and no

@@ -6,6 +6,11 @@ import {
   recentIso,
   waitFor,
 } from './support/mqtt-subscriber-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 1.8 WP3 step 3 (a): MQTT connection + subscribe job → contract messages on the Compose broker →

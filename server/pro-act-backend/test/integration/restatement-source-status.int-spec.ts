@@ -2,6 +2,11 @@ import { A, HOUR, NEXT_DAY } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ApiError } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 interface RestatementBody {
   revision: number;

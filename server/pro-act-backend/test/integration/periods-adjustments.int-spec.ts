@@ -6,6 +6,11 @@ import {
   SliceActualsBody,
 } from './support/actuals-world';
 import { ApiError, DAY1 } from './support/plan-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const plus = (iso: string, ms: number) =>
   new Date(Date.parse(iso) + ms).toISOString();

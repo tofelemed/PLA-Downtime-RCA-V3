@@ -7,6 +7,10 @@ import { MqttAdapter } from './mqtt.adapter';
 
 jest.mock('dotenv');
 
+// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
+
 function connection(
   endpointConfig: Record<string, unknown>,
 ): IntegrationConnection {

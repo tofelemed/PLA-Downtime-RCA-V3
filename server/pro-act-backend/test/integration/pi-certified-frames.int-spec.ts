@@ -11,6 +11,11 @@ import {
   PiWebApiSimulator,
 } from '../simulators/pi-web-api/pi-web-api-simulator';
 import { minutesAgo, simFrame } from '../simulators/pi-web-api/sim-fixtures';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const DAY_MINUTES = 24 * 60;
 

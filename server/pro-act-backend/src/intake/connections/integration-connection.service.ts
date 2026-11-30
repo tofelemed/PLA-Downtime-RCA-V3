@@ -24,6 +24,7 @@ import { SourceType } from '../envelope/canonical-envelope';
 import { canonicalJson } from '../envelope/envelope-validator';
 import { IntegrationConnection } from '../entities/integration-connection.entity';
 import { Secret } from '../entities/secret.entity';
+import { assertSourceTypeOn } from '../legacy-intake';
 import {
   assertNotLegacyMirror,
   ConnectionChange,
@@ -321,6 +322,7 @@ export class IntegrationConnectionService {
     sourceType: SourceType,
     config: Record<string, unknown>,
   ): void {
+    assertSourceTypeOn(sourceType);
     assertNoSecrets(config);
     const problems = this.adapters.find(sourceType)?.validateConfig(config);
     if (problems && problems.length > 0) {

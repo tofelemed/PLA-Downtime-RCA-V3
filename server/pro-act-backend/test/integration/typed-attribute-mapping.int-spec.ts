@@ -14,6 +14,11 @@ import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { at, EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 // Two days ahead: after the codes' validity start (they are created now) and never today
 const DAY = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);

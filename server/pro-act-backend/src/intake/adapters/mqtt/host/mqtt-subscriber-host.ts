@@ -20,10 +20,11 @@ import { scopeHash } from '../../../jobs/ingestion-jobs.service';
 import { SUBSCRIBE_MODE } from '../../../jobs/job-lease';
 import { assertNoDuplicateFeed, FeedPeer } from '../duplicate-feed';
 import { parseMqttConfig } from '../mqtt-config';
+import { switchedOffKindOf } from '../payload-profile';
 import { MqttAdapter } from '../mqtt.adapter';
 import { recoversAfterConfigChange } from './failed-job-recovery';
 import { MqttSubscription } from './mqtt-subscription';
-import { SubscriptionHealth } from './subscription-health';
+import { Parking, SubscriptionHealth } from './subscription-health';
 import {
   createSubscribeJob,
   findSubscribeJob,
@@ -39,7 +40,8 @@ const FAST_PATH_EVENTS = ['ConnectionChanged', 'IngestionJobChanged'];
  * Worker-side host of the MQTT subscriptions (design §6, plan 1.8 WP3 step 3). Every sweep (10 s, and
  * on `ConnectionChanged` / `IngestionJobChanged`) it makes sure each active MQTT connection has ONE
  * `ingestion_jobs` row with `scope.mode = 'subscribe'` (never due, never claimed by the pull runner),
- * decides duplicate-feed losers (oldest connection wins, the others park), restarts a job that failed at
+ * parks a connection of a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2), decides
+ * duplicate-feed losers among the rest (oldest connection wins, the others park), restarts a job that failed at
  * an older configuration version (the connection was corrected; audited `config_changed`), and hands
  * each connection to its `MqttSubscription` which follows the job state. Active only where schedulers
  * run (worker / all).
@@ -131,10 +133,10 @@ export class MqttSubscriberHost
       },
     );
     const active = connections.filter((connection) => connection.isActive);
-    const losers = duplicateFeedLosers(active);
+    const parked = parkingOf(active);
     for (const connection of active) {
       try {
-        await this.reconcileOne(connection, losers.get(connection.id) ?? null);
+        await this.reconcileOne(connection, parked.get(connection.id) ?? null);
       } catch (error) {
         this.logger.error(
           `Reconcile of connection ${connection.id} failed: ${String(error)}`,
@@ -151,7 +153,7 @@ export class MqttSubscriberHost
 
   private async reconcileOne(
     connection: IntegrationConnection,
-    parked: string | null,
+    parked: Parking | null,
   ): Promise<void> {
     const job = await this.ensureJob(this.dataSource.manager, connection);
     if (!job) return;
@@ -229,6 +231,33 @@ function scopeOf(
   } catch {
     return null;
   }
+}
+
+/**
+ * Who may not run on this sweep: a connection of a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2),
+ * then the duplicate-feed losers among the others (a parked legacy connection holds no broker session, so it never
+ * wins a duplicate-feed race). Returns connection id → park.
+ */
+function parkingOf(
+  active: readonly IntegrationConnection[],
+): Map<string, Parking> {
+  const parked = new Map<string, Parking>();
+  const runnable: IntegrationConnection[] = [];
+  for (const connection of active) {
+    const kind = switchedOffKindOf(connection.endpointConfig.payloadProfile);
+    if (!kind) {
+      runnable.push(connection);
+      continue;
+    }
+    parked.set(connection.id, {
+      reason: 'legacy_profile_switched_off',
+      detail: `Payload profile ${kind} is switched off (LEGACY_INTAKE_ENABLED)`,
+    });
+  }
+  for (const [id, detail] of duplicateFeedLosers(runnable)) {
+    parked.set(id, { reason: 'duplicate_feed', detail });
+  }
+  return parked;
 }
 
 /**

@@ -4563,6 +4563,34 @@
         ]
       }
     },
+    "/api/v2/intake/capabilities": {
+      "get": {
+        "description": "`legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF.",
+        "operationId": "IntakeCapabilitiesV2Controller_capabilities_v2",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeCapabilitiesV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which intake paths this deployment runs (any plant member)",
+        "tags": [
+          "v2 · Connections"
+        ]
+      }
+    },
     "/api/v2/ingestion-jobs": {
       "get": {
         "operationId": "IngestionJobsV2Controller_list_v2",
@@ -28614,6 +28642,18 @@
           "topic",
           "payload",
           "receivedAt"
+        ]
+      },
+      "IntakeCapabilitiesV2View": {
+        "type": "object",
+        "properties": {
+          "legacyIntakeEnabled": {
+            "type": "boolean",
+            "description": "LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source."
+          }
+        },
+        "required": [
+          "legacyIntakeEnabled"
         ]
       },
       "JobCommandV2Dto": {

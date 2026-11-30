@@ -1,7 +1,7 @@
-import { IsInt, Min } from 'class-validator';
-import { EnvInt } from './env-parsers';
+import { IsBoolean, IsInt, Min } from 'class-validator';
+import { EnvBoolean, EnvInt } from './env-parsers';
 
-/** Intake job runner, replay and the derived-stop engine. */
+/** Intake job runner, replay, the derived-stop engine and the legacy intake switch. */
 export class IntakeConfig {
   @EnvInt()
   @IsInt()
@@ -37,4 +37,12 @@ export class IntakeConfig {
   @IsInt()
   @Min(1)
   STATE_ENGINE_LATE_SAMPLE_HOURS = 168;
+
+  /**
+   * PI Web API, external reports (CSV import), attribute mappings and the five legacy MQTT profile kinds (P3
+   * decision 13). Off: the MQTT gateway is the only OT source; the code stays until Phase 8 deletes it.
+   */
+  @EnvBoolean()
+  @IsBoolean()
+  LEGACY_INTAKE_ENABLED = false;
 }

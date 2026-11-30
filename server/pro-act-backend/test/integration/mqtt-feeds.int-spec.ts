@@ -7,6 +7,11 @@ import { IntakeService } from '../../src/intake/intake.service';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
 import { PiWebApiAdapter } from '../../src/integration/pi-web-api.adapter';
 import { AccountingWorld } from './support/accounting-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * MQTT feeds on one connection (plans/MQTT_FEEDS.md, owner 26 Oct 2026), isolated proact_test: the PLA

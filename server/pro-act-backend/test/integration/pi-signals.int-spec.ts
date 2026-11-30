@@ -2,6 +2,11 @@ import { randomUUID } from 'crypto';
 import { countRows } from './support/intake-fixtures';
 import { MINUTE, PiSignalWorld, PreviewBody } from './support/pi-signal-world';
 import { signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 1.7 against the PI Web API simulator: signals through v2, recorded values polled into versioned

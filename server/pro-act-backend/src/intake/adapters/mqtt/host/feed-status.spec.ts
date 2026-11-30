@@ -40,6 +40,16 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     });
   });
 
+  it('reads Parked for a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2)', () => {
+    const parked = job({
+      health: { connected: false, parkedReason: 'legacy_profile_switched_off' },
+    });
+    expect(feedStatusOf(parked, NOW)).toMatchObject({
+      status: 'parked',
+      label: 'Parked: legacy profile switched off',
+    });
+  });
+
   it('reads a persist failure as receiving but not persisting', () => {
     const failed = job({
       health: { connected: true, persistFailed: { at: EARLIER, error: 'x' } },

@@ -3,6 +3,11 @@ import { piSampleEnvelope } from '../../src/integration/pi/pi-signal-envelope';
 import { countRows } from './support/intake-fixtures';
 import { PiSignalWorld } from './support/pi-signal-world';
 import { bearer } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 1.7 steps 4–6 against the PI Web API simulator: stream updates with marker loss and a bounded

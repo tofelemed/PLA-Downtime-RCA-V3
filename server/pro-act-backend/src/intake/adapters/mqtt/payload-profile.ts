@@ -1,3 +1,4 @@
+import { legacyIntakeEnabled } from '../../legacy-intake';
 import { FeedSpec, validateFeeds } from './feeds/feed-profile';
 import { topicFiltersOverlap } from './topic-filter';
 
@@ -19,6 +20,14 @@ export type ContractProfileKind = Exclude<PayloadProfileKind, 'feeds'>;
 export const CONTRACT_PROFILE_KINDS = PAYLOAD_PROFILE_KINDS.filter(
   (kind): kind is ContractProfileKind => kind !== 'feeds',
 );
+/** The kinds that run only while `LEGACY_INTAKE_ENABLED` is on (P3 3.2); Phase 8 deletes them. */
+export const LEGACY_PROFILE_KINDS: readonly PayloadProfileKind[] = [
+  'interval_event_json',
+  'measurement_json',
+  'state_json',
+  'availability',
+  'feeds',
+];
 
 export const TIME_UNITS = ['auto', 'ms', 's', 'iso'] as const;
 export const QUALITY_PROTOCOLS = [
@@ -255,11 +264,33 @@ function validateValueMaps(value: unknown, problems: Problems): void {
   }
 }
 
+/** The profile's legacy kind while `LEGACY_INTAKE_ENABLED` is off, else null (such a connection is parked). */
+export function switchedOffKindOf(profile: unknown): PayloadProfileKind | null {
+  if (!isRecord(profile) || legacyIntakeEnabled()) return null;
+  return LEGACY_PROFILE_KINDS.find((kind) => kind === profile.kind) ?? null;
+}
+
 /**
- * Problems of a payload profile (`<path>: <message>` each; empty = valid). `topics` are the connection's
- * topic filters: at least one must be able to match the template.
+ * Problems of a payload profile to be saved: a legacy kind while `LEGACY_INTAKE_ENABLED` is off is refused with that
+ * one problem, any other profile is checked by `payloadProfileProblems`.
  */
 export function validatePayloadProfile(
+  profile: unknown,
+  topics: readonly string[],
+): string[] {
+  const switchedOff = switchedOffKindOf(profile);
+  if (!switchedOff) return payloadProfileProblems(profile, topics);
+  return [
+    `payloadProfile.kind: PROFILE_KIND_SWITCHED_OFF (${switchedOff}; LEGACY_INTAKE_ENABLED is off)`,
+  ];
+}
+
+/**
+ * Problems of a payload profile (`<path>: <message>` each; empty = valid), whatever the legacy switch says: a stored
+ * connection of a switched-off kind still parses. `topics` are the connection's topic filters: at least one must be
+ * able to match the template.
+ */
+export function payloadProfileProblems(
   profile: unknown,
   topics: readonly string[],
 ): string[] {

@@ -11,7 +11,7 @@ import { MqttConnectionConfig } from '../mqtt-config';
 import { MqttAdapter } from '../mqtt.adapter';
 import { MessagePersister } from './message-persister';
 import { DisconnectMode, MqttSession } from './mqtt-session';
-import { HealthTracker } from './subscription-health';
+import { HealthTracker, Parking } from './subscription-health';
 import {
   claimSubscription,
   countExceptions,
@@ -36,8 +36,8 @@ export interface SubscriptionDeps {
 export interface SubscriptionView {
   connection: IntegrationConnection;
   job: SubscribeJobRow;
-  /** why this connection is a duplicate-feed loser (null = it may run) */
-  parked: string | null;
+  /** why this connection may not run: a duplicate-feed loser or a switched-off legacy kind (null = it may run) */
+  parked: Parking | null;
 }
 
 interface Running {
@@ -49,7 +49,7 @@ interface Running {
  * One MQTT subscription hosted in the worker (design §6): holds the job lease, ONE client per
  * connection, the persist-before-ack pipeline and the live health; follows the job state (pause =
  * disconnect with the session kept, resume = reconnect, drain = unsubscribe then stop, stop = session
- * dropped), restarts on `config_version`, parks duplicate-feed losers, retries retryable connect failures
+ * dropped), restarts on `config_version`, parks what the host parks, retries retryable connect failures
  * with exponential backoff and jitter, and fails the job on non-retryable ones (auth, TLS, egress). A
  * failed job records the configuration version it failed at; the host restarts it once the connection
  * moves past that version (`failed-job-recovery.ts`).
@@ -83,7 +83,7 @@ export class MqttSubscription {
   async reconcile(view: SubscriptionView): Promise<void> {
     if (!this.view) this.health.seed(view.job.health);
     this.view = view;
-    if (view.parked !== null) return this.park(view);
+    if (view.parked !== null) return this.park(view.job, view.parked);
     this.health.unparked();
     switch (view.job.state) {
       case 'running':
@@ -122,10 +122,10 @@ export class MqttSubscription {
     return this.suspend('keep');
   }
 
-  private async park(view: SubscriptionView): Promise<void> {
+  private async park(job: SubscribeJobRow, parking: Parking): Promise<void> {
     await this.closeClient('keep');
-    this.health.parked('duplicate_feed', view.parked ?? '');
-    if (!this.lease && !(await this.claim(view.job))) return;
+    this.health.parked(parking.reason, parking.detail);
+    if (!this.lease && !(await this.claim(job))) return;
     await this.heartbeat();
   }
 

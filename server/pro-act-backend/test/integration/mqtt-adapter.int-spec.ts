@@ -9,6 +9,10 @@ import { IntegrationHarness } from './harness';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 import { resetAppConfigForTests } from '../../src/config/app-config';
 
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
+
 /** The Compose `mqtt` service (anonymous dev broker); `MQTT_TEST_URL` overrides it. */
 const BROKER_URL = process.env.MQTT_TEST_URL ?? 'mqtt://localhost:1884';
 

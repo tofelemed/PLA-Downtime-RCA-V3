@@ -3,6 +3,7 @@ import { ApprovalChangesService } from './approvals/changes/approval-changes.ser
 import { ApprovalInboxV2Controller } from './approvals/approval-inbox-v2.controller';
 import { EquipmentReadinessV2Controller } from './equipment-setup/equipment-readiness-v2.controller';
 import { EQUIPMENT_READINESS_SERVICES } from './equipment-setup/readiness-providers';
+import { IntakeCapabilitiesV2Controller } from './intake/intake-capabilities-v2.controller';
 import { MqttPreviewV2Controller } from './intake/mqtt-preview-v2.controller';
 import { MqttPreviewV2Service } from './intake/mqtt-preview-v2.service';
 import { Module } from '@nestjs/common';
@@ -294,6 +295,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     JobsV2Controller,
     ConnectionsV2Controller,
     MqttPreviewV2Controller,
+    IntakeCapabilitiesV2Controller,
     IngestionJobsV2Controller,
     IngestionExceptionsV2Controller,
     ReplayRunsV2Controller,
