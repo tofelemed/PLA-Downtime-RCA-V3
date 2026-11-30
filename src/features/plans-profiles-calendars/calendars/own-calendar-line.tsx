@@ -19,7 +19,8 @@ function unitHref(location: { pathname: string; search: string }, unitId: string
 /**
  * The site calendar's head line (page 52 Ask 52.2): the units that run on their own calendar today, each opening its
  * calendar, or "Every unit uses the site calendar."; nothing while the answer loads, and the shared inline error with
- * Retry when the read failed, so a failure never reads like a plant without own calendars (UI review 52.7).
+ * Retry when the read failed, so a failure never reads like a plant without own calendars (UI review 52.7). Before the
+ * plant has a published site calendar no production day can be named (`asOfDate` null, Task 1.4): a neutral line.
  */
 export function OwnCalendarLine({ siteId, unitName }: OwnCalendarLineProps) {
   const location = useLocation();
@@ -32,7 +33,14 @@ export function OwnCalendarLine({ siteId, unitName }: OwnCalendarLineProps) {
       </p>
     );
   }
-  if (!unitIds) return null;
+  if (!own.data || !unitIds) return null;
+  if (own.data.asOfDate === null) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="own-calendar-line">
+        No site calendar is published yet.
+      </p>
+    );
+  }
   if (unitIds.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="own-calendar-line">

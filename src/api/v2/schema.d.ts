@@ -1496,7 +1496,7 @@ export interface paths {
         };
         /**
          * Units of a site that run on their own calendar today
-         * @description Units whose own published calendar version covers the site production day today (`asOfDate`); a unit without one uses the site calendar. Foreign sites are 404.
+         * @description Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.
          */
         get: operations["CalendarVersionsV2Controller_ownCalendarUnits_v2"];
         put?: never;

@@ -131,6 +131,16 @@ describe('page 52 — Calendars & crews list', () => {
     expect(failed).not.toHaveTextContent('Every unit uses the site calendar.');
   });
 
+  it('own calendars before the plant has a published site calendar: a neutral line, no error and no Retry (Task 1.4)', async () => {
+    start(world({ site: [], unit: {}, own: [], ownAsOf: null }));
+    openAt('/setup/calendars');
+    const line = await screen.findByTestId('own-calendar-line');
+    expect(line).toHaveTextContent('No site calendar is published yet.');
+    expect(within(line).queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(line).not.toHaveTextContent('could not be loaded');
+    expect(line).not.toHaveTextContent('Every unit uses the site calendar.');
+  });
+
   it('empty texts say what applies; a failed list shows its error and Retry, never the empty text', async () => {
     start(world({ site: [], unit: {} }));
     const site = openAt('/setup/calendars');

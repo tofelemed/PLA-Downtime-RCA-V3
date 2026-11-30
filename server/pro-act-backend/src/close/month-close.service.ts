@@ -277,7 +277,6 @@ export class MonthCloseService {
   }
 }
 
-/** Display names of the month's signers and history actors (one query). */
 /** The latest steps of a month (none before its first step). */
 function historyOf(
   manager: EntityManager,
@@ -291,6 +290,7 @@ function historyOf(
   });
 }
 
+/** Display names of the month's signers and history actors (one query). */
 async function namesOf(
   manager: EntityManager,
   row: MonthClose | null,

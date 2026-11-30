@@ -16,6 +16,8 @@ export interface CalendarWorld {
   site: CalendarVersionView[];
   unit: Record<string, CalendarVersionView[]>;
   own: string[] | null;
+  /** the production day the own-calendar answer is for; null = no published site calendar yet */
+  ownAsOf: string | null;
   crews: unknown[];
   rotations: unknown[];
   versions: Record<string, CalendarVersionView>;
@@ -26,6 +28,7 @@ export const world = (patch: Partial<CalendarWorld> = {}): CalendarWorld => ({
   site: [SITE_V1],
   unit: { u1: [EXT_V1, EXT_V2] },
   own: ['u1'],
+  ownAsOf: '2026-11-14',
   crews: CREWS,
   rotations: [ROTATION],
   versions: { 'site-v1': SITE_V1, 'u1-v1': EXT_V1, 'u1-v2': EXT_V2, d3: DRAFT_V3 },
@@ -37,7 +40,7 @@ const refusal = (status: number, code: string) => jsonResponse(status, { code, m
 /** The calendar version reads: the own-calendar units, a calendar's list, one version. */
 function versionReads(w: CalendarWorld, call: V2Call): Response | undefined {
   const path = call.url.pathname;
-  if (path.endsWith('/calendar-versions/own-calendar-units')) return w.own ? jsonResponse(200, { siteId: 's1', asOfDate: '2026-11-14', unitIds: w.own }) : refusal(404, 'NOT_FOUND');
+  if (path.endsWith('/calendar-versions/own-calendar-units')) return w.own ? jsonResponse(200, { siteId: 's1', asOfDate: w.ownAsOf, unitIds: w.own }) : refusal(404, 'NOT_FOUND');
   if (path.endsWith('/calendar-versions')) {
     if (w.failList) return refusal(500, 'INTERNAL');
     const unitId = call.url.searchParams.get('unitId');

@@ -58,8 +58,8 @@ export interface CalendarVersionV2View {
 /** The units of a site that run on their own calendar today (page 52 Ask 52.2). */
 export interface OwnCalendarUnitsV2View {
   siteId: string;
-  /** the site's production day today, the day the answer is for */
-  asOfDate: string;
+  /** the plant's production day today, the day the answer is for; null before it has a published site calendar */
+  asOfDate: string | null;
   unitIds: string[];
 }
 

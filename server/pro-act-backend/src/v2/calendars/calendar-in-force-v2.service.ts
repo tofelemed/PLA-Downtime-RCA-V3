@@ -85,7 +85,11 @@ export class CalendarInForceV2Service {
     return (await this.inForceOf(context, [row])).has(row.id);
   }
 
-  /** The units of a site whose own published calendar covers its production day today; 404 for foreign sites. */
+  /**
+   * The units of a site whose own published calendar covers the plant's production day today; 404 for foreign
+   * sites. Before the plant has a published site calendar no production day can be named: `asOfDate` is null
+   * and no unit is on its own calendar (as `todayBySite`: nothing in force), never a refusal.
+   */
   async ownCalendarUnits(
     context: RequestContext,
     siteId: string,
@@ -94,10 +98,9 @@ export class CalendarInForceV2Service {
       .andWhere('s.id = :siteId', { siteId })
       .getOne();
     if (!site) throw notFound('Site');
-    // without a published site calendar no production day can be named: 422 NO_PUBLISHED_CALENDAR
-    const asOfDate = await asPlantClockUnprocessable(async () =>
-      (await this.plantClock(site.tenantId)).operationalDateAt(new Date()),
-    );
+    const clock = await this.plantClock(site.tenantId);
+    if (!clock.hasCalendar()) return { siteId, asOfDate: null, unitIds: [] };
+    const asOfDate = clock.operationalDateAt(new Date());
     const own = await scopedQuery(this.versions, 'v', {
       context,
       unitProperty: 'unitId',

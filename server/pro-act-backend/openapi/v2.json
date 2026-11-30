@@ -5501,7 +5501,7 @@
     },
     "/api/v2/calendar-versions/own-calendar-units": {
       "get": {
-        "description": "Units whose own published calendar version covers the site production day today (`asOfDate`); a unit without one uses the site calendar. Foreign sites are 404.",
+        "description": "Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.",
         "operationId": "CalendarVersionsV2Controller_ownCalendarUnits_v2",
         "parameters": [
           {
