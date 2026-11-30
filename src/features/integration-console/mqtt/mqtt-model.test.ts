@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ConnectionView, IngestionJobView } from '@/api/v2/types/integrations';
 import { emptyMqttForm, mqttCreateBody, mqttEndpointConfig, mqttFormFromConnection, mqttUpdateBody, PROFILE_PRESETS } from './model/mqtt-form';
-import { awaitsSubscribeJob, mqttHealthOf, secondsSince, subscribeJobOf, subscriptionStatus } from './model/mqtt-health';
+import { awaitsSubscribeJob, mqttHealthOf, PARKED_LABELS, secondsSince, subscribeJobOf, subscriptionStatus } from './model/mqtt-health';
 import { errorsFromServer, firstStepWithErrors, formFieldOf } from './model/mqtt-steps';
 import { brokerUrlProblem, mqttFormErrors, pemProblem, tlsProblems, topicsProblem, topicTemplateProblem } from './model/mqtt-validation';
 import { profileDraftErrors, profileDraftOf, profilePatchOf } from './model/profile-draft';
@@ -262,11 +264,23 @@ describe('subscription health and status (design §8)', () => {
     const connected = mqttHealthOf({ connected: true });
     expect(subscriptionStatus(job(), connected, NOW).status).toBe('connected');
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: true, persistFailed: { at: 'x', error: 'db down' } }), NOW)).toMatchObject({ status: 'persist_failed', tone: 'error', detail: 'db down' });
-    expect(subscriptionStatus(job(), mqttHealthOf({ connected: true, parkedReason: 'duplicate_feed', parkedDetail: 'other wins' }), NOW)).toMatchObject({ status: 'parked', tone: 'warning' });
+    expect(subscriptionStatus(job(), mqttHealthOf({ connected: true, parkedReason: 'duplicate_feed', parkedDetail: 'other wins' }), NOW)).toMatchObject({ status: 'parked', tone: 'warning', label: 'Parked: duplicate feed' });
+    expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, parkedReason: 'legacy_profile_switched_off', parkedDetail: 'Payload profile feeds is switched off (LEGACY_INTAKE_ENABLED)' }), NOW)).toMatchObject({ status: 'parked', tone: 'warning', label: 'Parked: legacy profile switched off', detail: 'Payload profile feeds is switched off (LEGACY_INTAKE_ENABLED)' });
+    expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, parkedReason: 'some_later_reason' }), NOW)).toMatchObject({ status: 'parked', label: 'Parked' });
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, connectionError: 'ECONNREFUSED' }), NOW)).toMatchObject({ status: 'disconnected', detail: 'ECONNREFUSED' });
     expect(subscriptionStatus(job({ leaseExpiry: '2026-10-11T07:00:00Z' }), connected, NOW).status).toBe('no_lease');
     expect(subscriptionStatus(job({ state: 'paused' }), connected, NOW)).toMatchObject({ status: 'paused', tone: 'idle' });
     expect(subscriptionStatus(null, connected, NOW).status).toBe('no_job');
+  });
+});
+
+describe('park labels (P3 3.2)', () => {
+  it('match the Connectivity list labels of the backend feed status word for word', () => {
+    const text = readFileSync(join(process.cwd(), 'server', 'pro-act-backend', 'src', 'intake', 'adapters', 'mqtt', 'host', 'feed-status.ts'), 'utf8');
+    const block = /const PARKED_LABELS[^=]*=\s*\{([\s\S]*?)\};/.exec(text)?.[1] ?? '';
+    const server = Object.fromEntries([...block.matchAll(/(\w+):\s*'([^']+)'/g)].map((match) => [match[1], match[2]]));
+    expect(Object.keys(server).length).toBeGreaterThan(0);
+    expect(PARKED_LABELS).toEqual(server);
   });
 });
 

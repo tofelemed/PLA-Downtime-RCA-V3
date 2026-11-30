@@ -24,7 +24,7 @@ import { SourceType } from '../envelope/canonical-envelope';
 import { canonicalJson } from '../envelope/envelope-validator';
 import { IntegrationConnection } from '../entities/integration-connection.entity';
 import { Secret } from '../entities/secret.entity';
-import { assertSourceTypeOn } from '../legacy-intake';
+import { assertActivationOn, assertSourceTypeOn } from '../legacy-intake';
 import {
   assertNotLegacyMirror,
   ConnectionChange,
@@ -209,6 +209,7 @@ export class IntegrationConnectionService {
       assertRevision(connection.rowVersion, target.expectedRevision);
       await assertNotLegacyMirror(manager, connection.id);
       const change = resolveProfilePatch(connection, input);
+      assertActivationOn(connection.sourceType, change);
       if (change.endpointConfig) {
         this.assertValidConfig(connection.sourceType, change.endpointConfig);
       }

@@ -14,6 +14,7 @@ export const SUBSCRIPTION_HELP: CardHelpContent = {
         { term: 'Connected', text: 'The client is connected to the broker under a live lease and receiving.' },
         { term: 'Disconnected', text: 'The client lost the broker; it reconnects on its own.' },
         { term: 'Parked: duplicate feed', text: 'Another connection already subscribes to the same feed; this one waits.' },
+        { term: 'Parked: legacy profile switched off', text: 'The connection uses a message profile from before the MQTT gateway, and this deployment runs the gateway only; it waits until an administrator switches the legacy intake back on.' },
         { term: 'Receiving but cannot persist', text: 'Messages arrive but cannot be stored; nothing is lost from the broker session yet.' },
         { term: 'No live lease (waiting for the data intake)', text: 'No data intake holds the subscription right now.' },
         { term: 'Paused, Draining, Stopped', text: 'Set by a command: paused keeps the broker session, draining finishes what is in flight, stopped drops the broker session.' },

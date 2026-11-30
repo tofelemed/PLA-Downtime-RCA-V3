@@ -24,3 +24,22 @@ export function assertSourceTypeOn(sourceType: SourceType): void {
     message: `Source type ${sourceType} is switched off (LEGACY_INTAKE_ENABLED); plant data comes through the MQTT gateway`,
   });
 }
+
+/**
+ * Activating a connection of a switched-off source type is refused like creating one (an update that changes no
+ * `endpointConfig` is not otherwise validated); a deactivation, or any other change, still passes.
+ */
+export function assertActivationOn(
+  sourceType: SourceType,
+  change: { isActive?: boolean },
+): void {
+  if (change.isActive === true) assertSourceTypeOn(sourceType);
+}
+
+/**
+ * Source types whose pull jobs the runner does not claim: while the switch is off their stored jobs stay queued,
+ * untouched (no retries, no `failed`), and run again once it is on.
+ */
+export function switchedOffSourceTypes(): SourceType[] {
+  return legacyIntakeEnabled() ? [] : [...LEGACY_SOURCE_TYPES];
+}

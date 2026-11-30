@@ -947,3 +947,32 @@ Per file with the broker: `mqtt-persist-before-ack-spike` 4 of 4, `mqtt-adapter`
 The B3 suite row shows the teardown bug once more: when `beforeAll` fails before the publisher connects, `MqttSubscriberWorld.stop` throws on `this.publisher.endAsync()` and never reaches `this.app?.close()` / `this.harness.stop()`. It was not fixed in Task 3.1 (no Step 4 run was blocked by it); it only shows after an earlier `beforeAll` failure.
 
 **Start state for Task 3.1:** with the broker running, every broker-dependent file is green; the remaining unclassified start failure is `signals-crosswalk` (hook timeout, "P3 start").
+
+## e2e to update in 3.11 (P3, from Task 3.2)
+
+Task 3.2 switches PI Web API, external reports, attribute mappings and the five legacy MQTT profile kinds off by default (`LEGACY_INTAKE_ENABLED=false`). With the default, the console hides the PI source type and the "Source mappings" tab, `external-production-reports*` / `attribute-mappings*` / `field-catalog` answer 404 `LEGACY_INTAKE_OFF`, saving a legacy MQTT profile is 422 `INVALID_ENDPOINT_CONFIG` (problem `PROFILE_KIND_SWITCHED_OFF`), and the subscriber host parks every stored legacy-kind connection (`legacy_profile_switched_off`, "Parked: legacy profile switched off"). The e2e specs below were not run or edited in 3.2 (owner-gated); each needs the change named, or a stack started with `LEGACY_INTAKE_ENABLED=true` until Phase 8 deletes the path.
+
+| File:line | Why it fails with the flag off | Change needed |
+|---|---|---|
+| `e2e/integration-console-ux06.spec.ts:78` | clicks `source-type-pi_web_api`, which is not rendered; the whole UX06 journey (configure, diagnose, discover, map, jobs, quarantine, replay) is a PI journey | run on a flag-on stack, or rewrite as the gateway journey after 3.10 (PI is deleted in P8) |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:57` | same PI wizard click (`source-type-pi_web_api`) | as above |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:188` | opens `?tab=mappings` to find the rule bound during the PI journey; the journey cannot run, and the tab link is hidden (the deep link still opens it) | goes with the PI journey above |
+| `e2e/personas/integration-01-access.spec.ts:32` | expects the "Source mappings" tab link to be visible; it is hidden | expect only Connections and Quarantine (flag off), or run flag-on |
+| `e2e/personas/integration-01-access.spec.ts:84-95` | the wizard saves an MQTT connection with a legacy profile (the default kind / contract template) → 422 `PROFILE_KIND_SWITCHED_OFF`, so `connection-detail` never shows | save a `gateway` profile with the 3.10 wizard |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:74` | clicks `tab-mappings`, which is hidden | open `/connectivity?tab=mappings` directly or run flag-on |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:99,103` | `POST` / `GET /v2/attribute-mappings` → 404 `LEGACY_INTAKE_OFF` | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:148,152` | `POST` / `GET /v2/external-production-reports` → 404 `LEGACY_INTAKE_OFF` (INT-10, and the CSV import after it) | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/mqtt-console.spec.ts:94` (save at :111) | selects `interval_event_json` → save is 422; the `connected` checks at :126 and :138 then have no connection | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-03-mqtt-wizard.spec.ts:31` (save at :44) | `createMqtt` selects `interval_event_json` → 422; :97 expects `connected`; INT-03b (:116) and INT-03c (:142) also start with `createMqtt`, so their edit-and-save steps (:128, :158) never run | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:153-154` | `payloadProfilePatch` on the legacy kind is 422, but with `PROFILE_KIND_SWITCHED_OFF` instead of the value-map problem ("running or stopped") the spec reads | patch a gateway connection, or run flag-on |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:159` | the stale-`If-Match` check itself still answers 412 (the revision check runs before validation), but the connection the spec works on is the legacy-kind one integration-03 creates, so the spec cannot reach it; :37, :82, :97 and :165 expect `connected` and :123 expects `data-kind interval_event_json` | follow the integration-03 change (gateway connection) |
+| `e2e/personas/integration-05-quarantine.spec.ts:47` | expects the persona connection (integration-03's legacy kind) `connected`; it cannot be created, and a stored one is parked | follow the integration-03 change |
+| `e2e/personas/manager-5-users-mqtt.spec.ts:118` | expects the demo MQTT connection (a legacy kind) `connected` after resume; it is parked (`data-status parked`) | expect parked with the flag off, or use a gateway connection |
+| `e2e/downtime-mqtt-journey.spec.ts:213-227` | HDPE-TRAIN's downtime connection is a legacy `feeds` profile: the host parks it, so the page reads "Parked: legacy profile switched off" instead of "Connected" (:227); :217 and :223 read the job and its topics | move the HDPE connection to the gateway profile (3.10 / 3.11), then expect Connected on it |
+
+Checked and expected to stay green (verify in the 3.11 run):
+
+- `e2e/personas/engineer-refusals.spec.ts:57`: the engineer's `POST /v2/connections` with `pi_web_api` is refused 403 `FORBIDDEN_ROLE` by the role guard, which runs before the source-type check.
+- `e2e/personas/integration-01-access.spec.ts:62-72`: the engineer's legacy-kind create is refused 403 `FORBIDDEN_ROLE` by the role guard, before validation.
+- `e2e/hdpe-route-surface.spec.ts:30`: only allowlists `attribute-mappings/preview` as a read-only POST; no static route calls a guarded endpoint (the attribute-mapping editor sits on a PI connection's discovery tab, not on a static route).
+

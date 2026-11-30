@@ -11,7 +11,12 @@ import {
 } from './adapters/mqtt/mqtt-config';
 import { exampleMqttConfig } from './adapters/mqtt/mqtt-config.example';
 import { validatePayloadProfile } from './adapters/mqtt/payload-profile';
-import { assertSourceTypeOn, legacyIntakeEnabled } from './legacy-intake';
+import {
+  assertActivationOn,
+  assertSourceTypeOn,
+  legacyIntakeEnabled,
+  switchedOffSourceTypes,
+} from './legacy-intake';
 import { LegacyIntakeGuard } from './legacy-intake.guard';
 import { legacyIntakeModules } from './legacy-intake-modules';
 
@@ -86,6 +91,23 @@ describe('LEGACY_INTAKE_ENABLED (P3 3.2)', () => {
       expect(() => assertSourceTypeOn('mqtt')).not.toThrow();
     });
 
+    it('jobs of PI connections are not claimed (they stay queued)', () => {
+      expect(switchedOffSourceTypes()).toEqual(['pi_web_api']);
+    });
+
+    it('activating a PI connection is 422 SOURCE_TYPE_SWITCHED_OFF; deactivating it and MQTT pass', () => {
+      expect(
+        codeOf(() => assertActivationOn('pi_web_api', { isActive: true })),
+      ).toMatchObject({ code: 'SOURCE_TYPE_SWITCHED_OFF' });
+      expect(() =>
+        assertActivationOn('pi_web_api', { isActive: false }),
+      ).not.toThrow();
+      expect(() => assertActivationOn('pi_web_api', {})).not.toThrow();
+      expect(() =>
+        assertActivationOn('mqtt', { isActive: true }),
+      ).not.toThrow();
+    });
+
     it('the guard answers 404 LEGACY_INTAKE_OFF', () => {
       const guard = new LegacyIntakeGuard();
       expect(() => guard.canActivate()).toThrow(NotFoundException);
@@ -111,6 +133,10 @@ describe('LEGACY_INTAKE_ENABLED (P3 3.2)', () => {
       expect(() => assertSourceTypeOn('pi_web_api')).not.toThrow();
       expect(new LegacyIntakeGuard().canActivate()).toBe(true);
       expect(validateMqttConfig(exampleMqttConfig())).toEqual([]);
+      expect(switchedOffSourceTypes()).toEqual([]);
+      expect(() =>
+        assertActivationOn('pi_web_api', { isActive: true }),
+      ).not.toThrow();
     });
   });
 });
