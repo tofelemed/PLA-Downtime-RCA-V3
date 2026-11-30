@@ -1,0 +1,50 @@
+import { TOPIC_PREFIX_PATTERN } from './gateway-profile';
+
+/**
+ * Transport rules of a gateway connection (06 §1.2): subscribe `<prefix>/#` at QoS 1 on a persistent session
+ * (clean start false), payloads of at most 64 KiB. They are defaults under the stored `mqtt` block; what the
+ * connection states wins. `mqtt-config.ts` reads every transport block through `transportBlockOf`.
+ */
+export const GATEWAY_MAX_MESSAGE_BYTES = 65_536;
+
+export interface GatewayTransportDefaults {
+  topics: string[];
+  qos: 1;
+  cleanStart: false;
+  maxMessageBytes: typeof GATEWAY_MAX_MESSAGE_BYTES;
+}
+
+export function gatewayTransportDefaults(
+  topicPrefix: string,
+): GatewayTransportDefaults {
+  return {
+    topics: [`${topicPrefix}/#`],
+    qos: 1,
+    cleanStart: false,
+    maxMessageBytes: GATEWAY_MAX_MESSAGE_BYTES,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The `mqtt` block of an endpoint configuration as it applies: for a gateway profile with a valid topic prefix,
+ * the stored block over the gateway defaults; anything else unchanged (invalid input is reported by validation).
+ */
+export function transportBlockOf(
+  config: Readonly<Record<string, unknown>>,
+): unknown {
+  const { mqtt, payloadProfile } = config;
+  if (!isRecord(mqtt) || !isRecord(payloadProfile)) return mqtt;
+  const prefix = payloadProfile.topicPrefix;
+  if (
+    payloadProfile.kind !== 'gateway' ||
+    typeof prefix !== 'string' ||
+    !TOPIC_PREFIX_PATTERN.test(prefix)
+  ) {
+    return mqtt;
+  }
+  return { ...gatewayTransportDefaults(prefix), ...mqtt };
+}

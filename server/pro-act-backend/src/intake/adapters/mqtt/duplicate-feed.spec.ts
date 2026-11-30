@@ -1,6 +1,12 @@
+import { resetAppConfigForTests } from '../../../config/app-config';
+import { HDPE_GATEWAY_PROFILE } from '../../../../test/fixtures/mqtt/gateway';
 import { AdapterError } from '../adapter-error';
 import { assertNoDuplicateFeed, findDuplicateFeed } from './duplicate-feed';
 import { exampleMqttConfig } from './mqtt-config.example';
+
+// P3 3.2: the rule cases drive the legacy MQTT profile kinds, switched off by default (the last block turns it off)
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const peer = (
   id: string,
@@ -104,5 +110,50 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
       message: expect.stringContaining('"Feed p1" (p1)') as string,
     });
     expect(() => assertNoDuplicateFeed(candidate({}), [])).not.toThrow();
+  });
+});
+
+describe('duplicate-feed guard with LEGACY_INTAKE_ENABLED off (P3 3.3a)', () => {
+  const broker = 'mqtts://broker.test:8883';
+  const gateway = (id: string | null, mqtt: Record<string, unknown> = {}) => ({
+    id: id ?? 'candidate',
+    displayName: `Gateway ${id ?? 'new'}`,
+    connectionId: id,
+    endpointConfig: {
+      mqtt: { brokerUrl: broker, ...mqtt },
+      payloadProfile: { ...HDPE_GATEWAY_PROFILE },
+    },
+  });
+  const legacy = peer('legacy', {
+    brokerUrl: broker,
+    topics: ['proact/marun/hdpe/#'],
+  });
+
+  beforeAll(() => {
+    delete process.env.LEGACY_INTAKE_ENABLED;
+    resetAppConfigForTests();
+  });
+  afterAll(() => {
+    process.env.LEGACY_INTAKE_ENABLED = 'true';
+    resetAppConfigForTests();
+  });
+
+  it('a stored peer of a switched-off legacy kind never counts', () => {
+    const sameTopics = gateway(null, { topics: ['proact/marun/hdpe/#'] });
+    expect(findDuplicateFeed(sameTopics, [legacy])).toBeNull();
+    expect(findDuplicateFeed(gateway(null), [legacy])).toBeNull();
+  });
+
+  it('a gateway peer counts, with the default topic filter <topicPrefix>/# when it states none', () => {
+    expect(findDuplicateFeed(gateway(null), [gateway('g1')])).toMatchObject({
+      peerId: 'g1',
+      reason: 'overlapping_topics',
+      detail: 'proact/marun/hdpe/# overlaps proact/marun/hdpe/#',
+    });
+    expect(
+      findDuplicateFeed(gateway(null, { topics: ['proact/marun/hdpe/pla'] }), [
+        gateway('g1'),
+      ]),
+    ).toMatchObject({ peerId: 'g1', reason: 'overlapping_topics' });
   });
 });

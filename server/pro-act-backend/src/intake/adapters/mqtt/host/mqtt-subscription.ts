@@ -6,7 +6,9 @@ import { ShutdownCoordinator } from '../../../../common/scheduling/shutdown-coor
 import { IntegrationConnection } from '../../../entities/integration-connection.entity';
 import { IntakeService } from '../../../intake.service';
 import { JobLease, recordTransition } from '../../../jobs/job-lease';
-import { adapterErrorOf } from '../../adapter-error';
+import { AdapterError, adapterErrorOf } from '../../adapter-error';
+import { plantTimeZoneOf, plantZoneProblem } from '../gateway/gateway-profile';
+import { DecodeConnection } from '../decode-result';
 import { MqttConnectionConfig } from '../mqtt-config';
 import { MqttAdapter } from '../mqtt.adapter';
 import { MessagePersister } from './message-persister';
@@ -44,6 +46,10 @@ interface Running {
   configVersion: number;
   config: MqttConnectionConfig;
 }
+
+type Prepared = Awaited<ReturnType<MqttAdapter['prepare']>> & {
+  decodeConnection: DecodeConnection;
+};
 
 /**
  * One MQTT subscription hosted in the worker (design §6): holds the job lease, ONE client per
@@ -196,24 +202,33 @@ export class MqttSubscription {
     return true;
   }
 
+  /** The client, and the plant time zone without which a gateway profile does not start (a retryable failure). */
+  private async prepare(connection: IntegrationConnection): Promise<Prepared> {
+    const prepared = await this.deps.adapter.prepare(connection, 'subscribe');
+    const { tenantId, id: connectionId, configVersion } = connection;
+    const { config } = prepared;
+    const zone = await plantTimeZoneOf(this.deps.dataSource.manager, tenantId);
+    const problem = plantZoneProblem(config.payloadProfile.kind, zone);
+    if (problem) throw new AdapterError(problem, 'PLANT_ZONE_MISSING', true);
+    const decodeConnection = { tenantId, connectionId, configVersion, config };
+    return {
+      ...prepared,
+      decodeConnection: { ...decodeConnection, plantTimeZone: zone },
+    };
+  }
+
   private async start(view: SubscriptionView): Promise<void> {
-    let prepared: Awaited<ReturnType<MqttAdapter['prepare']>>;
+    let prepared: Prepared;
     this.starting = true;
     this.health.preparing(view.connection.configVersion);
     try {
-      prepared = await this.deps.adapter.prepare(view.connection, 'subscribe');
+      prepared = await this.prepare(view.connection);
     } catch (error) {
       this.starting = false;
       return this.onStartFailure(error);
     }
     this.starting = false;
-    const { config, target } = prepared;
-    const decodeConnection = {
-      tenantId: view.connection.tenantId,
-      connectionId: view.connection.id,
-      configVersion: view.connection.configVersion,
-      config,
-    };
+    const { config, target, decodeConnection } = prepared;
     this.running = { configVersion: view.connection.configVersion, config };
     this.persister = new MessagePersister(
       { ...this.deps, health: this.health, logger: this.logger },

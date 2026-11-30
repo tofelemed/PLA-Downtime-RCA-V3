@@ -39,7 +39,9 @@ export class MqttStateHandler implements NormalizationHandler, OnModuleInit {
     return (
       envelope.sourceType === 'mqtt' &&
       envelope.kind === 'state' &&
-      envelope.operation !== 'retract'
+      envelope.operation !== 'retract' &&
+      // gateway status (contract 1.0) has its own handler
+      envelope.sourceControls?.mqtt?.messageType === undefined
     );
   }
 

@@ -8,6 +8,7 @@ import {
 } from './payload-profile';
 import { validateTopicFilter } from './topic-filter';
 import { feedTopics } from './feeds/feed-profile';
+import { transportBlockOf } from './gateway/gateway-transport';
 
 /**
  * `integration_connections.endpoint_config` of an MQTT connection (plan 1.8 design §3): the `mqtt`
@@ -288,7 +289,7 @@ export function validateMqttConfig(
   for (const key of Object.keys(config)) {
     if (!TOP_LEVEL_KEYS.has(key)) problems.push(`${key}: unknown setting`);
   }
-  const block = config.mqtt;
+  const block = transportBlockOf(config);
   if (!isRecord(block)) {
     problems.push('mqtt: required object');
     problems.push(...profileRules(config.payloadProfile, []));
@@ -339,7 +340,7 @@ export function parseMqttConfig(
       'config_invalid',
     );
   }
-  const block = config.mqtt as Record<string, unknown>;
+  const block = transportBlockOf(config) as Record<string, unknown>;
   const broker = parseBrokerUrl(block.brokerUrl) as BrokerUrl;
   const tls = (block.tls as MqttTlsConfig | undefined) ?? {
     ...MQTT_DEFAULTS.tls,

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0", "message_type": "downtime_stop",
+  "event_id": "MRN-HDPE-EXT1-DT-20261103T1205Z", "event_revision": 3,
+  "published_at": "2026-11-03T18:55:00Z", "unit_code": "Extruder1", "production_date": "2026-11-03",
+  "status": "CLOSED", "start_time": "2026-11-03T12:05:03Z", "end_time": "2026-11-03T12:30:03Z",
+  "equipment_code": "EXT1-GP", "reason_code": "MECH-VIBRATION",
+  "schedule_class": "unplanned", "impact": "full_stop",
+  "description": "Melt gear pump trip, first-out VSHH-1012 high vibration; restart 16:00:03 Tehran per shift log"
+}

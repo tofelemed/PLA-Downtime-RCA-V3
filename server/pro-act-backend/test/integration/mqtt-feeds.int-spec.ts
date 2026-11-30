@@ -56,6 +56,7 @@ describe('MQTT PLA and downtime feeds', () => {
           connectionId: env.connections.mqtt,
           configVersion: 1,
           config: parseMqttConfig(endpointConfig()),
+          plantTimeZone: null,
         },
       ),
     );

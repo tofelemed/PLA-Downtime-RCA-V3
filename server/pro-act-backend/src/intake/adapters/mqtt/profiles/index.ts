@@ -5,6 +5,7 @@ import { availabilityDecoder } from './availability.decoder';
 import { intervalEventDecoder } from './interval-event.decoder';
 import { measurementDecoder } from './measurement.decoder';
 import { feedsDecoder } from './feeds.decoder';
+import { gatewayDecoder } from '../gateway/gateway.decoder';
 import { stateDecoder } from './state.decoder';
 
 /**
@@ -18,6 +19,7 @@ export const PROFILE_DECODERS: Record<PayloadProfileKind, ProfileDecoder> = {
   state_json: stateDecoder,
   availability: availabilityDecoder,
   feeds: feedsDecoder,
+  gateway: gatewayDecoder,
 };
 
 export function decoderFor(kind: PayloadProfileKind): ProfileDecoder {

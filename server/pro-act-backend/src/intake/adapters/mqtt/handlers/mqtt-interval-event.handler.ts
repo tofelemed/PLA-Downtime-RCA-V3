@@ -67,7 +67,9 @@ export class MqttIntervalEventHandler
       envelope.kind === 'interval_event' &&
       envelope.operation !== 'retract' &&
       // feed messages have their own handlers: stops by unit code, PLA days as production loss events
-      !isFeedMessage(envelope)
+      !isFeedMessage(envelope) &&
+      // so have gateway messages (contract 1.0)
+      envelope.sourceControls?.mqtt?.messageType === undefined
     );
   }
 

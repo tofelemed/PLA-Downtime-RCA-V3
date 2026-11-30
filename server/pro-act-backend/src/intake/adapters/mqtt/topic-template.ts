@@ -33,6 +33,7 @@ export const PROFILE_REQUIRED_CAPTURES: Record<
   state_json: [EQUIPMENT_CAPTURES],
   availability: [],
   feeds: [],
+  gateway: [],
 };
 
 const CAPTURE = /^\{([a-z][A-Za-z0-9_]*)\}$/;

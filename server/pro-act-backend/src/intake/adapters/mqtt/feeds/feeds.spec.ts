@@ -94,6 +94,7 @@ function decode(
         connectionId: EXAMPLE_CONNECTION_ID,
         configVersion: 1,
         config,
+        plantTimeZone: null,
       },
     ),
   );
@@ -319,6 +320,7 @@ describe('MQTT feeds', () => {
           connectionId: EXAMPLE_CONNECTION_ID,
           configVersion: 1,
           config,
+          plantTimeZone: null,
         },
       ),
     );

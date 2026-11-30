@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.traverse-forge.local/mqtt/1.0/gateway_status.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "message_type", "gateway_id", "boot_id", "state", "published_at", "heartbeat_interval_s"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "message_type": { "const": "gateway_status" },
+    "gateway_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+    "boot_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "state": { "enum": ["ONLINE", "OFFLINE"] },
+    "published_at": { "$ref": "common.schema.json#/$defs/instant" },
+    "heartbeat_interval_s": { "type": "integer", "minimum": 10, "maximum": 300 },
+    "pi_connected": { "type": "boolean" },
+    "buffered_messages": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -35,8 +35,14 @@ export class MeasurementHandler implements NormalizationHandler, OnModuleInit {
     this.registry.register(this);
   }
 
+  /** One sample per envelope; a gateway batch (`values.samples`, `sourceControls.mqtt.messageType`) is not ours. */
   supports(envelope: CanonicalEnvelope): boolean {
-    return envelope.kind === 'measurement' && envelope.operation !== 'retract';
+    return (
+      envelope.kind === 'measurement' &&
+      envelope.operation !== 'retract' &&
+      envelope.values?.sample !== undefined &&
+      envelope.sourceControls?.mqtt?.messageType === undefined
+    );
   }
 
   async handle(input: NormalizationInput): Promise<NormalizationResult> {

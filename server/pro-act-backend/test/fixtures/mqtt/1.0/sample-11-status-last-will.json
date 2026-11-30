@@ -1,0 +1,3 @@
+{ "schema_version": "1.0", "message_type": "gateway_status", "gateway_id": "mrn-hdpe-pi2mqtt-gw01",
+  "boot_id": "20261101T043512Z", "state": "OFFLINE", "published_at": "2026-11-01T04:35:12Z",
+  "heartbeat_interval_s": 60 }

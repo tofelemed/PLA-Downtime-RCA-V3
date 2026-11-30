@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "message_type": "measurement",
+  "event_id": "MRN-HDPE-EXT1-MEAS-20261103T120600Z",
+  "event_revision": 1,
+  "published_at": "2026-11-03T12:06:02Z",
+  "unit_code": "Extruder1",
+  "samples": [
+    { "point": "MRN.HDPE.EXT1.FI1001.PV", "value": 27.84, "uom": "t/h", "timestamp": "2026-11-03T12:04:58.250Z", "quality": { "good": true } },
+    { "point": "MRN.HDPE.EXT1.FQ1001.TOT", "value": 182734.62, "uom": "t", "timestamp": "2026-11-03T12:05:00Z", "quality": { "good": true } },
+    { "point": "MRN.HDPE.EXT1.YS1001.ST", "value": "STOP", "uom": null, "timestamp": "2026-11-03T12:05:03Z", "quality": { "good": true } },
+    { "point": "MRN.HDPE.EXT1.FI1001.PV", "value": 0.0, "uom": "t/h", "timestamp": "2026-11-03T12:05:31Z", "quality": { "good": true } },
+    { "point": "MRN.HDPE.EXT1.FQ1001.TOT", "value": 182734.65, "uom": "t", "timestamp": "2026-11-03T12:06:00Z", "quality": { "good": true } }
+  ]
+}

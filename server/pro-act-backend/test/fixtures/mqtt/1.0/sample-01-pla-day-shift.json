@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0", "message_type": "pla_declared",
+  "event_id": "MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY", "event_revision": 1,
+  "published_at": "2026-11-03T14:42:10Z", "unit_code": "Extruder1",
+  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "Day",
+  "period_start": "2026-11-03T02:30:00Z", "period_end": "2026-11-03T14:30:00Z",
+  "product_code": "HD5502",
+  "planned": { "value": 336.0, "uom": "t" },
+  "actual_good": { "value": 321.4, "uom": "t" },
+  "shortfall": { "value": 14.6, "uom": "t" },
+  "status": "DETECTED",
+  "reasons": [
+    { "reason_code": "MECH-VIBRATION", "quantity": { "value": 11.7, "uom": "t" } },
+    { "reason_code": "SPEED-LOSS", "quantity": { "value": 2.9, "uom": "t" } }
+  ],
+  "measurement_quality": { "flag": "GOOD", "weigher_fault": false },
+  "pi_source": {
+    "data_archive": "PIDA-MARUN", "af_server": "PIAF-MARUN", "af_database": "HDPE",
+    "element_path": "\\\\PIAF-MARUN\\HDPE\\Marun\\Polymer\\Line1\\Extruder1",
+    "event_frame_template": "PLA Shift Declaration",
+    "event_frame_id": "3b9f6c2e-8d41-4f0a-9c7e-5a2d1e60b4f3",
+    "points": ["MRN.HDPE.EXT1.FQ1001.TOT", "MRN.HDPE.EXT1.PLAN.SHIFT"]
+  }
+}

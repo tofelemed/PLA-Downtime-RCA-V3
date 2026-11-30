@@ -1229,7 +1229,7 @@ export interface paths {
         };
         /**
          * Which intake paths this deployment runs (any plant member)
-         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF.
+         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
          */
         get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
         put?: never;
@@ -8834,9 +8834,25 @@ export interface components {
             /** @default false */
             retained: boolean;
         };
+        GatewayMessageTypeV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/measurement/{unit_code}`). */
+            topic: string;
+            /** @description Published retained (gateway_status only). */
+            retained: boolean;
+            /** @description `$id` of its closed JSON Schema. */
+            schemaId: string;
+        };
+        GatewayCapabilitiesV2View: {
+            /** @enum {string} */
+            schemaVersion: "1.0";
+            messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
+        };
         IntakeCapabilitiesV2View: {
             /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
             legacyIntakeEnabled: boolean;
+            gateway: components["schemas"]["GatewayCapabilitiesV2View"];
         };
         JobCommandV2Dto: {
             reason?: string;

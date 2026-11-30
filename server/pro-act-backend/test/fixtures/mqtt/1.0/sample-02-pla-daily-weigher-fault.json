@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0", "message_type": "pla_declared",
+  "event_id": "MRN-HDPE-EXT1-PLA-20261104-DAILY", "event_revision": 1,
+  "published_at": "2026-11-05T03:20:00Z", "unit_code": "Extruder1",
+  "production_date": "2026-11-04", "cadence": "day",
+  "period_start": "2026-11-04T02:30:00Z", "period_end": "2026-11-05T02:30:00Z",
+  "product_code": "HD5502",
+  "planned": { "value": 672.0, "uom": "t" },
+  "actual_good": { "value": 618.0, "uom": "t" },
+  "shortfall": { "value": 54.0, "uom": "t" },
+  "status": "DETECTED",
+  "reasons": [{ "reason_code": "FEED-STARVED", "share": 0.5 }, { "reason_code": "PROC-SCREEN", "share": 0.35 }],
+  "measurement_quality": { "flag": "SUBSTITUTED", "weigher_fault": true,
+    "note": "WIT-1001 pellet belt weigher failed 07:10 Tehran; actual = bagged t (MRN.HDPE.BAG1.FQ4001.TOT) + silo inventory change (MRN.HDPE.BAG1.WI4101.PV)" },
+  "pi_source": { "data_archive": "PIDA-MARUN", "event_frame_template": "PLA Day Declaration",
+    "event_frame_id": "c04e7a19-2b6d-4e85-a3f0-9d1b58e2c7a6",
+    "points": ["MRN.HDPE.BAG1.FQ4001.TOT", "MRN.HDPE.BAG1.WI4101.PV", "MRN.HDPE.EXT1.PLAN.DAY"] }
+}

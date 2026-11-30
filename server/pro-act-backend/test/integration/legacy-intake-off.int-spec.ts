@@ -5,6 +5,7 @@ import { resetAppConfigForTests } from '../../src/config/app-config';
 import { MqttSubscriberHost } from '../../src/intake/adapters/mqtt/host/mqtt-subscriber-host';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { exampleMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config.example';
+import { HDPE_GATEWAY_PROFILE } from '../fixtures/mqtt/gateway';
 import { JobRunnerService } from '../../src/intake/jobs/job-runner.service';
 import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
@@ -171,7 +172,29 @@ describe('legacy intake switched off (LEGACY_INTAKE_ENABLED default, P3 3.2)', (
       role: 'viewer',
     });
     const response = await env.get('intake/capabilities', viewer).expect(200);
-    expect(response.body).toEqual({ legacyIntakeEnabled: false });
+    expect(response.body).toMatchObject({
+      legacyIntakeEnabled: false,
+      gateway: {
+        schemaVersion: '1.0',
+        messageTypes: [
+          {
+            messageType: 'pla_declared',
+            topic: '<prefix>/pla',
+            retained: false,
+          },
+          { messageType: 'downtime_stop', topic: '<prefix>/downtime' },
+          {
+            messageType: 'measurement',
+            topic: '<prefix>/measurement/{unit_code}',
+          },
+          {
+            messageType: 'gateway_status',
+            topic: '<prefix>/status',
+            retained: true,
+          },
+        ],
+      },
+    });
   });
 
   it('a stored legacy-kind MQTT connection is parked by the subscriber host, and the feed says so', async () => {
@@ -247,5 +270,52 @@ describe('legacy intake switched off (LEGACY_INTAKE_ENABLED default, P3 3.2)', (
     const active = await insertPiConnection(true);
     const done = await patchConnection(active, { isActive: false }).expect(200);
     expect((done.body as { isActive: boolean }).isActive).toBe(false);
+  });
+
+  it('a stored legacy-kind connection is no duplicate-feed peer: a gateway connection on its broker and topics saves (P3 3.3a)', async () => {
+    const broker = 'mqtts://broker.test:8883';
+    await harness.dataSource.query(
+      `INSERT INTO integration_connections (id, tenant_id, source_type, display_name, endpoint_config, config_version, is_active, row_version)
+       VALUES ($1, $2, 'mqtt', 'Legacy HDPE feed', $3::jsonb, 1, true, 1)`,
+      [
+        randomUUID(),
+        tenantId,
+        JSON.stringify(
+          exampleMqttConfig({
+            mqtt: { brokerUrl: broker, topics: ['proact/marun/hdpe/#'] },
+          }),
+        ),
+      ],
+    );
+    const gateway = {
+      sourceType: 'mqtt',
+      displayName: 'HDPE gateway',
+      endpointConfig: {
+        mqtt: { brokerUrl: broker, topics: ['proact/marun/hdpe/#'] },
+        payloadProfile: HDPE_GATEWAY_PROFILE,
+      },
+    };
+    const saved = await env.post('connections', gateway).expect(201);
+    // a gateway peer still counts, here through its default topic filter proact/marun/hdpe/#
+    const copy = await env
+      .post('connections', {
+        ...gateway,
+        displayName: 'HDPE gateway copy',
+        endpointConfig: {
+          ...gateway.endpointConfig,
+          mqtt: { brokerUrl: broker },
+        },
+      })
+      .expect(422);
+    expect((copy.body as Refusal).code).toBe('DUPLICATE_FEED');
+    // this test tenant has no time zone: the gateway subscription refuses to start and says why
+    const host = app.get(MqttSubscriberHost);
+    await host.reconcile();
+    await host.heartbeat();
+    expect(host.healthOf((saved.body as { id: string }).id)).toMatchObject({
+      connected: false,
+      connectionError: 'plant time zone missing',
+    });
+    await host.beforeApplicationShutdown();
   });
 });

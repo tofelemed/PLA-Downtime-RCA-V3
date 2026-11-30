@@ -31,6 +31,7 @@ const PROTOCOL_DEFAULT: Record<PayloadProfileKind, QualityProtocol> = {
   state_json: 'PI',
   availability: 'NONE',
   feeds: 'NONE',
+  gateway: 'NONE',
 };
 
 export function decodeTiming(
