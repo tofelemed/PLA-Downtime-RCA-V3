@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  Unique,
+} from 'typeorm';
 import { TenantScopedEntity } from '../../common/entities/tenant-scoped.entity';
 import {
   VALUATION_VIEWS,
@@ -19,6 +27,10 @@ import { ApprovedLossLine } from './approved-loss-line.entity';
   'currency',
 ])
 @Index('IDX_approved_loss_line_valuations_line', ['approvedLineId'])
+@Check(
+  'CHK_approved_loss_line_valuations_currency_usd',
+  `"currency" IS NULL OR "currency" = 'USD'`,
+)
 export class ApprovedLossLineValuation extends TenantScopedEntity {
   @Column({ name: 'approved_line_id', type: 'uuid' })
   approvedLineId: string;

@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  Unique,
+} from 'typeorm';
 import { AccountingRevision } from '../../accounting/entities/accounting-revision.entity';
 import { TenantOwnedEntity } from '../../common/entities/tenant-scoped.entity';
 import { LOSS_KINDS, LossKind } from '../../domain/accounting/accounting.types';
@@ -39,6 +47,10 @@ const quantity = (name: string) => ({
   'currency',
 ])
 @Index('IDX_approved_valuation_totals_tenant_period', ['tenantId', 'periodId'])
+@Check(
+  'CHK_approved_valuation_totals_currency_usd',
+  `"currency" IS NULL OR "currency" = 'USD'`,
+)
 export class ApprovedValuationTotal extends TenantOwnedEntity {
   @Column({ name: 'revision_id', type: 'uuid' })
   revisionId: string;
