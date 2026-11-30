@@ -191,9 +191,8 @@ describe('PDF export layout', () => {
   });
 
   it('a job pinned in IRR before USD only (stored history) still prints IRR, without a minor unit', () => {
-    const pinnedBeforeUsdOnly: object = { ...PLANT, currency: 'IRR' };
     const { model } = pdfDocumentOf(
-      job({ presentation: pinnedBeforeUsdOnly as ExportPresentation }),
+      job({ presentation: { ...PLANT, currency: 'IRR' } as never }),
       [source()],
       LATIN,
     );

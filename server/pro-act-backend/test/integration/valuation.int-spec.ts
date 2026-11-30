@@ -72,22 +72,19 @@ describe('valuation (plan 2.6)', () => {
   });
 
   it('valuation rates are entered in the reporting currency only (USD)', async () => {
+    // the DTO refuses EUR first (v2: 422 VALIDATION_FAILED); the service's CURRENCY_NOT_REPORTED stays a defensive check
+    const rate = { profileId, basis: 'contribution_margin', value: '10' };
     const response = await env
       .post(
         'valuation-rates',
-        {
-          profileId,
-          basis: 'contribution_margin',
-          value: '10',
-          currency: 'EUR',
-          effectiveFrom: '2027-03-01T00:00:00Z',
-        },
+        { ...rate, currency: 'EUR', effectiveFrom: '2027-03-01T00:00:00Z' },
         env.finance,
       )
       .expect(422);
-    expect((response.body as { code: string }).code).toBe(
-      'CURRENCY_NOT_REPORTED',
-    );
+    expect(response.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [{ field: 'currency', message: 'currency must be USD' }],
+    });
   });
 
   it('policy writes: tenant-wide grant (403 for a unit-limited user), foreign ids 404 / 422, author ≠ approver', async () => {

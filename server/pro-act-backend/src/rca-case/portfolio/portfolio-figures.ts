@@ -76,8 +76,8 @@ export interface PortfolioFigures {
   effectiveness: PortfolioVerdictCounts;
   claimedAvoided: PortfolioClaim[];
   /**
-   * Always 0 (owner decision 9, USD only): a claim stored in another currency is skipped, not listed or counted.
-   * Kept in the shape until the Phase 8 contract clean-up (plan decision D-P2-2).
+   * Always 0 (owner decision 9, USD only): a claim stored in another currency is skipped, not listed or counted
+   * (plan decision D-P2-6: readers filter). The field stays in the response shape (plan decision D-P2-1).
    */
   claimsInOtherCurrencies: number;
   realized: PortfolioRealized[];

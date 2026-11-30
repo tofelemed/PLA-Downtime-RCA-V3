@@ -31,7 +31,8 @@ export function draftOf(policy: RcaPolicyVersion): RcaPolicyDraft {
     repeatWindowDays: String(policy.repeatWindowDays),
     repeatMatch: policy.repeatMatch,
     autoCreate: policy.autoCreate,
-    costThreshold: text(policy.costThreshold),
+    // a D13 limit without currency is inert (cost trigger off): it is not copied, or it would be saved as a USD limit
+    costThreshold: policy.costCurrency ? text(policy.costThreshold) : '',
     lostQuantityPercent: policy.lostQuantityShareOfDailyPlan === null ? '' : String(policy.lostQuantityShareOfDailyPlan * 100),
     criticalities: policy.criticalAssets.criticalities.join(', '),
     criticalFactor: String(policy.criticalAssets.thresholdFactor),

@@ -43,6 +43,13 @@ describe('page 32: a message per trigger field (ruling 13), from the same checks
     expect(inputOf(draft({ costThreshold: '' }), null)).toMatchObject({ costThreshold: null, costCurrency: null });
   });
 
+  it('a D13 limit stored without currency (cost trigger off) starts the new version empty, never as a USD limit', () => {
+    const d13 = { ...HDPE_V2, costThreshold: 5000, costCurrency: null };
+    expect(draftOf(d13).costThreshold).toBe('');
+    expect(inputOf(draftOf(d13), null)).toMatchObject({ costThreshold: null, costCurrency: null });
+    expect(draftOf(DEMO_V2).costThreshold).toBe('3000');
+  });
+
   it('an empty optional share is valid (the trigger is off)', () => {
     expect(draftErrors(draft({ lostQuantityPercent: '' }))).toEqual({});
   });
