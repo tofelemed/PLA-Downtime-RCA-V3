@@ -9,7 +9,7 @@ import { LossValueReportView } from './loss-value-report';
 import { LossValueReportQueryDto } from './loss-value-v2.dto';
 import { LossValueReportV2Service } from './loss-value-v2.service';
 
-/** Valuation report of plan 2.6 (VAL01–VAL03): loss value per view, reporting currency and group. */
+/** Valuation report of plan 2.6 (VAL01–VAL03): loss value per view and group, in USD (owner decision 9). */
 @ApiTags('v2 · Valuation')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -21,7 +21,7 @@ export class LossValueReportV2Controller {
   @Get('loss-value')
   @ApiOperation({
     summary:
-      'Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)',
+      'Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)',
     description:
       'Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); ' +
       'views are never added to each other; an amount is null when a contributing line has no approved FX rate ' +

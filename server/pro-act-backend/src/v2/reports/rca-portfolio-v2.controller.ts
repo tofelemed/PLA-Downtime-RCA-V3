@@ -24,8 +24,8 @@ export class RcaPortfolioV2Controller {
     description:
       'Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases ' +
       'without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, ' +
-      '`cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD ' +
-      'default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per ' +
+      '`cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only ' +
+      'currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per ' +
       'verification metric. The three are never added together. Money is left out for roles without it.',
   })
   report(

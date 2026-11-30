@@ -16,6 +16,10 @@ import {
   RcaCauseKind,
 } from '../../rca/entities/rca-cause.entity';
 import { OptionalStrings, OptionalUuid } from './rca-dto-helpers';
+import {
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
 
 /** A typed cause of a case (item 7): kind, catalogue code, statement and what supports it. */
 export class RcaCaseCauseV2CreateDto {
@@ -71,11 +75,15 @@ export class RcaCauseReportQueryDto {
   @IsIn(RCA_CAUSE_REPORT_SORTS)
   sort?: (typeof RCA_CAUSE_REPORT_SORTS)[number];
 
-  @ApiPropertyOptional({ default: 'USD', maxLength: 3 })
+  @ApiPropertyOptional({
+    enum: REPORTING_CURRENCIES,
+    default: 'USD',
+    description:
+      'Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise)',
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
-  currency?: string;
+  @IsIn(REPORTING_CURRENCIES)
+  currency?: ReportingCurrency;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
   @IsOptional()

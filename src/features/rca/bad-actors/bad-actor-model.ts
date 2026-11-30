@@ -59,14 +59,13 @@ export function paramsFromFilters(filters: BadActorFilters): URLSearchParams {
   return new URLSearchParams({ month: filters.month, groupBy: filters.groupBy, rankBy: filters.rankBy, limit: String(filters.limit) });
 }
 
-/** The server query; the money column follows the user's display currency (USD by default). */
-export function badActorQuery(filters: BadActorFilters, currency: string): BadActorQuery {
+/** The server query; the money column is in USD, the only currency (owner decision 9), so none is sent. */
+export function badActorQuery(filters: BadActorFilters): BadActorQuery {
   return {
     month: filters.month,
     groupBy: filters.groupBy,
     rankBy: filters.rankBy,
     limit: filters.limit,
-    currency: currency === 'IRR' ? 'IRR' : 'USD',
   };
 }
 

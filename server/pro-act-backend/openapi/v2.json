@@ -14343,7 +14343,7 @@
             "bearer": []
           }
         ],
-        "summary": "Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)",
+        "summary": "Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)",
         "tags": [
           "v2 · Valuation"
         ]
@@ -14407,12 +14407,11 @@
             "name": "currency",
             "required": false,
             "in": "query",
-            "description": "Currency of the value column and the value ranking",
+            "description": "Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD",
             "schema": {
               "default": "USD",
               "enum": [
-                "USD",
-                "IRR"
+                "USD"
               ],
               "type": "string"
             }
@@ -16819,9 +16818,12 @@
             "name": "currency",
             "required": false,
             "in": "query",
+            "description": "Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise)",
             "schema": {
-              "maxLength": 3,
               "default": "USD",
+              "enum": [
+                "USD"
+              ],
               "type": "string"
             }
           },
@@ -16855,7 +16857,7 @@
     },
     "/api/v2/reports/rca-portfolio": {
       "get": {
-        "description": "Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.",
+        "description": "Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.",
         "operationId": "RcaPortfolioV2Controller_report_v2",
         "parameters": [
           {
@@ -16907,12 +16909,11 @@
             "name": "currency",
             "required": false,
             "in": "query",
-            "description": "Approved loss and claims are reported in this currency only (nothing converted)",
+            "description": "Approved loss and claims are reported in this currency only (nothing converted): USD only (422 VALIDATION_FAILED otherwise); omitted = USD",
             "schema": {
               "default": "USD",
               "enum": [
-                "USD",
-                "IRR"
+                "USD"
               ],
               "type": "string"
             }
@@ -29396,8 +29397,11 @@
           },
           "currency": {
             "type": "string",
-            "example": "IRR",
-            "description": "ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)"
+            "enum": [
+              "USD"
+            ],
+            "example": "USD",
+            "description": "USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)"
           },
           "perUom": {
             "type": "string",
@@ -31329,8 +31333,7 @@
           "currency": {
             "type": "string",
             "enum": [
-              "USD",
-              "IRR"
+              "USD"
             ],
             "description": "PDF only: the reporting currency money is printed in (default USD). Ignored for CSV."
           },
@@ -31645,8 +31648,7 @@
           "currency": {
             "type": "string",
             "enum": [
-              "USD",
-              "IRR"
+              "USD"
             ],
             "description": "The reporting currency money is printed in (default USD)"
           }
@@ -33191,10 +33193,10 @@
           "claimedCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss"
           },
           "recommendationId": {
             "type": "object",
@@ -33308,10 +33310,10 @@
           "claimedCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss"
           },
           "recommendationId": {
             "type": "object",
@@ -34446,11 +34448,10 @@
           "costCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
             "nullable": true,
-            "description": "Currency of costThreshold (required with it; finance sets both, D17)"
+            "description": "Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)"
           },
           "lostQuantityShareOfDailyPlan": {
             "type": "object",

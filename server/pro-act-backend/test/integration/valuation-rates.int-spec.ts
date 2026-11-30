@@ -191,4 +191,33 @@ describe('valuation rates (plan 2.2, v2 API)', () => {
       await codeOf(env.post('valuation-rates', body, env.finance).expect(422)),
     ).toBe('INVALID_REFERENCE');
   });
+
+  it('a valuation rate in IRR is refused at the DTO (422 VALIDATION_FAILED); 150 USD/t for HD5502 is accepted', async () => {
+    // HDPE-TRAIN finance (guide lesson 21): HD5502 contribution margin 150 USD/t
+    const HD5502_MARGIN = {
+      profileId: profileA1.id,
+      basis: 'contribution_margin',
+      value: '150',
+      currency: 'USD',
+      effectiveFrom: '2026-10-01T00:00:00Z',
+    };
+    const irr = await env
+      .post(
+        'valuation-rates',
+        { ...HD5502_MARGIN, currency: 'IRR' },
+        env.finance,
+      )
+      .expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [{ field: 'currency', message: 'currency must be USD' }],
+    });
+    expect(
+      (
+        await env
+          .post('valuation-rates', HD5502_MARGIN, env.finance)
+          .expect(201)
+      ).body,
+    ).toMatchObject({ value: '150', currency: 'USD' });
+  });
 });

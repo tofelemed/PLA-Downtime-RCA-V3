@@ -170,7 +170,7 @@ export class RcaPolicyCreateDto {
     enum: COST_CURRENCIES,
     nullable: true,
     description:
-      'Currency of costThreshold (required with it; finance sets both, D17)',
+      'Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)

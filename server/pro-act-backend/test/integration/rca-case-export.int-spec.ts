@@ -24,7 +24,7 @@ interface JobBody {
 
 /**
  * Item 2.5 on real Postgres: an `rca_case` export pins the case when it is requested (immutable content,
- * hashed file, display currency), renders through the export worker as a PDF, and follows the case's
+ * hashed file, USD), renders through the export worker as a PDF, and follows the case's
  * scope: a case the requester cannot read is 404, the job's content scope is the case's unit, and a
  * unit-limited user never sees the export of a tenant-wide case.
  */
@@ -132,12 +132,17 @@ describe('RCA case PDF export (item 2.5)', () => {
     expect(audit.map((a) => a.action)).toContain('export.requested');
   });
 
-  it('pins the display currency asked for', async () => {
-    const accepted = await request(body(caseA1.id, { currency: 'IRR' })).expect(
+  it('pins USD; a case PDF in IRR is refused at the DTO (422 VALIDATION_FAILED)', async () => {
+    const irr = await request(body(caseA1.id, { currency: 'IRR' })).expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
+    const accepted = await request(body(caseA1.id, { currency: 'USD' })).expect(
       202,
     );
     const jobId = (accepted.body as { jobId: string }).jobId;
-    expect((await job(jobId)).presentation).toMatchObject({ currency: 'IRR' });
+    expect((await job(jobId)).presentation).toMatchObject({ currency: 'USD' });
   });
 
   it('refuses CSV, a missing case and mixed selectors', async () => {

@@ -21,9 +21,11 @@ function wrap(children: ReactNode, currency: 'USD' | 'IRR') {
 }
 
 describe('PDF export of the shown scope', () => {
-  it('asks the server for a PDF in the display currency; CSV stays as it was', () => {
+  it('asks the server for a PDF without a currency, whatever the display currency (USD only, owner decision 9)', () => {
     render(wrap(<ScopeExport request={{ ...REQUEST }} label="Period summary" timezone="UTC" format="pdf" testId="pdf" />, 'IRR'));
-    expect(JSON.parse(screen.getByTestId('pdf').getAttribute('data-request') ?? '{}')).toMatchObject({ format: 'pdf', currency: 'IRR' });
+    const request = JSON.parse(screen.getByTestId('pdf').getAttribute('data-request') ?? '{}') as Record<string, unknown>;
+    expect(request.format).toBe('pdf');
+    expect(request).not.toHaveProperty('currency');
     expect(screen.getByTestId('pdf-start')).toHaveTextContent('Period summary (PDF)');
   });
 

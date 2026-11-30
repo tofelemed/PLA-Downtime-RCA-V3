@@ -80,12 +80,12 @@ describe('item 2.1 cause portfolio', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the query is a minute-stable window in the display currency', () => {
+  it('filters come from the URL with safe defaults; the query is a minute-stable window naming no currency (USD only)', () => {
     expect(portfolioFiltersFromParams(new URLSearchParams('days=7&causeKind=x&unitId=bad'))).toEqual({ days: 90, causeKind: 'root', unitId: '' });
     const chosen = portfolioFiltersFromParams(new URLSearchParams(`days=365&causeKind=direct&unitId=${UNIT}`));
     expect(paramsFromPortfolioFilters(chosen)).toEqual({ days: '365', causeKind: 'direct', unitId: UNIT });
-    expect(portfolioQuery(chosen, 'IRR', NOW)).toEqual({ from: '2025-10-20T10:01:00.000Z', to: '2026-10-20T10:01:00.000Z', causeKind: 'direct', currency: 'IRR', unitIds: [UNIT] });
-    expect(portfolioQuery(portfolioFiltersFromParams(new URLSearchParams()), 'EUR', NOW).currency).toBe('USD');
+    expect(portfolioQuery(chosen, NOW)).toEqual({ from: '2025-10-20T10:01:00.000Z', to: '2026-10-20T10:01:00.000Z', causeKind: 'direct', unitIds: [UNIT] });
+    expect(portfolioQuery(portfolioFiltersFromParams(new URLSearchParams()), NOW)).not.toHaveProperty('currency');
     expect(portfolioCasesHref('cc-1')).toBe('/rca?causeCodeId=cc-1');
     expect(portfolioCasesHref(null)).toBeNull();
     expect(caseHref('c 1', 'links')).toBe('/rca/c%201/links');
@@ -111,7 +111,7 @@ describe('item 2.1 cause portfolio', () => {
     await screen.findByTestId('portfolio');
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-portfolio'));
     expect(request?.searchParams.get('causeKind')).toBe('direct');
-    expect(request?.searchParams.get('currency')).toBe('USD');
+    expect(request?.searchParams.has('currency')).toBe(false);
     const drills = screen.getAllByTestId('portfolio-drill');
     expect(drills.map((link) => link.dataset.code)).toEqual(['RC-b', 'RC-a']);
     expect(drills[1]).toHaveAttribute('href', '/rca?causeCodeId=a');
@@ -133,13 +133,15 @@ describe('item 2.1 cause portfolio', () => {
     expect(screen.queryByTestId('portfolio-more')).toBeNull();
   });
 
-  it('IRR display currency asks for IRR; a value missing in that currency is said, never converted', async () => {
+  it('the request names no currency and the money is in USD whatever the display currency (owner decision 9)', async () => {
     renderAt('/reliability/portfolio', 'IRR');
     await screen.findByTestId('portfolio');
+    const first = screen.getAllByRole('row')[1];
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-portfolio'));
-    expect(request?.searchParams.get('currency')).toBe('IRR');
-    expect(screen.getAllByText('Not reported in IRR').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/1,500/)).toBeNull();
+    expect(request?.searchParams.has('currency')).toBe(false);
+    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
+    expect(screen.queryByText(/Not reported in IRR/)).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
   });
 
   it('leaves the money columns out for a role without money', async () => {

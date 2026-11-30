@@ -57,9 +57,9 @@ describe('CA8 bad-actor review', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the money column follows the display currency (USD default)', () => {
+  it('filters come from the URL with safe defaults; the query names no currency (USD only, owner decision 9)', () => {
     expect(filtersFromParams(new URLSearchParams('month=2027-3&rankBy=x&limit=7'), '2027-03')).toEqual({ month: '2027-03', groupBy: 'asset', rankBy: 'quantity', limit: 5 });
-    expect(badActorQuery({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 }, 'IRR')).toEqual({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10, currency: 'IRR' });
+    expect(badActorQuery({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 })).toEqual({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 });
     expect(currentPlantMonth('Asia/Tehran', 'gregorian', new Date('2027-03-31T21:00:00Z'))).toBe('2027-04');
     // a Persian plant reviews Jalali months: 2026-10-15 is in Mehr 1405; one month back is Shahrivar
     expect(currentPlantMonth('Asia/Tehran', 'persian', new Date('2026-10-15T08:00:00Z'))).toBe('1405-07');
@@ -87,7 +87,7 @@ describe('CA8 bad-actor review', () => {
     await screen.findByTestId('bad-actor-report');
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/bad-actors'));
     expect(request?.searchParams.get('month')).toBe('2027-03');
-    expect(request?.searchParams.get('currency')).toBe('USD');
+    expect(request?.searchParams.has('currency')).toBe(false);
     expect(screen.getAllByTestId('bad-actor-asset').map((cell) => cell.dataset.key)).toEqual(['a1', 'p1']);
     expect(screen.getAllByTestId('bad-actor-asset')[1].getAttribute('href')).toContain('assets=p1');
     const values = screen.getAllByTestId('bad-actor-value');

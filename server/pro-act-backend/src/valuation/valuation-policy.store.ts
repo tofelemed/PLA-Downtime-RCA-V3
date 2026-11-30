@@ -74,19 +74,6 @@ export async function resolveValuationPolicy(
   return found;
 }
 
-/** Reporting currencies of the tenant's newest tenant-wide version as valuation reads them (USD, or none). */
-export async function reportingCurrencies(
-  manager: EntityManager,
-  tenantId: string,
-): Promise<string[]> {
-  await ensureValuationPolicy(manager, tenantId);
-  const newest = await manager.findOne(AccountingPolicy, {
-    where: { tenantId, policyKind: KIND, scopeKey: 'tenant' },
-    order: { version: 'DESC' },
-  });
-  return newest ? snapshotOf(newest).currencies : [];
-}
-
 const DEFAULT_BASES: readonly DefaultBasis[] = [
   'contribution_margin',
   'standard_cost',

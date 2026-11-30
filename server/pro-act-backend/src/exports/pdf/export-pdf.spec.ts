@@ -190,9 +190,10 @@ describe('PDF export layout', () => {
     expect(model.info.createdAt.toISOString()).toBe('2026-10-13T06:00:00.000Z');
   });
 
-  it('prints money in IRR when asked, without a minor unit', () => {
+  it('a job pinned in IRR before USD only (stored history) still prints IRR, without a minor unit', () => {
+    const pinnedBeforeUsdOnly: object = { ...PLANT, currency: 'IRR' };
     const { model } = pdfDocumentOf(
-      job({ presentation: { ...PLANT, currency: 'IRR' } }),
+      job({ presentation: pinnedBeforeUsdOnly as ExportPresentation }),
       [source()],
       LATIN,
     );

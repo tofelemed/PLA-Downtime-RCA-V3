@@ -12,13 +12,13 @@ export interface ReportExportInput {
   /** the report's own query, as its GET takes it (window, units and the report's options) */
   query: object;
   format: ReportExportFormat;
-  currency: string;
 }
 
 /**
  * Starts the export of an operating report (`POST /reports/{kind}/export`, owner 2026-10-20): the server
  * reads the report with the same query as the page and renders a designed PDF or a workbook in the
- * background; the job is polled through `/exports/{id}` like every export.
+ * background, money in USD (the only currency, owner decision 9); the job is polled through `/exports/{id}` like
+ * every export.
  */
 export function useCreateReportExport() {
   const tenantId = useV2TenantId();
@@ -29,7 +29,7 @@ export function useCreateReportExport() {
           method: 'POST',
           path: `/reports/${input.kind}/export`,
           query: input.query as QueryParams,
-          body: { format: input.format, currency: input.currency },
+          body: { format: input.format },
           idempotencyKey,
         })
       ).data,

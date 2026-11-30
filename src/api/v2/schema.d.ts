@@ -4185,7 +4185,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)
+         * Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)
          * @description Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); views are never added to each other; an amount is null when a contributing line has no approved FX rate (fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
          */
         get: operations["LossValueReportV2Controller_lossValue_v2"];
@@ -5047,7 +5047,7 @@ export interface paths {
         };
         /**
          * Cases of your scope opened in a window, by coded cause: approved loss, actions, verdicts, claims and realised differences
-         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
+         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
          */
         get: operations["RcaPortfolioV2Controller_report_v2"];
         put?: never;
@@ -9194,10 +9194,11 @@ export interface components {
             /** @example 42.5 */
             value: string;
             /**
-             * @description ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
-             * @example IRR
+             * @description USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
+             * @example USD
+             * @enum {string}
              */
-            currency?: string;
+            currency?: "USD";
             /** @description Defaults to the profile quantityUom (must match it) or "h" for cost_per_hour */
             perUom?: string;
         };
@@ -10084,7 +10085,7 @@ export interface components {
              * @description PDF only: the reporting currency money is printed in (default USD). Ignored for CSV.
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
             /**
              * @description `published`: the latest approved revision of every period overlapping [from, to) (needs from/to, optional unitIds). `revision_ids`: the named approved revisions (needs revisionIds only). Draft or in-review content is never exported. `case`: reportType rca_case only (needs rcaId only; PDF only, 422 FORMAT_NOT_SUPPORTED for CSV).
              * @enum {string}
@@ -10219,7 +10220,7 @@ export interface components {
              * @description The reporting currency money is printed in (default USD)
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
         };
         FeatureFlagSetDto: {
             /** @description New value of the flag for the whole tenant */
@@ -10616,8 +10617,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -10652,8 +10656,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -11006,10 +11013,10 @@ export interface components {
             /** @description Approved valued impact at or above this fires the cost trigger; null disables it */
             costThreshold?: Record<string, never> | null;
             /**
-             * @description Currency of costThreshold (required with it; finance sets both, D17)
+             * @description Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)
              * @enum {string|null}
              */
-            costCurrency?: "IRR" | "USD" | null;
+            costCurrency?: "USD" | null;
             /** @description D17: approved lost quantity of one event at or above this share of the unit daily plan fires (0.01 = 1 %); null off */
             lostQuantityShareOfDailyPlan?: Record<string, never> | null;
             /**
@@ -17941,8 +17948,8 @@ export interface operations {
                 /** @description quantity = approved lost quantity (D14, the unit of measure with the most approved loss); value = approved value of the policy default view in `currency` (unvalued groups last, never zero); stops = unplanned stops and failure work orders */
                 rankBy?: "quantity" | "value" | "stops";
                 limit?: number;
-                /** @description Currency of the value column and the value ranking */
-                currency?: "USD" | "IRR";
+                /** @description Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 /** @description Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read. */
                 unitIds?: string[];
             };
@@ -19075,7 +19082,8 @@ export interface operations {
                 unitId?: string;
                 /** @description cases: by number of cases (server ranking); approvedLoss: the top `limit` codes by cases, ordered by their approved loss in `currency` (unvalued last) */
                 sort?: "cases" | "approvedLoss";
-                currency?: string;
+                /** @description Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise) */
+                currency?: "USD";
                 limit?: number;
             };
             header?: never;
@@ -19103,8 +19111,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description The cause kind whose catalogue code groups the cases; cases without such a code form the Uncoded row */
                 causeKind?: "direct" | "contributing" | "root";
-                /** @description Approved loss and claims are reported in this currency only (nothing converted) */
-                currency?: "USD" | "IRR";
+                /** @description Approved loss and claims are reported in this currency only (nothing converted): USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 limit?: number;
                 /** @description Opaque cursor returned as nextCursor by the previous page */
                 cursor?: string;

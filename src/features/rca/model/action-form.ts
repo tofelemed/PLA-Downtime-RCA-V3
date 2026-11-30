@@ -1,6 +1,7 @@
 import type { RcaActionBody, RcaActionPatch } from '@/api/v2/queries/rca-commands';
 import type { RcaCompletionAttachment, RcaActionType } from '@/api/v2/types/rca-workflow';
 import { RCA_ACTION_TYPES } from '@/api/v2/types/rca-workflow';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { plantDayOf, plantDayStart } from './plant-day';
 
 /**
@@ -19,7 +20,8 @@ export interface ActionForm {
   /** empty = the lookback of the RCA policy in force */
   baselineDays: string;
   claimed: string;
-  claimedCurrency: '' | 'IRR' | 'USD';
+  /** USD only (owner decision 9); '' = no currency named */
+  claimedCurrency: '' | typeof REPORTING_CURRENCY;
   /** item 5: the case recommendation the action implements ('' = none) */
   recommendationId: string;
   /** CA4: how the completion is verified ('' = not stated) */

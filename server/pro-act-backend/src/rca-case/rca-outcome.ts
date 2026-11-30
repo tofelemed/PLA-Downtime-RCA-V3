@@ -2,6 +2,7 @@ import { EntityManager } from 'typeorm';
 import { Dec, formatDec } from '../domain/actuals/decimal';
 import { EffectivenessVerdict } from '../domain/rca/effectiveness';
 import { BaselineUsed, RealizedBasis } from '../domain/rca/rca-verification';
+import { isReportingCurrency } from '../domain/valuation/reporting-currency';
 import { RcaAction } from '../rca/entities/rca-action.entity';
 import { approvedImpact, ApprovedImpact } from './approved-impact';
 import { approvedImpactAsApproved } from './approved-snapshot-view';
@@ -11,7 +12,7 @@ export interface RcaOutcomeV2View {
   rcaId: string;
   /** approved historical loss of the linked events and loss lines (ledger, approved revisions only) */
   approvedHistoricalLoss: ApprovedImpact;
-  /** the action owners' claims, per currency */
+  /** the action owners' claims in USD (one entry, or none); a claim stored in another currency is skipped */
   claimedAvoided: Array<{ currency: string; amount: string; actions: number }>;
   /** what verification observed after each evaluated action vs its baseline */
   realized: Array<{
@@ -82,10 +83,12 @@ export async function approvedOf(
   );
 }
 
+/** The owners' USD claims (owner decision 9); a claim stored in another currency (IRR history) is not listed. */
 function claimsOf(actions: RcaAction[]): RcaOutcomeV2View['claimedAvoided'] {
   const sums = new Map<string, { amount: Dec; actions: number }>();
   for (const action of actions) {
-    if (action.claimedAvoidedLoss === null || !action.claimedCurrency) continue;
+    if (action.claimedAvoidedLoss === null) continue;
+    if (!isReportingCurrency(action.claimedCurrency)) continue;
     const entry = sums.get(action.claimedCurrency) ?? {
       amount: new Dec(0),
       actions: 0,

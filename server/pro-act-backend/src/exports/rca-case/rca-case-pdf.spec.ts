@@ -239,7 +239,9 @@ describe('RCA case PDF (item 2.5)', () => {
     expect(usd.get('Claimed avoided loss')).toBe(
       '1,000.00 USD; 42,000,000 IRR (not converted)',
     );
-    const irrPlant = { ...PLANT, currency: 'IRR' as const };
+    // export_jobs.presentation is stored JSON: only a job requested before owner decision 9 can name IRR
+    const pinnedBeforeUsdOnly: object = { ...PLANT, currency: 'IRR' };
+    const irrPlant = pinnedBeforeUsdOnly as ExportPresentation;
     const irr = facts(job({ presentation: irrPlant }), irrPlant);
     expect(irr.get('Approved historical loss')).toBe('63,000,000 IRR');
     expect(irr.get('Claimed avoided loss')).toBe(

@@ -62,11 +62,12 @@ describe('item 2.5 case "Export PDF"', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('requests the case PDF in the display currency, follows the job and downloads the file', async () => {
+  it('requests the case PDF without a currency (USD only, owner decision 9), follows the job and downloads the file', async () => {
     renderButton('IRR');
     fireEvent.click(screen.getByTestId('case-export-pdf-start'));
     await waitFor(() => expect(screen.getByTestId('case-export-pdf')).toHaveAttribute('data-state', 'completed'));
-    expect(posts).toEqual([{ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: 'c1', currency: 'IRR' }]);
+    expect(posts).toEqual([{ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: 'c1' }]);
+    expect(posts[0]).not.toHaveProperty('currency');
     expect(screen.getByTestId('case-export-pdf-state')).toHaveTextContent('PDF ready');
     fireEvent.click(screen.getByTestId('case-export-pdf-download'));
     await waitFor(() => expect(saved.names).toEqual(['traverse-forge-investigation-gearbox-failure-on-e-201-job-1234.pdf']));
@@ -87,7 +88,7 @@ describe('item 2.5 case "Export PDF"', () => {
     fireEvent.click(screen.getByTestId('case-export-pdf-start'));
     await waitFor(() => expect(screen.getByTestId('case-export-pdf-state')).toHaveTextContent('Preparing the PDF…'));
     expect(screen.getByTestId('case-export-pdf-start')).toBeDisabled();
-    expect(posts[0]).toMatchObject({ currency: 'USD' });
+    expect(posts[0]).not.toHaveProperty('currency');
   });
 
   it('a refused request says so in plain words', async () => {

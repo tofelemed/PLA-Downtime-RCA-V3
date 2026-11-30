@@ -20,10 +20,10 @@ function fileNameOf(title: string, jobId: string): string {
 }
 
 /**
- * Item 2.5: the server PDF of one case as an export job — `start` requests it in `currency`, the job is
- * polled until it finishes, `download` saves the file. `state` is null before a request.
+ * Item 2.5: the server PDF of one case as an export job — `start` requests it (money in USD, the only currency),
+ * the job is polled until it finishes, `download` saves the file. `state` is null before a request.
  */
-export function useCaseExportPdf(rca: Pick<RcaCaseView, 'id' | 'title'>, currency: 'USD' | 'IRR') {
+export function useCaseExportPdf(rca: Pick<RcaCaseView, 'id' | 'title'>) {
   const exporter = useCreateRcaCaseExport();
   const [jobId, setJobId] = useState<string | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
@@ -32,7 +32,7 @@ export function useCaseExportPdf(rca: Pick<RcaCaseView, 'id' | 'title'>, currenc
   const start = async () => {
     setFailure(null);
     try {
-      setJobId((await exporter.submit({ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: rca.id, currency })).jobId);
+      setJobId((await exporter.submit({ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: rca.id })).jobId);
     } catch (error) {
       log.warn('case export refused', { rcaId: rca.id });
       setFailure(error);

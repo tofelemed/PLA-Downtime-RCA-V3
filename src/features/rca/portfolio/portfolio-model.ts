@@ -54,12 +54,11 @@ export function paramsFromPortfolioFilters(filters: PortfolioFilters): Record<st
   return params;
 }
 
-/** The server query: a rolling window ending now (minute-stable), money in the display currency (USD default). */
-export function portfolioQuery(filters: PortfolioFilters, currency: string, nowMs?: number): RcaPortfolioQuery {
+/** The server query: a rolling window ending now (minute-stable); money in USD, the only currency (owner decision 9). */
+export function portfolioQuery(filters: PortfolioFilters, nowMs?: number): RcaPortfolioQuery {
   return {
     ...rollingWindow(filters.days * DAY_MS, nowMs),
     causeKind: filters.causeKind,
-    currency: currency === 'IRR' ? 'IRR' : 'USD',
     ...(filters.unitId ? { unitIds: [filters.unitId] } : {}),
   };
 }

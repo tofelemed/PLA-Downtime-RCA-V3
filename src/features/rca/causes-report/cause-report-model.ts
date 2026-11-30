@@ -48,13 +48,12 @@ export function paramsFromFilters(filters: CauseReportFilters): Record<string, s
   return params;
 }
 
-/** The server query; the money column follows the user's display currency (USD by default). */
-export function causeReportQuery(filters: CauseReportFilters, currency: string): RcaCauseReportQuery {
+/** The server query; the money column is in USD, the only currency (owner decision 9), so none is sent. */
+export function causeReportQuery(filters: CauseReportFilters): RcaCauseReportQuery {
   return {
     ...(filters.kind === ALL_KINDS ? {} : { kind: filters.kind }),
     ...(filters.unitId ? { unitId: filters.unitId } : {}),
     sort: filters.sort,
-    currency: currency === 'IRR' ? 'IRR' : 'USD',
   };
 }
 

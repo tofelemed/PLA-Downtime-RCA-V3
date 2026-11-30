@@ -198,13 +198,25 @@ describe('bad-actor report (CA8)', () => {
       ['mode:seal leak', 1],
     ]);
     const byValue = await report(
-      'month=2027-03&groupBy=failure_mode&rankBy=value&currency=IRR',
+      'month=2027-03&groupBy=failure_mode&rankBy=value',
     );
     expect(byValue.items.map((i) => i.failureMode)).toEqual(['mode:seal leak']);
     expect(byValue.items[0].value).toMatchObject({
-      currency: 'IRR',
-      amount: null,
-      status: 'mixed',
+      currency: 'USD',
+      status: 'valued',
+    });
+  });
+
+  it('?currency=IRR is refused at the DTO (422 VALIDATION_FAILED); without currency the report is in USD', async () => {
+    const irr = await env
+      .get('reports/bad-actors?month=2027-03&rankBy=value&currency=IRR')
+      .expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
+    expect(await report('month=2027-03&rankBy=value')).toMatchObject({
+      currency: 'USD',
     });
   });
 

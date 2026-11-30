@@ -4,8 +4,8 @@ import type { RcaPortfolioCauseKind } from '@/api/v2/types/rca-portfolio';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
@@ -54,17 +54,15 @@ function PortfolioBody({ query, withMoney, currency, kind }: PortfolioBodyProps)
 /** The portfolio's choices from the URL, its paged request (a minute-stable rolling window) and the window it covers. */
 function usePortfolioScreen() {
   const [params, setParams] = useSearchParams();
-  const { currency } = useDisplayCurrency();
   const { canViewMoney } = useCapabilities();
   const dates = usePlantDates();
   const preference = useCalendarPreference();
   const filters = portfolioFiltersFromParams(params);
-  const request = portfolioQuery(filters, currency);
-  const query = useRcaPortfolio(request);
+  const query = useRcaPortfolio(portfolioQuery(filters));
   const first = query.data?.pages[0];
   const opts = { timeZone: dates.timezone, ...preference };
   const change = (patch: Partial<PortfolioFilters>) => setParams(paramsFromPortfolioFilters({ ...filters, ...patch }), { replace: true });
-  return { filters, query, first, withMoney: canViewMoney, currency: request.currency ?? 'USD', opts, change };
+  return { filters, query, first, withMoney: canViewMoney, currency: REPORTING_CURRENCY, opts, change };
 }
 
 /**
@@ -72,7 +70,7 @@ function usePortfolioScreen() {
  * worked — the server's rows per cause code (approved loss, actions, verdicts, claims, realised differences),
  * keyset-paged ("Show more causes"). In the Asset reliability frame: one band line (Units, window opened, cause kind),
  * one card with one help and no count, the window in force in the foot strip (last tab: no Next). Choices live in the
- * URL; money follows the display currency and is left out for roles without it.
+ * URL; money is in USD (owner decision 9) and is left out for roles without it.
  */
 export function PortfolioPage() {
   const { filters, query, first, withMoney, currency, opts, change } = usePortfolioScreen();

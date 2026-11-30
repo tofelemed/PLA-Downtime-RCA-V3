@@ -7,6 +7,7 @@ import {
   BASELINE_METRICS,
   BaselineMetric,
 } from '../../domain/rca/rca-verification';
+import { REPORTING_CURRENCY } from '../../domain/valuation/reporting-currency';
 
 /** A case of a portfolio page as read from `rcas`. */
 export interface PortfolioCaseFact {
@@ -54,7 +55,7 @@ export interface PortfolioVerdictCounts {
   pending: number;
 }
 
-/** The owners' claims in one currency (never converted, never added to approved or realised figures). */
+/** The owners' claims in USD (never converted, never added to approved or realised figures). */
 export interface PortfolioClaim {
   currency: string;
   amount: string;
@@ -74,7 +75,10 @@ export interface PortfolioFigures {
   actions: PortfolioActionCounts;
   effectiveness: PortfolioVerdictCounts;
   claimedAvoided: PortfolioClaim[];
-  /** actions whose claim is in another currency than the one asked for (not converted) */
+  /**
+   * Always 0 (owner decision 9, USD only): a claim stored in another currency is skipped, not listed or counted.
+   * Kept in the shape until the Phase 8 contract clean-up (plan decision D-P2-2).
+   */
   claimsInOtherCurrencies: number;
   realized: PortfolioRealized[];
 }
@@ -152,30 +156,24 @@ export function verdictCounts(
 }
 
 /**
- * The owners' claims in `currency` (decimal sum, as the case outcome sums them) and how many actions
- * claim in another currency; nothing is converted.
+ * The owners' USD claims (decimal sum, as the case outcome sums them); a claim stored in another currency
+ * (IRR history) is skipped, nothing is converted.
  */
 export function claimsIn(
   actions: readonly PortfolioActionFact[],
-  currency: string,
-): { claimed: PortfolioClaim[]; other: number } {
+): PortfolioClaim[] {
   let amount = new Dec(0);
   let count = 0;
-  let other = 0;
   for (const action of actions) {
-    if (action.claimed === null || !action.claimedCurrency) continue;
-    if (action.claimedCurrency !== currency) {
-      other += 1;
-      continue;
-    }
+    if (action.claimed === null) continue;
+    if (action.claimedCurrency !== REPORTING_CURRENCY) continue;
     amount = amount.plus(new Dec(action.claimed));
     count += 1;
   }
-  const claimed =
-    count === 0
-      ? []
-      : [{ currency, amount: formatDec(amount), actions: count }];
-  return { claimed, other };
+  if (count === 0) return [];
+  return [
+    { currency: REPORTING_CURRENCY, amount: formatDec(amount), actions: count },
+  ];
 }
 
 /** The latest evaluated action of each case and metric (two actions of one case observe the same incidents). */
@@ -226,8 +224,8 @@ export function realizedOf(
 
 /**
  * The figures of one portfolio row (item 2.1) from the facts of its cases: counts by status, actions,
- * verdicts, the owners' claims in `currency` and the realised differences — separate figures that are
- * never added together, nor to the approved loss of the row.
+ * verdicts, the owners' USD claims and the realised differences — separate figures that are never added
+ * together, nor to the approved loss of the row.
  */
 export function portfolioFigures(
   rcaIds: readonly string[],
@@ -235,7 +233,6 @@ export function portfolioFigures(
     cases: ReadonlyMap<string, PortfolioCaseFact>;
     actions: readonly PortfolioActionFact[];
   },
-  currency: string,
 ): PortfolioFigures {
   const ids = new Set(rcaIds);
   const cases = [...ids].flatMap((id) => {
@@ -243,13 +240,12 @@ export function portfolioFigures(
     return fact ? [fact] : [];
   });
   const actions = facts.actions.filter((action) => ids.has(action.rcaId));
-  const claims = claimsIn(actions, currency);
   return {
     cases: caseCounts(cases),
     actions: actionCounts(actions),
     effectiveness: verdictCounts(actions),
-    claimedAvoided: claims.claimed,
-    claimsInOtherCurrencies: claims.other,
+    claimedAvoided: claimsIn(actions),
+    claimsInOtherCurrencies: 0,
     realized: realizedOf(actions),
   };
 }

@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { ActionIcon } from '@/lib/icons';
 import { useCaseWorkspace } from './case-context';
@@ -32,8 +31,7 @@ function ExportButton({ ready, busy, onStart, onDownload }: { ready: boolean; bu
 
 function PdfExport() {
   const { rca } = useCaseWorkspace();
-  const { currency } = useDisplayCurrency();
-  const pdf = useCaseExportPdf(rca, currency === 'IRR' ? 'IRR' : 'USD');
+  const pdf = useCaseExportPdf(rca);
   return (
     <span className="flex flex-col items-end gap-1 text-xs" data-testid="case-export-pdf" data-state={pdf.state ?? 'idle'}>
       <ExportButton ready={pdf.state === 'completed'} busy={pdf.busy} onStart={() => void pdf.start()} onDownload={() => void pdf.download()} />
@@ -50,7 +48,7 @@ function PdfExport() {
 
 /**
  * Item 2.5: "Export PDF" of the case — a server export job (request → poll → download) rendered on the
- * plant clock with money in the display currency. Not offered to roles without money (the PDF carries
+ * plant clock with money in USD (owner decision 9). Not offered to roles without money (the PDF carries
  * values and the server refuses them).
  */
 export function CaseExportPdf() {

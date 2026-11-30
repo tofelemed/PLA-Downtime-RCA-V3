@@ -19,7 +19,7 @@ export interface ValuationColumnsInput {
 
 const basisOf = (rate: ValuationRateView) => <span data-testid="valuation-row">{labelOf(VALUATION_BASIS_LABELS, rate.basis)}</span>;
 
-// as recorded, its currency named (Ask 53.4): the USD / IRR switch applies to valued losses, not to master data
+// as recorded, its currency named (Ask 53.4; USD only since owner decision 9)
 const valueOf = (r: ValuationRateView) => <Quantity value={r.value} uom={r.currency ? `${r.currency}/${r.perUom}` : `per ${r.perUom}`} />;
 const effectiveOf = (r: ValuationRateView, timezone: string) => <PlantTimeRange short className="whitespace-nowrap" from={r.effectiveFrom} to={r.effectiveTo} tz={timezone} />;
 const actionsOf = (r: ValuationRateView, timezone: string) => (

@@ -172,19 +172,14 @@ export function useProposeCorrection() {
 export interface ExportRevisionInput {
   period: PeriodRef;
   revisionId: string;
-  /** csv (default) or pdf; a PDF prints money in `currency` (USD by default) */
+  /** csv (default) or pdf; a PDF prints money in USD (the only currency, owner decision 9) */
   format?: 'csv' | 'pdf';
-  currency?: 'USD' | 'IRR';
 }
 
 /** Export of an approved revision (2.9 `revision_ids`): approved content only, never a draft. */
 export function useExportApprovedRevision() {
-  return usePeriodCommand<ExportRevisionInput, JobAccepted>(({ revisionId, format = 'csv', currency }, key) =>
-    post(
-      '/exports',
-      { reportType: 'loss_lines', format, revisionSelector: 'revision_ids', revisionIds: [revisionId], ...(format === 'pdf' && currency ? { currency } : {}) },
-      key,
-    ),
+  return usePeriodCommand<ExportRevisionInput, JobAccepted>(({ revisionId, format = 'csv' }, key) =>
+    post('/exports', { reportType: 'loss_lines', format, revisionSelector: 'revision_ids', revisionIds: [revisionId] }, key),
   );
 }
 

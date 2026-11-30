@@ -105,11 +105,22 @@ describe('report exports (plan 2.9)', () => {
     expect(file.status).toBe(200);
     expect(file.text.startsWith('%PDF-')).toBe(true);
     expect(file.hash).toBe(done.contentHash);
-    const irr = await env.exportJob(
-      await env.exportDay({ format: 'pdf', currency: 'IRR' }),
-    );
-    expect(irr.presentation).toMatchObject({ currency: 'IRR' });
-    await env.runExports();
+    // USD only (owner decision 9): a PDF in IRR is refused at the DTO, on `currency`
+    const irr = await env
+      .requestExport({
+        reportType: 'period_summary',
+        format: 'pdf',
+        revisionSelector: 'published',
+        from: DAY1,
+        to: NEXT_DAY,
+        unitIds: [env.world.unitA1],
+        currency: 'IRR',
+      })
+      .expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
   });
 
   it('refuses a PDF larger than EXPORT_PDF_MAX_SOURCES (422 EXPORT_TOO_LARGE)', async () => {

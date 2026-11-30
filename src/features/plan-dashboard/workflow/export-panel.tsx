@@ -11,7 +11,6 @@ import { exportFileName } from '@/features/ux-kit/format/export-file-name';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { saveBlob } from '@/features/ux-kit/save-blob';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { ActionIcon } from '@/lib/icons';
 import { EditorProblem } from '../editor/editor-problem';
 import { exportHelp } from '../model/history-card-help';
@@ -73,13 +72,12 @@ function ExportJob({ job, format, timezone, onDownload }: ExportJobProps) {
 
 /**
  * Immutable export of the approved revision (background job), as CSV or as a PDF rendered on the server
- * (plant calendar, money in the user's display currency): progress, the download and the file checksum
+ * (plant calendar, money in USD, owner decision 9): progress, the download and the file checksum
  * behind "Details". With `disabledReason` (a revision that is not approved, page 10 ruling 23) both buttons are disabled
  * and say why. A framed card whose title says the rule once; the buttons read the format (UI review 10.16, X20).
  */
 export function ExportPanel({ view, timezone, disabledReason = null }: { view: ReconciliationView; timezone: string; disabledReason?: string | null }) {
   const create = useExportApprovedRevision();
-  const { currency } = useDisplayCurrency();
   // the job and its format change together: a new request hides the previous job, so its file is never
   // offered (or saved) under the format just requested
   const [current, setCurrent] = useState<{ id: string | null; format: ExportFormat }>({ id: null, format: 'csv' });
@@ -88,7 +86,7 @@ export function ExportPanel({ view, timezone, disabledReason = null }: { view: R
   const job = useExportJob(exportId);
   const start = (next: ExportFormat) => {
     setCurrent({ id: null, format: next });
-    return create.submit({ period: periodRefOf(view), revisionId: view.revision.id, format: next, currency }).then(
+    return create.submit({ period: periodRefOf(view), revisionId: view.revision.id, format: next }).then(
       (accepted) => setCurrent({ id: accepted.jobId, format: next }),
       (error: unknown) => setProblem(workflowProblemOf(error)),
     );

@@ -74,7 +74,7 @@ export async function assertActionConsistent(
     throw invalidBody(
       'VALIDATION_FAILED',
       'claimedCurrency',
-      'a claimed avoided loss needs its currency (IRR or USD)',
+      'a claimed avoided loss needs its currency (USD)',
     );
   }
   if (action.ownerId && !(await isMember(manager, scope, action.ownerId)))

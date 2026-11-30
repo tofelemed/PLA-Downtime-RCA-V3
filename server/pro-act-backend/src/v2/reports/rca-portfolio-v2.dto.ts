@@ -19,8 +19,10 @@ import {
   RcaCauseKind,
 } from '../../rca/entities/rca-cause.entity';
 import { INSTANT, INSTANT_MESSAGE } from '../profiles/profile-v2.dto';
+import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
 
-export const RCA_PORTFOLIO_CURRENCIES = ['USD', 'IRR'] as const;
+/** USD only (owner decision 9). */
+export const RCA_PORTFOLIO_CURRENCIES = REPORTING_CURRENCIES;
 export type RcaPortfolioCurrency = (typeof RCA_PORTFOLIO_CURRENCIES)[number];
 export const RCA_PORTFOLIO_LIMIT_MAX = 50;
 
@@ -67,7 +69,8 @@ export class RcaPortfolioQueryDto {
     enum: RCA_PORTFOLIO_CURRENCIES,
     default: 'USD',
     description:
-      'Approved loss and claims are reported in this currency only (nothing converted)',
+      'Approved loss and claims are reported in this currency only (nothing converted): USD only (422 ' +
+      'VALIDATION_FAILED otherwise); omitted = USD',
   })
   @IsOptional()
   @IsIn(RCA_PORTFOLIO_CURRENCIES)
