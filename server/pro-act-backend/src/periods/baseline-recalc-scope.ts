@@ -61,46 +61,33 @@ const UNIT_SUBJECTS: ReadonlySet<string> = new Set([
   'stream_run',
   'plant_flow',
 ]);
-/** Subjects of valuation inputs (SME V7): they apply to every unit of the tenant. */
+/**
+ * Subjects of valuation inputs (SME V7): they apply to every unit of the tenant. USD only (owner decision 9):
+ * FX rates are gone, so an `fx_rate` message queued before the deploy matches no subject and recalculates
+ * nothing (review focus 4).
+ */
 export const VALUATION_SUBJECTS = [
-  'fx_rate',
   'valuation_policy',
   'demand_status',
 ] as const;
 export type ValuationSubject = (typeof VALUATION_SUBJECTS)[number];
 
-const DAY_MS = 86_400_000;
-
-function monthStart(at: Date, offset: number): Date {
-  return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + offset, 1));
-}
-
 /**
- * SME V7: the periods a valuation-input change revalues. An FX rate also changes the month average of
- * every period of its months, so its window is widened to whole months (one day more on each side for
- * local-month boundaries); a policy or demand status covers exactly its own validity.
+ * SME V7: the periods a valuation-input change revalues: exactly its own validity (a policy or demand status;
+ * the FX month widening of T11 went with the FX rates).
  */
 export function revaluationWindow(
-  subject: ValuationSubject,
   from: Date,
   to: Date | null,
 ): { from: Date; to: Date } {
-  if (subject !== 'fx_rate') return { from, to: to ?? OPEN_ENDED };
-  return {
-    from: new Date(monthStart(from, 0).getTime() - DAY_MS),
-    to: to
-      ? new Date(monthStart(new Date(to.getTime() - 1), 1).getTime() + DAY_MS)
-      : OPEN_ENDED,
-  };
+  return { from, to: to ?? OPEN_ENDED };
 }
 
 function valuationScope(
   payload: BaselineChangedPayload,
 ): BaselineRecalcScope | null {
   if (!payload.effectiveFrom) return null;
-  const subject = payload.subject as ValuationSubject;
   const window = revaluationWindow(
-    subject,
     new Date(payload.effectiveFrom),
     payload.effectiveTo ? new Date(payload.effectiveTo) : null,
   );
@@ -112,8 +99,7 @@ function valuationScope(
  * names its unit; a rate or a
  * profile's valuation rate is located through its profile (the message's aggregate id); a valuation
  * rate of an impact code applies to every unit; an applied import covers its profiles' units over the
- * window of the rates it wrote; an FX rate, valuation policy or demand status revalues every unit
- * (SME V7). Null = nothing can be located (the recompute is skipped).
+ * window of the rates it wrote; a valuation policy or demand status revalues every unit (SME V7). Null = nothing can be located (the recompute is skipped).
  */
 export function baselineRecalcScope(
   aggregateId: string,

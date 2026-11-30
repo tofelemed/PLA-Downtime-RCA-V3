@@ -14,6 +14,10 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
  * approved version in force on the valuation date and records its id; without one the amount is null.
  * SME V7: a `provisional` version (authorised like any other) converts only where no final version
  * covers the date, and every value it produces is marked provisional until the final rate is approved.
+ *
+ * USD only (owner decision 9, P2 Task 2.4a): the FX API, service and approval kind are gone and no module
+ * registers this entity (the valuation context loader reads the table by SQL until Task 2.4b). It stays as
+ * a schema stub (entities load by glob, one table per entity) until `UsdOnlyData` drops `fx_rates` (2.6).
  */
 @Entity('fx_rates')
 @Index('IDX_approval_inbox_fx_rates', { synchronize: false })

@@ -11,17 +11,24 @@ describe('change proposal trigger (Marun E2E)', () => {
     expect(recalcTriggerOf({ subject: 'valuation_policy' })).toBe(
       'valuation_policy_changed',
     );
-    expect(recalcTriggerOf({ subject: 'fx_rate' })).toBe('fx_rate_changed');
     expect(recalcTriggerOf({ subject: 'demand_status' })).toBe(
       'demand_status_changed',
     );
     for (const reason of [
       'valuation_policy_changed',
-      'fx_rate_changed',
       'demand_status_changed',
     ]) {
       expect(triggerOf(reason)).toBe('valuation_change');
     }
+  });
+
+  it('fx_rate_changed is no longer a valuation change', () => {
+    expect(triggerOf('valuation_policy_changed')).toBe('valuation_change');
+    // falls to /rate|profile/; such a reason is never written again (USD only, owner decision 9)
+    expect(triggerOf('fx_rate_changed')).toBe('rate_change');
+    expect(recalcTriggerOf({ subject: 'fx_rate' })).toBe(
+      'profile_baseline_changed',
+    );
   });
 
   it('profiles and rates keep the rate change trigger', () => {

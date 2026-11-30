@@ -1,8 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
-import { FxRate } from '../valuation/entities/fx-rate.entity';
-import { FxRatesService } from '../valuation/fx-rates.service';
 import { ProductionProfile } from './entities/production-profile.entity';
 import { UnitProductRate } from './entities/unit-product-rate.entity';
 import { ValuationRate } from './entities/valuation-rate.entity';
@@ -179,14 +177,4 @@ separationSuite('ValuationRatesService', (row) => {
   );
   jest.spyOn(service, 'get').mockResolvedValue(row as unknown as ValuationRate);
   return { approve: (ctx) => service.approve(ctx, 'row-1', false), save };
-});
-
-separationSuite('FxRatesService', (row) => {
-  const { manager, save } = fakeManager(row);
-  const service = new FxRatesService(repositoryOver<FxRate>(manager));
-  jest.spyOn(service, 'get').mockResolvedValue(row as unknown as FxRate);
-  return {
-    approve: async (ctx) => (await service.approve(ctx, 'row-1', false)).rate,
-    save,
-  };
 });

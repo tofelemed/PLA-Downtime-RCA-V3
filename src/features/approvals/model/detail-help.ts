@@ -17,7 +17,6 @@ export const DECISION_EFFECTS: Readonly<Record<string, string>> = {
   'unit-stream': VERSION,
   'flow-route': VERSION,
   'unit-impact-rule': VERSION,
-  'fx-rate': `${VERSION} ${REVALUED}`,
   'demand-status': `${VERSION} ${REVALUED}`,
   plan: 'Approve puts the version in force; reconciled periods it covers get a plan change proposal. Return sends it back to its author with your reason.',
   'valuation-policy': `Approve puts the policy in force from its effective date. ${REVALUED}`,

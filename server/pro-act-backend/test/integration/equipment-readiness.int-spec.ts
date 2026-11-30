@@ -213,7 +213,7 @@ describe('equipment setup automatic readiness', () => {
     expect(item(stale, 'state_coverage').status).toBe('needs_attention');
     expect(item(stale, 'state_coverage').coverage).toBeLessThan(1);
   });
-  it('requires margin approval; a USD margin needs no FX row, also under a stored body that still lists IRR', async () => {
+  it('requires margin approval of a USD margin', async () => {
     await policy('valuation_basis', VALUATION_POLICY_V4_BODY);
     const profileId = env.profiles.get(
       `${env.world.unitA1}:${env.products.p1}`,
@@ -228,16 +228,21 @@ describe('equipment setup automatic readiness', () => {
       "UPDATE valuation_rates SET state = 'approved', approved_at = now() WHERE profile_id = $1",
       [profileId],
     );
-    const approved = await read();
-    expect(item(approved, 'margin').status).toBe('ready');
-    expect(item(approved, 'fx').status).toBe('ready');
-    // review focus 5: a stored version 3 body with IRR reads as USD only (owner decision 9), so nothing converts
+    expect(item(await read(), 'margin').status).toBe('ready');
+  });
+  it('finance readiness has no exchange-rate check (USD only), also under a stored body that still lists IRR', async () => {
+    expect(
+      (await read()).checks.map((c: { id: string }) => c.id),
+    ).not.toContain('fx');
+    // review focus 5: a stored version 3 body with IRR reads as USD only (owner decision 9); nothing converts
     await policy('valuation_basis', {
       ...VALUATION_POLICY_V4_BODY,
       reportingCurrencies: ['IRR', 'USD'],
       fxPolicy: 'snapshot',
     });
-    expect(item(await read(), 'fx').status).toBe('ready');
+    const snapshot = await read();
+    expect(snapshot.checks.map((c) => c.id)).not.toContain('fx');
+    expect(item(snapshot, 'margin').status).toBe('ready');
   });
   it('checks the remembered plan and period for the selected unit and product without approving them', async () => {
     const plan = await env.approvedPlan(env.world.unitA1);

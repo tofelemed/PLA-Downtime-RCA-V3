@@ -1,25 +1,9 @@
 import type { VersionFields } from './profiles';
 
 /**
- * FX rates, valuation policy versions and demand statuses (backend `src/v2/valuation/*.view.ts`, plan 2.6,
- * D08, SME V1–V8). Rates are decimal strings (`1 fromCurrency = rate toCurrency`); instants ISO 8601 UTC;
- * validity half-open `[effectiveFrom, effectiveTo)`.
+ * Valuation policy versions and demand statuses (backend `src/v2/valuation/*.view.ts`, plan 2.6, SME V1–V8;
+ * USD only, owner decision 9: no FX rates). Instants ISO 8601 UTC; validity half-open `[effectiveFrom, effectiveTo)`.
  */
-export const FX_RATE_TYPES = ['economic', 'group_reporting', 'budget'] as const;
-export type FxRateType = (typeof FX_RATE_TYPES)[number];
-
-export interface FxRateView extends VersionFields {
-  id: string;
-  /** SME V5: the rate table by purpose; the policy picks which one converts */
-  rateType: FxRateType;
-  fromCurrency: string;
-  toCurrency: string;
-  /** decimal string: units of toCurrency per 1 fromCurrency */
-  rate: string;
-  source: string | null;
-  /** SME V7: an authorised provisional rate; values it converts are marked provisional until the final one */
-  provisional: boolean;
-}
 
 /** SME V7: what an approval queued (the server recalculates the periods it values on the worker). */
 export interface RevaluationRequested {

@@ -13,7 +13,6 @@ vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-
 
 const { FinancePage } = await import('./finance-page');
 const { DemandActions } = await import('./demand/demand-actions');
-const { validateFxForm, emptyFxForm, fxCreateBody } = await import('./model/fx-form');
 const { hiddenPolicySettings } = await import('./model/policy-settings');
 const { PolicyNewPage } = await import('./policies/policy-new-page');
 
@@ -50,13 +49,6 @@ describe('page 55 — Valuation (owner D24)', () => {
     expect(link.querySelector('[data-exit-glyph]')).toBeTruthy();
     expect(await screen.findByTestId('policy-banner')).toHaveTextContent('finance approver');
     expect(screen.getByTestId('policy-banner')).not.toHaveTextContent('manager approver');
-  });
-
-  it('exchange-rate source (Ask 55.3): required on a new draft, sent trimmed', () => {
-    const values = { ...emptyFxForm(), rate: '600000', effectiveFrom: '2026-11-01T00:00:00Z' };
-    expect(validateFxForm(values).source).toBe('Name the source of this rate.');
-    expect(validateFxForm({ ...values, source: '  CBI fixing ' }).source).toBeUndefined();
-    expect(fxCreateBody({ ...values, source: '  CBI fixing ' }).source).toBe('CBI fixing');
   });
 
   it('demand approval asks first: "Approve demand status version 2?"; confirming posts the approval', async () => {

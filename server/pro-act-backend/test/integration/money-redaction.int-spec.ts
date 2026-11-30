@@ -64,17 +64,16 @@ describe('money redaction for callers without the money capability', () => {
     await env.get(value, finance).expect(200);
   });
 
-  it('finance records are money: FX rates and valuation policies are refused to the operator', async () => {
-    expect(
-      ((await env.get('fx-rates', operator).expect(403)).body as ApiError).code,
-    ).toBe('MONEY_NOT_VISIBLE');
+  it('finance records are money: demand statuses and valuation policies are refused to the operator', async () => {
+    const statuses = await env.get('demand-statuses', operator).expect(403);
+    expect((statuses.body as ApiError).code).toBe('MONEY_NOT_VISIBLE');
     expect(
       (
         (await env.get('valuation-policies', operator).expect(403))
           .body as ApiError
       ).code,
     ).toBe('MONEY_NOT_VISIBLE');
-    await env.get('fx-rates', finance).expect(200);
+    await env.get('demand-statuses', finance).expect(200);
   });
 
   it('the reconciliation view keeps quantities and leaves out the approved valuation for the operator', async () => {

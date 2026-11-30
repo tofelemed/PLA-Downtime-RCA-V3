@@ -17,10 +17,10 @@ const codeOf = (response: { body: unknown }) =>
 /**
  * SME answers V1–V8 (14 Oct 2026) on real Postgres: a tenant's first policy carries the v4 settings (economic
  * view by default, USD only without an FX rule: owner decision 9), finance roles author and approve demand
- * statuses and FX rates, the economic view waits for an approved demand status (never a zero), an approval
- * queues the revaluation it names and the worker path revalues the period (V7), an approved FX rate converts
- * nothing, and the loss-value report opens on the policy's default view with its approval status (V8). Test
- * data only.
+ * statuses, the economic view waits for an approved demand status (never a zero), an approval queues the
+ * revaluation it names and the worker path revalues the period (V7), the value is one USD amount naming no FX
+ * rate (the FX API is gone), and the loss-value report opens on the policy's default view with its approval
+ * status (V8). Test data only.
  */
 describe('valuation economic view (SME V1–V8)', () => {
   const env = new ValuationWorld();
@@ -143,39 +143,8 @@ describe('valuation economic view (SME V1–V8)', () => {
     ]);
   });
 
-  it('USD only: approved FX rates of any table convert nothing; the value stays one USD amount', async () => {
-    const fx = (rateType: string, rate: string) => ({
-      rateType,
-      fromCurrency: 'USD',
-      toCurrency: 'IRR',
-      rate,
-      effectiveFrom: '2027-03-01T00:00:00Z',
-      source: 'test data',
-    });
-    for (const [type, rate] of [
-      ['group_reporting', '420000'],
-      ['economic', '600000'],
-    ]) {
-      const created = await env
-        .post('fx-rates', fx(type, rate), env.finance)
-        .expect(201);
-      expect((created.body as { rateType: string }).rateType).toBe(type);
-      const approved = await env
-        .post(
-          `fx-rates/${(created.body as { id: string }).id}/approve`,
-          {},
-          env.financeApprover,
-        )
-        .expect(200);
-      expect(
-        (approved.body as { revaluation: Revaluation }).revaluation,
-      ).toMatchObject({
-        status: 'queued',
-        from: '2027-02-28T00:00:00.000Z',
-        to: null,
-      });
-    }
-    await env.settle();
+  it('USD only: the economic value stays one USD amount and names no FX rate (the FX routes are gone)', async () => {
+    await env.get('fx-rates', env.finance).expect(404);
     const body = await env.valued();
     const economic = view(env.stopLine(body), 'economic_impact');
     expect(economic.amounts).toEqual([
@@ -185,10 +154,6 @@ describe('valuation economic view (SME V1–V8)', () => {
         fxRateIds: [],
       }),
     ]);
-    const listed = await env
-      .get('fx-rates?rateType=group_reporting')
-      .expect(200);
-    expect((listed.body as { items: unknown[] }).items).toHaveLength(1);
   });
 
   it('V8: the loss-value report opens on the policy default view and says the figures are provisional', async () => {

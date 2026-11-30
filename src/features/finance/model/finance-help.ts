@@ -25,20 +25,6 @@ export function policiesHelp(): CardHelpContent {
   };
 }
 
-/** The Exchange rates card (page 55 rulings 6, 7). */
-export function fxRatesHelp(): CardHelpContent {
-  return {
-    eyebrow: 'Valuation',
-    title: 'About exchange rates',
-    sections: [
-      { heading: 'What it shows', text: 'Versions per currency pair and rate table: 1 from = rate to, valid up to, not including, the end.' },
-      { heading: 'Missing rates', text: 'A loss whose date no approved rate covers keeps no amount in the other currency; nothing is estimated.' },
-      { heading: 'Who changes them', text: 'Finance maintainers draft a rate; a finance approver other than the author approves it.' },
-      APPROVAL,
-    ],
-  };
-}
-
 /** The Demand statuses card (page 55 ruling 8). */
 export function demandHelp(): CardHelpContent {
   return {
@@ -77,23 +63,6 @@ export function policyFormHelp(selfNote = ''): CardHelpContent {
     sections: [
       { heading: 'Saving', text: `Saved as a version that is not approved; it values nothing until a finance approver who did not write it approves it.${selfNote}` },
       { heading: 'Commissioning backdate', text: 'A version may start before today only with a reason; approved figures in its range then get change proposals when you choose so.' },
-      APPROVAL,
-    ],
-  };
-}
-
-/** The exchange-rate version card (page 55 ruling 13; the provisional ⓘ text kept). */
-export function fxRateHelp(): CardHelpContent {
-  return {
-    eyebrow: 'Exchange rate',
-    title: 'About this exchange rate',
-    sections: [
-      { heading: 'Rate table', text: 'The policy chooses which rate table converts; 1 from = rate to, valid up to, not including, the end.' },
-      {
-        heading: 'Provisional rate',
-        text: 'A provisional rate converts only dates without an approved final rate, and every value it converts is shown as provisional. Approving the final rate revalues those figures; approved periods get a change proposal.',
-      },
-      { heading: 'Approving', text: 'A finance approver other than the author approves; the approval can end the approved rate it overlaps at this rate’s start.' },
       APPROVAL,
     ],
   };

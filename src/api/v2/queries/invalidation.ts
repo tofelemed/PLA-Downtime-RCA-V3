@@ -37,7 +37,6 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   rca_case: ['rca-cases', 'rca-recommendations', 'production-events', 'rca-knowledge'],
   rca_recommendation: ['rca-recommendations'],
   rca_knowledge: ['rca-knowledge'],
-  fx_rate: ['valuation'],
   valuation_policy: ['valuation'],
   demand_status: ['valuation'],
   user: ['users', 'user-scopes'],

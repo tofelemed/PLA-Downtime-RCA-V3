@@ -2,12 +2,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
-import { emptyFxForm, fxCreateBody, validateFxForm, type FxFormValues } from './model/fx-form';
 import { policyCreateBody, policyFormOf, validatePolicyForm } from './model/policy-form';
 import { anyApproved, authorshipOf, policyStatus } from './model/policy-status';
 
-
-const fx = (patch: Partial<FxFormValues>): FxFormValues => ({ ...emptyFxForm(), rate: '500000', effectiveFrom: '2026-10-01T02:30:00.000Z', source: 'CBI fixing', ...patch });
 
 const policy = (patch: Partial<ValuationPolicyView>): ValuationPolicyView => ({
   id: 'p2', version: 2, approved: false, approvedBy: null, approvedAt: null, effectiveFrom: '1970-01-01T00:00:00.000Z', effectiveTo: null,
@@ -16,38 +13,6 @@ const policy = (patch: Partial<ValuationPolicyView>): ValuationPolicyView => ({
 });
 
 const NOW = new Date('2026-10-18T12:00:00Z');
-
-describe('FX rate form (mirrors the 422 fieldErrors of POST /fx-rates)', () => {
-  it('accepts a decimal string with 10 decimals and sends it unchanged, instants in UTC', () => {
-    const values = fx({ rate: '42000.0123456789', effectiveTo: '2026-11-01T02:30:00.000Z', source: ' CBI ' });
-    expect(validateFxForm(values)).toEqual({});
-    expect(fxCreateBody(values)).toEqual({
-      rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '42000.0123456789',
-      effectiveFrom: '2026-10-01T02:30:00.000Z', effectiveTo: '2026-11-01T02:30:00.000Z', source: 'CBI', provisional: false,
-    });
-  });
-
-  it('SME V7: a provisional rate needs an end date and is sent flagged', () => {
-    expect(validateFxForm(fx({ provisional: true }))).toEqual({ effectiveTo: 'A provisional rate needs an end date.' });
-    const bounded = fx({ provisional: true, effectiveTo: '2026-11-01T02:30:00.000Z' });
-    expect(validateFxForm(bounded)).toEqual({});
-    expect(fxCreateBody(bounded)).toMatchObject({ provisional: true, effectiveTo: '2026-11-01T02:30:00.000Z' });
-  });
-
-  it('flags the fields the API names: rate, toCurrency, effectiveFrom / effectiveTo', () => {
-    expect(validateFxForm(fx({ rate: null }))).toEqual({ rate: 'Enter the rate.' });
-    expect(validateFxForm(fx({ rate: '0.000' }))).toEqual({ rate: 'The rate must be greater than 0.' });
-    expect(validateFxForm(fx({ rate: '1.12345678901' })).rate).toMatch(/14 digits before and 10 digits after/);
-    expect(validateFxForm(fx({ rate: '123456789012345' })).rate).toMatch(/14 digits before/);
-    expect(validateFxForm(fx({ toCurrency: 'USD' }))).toEqual({ toCurrency: 'Choose a currency different from the first one.' });
-    expect(validateFxForm(fx({ fromCurrency: 'usd' }))).toEqual({ fromCurrency: 'Choose a currency.' });
-    expect(validateFxForm(fx({ effectiveFrom: null }))).toEqual({ effectiveFrom: 'Enter the date and time it starts.' });
-    expect(validateFxForm(fx({ effectiveTo: '2026-10-01T02:30:00.000Z' }))).toEqual({ effectiveTo: 'The end must be after the start.' });
-    expect(validateFxForm(fx({ source: 'x'.repeat(256) })).source).toMatch(/255/);
-    // page 55 Ask 55.3: a new draft names its source
-    expect(validateFxForm(fx({ source: '  ' })).source).toBe('Name the source of this rate.');
-  });
-});
 
 describe('valuation policy form and status', () => {
   it('a new version copies the stored body; a fresh one starts from the SME pilot settings (economic view)', () => {

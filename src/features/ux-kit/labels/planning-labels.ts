@@ -5,7 +5,6 @@ import type {
   DefaultBasis,
   DemandRule,
   DemandStatusValue,
-  FxRateType,
   QualityDisposition,
   TimeBasisRule,
 } from '@/api/v2/types/valuation';
@@ -89,12 +88,6 @@ export const DEFAULT_BASIS_LABELS: Readonly<Record<DefaultBasis, string>> = {
   contribution_margin: 'Contribution margin',
   standard_cost: 'Standard cost',
   economic_impact: 'Economic impact (lost sales + incremental costs)',
-};
-
-export const FX_RATE_TYPE_LABELS: Readonly<Record<FxRateType, string>> = {
-  economic: 'Economic (treasury conversion basis)',
-  group_reporting: 'Group reporting (translation policy)',
-  budget: 'Budget / constant currency',
 };
 
 export const DEMAND_RULE_LABELS: Readonly<Record<DemandRule, string>> = {

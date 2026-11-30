@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_FORM, toCreateBody, toPatchBody, type EventFormValues } from '@/features/event-hub/model/event-form';
 import { FAILURE_FIELDS } from '@/features/event-hub/model/failure-form';
-import { fxCreateBody } from '@/features/finance/model/fx-form';
 import { policyCreateBody, policyFormOf } from '@/features/finance/model/policy-form';
 import type { LogicTreeNode } from '@/features/master-data/api/master-data-types';
 import { assetBodyOf, assetDraftOf } from '@/features/master-data/assets/asset-form-model';
@@ -102,12 +101,6 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
     route: '/api/v2/valuation-policies',
     method: 'post',
     body: () => policyCreateBody({ ...policyFormOf(null), backdate: { effectiveFrom: '2026-01-01T00:00:00.000Z', reason: 'Commissioning' }, restateApproved: true, notes: 'n' }),
-  },
-  {
-    name: 'FX rate',
-    route: '/api/v2/fx-rates',
-    method: 'post',
-    body: () => fxCreateBody({ rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '42000', effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: '2026-11-01T00:00:00.000Z', source: 'CBI', provisional: true }),
   },
   {
     name: 'RCA action',

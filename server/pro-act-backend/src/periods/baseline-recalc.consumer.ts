@@ -61,8 +61,8 @@ export class BaselineRecalcConsumer implements OnModuleInit {
 }
 
 /**
- * The recalculation reason: `<subject>_changed` for a valuation input (FX rate, valuation policy, demand
- * status — its change proposal reads "valuation change"), else `profile_baseline_changed`.
+ * The recalculation reason: `<subject>_changed` for a valuation input (valuation policy, demand status — its
+ * change proposal reads "valuation change"), else `profile_baseline_changed`.
  */
 export function recalcTriggerOf(payload: BaselineChangedPayload): string {
   const subject = payload.subject ?? '';

@@ -3900,84 +3900,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/fx-rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List FX rate versions (keyset on effectiveFrom, id) */
-        get: operations["FxRatesV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a draft FX rate version (1 fromCurrency = rate toCurrency)
-         * @description Requires `Idempotency-Key`. FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 422 SAME_CURRENCY, INVALID_VALUE (rate ≤ 0), PROVISIONAL_RATE_UNBOUNDED (a provisional rate without effectiveTo).
-         */
-        post: operations["FxRatesV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one FX rate version; foreign ids are 404 */
-        get: operations["FxRatesV2Controller_get_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a draft FX rate version (final or provisional)
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite. SME V7: final and provisional versions never overlap their own kind; a provisional draft is refused with 409 FINAL_RATE_EXISTS where an approved final rate covers part of its window. A final rate wins over a provisional one, so approving it revalues what the provisional rate valued.
-         */
-        post: operations["FxRatesV2Controller_approve_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a draft or approved FX rate version
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite.
-         */
-        post: operations["FxRatesV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/demand-statuses": {
         parameters: {
             query?: never;
@@ -4054,26 +3976,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Correct the source text of an FX rate version
-         * @description Corrects descriptive text only (QA re-test N3): figures, validity, state and approval are unchanged, so nothing is revalued and an approved version stays approved; the change is in the audit log. Finance maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.
-         */
-        patch: operations["FinanceTextCorrectionsV2Controller_fxSource_v2"];
         trace?: never;
     };
     "/api/v2/demand-statuses/{id}/evidence": {
@@ -10102,37 +10004,6 @@ export interface components {
             /** @description The RCA case to export (reportType rca_case only) */
             rcaId?: string;
         };
-        FxRateCreateDto: {
-            /** @example 2026-10-01T02:30:00Z */
-            effectiveFrom: string;
-            /**
-             * @description Exclusive end; absent or null = open-ended
-             * @example 2027-01-01T02:30:00Z
-             */
-            effectiveTo?: Record<string, never> | null;
-            /**
-             * @description SME V5: the rate table by purpose — economic (treasury evidenced conversion basis), group_reporting (group translation policy) or budget. Name the market or fixing in `source`, not here.
-             * @default economic
-             * @enum {string}
-             */
-            rateType: "economic" | "group_reporting" | "budget";
-            /** @example USD */
-            fromCurrency: string;
-            /** @example IRR */
-            toCurrency: string;
-            /**
-             * @description Units of toCurrency per 1 fromCurrency; > 0, ≤ 10 decimals
-             * @example 500000
-             */
-            rate: string;
-            /** @description Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none ("Not stated"). */
-            source: string;
-            /**
-             * @description SME V7: an authorised provisional rate for dates whose final rate is not approved yet (effectiveTo required, 422 PROVISIONAL_RATE_UNBOUNDED). Converts only where no final rate covers the date; every value it produces is marked provisional and revalued when the final rate is approved.
-             * @default false
-             */
-            provisional: boolean;
-        };
         DemandStatusCreateDto: {
             /** @example 2026-10-01T02:30:00Z */
             effectiveFrom: string;
@@ -10150,9 +10021,6 @@ export interface components {
             status: "demand_constrained" | "not_constrained";
             /** @description What substantiates it: unmet orders, inventory cover, ability to catch up, affected market */
             evidence: string;
-        };
-        FxSourceCorrectionDto: {
-            source: string;
         };
         DemandEvidenceCorrectionDto: {
             evidence: string;
@@ -17509,127 +17377,6 @@ export interface operations {
             };
         };
     };
-    FxRatesV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: string;
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                rateType?: "economic" | "group_reporting" | "budget";
-                fromCurrency?: string;
-                toCurrency?: string;
-                state?: "draft" | "approved" | "retired";
-                /** @description SME V7: only provisional (true) or only final (false) rates */
-                provisional?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxRateCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_approve_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     DemandStatusesV2Controller_list_v2: {
         parameters: {
             query?: {
@@ -17740,29 +17487,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FinanceTextCorrectionsV2Controller_fxSource_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxSourceCorrectionDto"];
-            };
-        };
         responses: {
             200: {
                 headers: {

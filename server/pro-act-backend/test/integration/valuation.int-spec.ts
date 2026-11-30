@@ -21,8 +21,8 @@ const V4_INPUT = {
 /**
  * Plan 2.6 valuation on real Postgres (VAL01–VAL03; USD only, owner decision 9): valuation runs inside the
  * calculation run from a frozen context (policy and rate versions), nothing values before the policy is approved,
- * a missing price keeps the quantity with a null amount (T38), every value is one USD amount and an approved FX
- * rate converts nothing (T45), views stay separate (VAL02), approved figures carry their valuation into the
+ * a missing price keeps the quantity with a null amount (T38), every value is one USD amount that names no FX
+ * rate (T45; the FX API is gone, Task 2.4a), views stay separate (VAL02), approved figures carry their valuation into the
  * snapshot, PeriodApproved and the export, and a later revaluation of an approved period opens a change proposal.
  * Authorization: tenant-wide writes need a tenant-wide grant, foreign body ids 422, path ids 404. Test data only.
  */
@@ -32,7 +32,7 @@ describe('valuation (plan 2.6)', () => {
   let impact = '';
   let profileId = '';
   let unitUser = '';
-  let fxId = '';
+  let costRateId = '';
 
   const accounting = () => env.valued();
   const recompute = () => env.recomputeA1();
@@ -213,7 +213,7 @@ describe('valuation (plan 2.6)', () => {
       value: '2',
       currency: 'USD',
     });
-    await valuationRate({
+    costRateId = await valuationRate({
       impactCodeId: impact,
       basis: 'cost_per_hour',
       value: '120',
@@ -229,38 +229,9 @@ describe('valuation (plan 2.6)', () => {
       amount: '200',
       status: 'valued',
     });
-    expect(total(body, 'independent_components', 'USD')?.amount).toBe('320');
-  });
-
-  it('T45: an approved FX rate (finance roles, author is not approver) converts nothing: USD only, no FX version recorded', async () => {
-    const fx = {
-      fromCurrency: 'USD',
-      toCurrency: 'IRR',
-      rate: '500000',
-      effectiveFrom: '2027-01-01T00:00:00Z',
-      source: 'treasury',
-    };
-    await env.post('fx-rates', fx, unitUser).expect(403);
-    await env.post('fx-rates', fx, env.admin).expect(403);
-    const created = await env.post('fx-rates', fx, env.financeDual).expect(201);
-    fxId = (created.body as { id: string }).id;
-    await env.post(`fx-rates/${fxId}/approve`, {}, unitUser).expect(403);
-    await env.get(`fx-rates/${fxId}`, env.adminB).expect(404);
-    const own = await env
-      .post(`fx-rates/${fxId}/approve`, {}, env.financeDual)
-      .expect(403);
-    expect((own.body as { code: string }).code).toBe('SEPARATION_OF_DUTIES');
-    await env
-      .post(`fx-rates/${fxId}/approve`, {}, env.financeApprover)
-      .expect(200);
-    await env.get('fx-rates', unitUser).expect(200);
-    const body = await recompute();
-    const line = stopLine(body);
-    expect(amount(view(line, 'contribution_margin'), 'USD')).toMatchObject({
-      amount: '200',
-      fxRateIds: [],
-    });
-    expect(view(line, 'contribution_margin').amounts).toHaveLength(1);
+    expect(amount(view(line, 'contribution_margin'), 'USD').fxRateIds).toEqual(
+      [],
+    );
     expect(total(body, 'independent_components', 'USD')).toMatchObject({
       amount: '320',
       fxRateIds: [],
@@ -372,28 +343,9 @@ describe('valuation (plan 2.6)', () => {
       `SELECT content_hash FROM approval_snapshots WHERE revision_id = $1`,
       [approved.revision.id],
     );
-    const next = await env
-      .post(
-        'fx-rates',
-        {
-          fromCurrency: 'USD',
-          source: 'treasury fixing (test data)',
-          toCurrency: 'IRR',
-          rate: '600000',
-          effectiveFrom: '2027-02-01T00:00:00Z',
-        },
-        env.finance,
-      )
-      .expect(201);
+    // a valuation input changes after approval: the approved cost per hour is retired
     await env
-      .post(`fx-rates/${fxId}/retire`, {}, env.financeApprover)
-      .expect(200);
-    await env
-      .post(
-        `fx-rates/${(next.body as { id: string }).id}/approve`,
-        {},
-        env.financeApprover,
-      )
+      .post(`valuation-rates/${costRateId}/retire`, {}, env.financeApprover)
       .expect(200);
     await env
       .post(`production-periods/${env.periodA1}/recompute`, {})

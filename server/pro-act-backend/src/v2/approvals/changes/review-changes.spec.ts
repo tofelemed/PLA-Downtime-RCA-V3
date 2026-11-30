@@ -34,9 +34,9 @@ describe('approval changes of a restatement (QA audit P-2)', () => {
     addValueRows(sides, undefined, {
       view: 'contribution_margin',
       policyVersion: 2,
-      amounts: [{ currency: 'IRR', amount: '90', status: 'valued' }],
+      amounts: [{ currency: 'USD', amount: '90', status: 'valued' }],
     });
-    expect(sides.before['value:IRR']).toBeNull();
-    expect(sides.after['value:IRR']).toBe('90');
+    expect(sides.before['value:USD']).toBeNull();
+    expect(sides.after['value:USD']).toBe('90');
   });
 });

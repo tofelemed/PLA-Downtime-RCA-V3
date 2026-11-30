@@ -27,8 +27,6 @@ export interface PolicyFormValues {
   notes: string;
 }
 
-/** FX form only; deleted with the FX screens in 2.4a. */
-export const REPORTING_CURRENCIES = ['IRR', 'USD'] as const;
 const NOTES_MAX = 2000;
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>

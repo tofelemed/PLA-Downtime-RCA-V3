@@ -19,13 +19,10 @@ import {
 } from './demand-status-v2.view';
 import {
   DemandEvidenceCorrectionDto,
-  FxSourceCorrectionDto,
   PolicyTextCorrectionDto,
 } from './finance-text-v2.dto';
 import { FINANCE_MAINTAINERS } from './valuation-roles';
 import {
-  FxRateV2View,
-  toFxRateView,
   toValuationPolicyView,
   ValuationPolicyV2View,
 } from './valuation-v2.view';
@@ -35,7 +32,7 @@ const TEXT_ONLY =
   'nothing is revalued and an approved version stays approved; the change is in the audit log. Finance ' +
   'maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.';
 
-/** Text corrections of finance records (FX source, demand evidence, policy notes). */
+/** Text corrections of finance records (demand evidence, policy notes). */
 @ApiTags('v2 · Valuation')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -45,20 +42,6 @@ export class FinanceTextCorrectionsV2Controller {
     private readonly corrections: FinanceTextCorrectionsService,
     private readonly policies: ValuationPoliciesService,
   ) {}
-
-  @Patch('fx-rates/:id/source')
-  @Roles(...FINANCE_MAINTAINERS)
-  @ApiOperation({
-    summary: 'Correct the source text of an FX rate version',
-    description: TEXT_ONLY,
-  })
-  async fxSource(
-    @Ctx() ctx: RequestContext,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: FxSourceCorrectionDto,
-  ): Promise<FxRateV2View> {
-    return toFxRateView(await this.corrections.fxSource(ctx, id, body.source));
-  }
 
   @Patch('demand-statuses/:id/evidence')
   @Roles(...FINANCE_MAINTAINERS)

@@ -90,10 +90,10 @@ describe('server role sets mirror', () => {
     }
   });
 
-  it('valuation policies, FX rates and valuation rates use the finance sets (SME V1)', () => {
+  it('valuation policies, demand statuses and valuation rates use the finance sets (SME V1; USD only: no FX rates)', () => {
     for (const file of [
       'v2/valuation/valuation-policies-v2.controller.ts',
-      'v2/valuation/fx-rates-v2.controller.ts',
+      'v2/valuation/demand-statuses-v2.controller.ts',
       'v2/profiles/valuation-rates-v2.controller.ts',
     ]) {
       const text = readFileSync(join(SERVER, file), 'utf8');

@@ -20,7 +20,6 @@ const LABELS: Record<string, [string, string]> = {
   authority: ['authority', 'Approved MQTT output priority'],
   valuation_policy: ['finance', 'Approved valuation policy'],
   margin: ['finance', 'Approved contribution margin'],
-  fx: ['finance', 'Exchange rate coverage'],
   state_coverage: ['telemetry', 'Known physical state coverage'],
   output_coverage: ['telemetry', 'Usable output telemetry'],
   plan: ['plan', 'Selected plan approval and periods'],
