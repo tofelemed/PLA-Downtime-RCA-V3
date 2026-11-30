@@ -5,6 +5,8 @@ import { SourceMappingModule } from '../../../source-mapping/source-mapping.modu
 import { ProductionEventModule } from '../../../production-event/production-event.module';
 import { IntakeEventsModule } from '../../events/intake-events.module';
 import { IntakeModule } from '../../intake.module';
+import { DowntimeStopHandler } from './gateway/handlers/downtime-stop.handler';
+import { PlaDeclaredHandler } from './gateway/handlers/pla-declared.handler';
 import { MqttDowntimeFeedHandler } from './handlers/mqtt-downtime-feed.handler';
 import { MqttIntervalEventHandler } from './handlers/mqtt-interval-event.handler';
 import { MqttPlaFeedHandler } from './handlers/mqtt-pla-feed.handler';
@@ -18,7 +20,8 @@ import { MqttAdapter } from './mqtt.adapter';
  * its clock (active where schedulers run), and the normalisers of MQTT interval events (through the
  * shared event-ingest path of `IntakeEventsModule`, no PI module) and states (availability → source
  * health; machine state → state signal samples). Measurements are handled by `MeasurementHandler`
- * (signals module), retractions by `RetractionHandler` (intake).
+ * (signals module), retractions by `RetractionHandler` (intake). Gateway messages (contract 1.0, P3) have
+ * their own normalisers per message type (`gateway/handlers/`).
  */
 @Module({
   imports: [
@@ -37,6 +40,8 @@ import { MqttAdapter } from './mqtt.adapter';
     MqttStateHandler,
     MqttDowntimeFeedHandler,
     MqttPlaFeedHandler,
+    PlaDeclaredHandler,
+    DowntimeStopHandler,
   ],
   exports: [MqttAdapter, MqttSubscriberHost],
 })

@@ -12,10 +12,32 @@ export interface SourceEventContext {
   connectionId: string | null;
 }
 
-/** The source's version of the event: its end time and its own revision marker (PI frames: none). */
+/**
+ * What the gateway says one delivered version of an event is (P3-2, 06 §4.3): its connection, its `event_revision`
+ * and the hash of its content (every field except `published_at`). Stored on the event, so ordering and conflict
+ * detection survive the 30-day pruning of raw rows and source objects.
+ */
+export type SourceIdentity = {
+  connectionId: string;
+  revision: number;
+  contentHash: string;
+};
+
+/** A stored source event as the revision guard reads it (`source_event_revision` / `source_content_hash`). */
+export interface SourceEventRef {
+  id: string;
+  sourceEventRevision: number | null;
+  sourceContentHash: string | null;
+}
+
+/**
+ * The source's version of the event: its end time, its own revision marker (PI frames: none) and, for a gateway
+ * message, its identity (PI and legacy callers pass null).
+ */
 export interface SourceEventVersion {
   end: Date | null;
   sourceRevision: string | null;
+  identity: SourceIdentity | null;
 }
 
 /** What storing a source event did: a new event, a source revision, or a duplicate delivery. */

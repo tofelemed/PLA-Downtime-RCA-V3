@@ -38,13 +38,16 @@ export function decideOrdering(
   if (stored.hash === incoming.hash) return 'duplicate_content';
   const byTime = incoming.observedAt.getTime() - stored.observedAt.getTime();
   if (byTime !== 0) return byTime > 0 ? 'revision' : 'stale';
-  const byRevision = compareRevisions(stored.revision, incoming.revision);
+  const byRevision = compareSourceRevisions(stored.revision, incoming.revision);
   if (byRevision === null || byRevision === 0) return 'conflict';
   return byRevision > 0 ? 'revision' : 'stale';
 }
 
-/** incoming − stored for two numeric revisions; null when they are not comparable. */
-function compareRevisions(
+/**
+ * The sign of incoming − stored for two numeric source revisions (1, 0 or −1); null when they are not comparable.
+ * The one revision rule of intake: the event-level guard (`decideEventRevision`, P3 3.3b) uses it too.
+ */
+export function compareSourceRevisions(
   stored: string | null,
   incoming: string | null,
 ): number | null {

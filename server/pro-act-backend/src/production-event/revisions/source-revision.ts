@@ -17,6 +17,7 @@ import {
   prepareUpdate,
 } from '../event-write-model';
 import { ProductionEvent } from '../production-event.entity';
+import { declaredQuantity } from '../production-loss';
 import { EventChangeMessage, changeMessage } from './event-change.notifier';
 import { EventCoding } from './event-coding.entity';
 import {
@@ -215,7 +216,8 @@ export function sourceColumns(
 
 /**
  * Declared figures delivered by the source: the column holds the parsed figures and the quantity follows the
- * shortfall (the figures are the source of truth); nothing when the revision does not change them.
+ * shortfall (0 for a negative one, P3-7; the figures are the source of truth); nothing when the revision does
+ * not change them.
  */
 function declaredColumns(
   fields: readonly string[],
@@ -224,7 +226,7 @@ function declaredColumns(
   if (!fields.includes('declaredFigures')) return {};
   const figures = parseDeclaredFigures(values.declaredFigures);
   return figures
-    ? { declaredFigures: figures, quantity: figures.shortfall }
+    ? { declaredFigures: figures, quantity: declaredQuantity(figures) }
     : { declaredFigures: null };
 }
 

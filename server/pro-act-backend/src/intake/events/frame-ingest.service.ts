@@ -70,7 +70,11 @@ export class FrameIngestService {
       this.eventContextOf(context),
       dto,
       facts,
-      { end: mapped.end, sourceRevision: frame.SourceRevision ?? null },
+      {
+        end: mapped.end,
+        sourceRevision: frame.SourceRevision ?? null,
+        identity: null,
+      },
     );
     return { ...stored, diagnostics: mapped.diagnostics };
   }

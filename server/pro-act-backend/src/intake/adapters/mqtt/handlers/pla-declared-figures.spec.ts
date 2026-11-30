@@ -27,6 +27,8 @@ describe('declaredFiguresOf', () => {
         shortfall: 32,
         uom: 't',
         measurementQuality: null,
+        weigherFault: null,
+        qualityNote: null,
         sourceStatus: 'CONFIRMED',
         plan: { source: null, planId: 'P1', revision: null, approved: true },
         piSource: { actualTag: 'TAG', eventFrameId: null },

@@ -30,6 +30,13 @@ const NOT_MAPPABLE = new Set([
   'mappingDiagnostics',
   'quantityUom', // metadata of the chosen quantity attribute, not a separate mapping rule
   'declaredFigures', // set by the MQTT PLA feed handler, never by a PI mapping rule
+  // P3 3.3b: facts of the MQTT gateway handlers, read from the contract fields, never from a mapping rule
+  'productionDate',
+  'shiftName',
+  'cadence',
+  'productCode',
+  'reasonSplit',
+  'piSource',
 ]);
 
 /** Plan 1.3 step 4 (I10): backend validation, the event fact sets and the UI catalog cannot drift. */

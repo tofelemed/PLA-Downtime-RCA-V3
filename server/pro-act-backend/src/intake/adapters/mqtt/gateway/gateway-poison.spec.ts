@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   contractSample,
   gatewayPacket,
@@ -96,6 +97,9 @@ describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a 
       .mockImplementation(() => {
         throw new RangeError('Invalid time value');
       });
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
     try {
       const result = decode(TOPIC.pla, contractSample(1));
       expect(result).toMatchObject({ ok: false, code: 'SCHEMA_INVALID' });
@@ -103,8 +107,28 @@ describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a 
       expect((result as DecodeFailure).rawPayloadRef?.json).toMatchObject({
         event_id: 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY',
       });
+      // a code defect or a broken stored profile is an error in the logs, not only a quarantine reason
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining(`${TOPIC.pla}: Invalid time value`),
+        expect.stringContaining('RangeError: Invalid time value'),
+      );
     } finally {
       parse.mockRestore();
+      logged.mockRestore();
+    }
+  });
+
+  it('an ordinary contract failure is a quarantine only, never an error log', () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const result = decode(TOPIC.pla, withValue(1, 'status', 'LOST'));
+      expect(result).toMatchObject({ ok: false, code: 'SCHEMA_INVALID' });
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
     }
   });
 });

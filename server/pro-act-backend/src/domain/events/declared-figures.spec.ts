@@ -1,5 +1,5 @@
 import {
-  DECLARED_CONFIRMED_STATUS,
+  DECLARED_CONFIRMED_STATUSES,
   declaredIdentityGap,
   DeclaredFigures,
   isDeclaredConfirmed,
@@ -12,6 +12,8 @@ const FIGURES: DeclaredFigures = {
   shortfall: 7.5,
   uom: 't',
   measurementQuality: null,
+  weigherFault: null,
+  qualityNote: null,
   sourceStatus: null,
   plan: null,
   piSource: null,
@@ -46,6 +48,28 @@ describe('parseDeclaredFigures', () => {
       shortfall: 2,
       uom: 'kg',
     });
+  });
+
+  it('reads the weigher fault and the quality note of a gateway declaration (P3 3.3b), tolerantly', () => {
+    expect(
+      parseDeclaredFigures({
+        shortfall: 54,
+        measurementQuality: 'SUBSTITUTED',
+        weigherFault: true,
+        qualityNote: 'actual = bagged t + silo change',
+      }),
+    ).toMatchObject({
+      measurementQuality: 'SUBSTITUTED',
+      weigherFault: true,
+      qualityNote: 'actual = bagged t + silo change',
+    });
+    expect(
+      parseDeclaredFigures({
+        shortfall: 1,
+        weigherFault: 'yes',
+        qualityNote: 7,
+      }),
+    ).toMatchObject({ weigherFault: null, qualityNote: null });
   });
 
   it.each([
@@ -83,14 +107,14 @@ describe('declaredIdentityGap', () => {
 });
 
 describe('isDeclaredConfirmed', () => {
-  it('is true only for the OT CONFIRMED status', () => {
+  it('is true only for the OT CONFIRMED and CORRECTED statuses (I18)', () => {
+    expect(DECLARED_CONFIRMED_STATUSES).toEqual(['CONFIRMED', 'CORRECTED']);
     expect(isDeclaredConfirmed(null)).toBe(false);
     expect(isDeclaredConfirmed(FIGURES)).toBe(false);
     expect(
-      isDeclaredConfirmed({
-        ...FIGURES,
-        sourceStatus: DECLARED_CONFIRMED_STATUS,
-      }),
-    ).toBe(true);
+      ['CONFIRMED', 'CORRECTED', 'DETECTED', 'CANCELLED'].map((sourceStatus) =>
+        isDeclaredConfirmed({ ...FIGURES, sourceStatus }),
+      ),
+    ).toEqual([true, true, false, false]);
   });
 });

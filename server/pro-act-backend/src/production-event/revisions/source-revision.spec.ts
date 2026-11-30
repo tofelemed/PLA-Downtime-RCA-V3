@@ -117,6 +117,8 @@ describe('sourceColumns of a production loss', () => {
         shortfall: 7.5,
         uom: 't',
         measurementQuality: null,
+        weigherFault: null,
+        qualityNote: null,
         sourceStatus: null,
         plan: null,
         piSource: null,

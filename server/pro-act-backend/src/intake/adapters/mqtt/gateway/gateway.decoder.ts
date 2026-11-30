@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
 import { describeViolations } from '../contracts/mqtt-message-validator';
 import {
@@ -24,7 +25,8 @@ import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
  * the type's closed schema, then every instant real (`SCHEMA_INVALID`) → `event_id` in the connection's namespace
  * (`IDENTITY_MISMATCH`) → one canonical envelope. The time and semantic stages come with P3 3.5.
  * A decode never throws: a message the host cannot acknowledge would be redelivered for ever (a poison message), so
- * anything that still fails while the envelope is built is quarantined `SCHEMA_INVALID` too.
+ * anything that still fails while the envelope is built is quarantined `SCHEMA_INVALID` too, and logged as an error
+ * with its stack, so a defect does not pass for a source failure while the feed health stays green.
  */
 export const gatewayDecoder: ProfileDecoder = {
   kind: 'gateway',
@@ -35,11 +37,22 @@ export const gatewayDecoder: ProfileDecoder = {
       return decodeParsed(input, packet);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
+      logBackstop(input, reason, error);
       const detail = `message could not be read: ${reason}`;
       return decodeFailure('SCHEMA_INVALID', detail, packet.rawRef);
     }
   },
 };
+
+/** The only error this decoder logs: a contract failure is the source's, a throw after the schema stage is ours. */
+const logger = new Logger('GatewayDecoder');
+
+function logBackstop(input: DecodeInput, reason: string, error: unknown): void {
+  logger.error(
+    `MQTT connection ${input.connection.connectionId}: ${input.topic}: ${reason} — quarantined SCHEMA_INVALID, but a schema-valid message must decode (a code defect or a broken stored profile)`,
+    error instanceof Error ? error.stack : undefined,
+  );
+}
 
 function decodeParsed(input: DecodeInput, packet: ParsedPacket): DecodeResult {
   const profile = gatewayProfileOf(input.connection.config.payloadProfile);

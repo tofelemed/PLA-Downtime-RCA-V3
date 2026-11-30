@@ -59,7 +59,11 @@ export interface DeclaredFigures {
   shortfall: number;
   uom: string;
   measurementQuality: string | null;
-  /** OT status, e.g. `DETECTED` | `CONFIRMED` */
+  /** the plant's weigher was faulty, so the actual is an estimate (MQTT gateway, P3); a PATCH carries it back unchanged */
+  weigherFault?: boolean | null;
+  /** the plant's note on how the actual was measured or substituted (MQTT gateway, P3) */
+  qualityNote?: string | null;
+  /** OT status, e.g. `DETECTED` | `CONFIRMED` | `CORRECTED` */
   sourceStatus: string | null;
   plan: { source: string | null; planId: string | null; revision: number | null; approved: boolean | null } | null;
   piSource: { actualTag: string | null; eventFrameId: string | null } | null;

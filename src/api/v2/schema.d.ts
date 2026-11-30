@@ -8292,6 +8292,10 @@ export interface components {
              */
             uom?: string;
             measurementQuality?: Record<string, never> | null;
+            /** @description The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault) */
+            weigherFault?: boolean | null;
+            /** @description The plant's note on how the actual was measured or substituted (MQTT gateway measurement_quality.note) */
+            qualityNote?: string | null;
             /**
              * @description OT status, e.g. DETECTED or CONFIRMED
              * @example CONFIRMED

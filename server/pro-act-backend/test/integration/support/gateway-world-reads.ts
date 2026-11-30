@@ -1,0 +1,114 @@
+import { ReplayService } from '../../../src/intake/replay/replay.service';
+import { AccountingWorld } from './accounting-world';
+
+/** A production event row as the gateway specs read it (numeric columns as numbers, enums as text). */
+export interface GatewayEventRow {
+  id: string;
+  tenant_id: string;
+  event_id: string;
+  unit_id: string;
+  asset_id: string | null;
+  reason_code_id: string | null;
+  source: string | null;
+  physical_type: string;
+  physical_state: string;
+  coding_state: string;
+  schedule_class: string;
+  oee_component: string;
+  impact_mode: string;
+  impact_fraction: number | null;
+  quantity: number | null;
+  quantity_uom: string | null;
+  start_time: Date;
+  end_time: Date | null;
+  retracted_at: Date | null;
+  declared_figures: Record<string, unknown> | null;
+  description: string | null;
+  source_connection_id: string | null;
+  source_event_revision: number | null;
+  source_content_hash: string | null;
+  current_source_revision: number;
+  duplicate_deliveries: number;
+}
+
+/** An `ingestion_exceptions` row. */
+export interface GatewayExceptionRow {
+  id: string;
+  connection_id: string;
+  source_object_id: string;
+  error_code: string;
+  detail: Record<string, unknown>;
+  occurrences: number;
+}
+
+const EVENT_COLUMNS = `e."id", e."tenant_id", e."event_id", e."unit_id", e."asset_id", e."reason_code_id", e."source",
+  e."physical_type"::text AS "physical_type", e."physical_state"::text AS "physical_state",
+  e."coding_state"::text AS "coding_state", e."schedule_class"::text AS "schedule_class",
+  e."oee_component"::text AS "oee_component", e."impact_mode"::text AS "impact_mode",
+  e."impact_fraction"::float8 AS "impact_fraction", e."quantity"::float8 AS "quantity", e."quantity_uom",
+  e."start_time", e."end_time", e."retracted_at", e."declared_figures", e."description",
+  e."source_connection_id", e."source_event_revision", e."source_content_hash",
+  e."current_source_revision", e."duplicate_deliveries"`;
+
+/**
+ * The row readers of the MQTT gateway integration specs (P3; `GatewayWorld` adds the setup and the delivery). Later
+ * tasks add theirs here. Test data only.
+ */
+export class GatewayWorldReads extends AccountingWorld {
+  /** The events of a source id (`pla:<event_id>` / `downtime:<event_id>`), every connection, oldest first. */
+  events(eventId: string): Promise<GatewayEventRow[]> {
+    return this.rows<GatewayEventRow>(
+      `SELECT ${EVENT_COLUMNS} FROM "production_events" e WHERE e."event_id" = $1 ORDER BY e."created_at", e."id"`,
+      [eventId],
+    );
+  }
+
+  /** `source_facts` of the event's newest source revision (null when it has none). */
+  async latestSourceFacts(
+    eventRowId: string,
+  ): Promise<Record<string, unknown> | null> {
+    const [row] = await this.rows<{ source_facts: Record<string, unknown> }>(
+      `SELECT "source_facts" FROM "event_revisions"
+        WHERE "event_id" = $1 AND "kind" = 'source' ORDER BY "revision" DESC LIMIT 1`,
+      [eventRowId],
+    );
+    return row?.source_facts ?? null;
+  }
+
+  /** Open quarantine rows of tenant A with `code`, oldest first. */
+  openExceptions(code: string): Promise<GatewayExceptionRow[]> {
+    return this.rows<GatewayExceptionRow>(
+      `SELECT "id", "connection_id", "source_object_id", "error_code"::text AS "error_code", "detail", "occurrences"
+         FROM "ingestion_exceptions"
+        WHERE "tenant_id" = $1 AND "error_code" = $2 AND "state" = 'open' ORDER BY "first_seen", "id"`,
+      [this.world.tenantA, code],
+    );
+  }
+
+  /** The raw outcomes of a source object (`accepted`, `revision`, `stale`, …), oldest first. */
+  async rawOutcomes(sourceObjectId: string): Promise<string[]> {
+    const rows = await this.rows<{ outcome: string }>(
+      `SELECT "outcome"::text AS "outcome" FROM "raw_observations"
+        WHERE "tenant_id" = $1 AND "source_object_id" = $2 ORDER BY "received_at", "id"`,
+      [this.world.tenantA, sourceObjectId],
+    );
+    return rows.map((row) => row.outcome);
+  }
+
+  /** Replays one quarantine row (`resolve` with `action: replay`, 202) and runs the replay worker. */
+  async replayException(id: string): Promise<void> {
+    await this.post(`ingestion-exceptions/${id}/resolve`, {
+      action: 'replay',
+      reason: 'code bound',
+    }).expect(202);
+    await this.app.get(ReplayService).runPending('gateway-world');
+  }
+
+  async partitionExists(name: string): Promise<boolean> {
+    const [row] = await this.rows<{ present: boolean }>(
+      `SELECT to_regclass($1) IS NOT NULL AS "present"`,
+      [`public.${name}`],
+    );
+    return row?.present ?? false;
+  }
+}

@@ -6,8 +6,10 @@ import {
 } from './message-type';
 
 /**
- * Typed reads of a message that passed its contract schema. A read that finds another shape throws: the message
- * was not validated, which is a programming error, never a data problem to quarantine.
+ * Typed reads of a message that passed its contract schema. A read that finds another shape throws: the reader and
+ * the schema disagree, which is a defect of ours, not of the source. The throw never escapes: in the decoder the
+ * backstop quarantines the message `SCHEMA_INVALID` and logs the error with its stack; when a handler reads a stored
+ * message again, normalisation parks it as `processing_failed`.
  */
 export class MessageReader {
   constructor(private readonly json: Readonly<Record<string, unknown>>) {}

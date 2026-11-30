@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import {
   applyCodeDefaults,
   ClassificationBasis,
@@ -26,16 +26,31 @@ import {
 import { sourceCodingOf } from './source-coding';
 import {
   SourceEventContext,
+  SourceEventRef,
   SourceEventVersion,
   sourceColumnsOf,
+  SourceIdentity,
   StoredSourceEvent,
 } from './source-event';
+
+/** The identity columns of a new gateway event, written in its insert (a crash cannot leave it without them). */
+function identityColumns(
+  identity: SourceIdentity | null,
+): Record<string, unknown> {
+  if (!identity) return {};
+  return {
+    sourceConnectionId: identity.connectionId,
+    sourceEventRevision: identity.revision,
+    sourceContentHash: identity.contentHash,
+  };
+}
 
 /**
  * Source event → production event, whatever the connector (PI frame, MQTT message): a known event gets a
  * source revision (codes are taken on create only, plan 1.2; a different resolved reason opens a review
  * item, F2); a new one is created as the connector with the code-rule classification defaults and then
- * the active `coding_default` rules (plan 3.8).
+ * the active `coding_default` rules (plan 3.8). Gateway events carry their source identity (connection,
+ * `event_revision`, content hash; P3-2), which the gateway handlers' revision guard reads back.
  */
 @Injectable()
 export class EventIngestService {
@@ -56,42 +71,94 @@ export class EventIngestService {
     private readonly ruleDefaults: RuleClassificationService,
   ) {}
 
+  /**
+   * The event is looked up through `findSourceEvent`, the lookup the revision guard uses (a tenant-wide lookup
+   * would write connection B's message onto connection A's event, I03). A gateway identity goes into the insert
+   * of a new event, and is recorded after the source revision of a known one.
+   */
   async storeEvent(
     context: SourceEventContext,
     dto: Record<string, unknown>,
     facts: EventFacts,
     version: SourceEventVersion,
   ): Promise<StoredSourceEvent> {
-    const existing = await this.events.findOne({
-      where: { eventId: String(dto.eventId), tenantId: context.tenantId },
-      select: { id: true },
-    });
+    const existing = await this.findSourceEvent(context, String(dto.eventId));
     if (existing) {
-      const outcome = await this.revisions.applySourceRevision(
-        existing.id,
-        { ...sourceColumnsOf(dto), ...facts },
-        {
-          actorKind: 'connector',
-          sourceRevision: version.sourceRevision ?? version.end?.toISOString(),
-          sourceCoding: sourceCodingOf(dto, facts.reason),
-        },
-        () => this.rulesFor(context),
-      );
-      return {
-        outcome: outcome === 'revised' ? 'updated' : 'unchanged',
-        eventId: existing.id,
-      };
+      return this.reviseEvent(context, existing.id, { dto, facts }, version);
     }
     const classified = await this.withRuleDefaults(
       context,
       await this.withCodeDefaults(context.tenantId, dto),
     );
     const created = await this.lifecycle.create(
-      classified as unknown as CreateProductionEventDto,
+      {
+        ...classified,
+        ...identityColumns(version.identity),
+      } as unknown as CreateProductionEventDto,
       CONNECTOR_ACTOR,
       facts,
     );
     return { outcome: 'created', eventId: created.id };
+  }
+
+  /**
+   * The event of a source id: by connection for a gateway message (`(tenant_id, source_connection_id, event_id)`,
+   * so two sites never collide, 06 §4.3); tenant-wide for PI and the legacy MQTT kinds, as before. The oldest
+   * first when several match.
+   */
+  async findSourceEvent(
+    context: SourceEventContext,
+    eventId: string,
+  ): Promise<SourceEventRef | null> {
+    const where: FindOptionsWhere<ProductionEvent> = {
+      tenantId: context.tenantId,
+      eventId,
+    };
+    if (context.sourceSystem === 'MQTT' && context.connectionId) {
+      where.sourceConnectionId = context.connectionId;
+    }
+    const row = await this.events.findOne({
+      where,
+      select: { id: true, sourceEventRevision: true, sourceContentHash: true },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    if (!row) return null;
+    return {
+      id: row.id,
+      sourceEventRevision: row.sourceEventRevision ?? null,
+      sourceContentHash: row.sourceContentHash ?? null,
+    };
+  }
+
+  /**
+   * Records the gateway identity of the version just applied, after a source revision or a retraction. A
+   * redelivery repeats it, so a crash in between heals; it never lowers a stored revision. A raw UPDATE: the
+   * identity is intake bookkeeping, so `row_version` (the client's ETag) does not move.
+   */
+  async markSourceIdentity(
+    eventId: string,
+    identity: SourceIdentity,
+  ): Promise<void> {
+    await this.events.query(
+      `UPDATE "production_events"
+          SET "source_connection_id" = $2, "source_event_revision" = $3, "source_content_hash" = $4
+        WHERE "id" = $1 AND ("source_event_revision" IS NULL OR "source_event_revision" <= $3)`,
+      [eventId, identity.connectionId, identity.revision, identity.contentHash],
+    );
+  }
+
+  /** The source withdrew the event (gateway `CANCELLED`): tombstoned as the connector; people's coding stays in the history. */
+  async retractEvent(
+    eventId: string,
+    reason: string,
+    sourceRevision: string,
+  ): Promise<void> {
+    await this.revisions.retract(
+      eventId,
+      CONNECTOR_ACTOR,
+      reason,
+      sourceRevision,
+    );
   }
 
   /** The plan in force for a loss or output event of the unit at its start (none for other event types). */
@@ -119,7 +186,37 @@ export class EventIngestService {
     return plan?.id;
   }
 
-  /** Classification defaults of the resolved reason code (rule in force at the event start). */
+  /** A source revision of a known event, then the gateway identity of the version (none for PI and legacy). */
+  private async reviseEvent(
+    context: SourceEventContext,
+    eventId: string,
+    delivered: { dto: Record<string, unknown>; facts: EventFacts },
+    version: SourceEventVersion,
+  ): Promise<StoredSourceEvent> {
+    const { dto, facts } = delivered;
+    const outcome = await this.revisions.applySourceRevision(
+      eventId,
+      { ...sourceColumnsOf(dto), ...facts },
+      {
+        actorKind: 'connector',
+        sourceRevision: version.sourceRevision ?? version.end?.toISOString(),
+        sourceCoding: sourceCodingOf(dto, facts.reason),
+      },
+      () => this.rulesFor(context),
+    );
+    if (version.identity) {
+      await this.markSourceIdentity(eventId, version.identity);
+    }
+    return {
+      outcome: outcome === 'revised' ? 'updated' : 'unchanged',
+      eventId,
+    };
+  }
+
+  /**
+   * Classification defaults of the resolved reason code (rule in force at the event start). They win over the
+   * axes the source stated (a gateway stop's `schedule_class`); axes without a default keep the stated value.
+   */
   private async withCodeDefaults(
     tenantId: string,
     dto: Record<string, unknown>,
@@ -134,10 +231,13 @@ export class EventIngestService {
       impactCodeId: dto.impactCodeId as string | undefined,
     });
     const { impactCodeId, ...classification } = values;
+    const stated = dto.classification as
+      | Partial<EventClassification>
+      | undefined;
     return {
       ...dto,
       ...(impactCodeId ? { impactCodeId } : {}),
-      classification,
+      classification: { ...stated, ...classification },
       classificationBasis: Object.keys(basis).length > 0 ? basis : null,
     };
   }
