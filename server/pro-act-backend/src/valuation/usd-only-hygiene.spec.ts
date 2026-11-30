@@ -9,13 +9,10 @@ describe('USD-only valuation hygiene', () => {
         except: ['src/valuation/run-valuation-context.ts'],
       }),
     ).toEqual([]);
-    // the stub entity is the one exception until Task 2.6 deletes it with the table
+    // UsdOnlyData (Task 2.6) dropped the table with its stub entity; only migrations name it
     expect(
       grepSources(/fx_rates|FxRateSnapshot|FX_RATE_TYPES/, {
-        except: [
-          'src/database/migrations/',
-          'src/valuation/entities/fx-rate.entity.ts',
-        ],
+        except: ['src/database/migrations/'],
       }),
     ).toEqual([]);
   });
