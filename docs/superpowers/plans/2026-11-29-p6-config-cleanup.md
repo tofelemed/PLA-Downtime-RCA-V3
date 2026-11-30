@@ -65,7 +65,7 @@ Source: `.superpowers/sdd/2026-11-29-p6-config-cleanup/preflight.md` (52 finding
 - F28 — shared-files rows added (readiness int-spec, payload contract, role sets, `app.module.ts`, `approval-outcomes.ts`, P4 on `approval-kinds.ts` / `query-keys.ts`, the entity, the two P3/P4 services) — shared files
 - F29 — every per-kind role list mirrored; RCA card = facts + link; the OEE card edits core fields only; 6.6 lists the role sets — 6.1c, 6.6
 - F30 — `find` becomes the public `findInForce`; `policyInForce` delegates to it — 6.1a
-- N01 (F31) — D-P6-2's deviation from 04's "409" recorded; the SuperAdmin question is owner-decided by N3 (30 Nov): no SuperAdmin exception for plant-rule sign-off — D-P6-2, 6.1a, 6.1c, 6.2, 6.3b, 6.8
+- N01 (F31) — D-P6-2's deviation from 04's "409" recorded; the SuperAdmin question is owner-decided: owner N3 revised: SuperAdmin exception kept, audit-marked — D-P6-2, 6.1a, 6.1c, 6.2, 6.3a, 6.8
 - N02 (F32) — the coding-gate defaults test is a regression pin, run outside RED — 6.1b
 - N03 (F33) — R050 policy bodies kept (parsers ignore the keys); R060 changes only the dropped `signals.cadence_seconds` column — D-P6-6, 6.4a, 6.4d
 - N04 (F34) — owner-decided by N4 (30 Nov): the two read paths lose their code defaults and answer 422 `POLICY_NOT_APPROVED` — review focus 1, 6.3a, 6.8
@@ -87,7 +87,7 @@ Source: `.superpowers/sdd/2026-11-29-p6-config-cleanup/preflight.md` (52 finding
 - N20 (F50) — the 6.5 contract row lists only `costPerHour` as exposed — contract table
 - N21 (F51) — review focus 2 is claimed only after 6.2 — review focus 2, 6.1b
 - N22 (F52) — `setup-steps.ts` edits are sequential and P6-only — no plan change
-- **Owner-decided since (30 Nov, `plans/DECISIONS.md` "2026-11-30 — Policy sign-off follow-ups N2–N5"):** F27 → N2, N01 → N3 (it overrides the ruling's "the SuperAdmin exception stays"), N04 → N4. None of the three is open any more; the sections and tasks below apply the owner's decisions.
+- **Owner-decided since (30 Nov, `plans/DECISIONS.md` "2026-11-30 — Policy sign-off follow-ups N2–N5" and "2026-11-30 — SuperAdmin full access; blocked downstream deferred"):** F27 → N2, N01 → N3 revised (it supersedes the first N3 of the same day and keeps the ruling's "the SuperAdmin exception stays", with every SuperAdmin self-approval marked in the version history), N04 → N4. None of the three is open any more; the sections and tasks below apply the owner's decisions.
 
 ## Owner decisions this plan implements (29–30 Nov 2026)
 
@@ -114,10 +114,10 @@ Source: `.superpowers/sdd/2026-11-29-p6-config-cleanup/preflight.md` (52 finding
   - rates;
   - the policy kinds without a write path (C01).
 - **N2 (30 Nov)** Existing plants: the policy kinds they use today through first-use seeding are inserted **once as approved rows**, history actor "System (migration)", so no figure and no reminder changes. New plants get **drafts** that need approval. Built in D-P6-4, Tasks 6.0, 6.1a, 6.1c, 6.3a, 6.6.
-- **N3 (30 Nov)** **No SuperAdmin exception for plant-rule sign-off.** The author of a draft can never approve it, whatever the role; SuperAdmin may approve other people's drafts. Self-approval answers 403 `SEPARATION_OF_DUTIES`. Follows decision 24 ("a second person"). Built in D-P6-2 (scope), Tasks 6.1a, 6.1c, 6.2, 6.3b.
+- **N3 revised (30 Nov; supersedes the first N3 of the same day)** **Two-person approval stays for every role except SuperAdmin.** A SuperAdmin may set up and approve plant rules alone, including a draft it wrote itself. Every such approval is recorded in the version history as a SuperAdmin self-approval (actor, time), so the audit trail shows that no second person signed. Self-approval by any other role still answers 403 `SEPARATION_OF_DUTIES`. Built in D-P6-2 (scope and marker), Tasks 6.1a, 6.1c, 6.2, 6.3a.
 - **N4 (30 Nov)** **No code-default fallbacks for plant rules.** When no approved OEE / tolerance policy is in force, the downtime report's calendar basis and the day-coding gate answer 422 `POLICY_NOT_APPROVED` ("not configured") like every other policy read, and readiness shows the missing sign-off. Built in review focus 1, Task 6.3a.
 
-## Decisions made in this plan (owner may override; recorded in Task 6.8; D-P6-2 and D-P6-4 carry owner decisions N3 and N2)
+## Decisions made in this plan (owner may override; recorded in Task 6.8; D-P6-2 and D-P6-4 carry owner decisions N3 revised and N2)
 
 - **D-P6-1 One generic maker-checker module.**
   - Kinds it covers: `month_close`, `reconciliation_sla`, `coverage_gate`, `reconciliation_tolerance`, `oee_policy` and `rca_policy`. Task 6.6 adds `work_reminders`.
@@ -128,25 +128,24 @@ Source: `.superpowers/sdd/2026-11-29-p6-config-cleanup/preflight.md` (52 finding
     - A draft must carry every field its form edits, so the plant makes an explicit choice (03 R9).
     - Fields the form does not edit are carried over from the version in force, or from the template when the scope has none.
     - A draft takes effect when it is approved, unless it requests a backdate (the existing backdate guard applies).
-  - Out of scope: `loss_accounting` and `source_authority` keep their own maker-checker services. Phase 4 owns the loss-accounting files and Phase 3 owns source authority. Their approvals still follow N3 (D-P6-2, Task 6.2).
+  - Out of scope: `loss_accounting` and `source_authority` keep their own maker-checker services. Phase 4 owns the loss-accounting files and Phase 3 owns source authority. Their approvals already follow N3 revised, and P6 leaves their separation-of-duties code as it is (D-P6-2).
   - Roles:
     - `month_close`, `reconciliation_sla`, `coverage_gate`, `reconciliation_tolerance`: writers and approvers are `production_accountant` and `manager_approver`.
     - `oee_policy`, `rca_policy`: writers and approvers are `manager_approver`, as the routes are today.
     - `work_reminders`: writers are `TenantAdmin` and `manager_approver`; approvers are `manager_approver`.
-- **D-P6-2 Self-approval of a plant rule is refused with 403 `SEPARATION_OF_DUTIES`, SuperAdmin included** (owner N3, 30 Nov; supersedes pre-flight N01's "the SuperAdmin exception stays").
+- **D-P6-2 Self-approval of a plant rule is refused with 403 `SEPARATION_OF_DUTIES` for every role except SuperAdmin; a SuperAdmin self-approval is allowed and marked in the version history** (owner N3 revised, 30 Nov; it keeps pre-flight N01's "the SuperAdmin exception stays").
   - 403, not 04 row 6.2's "409": loss accounting, source authority, profiles and plans already answer 403, and N3 names 403. The deviation from 04 is recorded in the build checklist (Task 6.8).
-  - The author of a draft never approves or rejects it, whatever the role. SuperAdmin may decide other people's drafts. A draft without an author (`created_by` NULL: drafts seeded by `bootstrap-admin.ts` or by self-registration) stays unrestricted, as today.
-  - Mechanism, no new helper: `assertNotAuthor(row, approverId, what, isSuperAdmin = false)` (`src/profiles/profile-errors.ts:14-26`; the exception is line 20) is called **without** its `isSuperAdmin` argument, with a one-line comment naming N3. The inbox marks these kinds `strictSeparation` (6.2), and their frontend approve gates call `approvalAccess(canApprove, authorId, userId)` without `isSuperAdmin` (`src/features/auth/approval-gate.ts:10-15`).
-  - **In scope: every approval of an `accounting_policies` plant rule that P6 touches.**
-    - the `src/policies/` kinds: `PolicyDecisionsService` (6.1a; `work_reminders` from 6.6);
-    - `loss_accounting`: `loss-accounting-decisions.service.ts:258-263` passes `context.isSuperAdmin` today (6.2, one-function rule);
-    - `source_authority`: `source-authority-decisions.service.ts:202-207`, the same (6.2, one-function rule);
-    - `valuation_basis`: its own check `!context.isSuperAdmin && policy.createdBy === context.userId` in `assertApprovable` (`valuation-policies.service.ts:309-325`; 6.3b, after P2). It is included because 6.3b seeds a valuation draft authored by the plant's creator, who is often the SuperAdmin.
-  - **Out of scope: these keep the 2026-10-16 SuperAdmin authority (`src/domain/approvals/self-decision.ts`).** They are not plant rules, or not P6 files:
-    - master-data versions through `approveVersion` (`src/profiles/versioning.ts:118`: profiles, rates, valuation rates, transition standards, unit streams, flow routes, unit-impact rules, demand statuses, FX rates). `src/profiles/approval-separation.spec.ts` keeps pinning them, unchanged.
-    - plans (`plan-approval.service.ts:107`, `plan-review.service.ts:87`), source status mappings (`source-status-mappings.service.ts:186`), declarative-rule activation (`rule-commands.service.ts:199`) and calendar publication;
-    - uncertainty budgets, rate imports, and the adoption's budget-author check (`tolerance-adoption.service.ts:107-115`). The tolerance draft an adoption creates is in scope when it is approved.
-    - the operational sign-offs: shift reconciliation, bridge review, day certification, month close, adjustments, dispositions, coding verification, RCA closure and actions.
+  - The author of a draft never approves or rejects it, unless the author is an authenticated SuperAdmin. A SuperAdmin may decide its own drafts, including the drafts seeded under its name when it created the plant (6.3a, 6.3b), and other people's drafts. A draft without an author (`created_by` NULL: drafts seeded by `bootstrap-admin.ts` or by self-registration) stays unrestricted, as today.
+  - Mechanism, no new helper: `PolicyDecisionsService` calls `assertNotAuthor(row, context.userId, label, context.isSuperAdmin)` (`src/profiles/profile-errors.ts:14-26`; the exception is line 20, `if (isSuperAdmin && approverId) return;`), exactly as `loss-accounting-decisions.service.ts:258-263` does. `isSuperAdmin` comes from the authenticated `RequestContext`, never from a request body (`super-admin-approval.int-spec.ts:186-192` pins that a body `isSuperAdmin` is refused). The inbox needs no new flag: a generated plant-rule definition behaves like `loss-accounting` (`decidableOnly`, `approval-inbox-query.ts:158`; `toApprovalItem`, `:265-266`). The Plant rules approve gate calls `approvalAccess(canApprove, authorId, userId, isSuperAdmin)` (`src/features/auth/approval-gate.ts:10-15`), as `loss-accounting-version-actions.tsx:18` does.
+  - **Where it applies: every approval of an `accounting_policies` plant rule that P6 touches.**
+    - the `src/policies/` kinds: `PolicyDecisionsService` (6.1a; `work_reminders` from 6.6). This is the only separation-of-duties code P6 writes.
+    - `loss_accounting` (`loss-accounting-decisions.service.ts:258-263`) and `source_authority` (`source-authority-decisions.service.ts:202-207`) already pass `context.isSuperAdmin`; `valuation_basis` already has its own check `!context.isSuperAdmin && policy.createdBy === context.userId` in `assertApprovable` (`valuation-policies.service.ts:309-325`). P6 leaves these three checks, their route descriptions and their frontend gates as they are; their views already carry the marker below.
+  - Every other approval in the product keeps the same 2026-10-16 SuperAdmin authority (`src/domain/approvals/self-decision.ts`): master-data versions through `approveVersion` (pinned by `src/profiles/approval-separation.spec.ts`), plans, calendars, source status mappings, rules, budgets and the operational sign-offs. P6 changes none of them.
+  - **History marker (N3 revised): the derived field `selfDecided`**, the one the product already uses for SuperAdmin self-decisions.
+    - Server: `PolicyVersionV2View.selfDecided = isSelfDecision(row.approvedBy ?? row.rejectedBy, [row.createdBy])` (`src/domain/approvals/self-decision.ts`), the rule of `loss-accounting-v2.view.ts:111` and `source-authority-v2.view.ts:101`. Only an authenticated SuperAdmin can decide its own draft, so a stored self-decision is a SuperAdmin self-approval. Its actor and time are the row's `approvedBy` / `approvedAt` (`rejectedBy` / `rejectedAt` for a rejection), and the `policy.<kind>.approved` audit entry names the same actor. It is derived from stored actor ids, never sent by a client, and a later role change does not erase it.
+    - Inbox: the decided record's `outcome.selfDecided` comes from `POLICY.selfDecided` (`approval-outcomes.ts:71`), which `policyOutcomes(POLICY)` reuses (6.1a), and shows in `src/features/approvals/approval-outcome-card.tsx:43`.
+    - Screen: the Plant rules card's approver line (`src/features/plant-policies/policy-card.tsx`, 6.1c) reads "Approved by Admin · 30 Nov 10:42" followed by the existing `SelfDecisionBadge` (`src/features/ux-kit/self-decision-badge.tsx`): "Self-approved (SuperAdmin)" ("Self-decided (SuperAdmin)" for a rejection), with the explanation that separation of duties was waived. Loss accounting renders its version history the same way today (`src/features/settings/loss-accounting/loss-accounting-versions.tsx:37-48`), so one wording covers every plant rule.
+    - A SuperAdmin self-approval counts as a sign-off: `signedOff` is true and readiness `policy_signoff` is `ready` for it (owner question in "Left for later").
 - **D-P6-3 Approved versions only.**
   - Every policy kind resolves only approved versions (`DRAFTED_KINDS` becomes every kind). Versions written today are approved at once, so they stay in force.
   - This covers every reader: `AccountingPoliciesService`, the bulk resolver `src/periods/policy-bodies-in-force.ts` (day gate, period states, report calendar basis, slice resolver; 6.1a) and the RCA baseline reader `src/rca-case/baseline-policy-version.ts` (6.2).
@@ -269,10 +268,10 @@ Lane D (this plan). Where the two lists above give P1's own values (its timestam
 
 1. **A brand-new plant before anyone signs a rule off.**
    - Every page and route that needs a plant rule answers 422 `POLICY_NOT_APPROVED` naming the kind. The UI shows "Plant rule not configured" with the server's message naming the rule ("Month close is not configured: …"), never a blank page, a 500 or a figure from a code default.
-   - The plant's creator (admin, SuperAdmin) cannot approve the drafts seeded under its name (N3): a second person does.
+   - The plant's creator, when a SuperAdmin (admin), may approve the drafts seeded under its name alone, and each such version reads as a SuperAdmin self-approval (`selfDecided`, N3 revised). A creator of any other role cannot (403): a second person does.
    - The reminder and SLA jobs skip the plant without an error loop.
    - No row is inserted.
-   - Once a second person approves the seeded draft, the same route answers 200. That includes the seeded `loss_accounting` and `source_authority` drafts, approved through their own routes; once every seeded draft is approved, an HDPE-2 period calculates.
+   - Once the seeded draft is approved, the same route answers 200. That includes the seeded `loss_accounting` and `source_authority` drafts, approved through their own routes; once every seeded draft is approved, an HDPE-2 period calculates.
    - No exceptions (owner N4). Today two read paths fall back to code defaults:
      - `loadCalendarPolicies` uses `OEE_POLICY_DEFAULT` with `stored: false` (`src/v2/reports/calendar-basis-sql.ts:291,294`). From 6.3a, `GET /v2/reports/downtime` and `/downtime-bundle` answer 422 naming `oee_policy` instead.
      - `dayGatePolicy` uses `DAY_GATE_DEFAULT` through `dayGateOf({})` (`src/close/day-coding-gate.ts:51-65`). From 6.3a, `GET /v2/production-days/{unitId}/{localDate}` and its certification answer 422 naming `reconciliation_tolerance` instead.
@@ -310,13 +309,12 @@ Lane D (this plan). Where the two lists above give P1's own values (its timestam
 
 | Task | Route / DTO / view | Change | Frontend in the same task |
 |---|---|---|---|
-| 6.1a | **new** `GET /v2/policy-versions`, `GET /v2/policy-versions/current`, `GET /v2/policy-versions/{id}`, `POST /v2/policy-versions/{id}/approve`, `POST /v2/policy-versions/{id}/reject`; **new** `POST /v2/month-close-policies`, `/v2/reconciliation-sla-policies`, `/v2/coverage-gate-policies`; approval-inbox kinds for all six plant-rule kinds: `month-close-policy`, `reconciliation-sla-policy`, `coverage-gate-policy`, `tolerance-policy`, `oee-policy`, `rca-policy` (generated from the registry); `PolicyVersionV2View` includes `approvedByService` (N2) | new | `approval-kinds.ts` (labels of all six; screens in 6.1c) |
+| 6.1a | **new** `GET /v2/policy-versions`, `GET /v2/policy-versions/current`, `GET /v2/policy-versions/{id}`, `POST /v2/policy-versions/{id}/approve`, `POST /v2/policy-versions/{id}/reject`; **new** `POST /v2/month-close-policies`, `/v2/reconciliation-sla-policies`, `/v2/coverage-gate-policies`; approval-inbox kinds for all six plant-rule kinds: `month-close-policy`, `reconciliation-sla-policy`, `coverage-gate-policy`, `tolerance-policy`, `oee-policy`, `rca-policy` (generated from the registry); `PolicyVersionV2View` includes `approvedByService` (N2) and `selfDecided` (N3 revised); the approve / reject descriptions say a SuperAdmin may decide its own draft and that the version then shows `selfDecided` | new | `approval-kinds.ts` (labels of all six; screens in 6.1c) |
 | 6.1b | **new** `POST /v2/reconciliation-tolerance-policies`, `POST /v2/oee-core-policies` | new | none (inbox labels came in 6.1a) |
 | 6.2 | `POST /v2/micro-stop-policies`, `/v2/transition-allowance-policies`, `/v2/stop-event-policies`, `/v2/rca-policies`, `POST /v2/uncertainty-budgets/{id}/adopt-as-tolerance` | answer 201 with a **proposed** version (`state: 'proposed'`, `approvedAt: null`); not in force until approved through `/v2/policy-versions/{id}/approve` | stop-policy forms, RCA policy form, adopt confirm |
-| 6.2 (N3) | `POST /v2/loss-accounting/versions/{id}/approve` / `reject`, `POST /v2/source-authority/versions/{id}/approve` / `reject`; approval-inbox items of the plant-rule kinds, `loss-accounting` and `source-authority` | the author is refused 403 `SEPARATION_OF_DUTIES`, SuperAdmin included (descriptions say so). The inbox item of a SuperAdmin's own draft carries the `disabledReason`, and `decidable=true` leaves it out | `approval-eligibility.tsx`, the loss-accounting and source-priority approve gates |
 | 6.3a | every GET listed under C04 | 422 `POLICY_NOT_APPROVED` (`details.kind`, `details.unitId`) when no approved version, instead of seeding; `GET /v2/equipment-setup/readiness` + check `policy_signoff` | error message `POLICY_NOT_APPROVED` |
 | 6.3a (N4) | `GET /v2/reports/downtime`, `GET /v2/reports/downtime-bundle`, `GET /v2/production-days/{unitId}/{localDate}`, `POST …/certify`; calendar-basis unit view; readiness `policy_signoff` | the four routes answer 422 `POLICY_NOT_APPROVED` (`oee_policy` / `reconciliation_tolerance`) instead of code defaults (descriptions say so). `CalendarBasisUnitView.policy` (`'stored' \| 'default'`, `calendar-basis-report.ts:62-63`) is removed; that view is not in `openapi/v2.json`, and the frontend type `src/api/v2/types/reports.ts:27` is hand-written. `policy_signoff` can be `missing` | `calendar-basis-section.tsx`, `day-certification-panel.tsx`, `src/api/v2/types/reports.ts` |
-| 6.3b | `GET /v2/valuation-policies`; `POST /v2/valuation-policies/{id}/approve` | no longer seeds (empty list when none); the author is refused 403, SuperAdmin included (N3). Description reworded and files regenerated: the approve description changes for N3 | `policy-approve.tsx` (N3 gate) |
+| 6.3b | `GET /v2/valuation-policies` | no longer seeds (empty list when none); description reworded and files regenerated only if it mentions seeding (it does not today) | none |
 | 6.4a | plant-flow route DTO / view `yieldFactor`; rule DTOs `kind` | removed (400) / enum narrowed to `coding_default`, `rca_trigger_hint` | flow-route columns; rule form, filters, badges |
 | 6.4b | `/v2/loss-category-defs*`, `/v2/failure-code-groups*` | removed (404) | code-library fields and create dialog |
 | 6.4c | v2 unit DTOs / view `capacity`, `idealCycleTimeSeconds`, `unitOfMeasure`; v2 product DTOs / view `uom`, `legacyStandardCost`; v1 unit / product DTOs `capacity`, `idealCycleTime`, `unitOfMeasure`, `standardCost` | removed (400) | unit and product forms, form models and columns |
@@ -332,12 +330,12 @@ Lane D (this plan). Where the two lists above give P1's own values (its timestam
 |---|---|---|
 | `server/pro-act-backend/openapi/v2.json`, `src/api/v2/schema.d.ts` | P2, P3, P4 | Never hand-merge. Take either side, then regenerate (`npm run openapi:v2:update`, root `npm run api:types`) |
 | `src/v2/v2.module.ts` | P2 (removes FX controller), P3 (adds controllers), P4 | registration lines only; keep both sides |
-| `src/v2/approvals/approval-workflows.ts` | P4 (cadence approval) | P6 adds one spread line `...POLICY_APPROVALS` (definitions live in the new `policy-approval-workflows.ts`), plus one `strictSeparation: true` line on each of the `source-authority` and `loss-accounting` definitions (6.2, `:115-147`) and the `valuation-policy` definition (6.3b, `:102-114`) for N3. 374 → 378 lines |
+| `src/v2/approvals/approval-workflows.ts` | P4 (cadence approval) | P6 adds one spread line `...POLICY_APPROVALS`; definitions live in the new `policy-approval-workflows.ts` |
 | `src/v2/approvals/approval-outcomes.ts` | P2 2.4a (`:271`) | P6 6.1a adds one spread line `...policyOutcomes(POLICY)` to `WORKFLOW_OUTCOMES`; keep both |
-| `src/v2/approvals/approval-catalog.ts`, `changes/version-changes.ts` | P2 2.4a (fx-rate lines) | P6 6.2 adds the optional `strictSeparation` field to `ApprovalDefinition` in `approval-catalog.ts` (next to `ownMayDecide`, `:62-63`; N3); P6 6.4a removes only the `yieldFactor` lines (`:142`, `:157`); keep both |
+| `src/v2/approvals/approval-catalog.ts`, `changes/version-changes.ts` | P2 2.4a (fx-rate lines) | P6 6.4a removes only the `yieldFactor` lines (`:142`, `:157`); keep both |
 | frontend `src/features/approvals/approval-kinds.ts` | P2 2.4a (fx-rate), P4 4.2a (`unit-cadence`) | add entries only; keep both |
-| `src/v2/loss-accounting/loss-accounting-v2.service.ts`, `loss-accounting-decisions.service.ts` | P4 4.2b / 4.8 | one-function rule: P6 6.3a changes only `current()` (own kind through `findInForce`), adds its null-returning twin `inForceOrNone()`, and in the decisions service only the base lookup, the stale comparison and the grain-guard call for a null base; P6 6.2 drops the `context.isSuperAdmin` argument of the `assertNotAuthor` call (`loss-accounting-decisions.service.ts:258-263`, N3) and rewords the approve / reject descriptions of `loss-accounting-v2.controller.ts` (`:129`, `:157`); take P4's side for everything else and re-apply both rules |
-| `src/v2/source-authority/source-authority-v2.service.ts`, `source-authority-decisions.service.ts`, `source-authority-v2.controller.ts` | P3 3.9 | same one-function rule as loss accounting (N3 call `:202-207`; descriptions `:127-129`, `:153`) |
+| `src/v2/loss-accounting/loss-accounting-v2.service.ts`, `loss-accounting-decisions.service.ts` | P4 4.2b / 4.8 | one-function rule: P6 6.3a changes only `current()` (own kind through `findInForce`), adds its null-returning twin `inForceOrNone()`, and in the decisions service only the base lookup, the stale comparison and the grain-guard call for a null base; the `assertNotAuthor` call with `context.isSuperAdmin` (`loss-accounting-decisions.service.ts:258-263`) stays as it is (N3 revised); take P4's side for everything else and re-apply the null-base rule |
+| `src/v2/source-authority/source-authority-v2.service.ts`, `source-authority-decisions.service.ts` | P3 3.9 | same one-function rule as loss accounting (its `assertNotAuthor` call `:202-207` stays as it is) |
 | `src/production-event/production-event.entity.ts` (747 lines) | P3 3.3 / 3.5 (columns), P4 4.1 (two columns + index) | 6.4d only, after P3 and P4 4.1 (D-P6-9); P6 removes only the OEE-code lines; take both sides |
 | `test/integration/equipment-readiness.int-spec.ts` | P2 2.4a (adds a case) | 6.1a / 6.3a / 6.3b add or edit P6 cases only; keep both |
 | frontend `src/api/v2/payload-contract.test.ts` | P1, P2, P4 | add or remove P6 bodies only; keep both |
@@ -347,7 +345,7 @@ Lane D (this plan). Where the two lists above give P1's own values (its timestam
 | `src/periods/engine-policy-bodies.ts` | P5 5.1 (`transitionAllowanceInPlan` default) | P6 6.4a edits the type, parser and default of the four removed fields only; P5 owns the default value lines of `transitionAllowanceInPlan` |
 | `src/periods/policy-bodies.ts`, `contracts/policies/source_authority.schema.json`, `contracts/policies/defaults/source_authority.default.json` | P3 3.9 | 6.4d only, after P3 merge (D-P6-9) |
 | `src/integration/master-data-code-resolver.service.ts` (P3 moves it to `src/intake/events/`) | P3 3.1 | 6.4d only, after P3 merge, at its new path |
-| `src/valuation/valuation-policy.store.ts`, `src/valuation/valuation-policies.service.ts`, `src/v2/equipment-setup/readiness-finance.service.ts`, `readiness-checks.ts` | P2 2.2–2.4a | 6.3b only, after P2 merge (D-P6-9); in `valuation-policies.service.ts` 6.3b also drops `!context.isSuperAdmin &&` from `assertApprovable` (`:315-319`, N3); 6.3a edits only `readiness-policies.service.ts` and, in `readiness-checks.ts`, adds the `policy_signoff` label and rewords the `authority` label (two lines; keep both) |
+| `src/valuation/valuation-policy.store.ts`, `src/valuation/valuation-policies.service.ts`, `src/v2/equipment-setup/readiness-finance.service.ts`, `readiness-checks.ts` | P2 2.2–2.4a | 6.3b only, after P2 merge (D-P6-9); 6.3a edits only `readiness-policies.service.ts` and, in `readiness-checks.ts`, adds the `policy_signoff` label and rewords the `authority` label (two lines; keep both) |
 | `src/auth/money/money-redaction.ts`, `test/integration/money-redaction.int-spec.ts` | P2 2.4a (FX lines) | 6.5 removes only the `costPerHour` lines |
 | `src/v2/openapi-v2.spec.ts` | P2 2.4a (`:151,455,461`) | 6.7a removes only the flag lines (`:156,471`) |
 | `src/features/settings/settings-page.tsx` | P1 1.6 (merged), P4 4.10 | P6 adds one import and one `<PlantRulesSection />` line |
@@ -492,7 +490,7 @@ If the container is down, ask the owner before starting it.
 - Modify: `openapi/v2.json`, `src/api/v2/schema.d.ts`
 
 **Interfaces:**
-- Consumes: `assertNotAuthor`, `invalidTransition`, `notFound`, `invalid` (`src/profiles/profile-errors.ts`); `versionStateOf` (`src/v2/source-authority/source-authority-v2.view.ts:68`); `parseBackdate` / `BackdateRequest` (`src/periods/policy-backdate.ts`); `effectiveFromOf` (`src/periods/policy-backdate.guard.ts`); `appendAudit` (`src/common/audit/audit-trail.ts`); `requireUnitRole`, `requireTenantRole`, `assertTenantWideWriter`; the parsers `parseMonthClosePolicy`, `parseReconciliationSla`, `parseCoverageGate`, `parseReconciliationTolerance`, `parseOeePolicy`, `parseRcaPolicy`.
+- Consumes: `assertNotAuthor`, `invalidTransition`, `notFound`, `invalid` (`src/profiles/profile-errors.ts`); `isSelfDecision` (`src/domain/approvals/self-decision.ts`); `versionStateOf` (`src/v2/source-authority/source-authority-v2.view.ts:68`); `parseBackdate` / `BackdateRequest` (`src/periods/policy-backdate.ts`); `effectiveFromOf` (`src/periods/policy-backdate.guard.ts`); `appendAudit` (`src/common/audit/audit-trail.ts`); `requireUnitRole`, `requireTenantRole`, `assertTenantWideWriter`; the parsers `parseMonthClosePolicy`, `parseReconciliationSla`, `parseCoverageGate`, `parseReconciliationTolerance`, `parseOeePolicy`, `parseRcaPolicy`.
 - Produces (`plant-policy-kinds.ts`):
   - `type PlantPolicyKind = 'month_close' | 'reconciliation_sla' | 'coverage_gate' | 'reconciliation_tolerance' | 'oee_policy' | 'rca_policy'`. Task 6.6 adds `'work_reminders'`.
   - `interface PlantPolicyDefinition<T extends object> { kind: PlantPolicyKind; label: string; scope: 'plant' | 'plant_or_unit'; parse(body: unknown): T; template(): T; writers: readonly string[]; approvers: readonly string[]; href(unitId: string | null): string }`
@@ -534,6 +532,7 @@ export interface PolicyVersionV2View {
   createdBy: string | null; approvedBy: string | null; approvedAt: string | null;
   approvedByService: string | null;   // N2: who approved when no person did — the `service` of the row's approval entry in audit_log with no actor ('migration' for the rows N2 inserts); null when a person approved or nothing is recorded
   rejectedBy: string | null; rejectedAt: string | null; rejectionReason: string | null;
+  selfDecided: boolean;               // N3 revised: a SuperAdmin decided its own draft — isSelfDecision(approvedBy ?? rejectedBy, [createdBy]), as loss-accounting-v2.view.ts:111; actor and time = approvedBy / approvedAt (rejectedBy / rejectedAt)
 }
 export interface PolicyCurrentV2View { kind: PlantPolicyKind; unitId: string | null; inForce: PolicyVersionV2View | null; drafts: PolicyVersionV2View[] }
 ```
@@ -547,7 +546,7 @@ export interface PolicyCurrentV2View { kind: PlantPolicyKind; unitId: string | n
   - `CoverageGatePolicyCreateDto { requiredCoverageRatio: number 0–1; allowProportionalEstimate: boolean; countApprovedSubstitutionsAsAccepted: boolean; unitId?; notes?; effectiveFrom?; backdateReason? }`.
 - Routes. Every POST is `@Idempotent()` with an `Idempotency-Key`. Decisions answer `@HttpCode(200)`, as `loss-accounting/versions/:id/approve` does.
   - `GET policy-versions`, `GET policy-versions/current`, `GET policy-versions/:id`: any plant member.
-  - `POST policy-versions/:id/approve` and `/reject`: role checked in the service against the kind's approvers. The decorator is `@Roles(...ALL_PLANT_RULE_APPROVERS)`. The description says "403 SEPARATION_OF_DUTIES for the author, SuperAdmin included (owner N3)".
+  - `POST policy-versions/:id/approve` and `/reject`: role checked in the service against the kind's approvers. The decorator is `@Roles(...ALL_PLANT_RULE_APPROVERS)`. The description opens with the sentence the loss-accounting decisions use ("SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply.", `loss-accounting-v2.controller.ts:129`) and says "403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised)".
   - `approvedByService` is read in the query service by one `LEFT JOIN LATERAL` on `audit_log` (`entity_type = 'accounting_policy'`, `entity_id` = the row, `actor_id IS NULL`, action ending `.approved`), served by `IDX_audit_log_tenant_entity_at`. It runs only for rows whose `approved_by` is NULL.
   - `POST month-close-policies` / `reconciliation-sla-policies` / `coverage-gate-policies`: `@Roles` of the kind's writers.
 - **Draft rule:**
@@ -565,7 +564,7 @@ export interface PolicyCurrentV2View { kind: PlantPolicyKind; unitId: string | n
   - The row must be a plant-rule kind (else 404 `NOT_FOUND`), and the caller must hold the kind's approver role.
   - Take `lockPolicyScope`.
   - The row must be `proposed` (else 409 `INVALID_TRANSITION`).
-  - `assertNotAuthor(row, context.userId, label)` **without** the `isSuperAdmin` argument, with a comment naming N3. It gives 403 `SEPARATION_OF_DUTIES` to the author whatever the role, SuperAdmin included (D-P6-2). Rows with `created_by` NULL stay unrestricted.
+  - `assertNotAuthor(row, context.userId, label, context.isSuperAdmin)`, as `loss-accounting-decisions.service.ts:258-263`. It gives 403 `SEPARATION_OF_DUTIES` to an author of any other role; an authenticated SuperAdmin passes, and the version then reads `selfDecided: true` (D-P6-2, N3 revised). Rows with `created_by` NULL stay unrestricted.
   - The in-force version of the scope must still be `basedOnId` (else 409 `STALE_DRAFT`, message as `loss-accounting-decisions.service.ts:309-314`). None in force matches a null `basedOnId`, which is how the seeded drafts of 6.3a get approved.
   - `from` = `effectiveFromOf(...)`, using the draft's requested backdate.
   - The previous open **approved** version of the scope gets `effective_to = from`, with the SQL of `loss-accounting-decisions.service.ts:190-194` (`… AND "approved_at" IS NOT NULL AND "effective_to" IS NULL AND "effective_from" < $4`). Not the OEE writer's SQL (`oee-policy-versions.service.ts:89-94`): it has no approved filter and would close the draft itself and every other pending draft of the scope.
@@ -610,8 +609,8 @@ it('a month-close draft changes nothing until a second person approves it; then 
   const draft = (await env.post('month-close-policies', { ...HDPE_MONTH_CLOSE, notes: 'Quantities close on the 4th working day' }, sara).expect(201)).body;
   expect(draft).toMatchObject({ kind: 'month_close', state: 'proposed', signedOff: false });
   expect((await env.get('month-closes/1405-08', reza)).body.deadlines.quantitiesDue).toBe('2026-11-24');
-  await env.post(`policy-versions/${draft.id}/approve`, {}, sara).expect(403);                      // SEPARATION_OF_DUTIES
-  expect((await env.post(`policy-versions/${draft.id}/approve`, {}, reza).expect(200)).body).toMatchObject({ state: 'approved', signedOff: true, effectiveTo: null });
+  await env.post(`policy-versions/${draft.id}/approve`, {}, sara).expect(403);                      // SEPARATION_OF_DUTIES (sara is no SuperAdmin)
+  expect((await env.post(`policy-versions/${draft.id}/approve`, {}, reza).expect(200)).body).toMatchObject({ state: 'approved', signedOff: true, selfDecided: false, effectiveTo: null });
   expect((await env.get('month-closes/1405-08', reza)).body.deadlines).toMatchObject({ quantitiesDue: '2026-11-25', financeDue: '2026-11-28' });   // the view has more keys
   expect(await auditActions(draft.id)).toEqual(['policy.month_close.approved']);
 });
@@ -761,8 +760,8 @@ it('the coding-gate defaults stay warn 95 % / warn 99 % (decision 25)', () => {
 - Create: `src/api/v2/types/plant-policies.ts` (aliases of the `schema.d.ts` views)
 - Create: `src/features/plant-policies/`:
   - `plant-rules-section.tsx` (≤ 150 lines; one card per kind)
-  - `policy-card.tsx`: the version in force as facts, `signedOff` badge "Signed off" / "Built-in default", pending drafts, "New version". The approver line uses the one actor wording: the person's name; else `systemActorText(approvedByService)`, which reads "Approved by System (migration)" for the N2 rows; else "System". The "OEE rules" card's "New version" edits the core fields only (`oee-core-policies`). The "RCA triggers" card shows the facts plus a link to `/events/rca-triggers` and has no "New version" (RCA writes go through `/v2/rca-policies`).
-  - `policy-version-actions.tsx`: Approve / Reject with a reason. The author sees "Waiting for a second person" instead of Approve; Reject is also refused for the author (D-P6-2). SuperAdmin is included (N3): it calls `approvalAccess(canApprove, version.createdBy, userId)` without `isSuperAdmin`.
+  - `policy-card.tsx`: the version in force as facts, `signedOff` badge "Signed off" / "Built-in default", pending drafts, "New version". The approver line uses the one actor wording: the person's name; else `systemActorText(approvedByService)`, which reads "Approved by System (migration)" for the N2 rows; else "System". The line ends with `<SelfDecisionBadge selfDecided={version.selfDecided} kind={selfDecisionKindOf(version.state)} />` (`src/features/ux-kit/self-decision-badge.tsx`, `self-decision-kind.ts`), as `loss-accounting-versions.tsx:45` does, so a SuperAdmin self-approval reads "Approved by Admin · 30 Nov 10:42 · Self-approved (SuperAdmin)" (N3 revised, D-P6-2). The "OEE rules" card's "New version" edits the core fields only (`oee-core-policies`). The "RCA triggers" card shows the facts plus a link to `/events/rca-triggers` and has no "New version" (RCA writes go through `/v2/rca-policies`).
+  - `policy-version-actions.tsx`: Approve / Reject with a reason. The author sees "Waiting for a second person" instead of Approve; Reject is also refused for the author (D-P6-2). It calls `approvalAccess(canApprove, version.createdBy, userId, isSuperAdmin)` (`useCapabilities()`), as `loss-accounting-version-actions.tsx:18` does, so a SuperAdmin sees Approve on its own draft (N3 revised).
   - `policy-draft-dialog.tsx`
   - `fields/month-close-fields.tsx`, `fields/sla-fields.tsx`, `fields/coverage-gate-fields.tsx`, `fields/tolerance-fields.tsx`, `fields/oee-core-fields.tsx`
   - `model/policy-kinds.ts`: kind → label, create path, editable keys, `applies to` options
@@ -795,16 +794,14 @@ it('the coding-gate defaults stay warn 95 % / warn 99 % (decision 25)', () => {
     - a 409 `STALE_DRAFT` answer shows "Another version came into force after this draft was prepared. Draft again from it.";
     - omid (operator) sees the facts but no "New version".
   - **Per-kind roles:** sara sees no "New version" on "OEE rules" (writers `OEE_RCA_RULE_ROLES`); reza does, and its dialog has only the three core fields. "RCA triggers" shows a link to `/events/rca-triggers` and no "New version" for anyone.
-  - **SuperAdmin (N3):** admin (`actAs('SuperAdmin', 'admin-1')`) on its own month-close draft (`createdBy: 'admin-1'`) sees "Waiting for a second person" and no Approve. On reza's draft it sees Approve.
+  - **SuperAdmin (N3 revised):** admin (`actAs('SuperAdmin', 'admin-1')`) on its own month-close draft (`createdBy: 'admin-1'`) sees Approve, not "Waiting for a second person". A version in force with `createdBy: 'admin-1', approvedBy: 'admin-1', selfDecided: true` reads "Approved by" admin's name with the `self-decision-badge` "Self-approved (SuperAdmin)"; reza's approval of sara's draft (`selfDecided: false`) shows no badge.
   - **Migration rows (N2):** a version in force with `approvedBy: null, approvedByService: 'migration'` reads "Approved by System (migration)" with the "Built-in default" badge.
 - [ ] **Step 2: Run** from `D:\HMI_Project_Usama\ProAct`: `npx vitest run src/features/plant-policies` → FAIL.
 - [ ] **Step 3: Implement** (load `traverse-design-system` first; Plant settings card look and tokens only; one fact once).
 - [ ] **Step 4: Run** `npx vitest run src/features/plant-policies src/features/settings src/features/auth src/features/ux-kit/labels src/api/v2` → PASS (`settings` and `auth` failures already in the green start excepted); `npm run typecheck`; `npm run lint`.
 - [ ] **Step 5: Commit** `git commit -m "feat(foundation/p6): Plant rules section — view, draft, approve and reject plant rules (6.1c)"`.
 
-### Task 6.2: Existing policy writers become drafts with a second approver; no SuperAdmin self-approval of a plant rule (C02, N3)
-
-Lane note (N3): `PolicyDecisionsService` refuses the author, SuperAdmin included, from 6.1a. Until this task lands, the inbox still offers a SuperAdmin's own plant-rule draft as decidable, and the server then answers 403. This is expected inside the lane.
+### Task 6.2: Existing policy writers become drafts with a second approver (C02, N3 revised)
 
 **Files:**
 - Modify:
@@ -813,35 +810,23 @@ Lane note (N3): `PolicyDecisionsService` refuses the author, SuperAdmin included
   - `src/uncertainty/tolerance-adoption.service.ts:60-110,180-194`: adoption → `draft(context, 'reconciliation_tolerance', { unitId: budget.unitId, notes }, base => ({ ...base, mode: 'absolute', value, uncertaintyBudgetId }))`. The budget-author separation (`:109-115`) stays, and the response gains `state`.
   - Their views and DTO docs: `micro-stop-policy-v2.controller.ts`, `transition-allowance-v2.controller.ts`, `stop-event-policy-v2.controller.ts`, `rca-policies-v2.controller.ts`, `uncertainty-budgets-v2.controller.ts:187-206` (descriptions: "creates a proposed version; a second person approves it at `POST /v2/policy-versions/{id}/approve`").
   - `src/rca-case/baseline-policy-version.ts:36-42`: add `AND p."approved_at" IS NOT NULL`, so an RCA draft is never reported as the version in force for action baselines (D-P6-3).
-- Modify (N3, the in-scope approvals of D-P6-2):
-  - `src/v2/loss-accounting/loss-accounting-decisions.service.ts:258-263` and `src/v2/source-authority/source-authority-decisions.service.ts:202-207`: `assertNotAuthor(draft, context.userId, '…')` without `context.isSuperAdmin`, with a comment naming N3. This applies to both approve and reject, since both run through the one `decide` flow. One-function rule of "Files shared with other lanes".
-  - Descriptions: `loss-accounting-v2.controller.ts:129,157` and `source-authority-v2.controller.ts:127-129,153`. "SuperAdmin bypasses independence checks; it may perform every stage itself." becomes "SuperAdmin passes role checks but never decides its own draft (owner N3)." The source-authority summary loses "except SuperAdmin self-approval".
-  - `src/v2/approvals/approval-catalog.ts:62-63`: new optional `strictSeparation?: boolean` on `ApprovalDefinition`, documented as "plant-rule sign-off (owner N3): the requester never decides, SuperAdmin included".
-  - `src/v2/approvals/approval-inbox-query.ts`:
-    - `decidableOnly` `:158` becomes `if ((context.isSuperAdmin && !definition.strictSeparation) || definition.ownMayDecide) return;`;
-    - `toApprovalItem` `:265-266` becomes `const own = (!context.isSuperAdmin || definition.strictSeparation === true) && isRequester(definition, row, context.userId);`.
-  - `src/v2/approvals/policy-approval-workflows.ts` (6.1a): every generated definition gets `strictSeparation: true`. `approval-workflows.ts:115-147` gets the same one line on `source-authority` and `loss-accounting`.
-  - Doc lines only: `src/profiles/profile-errors.ts:10-13` and `src/domain/approvals/self-decision.ts:1-6` add "plant rules (accounting policies) have no SuperAdmin exception (owner N3)". `POLICY.selfDecided` (`approval-outcomes.ts:71`) stays: it still marks historical SuperAdmin self-approvals.
+- N3 revised: no production change to separation of duties here. `PolicyDecisionsService` keeps the SuperAdmin exception from 6.1a, and the loss-accounting, source-authority and valuation checks, their descriptions, the inbox query (`approval-inbox-query.ts:158`, `:265-266`) and the frontend approve gates stay as they are (D-P6-2). This task only pins the rule over HTTP for the drafts it creates.
 - Create: `src/policies/policy-decisions.service.spec.ts` (unit, with an in-memory manager double as `src/profiles/approval-separation.spec.ts` does)
 - Modify (tests):
-  - `test/integration/micro-stop-policy.int-spec.ts`, `transition-allowance-policy.int-spec.ts`, the stop-event policy int-spec(s), `policy-commissioning-backdate.int-spec.ts` (stop-event backdates), `rca-policies.int-spec.ts`, `rca-d17-cost-trigger.int-spec.ts`, and the tolerance-adoption specs `measurement-uncertainty.int-spec.ts`, `super-admin-approval.int-spec.ts`, `uncertainty-role-scope.int-spec.ts`: each write is followed by an approval from a second user.
+  - `test/integration/micro-stop-policy.int-spec.ts`, `transition-allowance-policy.int-spec.ts`, the stop-event policy int-spec(s), `policy-commissioning-backdate.int-spec.ts` (stop-event backdates), `rca-policies.int-spec.ts`, `rca-d17-cost-trigger.int-spec.ts`, and the tolerance-adoption specs `measurement-uncertainty.int-spec.ts`, `super-admin-approval.int-spec.ts`, `uncertainty-role-scope.int-spec.ts`: each write is followed by an approval from a second user (in `super-admin-approval.int-spec.ts`, by admin itself: see below).
   - `test/integration/support/*-world.ts` helpers that write these policies.
-  - N3: `test/integration/super-admin-approval.int-spec.ts` (new case below); `src/v2/approvals/approval-decision-rules.spec.ts:103-123` (extend: `toApprovalItem(context({ isSuperAdmin: true }), definition('loss-accounting'), row({ requesterId: userId }))` has every action disabled and `canDecide: false`, while the `profile` definition still gives a SuperAdmin `canDecide: true`).
-- **Existing tests that rely on a SuperAdmin approving its own plant-rule draft: 4 cases in 3 files.** Each is changed in the task that changes its path. A grep of `test/integration`, `src/**/*.spec.ts`, `src/features/**/*.test.ts(x)`, `e2e/` and `scripts/` for SuperAdmin tokens and personas found these:
-  - `test/integration/super-admin-approval.int-spec.ts:161-212` ("approves and adopts its own metrology budget…", 6.2). Today the adoption writes the tolerance approved by its SuperAdmin author (C02). The case becomes: adopt → 201 `state: 'proposed'`; `policy-versions/{policyId}/approve` by admin → 403 `SEPARATION_OF_DUTIES`; by a unit `production_accountant` (`env.unitUser(env.world.unitA3, 'production_accountant')`) → 200. The demotion part stays as it is: it pins the out-of-scope budget-author check.
-  - `src/features/approvals/approval-inbox.test.tsx:118-137` (two cases, "loss accounting drafts in the inbox", 6.2). The viewer is `actAs('SuperAdmin', 'author')` and the draft keeps the fixture's default `authorId: 'author'` (`src/test/approval-item.ts:7`), so it approves and rejects its own draft. The draft gets another author (`authorId: 'accountant-1', authorName: 'Sara'`); the assertions stay.
-  - `src/features/finance/finance-flows.test.tsx:151-158` ("SuperAdmin sees approval controls for their own valuation policy and FX", 6.3b). The valuation half flips: `policy-approve-start` is disabled with the separation-of-duties reason. The FX half stays as P2 leaves it, because FX is out of scope.
-  - Out of scope and unchanged: `src/profiles/approval-separation.spec.ts`; the profile, adjustment, disposition, budget and shift cases of `super-admin-approval.int-spec.ts`; `approval-inbox.int-spec.ts:133-190`; `approval-decided-read.int-spec.ts` (a profile self-approval flag); `page42-approval-detail.test.tsx:167-178` (a flow route); `src/features/auth/approval-gate.test.ts:11`.
+  - N3 revised: `test/integration/super-admin-approval.int-spec.ts` (new case below); `src/v2/approvals/approval-decision-rules.spec.ts` (new case next to the loss-accounting one at `:103-123`: for the generated `oee-policy` definition (6.1a), `toApprovalItem(context(), definition('oee-policy'), row({ requesterId: userId }))` has every action disabled and `canDecide: false`, while `toApprovalItem(context({ isSuperAdmin: true }), …)` on the same row has both actions open and `canDecide: true`).
+- **Existing tests that pin a SuperAdmin deciding its own plant-rule draft stay as they are (N3 revised).** A grep of `test/integration`, `src/**/*.spec.ts`, `src/features/**/*.test.ts(x)`, `e2e/` and `scripts/` for SuperAdmin tokens and personas found 4 cases in 3 files:
+  - `src/features/approvals/approval-inbox.test.tsx:118-137` (two cases, "loss accounting drafts in the inbox"): the viewer approves and rejects its own draft as `actAs('SuperAdmin', 'author')`. Unchanged.
+  - `src/features/finance/finance-flows.test.tsx:151-158` ("SuperAdmin sees approval controls for their own valuation policy and FX"). Unchanged.
+  - `test/integration/super-admin-approval.int-spec.ts:161-212` ("approves and adopts its own metrology budget…"). Its SuperAdmin assertions stay. Only C02 touches it, through the adoption line of the list above: the adopt call answers as the 6.2 contract row sets (a proposed tolerance, `state: 'proposed'`), and admin then approves that draft itself (`policy-versions/{policyId}/approve` → 200, `selfDecided: true`), so the case still completes the workflow alone. The demotion part stays as it is: it pins the budget-author check.
   - None found in e2e or the seeders: `e2e/personas/hdpe-governance.spec.ts:79-103` has sara drafting and David approving; the finance e2e and `scripts/marun-train`, `scripts/demo-showcase` use independent approvers.
 - Modify (frontend, same task):
   - `src/features/master-data/reliability/policy/stop-engine-form.tsx`, `micro-stop-form.tsx`, `transition-allowance-control.tsx`, `stop-policy-page.tsx`
   - `src/features/event-hub/rca-policy/rca-policy-page.tsx`, `rca-policy-form.tsx`
   - `src/features/measurement-uncertainty/components/adopt-confirm.tsx`, `tolerance-line.tsx`
   - After a save each shows "Sent for approval — a second person approves it before it applies" and renders `<PendingPolicyVersions kind=… unitId=… />`. Their tests are updated too.
-  - N3 approve gates: `src/features/settings/loss-accounting/loss-accounting-version-actions.tsx:18`, `src/features/integration-console/source-authority/source-authority-page.tsx:100` and `version-actions.tsx:24` call `approvalAccess(…, version.createdBy, userId)` without `isSuperAdmin`. `src/features/auth/approval-gate.ts:1-5` gets a doc line: plant-rule callers pass no `isSuperAdmin` (N3).
-  - `src/features/approvals/approval-eligibility.tsx:48-53`: `separationCase` returns `'own'` (the warning "As SuperAdmin you may decide it") only while the server leaves a decision open (`isSuperAdmin && ownRequest && decisionOpen(item)`). Otherwise the `Refusal` line shows the server's reason. No kind list is copied to the frontend.
-  - Tests: `approval-inbox.test.tsx` (fixture above); `page42-approval-detail.test.tsx` gets a new case. As `actAs('SuperAdmin', AUTHOR)`, `{ ...LOSS_ACCOUNTING, authorId: AUTHOR, canDecide: false }` with both actions disabled shows no `approval-own-request` note, and `approval-refusal` reads "Approve and Reject are not open to you: A different approver must decide your own request." `source-authority-page.test.tsx` gets a new case: `actAs('SuperAdmin', 'author-1')` sees both `authority-approve` buttons disabled, with "You authored this: another approver must approve it (separation of duties)."
-- Modify (seeders and e2e, not run; integration specs, run): every hit of `grep -rln "micro-stop-policies\|transition-allowance-policies\|stop-event-policies\|rca-policies\|adopt-as-tolerance" server/pro-act-backend/scripts server/pro-act-backend/test/integration e2e`. After each write, add an approval by a second persona. On HDPE, reza drafts and maryam approves (both `manager_approver`, `train-catalog.ts:136`; the same pair as P5 Task 5.1); admin is not used as an approver; tolerance is drafted by sara and approved by reza. A draft by admin is approved by reza, never by admin.
+- Modify (seeders and e2e, not run; integration specs, run): every hit of `grep -rln "micro-stop-policies\|transition-allowance-policies\|stop-event-policies\|rca-policies\|adopt-as-tolerance" server/pro-act-backend/scripts server/pro-act-backend/test/integration e2e`. After each write, add an approval by a second persona. On HDPE, reza drafts and maryam approves (both `manager_approver`, `train-catalog.ts:136`; the same pair as P5 Task 5.1); admin is not used as an approver; tolerance is drafted by sara and approved by reza. A draft by admin is approved by reza: N3 revised would let admin approve it alone, but the seeded history keeps two people and so carries no self-approval marker.
 - Modify: `openapi/v2.json`, `src/api/v2/schema.d.ts`
 
 **Interfaces:**
@@ -876,48 +861,42 @@ it('adopting leila\'s budget (expanded uncertainty 2.4 t) makes a proposed absol
   await env.post(`policy-versions/${adopted.policyId}/approve`, {}, sara).expect(403);
   await env.post(`policy-versions/${adopted.policyId}/approve`, {}, reza).expect(200);
 });
-// policy-decisions.service.spec.ts (managerContext / draftRow shaped as in approval-separation.spec.ts) — N3
-it('the author never decides its own plant-rule draft, SuperAdmin included; a SuperAdmin decides another person\'s; a draft without an author is not restricted', async () => {
-  const own = decisionsWith(draftRow({ kind: 'oee_policy', createdBy: AUTHOR }));
-  for (const superAdmin of [false, true]) {
-    await expect(own.approve(managerContext(AUTHOR, superAdmin), 'row-1')).rejects.toMatchObject({ response: { code: 'SEPARATION_OF_DUTIES' } });
-    await expect(own.reject(managerContext(AUTHOR, superAdmin), 'row-1', 'Not needed')).rejects.toMatchObject({ response: { code: 'SEPARATION_OF_DUTIES' } });
-  }
-  await expect(own.approve(managerContext(OTHER, true), 'row-1')).resolves.toMatchObject({ approvedBy: OTHER });
+// policy-decisions.service.spec.ts (managerContext / draftRow shaped as in approval-separation.spec.ts) — N3 revised
+it('only a SuperAdmin decides its own plant-rule draft; an author of any other role gets 403; another person and an authorless draft are not restricted', async () => {
+  const own = () => decisionsWith(draftRow({ kind: 'oee_policy', createdBy: AUTHOR }));
+  await expect(own().approve(managerContext(AUTHOR), 'row-1')).rejects.toMatchObject({ response: { code: 'SEPARATION_OF_DUTIES' } });
+  await expect(own().reject(managerContext(AUTHOR), 'row-1', 'Not needed')).rejects.toMatchObject({ response: { code: 'SEPARATION_OF_DUTIES' } });
+  await expect(own().approve(managerContext(AUTHOR, true), 'row-1')).resolves.toMatchObject({ createdBy: AUTHOR, approvedBy: AUTHOR });   // the stored facts behind selfDecided
+  await expect(own().approve(managerContext(OTHER), 'row-1')).resolves.toMatchObject({ approvedBy: OTHER });
   await expect(decisionsWith(draftRow({ kind: 'oee_policy', createdBy: null })).approve(managerContext(OTHER), 'row-1')).resolves.toMatchObject({ approvedBy: OTHER });
 });
-// super-admin-approval.int-spec.ts (extend; admin = the world's SuperAdmin) — N3 over HTTP for every in-scope approval of this task
-it('plant rules: the SuperAdmin never signs off its own OEE, loss-accounting or source-priority draft, and signs off another person\'s', async () => {
+// super-admin-approval.int-spec.ts (extend; admin = the world's SuperAdmin token, actor = its user id) — N3 revised over HTTP
+it('plant rules: the SuperAdmin signs off its own OEE draft alone and the history marks it; any other author is refused; another person signs off', async () => {
   const unitId = env.world.unitA3;
-  const oee = (await env.post('micro-stop-policies', { unitId, microStopSeconds: 90, notes: 'N3 own draft' }, admin).expect(201)).body;
-  const loss = (await env.post('loss-accounting/versions', { unitId, identityTolerance: 0.5 }, admin).expect(201)).body;
-  const source = (await env.post('source-authority/versions', { unitId, measurementHierarchy: null }, admin).expect(201)).body;
-  for (const path of [`policy-versions/${oee.id}`, `loss-accounting/versions/${loss.id}`, `source-authority/versions/${source.id}`]) {
-    expect((await env.post(`${path}/approve`, {}, admin).expect(403)).body.code).toBe('SEPARATION_OF_DUTIES');
-  }
-  const own = 'A different approver must decide your own request.';
-  expect((await env.get(`approval-inbox/oee-policy/${oee.id}`, admin).expect(200)).body).toMatchObject({
-    canDecide: false, actions: [{ action: 'approve', disabledReason: own }, { action: 'reject', disabledReason: own }] });
+  const own = (await env.post('micro-stop-policies', { unitId, microStopSeconds: 90, notes: 'N3 SuperAdmin own draft' }, admin).expect(201)).body;
+  expect((await env.post(`policy-versions/${own.id}/approve`, {}, admin).expect(200)).body).toMatchObject({ state: 'approved', createdBy: actor, approvedBy: actor, selfDecided: true });
+  expect((await env.get(`policy-versions/${own.id}`, admin).expect(200)).body).toMatchObject({ approvedBy: actor, selfDecided: true });   // the version history
+  expect((await env.get(`approval-inbox/oee-policy/${own.id}`, admin).expect(200)).body.outcome).toMatchObject({ decision: 'approved', decidedBy: actor, selfDecided: true });
   const manager = await env.unitUser(unitId, 'manager_approver');
-  await env.post(`policy-versions/${oee.id}/approve`, {}, manager).expect(200);
   const theirs = (await env.post('micro-stop-policies', { unitId, microStopSeconds: 75, notes: 'N3 manager draft' }, manager).expect(201)).body;
-  await env.post(`policy-versions/${theirs.id}/approve`, {}, admin).expect(200);
+  expect((await env.post(`policy-versions/${theirs.id}/approve`, {}, manager).expect(403)).body.code).toBe('SEPARATION_OF_DUTIES');
+  expect((await env.post(`policy-versions/${theirs.id}/approve`, {}, admin).expect(200)).body).toMatchObject({ approvedBy: actor, selfDecided: false });
 });
 ```
 
-(`RCA_POLICY_INPUT` and the rule field names come from the existing `rca-policies.int-spec.ts`. Use the duration field it uses. `decisionsWith(row)` builds a `PolicyDecisionsService` over a manager double holding that row. In the N3 int case the two `own` drafts of loss accounting and source priority stay pending: the case asserts only the refusal.)
+(`RCA_POLICY_INPUT` and the rule field names come from the existing `rca-policies.int-spec.ts`. Use the duration field it uses. `decisionsWith(row)` builds a `PolicyDecisionsService` over a manager double holding that row; `own()` gives a fresh double per call. `actor` is the spec's SuperAdmin user id (`super-admin-approval.int-spec.ts:12`). The loss-accounting, source-priority and valuation approvals keep today's exception and `selfDecided` views; P6 does not change them, so this case covers the separation code P6 writes.)
 
-Frontend: after saving the micro-stop form the page shows "Sent for approval" and the pending version. reza2 sees Approve and reza does not. N3: see the frontend tests in the file list.
+Frontend: after saving the micro-stop form the page shows "Sent for approval" and the pending version. reza2 sees Approve and reza does not.
 
 - [ ] **Step 2: Run** `npm run test:int -- test/integration/micro-stop-policy.int-spec.ts test/integration/rca-policies.int-spec.ts test/integration/super-admin-approval.int-spec.ts` → FAIL.
-- [ ] **Step 3: Implement** backend (including the N3 call sites, inbox flag and descriptions), then frontend, seeders and e2e files.
+- [ ] **Step 3: Implement** backend, then frontend, seeders and e2e files.
 - [ ] **Step 4: Run tests.**
-  - `npx jest src/policies src/v2/reliability src/v2/rca-policies src/v2/stop-events src/uncertainty src/v2/uncertainty src/rca-case --selectProjects unit`, then `npx jest src/v2/approvals src/v2/loss-accounting src/v2/source-authority src/profiles --selectProjects unit` → PASS.
-  - The integration specs listed above and the sweep's `test/integration` hits, in chunks; then (N3) `super-admin-approval loss-accounting-policy source-authority-maker-checker`, then `approval-inbox approval-inbox-titles approval-decided-read approval-decided-states` → PASS.
-  - Vitest `src/features/master-data/ src/features/event-hub/ src/features/measurement-uncertainty/`, then `src/features/approvals/ src/features/settings/ src/features/integration-console/ src/features/auth/` → PASS.
+  - `npx jest src/policies src/v2/reliability src/v2/rca-policies src/v2/stop-events src/uncertainty src/v2/uncertainty src/rca-case --selectProjects unit`, then `npx jest src/v2/approvals --selectProjects unit` → PASS.
+  - The integration specs listed above and the sweep's `test/integration` hits, in chunks; then (N3 revised) `super-admin-approval approval-decided-read` → PASS.
+  - Vitest `src/features/master-data/ src/features/event-hub/ src/features/measurement-uncertainty/` → PASS.
   - Root `npm run typecheck` (includes `e2e/`).
 - [ ] **Step 5: Contract.** `npm run openapi:v2:update`; root `npm run api:types`; `npx vitest run src/api/v2/payload-contract.test.ts` → PASS.
-- [ ] **Step 6: Commit** `git commit -m "fix(foundation/p6): OEE, RCA and tolerance changes need a second approver; no SuperAdmin self-approval of a plant rule (6.2, C02, decision 24, N3) — contract change"`.
+- [ ] **Step 6: Commit** `git commit -m "fix(foundation/p6): OEE, RCA and tolerance changes need a second approver unless a SuperAdmin signs off alone, audit-marked (6.2, C02, decision 24, N3) — contract change"`.
 
 ### Task 6.3a: No writes on GET, draft seeds at plant creation, readiness reads the plant's choices, no code-default fallbacks (C03, C04, C05, N4)
 
@@ -1014,9 +993,9 @@ it('readiness shows the missing sign-off of every plant rule that is not configu
   expect(checks.policy_signoff.detail).toEqual(expect.stringContaining('Tolerance and coding gates'));
   expect(checks.policy_signoff.detail).toEqual(expect.stringContaining('OEE rules'));
 });
-it('approving the seeded month-close draft by a second person makes month close readable; the creator cannot (N3)', async () => {
-  expect((await env.post(`policy-versions/${seeded('month_close')}/approve`, {}, admin).expect(403)).body.code).toBe('SEPARATION_OF_DUTIES');   // admin (SuperAdmin) created HDPE-2, so it authored the draft
-  await env.post(`policy-versions/${seeded('month_close')}/approve`, {}, managerOfHdpe2).expect(200);
+it('the creator, a SuperAdmin, signs off the seeded month-close draft alone, marked as a self-approval; month close becomes readable (N3 revised)', async () => {
+  expect((await env.post(`policy-versions/${seeded('month_close')}/approve`, {}, admin).expect(200)).body)   // admin (SuperAdmin) created HDPE-2, so it authored the draft
+    .toMatchObject({ state: 'approved', createdBy: adminId, approvedBy: adminId, selfDecided: true });
   await env.get('month-closes/current', managerOfHdpe2).expect(200);
 });
 it('the seeded loss-accounting and source-authority drafts are approvable; with every seeded draft approved an HDPE-2 period calculates (F02)', async () => {
@@ -1097,7 +1076,7 @@ it('no 1970 policy seed and no policy INSERT remain outside the seed module and 
 
 (The first pattern is the seed shape: an `accounting_policies` INSERT carrying `'1970-01-01…'` in the same SQL literal. A bare `1970-01-01` still sits in `src/periods/source-status-mappings.service.ts:99` (another table; P8 removes it) and `src/domain/valuation/currency-amounts.ts:11` (`EPOCH`, a P2 file, not a seed). `src/valuation/` (`valuation-policy.store.ts:28`) stays excepted until 6.3b removes its seed; then 6.3b removes both exceptions.)
 
-(The HDPE-2 world is created through `POST /v2/tenants` by `admin`, the SuperAdmin, so admin authors its seeded drafts. It opts out of `approvedPlantRules` and gives the plant:
+(The HDPE-2 world is created through `POST /v2/tenants` by `admin`, the SuperAdmin, so admin authors its seeded drafts and may approve them alone (N3 revised); the other seeded drafts are approved by `managerOfHdpe2`, another person. It opts out of `approvedPlantRules` and gives the plant:
 - an Extruder unit (`unit`), a published calendar, an approved plan and one Day-shift period on 3 Nov (`hdpe2DayShiftPeriodId`);
 - `managerOfHdpe2` (manager_approver) and `accountantOfHdpe2` (production_accountant).
 
@@ -1118,7 +1097,7 @@ Frontend:
 - [ ] **Step 5: Contract.** `npm run openapi:v2:update`; root `npm run api:types`. Record in the phase log: whether `PolicySeedBackfill` was created, and that `seed-demo-users.ts` plants get no drafts.
 - [ ] **Step 6: Commit** `git commit -m "fix(foundation/p6): reads never seed policies and never fall back to code defaults; new plants get draft plant rules; readiness reads the plant's choices (6.3a, C03 C04 C05, N4) — contract change"`.
 
-### Task 6.3b: Valuation policy is never seeded on read; margin readiness follows the plant's view; no SuperAdmin self-approval (C03, C04, N3) — after P2 has merged
+### Task 6.3b: Valuation policy is never seeded on read; margin readiness follows the plant's view (C03, C04) — after P2 has merged
 
 **Precondition:** `git log --oneline fix/foundation | grep "(2.10)"` prints the P2 exit commit. Rebase `fix/foundation-p6-config` on `fix/foundation` and regenerate `openapi/v2.json` / `schema.d.ts` instead of merging them.
 
@@ -1129,15 +1108,8 @@ Frontend:
   - `src/policies/plant-policy-seeds.ts`: add a `valuation_basis` draft with P2's `VALUATION_POLICY_V4_BODY`.
   - `src/v2/equipment-setup/readiness-finance.service.ts:31-40`: the rate basis is the approved valuation policy's `defaultBasis`, through the new `viewBases(defaultBasis): ValuationBasis[]` in `src/domain/valuation/economic-view.ts`. It returns `['contribution_margin']` for `contribution_margin` and the bases `economicView` prices for `economic_impact`. The detail names the basis.
   - `src/policies/no-first-use-seed.spec.ts`: drop the `src/valuation/` exception from both patterns.
-  - N3 (D-P6-2):
-    - `src/valuation/valuation-policies.service.ts:315-319`: `assertApprovable` drops `!context.isSuperAdmin &&`, keeping its message, with a comment naming N3.
-    - `src/v2/approvals/approval-workflows.ts:102-114`: `strictSeparation: true` on `valuation-policy`.
-    - `src/v2/valuation/valuation-policies-v2.controller.ts:118`: "SuperAdmin bypasses independence checks; it may perform every stage itself." becomes "SuperAdmin passes role checks but never approves its own draft (owner N3)." (as P2 leaves the file)
-    - frontend `src/features/finance/policies/policy-approve.tsx:32`: `approvalAccess(canApproveValuation, policy.createdBy, useCurrentUserId())` without `isSuperAdmin`.
-- Modify (tests):
-  - `test/integration/valuation.int-spec.ts:82-89` (the list on an empty plant returns `[]`) and a new N3 case below;
-  - `test/integration/equipment-readiness.int-spec.ts` (margin case);
-  - `src/features/finance/finance-flows.test.tsx:151-158`: the valuation half of "SuperAdmin sees approval controls for their own valuation policy and FX" flips (listed under 6.2's "existing tests that rely on a SuperAdmin approving its own plant-rule draft"). The FX half stays as P2 leaves it.
+- N3 revised (D-P6-2), no change: `assertApprovable` keeps its SuperAdmin exception (`valuation-policies.service.ts:309-325`) and the valuation policy view keeps `selfDecided` (`src/v2/valuation/valuation-v2.view.ts:134`, as P2 leaves it), so the creator of a new plant, when a SuperAdmin, may approve the seeded valuation draft alone and the version shows it.
+- Modify (tests): `test/integration/valuation.int-spec.ts:82-89` (the list on an empty plant returns `[]`), `test/integration/equipment-readiness.int-spec.ts` (margin case)
 
 **Interfaces:**
 - Consumes: `VALUATION_POLICY_V4_BODY` (P2 Task 2.2).
@@ -1156,28 +1128,16 @@ it('margin readiness follows the approved economic view, not contribution margin
   await approveRate(hd5502Profile, viewBases('economic_impact')[0], '150');
   expect(byId((await readiness(extruder1)).checks).margin).toMatchObject({ status: 'ready', detail: expect.stringContaining('economic') });
 });
-it('a SuperAdmin never approves its own valuation policy draft, and approves a finance maintainer\'s (N3)', async () => {
-  const own = (await env.post('valuation-policies', startingAt('2031-01-01T00:00:00Z'), superAdmin).expect(201)).body;
-  expect((await env.post(`valuation-policies/${own.id}/approve`, {}, superAdmin).expect(403)).body.code).toBe('SEPARATION_OF_DUTIES');
-  await env.post(`valuation-policies/${own.id}/approve`, {}, env.financeApprover).expect(200);
-  const theirs = (await env.post('valuation-policies', startingAt('2031-02-01T00:00:00Z'), env.finance).expect(201)).body;
-  await env.post(`valuation-policies/${theirs.id}/approve`, {}, superAdmin).expect(200);
-});
 ```
-
-(`startingAt(from)` is the spec's policy body (`valuation.int-spec.ts:110-117`, as P2 leaves it: v4, USD only) with `effectiveFrom: from` and no `backdateReason`. Both start after every approved version, so neither is a backdate. `superAdmin` is a SuperAdmin token of the world, built as `approval-inbox.int-spec.ts:45-52` builds one.)
-
-Frontend (Vitest from `D:\`): `finance-flows.test.tsx` checks that as `actAs('SuperAdmin', 'author-1')` on its own valuation policy, `policy-approve-start` is disabled with "You authored this: another approver must approve it (separation of duties)."
 
 - [ ] **Step 2: Run** `npm run test:int -- test/integration/valuation.int-spec.ts` → FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run tests.**
-  - `npx jest src/valuation src/domain/valuation src/v2/equipment-setup src/policies src/v2/approvals --selectProjects unit` → PASS.
+  - `npx jest src/valuation src/domain/valuation src/v2/equipment-setup src/policies --selectProjects unit` → PASS.
   - `npm run test:int -- test/integration/valuation.int-spec.ts test/integration/valuation-economic.int-spec.ts test/integration/equipment-readiness.int-spec.ts test/integration/policy-seeding.int-spec.ts` → PASS.
   - `npx jest test/fixtures/valuation.spec.ts --selectProjects fixtures` → PASS.
-  - Vitest `src/features/finance src/features/approvals` → PASS.
-- [ ] **Step 5: Contract.** The approve description changes for N3, so run `npm run openapi:v2:update` and root `npm run api:types`. If the `GET /v2/valuation-policies` description (as P2 leaves it) mentions seeding or first use, reword it in the same step; today it does not.
-- [ ] **Step 6: Commit** `git commit -m "fix(foundation/p6): valuation policy never seeded on read; new plants get a draft; margin readiness follows the plant's view; no SuperAdmin self-approval (6.3b, C03 C04, N3) — contract change"`.
+- [ ] **Step 5: Contract check.** If the `GET /v2/valuation-policies` description (`src/v2/valuation/valuation-policies-v2.controller.ts`, as P2 leaves it) mentions seeding or first use, reword it, run `npm run openapi:v2:update` and root `npm run api:types`, and add "— contract change" to the commit message. Today it does not.
+- [ ] **Step 6: Commit** `git commit -m "fix(foundation/p6): valuation policy never seeded on read; new plants get a draft; margin readiness follows the plant's view (6.3b, C03 C04)"`.
 
 ### Task 6.4a: Delete never-read policy fields, never-applied rule kinds and route yield (C07, decision 22)
 
@@ -1749,11 +1709,11 @@ Frontend: `select-placeholders.test.ts` passes from its new path. `ls src/featur
 - Modify: `docs/foundation/07_BUILD_CHECKLIST.md` (P6 rows):
   - split 6.1 into 6.1a / 6.1b / 6.1c, 6.3 into 6.3a / 6.3b, 6.4 into 6.4a–6.4d and 6.7 into 6.7a / 6.7b;
   - add rows 6.0 and 6.8;
-  - note on row 6.2 that self-approval answers 403 `SEPARATION_OF_DUTIES`, not 04's "409", with no SuperAdmin exception for plant rules (D-P6-2, owner N3);
+  - note on row 6.2 that self-approval answers 403 `SEPARATION_OF_DUTIES`, not 04's "409", for every role except SuperAdmin, whose self-approval is allowed and marked `selfDecided` in the version history (D-P6-2, owner N3 revised);
   - tick the boxes with commits.
 - Modify: `plans/DECISIONS.md`, adding one entry "2026-11-29 — Phase 6 configuration clean-up: plan decisions D-P6-1…D-P6-9 (owner may override)" with the 04 → task mapping above.
-  - It cites the owner decisions of "2026-11-30 — Policy sign-off follow-ups N2–N5", which are not overridable plan decisions:
-    - N3 for D-P6-2: 403, no SuperAdmin exception, with D-P6-2's in-scope and out-of-scope lists;
+  - It cites the owner decisions of "2026-11-30 — Policy sign-off follow-ups N2–N5" and "2026-11-30 — SuperAdmin full access; blocked downstream deferred", which are not overridable plan decisions:
+    - N3 revised for D-P6-2: 403 for every author but a SuperAdmin; a SuperAdmin self-approval is allowed and marked `selfDecided` (actor and time on the version), with D-P6-2's list of where it applies;
     - N2 for D-P6-4: the two migration seeds, history actor "System (migration)", listed by `policy_signoff`;
     - N4 for the removed code defaults.
   - It records as owner-overridable only "unit-of-measure owner = the profile's `quantity_uom`" (pre-flight check (a)), so P5 5.4 builds on it.
@@ -1809,7 +1769,7 @@ Frontend: `select-placeholders.test.ts` passes from its new path. `ls src/featur
   - Record what each role saw, especially:
     - sara drafts and cannot approve her own draft;
     - reza approves;
-    - admin cannot approve a plant-rule draft it wrote, on Plant settings, loss accounting, source priority, valuation or in the inbox (N3), but approves reza's;
+    - admin approves a plant-rule draft it wrote, on Plant settings or in the inbox, and the version then reads "Self-approved (SuperAdmin)" in the Plant rules card and in the inbox record (N3 revised); admin's approval of reza's draft shows no such badge;
     - omid sees facts without "New version";
     - leila and farid see the facts their pages allow;
     - the "Work reminders" card shows its 6.6 seed version as "Approved by System (migration)" (N2);
@@ -1829,9 +1789,9 @@ Frontend: `select-placeholders.test.ts` passes from its new path. `ls src/featur
   - `src/periods/source-status-mappings.service.ts:96-100` seeds the `import` source on the import path. It goes with the external-report code in P8.
 - **Shared maker-checker:**
   - Folding `loss_accounting` (P4 owns those files) and `source_authority` (P3) onto `src/policies/` would remove the last two copies of the maker-checker code.
-- **Owner question (N3 scope, not asked yet):** N3 covers plant-rule sign-off only (D-P6-2). Should the same "no SuperAdmin self-approval" reach the out-of-scope approvals that keep the 2026-10-16 SuperAdmin authority: master-data versions (profiles, rates, valuation rates, flow routes…), plans, calendars, source status mappings, rules and the operational sign-offs?
+- **Owner question (N3 revised, not asked yet):** a plant rule in force that only a SuperAdmin self-approved counts as signed off: readiness `policy_signoff` is `ready` for it, so P7 7.8's go-live gate passes it (D-P6-2). Should readiness flag it as `needs_attention` instead, so a second person reviews it before go-live?
 - **Interfaces for later phases:**
-  - P5 5.1 (N16, owner N5): after 6.2, "HDPE-TRAIN migrated by a new policy version" (an `oee_policy` row) is drafted by a planner through the API and approved by a second person through `/v2/policy-versions/{id}/approve`; never a direct insert. Under N3 that second person is never the author, SuperAdmin included.
+  - P5 5.1 (N16, owner N5): after 6.2, "HDPE-TRAIN migrated by a new policy version" (an `oee_policy` row) is drafted by a planner through the API and approved by a second person through `/v2/policy-versions/{id}/approve`; never a direct insert. Under N3 revised only a SuperAdmin may approve its own draft; HDPE uses reza (drafts) and maryam (approves).
   - P7 7.5 (N17): `work_reminders.longStopHours` is the reminders' long-stop threshold; the single stop definition consumes or supersedes it.
   - P7 7.8 (N18): the go-live gate (R9) treats readiness `policy_signoff: needs_attention` as failing.
 - **Phase 8 renames:** the internal names `impact_codes`, `impactCodeId` and `/v2/impact-codes`, if the owner wants the rename to reach the API (D-P6-7).

@@ -50,7 +50,7 @@
 
 ## Pre-flight rulings applied (30 Nov)
 
-Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). The controller adopted every proposed ruling as written and ruled OD2–OD10 as the scan recommends; OD1 goes to the owner (default: defer). Passes, no change: T0.1, T1.6, T2b.3, T3a.2, T5.6, T6.3, T7b.7, T8.4, T9.2, X1, X6, X8, X16, X23, X26, R5, R6, R7, R9, R10, R11, R12, S1. Format: `<ID> — <ruling> — <task(s) changed>`.
+Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). The controller adopted every proposed ruling as written and ruled OD2–OD10 as the scan recommends; OD1 went to the owner, who decided on 30 Nov: deferred (`plans/DECISIONS.md` "2026-11-30 — SuperAdmin full access; blocked downstream deferred"). Passes, no change: T0.1, T1.6, T2b.3, T3a.2, T5.6, T6.3, T7b.7, T8.4, T9.2, X1, X6, X8, X16, X23, X26, R5, R6, R7, R9, R10, R11, R12, S1. Format: `<ID> — <ruling> — <task(s) changed>`.
 
 - T0.2 — real Jest names (`stop-coding-gate`, `event-bulk-code`, `production-events`, `month-close`, `periods-*`, `baseline-recalc`); no 7.0 pattern for specs P7 creates — 7.0, 7.3b, 7.5, 7.6, 7.7c, 7.9
 - T0.3 — facts (m) views on `assets.unit_id`, (n) upstream slowdowns and fractional stops; `retired_at` in (l) — 7.0, 7.1
@@ -130,7 +130,7 @@ Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). T
 - Ca — as T1.2 / T1.3 — 7.1
 - Cb — OD2 — D-P7-4
 - Cc — as T7a.1 / T7d.4; OD4 — 7.7a, 7.7d
-- Cd — OD1 asked before 7.7b; F04 recorded as partly fixed — D-P7-7, 7.7b, 7.9
+- Cd — OD1 owner-decided 30 Nov (deferred); F04 recorded as partly fixed — D-P7-7, 7.7b, 7.9
 - Ce — as T7e.1; OD6 — 7.7e, 7.9
 - Cf — as T8.1; OD3 — 7.8
 - S2 — as T4.1 — 7.4
@@ -140,7 +140,7 @@ Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). T
 - S6 — as T7b.3 / T7b.4 — 7.7b
 - S7 — as T7d.1–T7d.3, T7d.5, T7d.6 — 7.7d
 - S8 — OD3 — 7.8
-- OD1 — blocked downstream deferred by default, F04 partly fixed; owner STOP before 7.7b — 7.7b Step 0, 7.9, left for later
+- OD1 — owner 30 Nov: blocked downstream deferred, F04 partly fixed; the owner STOP before 7.7b is answered — 7.7b Step 0, 7.9, left for later
 - OD2 — "definitions in policy" read as "parameters in policy"; per-leaf failure attribute later — D-P7-4, left for later
 - OD3 — backfill non-retired units only, labelled; no calculation gated in P7 — D-P7-10, 7.8
 - OD4 — derived starvation ranks by its onset at the unit — D-P7-6, 7.7a
@@ -158,6 +158,7 @@ Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). T
 - **O5 (P5 controller ruling, 30 Nov).** Downtime-analysis durations keep recorded stops only until P7 7.7. This plan ends O5: D-P7-9, Task 7.7d.
 - **#3.** Approved days never change. A figure change recalculates drafts only. An approved day gets a restatement proposal, listed and never applied (Task 7.9).
 - **N2 (30 Nov).** One-off rows a migration inserts get a "System (migration)" history entry. The go-live backfill in 7.8 follows the pattern D-P6-4 uses for P6's rows.
+- **OD1 (30 Nov, `plans/DECISIONS.md` "2026-11-30 — SuperAdmin full access; blocked downstream deferred").** Blocked downstream is not built in Phase 7. P7 builds starvation (a unit stops because the unit before it stopped feeding it, F6); blockage (a unit stops because the unit after it cannot take more product) is deferred. F04 is recorded as partly fixed (D-P7-7, Task 7.7b Step 0, 7.9).
 - **N4.** No code-default fallbacks. The stop definition reads the micro-stop threshold from the approved `oee_policy` only (P6 6.3a), and the go-live gate treats a missing sign-off as failing. Without an approved `oee_policy` the reminder and long-stop sweeps apply no micro filter (OD7).
 - **P6 interfaces for P7, owner-backed:**
   - **N17:** `work_reminders.longStopHours` stays the long-stop threshold. 7.5 consumes it unchanged.
@@ -251,7 +252,7 @@ Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). T
   - **Shares validated at approval.** Σ of the partial shares of the approved feed routes into a unit in force must be ≤ 1, else 422 `FEED_SHARES_EXCEED_ONE`.
   - **Buffer simulation.** Starts at the look-back start from the latest recorded level, else the usable inventory. It drains at draw rate × out-fraction while supply is out and refills at `refill_rate_per_hour` while supply runs, capped at the usable inventory. A recorded level resets it.
   - **Refill rate required.** A new route version with a buffer needs `refillRatePerHour`, else 422 `BUFFER_REFILL_REQUIRED`. Stored buffered routes without one keep today's full cover per outage, with the line flag `buffer_refill_unknown`.
-  - **Blocked downstream is not built by default** (04 row 7.7 does not list it, but F04's text says "no 'blocked'"). At HDPE the only downstream route, Extruder1 → BAG1, ends in pellet silos of unknown size, so blocking would invent Extruder1 losses from every bagging stop. OD1 asks the owner at 7.7b Step 0; until answered, F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open).
+  - **Blocked downstream is not built** (owner OD1, 30 Nov: deferred; 04 row 7.7 does not list it, but F04's text says "no 'blocked'"). At HDPE the only downstream route, Extruder1 → BAG1, ends in pellet silos of unknown size, so blocking would invent Extruder1 losses from every bagging stop. F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open).
 - **D-P7-8 Recalculation and streams (F03, F09).**
   - An approved, superseded or retired route, and a recorded buffer level, recalculate the route's to-unit **and its downstream closure** (`downstreamUnits`, `FLOW_MAX_DEPTH`) over the change window. The depth part of F03 was already fixed by P0 0.5b: one `FLOW_MAX_DEPTH` = 8.
   - **Event changes.** The event-change path adds the closure only for `physical_type = 'downtime'` (`period-recalc.consumer.ts:104-112`). It now adds it for every kind that propagates starvation (downtime of any impact and slowdowns), read from one shared list that `UPSTREAM_STOPS_SQL` also uses, so editing a POLY1 slowdown recalculates Extruder1.
@@ -292,9 +293,9 @@ Source: `.superpowers/sdd/2026-11-30-p7-hygiene-flow/preflight.md` (111 rows). T
 
 ### Owner questions from the pre-flight (30 Nov)
 
-OD2–OD10: **controller ruling, standards-based; owner may override.** OD1 is asked to the owner; until answered the plan follows the recommendation. Task 7.9 records all ten in DECISIONS.
+OD2–OD10: **controller ruling, standards-based; owner may override.** OD1 was answered by the owner on 30 Nov: deferred, as recommended. Task 7.9 records all ten in DECISIONS.
 
-- **OD1 Blocked downstream (F04, D-P7-7).** Asked at 7.7b Step 0. Default: defer. BAG1's pellet-silo capacity is unknown, and the no-buffer default would make every bagging stop block Extruder1 at once, inventing losses (owner F6: no fabricated buffer). F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open) in 08 (7.9) and in 02 at 8.3.
+- **OD1 Blocked downstream (F04, D-P7-7). Owner 30 Nov: deferred; F04 partly fixed** (`plans/DECISIONS.md` "2026-11-30 — SuperAdmin full access; blocked downstream deferred"). The reason, as recommended: BAG1's pellet-silo capacity is unknown, and the no-buffer default would make every bagging stop block Extruder1 at once, inventing losses (owner F6: no fabricated buffer). F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open) in 08 (7.9) and in 02 at 8.3.
 - **OD2 "Definitions in policy" (D-P7-4).** Read as "parameters in policy": the micro threshold is the only plant-variable part and already sits in the approved two-person `oee_policy`; the failure rule is ISO 14224 / IEC 60050-192, stated on screen. A per-leaf "counts as failure" attribute is left for later.
 - **OD3 Live backfill (D-P7-10).** Backfill only units that are not retired, labelled "Live before the go-live gate (checks not run)"; calculations stay ungated in P7.
 - **OD4 First-out key (D-P7-6).** A derived piece ranks by the starvation onset at the unit; with no buffer that equals the cause's start.
@@ -1085,10 +1086,9 @@ it('tie on equal start in cappedDerates: a recorded derate ranks before a derive
 
 ### Task 7.7b: Feed shares, upstream derates and buffer draw-down (F04, F05)
 
-- [ ] **Step 0: STOP — owner question OD1 (blocked downstream, F04), before any 7.7b work.** Ask:
-  - "Should a stop downstream of Extruder1 count as a loss of Extruder1 ('blocked by downstream')? If yes, Traverse Forge would build: a `blocked` derived piece on Extruder1 for each stop of BAG1 (its only downstream route, Extruder1 → BAG1), class external, origin BAG1, charged to the BAG1 stop and ranked first-out with the other causes; it starts only once the pellet silo between them is full, which needs the silo's usable capacity and fill rate on the Extruder1 → BAG1 route. Without them, every bagging stop would stop Extruder1 from its first second and invent losses (F6: no fabricated buffer). Recommended: defer until the BAG1 silo capacity is known."
-  - Default, and the answer "defer": 7.7b runs as written; F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open) in 08 (7.9) and in 02 at 8.3.
-  - If the owner wants it built now, the controller plans it as its own task after 7.7c with the owner's silo data; this plan does not build it.
+- [ ] **Step 0: OD1 recorded decision (blocked downstream, F04): owner 30 Nov: deferred; F04 partly fixed.** No STOP: the owner answered it (`plans/DECISIONS.md` "2026-11-30 — SuperAdmin full access; blocked downstream deferred").
+  - 7.7b runs as written and builds no `blocked` piece; F04 is recorded as partly fixed (shares and fractional upstream fixed, blocked open) in 08 (7.9) and in 02 at 8.3.
+  - What would be built if the owner revisits it is described under "Left for later".
 
 **Files:**
 - Create: `src/database/migrations/1795400400000-FlowRouteSharesRefill.ts`.
@@ -1392,7 +1392,7 @@ Frontend (`go-live-card.test.tsx`):
 - Modify `docs/foundation/08_PHASE_LOG.md`.
 - Modify `docs/foundation/07_BUILD_CHECKLIST.md`: P7 rows 7.0, 7.2a / 7.2b, 7.3a / 7.3b, 7.7a–7.7e, 7.9 added; boxes ticked with commits.
 - Modify `plans/DECISIONS.md`. Add one entry, "2026-11-30 — Phase 7 hygiene and flow: plan decisions D-P7-1 … D-P7-10 (owner may override)". It also records:
-  - OD2–OD10 as "controller ruling, standards-based; owner may override", and OD1 with the owner's answer at 7.7b Step 0 (or "deferred, no answer": blocked downstream not built);
+  - OD2–OD10 as "controller ruling, standards-based; owner may override", and OD1 as owner-decided (30 Nov: deferred, blocked downstream not built), pointing to "2026-11-30 — SuperAdmin full access; blocked downstream deferred";
   - D-P7-3's carry rule (carried rows are approved by the profile's approver without a second person, because the profile approval itself is two-person);
   - D-P7-4's MTBF exposure leaving derates as operating time, unlike P5's `derateComponent: 'availability'` stopped time (D10);
   - OD8's consequence: more reminders on plants that leave planned stops uncoded;
@@ -1467,7 +1467,7 @@ Frontend (`go-live-card.test.tsx`):
 - **Powder silo (06 open point 6).** When the data team publishes `MRN.HDPE.DRY1.LI2101.PV` and the usable capacity:
   - bind the point to `buffer_levels` (source `signal`);
   - set usable inventory, minimum level, draw and refill rates on a new DRY1 → Extruder1 route version (bahram authors, reza approves).
-- **Blocked downstream (D-P7-7, OD1).** Asked at 7.7b Step 0; deferred unless the owner answers otherwise. Built once the BAG1 pellet-silo capacity and fill rate are known. F04 stays partly fixed until then.
+- **Blocked downstream (D-P7-7, OD1; owner 30 Nov: deferred, F04 partly fixed).** If the owner revisits it, Traverse Forge would build a `blocked` derived piece on Extruder1 for each stop of BAG1 (its only downstream route, Extruder1 → BAG1): class external, origin BAG1, charged to the BAG1 stop and ranked first-out with the other causes. The piece starts only once the pellet silo between them is full, which needs the silo's usable capacity and fill rate on the Extruder1 → BAG1 route; without them every bagging stop would stop Extruder1 from its first second and invent losses (F6: no fabricated buffer). The controller would plan it as its own task after 7.7c, with the owner's silo data. F04 stays partly fixed until then.
 - **What "live" gates (D-P7-10, OD3).** Owner question: should periods, feed alerts or approvals wait for go-live? P7 gates nothing.
 - **Per-leaf "counts as failure" attribute (OD2).** 01 §18 / 03 §6; P7 keeps the ISO 14224 rule in code.
 - **`SitesService.defaultSite` lazy creation** (`src/calendar/sites.service.ts:43-56`, P6 L1828 "P7 / P8 hygiene"): handed to P8; many integration worlds still rely on it.
