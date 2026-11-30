@@ -15,7 +15,8 @@ export async function seedPlant(
     [organizationId, `ORG-${organizationId.slice(0, 8)}`],
   );
   await dataSource.query(
-    `INSERT INTO tenants (id, code, name, organization_id, is_active) VALUES ($1, $2, $2, $3, true)`,
+    `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days)
+     VALUES ($1, $2, $2, $3, true, 'monday', '{6,7}')`,
     [tenantId, `TEN-${tenantId.slice(0, 8)}`, organizationId],
   );
 }

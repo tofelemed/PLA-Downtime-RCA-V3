@@ -36,6 +36,7 @@ function tenantRow(id: string): Tenant {
     calendarSystem: 'gregorian',
     digits: 'latin',
     weekStart: 'monday',
+    weekendDays: [6, 7],
     createdAt: new Date(0),
     updatedAt: new Date(0),
     rowVersion: 1,

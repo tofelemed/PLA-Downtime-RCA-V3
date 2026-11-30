@@ -15,13 +15,14 @@ import { CrewRotation } from './entities/crew-rotation.entity';
 import { Crew } from './entities/crew.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
 import { Site } from './entities/site.entity';
+import { PlantClockService } from './plant-clock.service';
 import { ShiftLabelsService } from './shift-labels.service';
 import { SitesService } from './sites.service';
 
 /**
  * Calendars and shift instances of plan 2.1 (CAL01, CAL02): sites, versioned calendars, publication and
  * materialization of shift instances (hourly top-up job in worker/all processes), crews, previews,
- * schedule queries for downtime/accounting and the v1 shift-label bridge.
+ * schedule queries for downtime/accounting, the v1 shift-label bridge and the plant clock (Task 1.3).
  */
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { SitesService } from './sites.service';
     CrewsService,
     ShiftLabelsService,
     CalendarMaterializationJob,
+    PlantClockService,
   ],
   exports: [
     SitesService,
@@ -56,6 +58,7 @@ import { SitesService } from './sites.service';
     CalendarService,
     CrewsService,
     ShiftLabelsService,
+    PlantClockService,
   ],
 })
 export class CalendarModule {}

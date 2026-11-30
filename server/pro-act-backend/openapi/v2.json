@@ -5972,6 +5972,68 @@
         ]
       }
     },
+    "/api/v2/plant-clock": {
+      "get": {
+        "description": "Computed by the server in the plant zone from the day start of the published site calendar version in force. Without a published calendar the production-day fields are null and a range is 422 NO_PUBLISHED_CALENDAR. 422 INVALID_DATE_RANGE for only one of fromDate / toDate, toDate before fromDate or a range over REPORT_MAX_WINDOW_DAYS days; 422 PLANT_TIMEZONE_MISSING for a plant without a valid IANA zone; 422 VALIDATION_FAILED (field at) for an instant without seconds and an offset.",
+        "operationId": "PlantClockV2Controller_view_v2",
+        "parameters": [
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "description": "Instant asked about, with seconds and an offset (Z or ±HH:MM); default now",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-11-03T00:30:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "First production day of a range (inclusive); only together with toDate",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Last production day of a range (inclusive); only together with fromDate, at most REPORT_MAX_WINDOW_DAYS days",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-14",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantClockV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The plant clock: zone, week, weekend, month calendar and the production day of an instant",
+        "tags": [
+          "v2 · Calendars"
+        ]
+      }
+    },
     "/api/v2/crews": {
       "get": {
         "operationId": "CrewsV2Controller_listCrews_v2",
@@ -29359,6 +29421,196 @@
           "unitId",
           "localFrom",
           "localTo"
+        ]
+      },
+      "PlantClockWindowV2View": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-02T02:30:00.000Z"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-03T02:30:00.000Z",
+            "description": "Exclusive"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "PlantClockDayV2View": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-02T02:30:00.000Z"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-03T02:30:00.000Z",
+            "description": "Exclusive"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-02"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "date"
+        ]
+      },
+      "PlantClockRangeV2View": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-02T02:30:00.000Z"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-03T02:30:00.000Z",
+            "description": "Exclusive"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-01"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-14"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlantClockDayV2View"
+            }
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "fromDate",
+          "toDate",
+          "days"
+        ]
+      },
+      "PlantClockV2View": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "example": "Asia/Tehran",
+            "description": "IANA zone of the plant"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The instant asked about (default now), ISO 8601 Z"
+          },
+          "operationalDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Production day of `at`; null = no published calendar"
+          },
+          "dayStart": {
+            "type": "string",
+            "nullable": true,
+            "example": "06:00",
+            "description": "HH:mm of the calendar version in force on operationalDate"
+          },
+          "dayWindow": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlantClockWindowV2View"
+              }
+            ]
+          },
+          "calendarVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "weekStart": {
+            "type": "string",
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ]
+          },
+          "weekKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO week (Monday weeks) or the first date of the week"
+          },
+          "weekendDays": {
+            "example": [
+              4,
+              5
+            ],
+            "description": "ISO weekdays that are not working days: 1 = Monday … 7 = Sunday",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "calendarSystem": {
+            "type": "string",
+            "enum": [
+              "gregorian",
+              "persian"
+            ],
+            "description": "Month calendar of reports and month close"
+          },
+          "monthKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "1405-08",
+            "description": "YYYY-MM of operationalDate in calendarSystem"
+          },
+          "range": {
+            "nullable": true,
+            "description": "Only with fromDate and toDate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlantClockRangeV2View"
+              }
+            ]
+          }
+        },
+        "required": [
+          "timeZone",
+          "at",
+          "operationalDate",
+          "dayStart",
+          "dayWindow",
+          "calendarVersionId",
+          "weekStart",
+          "weekKey",
+          "weekendDays",
+          "calendarSystem",
+          "monthKey",
+          "range"
         ]
       },
       "CrewCreateDto": {

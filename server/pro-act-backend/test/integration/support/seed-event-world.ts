@@ -81,6 +81,8 @@ export async function seedEventWorld(
       name: 'Tenant A',
       organizationId: world.organizationId,
       isActive: true,
+      weekStart: 'monday',
+      weekendDays: [6, 7],
     },
     {
       id: world.tenantB,
@@ -88,6 +90,8 @@ export async function seedEventWorld(
       name: 'Tenant B',
       organizationId: world.organizationId,
       isActive: true,
+      weekStart: 'monday',
+      weekendDays: [6, 7],
     },
   ]);
   await dataSource

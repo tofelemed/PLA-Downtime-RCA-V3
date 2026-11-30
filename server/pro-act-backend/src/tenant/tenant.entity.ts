@@ -25,6 +25,10 @@ import { WeekStart } from '../domain/calendar/week-start';
   'CHK_tenants_week_start',
   `"week_start" IN ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')`,
 )
+@Check(
+  'CHK_tenants_weekend_days',
+  `"weekend_days" <@ ARRAY[1,2,3,4,5,6,7]::smallint[] AND cardinality("weekend_days") < 7`,
+)
 export class Tenant {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -105,6 +109,18 @@ export class Tenant {
     default: 'monday',
   })
   weekStart: WeekStart;
+
+  /**
+   * ISO weekdays that are not working days (1 = Monday … 7 = Sunday), read by reports and month close (owner #7,
+   * A19). The `{6,7}` DB default is temporary: Task 1.6 makes it required at plant creation and drops it.
+   */
+  @Column({
+    name: 'weekend_days',
+    type: 'smallint',
+    array: true,
+    default: () => "'{6,7}'",
+  })
+  weekendDays: number[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

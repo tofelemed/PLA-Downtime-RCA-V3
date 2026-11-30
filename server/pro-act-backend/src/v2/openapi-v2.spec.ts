@@ -77,6 +77,7 @@ import { CalendarPreviewService } from '../calendar/calendar-preview.service';
 import { CalendarPublishService } from '../calendar/calendar-publish.service';
 import { CalendarVersionsService } from '../calendar/calendar-versions.service';
 import { CrewsService } from '../calendar/crews.service';
+import { PlantClockService } from '../calendar/plant-clock.service';
 import { CalendarVersion } from '../calendar/entities/calendar-version.entity';
 import { CrewRotation } from '../calendar/entities/crew-rotation.entity';
 import { Crew } from '../calendar/entities/crew.entity';
@@ -265,7 +266,7 @@ class IntakeModuleStub {}
 })
 class SignalsModuleStub {}
 
-/** Stands in for the plan 2.1 calendar module (versions, publication, preview, crews, sites). */
+/** Stands in for the plan 2.1 calendar module (versions, publication, preview, crews, sites, plant clock). */
 @Module({
   providers: [
     { provide: SitesService, useValue: {} },
@@ -273,6 +274,7 @@ class SignalsModuleStub {}
     { provide: CalendarPublishService, useValue: {} },
     { provide: CalendarPreviewService, useValue: {} },
     { provide: CrewsService, useValue: {} },
+    { provide: PlantClockService, useValue: {} },
   ],
   exports: [
     SitesService,
@@ -280,6 +282,7 @@ class SignalsModuleStub {}
     CalendarPublishService,
     CalendarPreviewService,
     CrewsService,
+    PlantClockService,
   ],
 })
 class CalendarModuleStub {}

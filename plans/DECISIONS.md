@@ -1962,3 +1962,11 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 | N3 | **No SuperAdmin exception for plant-rule sign-off.** The author of a draft can never approve it, whatever their role; SuperAdmin may approve other people's drafts. Self-approval answers 403 `SEPARATION_OF_DUTIES`. Follows decision 24 ("a second person"). | P6 6.2 (pre-flight N01) |
 | N4 | **No code-default fallbacks for plant rules.** When no approved OEE / tolerance policy is in force, the downtime report's calendar basis and the day-coding gate answer 422 "not configured" (`POLICY_NOT_APPROVED`) like every other policy read, and readiness shows the missing sign-off. | P6 (pre-flight N04) |
 | N5 | HDPE-TRAIN's policy change for transition loss (P5 5.1) goes through **draft and second-person approval** via the API (a planner drafts, a second person approves), not a direct insert. | P5 5.1 / 5.15 (pre-flight N16) |
+
+### 2026-11-30 — Plant clock API: `calendarSystem`, hook location (engineering, Task 1.3, C10)
+
+Engineering deviations from spec 04 (`docs/foundation/04_FIX_PLAN.md`, task 1.3), no owner input needed:
+
+- **`GET /v2/plant-clock` names the month calendar `calendarSystem`, not `financialCalendar`.** Decision 7 keeps one month calendar per plant, used by reports and month close: the existing tenant `calendar_system` (`gregorian` | `persian`). The API reuses that name; its OpenAPI description reads "Month calendar of reports and month close".
+- The view also carries `operationalDate`, `dayWindow`, `weekKey`, `monthKey` and `range` (production days of `fromDate`–`toDate`), so the frontend never computes a production day (decision 8).
+- **The frontend hook `usePlantClock()` lives in `src/api/v2/queries/`** (where the server-query hooks live), not in `src/lib/dates` (Task 1.8a).

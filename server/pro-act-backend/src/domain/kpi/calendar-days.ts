@@ -1,16 +1,8 @@
 import { DateTime } from 'luxon';
 import { BoundedInterval } from '../time/interval-algebra';
+import { CalendarDay, plantDays } from '../time/plant-days';
 
-/** One production day of the plant clipped to a window: its operational date and UTC bounds. */
-export interface CalendarDay {
-  /** operational date (YYYY-MM-DD): the local date on which the day starts */
-  localDate: string;
-  start: Date;
-  end: Date;
-}
-
-/** Upper bound of days one window may produce (the reports allow 400 days). */
-const MAX_DAYS = 402;
+export type { CalendarDay } from '../time/plant-days';
 
 function timeParts(dayStart: string): {
   hour: number;
@@ -43,33 +35,16 @@ export function operationalDateOf(
   return local.toISODate() ?? '';
 }
 
-const nextDate = (localDate: string) =>
-  DateTime.fromISO(localDate, { zone: 'UTC' }).plus({ days: 1 }).toISODate() ??
-  '';
-
 /**
- * The plant's production days (24 h of calendar time in the plant timezone from the operational day start,
- * 23 or 25 h on a DST change) that intersect `window`, each clipped to it (half-open). Days are contiguous
- * and sorted; an empty window gives none.
+ * Legacy single-day-start form of `plantDays` (Task 1.3, A18a): the plant's production days in `zone` from one
+ * fixed `dayStart` that intersect `window`, clipped to it. Task 1.5 deletes it in favour of `PlantClock.daysIn`.
  */
 export function calendarDays(
   window: BoundedInterval,
   zone: string,
   dayStart: string,
 ): CalendarDay[] {
-  const days: CalendarDay[] = [];
-  let localDate = operationalDateOf(window.start, zone, dayStart);
-  while (days.length < MAX_DAYS) {
-    const start = dayStartAt(localDate, zone, dayStart);
-    if (start >= window.end) break;
-    const following = nextDate(localDate);
-    const end = dayStartAt(following, zone, dayStart);
-    const clippedStart = start > window.start ? start : window.start;
-    const clippedEnd = end < window.end ? end : window.end;
-    if (clippedEnd > clippedStart) {
-      days.push({ localDate, start: clippedStart, end: clippedEnd });
-    }
-    localDate = following;
-  }
-  return days;
+  const firstDate = operationalDateOf(window.start, zone, dayStart);
+  const startOf = (localDate: string) => dayStartAt(localDate, zone, dayStart);
+  return plantDays(window, firstDate, startOf);
 }

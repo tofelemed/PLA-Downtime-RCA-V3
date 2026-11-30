@@ -1633,6 +1633,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/plant-clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The plant clock: zone, week, weekend, month calendar and the production day of an instant
+         * @description Computed by the server in the plant zone from the day start of the published site calendar version in force. Without a published calendar the production-day fields are null and a range is 422 NO_PUBLISHED_CALENDAR. 422 INVALID_DATE_RANGE for only one of fromDate / toDate, toDate before fromDate or a range over REPORT_MAX_WINDOW_DAYS days; 422 PLANT_TIMEZONE_MISSING for a plant without a valid IANA zone; 422 VALIDATION_FAILED (field at) for an instant without seconds and an offset.
+         */
+        get: operations["PlantClockV2Controller_view_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/crews": {
         parameters: {
             query?: never;
@@ -9078,6 +9098,110 @@ export interface components {
             /** @description An inline candidate definition */
             candidateVersion?: components["schemas"]["CalendarDefinitionDto"];
         };
+        PlantClockWindowV2View: {
+            /**
+             * Format: date-time
+             * @example 2026-11-02T02:30:00.000Z
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Exclusive
+             * @example 2026-11-03T02:30:00.000Z
+             */
+            end: string;
+        };
+        PlantClockDayV2View: {
+            /**
+             * Format: date-time
+             * @example 2026-11-02T02:30:00.000Z
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Exclusive
+             * @example 2026-11-03T02:30:00.000Z
+             */
+            end: string;
+            /**
+             * Format: date
+             * @example 2026-11-02
+             */
+            date: string;
+        };
+        PlantClockRangeV2View: {
+            /**
+             * Format: date-time
+             * @example 2026-11-02T02:30:00.000Z
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Exclusive
+             * @example 2026-11-03T02:30:00.000Z
+             */
+            end: string;
+            /**
+             * Format: date
+             * @example 2026-11-01
+             */
+            fromDate: string;
+            /**
+             * Format: date
+             * @example 2026-11-14
+             */
+            toDate: string;
+            days: components["schemas"]["PlantClockDayV2View"][];
+        };
+        PlantClockV2View: {
+            /**
+             * @description IANA zone of the plant
+             * @example Asia/Tehran
+             */
+            timeZone: string;
+            /**
+             * Format: date-time
+             * @description The instant asked about (default now), ISO 8601 Z
+             */
+            at: string;
+            /**
+             * Format: date
+             * @description Production day of `at`; null = no published calendar
+             */
+            operationalDate: string | null;
+            /**
+             * @description HH:mm of the calendar version in force on operationalDate
+             * @example 06:00
+             */
+            dayStart: string | null;
+            dayWindow: components["schemas"]["PlantClockWindowV2View"] | null;
+            /** Format: uuid */
+            calendarVersionId: string | null;
+            /** @enum {string} */
+            weekStart: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+            /** @description ISO week (Monday weeks) or the first date of the week */
+            weekKey: string | null;
+            /**
+             * @description ISO weekdays that are not working days: 1 = Monday … 7 = Sunday
+             * @example [
+             *       4,
+             *       5
+             *     ]
+             */
+            weekendDays: number[];
+            /**
+             * @description Month calendar of reports and month close
+             * @enum {string}
+             */
+            calendarSystem: "gregorian" | "persian";
+            /**
+             * @description YYYY-MM of operationalDate in calendarSystem
+             * @example 1405-08
+             */
+            monthKey: string | null;
+            /** @description Only with fromDate and toDate */
+            range: components["schemas"]["PlantClockRangeV2View"] | null;
+        };
         CrewCreateDto: {
             /**
              * Format: uuid
@@ -14334,6 +14458,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PlantClockV2Controller_view_v2: {
+        parameters: {
+            query?: {
+                /** @description Instant asked about, with seconds and an offset (Z or ±HH:MM); default now */
+                at?: string;
+                /** @description First production day of a range (inclusive); only together with toDate */
+                fromDate?: string;
+                /** @description Last production day of a range (inclusive); only together with fromDate, at most REPORT_MAX_WINDOW_DAYS days */
+                toDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlantClockV2View"];
+                };
             };
         };
     };

@@ -86,6 +86,7 @@ import { CalendarsV2Service } from './calendars/calendars-v2.service';
 import { CalendarInForceV2Service } from './calendars/calendar-in-force-v2.service';
 import { CalendarPublishedWithV2Service } from './calendars/calendar-published-with-v2.service';
 import { CrewsV2Controller } from './calendars/crews-v2.controller';
+import { PlantClockV2Controller } from './calendars/plant-clock-v2.controller';
 import { ProductionProfile } from '../profiles/entities/production-profile.entity';
 import { UnitProductRate } from '../profiles/entities/unit-product-rate.entity';
 import { ValuationRate } from '../profiles/entities/valuation-rate.entity';
@@ -300,6 +301,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SignalsV2Controller,
     CalendarVersionsV2Controller,
     CalendarScheduleV2Controller,
+    PlantClockV2Controller,
     CrewsV2Controller,
     ProfilesV2Controller,
     RatesV2Controller,
