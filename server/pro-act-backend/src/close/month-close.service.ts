@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { requireTenantRole } from '../auth/roles/require-tenant-role';
+import { asPlantClockUnprocessable } from '../calendar/plant-clock.service';
 import { appendAudit } from '../common/audit/audit-trail';
 import { Clock } from '../common/clock/clock';
 import {
@@ -143,30 +144,21 @@ export class MonthCloseService {
     selector: MonthSelector,
     now: Date,
   ): Promise<MonthCloseSnapshot> {
-    const context = await loadMonthContext(manager, this.policies, {
-      tenantId,
-      selector,
-      now,
-    });
-    const dates = { tenantId, ...context.month };
-    const { endsAt, ...coverage } = await monthCoverage(
-      manager,
-      dates,
-      context.calendar.timezone,
+    // a plant without a time zone is 422 PLANT_TIMEZONE_MISSING (Task 1.4)
+    const context = await asPlantClockUnprocessable(() =>
+      loadMonthContext(manager, this.policies, { tenantId, selector, now }),
     );
+    const dates = { tenantId, ...context.month };
+    // the plant clock's zone (`plantCloseCalendar`, Task 1.4)
+    const zone = context.calendar.timezone;
+    const { endsAt, ...coverage } = await monthCoverage(manager, dates, zone);
     const prerequisites = {
       ...(await monthPrerequisites(manager, dates)),
       ...coverage,
       ...(await monthUncovered(manager, dates, now)),
     };
     const totals = await adjustmentTotals(manager, dates);
-    const history = context.row
-      ? await manager.find(MonthCloseAction, {
-          where: { monthCloseId: context.row.id },
-          order: { createdAt: 'DESC', id: 'DESC' },
-          take: HISTORY_LIMIT,
-        })
-      : [];
+    const history = await historyOf(manager, context.row);
     return {
       context,
       prerequisites,
@@ -286,6 +278,19 @@ export class MonthCloseService {
 }
 
 /** Display names of the month's signers and history actors (one query). */
+/** The latest steps of a month (none before its first step). */
+function historyOf(
+  manager: EntityManager,
+  row: MonthClose | null,
+): Promise<MonthCloseAction[]> {
+  if (!row) return Promise.resolve([]);
+  return manager.find(MonthCloseAction, {
+    where: { monthCloseId: row.id },
+    order: { createdAt: 'DESC', id: 'DESC' },
+    take: HISTORY_LIMIT,
+  });
+}
+
 async function namesOf(
   manager: EntityManager,
   row: MonthClose | null,

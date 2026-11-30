@@ -207,17 +207,27 @@ describe('SitesV2Service', () => {
     });
   });
 
-  it('keeps an explicit zone and day start', async () => {
+  it('keeps an explicit day start; the zone may only repeat the plant zone (Task 1.4)', async () => {
     const { service, saved } = setup();
     await service.create(context(), {
       name: 'Port',
-      timezone: 'Asia/Dubai',
+      timezone: 'Asia/Tehran',
       operationalDayStart: '07:00',
     });
     expect(saved[0]).toMatchObject({
-      timezone: 'Asia/Dubai',
+      timezone: 'Asia/Tehran',
       operationalDayStart: '07:00',
     });
+  });
+
+  it('refuses another zone than the plant zone with 422 TIMEZONE_NOT_PLANT_ZONE and stores nothing', async () => {
+    const { service, saved } = setup();
+    expect(
+      await errorCode(
+        service.create(context(), { name: 'Port', timezone: 'Asia/Dubai' }),
+      ),
+    ).toEqual([422, 'TIMEZONE_NOT_PLANT_ZONE']);
+    expect(saved).toEqual([]);
   });
 
   it('refuses a duplicate name (pre-check and unique index) with 409 SITE_NAME_EXISTS', async () => {

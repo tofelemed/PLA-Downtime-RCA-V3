@@ -2,13 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Site } from '../../calendar/entities/site.entity';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
+import { assertPlantZone } from '../../calendar/plant-zone';
 import { SitesService } from '../../calendar/sites.service';
 import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
-import { isValidTimeZone } from '../../domain/calendar/zone-timeline';
 import { listResponse, ListResponse } from '../common/response';
 import { isUniqueViolation } from '../master-data/common/master-data-errors';
 import { containsPattern } from '../master-data/common/search';
@@ -27,8 +31,8 @@ const NONE = '00000000-0000-0000-0000-000000000000';
 
 /**
  * Sites of the acting plant (DECISIONS 2026-10-22 "Site level is exposed"): list (the default site is
- * created on first use), create and rename. No delete: units, calendars and crews reference sites. Writes are
- * audited by the global audit interceptor.
+ * created on first use), create and rename. No delete: units, calendars and crews reference sites. Every site
+ * has the plant's time zone (Task 1.4, T13). Writes are audited by the global audit interceptor.
  */
 @Injectable()
 export class SitesV2Service {
@@ -74,10 +78,10 @@ export class SitesV2Service {
     const tenantId = requireTenantId(context);
     const plant = await assertSiteWriter(this.sites.manager, context, tenantId);
     const fallback = await this.calendarSites.defaultSite(tenantId);
-    const plantZone = plant.timezone?.trim() ?? '';
-    const timezone =
-      input.timezone ??
-      (isValidTimeZone(plantZone) ? plantZone : fallback.timezone);
+    const clock = await asPlantClockUnprocessable(() =>
+      loadPlantClock(this.sites.manager, tenantId),
+    );
+    assertPlantZone(clock.timeZone, input.timezone, 'timezone');
     const name = { tenantId, name: input.name };
     const site = await this.writeNamed(name, (manager) =>
       manager.getRepository(Site).save(
@@ -85,7 +89,7 @@ export class SitesV2Service {
           tenantId,
           organizationId: plant.organizationId,
           name: input.name,
-          timezone,
+          timezone: clock.timeZone,
           timezoneFallback: false,
           operationalDayStart:
             input.operationalDayStart ?? fallback.operationalDayStart,

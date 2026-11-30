@@ -1,6 +1,7 @@
 import { EntityManager } from 'typeorm';
-import { defaultSiteOf } from '../close/close-calendar';
-import { ExportReportType } from './entities/export-job.entity';
+import { loadPlantClock } from '../calendar/plant-clock.service';
+import { PlantClockError } from '../domain/time/plant-clock-error';
+import { ExportJob, ExportReportType } from './entities/export-job.entity';
 
 /** A reason code as it was named when the export was requested. */
 export interface PinnedReasonCode {
@@ -15,7 +16,7 @@ export interface PinnedReasonCode {
  */
 export interface ExportLabels {
   requestedByName: string | null;
-  /** IANA zone of the plant (default site's published calendar, else the plant's own); null = none set */
+  /** IANA zone of the plant (its plant clock, Task 1.4); null = the plant had none, and the job is refused */
   plantTimezone: string | null;
   /** reason code id → code and name (loss-line exports only; empty for period summaries) */
   reasonCodes: Record<string, PinnedReasonCode>;
@@ -49,17 +50,32 @@ async function reasonCodesOf(
   );
 }
 
+/** The plant clock's zone, or null when the plant has none: the request still queues the job, which the worker refuses (A17b). */
 async function plantTimezoneOf(
   manager: EntityManager,
   tenantId: string,
 ): Promise<string | null> {
-  const site = await defaultSiteOf(manager, tenantId);
-  if (site?.timezone) return site.timezone;
-  const rows: Array<{ timezone: string | null }> = await manager.query(
-    `SELECT "timezone" FROM "tenants" WHERE "id" = $1`,
-    [tenantId],
-  );
-  return rows[0]?.timezone ?? null;
+  try {
+    return (await loadPlantClock(manager, tenantId)).timeZone;
+  } catch (error: unknown) {
+    if (
+      error instanceof PlantClockError &&
+      error.code === 'PLANT_TIMEZONE_MISSING'
+    )
+      return null;
+    throw error;
+  }
+}
+
+/**
+ * Whether a job's plant-time columns have no pinned zone (the plant had none at request time): the worker
+ * fails such a job with PLANT_TIMEZONE_MISSING instead of writing a UTC-labelled file (Task 1.4, A17b).
+ * Operating reports pin their own presentation and no labels.
+ */
+export function lacksPlantZone(
+  job: Pick<ExportJob, 'reportType' | 'labels'>,
+): boolean {
+  return job.reportType !== 'ops_report' && !job.labels?.plantTimezone;
 }
 
 async function userNameOf(

@@ -1970,3 +1970,11 @@ Engineering deviations from spec 04 (`docs/foundation/04_FIX_PLAN.md`, task 1.3)
 - **`GET /v2/plant-clock` names the month calendar `calendarSystem`, not `financialCalendar`.** Decision 7 keeps one month calendar per plant, used by reports and month close: the existing tenant `calendar_system` (`gregorian` | `persian`). The API reuses that name; its OpenAPI description reads "Month calendar of reports and month close".
 - The view also carries `operationalDate`, `dayWindow`, `weekKey`, `monthKey` and `range` (production days of `fromDate`–`toDate`), so the frontend never computes a production day (decision 8).
 - **The frontend hook `usePlantClock()` lives in `src/api/v2/queries/`** (where the server-query hooks live), not in `src/lib/dates` (Task 1.8a).
+
+### 2026-11-30 — Duplicate time columns are dropped in Phase 8, not in Task 1.4 (engineering, Task 1.4, C09)
+
+Engineering deviation from spec 04 (`docs/foundation/04_FIX_PLAN.md`, table row 1.4), no owner input needed:
+
+- **Spec 04 drops the duplicate time columns in Task 1.4. They stay until Phase 8**, where one contract migration `DropDuplicateTimeColumns` removes `sites.timezone`, `sites.timezone_fallback`, `sites.operational_day_start` and `calendar_versions.timezone`. `src/database/MIGRATIONS.md` rule 2 (expand / contract) requires it: a column that the previous release still reads is never dropped (contract only in a later migration and release), and the Phase 1 release still reads and writes these columns (the site view, the generator's `version.timezone`, `loadPlantDay` until Task 1.5).
+- Until then the plant (tenant `timezone`) is the only owner of the zone (decision 4). Every write of a site or calendar version stores the plant zone (another zone is 422 `TIMEZONE_NOT_PLANT_ZONE`), a plant zone change moves every site and draft calendar version with it, and the listed readers use the plant clock (`clock.timeZone`). `sites.timezone`, `sites.timezone_fallback` and `calendar_versions.timezone` are written equal to the plant zone and no longer read for time. `sites.operational_day_start` stops being written in Task 1.5.
+- A plant zone change while a published calendar version exists stays refused by the existing 409 `TIMEZONE_LOCKED` (`plant-timezone-lock.ts`), so every version keeps the plant's zone. No second refusal code is added.

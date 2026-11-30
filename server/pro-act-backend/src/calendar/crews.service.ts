@@ -8,6 +8,7 @@ import {
 import { scopedQuery } from '../common/query/scoped-query';
 import { appConfig } from '../config/app-config';
 import { RotationPattern } from '../domain/calendar/crew-rotation';
+import { PlantClock } from '../domain/time/plant-clock';
 import {
   addDays,
   isLocalDate,
@@ -25,7 +26,12 @@ import {
 } from './calendar-materializer.service';
 import { CrewRotation } from './entities/crew-rotation.entity';
 import { Crew } from './entities/crew.entity';
+import { Site } from './entities/site.entity';
 import { assertSiteWideWriter } from './calendar-scope';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from './plant-clock.service';
 import { SitesService } from './sites.service';
 
 export interface NewRotation {
@@ -97,6 +103,9 @@ export class CrewsService {
     });
     if (!crew) throw invalidReference('crewId', 'crew');
     assertRotation(input);
+    const clock = await asPlantClockUnprocessable(() =>
+      loadPlantClock(this.rotations.manager, tenantId),
+    );
     const rotation = await this.rotations.save(
       this.rotations.create({
         tenantId,
@@ -109,16 +118,34 @@ export class CrewsService {
       }),
     );
     const site = await this.sites.resolve(tenantId, crew.siteId);
-    const tomorrow = addDays(this.materializer.today(site), 1);
-    const materialization = await this.materializer.materialize({
+    const materialization = await this.regenerateAhead(
+      site,
+      clock,
+      context.userId,
+    );
+    return { rotation, materialization };
+  }
+
+  /**
+   * Regenerates the site's instances from tomorrow on the plant clock, so the new rotation names their crews.
+   * Before the plant has a site calendar no production day can be named: nothing is regenerated, and the
+   * next publication assigns the crews (Task 1.4).
+   */
+  private async regenerateAhead(
+    site: Site,
+    clock: PlantClock,
+    actorId: string | null,
+  ): Promise<UnitMaterialization[]> {
+    if (!clock.hasCalendar()) return [];
+    const tomorrow = addDays(this.materializer.today(clock), 1);
+    return this.materializer.materialize({
       site,
       unitIds: await this.sites.unitIdsOf(site),
       from: tomorrow,
       to: addDays(tomorrow, appConfig().CALENDAR_HORIZON_DAYS - 1),
       replaceFrom: tomorrow,
-      actorId: context.userId,
+      actorId,
     });
-    return { rotation, materialization };
   }
 }
 

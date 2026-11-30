@@ -92,6 +92,31 @@ describe('production events v2: Event Hub filters and CSV export', () => {
     expect(loss[14]).toBe('Critical');
     expect(Number(loss[17])).toBe(12.5);
     expect(response.text).not.toContain(world.unitA1);
+    // the plant-time columns use the plant clock's zone (UTC in this world, Task 1.4)
+    const plantStart = HEADER.split(',').indexOf('start_plant');
+    expect(iow[plantStart]).toBe(
+      at('09:30').toISOString().replace('.000Z', '+00:00'),
+    );
+  });
+
+  it('a plant without a time zone gets 422 PLANT_TIMEZONE_MISSING, never a UTC-labelled file (Task 1.4, A17b)', async () => {
+    const zone = (timezone: string | null) =>
+      harness.dataSource.query(
+        `UPDATE tenants SET timezone = $2 WHERE id = $1`,
+        [world.tenantA, timezone],
+      );
+    await zone(null);
+    try {
+      const refused = await get('/export', {
+        from: at('08:00').toISOString(),
+        to: at('10:00').toISOString(),
+      }).expect(422);
+      expect((refused.body as { code: string }).code).toBe(
+        'PLANT_TIMEZONE_MISSING',
+      );
+    } finally {
+      await zone('UTC');
+    }
   });
 
   it('422 without from, with a reversed window or over 400 days', async () => {

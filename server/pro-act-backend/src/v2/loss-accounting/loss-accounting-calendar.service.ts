@@ -6,6 +6,10 @@ import { versionOn } from '../../calendar/calendar-resolution';
 import { CalendarVersionsService } from '../../calendar/calendar-versions.service';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { Site } from '../../calendar/entities/site.entity';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
 import { SitesService } from '../../calendar/sites.service';
 import { RequestContext } from '../../common/context/request-context';
 import { appConfig } from '../../config/app-config';
@@ -15,6 +19,7 @@ import {
   normalizeTime,
   wallOfDate,
 } from '../../domain/calendar/wall-clock';
+import { PlantClock } from '../../domain/time/plant-clock';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { parseLossAccounting } from '../../periods/loss-accounting-policy';
 import { PeriodMaterializerService } from '../../periods/period-materializer.service';
@@ -38,12 +43,18 @@ import {
   unitsOnSiteCalendar,
 } from './loss-accounting-switch';
 
+/** The plant clock; a plant without a zone is 422 PLANT_TIMEZONE_MISSING (Task 1.4, A17b). */
+const plantClockOf = (manager: EntityManager, tenantId: string) =>
+  asPlantClockUnprocessable(() => loadPlantClock(manager, tenantId));
+
 /** No unit has this id: versionOn then sees the site calendar only. */
 const NO_UNIT = '00000000-0000-0000-0000-000000000000';
 
 /** What approving a day-grain version does to the calendar. */
 export interface DailyCalendarPlan {
   site: Site;
+  /** the plant clock: its zone is the zone of every date and boundary here (Task 1.4) */
+  clock: PlantClock;
   /** the unit override scope; null = the site calendar */
   scopeUnitId: string | null;
   unitIds: string[];
@@ -100,7 +111,12 @@ export class LossAccountingCalendarService {
     const site = scopeUnitId
       ? (await this.sites.unitWithSite(row.tenantId, scopeUnitId)).site
       : await this.sites.defaultSite(row.tenantId);
-    const date = operationalDateAt(effectiveFrom, site.timezone, body.dayStart);
+    const clock = await plantClockOf(manager, row.tenantId);
+    const date = operationalDateAt(
+      effectiveFrom,
+      clock.timeZone,
+      body.dayStart,
+    );
     const unitIds = scopeUnitId
       ? [scopeUnitId]
       : await unitsOnSiteCalendar(
@@ -110,6 +126,7 @@ export class LossAccountingCalendarService {
         );
     const base: DailyCalendarPlan = {
       site,
+      clock,
       scopeUnitId,
       unitIds,
       dayStart: body.dayStart,
@@ -180,7 +197,7 @@ export class LossAccountingCalendarService {
     const scope = {
       tenantId: base.site.tenantId,
       unitIds: base.unitIds,
-      zone: base.site.timezone,
+      zone: base.clock.timeZone,
       dayStart: base.dayStart,
     };
     const found = await switchOf(manager, scope, base.effectiveFrom);
@@ -206,7 +223,7 @@ export class LossAccountingCalendarService {
     if (version.republishReason !== DAILY_CALENDAR_MARKER)
       return { ...base, existingVersionId };
     const switchStart = boundaryOf(
-      base.site.timezone,
+      base.clock.timeZone,
       version.effectiveFrom,
       base.dayStart,
     );
@@ -235,7 +252,7 @@ export class LossAccountingCalendarService {
     const periods = await cutPeriods(manager, cut);
     await cutInstances(manager, {
       ...cut,
-      zone: plan.site.timezone,
+      zone: plan.clock.timeZone,
       actorId: context.userId,
     });
     return periods;
@@ -257,7 +274,7 @@ export class LossAccountingCalendarService {
     });
     const orphan = drafts.find(
       (v) =>
-        isDailyDraft(v, plan.dayStart) && v.timezone === plan.site.timezone,
+        isDailyDraft(v, plan.dayStart) && v.timezone === plan.clock.timeZone,
     );
     if (!orphan) return this.createDraft(context, plan);
     if (orphan.effectiveFrom !== plan.effectiveFrom) {
@@ -277,7 +294,7 @@ export class LossAccountingCalendarService {
     const draft = await this.calendars.create(context, {
       siteId: plan.site.id,
       unitId: plan.scopeUnitId ?? undefined,
-      timezone: plan.site.timezone,
+      timezone: plan.clock.timeZone,
       operationalDayStart: plan.dayStart,
       shiftTemplates: [
         {
@@ -296,11 +313,11 @@ export class LossAccountingCalendarService {
     return draft.id;
   }
 
-  /** The effective date, but not further back than a publication generates past dates. */
+  /** The effective date, but not further back than a publication generates past dates (day start: Task 1.5). */
   private regenerateFrom(plan: DailyCalendarPlan): string {
     const today = operationalDateAt(
       new Date(),
-      plan.site.timezone,
+      plan.clock.timeZone,
       normalizeTime(plan.site.operationalDayStart),
     );
     const earliest = addDays(today, -appConfig().CALENDAR_BACKFILL_DAYS);

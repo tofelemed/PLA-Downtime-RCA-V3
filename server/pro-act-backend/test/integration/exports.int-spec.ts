@@ -189,6 +189,44 @@ describe('report exports (plan 2.9)', () => {
     }
   });
 
+  it('a plant without a time zone gets no export: the job fails with PLANT_TIMEZONE_MISSING and no file is written (A17b)', async () => {
+    const [{ timezone }] = await env.rows<{ timezone: string | null }>(
+      `SELECT timezone FROM tenants WHERE id = $1`,
+      [env.world.tenantA],
+    );
+    await env.rows(`UPDATE tenants SET timezone = NULL WHERE id = $1`, [
+      env.world.tenantA,
+    ]);
+    let jobId = '';
+    try {
+      jobId = await env.exportDay();
+    } finally {
+      await env.rows(`UPDATE tenants SET timezone = $2 WHERE id = $1`, [
+        env.world.tenantA,
+        timezone,
+      ]);
+    }
+    await env.runExports();
+    const [row] = await env.rows<{
+      state: string;
+      error_code: string | null;
+      object_key: string | null;
+    }>(`SELECT state, error_code, object_key FROM export_jobs WHERE id = $1`, [
+      jobId,
+    ]);
+    expect(row).toEqual({
+      state: 'failed',
+      error_code: 'PLANT_TIMEZONE_MISSING',
+      object_key: null,
+    });
+    expect((await env.exportJob(jobId)).error).toMatchObject({
+      code: 'PLANT_TIMEZONE_MISSING',
+    });
+    const tenantDir = join(env.storageDir, env.world.tenantA);
+    const files = existsSync(tenantDir) ? readdirSync(tenantDir) : [];
+    expect(files.filter((f) => f.startsWith(jobId))).toEqual([]);
+  });
+
   it('content is bound to the revisions pinned at request time; re-rendering reproduces the hash', async () => {
     const jobId = await env.exportDay();
     const revised = await env

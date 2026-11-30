@@ -86,11 +86,12 @@ describe('page 44 organizations & plants', () => {
     expect(within(dialog).getByRole('link', { name: 'Plant settings' })).toHaveAttribute('href', '/admin?tab=settings');
   });
 
-  it('sites help: set-once time zone and day start (Ask 44.2)', async () => {
+  it('sites help: set-once day start (Ask 44.2); the time zone is always the plant’s (Task 1.4)', async () => {
     show();
     await rowOf(/HDPE-TRAIN/);
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Sites of HDPE plant' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('To change them, add a new site and move the units to it.');
+    expect(screen.getByRole('dialog')).toHaveTextContent('To change it, add a new site and move the units to it.');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Every site uses the plant’s time zone.');
   });
 
   it('codes in the monospace identifier style', async () => {

@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { appConfig } from '../config/app-config';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
 import { ExportJob } from './entities/export-job.entity';
+import { lacksPlantZone } from './export-labels';
 import { Checkpoint, ExportRenderer, RenderResult } from './export-renderer';
 import { ExportStorage } from './export-storage';
 
@@ -14,7 +15,8 @@ const HOUR_SECONDS = 3600;
  * with `FOR UPDATE SKIP LOCKED` under a lease, renders them, and finishes them under the same lease.
  * Each page checkpoint extends the lease, records progress (`processed`, `pending`) and honours a
  * cancellation request: the job becomes `cancelled` (with `partial` when sources had been rendered) and
- * keeps no file. A job is attempted at most EXPORT_JOB_MAX_ATTEMPTS times. Expired files are purged.
+ * keeps no file. A job is attempted at most EXPORT_JOB_MAX_ATTEMPTS times. A job pinned without a plant zone
+ * fails with PLANT_TIMEZONE_MISSING and writes nothing (Task 1.4, A17b). Expired files are purged.
  */
 @Injectable()
 export class ExportJobsService {
@@ -81,6 +83,15 @@ export class ExportJobsService {
         owner,
         'ATTEMPTS_EXHAUSTED',
         'the export was attempted too often',
+      );
+      return;
+    }
+    if (lacksPlantZone(job)) {
+      await this.fail(
+        job,
+        owner,
+        'PLANT_TIMEZONE_MISSING',
+        'the plant had no time zone when the export was requested; set it in Plant settings and request the export again',
       );
       return;
     }

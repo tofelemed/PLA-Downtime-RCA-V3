@@ -1478,7 +1478,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft calendar version (next version of the site calendar or unit override)
-         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE); timezone and operational day start default to the site. Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, INVALID_TIMEZONE, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
+         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. The operational day start defaults to the site. Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
          */
         post: operations["CalendarVersionsV2Controller_create_v2"];
         delete?: never;
@@ -1523,7 +1523,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft calendar version
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead).
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.
          */
         patch: operations["CalendarVersionsV2Controller_update_v2"];
         trace?: never;
@@ -1539,7 +1539,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a calendar version and generate its shift instances
-         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin.
+         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE.
          */
         post: operations["CalendarVersionsV2Controller_publish_v2"];
         delete?: never;
@@ -1563,7 +1563,7 @@ export interface paths {
         put?: never;
         /**
          * Create a site in the acting plant
-         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). `timezone` defaults to the plant’s, `operationalDayStart` to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).
+         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. `operationalDayStart` defaults to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).
          */
         post: operations["SitesV2Controller_create_v2"];
         delete?: never;
@@ -1624,7 +1624,7 @@ export interface paths {
         put?: never;
         /**
          * Preview a candidate calendar for one unit without storing anything
-         * @description Exactly one of candidateVersionId (a version of the unit or its site) and candidateVersion (inline). Returns the instances, DST / crew warnings and the diff against the stored instances; at most 62 days.
+         * @description Exactly one of candidateVersionId (a version of the unit or its site) and candidateVersion (inline). An inline candidate is in the plant time zone (another `candidateVersion.timezone`: 422 TIMEZONE_NOT_PLANT_ZONE; a plant without a zone: 422 PLANT_TIMEZONE_MISSING). Returns the instances, DST / crew warnings and the diff against the stored instances; at most 62 days.
          */
         post: operations["CalendarScheduleV2Controller_preview_v2"];
         delete?: never;
@@ -8987,7 +8987,7 @@ export interface components {
         };
         CalendarVersionCreateDto: {
             /**
-             * @description IANA zone; default: the site timezone
+             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
              * @example Asia/Tehran
              */
             timezone?: string;
@@ -9024,7 +9024,7 @@ export interface components {
         };
         CalendarVersionPatchDto: {
             /**
-             * @description IANA zone; default: the site timezone
+             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
              * @example Asia/Tehran
              */
             timezone?: string;
@@ -9061,7 +9061,7 @@ export interface components {
         };
         CalendarDefinitionDto: {
             /**
-             * @description IANA zone; default: the site timezone
+             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
              * @example Asia/Tehran
              */
             timezone?: string;
@@ -11897,7 +11897,7 @@ export interface components {
             /** @example North yard */
             name: string;
             /**
-             * @description IANA time zone; default = the plant time zone
+             * @description IANA time zone. Optional: a site always has the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
              * @example Asia/Tehran
              */
             timezone?: string;

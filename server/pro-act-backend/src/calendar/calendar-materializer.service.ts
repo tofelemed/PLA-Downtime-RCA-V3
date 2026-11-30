@@ -3,12 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Between, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { assignCrews } from '../domain/calendar/crew-rotation';
 import { GeneratedShift } from '../domain/calendar/calendar.types';
-import {
-  instancesHash,
-  operationalDateAt,
-} from '../domain/calendar/schedule-metrics';
+import { instancesHash } from '../domain/calendar/schedule-metrics';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import { datesInRange, normalizeTime } from '../domain/calendar/wall-clock';
+import { datesInRange } from '../domain/calendar/wall-clock';
+import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
   invalid,
@@ -62,13 +60,9 @@ export class CalendarMaterializerService {
     private readonly rotations: CrewRotationsLoader,
   ) {}
 
-  /** Operational date "today" at the site. */
-  today(site: Site, now: Date = new Date()): string {
-    return operationalDateAt(
-      now,
-      site.timezone,
-      normalizeTime(site.operationalDayStart),
-    );
+  /** Production day "today" on the plant clock (Task 1.4): the plant zone and the day start in force. */
+  today(clock: PlantClock, now: Date = new Date()): string {
+    return clock.operationalDateAt(now);
   }
 
   /** Runs inside `manager`'s transaction when one is given (publication), else one per unit. */

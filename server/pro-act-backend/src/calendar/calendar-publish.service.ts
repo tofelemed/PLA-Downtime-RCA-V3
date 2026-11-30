@@ -3,7 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
 import { appConfig } from '../config/app-config';
-import { addDays, isLocalDate } from '../domain/calendar/wall-clock';
+import {
+  addDays,
+  isLocalDate,
+  normalizeTime,
+} from '../domain/calendar/wall-clock';
+import { PlantClock } from '../domain/time/plant-clock';
 import { requestRecalculation } from '../periods/period-recalc';
 import { conflict, invalid } from './calendar-errors';
 import {
@@ -19,6 +24,11 @@ import { calendarRecalcRequest } from './calendar-recalc';
 import { definitionOf } from './calendar-resolution';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from './plant-clock.service';
+import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
 export interface PublishCommand {
@@ -31,6 +41,14 @@ export interface PublishCommand {
 export interface PublishResult {
   version: CalendarVersion;
   materialization: UnitMaterialization[];
+}
+
+/** One publication: the version as read, the command, and the site and units it governs. */
+interface Publication {
+  current: CalendarVersion;
+  command: PublishCommand;
+  site: Site;
+  unitIds: string[];
 }
 
 /**
@@ -88,29 +106,45 @@ export class CalendarPublishService {
       : await this.sites.unitIdsOf(site);
     const run = <T>(work: (m: EntityManager) => Promise<T>): Promise<T> =>
       manager ? work(manager) : this.versions.manager.transaction(work);
-    const result = await run(async (tx) => {
-      const version = await this.markPublished(tx, context, current, command);
-      const window = this.window(site, version, command);
-      const materialization = window
-        ? await this.materializer.materialize(
-            { site, unitIds, ...window, actorId: context.userId },
-            tx,
-          )
-        : [];
-      const recalc = calendarRecalcRequest({
-        tenantId: version.tenantId,
-        unitIds,
-        regenerateFrom: command.regenerateFrom,
-        actorId: context.userId,
-      });
-      if (recalc) await requestRecalculation(tx, recalc);
-      return { version, materialization };
-    });
+    const publication = { current, command, site, unitIds };
+    const result = await run((tx) => this.publishIn(tx, context, publication));
     this.logger.log(
       `Calendar version ${current.id} (v${current.version}) published; ` +
         `${result.materialization.reduce((n, m) => n + m.insertedInstances, 0)} instance(s) written`,
     );
     return result;
+  }
+
+  /**
+   * Marks the version published, then generates its instances around "today" of the publication clock and
+   * requests the recalculation. A draft stored in another zone than the plant's is refused (Task 1.4).
+   */
+  private async publishIn(
+    tx: EntityManager,
+    context: RequestContext,
+    job: Publication,
+  ): Promise<PublishResult> {
+    const { current, command, site, unitIds } = job;
+    const version = await this.markPublished(tx, context, current, command);
+    const clock = await publicationClock(tx, version);
+    if (current.state === 'draft') {
+      assertPlantZone(clock.timeZone, current.timezone, 'timezone');
+    }
+    const window = this.window(clock, version, command);
+    const materialization = window
+      ? await this.materializer.materialize(
+          { site, unitIds, ...window, actorId: context.userId },
+          tx,
+        )
+      : [];
+    const recalc = calendarRecalcRequest({
+      tenantId: version.tenantId,
+      unitIds,
+      regenerateFrom: command.regenerateFrom,
+      actorId: context.userId,
+    });
+    if (recalc) await requestRecalculation(tx, recalc);
+    return { version, materialization };
   }
 
   private async markPublished(
@@ -136,11 +170,11 @@ export class CalendarPublishService {
 
   /** Dates to materialize and the first date that may be regenerated. */
   private window(
-    site: Site,
+    clock: PlantClock,
     version: CalendarVersion,
     command: PublishCommand,
   ): { from: string; to: string; replaceFrom: string } | null {
-    const today = this.materializer.today(site);
+    const today = this.materializer.today(clock);
     // CALENDAR_BACKFILL_DAYS back at most; instances kept CALENDAR_HORIZON_DAYS ahead (plan 2.1 step 4)
     const { CALENDAR_BACKFILL_DAYS, CALENDAR_HORIZON_DAYS } = appConfig();
     const earliest = addDays(today, -CALENDAR_BACKFILL_DAYS);
@@ -158,6 +192,30 @@ export class CalendarPublishService {
     }
     return to < from ? null : { from, to, replaceFrom };
   }
+}
+
+/**
+ * The clock that names "today" for a publication (Task 1.4): the plant clock, read after the version is marked
+ * published, so a first site calendar names its own day. Before the plant has a site calendar (a first unit
+ * override, or a version of another site), the published version's own day start in the plant zone: the only
+ * day start that exists, never an assumed one.
+ */
+async function publicationClock(
+  manager: EntityManager,
+  version: CalendarVersion,
+): Promise<PlantClock> {
+  const clock = await asPlantClockUnprocessable(() =>
+    loadPlantClock(manager, version.tenantId),
+  );
+  if (clock.hasCalendar()) return clock;
+  const own = {
+    calendarVersionId: version.id,
+    version: version.version,
+    effectiveFrom: version.effectiveFrom,
+    effectiveTo: version.effectiveTo,
+    dayStart: normalizeTime(version.operationalDayStart),
+  };
+  return new PlantClock({ ...clock.settings, dayStarts: [own] });
 }
 
 function assertCommand(

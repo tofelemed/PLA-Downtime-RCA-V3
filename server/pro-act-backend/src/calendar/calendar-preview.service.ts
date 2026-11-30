@@ -27,16 +27,23 @@ import { CalendarVersion } from './entities/calendar-version.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
 import { Site } from './entities/site.entity';
 import { diffInstances, InstanceDiff } from './instance-diff';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from './plant-clock.service';
+import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
 export const PREVIEW_MAX_DAYS = 62;
+
+type InlineCandidate = Omit<CalendarContent, 'effectiveFrom' | 'effectiveTo'>;
 
 export interface PreviewRequest {
   unitId: string;
   localFrom: string;
   localTo: string;
   candidateVersionId?: string;
-  candidateVersion?: Omit<CalendarContent, 'effectiveFrom' | 'effectiveTo'>;
+  candidateVersion?: InlineCandidate;
 }
 
 export interface CalendarPreview {
@@ -127,17 +134,7 @@ export class CalendarPreviewService {
       );
     }
     if (request.candidateVersion) {
-      const inline = request.candidateVersion;
-      const definition = definitionOf({
-        timezone: inline.timezone ?? site.timezone,
-        operationalDayStart:
-          inline.operationalDayStart ?? normalizeTime(site.operationalDayStart),
-        shiftTemplates: inline.shiftTemplates,
-        workingIntervals: inline.workingIntervals ?? [],
-        holidays: inline.holidays ?? [],
-        exclusions: inline.exclusions ?? [],
-      });
-      return { id: null, definition };
+      return this.inline(tenantId, site, request.candidateVersion);
     }
     const version = await this.versions.findOne({
       where: { id: request.candidateVersionId, tenantId },
@@ -152,6 +149,32 @@ export class CalendarPreviewService {
       );
     }
     return { id: version.id, definition: definitionOf(version) };
+  }
+
+  /** An inline candidate in the plant zone (another zone is 422 TIMEZONE_NOT_PLANT_ZONE, Task 1.4). */
+  private async inline(
+    tenantId: string,
+    site: Site,
+    inline: InlineCandidate,
+  ): Promise<{ id: null; definition: CalendarDefinition }> {
+    const clock = await asPlantClockUnprocessable(() =>
+      loadPlantClock(this.versions.manager, tenantId),
+    );
+    assertPlantZone(
+      clock.timeZone,
+      inline.timezone,
+      'candidateVersion.timezone',
+    );
+    const definition = definitionOf({
+      timezone: clock.timeZone,
+      operationalDayStart:
+        inline.operationalDayStart ?? normalizeTime(site.operationalDayStart),
+      shiftTemplates: inline.shiftTemplates,
+      workingIntervals: inline.workingIntervals ?? [],
+      holidays: inline.holidays ?? [],
+      exclusions: inline.exclusions ?? [],
+    });
+    return { id: null, definition };
   }
 }
 

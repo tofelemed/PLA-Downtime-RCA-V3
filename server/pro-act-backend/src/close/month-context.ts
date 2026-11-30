@@ -11,6 +11,7 @@ import {
 } from '../domain/close/month-close-machine';
 import { MonthClosePolicy } from '../domain/close/month-close-policy';
 import { resolveMonthKey } from '../domain/close/month-key';
+import { loadPlantClock } from '../calendar/plant-clock.service';
 import {
   defaultSiteOf,
   endOfLocalDay,
@@ -61,9 +62,20 @@ async function monthFor(
   return monthOfDate(localDateOf(now, site?.timezone ?? 'UTC'), calendar);
 }
 
+/** The month a stored row was acted on (its calendar and dates win over a later version). */
+function monthOfRow(row: MonthClose): FinancialMonth {
+  return {
+    calendar: row.calendar as FinancialMonth['calendar'],
+    key: row.monthKey,
+    firstDate: row.firstDate,
+    endDate: row.endDate,
+  };
+}
+
 /**
  * The month of a selector under the `month_close` version in force now; once a month was acted on, the
- * version and dates stored on its row win (its deadlines do not move with a later version).
+ * version and dates stored on its row win (its deadlines do not move with a later version). The zone of the
+ * deadlines is the plant clock's (Task 1.4); a plant without one throws PLANT_TIMEZONE_MISSING.
  */
 export async function loadMonthContext(
   manager: EntityManager,
@@ -86,17 +98,11 @@ export async function loadMonthContext(
   const policy = row
     ? await policies.monthCloseVersion(manager, row.policyId)
     : inForce;
-  const month: FinancialMonth = row
-    ? {
-        calendar: row.calendar as FinancialMonth['calendar'],
-        key: row.monthKey,
-        firstDate: row.firstDate,
-        endDate: row.endDate,
-      }
-    : candidate;
+  const month = row ? monthOfRow(row) : candidate;
   const calendar = await plantCloseCalendar(manager, tenantId, {
     from: month.endDate,
     weekendDays: policy.policy.weekendDays,
+    clock: await loadPlantClock(manager, tenantId),
   });
   const deadlines = closeDeadlines(month, policy.policy, calendar.working);
   return {
@@ -106,9 +112,17 @@ export async function loadMonthContext(
     row,
     calendar,
     deadlines,
-    dueAt: {
-      quantities: endOfLocalDay(deadlines.quantitiesDue, calendar.timezone),
-      finance: endOfLocalDay(deadlines.financeDue, calendar.timezone),
-    },
+    dueAt: dueAtOf(deadlines, calendar.timezone),
+  };
+}
+
+/** The ends of the two due days in the plant zone. */
+function dueAtOf(
+  deadlines: CloseDeadlines,
+  timezone: string,
+): MonthContext['dueAt'] {
+  return {
+    quantities: endOfLocalDay(deadlines.quantitiesDue, timezone),
+    finance: endOfLocalDay(deadlines.financeDue, timezone),
   };
 }

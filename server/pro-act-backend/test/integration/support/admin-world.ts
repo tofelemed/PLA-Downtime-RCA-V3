@@ -31,9 +31,10 @@ export async function seedAdminWorld(
     [world.org1, `O1-${suffix}`, world.org2, `O2-${suffix}`],
   );
   await dataSource.query(
-    `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days) VALUES
-       ($1, $2, 'Plant A', $3, true, 'monday', '{6,7}'), ($4, $5, 'Plant B', $3, true, 'monday', '{6,7}'),
-       ($6, $7, 'Plant C', $8, true, 'monday', '{6,7}')`,
+    // every plant has a zone (UTC here): without one there is no plant clock (Task 1.4, A17b)
+    `INSERT INTO tenants (id, code, name, organization_id, is_active, timezone, week_start, weekend_days) VALUES
+       ($1, $2, 'Plant A', $3, true, 'UTC', 'monday', '{6,7}'), ($4, $5, 'Plant B', $3, true, 'UTC', 'monday', '{6,7}'),
+       ($6, $7, 'Plant C', $8, true, 'UTC', 'monday', '{6,7}')`,
     [
       world.plantA,
       `PA-${suffix}`,

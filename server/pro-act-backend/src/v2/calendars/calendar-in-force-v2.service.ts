@@ -8,10 +8,15 @@ import {
 import { notFound } from '../../calendar/calendar-errors';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { Site } from '../../calendar/entities/site.entity';
-import { RequestContext } from '../../common/context/request-context';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
+import {
+  RequestContext,
+  requireTenantId,
+} from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
-import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
-import { normalizeTime } from '../../domain/calendar/wall-clock';
 import { CalendarPublishedWithV2Service } from './calendar-published-with-v2.service';
 import {
   CalendarVersionV2View,
@@ -33,18 +38,11 @@ const unique = (values: ReadonlyArray<string | null>): string[] => [
   ...new Set(values.filter((value): value is string => Boolean(value))),
 ];
 
-/** The site's production day today, from its zone and day start. */
-const todayAt = (site: Site, now: Date): string =>
-  operationalDateAt(
-    now,
-    site.timezone,
-    normalizeTime(site.operationalDayStart),
-  );
-
 /**
  * Which calendar version governs today (pages 43–63 X-4, page 52 Asks 52.1 and 52.2): the in-force mark on version
  * views and the units of a site on their own calendar. The rule is the server's (`calendar-in-force.ts`), read
- * on the site's production day today; nothing is stored.
+ * on the plant's production day today (the plant clock, Task 1.4: one production day per plant); nothing is
+ * stored.
  */
 @Injectable()
 export class CalendarInForceV2Service {
@@ -96,7 +94,10 @@ export class CalendarInForceV2Service {
       .andWhere('s.id = :siteId', { siteId })
       .getOne();
     if (!site) throw notFound('Site');
-    const asOfDate = todayAt(site, new Date());
+    // without a published site calendar no production day can be named: 422 NO_PUBLISHED_CALENDAR
+    const asOfDate = await asPlantClockUnprocessable(async () =>
+      (await this.plantClock(site.tenantId)).operationalDateAt(new Date()),
+    );
     const own = await scopedQuery(this.versions, 'v', {
       context,
       unitProperty: 'unitId',
@@ -145,17 +146,23 @@ export class CalendarInForceV2Service {
     return inForceIds(family, todayOf);
   }
 
+  /** The plant's production day today for every site; '' (nothing in force) before it has a site calendar. */
   private async todayBySite(
     context: RequestContext,
     siteIds: string[],
   ): Promise<(siteId: string) => string> {
     if (siteIds.length === 0) return () => '';
-    const sites = await scopedQuery(this.sites, 's', { context })
-      .andWhere('s.id IN (:...siteIds)', { siteIds })
-      .getMany();
-    const now = new Date();
-    const days = new Map(sites.map((site) => [site.id, todayAt(site, now)]));
-    // an unknown site has no production day today, so none of its versions is in force
-    return (siteId) => days.get(siteId) ?? '';
+    const clock = await this.plantClock(requireTenantId(context));
+    const today = clock.hasCalendar()
+      ? clock.operationalDateAt(new Date())
+      : '';
+    return () => today;
+  }
+
+  /** The plant clock; a plant without a zone is 422 PLANT_TIMEZONE_MISSING (A17b). */
+  private plantClock(tenantId: string) {
+    return asPlantClockUnprocessable(() =>
+      loadPlantClock(this.versions.manager, tenantId),
+    );
   }
 }

@@ -154,7 +154,9 @@ export class ScheduleExclusionDto {
 export class CalendarDefinitionDto {
   @ApiPropertyOptional({
     example: 'Asia/Tehran',
-    description: 'IANA zone; default: the site timezone',
+    description:
+      'IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 ' +
+      'TIMEZONE_NOT_PLANT_ZONE',
   })
   @IsOptional()
   @IsString()

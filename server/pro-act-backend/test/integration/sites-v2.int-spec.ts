@@ -50,6 +50,11 @@ describe('v2 sites and plant provisioning', () => {
   beforeAll(async () => {
     await harness.start();
     world = await seedAdminWorld(harness.dataSource);
+    // plant A runs on Asia/Tehran (Task 1.4: the plant owns the zone; its sites follow it)
+    await harness.dataSource.query(
+      `UPDATE tenants SET timezone = 'Asia/Tehran' WHERE id = $1`,
+      [world.plantA],
+    );
     app = await createIntegrationApp(harness, {
       modules: [V2Module],
       rlsBinding: true,
@@ -209,5 +214,32 @@ describe('v2 sites and plant provisioning', () => {
       [onNorth.id]: 'North yard',
       [onDefault.id]: 'North yard',
     });
+  });
+
+  it('a new site always gets the plant zone; another zone is 422', async () => {
+    const siteBody = { name: 'North', operationalDayStart: '07:00' };
+    const post = (body: object) =>
+      http()
+        .post('/api/v2/sites')
+        .set(bearer(adminA.token))
+        .set(key())
+        .send(body);
+    const created = await post({ ...siteBody, name: 'Bagging hall' }).expect(
+      201,
+    );
+    expect(bodyOf<SiteItem>(created).timezone).toBe('Asia/Tehran');
+    const refused = await post({
+      ...siteBody,
+      name: 'Warehouse',
+      timezone: 'Asia/Dubai',
+    }).expect(422);
+    expect(bodyOf(refused).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
+    // naming the plant zone itself is accepted
+    const same = await post({
+      ...siteBody,
+      name: 'Silo yard',
+      timezone: 'Asia/Tehran',
+    }).expect(201);
+    expect(bodyOf<SiteItem>(same).timezone).toBe('Asia/Tehran');
   });
 });

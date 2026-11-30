@@ -1,5 +1,8 @@
 import { EntityManager } from 'typeorm';
-import { defaultSiteOf } from '../../close/close-calendar';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
 import { plantIso } from '../../exports/export-words';
 import { CsvValue } from '../../exports/csv';
 import { ProductionEvent } from '../../production-event/production-event.entity';
@@ -87,18 +90,15 @@ function labelOf(
   return labels[key] ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** The plant clock of the export: the default site's (published calendar) zone, else the plant's own. */
+/** The plant clock's zone (Task 1.4); a plant without one is 422 PLANT_TIMEZONE_MISSING, never UTC (A17b). */
 export async function exportTimezoneOf(
   manager: EntityManager,
   tenantId: string,
-): Promise<string | null> {
-  const site = await defaultSiteOf(manager, tenantId);
-  if (site?.timezone) return site.timezone;
-  const rows: Array<{ timezone: string | null }> = await manager.query(
-    `SELECT "timezone" FROM "tenants" WHERE "id" = $1`,
-    [tenantId],
+): Promise<string> {
+  const clock = await asPlantClockUnprocessable(() =>
+    loadPlantClock(manager, tenantId),
   );
-  return rows[0]?.timezone ?? null;
+  return clock.timeZone;
 }
 
 /** The appended cells of one event, in `EXPORT_LABEL_COLUMNS` order. */

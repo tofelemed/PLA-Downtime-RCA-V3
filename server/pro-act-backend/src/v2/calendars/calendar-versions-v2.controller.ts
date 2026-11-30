@@ -106,9 +106,10 @@ export class CalendarVersionsV2Controller {
     summary:
       'Create a draft calendar version (next version of the site calendar or unit override)',
     description:
-      'Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE); timezone and ' +
-      'operational day start default to the site. Two weeks are generated to validate it (422 ' +
-      'OVERLAPPING_SHIFTS, INVALID_TIMEZONE, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
+      'Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone ' +
+      'is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 ' +
+      'PLANT_TIMEZONE_MISSING. The operational day start defaults to the site. Two weeks are generated to ' +
+      'validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async create(
@@ -125,7 +126,8 @@ export class CalendarVersionsV2Controller {
     summary: 'Edit a draft calendar version',
     description:
       'Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: ' +
-      '409 CALENDAR_VERSION_PUBLISHED (create a new version instead).',
+      '409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: ' +
+      'another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.',
   })
   @ApiHeader({ name: 'If-Match', required: true })
   async update(
@@ -149,7 +151,8 @@ export class CalendarVersionsV2Controller {
       'Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) ' +
       'to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason ' +
       '(409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a ' +
-      'draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin.',
+      'draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a ' +
+      'draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async publish(

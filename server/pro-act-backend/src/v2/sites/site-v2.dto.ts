@@ -61,7 +61,9 @@ export class SiteV2CreateDto {
   @ApiPropertyOptional({
     maxLength: 64,
     example: 'Asia/Tehran',
-    description: 'IANA time zone; default = the plant time zone',
+    description:
+      'IANA time zone. Optional: a site always has the plant time zone; any other zone is 422 ' +
+      'TIMEZONE_NOT_PLANT_ZONE',
   })
   @IsOptional()
   @Transform(trimmed)

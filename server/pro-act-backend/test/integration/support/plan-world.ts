@@ -2,6 +2,7 @@ import { INestApplication, Type } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { CalendarMaterializerService } from '../../../src/calendar/calendar-materializer.service';
+import { syncPlantZone } from '../../../src/calendar/plant-zone';
 import { SitesService } from '../../../src/calendar/sites.service';
 import { PlanGenerationJobsService } from '../../../src/plans/plan-generation-jobs.service';
 import { ProductionEventModule } from '../../../src/production-event/production-event.module';
@@ -257,6 +258,16 @@ export class PlanWorld {
   }
 
   private async seedCalendar(): Promise<void> {
+    // the plant owns the zone (Task 1.4): tenant A runs on Asia/Tehran before its calendar is written
+    await this.rows(
+      `UPDATE tenants SET timezone = 'Asia/Tehran' WHERE id = $1`,
+      [this.world.tenantA],
+    );
+    await syncPlantZone(
+      this.harness.dataSource.manager,
+      this.world.tenantA,
+      'Asia/Tehran',
+    );
     const created = await this.post('calendar-versions', {
       ...threeShiftCalendar('Asia/Tehran'),
       exclusions: [

@@ -4,13 +4,12 @@ import { V2ApiError } from '@/api/v2/errors';
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
+import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { ReadOnlyField } from '@/features/master-data/components/read-only-field';
 import { TextField } from '@/features/master-data/components/text-field';
 import { StatusIcon } from '@/lib/icons';
-import { FormField } from '../shared/form-field';
 import { useCommandFeedback } from '../shared/use-command-feedback';
-import { ZoneDatalist } from './hierarchy-fields';
 import { siteCreateOf, validateSite, type SiteDraft, type SiteErrors } from './site-form-model';
 
 export interface SiteDialogProps {
@@ -21,7 +20,6 @@ export interface SiteDialogProps {
 }
 
 const DUPLICATE = 'A site with this name already exists in this plant.';
-const ZONES_ID = 'site-timezone-zones';
 
 function useSiteSave(site: SiteV2View | null, onClose: () => void) {
   const create = useCreateSite();
@@ -56,27 +54,29 @@ interface AddFieldsProps {
   set: (patch: Partial<SiteDraft>) => void;
 }
 
-/** Time zone (free text with the zone list as suggestions) and day start (HH:MM, blank = the plant's), ruling 8. */
+/** The plant's time zone, shown read-only: every site uses it (Task 1.4, T13); "Not set" when the plant has none. */
+function PlantZoneField() {
+  const zone = usePlantTimezone();
+  const shown = zone.source === 'utc-fallback' ? '' : zone.timezone;
+  return <ReadOnlyField label="Time zone" value={zone.loading ? 'Loading…' : shown} />;
+}
+
+/** The plant's time zone (read-only) and day start (HH:MM, blank = the plant's), ruling 8. */
 function AddFields({ draft, errors, busy, set }: AddFieldsProps) {
   return (
     <>
-      <div>
-        <FormField htmlFor="site-timezone" label="Time zone" hint="IANA zone, e.g. Asia/Tehran.">
-          <Input id="site-timezone" list={ZONES_ID} value={draft.timezone} placeholder="e.g. Asia/Tehran" disabled={busy} onChange={(event) => set({ timezone: event.target.value })} />
-        </FormField>
-        <ZoneDatalist id={ZONES_ID} />
-      </div>
+      <PlantZoneField />
       <TextField id="site-day-start" label="Day start" value={draft.operationalDayStart} onChange={(operationalDayStart) => set({ operationalDayStart })} error={errors.operationalDayStart} placeholder="HH:MM" hint="When the production day starts (HH:MM), e.g. 06:00." disabled={busy} maxLength={5} />
     </>
   );
 }
 
 /**
- * Add a site to the selected plant (name, optional time zone and day start) or rename one (page 44 ruling 8): one muted
+ * Add a site to the selected plant (name and optional day start; the plant's time zone shown read-only) or rename one (page 44 ruling 8): one muted
  * line under the title, 40 px fields, "Adding…" / "Renaming…" while the request runs.
  */
 export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
-  const [draft, setDraft] = useState<SiteDraft>({ name: site?.name ?? '', timezone: '', operationalDayStart: '' });
+  const [draft, setDraft] = useState<SiteDraft>({ name: site?.name ?? '', operationalDayStart: '' });
   const { save, errors, busy } = useSiteSave(site, onClose);
   const set = (patch: Partial<SiteDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const submit = (event: FormEvent) => {
@@ -89,7 +89,7 @@ export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[420px]" onOpenAutoFocus={focusFirstFieldOf}>
         <DialogHeader>
           <DialogTitle>{site ? `Rename ${site.name}` : `Add site to ${plantName}`}</DialogTitle>
-          <DialogDescription>{site ? 'Units on this site keep it; only the name changes.' : 'Leave time zone and day start empty to use the plant’s.'}</DialogDescription>
+          <DialogDescription>{site ? 'Units on this site keep it; only the name changes.' : 'Sites use the plant’s time zone. Leave day start empty to use the plant’s.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate aria-label={site ? 'Rename site' : 'Add site'}>
           <TextField id="site-name" label="Name" value={draft.name} onChange={(name) => set({ name })} error={errors.name} required maxLength={255} disabled={busy} />

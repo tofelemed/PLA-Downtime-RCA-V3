@@ -18,6 +18,7 @@ import {
 } from '../domain/calendar/calendar.types';
 import { generateShifts } from '../domain/calendar/shift-generator';
 import { addDays, normalizeTime } from '../domain/calendar/wall-clock';
+import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
   conflict,
@@ -28,6 +29,11 @@ import { definitionOf } from './calendar-resolution';
 import { assertCreatableFor, assertWritableVersion } from './calendar-scope';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from './plant-clock.service';
+import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
 /** Editable content of a calendar version (POST body; PATCH sends any subset). */
@@ -47,11 +53,17 @@ export type NewCalendarVersion = CalendarContent & {
   unitId?: string;
 };
 
-/** Content with the site defaults filled in. */
+/** Content with the plant zone and the day start filled in. */
 type ResolvedContent = CalendarContent & {
   timezone: string;
   operationalDayStart: string;
 };
+
+/** Where a calendar version applies: its site and, for a unit override, its unit (null = the site calendar). */
+export interface VersionScope {
+  site: Site;
+  unitId: string | null;
+}
 
 /** Two weeks cover every weekday: enough to find overlapping templates before anything is stored. */
 const VALIDATION_DAYS = 14;
@@ -77,7 +89,9 @@ export class CalendarVersionsService {
     const tenantId = requireTenantId(context);
     assertCreatableFor(context, tenantId, input.unitId);
     const site = await this.scopeSite(tenantId, input);
-    const content = withSiteDefaults(input, site);
+    const clock = await this.plantClock(tenantId);
+    const scope = { site, unitId: input.unitId ?? null };
+    const content = withPlantDefaults(input, clock, scope);
     assertValid(content);
     return this.versions.manager.transaction(async (manager) => {
       const unitId = input.unitId ?? null;
@@ -122,6 +136,8 @@ export class CalendarVersionsService {
     patch: Partial<CalendarContent>,
   ): Promise<CalendarVersion> {
     const current = await this.getWritable(context, target.id);
+    const clock = await this.plantClock(current.tenantId);
+    const site = await this.sites.resolve(current.tenantId, current.siteId);
     return this.versions.manager.transaction(async (manager) => {
       const locked = await manager.findOneOrFail(CalendarVersion, {
         where: { id: current.id },
@@ -134,13 +150,26 @@ export class CalendarVersionsService {
         );
       }
       assertRevision(locked.rowVersion, target.expectedRevision);
-      const content = { ...contentOf(locked), ...withoutUndefined(patch) };
+      // the zone checked is the one sent; a stored draft in another zone moves to the plant's
+      const edited = { ...contentOf(locked), ...withoutUndefined(patch) };
+      const content = withPlantDefaults(
+        { ...edited, timezone: patch.timezone },
+        clock,
+        { site, unitId: locked.unitId },
+      );
       assertValid(content);
       Object.assign(locked, storedContent(content), {
         updatedBy: context.userId,
       });
       return manager.save(locked);
     });
+  }
+
+  /** The plant clock of the tenant; a plant without a zone is 422 PLANT_TIMEZONE_MISSING (A17b). */
+  private plantClock(tenantId: string): Promise<PlantClock> {
+    return asPlantClockUnprocessable(() =>
+      loadPlantClock(this.versions.manager, tenantId),
+    );
   }
 
   /** Site of the new version: the unit's site for an override (422 when `siteId` disagrees). */
@@ -184,15 +213,23 @@ function definitionOfContent(content: ResolvedContent): CalendarDefinition {
   });
 }
 
-function withSiteDefaults(
-  input: NewCalendarVersion,
-  site: Site,
+/**
+ * The content a create or update stores (Task 1.4, T13; final signature, Task 1.5 adds the day-start defaults
+ * and guards, A22). The zone is always the plant's: another `input.timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.
+ * A missing day start is still the site's until Task 1.5.
+ */
+export function withPlantDefaults(
+  input: CalendarContent,
+  clock: PlantClock,
+  scope: VersionScope,
 ): ResolvedContent {
+  assertPlantZone(clock.timeZone, input.timezone, 'timezone');
   return {
     ...input,
-    timezone: input.timezone ?? site.timezone,
+    timezone: clock.timeZone,
     operationalDayStart:
-      input.operationalDayStart ?? normalizeTime(site.operationalDayStart),
+      input.operationalDayStart ??
+      normalizeTime(scope.site.operationalDayStart),
   };
 }
 

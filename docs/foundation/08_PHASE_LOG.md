@@ -900,3 +900,24 @@ Task 1.3 (2026-11-30, on top of `d621d03e`). **Contract change: new route `GET /
 | 1.3-g | `npx eslint` on the 25 new or touched backend `.ts` files | no new error | 0 errors before (8 modified files) and after; 1 warning in the brief's verbatim `plant-clock.spec.ts` (`toThrow(expect.objectContaining(...))`, `no-unsafe-argument`) |
 
 No calculation code changed; no engine version is bumped.
+
+## 1.4 The plant owns the time zone; sites and calendars follow it (T13)
+
+Task 1.4 (2026-11-30, on top of `3f7de7a1`). **Contract change (descriptions + 422 only, no schema shape change):** `POST /v2/sites` `timezone` and `CalendarDefinitionDto.timezone` on `POST` / `PATCH /v2/calendar-versions/:id` (and an inline `POST /v2/calendars/preview` candidate) must be the plant zone, else 422 `TIMEZONE_NOT_PLANT_ZONE`. The site dialog has no zone input any more; it shows the plant zone read-only.
+
+- **Writers:** `assertPlantZone` and `syncPlantZone` (`src/calendar/plant-zone.ts`). `withPlantDefaults(input, clock, scope)` (final signature) on create and update; a site always gets `clock.timeZone`; publishing a draft stored in another zone is refused too. A plant zone change moves every site and every **draft** calendar version (`syncPlantZone`); published versions are never touched, and the zone change stays refused by today's 409 `TIMEZONE_LOCKED` while one exists (pinned by a test, A17c).
+- **Readers on the plant clock:** export labels (pinned at request time; a job pinned without a zone fails in the worker with `PLANT_TIMEZONE_MISSING`, no file), the event CSV (422 `PLANT_TIMEZONE_MISSING`), month close (`plantCloseCalendar(manager, tenantId, { from, weekendDays, clock })`), the bad-actor review window (plant day start, no SQL date arithmetic), equipment readiness, calendar in force, `CalendarMaterializerService.today(clock, now?)` (publication, hourly top-up, crew rotations) and day-grain loss accounting.
+- **Test world (A17b):** the tenants of `seed-event-world`, `seed-plant` and `admin-world` run on `UTC`; `PlanWorld` sets tenant A to `Asia/Tehran` before its calendar; `CalendarWorld.setPlantZone()` for specs that write calendars in another zone.
+- `plans/DECISIONS.md`: the duplicate time columns are dropped in Phase 8 (`DropDuplicateTimeColumns`), not in 1.4 (C09).
+
+| # | Command (from `server/pro-act-backend` unless noted) | Result | Counts |
+|---|---|---|---|
+| 1.4-a | `npx jest src/calendar src/close src/exports src/v2/sites src/v2/calendars --selectProjects unit`; `npx jest src/v2/administration src/v2/reports src/v2/openapi-v2.spec.ts --selectProjects unit` | pass | 27 suites / 148 tests; 19 suites / 83 tests |
+| 1.4-b | `npx jest src/v2 --selectProjects unit`; `npx jest src/calendar src/close src/exports src/periods src/notifications src/domain --selectProjects unit` | pass | 103 suites / 488 tests; 134 suites / 1,622 tests |
+| 1.4-c | `npx jest test/fixtures/fixtures.spec.ts --selectProjects fixtures` | pass | 140 tests |
+| 1.4-d | integration on the task's own database `proact_main_14_test` (127.0.0.1:5434), chunks of ≤ 3 files | pass | 27 files, 187 tests, 0 failed: calendars-api + sites-v2 + hierarchy-edit-v2 26; bad-actor-report + exports + calendar-schedule 25; calendar-migration + month-close + plant-clock 23; equipment-readiness + loss-accounting-policy-switch + downtime-calendar-basis 19; production-events-export + month-close-declared + external-report-source-figures 17; period-plan-link + change-proposal-manual + quality-close-role-scope 24; admin-config-v2 + tenant-display-settings + activity-summary 16; rca-case-export + ops-report-exports + exports-scope 26; baseline-recalc + work-item-resolution + plant-month-key 11; month-close + equipment-readiness + loss-accounting-policy-switch re-run after the last refactor 24 |
+| 1.4-e | `npx tsc --noEmit -p tsconfig.json`; root `npm run typecheck`; root `npm run api:types:check` | pass | 0 errors; schema up to date |
+| 1.4-f | Vitest (root, `D:\`): `src/features/admin/plants`; `src/api/v2/payload-contract.test.ts` | pass | 7 files / 46 tests; 1 file / 27 tests |
+| 1.4-g | `npx eslint` on the 40 touched or new backend `.ts` files; frontend on the 7 touched files | no new error | backend 6 errors + 4 warnings before (all pre-existing, `calendars-api.int-spec.ts` and `request(app.getHttpServer())`), the same after plus that same pre-existing warning in `production-events-export.int-spec.ts`; frontend clean |
+
+No calculation code changed; no engine version is bumped.

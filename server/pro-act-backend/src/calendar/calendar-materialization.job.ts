@@ -8,12 +8,14 @@ import { addDays } from '../domain/calendar/wall-clock';
 import { CalendarMaterializerService } from './calendar-materializer.service';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
+import { loadPlantClock } from './plant-clock.service';
 import { SitesService } from './sites.service';
 
 /**
  * Keeps shift instances generated `CALENDAR_HORIZON_DAYS` ahead for every site with a published calendar (plan
  * 2.1 step 4). Gap-fill only: stored instances are never replaced here, so the run is idempotent and
- * safe next to a publication (per-unit advisory locks). Worker/all roles only (SchedulerModule).
+ * safe next to a publication (per-unit advisory locks). "Today" is the plant clock's (Task 1.4); a plant
+ * without a zone or a published site calendar is skipped with a warning. Worker/all roles only (SchedulerModule).
  */
 @Injectable()
 export class CalendarMaterializationJob {
@@ -53,8 +55,9 @@ export class CalendarMaterializationJob {
 
   private async topUpSite(siteId: string, now: Date): Promise<number> {
     const site = await this.sites.findOneByOrFail({ id: siteId });
-    const today = this.materializer.today(site, now);
     try {
+      const clock = await loadPlantClock(this.sites.manager, site.tenantId);
+      const today = this.materializer.today(clock, now);
       const results = await this.materializer.materialize({
         site,
         unitIds: await this.siteUnits.unitIdsOf(site),

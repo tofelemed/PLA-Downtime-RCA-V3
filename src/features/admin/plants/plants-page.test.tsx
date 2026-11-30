@@ -89,12 +89,14 @@ describe('Organizations & plants', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add site to Own plant' });
     expect(dialog).toHaveClass('sm:max-w-[420px]');
-    expect(within(dialog).getByText(/Leave time zone and day start empty/)).toBeTruthy();
+    expect(within(dialog).getByText(/Sites use the plant’s time zone\. Leave day start empty/)).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
     expect(within(dialog).getByText('When the production day starts (HH:MM), e.g. 06:00.')).toBeTruthy();
-    expect(within(dialog).getByText('IANA zone, e.g. Asia/Tehran.')).toBeTruthy();
+    // Task 1.4 (T13): the plant's zone is shown read-only, never typed
+    expect(within(dialog).getByRole('group', { name: 'Time zone' })).toBeTruthy();
+    expect(within(dialog).queryByRole('textbox', { name: /^Time zone/ })).toBeNull();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });

@@ -1,4 +1,6 @@
 import { randomUUID } from 'crypto';
+import { reviewWindow } from '../../src/v2/reports/bad-actor-sql';
+import { HDPE_SHIFTS_06 } from '../fixtures/time/hdpe-clock';
 import { A, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { approvedValuation } from './support/approved-valuation';
@@ -106,8 +108,9 @@ describe('bad-actor report (CA8)', () => {
     const data = await report('month=2027-03');
     expect(data).toMatchObject({
       month: '2027-03',
-      to: '2027-04-01T00:00:00.000Z',
-      from: '2027-01-01T00:00:00.000Z',
+      // the plant day start (06:00 Asia/Tehran) of 1 Apr and of 90 days earlier (Task 1.4)
+      to: '2027-04-01T02:30:00.000Z',
+      from: '2027-01-01T02:30:00.000Z',
       windowDays: 90,
       view: 'economic_impact',
       viewSource: 'approved_snapshot',
@@ -226,12 +229,16 @@ describe('bad-actor report (CA8)', () => {
       .get('reports/bad-actors?month=1405-07')
       .expect(422);
     expect(codeOf(jalali)).toBe('MONTH_KEY_AMBIGUOUS');
-    expect((await report('month=2027-03', env.adminB)).items).toEqual([]);
+    // tenant B has no published calendar, so no production day can be named (review focus 4)
+    const noCalendar = await env
+      .get('reports/bad-actors?month=2027-03', env.adminB)
+      .expect(422);
+    expect(codeOf(noCalendar)).toBe('NO_PUBLISHED_CALENDAR');
   });
 
-  it('a Persian plant names a Jalali month: 1405-12 (Esfand) ends at Farvardin 1, 00:00 Tehran = 2027-03-20T20:30Z', async () => {
+  it('a Persian plant names a Jalali month: 1405-12 (Esfand) ends at the day start of Farvardin 1, 06:00 Tehran = 2027-03-21T02:30Z', async () => {
     await env.rows(
-      `UPDATE tenants SET calendar_system = 'persian', timezone = 'Asia/Tehran' WHERE id::text = $1`,
+      `UPDATE tenants SET calendar_system = 'persian' WHERE id::text = $1`,
       [env.world.tenantA],
     );
     try {
@@ -240,16 +247,45 @@ describe('bad-actor report (CA8)', () => {
       )) as Report['data'] & { calendar: string };
       expect(data).toMatchObject({
         calendar: 'persian',
-        to: '2027-03-20T20:30:00.000Z',
-        from: '2026-12-20T20:30:00.000Z',
+        to: '2027-03-21T02:30:00.000Z',
+        from: '2026-12-21T02:30:00.000Z',
       });
       // the 21 March stop is already in Farvardin 1406: only the 20 March pump stop is in Esfand's window
       expect(data.items.find((i) => i.assetId === pump)?.stops).toBe(1);
     } finally {
       await env.rows(
-        `UPDATE tenants SET calendar_system = 'gregorian', timezone = NULL WHERE id::text = $1`,
+        `UPDATE tenants SET calendar_system = 'gregorian' WHERE id::text = $1`,
         [env.world.tenantA],
       );
     }
+  });
+
+  it('the review window of Aban 1405 ends at the plant day start of 1 Azar, not at UTC or local midnight', async () => {
+    // HDPE-TRAIN shape: Asia/Tehran, Persian months, a published site calendar from 06:00 (HDPE_SHIFTS_06)
+    const manager = env.harness.dataSource.manager;
+    const tenantId = randomUUID();
+    await manager.query(
+      `INSERT INTO tenants (id, code, name, organization_id, is_active, timezone, calendar_system, week_start, weekend_days)
+       VALUES ($1, $2, $2, $3, true, 'Asia/Tehran', 'persian', 'saturday', '{4,5}')`,
+      [tenantId, `HDPE-${tenantId.slice(0, 8)}`, env.world.organizationId],
+    );
+    const [site] = await manager.query<Array<{ id: string }>>(
+      `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
+       VALUES ($1, 'HDPE', 'Asia/Tehran', false, '06:00', true, 1) RETURNING id`,
+      [tenantId],
+    );
+    await manager.query(
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+         operational_day_start, shift_templates, effective_from, published_at)
+       VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-01-01', now())`,
+      [tenantId, site.id, JSON.stringify(HDPE_SHIFTS_06)],
+    );
+    // 1 Azar 1405 = 2026-11-22; 90 days earlier = 2026-08-24
+    expect(
+      await reviewWindow(manager, { tenantId, month: '1405-08', days: 90 }),
+    ).toMatchObject({
+      to: new Date('2026-11-22T02:30:00Z'),
+      from: new Date('2026-08-24T02:30:00Z'),
+    });
   });
 });

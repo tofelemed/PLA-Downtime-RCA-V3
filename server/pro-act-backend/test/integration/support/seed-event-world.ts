@@ -81,6 +81,8 @@ export async function seedEventWorld(
       name: 'Tenant A',
       organizationId: world.organizationId,
       isActive: true,
+      // a plant without a zone has no plant clock (PLANT_TIMEZONE_MISSING, Task 1.4, A17b)
+      timezone: 'UTC',
       weekStart: 'monday',
       weekendDays: [6, 7],
     },
@@ -90,6 +92,8 @@ export async function seedEventWorld(
       name: 'Tenant B',
       organizationId: world.organizationId,
       isActive: true,
+      // a plant without a zone has no plant clock (PLANT_TIMEZONE_MISSING, Task 1.4, A17b)
+      timezone: 'UTC',
       weekStart: 'monday',
       weekendDays: [6, 7],
     },

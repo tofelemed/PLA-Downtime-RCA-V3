@@ -41,8 +41,9 @@ export class SitesV2Controller {
     summary: 'Create a site in the acting plant',
     description:
       'Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the ' +
-      'plant’s organization (403 ORGANIZATION_NOT_ALLOWED). `timezone` defaults to the plant’s, ' +
-      '`operationalDayStart` to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).',
+      'plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another ' +
+      '`timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. ' +
+      '`operationalDayStart` defaults to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   create(

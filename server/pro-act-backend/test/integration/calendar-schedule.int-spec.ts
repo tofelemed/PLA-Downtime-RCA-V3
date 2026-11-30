@@ -54,6 +54,9 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
 
   beforeAll(async () => {
     await env.start();
+    // the plant owns the zone (Task 1.4): each override is written while the plant runs on its zone; this
+    // legacy fixture keeps two zones in one plant on purpose (DST in Berlin, an exclusion in Dubai)
+    await env.setPlantZone(env.world.tenantA, 'Europe/Berlin');
     await env.publish({
       unitId: env.world.unitA1,
       ...threeShiftCalendar('Europe/Berlin'),
@@ -61,6 +64,7 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
     });
     await materialize(env.world.unitA1, '2026-10-20', '2026-10-31');
     await materialize(env.world.unitA1, '2027-03-26', '2027-03-28');
+    await env.setPlantZone(env.world.tenantA, 'Asia/Dubai');
     await env.publish({
       unitId: env.world.unitA3,
       timezone: 'Asia/Dubai',
@@ -81,6 +85,7 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       effectiveFrom: '2026-10-01',
     });
     await materialize(env.world.unitA3, '2026-10-05', '2026-10-08');
+    await env.setPlantZone(env.world.tenantA, 'Europe/Berlin');
   });
   afterAll(() => env.stop());
 
@@ -229,8 +234,8 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       candidateVersion: threeShiftCalendar('Europe/Berlin'),
     });
     expect(berlin.scheduledSeconds).toBe(90_000);
+    // the plant has a zone (Task 1.4), so its sites carry no UTC fallback warning
     expect(berlin.warnings).toEqual([
-      expect.objectContaining({ code: 'timezone_fallback' }),
       expect.objectContaining({ code: 'dst_repeat', shiftName: 'C' }),
     ]);
     const twelves = await preview({
@@ -291,6 +296,13 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       ),
     ).toBe('INVALID_REFERENCE');
     expect(await codeOf(base)).toBe('CANDIDATE_REQUIRED');
+    // a candidate in another zone than the plant's (Europe/Berlin here) is refused (Task 1.4)
+    expect(
+      await codeOf({
+        ...base,
+        candidateVersion: threeShiftCalendar('Asia/Tokyo'),
+      }),
+    ).toBe('TIMEZONE_NOT_PLANT_ZONE');
     expect(
       await codeOf({
         ...base,
@@ -301,6 +313,11 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
   });
 
   it('the materialization job fills missing future instances once and is idempotent', async () => {
+    // the job names "today" on the plant clock, which needs the plant's site calendar (Task 1.4)
+    await env.publish({
+      ...threeShiftCalendar('Europe/Berlin'),
+      effectiveFrom: '2026-10-01',
+    });
     const today = await env.todayA();
     await env.rows(
       `DELETE FROM shift_instances WHERE unit_id = $1 AND local_date >= $2`,

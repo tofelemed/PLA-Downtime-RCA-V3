@@ -3,9 +3,12 @@ import { Asset } from '../../asset/asset.entity';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { Site } from '../../calendar/entities/site.entity';
 import { versionOn } from '../../calendar/calendar-resolution';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
 import { RequestContext } from '../../common/context/request-context';
-import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
-import { datesInRange, normalizeTime } from '../../domain/calendar/wall-clock';
+import { datesInRange } from '../../domain/calendar/wall-clock';
 import { UnitImpactRule } from '../../plant-model/entities/unit-impact-rule.entity';
 import { Product } from '../../product/product.entity';
 import { ReasonCode } from '../../reason-code/reason-code.entity';
@@ -14,6 +17,31 @@ import { check, coverageCheck, overlapping } from './readiness-checks';
 import { EquipmentReadinessQueryDto } from './readiness-v2.dto';
 import { ReadinessStore } from './readiness-store';
 import { plural } from '../../common/helpers/plural';
+
+/** The calendar check of a unit's versions over the production days `from`–`to` (both inclusive). */
+function calendarCheck(
+  versions: CalendarVersion[],
+  unitId: string,
+  days: { from: string; to: string; zone: string },
+) {
+  const dates = datesInRange(days.from, days.to);
+  const published = versions.filter((row) => row.state === 'published');
+  const missing = dates.filter((date) => !versionOn(published, unitId, date));
+  const shown = `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''}`;
+  if (!missing.length)
+    return check(
+      'calendar',
+      'ready',
+      `Published versions cover all ${dates.length} operational dates in ${days.zone}; generated shifts are checked when generating the plan.`,
+      1,
+    );
+  return check(
+    'calendar',
+    versions.length ? 'needs_attention' : 'missing',
+    `No published calendar on ${shown} (${days.zone}). Publish the applicable version.`,
+    (dates.length - missing.length) / dates.length,
+  );
+}
 
 @Injectable()
 export class ReadinessRecordsService {
@@ -112,33 +140,34 @@ export class ReadinessRecordsService {
         : 'Add an active leaf reason with an OEE default effective for this window; library headings alone cannot code events.',
     );
   }
+  /**
+   * Whether published versions cover every production day of the window, named on the plant clock (Task 1.4:
+   * plant zone, day start in force). A plant without a zone is 422 PLANT_TIMEZONE_MISSING; one without a
+   * published site calendar cannot name its production days, so the check is missing.
+   */
   private async calendar(
     context: RequestContext,
     query: EquipmentReadinessQueryDto,
     unit: Unit,
   ) {
-    const site = await this.store
-      .query(Site, context)
-      .andWhere(unit.siteId ? 'r.id = :id' : 'r.isDefault = true', {
-        id: unit.siteId,
-      })
-      .getOne();
+    const site = await this.siteOf(context, unit);
     if (!site)
       return check(
         'calendar',
         'missing',
         'The unit needs a site or the plant default site before calendar resolution.',
       );
-    const from = operationalDateAt(
-      new Date(query.from),
-      site.timezone,
-      normalizeTime(site.operationalDayStart),
+    const clock = await asPlantClockUnprocessable(() =>
+      loadPlantClock(this.store.manager, site.tenantId),
     );
-    const to = operationalDateAt(
-      new Date(Date.parse(query.to) - 1),
-      site.timezone,
-      normalizeTime(site.operationalDayStart),
-    );
+    if (!clock.hasCalendar())
+      return check(
+        'calendar',
+        'missing',
+        `No published site calendar names the plant's production days yet (${clock.timeZone}). Publish the site calendar.`,
+      );
+    const from = clock.operationalDateAt(new Date(query.from));
+    const to = clock.operationalDateAt(new Date(Date.parse(query.to) - 1));
     const versions = await this.store.rows(
       this.store
         .query(CalendarVersion, context)
@@ -151,23 +180,17 @@ export class ReadinessRecordsService {
           { from, to },
         ),
     );
-    const dates = datesInRange(from, to);
-    const published = versions.filter((row) => row.state === 'published');
-    const missing = dates.filter(
-      (date) => !versionOn(published, unit.id, date),
-    );
-    return check(
-      'calendar',
-      missing.length
-        ? versions.length
-          ? 'needs_attention'
-          : 'missing'
-        : 'ready',
-      missing.length
-        ? `No published calendar on ${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''} (${site.timezone}). Publish the applicable version.`
-        : `Published versions cover all ${dates.length} operational dates in ${site.timezone}; generated shifts are checked when generating the plan.`,
-      (dates.length - missing.length) / dates.length,
-    );
+    return calendarCheck(versions, unit.id, { from, to, zone: clock.timeZone });
+  }
+
+  /** The unit's site, or the plant's default site for a unit without one. */
+  private siteOf(context: RequestContext, unit: Unit): Promise<Site | null> {
+    return this.store
+      .query(Site, context)
+      .andWhere(unit.siteId ? 'r.id = :id' : 'r.isDefault = true', {
+        id: unit.siteId,
+      })
+      .getOne();
   }
   private async impact(
     context: RequestContext,

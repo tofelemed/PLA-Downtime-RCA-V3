@@ -4,6 +4,7 @@ import { versionOn } from '../calendar/calendar-resolution';
 import { CalendarVersion } from '../calendar/entities/calendar-version.entity';
 import { addDays } from '../domain/calendar/wall-clock';
 import { WorkingCalendar } from '../domain/close/working-days';
+import { PlantClock } from '../domain/time/plant-clock';
 
 /** Days after month end the close calendar reads holidays for (working day 5 rarely lies further out). */
 const HORIZON_DAYS = 60;
@@ -37,12 +38,12 @@ export async function defaultSiteOf(
 /**
  * Holidays of the default site's published calendar versions in force on each date of `[from, from + 60
  * days)` (SME R4: working days count against the approved holiday calendar). Every holiday treatment
- * counts as a non-working day for the close (engineering default).
+ * counts as a non-working day for the close (engineering default). The zone is the plant clock's (Task 1.4).
  */
 export async function plantCloseCalendar(
   manager: EntityManager,
   tenantId: string,
-  input: { from: string; weekendDays: readonly number[] },
+  input: { from: string; weekendDays: readonly number[]; clock: PlantClock },
 ): Promise<PlantCloseCalendar> {
   const to = addDays(input.from, HORIZON_DAYS);
   const site = await defaultSiteOf(manager, tenantId);
@@ -69,7 +70,7 @@ export async function plantCloseCalendar(
     }
   }
   return {
-    timezone: site?.timezone ?? 'UTC',
+    timezone: input.clock.timeZone,
     working: { weekendDays: input.weekendDays, holidays },
   };
 }

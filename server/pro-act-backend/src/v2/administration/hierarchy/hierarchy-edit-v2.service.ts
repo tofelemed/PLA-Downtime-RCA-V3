@@ -9,6 +9,7 @@ import {
   assertOrganizationWritable,
   isOrgAdminOf,
 } from '../../../auth/roles/org-access';
+import { syncPlantZone } from '../../../calendar/plant-zone';
 import { RequestContext } from '../../../common/context/request-context';
 import { outsideTenantBinding } from '../common/outside-tenant-binding';
 import {
@@ -168,7 +169,9 @@ export class HierarchyEditV2Service {
           if (isTimezoneLocked(usage)) throw timezoneLocked(usage);
         }
         await conditionalUpdate(manager, Tenant, id, expectedVersion, changes);
-        await syncDefaultSite(manager, plant, changes);
+        if (changes.timezone !== undefined)
+          await syncPlantZone(manager, id, changes.timezone);
+        await syncDefaultSiteName(manager, plant, changes);
         // the plant's users see the new name / time zone without a reload
         if (Object.keys(changes).length)
           await announcePlantSettings(manager, id);
@@ -233,23 +236,15 @@ async function conditionalUpdate(
 }
 
 /**
- * The plant's default site follows it (today a plant has exactly one, named after it at creation and
- * carrying the zone calendars and displays use): a new time zone replaces the site's (and clears the UTC
- * fallback flag); a rename renames the site while it still carries the old plant name.
+ * The plant's default site keeps the plant's name (it is named after the plant at creation): a rename renames
+ * the site while it still carries the old plant name. A new time zone moves every site and draft calendar
+ * version with it (`syncPlantZone`, Task 1.4).
  */
-async function syncDefaultSite(
+async function syncDefaultSiteName(
   manager: EntityManager,
   plant: Tenant,
   changes: PlantChanges,
 ): Promise<void> {
-  if (changes.timezone !== undefined) {
-    await manager.query(
-      `UPDATE "sites" SET "timezone" = $2, "timezone_fallback" = false,
-              "row_version" = "row_version" + 1, "updated_at" = now()
-        WHERE "tenant_id" = $1 AND "is_default"`,
-      [plant.id, changes.timezone],
-    );
-  }
   if (changes.name !== undefined) {
     await manager.query(
       `UPDATE "sites" s SET "name" = $3, "row_version" = s."row_version" + 1, "updated_at" = now()

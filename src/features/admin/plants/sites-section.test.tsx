@@ -49,10 +49,12 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
     expect(calls.filter((call) => call.url.pathname === '/api/v2/sites')[0].headers.get('X-Tenant-Id')).toBe('tenant-a');
   });
 
-  it('adds a site with exactly the entered fields', async () => {
+  it('adds a site with exactly the entered fields; the plant zone is shown, never sent', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Add site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add site to Own plant' });
+    expect(await within(dialog).findByRole('group', { name: 'Time zone' })).toHaveTextContent('Asia/Tehran');
+    expect(within(dialog).queryByRole('textbox', { name: /Time zone/ })).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: ' South yard ' } });
     fireEvent.change(within(dialog).getByLabelText(/^Day start/), { target: { value: '05:30' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add site' }));
@@ -95,9 +97,9 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
 });
 
 describe('site form model', () => {
-  it('requires a name, checks HH:MM and leaves blank optional fields out', () => {
-    expect(validateSite({ name: ' ', timezone: '', operationalDayStart: '6' })).toEqual({ name: 'Enter a name.', operationalDayStart: 'Use HH:MM, e.g. 06:00.' });
-    expect(siteCreateOf({ name: ' A ', timezone: ' ', operationalDayStart: '' })).toEqual({ name: 'A' });
-    expect(siteCreateOf({ name: 'A', timezone: 'Asia/Tehran', operationalDayStart: '06:00' })).toEqual({ name: 'A', timezone: 'Asia/Tehran', operationalDayStart: '06:00' });
+  it('requires a name, checks HH:MM, leaves a blank day start out and never sends a time zone', () => {
+    expect(validateSite({ name: ' ', operationalDayStart: '6' })).toEqual({ name: 'Enter a name.', operationalDayStart: 'Use HH:MM, e.g. 06:00.' });
+    expect(siteCreateOf({ name: ' A ', operationalDayStart: '' })).toEqual({ name: 'A' });
+    expect(siteCreateOf({ name: 'A', operationalDayStart: '06:00' })).toEqual({ name: 'A', operationalDayStart: '06:00' });
   });
 });

@@ -40,18 +40,19 @@ describe('page 44 site dialog', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('add: one description line, no ⓘ, 40 px fields, the zone list, the day start hint; exactly the fields given', async () => {
+  it('add: one description line, no ⓘ, 40 px fields, the plant zone read-only, the day start hint; exactly the fields given', async () => {
     show();
     const dialog = await open('Add site');
     expect(within(dialog).getByRole('heading', { name: 'Add site to HDPE plant' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Leave time zone and day start empty to use the plant’s.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Sites use the plant’s time zone. Leave day start empty to use the plant’s.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     for (const input of within(dialog).getAllByRole('textbox')) expect(input).not.toHaveClass('h-9');
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
-    const zone = within(dialog).getByLabelText(/^Time zone/);
-    const list = document.getElementById(zone.getAttribute('list') ?? '');
-    expect(list?.tagName).toBe('DATALIST');
-    expect(list?.querySelector('option[value="Asia/Tehran"]')).not.toBeNull();
+    // Task 1.4 (T13): the plant owns the time zone, so the dialog shows it and has no zone input
+    expect(within(dialog).queryByRole('textbox', { name: /^Time zone/ })).toBeNull();
+    expect(await within(dialog).findByText('Asia/Tehran')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Time zone' })).toHaveTextContent('Asia/Tehran');
+    expect(document.querySelector('datalist')).toBeNull();
     expect(within(dialog).getByText('When the production day starts (HH:MM), e.g. 06:00.')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'North yard' } });
     fireEvent.change(within(dialog).getByLabelText(/^Day start/), { target: { value: '06:00' } });

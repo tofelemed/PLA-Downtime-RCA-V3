@@ -71,8 +71,9 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     const siteB = await env.app
       .get(SitesService)
       .defaultSite(env.world.tenantB);
+    // tenant A runs on UTC in this world (Task 1.4: the plant owns the zone)
     const base = {
-      ...threeShiftCalendar('Asia/Tehran'),
+      ...threeShiftCalendar('UTC'),
       effectiveFrom: '2026-10-10',
     };
     const codeOf = async (body: object): Promise<string> =>
@@ -85,7 +86,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       'INVALID_REFERENCE',
     );
     expect(await codeOf({ ...base, timezone: 'Mars/Olympus' })).toBe(
-      'INVALID_TIMEZONE',
+      'TIMEZONE_NOT_PLANT_ZONE',
     );
     const overlapping = {
       ...base,
@@ -106,7 +107,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     ).toBe('VALIDATION_FAILED');
   });
 
-  it('creates a draft with the site defaults (tenant without a valid zone → UTC, flagged)', async () => {
+  it('creates a draft in the plant zone (UTC in this world) with the site day start', async () => {
     const { shiftTemplates } = threeShiftCalendar('UTC') as {
       shiftTemplates: object[];
     };
@@ -131,7 +132,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       expect.objectContaining({
         id: body.siteId,
         timezone: 'UTC',
-        timezoneFallback: true,
+        timezoneFallback: false,
         isDefault: true,
       }),
     ]);
@@ -466,7 +467,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       role: 'Operator',
     });
     const base = {
-      ...threeShiftCalendar('Asia/Tehran'),
+      ...threeShiftCalendar('UTC'),
       effectiveFrom: await env.todayA(30),
     };
     const siteWide = await env
@@ -493,5 +494,68 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       .post('crews', { name: `scoped-${userId.slice(0, 6)}` }, token)
       .expect(403);
     expect((crew.body as ApiError).code).toBe('SITE_SCOPE_REQUIRED');
+  });
+
+  describe('the plant owns the time zone (Task 1.4, T13): tenant B runs on Asia/Tehran', () => {
+    const world = {
+      post: (path: string, body: object) => env.post(path, body, env.adminB),
+      patch: (path: string, body: object, etag: string) =>
+        env.patch(path, body, etag, env.adminB),
+    };
+
+    beforeAll(() => env.setPlantZone(env.world.tenantB, 'Asia/Tehran'));
+
+    it('a calendar version in a zone other than the plant zone is 422 TIMEZONE_NOT_PLANT_ZONE', async () => {
+      const res = await world
+        .post('calendar-versions', {
+          ...threeShiftCalendar('Europe/Berlin'),
+          effectiveFrom: '2026-11-01',
+        })
+        .expect(422);
+      expect((res.body as ApiError).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
+    });
+
+    it('updating a draft calendar version to another zone is 422 TIMEZONE_NOT_PLANT_ZONE (update path, B-1.4)', async () => {
+      const draft = await world
+        .post('calendar-versions', {
+          ...threeShiftCalendar('Asia/Tehran'),
+          effectiveFrom: '2026-11-01',
+        })
+        .expect(201);
+      const { id } = draft.body as VersionBody;
+      const res = await world
+        .patch(
+          `calendar-versions/${id}`,
+          { timezone: 'Europe/Berlin' },
+          draft.headers.etag,
+        )
+        .expect(422);
+      expect((res.body as ApiError).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
+      // the plant zone itself, or no zone at all, still saves
+      const same = await world
+        .patch(
+          `calendar-versions/${id}`,
+          { timezone: 'Asia/Tehran', operationalDayStart: '07:00' },
+          draft.headers.etag,
+        )
+        .expect(200);
+      expect(same.body as VersionBody).toMatchObject({
+        timezone: 'Asia/Tehran',
+        operationalDayStart: '07:00',
+      });
+    });
+
+    it('a version sent without a zone is stored in the plant zone', async () => {
+      const { shiftTemplates } = threeShiftCalendar('Asia/Tehran') as {
+        shiftTemplates: object[];
+      };
+      const draft = await world
+        .post('calendar-versions', {
+          shiftTemplates,
+          effectiveFrom: '2026-11-15',
+        })
+        .expect(201);
+      expect((draft.body as VersionBody).timezone).toBe('Asia/Tehran');
+    });
   });
 });

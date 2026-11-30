@@ -1,6 +1,11 @@
 import { EntityManager } from 'typeorm';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
 import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { PlantCalendar } from '../../domain/calendar/plant-month';
+import { addDays } from '../../domain/calendar/wall-clock';
 import { BadActorGroup } from '../../domain/rca/bad-actor';
 import { failureModeKeySql } from '../../domain/rca/failure-mode-key';
 import { LOSS_VALUE_KINDS } from '../../domain/valuation/reconciled-valuation';
@@ -247,30 +252,26 @@ export function assetsOf(
 }
 
 /**
- * The review window: `days` ending at the start of the month after `month` — a month of the plant
- * calendar (tenant `calendar_system`: `1405-12` is Esfand on a Persian plant) — at local midnight in the
- * plant time zone.
+ * The review window: `days` production days ending where the month after `month` starts — a month of the
+ * plant calendar (tenant `calendar_system`: `1405-12` is Esfand on a Persian plant) — at the plant day start
+ * of its first day (Task 1.4: the plant clock, never UTC or local midnight; no SQL date arithmetic). Without a
+ * zone or a published calendar: 422 PLANT_TIMEZONE_MISSING / NO_PUBLISHED_CALENDAR.
  */
-export async function reviewWindow(
+export function reviewWindow(
   manager: EntityManager,
   input: { tenantId: string; month: string; days: number },
 ): Promise<{ from: Date; to: Date; calendar: PlantCalendar }> {
-  const [tenant] = await manager.query<
-    Array<{ tz: string; calendar: string | null }>
-  >(
-    `SELECT COALESCE(t."timezone", 'UTC') AS "tz", t."calendar_system" AS "calendar"
-       FROM "tenants" t WHERE t."id"::text = $1::text`,
-    [input.tenantId],
-  );
-  const calendar: PlantCalendar =
-    tenant?.calendar === 'persian' ? 'persian' : 'gregorian';
-  const dates = reviewMonthDates(input.month, calendar);
-  const [row] = await manager.query<Array<{ from: Date; to: Date }>>(
-    `SELECT ($1::date::timestamp AT TIME ZONE $2::text) - make_interval(days => $3::int) AS "from",
-            $1::date::timestamp AT TIME ZONE $2::text AS "to"`,
-    [dates.next, tenant?.tz ?? 'UTC', input.days],
-  );
-  return { from: new Date(row.from), to: new Date(row.to), calendar };
+  return asPlantClockUnprocessable(async () => {
+    const clock = await loadPlantClock(manager, input.tenantId);
+    const calendar: PlantCalendar =
+      clock.settings.calendarSystem === 'persian' ? 'persian' : 'gregorian';
+    const dates = reviewMonthDates(input.month, calendar);
+    return {
+      from: clock.dayWindow(addDays(dates.next, -input.days)).start,
+      to: clock.dayWindow(dates.next).start,
+      calendar,
+    };
+  });
 }
 
 /**
