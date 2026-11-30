@@ -4,7 +4,6 @@ import {
   VERSION_STATES,
   VersionState,
 } from '../../domain/profiles/profile.types';
-import { FxRateType } from '../../domain/valuation/valuation.types';
 import { decimalStringTransformer } from '../../v2/common/decimal-string.transformer';
 
 /**
@@ -15,9 +14,9 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
  * SME V7: a `provisional` version (authorised like any other) converts only where no final version
  * covers the date, and every value it produces is marked provisional until the final rate is approved.
  *
- * USD only (owner decision 9, P2 Task 2.4a): the FX API, service and approval kind are gone and no module
- * registers this entity (the valuation context loader reads the table by SQL until Task 2.4b). It stays as
- * a schema stub (entities load by glob, one table per entity) until `UsdOnlyData` drops `fx_rates` (2.6).
+ * USD only (owner decision 9, P2 Tasks 2.4a / 2.4b): the FX API, service and approval kind are gone, no module
+ * registers this entity and nothing reads the table (valuation 2.9.0 converts nothing). It stays as a schema
+ * stub (entities load by glob, one table per entity) until `UsdOnlyData` drops `fx_rates` (2.6).
  */
 @Entity('fx_rates')
 @Index('IDX_approval_inbox_fx_rates', { synchronize: false })
@@ -56,14 +55,14 @@ import { decimalStringTransformer } from '../../v2/common/decimal-string.transfo
   `"state" <> 'approved' OR "approved_at" IS NOT NULL`,
 )
 export class FxRate extends TenantScopedEntity {
-  /** SME V5: the named rate table (purpose) this version belongs to; the policy picks one */
+  /** SME V5: the named rate table (purpose) this version belongs to (economic, group_reporting, budget) */
   @Column({
     name: 'rate_type',
     type: 'varchar',
     length: 20,
     default: 'economic',
   })
-  rateType: FxRateType;
+  rateType: string;
 
   @Column({ name: 'from_currency', type: 'varchar', length: 3 })
   fromCurrency: string;

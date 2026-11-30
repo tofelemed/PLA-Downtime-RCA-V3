@@ -122,13 +122,8 @@ function context(overrides: Partial<ValuationContext> = {}): ValuationContext {
       defaultBasis: 'economic_impact',
       timeBasisRule: 'exclusive',
       currencies: ['USD'],
-      fxPolicy: 'snapshot',
+      fxPolicy: 'none',
       independentImpactCodeIds: [],
-      fx: {
-        rateType: 'economic',
-        dateRule: 'event_date',
-        maxAverageDeviation: null,
-      },
       economic: {
         demandRule: 'demand_constrained_only',
         qualityDispositions: {},
@@ -137,7 +132,6 @@ function context(overrides: Partial<ValuationContext> = {}): ValuationContext {
       },
     },
     rates: RATES,
-    fx: [],
     demand: [demand(true)],
     reworkYields: [YIELD],
     plannedRates: [PLANNED],
@@ -172,8 +166,8 @@ const parts = (view: LineViewValuation) =>
   view.components.map((c) => [c.component, str(c.quantity), str(c.amount)]);
 
 describe('SME V2 yield loss on rework (engine 2.8.0)', () => {
-  it('engine version is 2.8.1 (2.8.0 yield loss, 2.8.1 SME R9 reversals)', () => {
-    expect(VALUATION_ENGINE_VERSION).toBe('2.8.1');
+  it('engine version is 2.9.0 (2.8.0 yield loss, 2.8.1 SME R9 reversals, 2.9.0 USD only: no FX conversion)', () => {
+    expect(VALUATION_ENGINE_VERSION).toBe('2.9.0');
   });
 
   it('no recovery recorded: the approved 0.9 yield loses 1 t valued like scrap; rework time displaces 10 t: $4,570', () => {
@@ -341,31 +335,17 @@ describe('SME V2 yield loss on rework (engine 2.8.0)', () => {
 });
 
 describe('VA-04 stored component amounts (the parts add up to the line)', () => {
-  it('per reporting currency: $600 + $300 + $700 − $50 + $20 + $3,000 = $4,570; IRR at 600,000 IRR/USD', () => {
-    const ctx = context({
-      policy: { ...context().policy, currencies: ['IRR', 'USD'] },
-      fx: [
-        {
-          id: 'fx-600',
-          version: 1,
-          fromCurrency: 'USD',
-          toCurrency: 'IRR',
-          rate: '600000',
-          from: '2027-03-01T00:00:00Z',
-          to: null,
-          provisional: true,
-        },
-      ],
-    });
+  it('in USD: $600 + $300 + $700 − $50 + $20 + $3,000 = $4,570, the parts adding up to the line', () => {
+    const ctx = context();
     const view = economic(ctx);
-    const usdParts = componentAmounts(view, 'USD', ctx);
-    expect(usdParts?.map((p) => [p.component, p.amount, p.quantity])).toEqual([
-      ['rework_cost', '600', '10'],
-      ['yield_loss_contribution', '300', '1'],
-      ['yield_loss_variable_cost', '700', '1'],
-      ['yield_loss_salvage', '-50', '1'],
-      ['yield_loss_disposal', '20', '1'],
-      ['displaced_contribution', '3000', '10'],
+    const usdParts = componentAmounts(view, 'USD');
+    expect(usdParts).toEqual([
+      { component: 'rework_cost', amount: '600', quantity: '10' },
+      { component: 'yield_loss_contribution', amount: '300', quantity: '1' },
+      { component: 'yield_loss_variable_cost', amount: '700', quantity: '1' },
+      { component: 'yield_loss_salvage', amount: '-50', quantity: '1' },
+      { component: 'yield_loss_disposal', amount: '20', quantity: '1' },
+      { component: 'displaced_contribution', amount: '3000', quantity: '10' },
     ]);
     const total = (usdParts ?? []).reduce(
       (s, p) => s.plus(p.amount ?? 0),
@@ -374,28 +354,19 @@ describe('VA-04 stored component amounts (the parts add up to the line)', () => 
     const line = view.amounts.find((a) => a.currency === 'USD');
     expect(str(total)).toBe(str(line?.amount ?? null));
     expect(str(total)).toBe('4570');
-    const irr = componentAmounts(view, 'IRR', ctx);
-    expect(irr?.[0]).toEqual({
-      component: 'rework_cost',
-      amount: '360000000',
-      quantity: '10',
-      provisional: true,
-    });
   });
 
-  it('no FX rate → null amounts; other views and unvalued lines have no parts', () => {
-    const ctx = context({
-      policy: { ...context().policy, currencies: ['IRR', 'USD'] },
-    });
+  it('in another currency nothing is converted → null amounts; other views and unvalued lines have no parts', () => {
+    const ctx = context();
     const view = economic(ctx);
-    expect(
-      componentAmounts(view, 'IRR', ctx)?.every((p) => p.amount === null),
-    ).toBe(true);
+    expect(componentAmounts(view, 'IRR')?.every((p) => p.amount === null)).toBe(
+      true,
+    );
     const margin = valueLine(REWORK, ctx).views.find(
       (v) => v.view === 'contribution_margin',
     );
-    expect(margin && componentAmounts(margin, 'USD', ctx)).toBeNull();
+    expect(margin && componentAmounts(margin, 'USD')).toBeNull();
     const unvalued = economic(context({ demand: [] }));
-    expect(componentAmounts(unvalued, 'USD', ctx)).toBeNull();
+    expect(componentAmounts(unvalued, 'USD')).toBeNull();
   });
 });

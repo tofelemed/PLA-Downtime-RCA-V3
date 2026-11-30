@@ -8,7 +8,10 @@ import { LossLineEvidence } from '../../accounting/entities/loss-line-evidence.e
 import { LossLine } from '../../accounting/entities/loss-line.entity';
 import { PeriodLedgerTotal } from '../../accounting/entities/period-ledger-total.entity';
 import { PolicyVersionRef } from '../../periods/entities/actuals-run.entity';
-import { StoredLineValuation } from '../../domain/valuation/valuation-snapshot';
+import {
+  reportedLineValuation,
+  StoredLineValuation,
+} from '../../domain/valuation/valuation-snapshot';
 import { PeriodValuationTotal } from '../../valuation/entities/period-valuation-total.entity';
 import { Dec, formatDec } from '../../domain/actuals/decimal';
 import { toDecimalString as rawDecimal } from '../common/decimal-string.transformer';
@@ -82,7 +85,7 @@ export interface LossLineV2View {
   occurrenceId: string | null;
   flags: string[];
   evidence: EvidenceV2View[];
-  /** plan 2.6 valuation snapshot (views, rate / FX versions, amounts per reporting currency); null before 2.6 */
+  /** plan 2.6 valuation snapshot (views, rate versions, amounts in USD: stored IRR entries left out); null before 2.6 */
   valuation: StoredLineValuation | null;
 }
 
@@ -222,7 +225,7 @@ export function toLineView(
     evidence: evidence
       .filter((e) => e.lossLineId === line.id)
       .map(toEvidenceView),
-    valuation: line.valuation,
+    valuation: reportedLineValuation(line.valuation),
   };
 }
 

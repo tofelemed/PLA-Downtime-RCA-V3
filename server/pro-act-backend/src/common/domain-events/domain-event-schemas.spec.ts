@@ -92,25 +92,28 @@ describe('domain event contracts (plan 2.9, §15.4)', () => {
     ).toBeNull();
   });
 
-  it('accepts a valued payload in both reporting currencies (plan 2.6, additive widening)', () => {
+  it('accepts a valued payload in USD, the one reporting currency (plan 2.6, additive widening; owner decision 9)', () => {
     const sliceId = randomUUID();
     const total = (currency: string, amount: string | null) => ({
       sliceId,
       view: 'contribution_margin',
       currency,
       amount,
-      status: amount === null ? 'mixed' : 'valued',
-      reasons: amount === null ? ['fx_rate_missing'] : [],
-      unvaluedQuantity: '0',
+      status: amount === null ? 'unvalued' : 'valued',
+      reasons: amount === null ? ['rate_missing'] : [],
+      unvaluedQuantity: amount === null ? '56' : '0',
     });
     const valuation = {
-      status: 'mixed',
+      status: 'valued',
       currency: null,
-      reason: 'fx_rate_missing',
-      policyVersion: { id: randomUUID(), version: 2 },
+      reason: null,
+      policyVersion: { id: randomUUID(), version: 4 },
       defaultView: 'contribution_margin',
-      currencies: ['IRR', 'USD'],
-      totals: [total('IRR', '2500000'), total('USD', null)],
+      currencies: ['USD'],
+      totals: [
+        total('USD', '8400'),
+        { ...total('USD', null), view: 'standard_cost' },
+      ],
     };
     expect(
       domainEventViolations('PeriodApproved', {
@@ -120,7 +123,7 @@ describe('domain event contracts (plan 2.9, §15.4)', () => {
     ).toBeNull();
     const numeric = {
       ...valuation,
-      totals: [{ ...total('IRR', '1'), amount: 1 }],
+      totals: [{ ...total('USD', '1'), amount: 1 }],
     };
     expect(
       domainEventViolations('PeriodApproved', {

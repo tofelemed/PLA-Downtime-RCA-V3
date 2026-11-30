@@ -1,4 +1,5 @@
 import { domainEventViolations } from '../../src/common/domain-events/domain-event-validator';
+import { VALUATION_ENGINE_VERSION } from '../../src/domain/valuation/valuation.types';
 import { ExportWorld } from './support/export-world';
 import {
   AccountingWithValuation,
@@ -221,6 +222,19 @@ describe('valuation (plan 2.6)', () => {
     });
     const body = await recompute();
     const line = stopLine(body);
+    // valuation 2.9.0 freezes no FX: no rates, no rule, fxPolicy 'none' (owner decision 9)
+    expect(line.valuation?.engineVersion).toBe(VALUATION_ENGINE_VERSION);
+    const [run] = await env.rows<{ ctx: { policy: object } }>(
+      `SELECT valuation_context AS ctx FROM calculation_runs WHERE id = $1`,
+      [body.data.run.id],
+    );
+    expect(run.ctx).toMatchObject({
+      engineVersion: '2.9.0',
+      policy: { currencies: ['USD'], fxPolicy: 'none' },
+    });
+    expect(
+      Object.keys(run.ctx).concat(Object.keys(run.ctx.policy)),
+    ).not.toContain('fx');
     const usd = (name: string) =>
       view(line, name).amounts.map((a) => [a.currency, a.amount]);
     expect(usd('contribution_margin')).toEqual([['USD', '200']]);

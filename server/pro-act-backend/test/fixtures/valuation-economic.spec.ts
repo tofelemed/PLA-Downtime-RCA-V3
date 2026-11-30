@@ -17,7 +17,6 @@ import {
 import {
   DemandStatusSnapshot,
   EconomicRules,
-  FxRateSnapshot,
   LineViewValuation,
   ValuationContext,
   ValuationLineInput,
@@ -28,7 +27,8 @@ import {
 /**
  * SME answers of 14 Oct 2026, Part C, on the pure valuation domain with the answers' own worked numbers
  * (illustrative magnitudes, not plant data): V2 scrap / downgrade / rework, V3 demand-constrained lost
- * sales, V4 verified hours of manual lines, V5 / V6 the FX basis and the month average, V8 the default view.
+ * sales, V4 verified hours of manual lines, V8 the default view. V5 / V6 (FX basis, month average) are gone with
+ * owner decision 9 (USD only, valuation 2.9.0): a value priced in another currency is never converted.
  */
 const PROFILE = '11111111-1111-4111-8111-111111111111';
 const PRODUCT = '44444444-4444-4444-8444-444444444444';
@@ -61,13 +61,8 @@ function policy(
     defaultBasis: 'economic_impact',
     timeBasisRule: 'exclusive',
     currencies: ['USD'],
-    fxPolicy: 'snapshot',
+    fxPolicy: 'none',
     independentImpactCodeIds: [],
-    fx: {
-      rateType: 'economic',
-      dateRule: 'event_date',
-      maxAverageDeviation: null,
-    },
     economic: RULES,
     ...overrides,
   };
@@ -117,7 +112,6 @@ function context(
     engineVersion: '2.6.0',
     policy: policy(policyOverrides),
     rates: V2_RATES,
-    fx: [],
     demand: [demand(true)],
     ...overrides,
   };
@@ -268,7 +262,6 @@ describe('V3 a lost tonne is a lost sale only when demand was constrained', () =
       {},
       {
         economic: undefined,
-        fx: undefined,
         defaultBasis: 'contribution_margin',
       },
     );
@@ -281,106 +274,35 @@ describe('V3 a lost tonne is a lost sale only when demand was constrained', () =
   });
 });
 
-describe('V5 / V6 FX basis and the month average', () => {
-  const MILLION = new Dec(1_000_000);
-  const fx = (
-    id: string,
-    value: string,
-    from: string,
-    to: string | null,
-  ): FxRateSnapshot => ({
-    id,
-    version: 1,
-    fromCurrency: 'USD',
-    toCurrency: 'IRR',
-    rate: value,
-    from,
-    to,
+describe('USD only (owner decision 9): nothing is converted', () => {
+  const loss = line({
+    kind: 'quality',
+    quantity: new Dec(1),
+    impactCodeId: SCRAP_CODE,
   });
-  const MID = '2027-03-16T12:00:00Z';
-  const RATES = [
-    fx('fx-600', '600000', '2027-03-01T00:00:00Z', MID),
-    fx('fx-750', '750000', MID, null),
-  ];
-  const irrMargin = rate('contribution_margin', '600000000', {
-    currency: 'IRR',
-  });
-  const loss = (at: string) =>
-    line({
-      kind: 'quality',
-      quantity: new Dec(1),
-      start: new Date(at),
-      end: new Date(at),
-      impactCodeId: null,
-    });
-  const ctx = (
-    fxRule: ValuationPolicySnapshot['fx'],
-    average?: { from: string; to: string },
-  ) =>
-    context(
-      {
-        rates: [irrMargin],
-        fx: RATES,
-        ...(average ? { fxAverage: average } : {}),
-      },
-      { currencies: ['IRR', 'USD'], fx: fxRule },
-    );
-  const usdOf = (input: ValuationLineInput, c: ValuationContext) =>
-    valueLine(input, c).views[0].amounts.find((a) => a.currency === 'USD')!;
-  const MONTH = { from: '2027-03-01T00:00:00Z', to: '2027-04-01T00:00:00Z' };
-  const early = loss('2027-03-05T08:00:00Z');
-  const late = loss('2027-03-25T08:00:00Z');
-
-  it('event date: 600 million IRR at 600,000 and at 750,000 IRR/USD are $1,000 and $800 ($1,800)', () => {
-    const rule = {
-      rateType: 'economic' as const,
-      dateRule: 'event_date' as const,
-      maxAverageDeviation: null,
-    };
-    expect(str(usdOf(early, ctx(rule)).amount)).toBe('1000');
-    expect(str(usdOf(late, ctx(rule)).amount)).toBe('800');
-    expect(usdOf(early, ctx(rule)).fxRateIds).toEqual(['fx-600']);
-  });
-
-  it('month average 675,000: 1.2 billion IRR give $1,777.78, a different figure, so the rule is in the policy', () => {
-    const rule = {
-      rateType: 'economic' as const,
-      dateRule: 'period_average' as const,
-      maxAverageDeviation: null,
-    };
-    const total = usdOf(early, ctx(rule, MONTH)).amount!.plus(
-      usdOf(late, ctx(rule, MONTH)).amount!,
-    );
-    expect(total.toDecimalPlaces(2).toFixed(2)).toBe('1777.78');
-    expect(usdOf(early, ctx(rule, MONTH)).fxRateIds).toEqual([
-      'fx-600',
-      'fx-750',
+  const amounts = (view: LineViewValuation) =>
+    view.amounts.map((a) => [
+      a.currency,
+      str(a.amount),
+      a.reason,
+      a.fxRateIds,
+      a.native,
     ]);
-    expect(str(MILLION.mul(1200).div(675000).toDecimalPlaces(2))).toBe(
-      '1777.78',
-    );
+
+  it('a value priced in IRR (a legacy rate) leaves the economic view without a USD amount: currency_not_usd, no FX id', () => {
+    const irr = context({
+      rates: [
+        ...V2_RATES.filter((r) => r.basis !== 'variable_cost'),
+        rate('variable_cost', '420000000', { currency: 'IRR' }),
+      ],
+    });
+    expect(amounts(economic(loss, irr))).toEqual([
+      ['USD', null, 'currency_not_usd', [], false],
+    ]);
   });
 
-  it('a volatile month refuses the average (deviation 11 % > 5 %); an uncovered month or no window is fx_rate_missing', () => {
-    const strict = {
-      rateType: 'economic' as const,
-      dateRule: 'period_average' as const,
-      maxAverageDeviation: '0.05',
-    };
-    expect(usdOf(early, ctx(strict, MONTH))).toMatchObject({
-      amount: null,
-      reason: 'fx_average_not_representative',
-    });
-    const loose = { ...strict, maxAverageDeviation: null };
-    const longer = { from: '2027-02-01T00:00:00Z', to: MONTH.to };
-    expect(usdOf(early, ctx(loose, longer))).toMatchObject({
-      amount: null,
-      reason: 'fx_rate_missing',
-    });
-    expect(usdOf(early, ctx(loose))).toMatchObject({
-      amount: null,
-      reason: 'fx_rate_missing',
-    });
+  it('the same 1 t scrapped, priced in USD, is $300 + $700 − $50 = $950: one native USD amount naming no FX rate', () => {
+    expect(amounts(economic(loss))).toEqual([['USD', '950', null, [], true]]);
   });
 });
 

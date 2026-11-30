@@ -24,21 +24,16 @@ const demand = (constrained: boolean): DemandStatusSnapshot => ({
 
 function context(constrained: boolean): ValuationContext {
   return {
-    engineVersion: '2.8.0',
+    engineVersion: '2.9.0',
     policy: {
       id: 'policy-3',
       version: 3,
       approved: true,
       defaultBasis: 'economic_impact',
       timeBasisRule: 'exclusive',
-      currencies: ['USD', 'IRR'],
-      fxPolicy: 'snapshot',
+      currencies: ['USD'],
+      fxPolicy: 'none',
       independentImpactCodeIds: [],
-      fx: {
-        rateType: 'economic',
-        dateRule: 'event_date',
-        maxAverageDeviation: null,
-      },
       economic: {
         demandRule: 'demand_constrained_only',
         qualityDispositions: {},
@@ -59,7 +54,6 @@ function context(constrained: boolean): ValuationContext {
         to: null,
       },
     ],
-    fx: [],
     demand: [demand(constrained)],
   };
 }
@@ -107,12 +101,11 @@ async function writtenRows(
 }
 
 describe('run valuation rows: a valued zero stores its reason (owner D30)', () => {
-  it('unconstrained demand: the economic rows are a valued zero with `demand_not_constrained` in every currency', async () => {
+  it('unconstrained demand: the economic row is a valued zero with `demand_not_constrained` (USD only)', async () => {
     const rows = await writtenRows(false);
     const economic = rows.filter((r) => r.view === 'economic_impact');
     expect(economic.map((r) => [r.currency, r.status, r.amount])).toEqual([
       ['USD', 'valued', '0'],
-      ['IRR', 'valued', '0'],
     ]);
     expect(
       economic.every((r) => r.zeroReason === 'demand_not_constrained'),
@@ -133,6 +126,9 @@ describe('run valuation rows: a valued zero stores its reason (owner D30)', () =
       status: 'valued',
       amount: '6000',
       zeroReason: null,
+      fxRateIds: [],
+      provisional: false,
     });
+    expect(rows.every((r) => r.currency === 'USD')).toBe(true);
   });
 });

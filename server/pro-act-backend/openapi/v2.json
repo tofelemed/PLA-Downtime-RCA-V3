@@ -13929,7 +13929,7 @@
     },
     "/api/v2/reports/loss-value": {
       "get": {
-        "description": "Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); views are never added to each other; an amount is null when a contributing line has no approved FX rate (fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.",
+        "description": "Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional), in USD; views are never added to each other; an amount is null when a contributing line has no USD amount or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.",
         "operationId": "LossValueReportV2Controller_lossValue_v2",
         "parameters": [
           {

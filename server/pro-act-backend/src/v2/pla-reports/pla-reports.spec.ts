@@ -72,7 +72,7 @@ describe('PLA analytics pure parts (plan 3.6)', () => {
     ]);
   });
 
-  it('loss tree values: unvalued → null (never 0), FX missing → null total, mixed keeps the valued sum', () => {
+  it('loss tree values: unvalued → null (never 0), a line without a USD amount → null total, mixed keeps the valued sum', () => {
     const view = lossTreeView(
       {
         rows: [
@@ -92,14 +92,6 @@ describe('PLA analytics pure parts (plan 3.6)', () => {
             unvalued: 2,
             reasons: ['policy_unapproved'],
           }),
-          cell({
-            group_key: 'a',
-            unit: 'IRR',
-            amount: null,
-            valued: 1,
-            fx_missing: 1,
-            reasons: ['fx_rate_missing'],
-          }),
         ],
         labels: new Map(),
       },
@@ -110,14 +102,28 @@ describe('PLA analytics pure parts (plan 3.6)', () => {
       ['a', '5', 'mixed'],
       ['b', null, 'unvalued'],
     ]);
-    expect(view.totals.find((t) => t.unit === 'IRR')).toMatchObject({
-      amount: null,
-      status: 'mixed',
-    });
-    expect(view.totals.find((t) => t.unit === 'USD')).toMatchObject({
-      amount: '5',
-      status: 'mixed',
-    });
+    expect(view.totals).toEqual([
+      expect.objectContaining({ unit: 'USD', amount: '5', status: 'mixed' }),
+    ]);
+    const missing = lossTreeView(
+      {
+        rows: [
+          cell({
+            group_key: 'c',
+            unit: 'USD',
+            amount: null,
+            valued: 1,
+            fx_missing: 1,
+            reasons: ['currency_not_usd'],
+          }),
+        ],
+        labels: new Map(),
+      },
+      { ...request, metric: 'margin' },
+    );
+    expect(missing.totals).toEqual([
+      expect.objectContaining({ unit: 'USD', amount: null, status: 'mixed' }),
+    ]);
   });
 
   it('loss tree economic view (SME V7 / V8): provisional-rate amounts are summed and flagged, status as in loss-value', () => {

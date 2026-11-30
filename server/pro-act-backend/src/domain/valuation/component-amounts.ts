@@ -4,21 +4,20 @@ import {
   EconomicComponent,
   LineViewValuation,
   ValuationComponent,
-  ValuationContext,
 } from './valuation.types';
 
 /**
  * One economic part of a valued line in one reporting currency (VA-04), stored with the line valuation
- * row so reports can break the economic view down by component in SQL. The amount is converted exactly
- * like the line (each piece at its own date), so the parts of a line add up to its amount.
+ * row so reports can break the economic view down by component in SQL. The amount is summed exactly
+ * like the line (`inCurrency`), so the parts of a line add up to its amount.
  */
 export interface StoredComponentAmount {
   component: EconomicComponent;
-  /** decimal string; null when no approved FX rate covers a piece (never estimated) */
+  /** decimal string; null when a piece is priced in another currency (`currency_not_usd`, never converted) */
   amount: string | null;
   /** tonnes the part applies to (Σ of its rate pieces) */
   quantity: string | null;
-  /** SME V7: converted with a provisional FX rate (only when true) */
+  /** stored history only (SME V7, before valuation 2.9.0): converted with a provisional FX rate */
   provisional?: true;
 }
 
@@ -46,16 +45,14 @@ function quantityOf(pieces: readonly ValuationComponent[]): string | null {
 export function componentAmounts(
   view: LineViewValuation,
   currency: string,
-  context: ValuationContext,
 ): StoredComponentAmount[] | null {
   if (view.view !== 'economic_impact' || view.status !== 'valued') return null;
   return [...byComponent(view.components)].map(([component, pieces]) => {
-    const converted = inCurrency(pieces, currency, context);
+    const summed = inCurrency(pieces, currency);
     return {
       component,
-      amount: converted.amount === null ? null : formatDec(converted.amount),
+      amount: summed.amount === null ? null : formatDec(summed.amount),
       quantity: quantityOf(pieces),
-      ...(converted.provisional ? { provisional: true as const } : {}),
     };
   });
 }
