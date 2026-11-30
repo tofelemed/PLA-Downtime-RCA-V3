@@ -165,7 +165,9 @@ export class CalendarDefinitionDto {
 
   @ApiPropertyOptional({
     example: '06:00',
-    description: 'Default: the site operational day start',
+    description:
+      'Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant ' +
+      'clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start',
   })
   @IsOptional()
   @Matches(LOCAL_TIME, { message: `operationalDayStart ${TIME_MESSAGE}` })

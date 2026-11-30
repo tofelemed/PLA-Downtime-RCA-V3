@@ -47,13 +47,6 @@ function primaryLabel(renaming: boolean, busy: boolean): string {
   return busy ? 'Adding…' : 'Add site';
 }
 
-interface AddFieldsProps {
-  draft: SiteDraft;
-  errors: SiteErrors;
-  busy: boolean;
-  set: (patch: Partial<SiteDraft>) => void;
-}
-
 /** The plant's time zone, shown read-only: every site uses it (Task 1.4, T13); "Not set" when the plant has none. */
 function PlantZoneField() {
   const zone = usePlantTimezone();
@@ -61,22 +54,13 @@ function PlantZoneField() {
   return <ReadOnlyField label="Time zone" value={zone.loading ? 'Loading…' : shown} />;
 }
 
-/** The plant's time zone (read-only) and day start (HH:MM, blank = the plant's), ruling 8. */
-function AddFields({ draft, errors, busy, set }: AddFieldsProps) {
-  return (
-    <>
-      <PlantZoneField />
-      <TextField id="site-day-start" label="Day start" value={draft.operationalDayStart} onChange={(operationalDayStart) => set({ operationalDayStart })} error={errors.operationalDayStart} placeholder="HH:MM" hint="When the production day starts (HH:MM), e.g. 06:00." disabled={busy} maxLength={5} />
-    </>
-  );
-}
-
 /**
- * Add a site to the selected plant (name and optional day start; the plant's time zone shown read-only) or rename one (page 44 ruling 8): one muted
- * line under the title, 40 px fields, "Adding…" / "Renaming…" while the request runs.
+ * Add a site to the selected plant (its name; the plant's time zone shown read-only; the production day start is the
+ * plant calendar's, Task 1.5) or rename one (page 44 ruling 8): one muted line under the title, 40 px fields,
+ * "Adding…" / "Renaming…" while the request runs.
  */
 export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
-  const [draft, setDraft] = useState<SiteDraft>({ name: site?.name ?? '', operationalDayStart: '' });
+  const [draft, setDraft] = useState<SiteDraft>({ name: site?.name ?? '' });
   const { save, errors, busy } = useSiteSave(site, onClose);
   const set = (patch: Partial<SiteDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const submit = (event: FormEvent) => {
@@ -89,11 +73,11 @@ export function SiteDialog({ site, plantName, onClose }: SiteDialogProps) {
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[420px]" onOpenAutoFocus={focusFirstFieldOf}>
         <DialogHeader>
           <DialogTitle>{site ? `Rename ${site.name}` : `Add site to ${plantName}`}</DialogTitle>
-          <DialogDescription>{site ? 'Units on this site keep it; only the name changes.' : 'Sites use the plant’s time zone. Leave day start empty to use the plant’s.'}</DialogDescription>
+          <DialogDescription>{site ? 'Units on this site keep it; only the name changes.' : 'Sites use the plant’s time zone and production day; the plant calendar sets when the day starts.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate aria-label={site ? 'Rename site' : 'Add site'}>
           <TextField id="site-name" label="Name" value={draft.name} onChange={(name) => set({ name })} error={errors.name} required maxLength={255} disabled={busy} />
-          {!site && <AddFields draft={draft} errors={errors} busy={busy} set={set} />}
+          {!site && <PlantZoneField />}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
             <Button type="submit" disabled={busy} aria-busy={busy || undefined}>

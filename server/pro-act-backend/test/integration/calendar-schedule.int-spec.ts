@@ -57,6 +57,12 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
     // the plant owns the zone (Task 1.4): each override is written while the plant runs on its zone; this
     // legacy fixture keeps two zones in one plant on purpose (DST in Berlin, an exclusion in Dubai)
     await env.setPlantZone(env.world.tenantA, 'Europe/Berlin');
+    // a unit override needs the plant's published site calendar (Task 1.5: it names the production day); this
+    // one starts after every date the specs read, so it generates nothing they look at
+    await env.publish({
+      ...threeShiftCalendar('Europe/Berlin'),
+      effectiveFrom: '2027-06-01',
+    });
     await env.publish({
       unitId: env.world.unitA1,
       ...threeShiftCalendar('Europe/Berlin'),

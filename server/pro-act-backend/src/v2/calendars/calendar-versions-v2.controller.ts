@@ -110,8 +110,14 @@ export class CalendarVersionsV2Controller {
     description:
       'Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone ' +
       'is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 ' +
-      'PLANT_TIMEZONE_MISSING. The operational day start defaults to the site. Two weeks are generated to ' +
-      'validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
+      'PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it ' +
+      'defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 ' +
+      'OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 ' +
+      'DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP); a unit override or a ' +
+      'non-default site’s version starts its day with the plant’s site calendar (422 DAY_START_DIFFERS_FROM_SITE, ' +
+      '`details.siteId`; 422 NO_PUBLISHED_CALENDAR before the plant has one), and a site version agrees with the ' +
+      'unit overrides in force from effectiveFrom on (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`). ' +
+      'Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async create(
@@ -129,7 +135,9 @@ export class CalendarVersionsV2Controller {
     description:
       'Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: ' +
       '409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: ' +
-      'another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.',
+      'another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. The day-start rules of create apply (422 ' +
+      'DAY_START_OFF_SHIFT_BOUNDARY, DAY_START_IN_DST_GAP, DAY_START_DIFFERS_FROM_SITE, ' +
+      'DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).',
   })
   @ApiHeader({ name: 'If-Match', required: true })
   async update(
@@ -154,7 +162,9 @@ export class CalendarVersionsV2Controller {
       'to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason ' +
       '(409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a ' +
       'draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a ' +
-      'draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE.',
+      'draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE, and a draft meets the ' +
+      'day-start rules of create again (Task 1.5; a unit override or another site’s draft before the plant has a ' +
+      'published site calendar is 422 NO_PUBLISHED_CALENDAR). Re-publishing a stored version only has to generate.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async publish(

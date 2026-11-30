@@ -1,3 +1,4 @@
+import { Settings } from 'luxon';
 import {
   HDPE_06,
   HDPE_06_THEN_07,
@@ -5,7 +6,20 @@ import {
   NO_CALENDAR,
 } from '../../../test/fixtures/time/hdpe-clock';
 import { resolveDayStart } from './day-start-resolution';
-import { PlantClock } from './plant-clock';
+import { PlantClock, PlantClockSettings } from './plant-clock';
+
+/** A clock in `timeZone` whose one calendar version starts its days at `dayStart` from 2026-01-01. */
+function clockAt(timeZone: string, dayStart: string): PlantClock {
+  const settings: PlantClockSettings = {
+    ...NEW_YORK_06,
+    timeZone,
+    dayStarts: [{ ...NEW_YORK_06.dayStarts[0], dayStart }],
+  };
+  return new PlantClock(settings);
+}
+
+const iso = (dates: readonly { localDate: string; start: Date; end: Date }[]) =>
+  dates.map((d) => [d.localDate, d.start.toISOString(), d.end.toISOString()]);
 
 /**
  * The plant clock (Task 1.3, owner #4–#8): production day, day window, week, month and weekend of a plant,
@@ -92,5 +106,84 @@ describe('PlantClock', () => {
         '2026-11-20',
       ).dayStart,
     ).toBe('06:00');
+  });
+
+  it('an ambiguous day start (01:30 on the New York fall-back night) is the later 01:30 whatever today is (Task 1.5 ruling, as Postgres)', () => {
+    const realNow = Settings.now;
+    try {
+      for (const today of ['2026-07-01T12:00:00Z', '2026-12-01T12:00:00Z']) {
+        Settings.now = () => Date.parse(today);
+        const clock = clockAt('America/New_York', '01:30');
+        expect(clock.dayWindow('2026-11-01').start).toEqual(
+          new Date('2026-11-01T06:30:00Z'),
+        );
+        expect(clock.dayWindow('2026-10-31').end).toEqual(
+          new Date('2026-11-01T06:30:00Z'),
+        );
+        expect(clock.operationalDateAt(new Date('2026-11-01T06:00:00Z'))).toBe(
+          '2026-10-31',
+        );
+      }
+    } finally {
+      Settings.now = realNow;
+    }
+  });
+
+  it('a day start in a spring-forward gap lands after the gap (stored versions only; new ones are refused)', () => {
+    const clock = clockAt('America/New_York', '02:30');
+    expect(clock.dayWindow('2026-03-08').start).toEqual(
+      new Date('2026-03-08T07:30:00Z'),
+    );
+  });
+
+  it('daysIn refuses a window longer than its day cap instead of cutting it short (Task 1.5 ruling)', () => {
+    const clock = new PlantClock(HDPE_06);
+    const window = {
+      start: new Date('2026-11-01T02:30:00Z'),
+      end: new Date('2026-11-11T02:30:00Z'),
+    };
+    expect(clock.daysIn(window, 10)).toHaveLength(10);
+    expect(() => clock.daysIn(window, 9)).toThrow(
+      'the window spans more than 9 production days',
+    );
+  });
+});
+
+/** The legacy `calendarDays` / `operationalDateOf` cases (moved from `calendar-basis.spec.ts`, Task 1.5, A18b). */
+describe('PlantClock.daysIn and operationalDateAt (production days over calendar time)', () => {
+  it('cuts a UTC window at the 06:00 Asia/Tehran day start and clips both ends', () => {
+    const days = new PlantClock(HDPE_06).daysIn({
+      start: new Date('2027-03-01T00:00:00Z'),
+      end: new Date('2027-03-03T00:00:00Z'),
+    });
+    expect(iso(days)).toEqual([
+      ['2027-02-28', '2027-03-01T00:00:00.000Z', '2027-03-01T02:30:00.000Z'],
+      ['2027-03-01', '2027-03-01T02:30:00.000Z', '2027-03-02T02:30:00.000Z'],
+      ['2027-03-02', '2027-03-02T02:30:00.000Z', '2027-03-03T00:00:00.000Z'],
+    ]);
+  });
+
+  it('a spring-forward day is 23 h long, never forced to 24 h', () => {
+    const [day] = clockAt('Europe/Berlin', '00:00').daysIn({
+      start: new Date('2027-03-27T23:00:00Z'),
+      end: new Date('2027-03-28T22:00:00Z'),
+    });
+    expect(day.localDate).toBe('2027-03-28');
+    expect((day.end.getTime() - day.start.getTime()) / 3_600_000).toBe(23);
+  });
+
+  it('names an instant before the day start by the previous operational date', () => {
+    expect(
+      new PlantClock(HDPE_06).operationalDateAt(
+        new Date('2027-03-01T01:00:00Z'),
+      ),
+    ).toBe('2027-02-28');
+  });
+
+  it('an empty window has no day', () => {
+    const instant = new Date('2027-03-01T02:30:00Z');
+    expect(
+      clockAt('UTC', '00:00').daysIn({ start: instant, end: instant }),
+    ).toEqual([]);
   });
 });

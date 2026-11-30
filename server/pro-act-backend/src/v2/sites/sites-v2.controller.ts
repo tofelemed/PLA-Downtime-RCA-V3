@@ -43,7 +43,9 @@ export class SitesV2Controller {
       'Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the ' +
       'plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another ' +
       '`timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. ' +
-      '`operationalDayStart` defaults to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).',
+      'No day start: every site has the plant’s production day, whose start the calendar version in force owns ' +
+      '(the view’s `operationalDayStart` is today’s, null before the plant has a published calendar). ' +
+      '409 SITE_NAME_EXISTS (case-insensitive).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   create(

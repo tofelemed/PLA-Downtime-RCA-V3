@@ -48,7 +48,21 @@ interface Options {
   saveError?: Error;
   /** the plant has no default site until `SitesService.defaultSite` creates it */
   noDefaultYet?: boolean;
+  /** day starts of the plant's published site calendar (none = no calendar yet) */
+  dayStarts?: string[];
+  /** the plant row's zone (default Asia/Tehran) */
+  plantZone?: string | null;
 }
+
+/** One published site version per day start, the latest in force (as `loadPlantClock` reads them). */
+const dayStartRows = (starts: readonly string[]) =>
+  starts.map((dayStart, i) => ({
+    id: `cv-${i + 1}`,
+    version: i + 1,
+    effectiveFrom: `2026-0${i + 1}-01`,
+    effectiveTo: null,
+    dayStart,
+  }));
 
 function setup(options: Options = {}) {
   const queries: Array<{ sql: string; params: unknown[] }> = [];
@@ -73,8 +87,19 @@ function setup(options: Options = {}) {
       queries.push({ sql, params });
       if (sql.includes('FROM "tenants"'))
         return Promise.resolve([
-          { organization_id: ORG, timezone: 'Asia/Tehran' },
+          {
+            organization_id: ORG,
+            timezone:
+              options.plantZone === undefined
+                ? 'Asia/Tehran'
+                : options.plantZone,
+            week_start: 'saturday',
+            weekend_days: [4, 5],
+            calendar_system: 'persian',
+          },
         ]);
+      if (sql.includes('FROM "calendar_versions"'))
+        return Promise.resolve(dayStartRows(options.dayStarts ?? []));
       if (sql.includes('lower("name")'))
         return Promise.resolve(options.nameTaken ? [{}] : []);
       if (sql.includes('FROM "units"'))
@@ -129,15 +154,17 @@ function listQuery(patch: Partial<SitesListQueryDto> = {}): SitesListQueryDto {
 }
 
 describe('SitesV2Service', () => {
-  it('lists the plant sites with unit counts from one statement', async () => {
+  it('lists the plant sites with unit counts from one statement; zone and day start are the plant clock’s (Task 1.5)', async () => {
     const north = site({
       id: NORTH_ID,
       name: 'North',
       isDefault: false,
+      timezone: 'Asia/Dubai',
       operationalDayStart: '07:30:00',
     });
     const { service, queries, defaultSite } = setup({
       rows: [north, site({})],
+      dayStarts: ['06:00'],
     });
     const page = await service.list(context(), listQuery());
     expect(page.items).toEqual([
@@ -145,7 +172,7 @@ describe('SitesV2Service', () => {
         id: NORTH_ID,
         name: 'North',
         timezone: 'Asia/Tehran',
-        operationalDayStart: '07:30',
+        operationalDayStart: '06:00',
         isDefault: false,
         unitCount: 1,
         timezoneFallback: false,
@@ -183,23 +210,23 @@ describe('SitesV2Service', () => {
     expect(page.items[0]).toMatchObject({ isDefault: true, unitCount: 3 });
   });
 
-  it('creates a site with the plant time zone and the default site day start', async () => {
-    const { service, saved } = setup();
+  it('creates a site with the plant time zone and writes no day start (Task 1.5); the view shows today’s', async () => {
+    const { service, saved } = setup({ dayStarts: ['06:00', '07:00'] });
     const view = await service.create(context(), { name: 'North' });
     expect(saved[0]).toMatchObject({
       tenantId: PLANT,
       organizationId: ORG,
       name: 'North',
       timezone: 'Asia/Tehran',
-      operationalDayStart: '06:00:00',
       isDefault: false,
     });
+    expect(saved[0]).not.toHaveProperty('operationalDayStart');
     expect(view).toEqual({
       id: NORTH_ID,
       name: 'North',
       timezone: 'Asia/Tehran',
       timezoneFallback: false,
-      operationalDayStart: '06:00',
+      operationalDayStart: '07:00',
       isDefault: false,
       unitCount: 0,
       rowVersion: 1,
@@ -207,16 +234,23 @@ describe('SitesV2Service', () => {
     });
   });
 
-  it('keeps an explicit day start; the zone may only repeat the plant zone (Task 1.4)', async () => {
+  it('shows no day start before the plant has a published calendar; the zone may only repeat the plant zone (Task 1.4)', async () => {
     const { service, saved } = setup();
-    await service.create(context(), {
+    const view = await service.create(context(), {
       name: 'Port',
       timezone: 'Asia/Tehran',
-      operationalDayStart: '07:00',
     });
-    expect(saved[0]).toMatchObject({
-      timezone: 'Asia/Tehran',
-      operationalDayStart: '07:00',
+    expect(saved[0]).toMatchObject({ timezone: 'Asia/Tehran' });
+    expect(view.operationalDayStart).toBeNull();
+  });
+
+  it('a plant without a zone still lists its sites, shown in UTC and flagged, with no day start', async () => {
+    const { service } = setup({ rows: [site({})], plantZone: null });
+    const page = await service.list(context(), listQuery());
+    expect(page.items[0]).toMatchObject({
+      timezone: 'UTC',
+      timezoneFallback: true,
+      operationalDayStart: null,
     });
   });
 

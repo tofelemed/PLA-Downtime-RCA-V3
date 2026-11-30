@@ -8,7 +8,10 @@ import {
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import { assertEffectiveDates } from '../domain/calendar/calendar-definition';
-import { assertNewCalendarRules } from '../domain/calendar/calendar-write-rules';
+import {
+  assertDayStartExists,
+  assertNewCalendarRules,
+} from '../domain/calendar/calendar-write-rules';
 import {
   CalendarDefinition,
   Holiday,
@@ -17,7 +20,7 @@ import {
   WorkingInterval,
 } from '../domain/calendar/calendar.types';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import { addDays, normalizeTime } from '../domain/calendar/wall-clock';
+import { addDays } from '../domain/calendar/wall-clock';
 import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
@@ -27,6 +30,11 @@ import {
 } from './calendar-errors';
 import { definitionOf } from './calendar-resolution';
 import { assertCreatableFor, assertWritableVersion } from './calendar-scope';
+import {
+  assertDayStartConsistent,
+  DayStartInput,
+  dayStartOrDefault,
+} from './day-start-guards';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
 import {
@@ -95,6 +103,11 @@ export class CalendarVersionsService {
     assertValid(content);
     return this.versions.manager.transaction(async (manager) => {
       const unitId = input.unitId ?? null;
+      await assertDayStartConsistent(
+        manager,
+        dayStartInput(content, { tenantId, siteId: site.id, unitId }),
+        clock,
+      );
       const version = await nextVersion(manager, site.id, unitId);
       return manager.save(
         manager.create(CalendarVersion, {
@@ -158,6 +171,11 @@ export class CalendarVersionsService {
         { site, unitId: locked.unitId },
       );
       assertValid(content);
+      await assertDayStartConsistent(
+        manager,
+        dayStartInput(content, locked),
+        clock,
+      );
       Object.assign(locked, storedContent(content), {
         updatedBy: context.userId,
       });
@@ -187,19 +205,44 @@ export class CalendarVersionsService {
 }
 
 /**
- * 422 for anything the generator would refuse, found on two weeks from `effectiveFrom`, and for the rules
- * only new writes must meet (create, update, publish; A04).
+ * 422 for anything the generator would refuse, found on two weeks from `effectiveFrom`: what every stored
+ * version must keep meeting (a re-publication regenerates a stored version, A04).
  */
-export function assertValid(content: ResolvedContent): void {
+export function assertGenerates(content: ResolvedContent): void {
   asUnprocessable(() => {
     assertEffectiveDates(content.effectiveFrom, content.effectiveTo ?? null);
-    const definition = definitionOfContent(content);
-    generateShifts(definition, {
+    generateShifts(definitionOfContent(content), {
       from: content.effectiveFrom,
       to: addDays(content.effectiveFrom, VALIDATION_DAYS - 1),
     });
-    assertNewCalendarRules(definition);
   });
+}
+
+/**
+ * `assertGenerates` plus the rules only new writes must meet (create, update, publishing a draft; A04):
+ * exclusion instants with seconds, the day start on a shift start (T06) and outside a DST gap (Task 1.5).
+ */
+export function assertValid(content: ResolvedContent): void {
+  assertGenerates(content);
+  asUnprocessable(() => {
+    const definition = definitionOfContent(content);
+    assertNewCalendarRules(definition);
+    assertDayStartExists(definition, content.effectiveFrom);
+  });
+}
+
+/** What the day-start guards check of a version being written (Task 1.5). */
+export function dayStartInput(
+  content: ResolvedContent,
+  scope: { tenantId: string; siteId: string; unitId: string | null },
+): DayStartInput {
+  return {
+    tenantId: scope.tenantId,
+    siteId: scope.siteId,
+    unitId: scope.unitId,
+    effectiveFrom: content.effectiveFrom,
+    dayStart: content.operationalDayStart,
+  };
 }
 
 function definitionOfContent(content: ResolvedContent): CalendarDefinition {
@@ -214,9 +257,11 @@ function definitionOfContent(content: ResolvedContent): CalendarDefinition {
 }
 
 /**
- * The content a create or update stores (Task 1.4, T13; final signature, Task 1.5 adds the day-start defaults
- * and guards, A22). The zone is always the plant's: another `input.timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.
- * A missing day start is still the site's until Task 1.5.
+ * The content a create or update stores (Task 1.4, T13; Task 1.5, T05). The zone is always the plant's:
+ * another `input.timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. A missing day start is the plant clock's on
+ * `effectiveFrom` (the site calendar version in force then); before the plant has a published calendar
+ * one must be named (422 OPERATIONAL_DAY_START_REQUIRED). The guards that need the database
+ * (`assertDayStartConsistent`) run beside it in the write transaction; `scope` names where it applies.
  */
 export function withPlantDefaults(
   input: CalendarContent,
@@ -224,13 +269,12 @@ export function withPlantDefaults(
   scope: VersionScope,
 ): ResolvedContent {
   assertPlantZone(clock.timeZone, input.timezone, 'timezone');
-  return {
-    ...input,
-    timezone: clock.timeZone,
-    operationalDayStart:
-      input.operationalDayStart ??
-      normalizeTime(scope.site.operationalDayStart),
-  };
+  const operationalDayStart = dayStartOrDefault(input.operationalDayStart, {
+    clock,
+    effectiveFrom: input.effectiveFrom,
+    siteId: scope.site.id,
+  });
+  return { ...input, timezone: clock.timeZone, operationalDayStart };
 }
 
 function storedContent(content: ResolvedContent): Partial<CalendarVersion> {

@@ -40,11 +40,11 @@ describe('page 44 site dialog', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('add: one description line, no ⓘ, 40 px fields, the plant zone read-only, the day start hint; exactly the fields given', async () => {
+  it('add: one description line, no ⓘ, 40 px fields, the plant zone read-only, no day start; exactly the fields given', async () => {
     show();
     const dialog = await open('Add site');
     expect(within(dialog).getByRole('heading', { name: 'Add site to HDPE plant' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Sites use the plant’s time zone. Leave day start empty to use the plant’s.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Sites use the plant’s time zone and production day; the plant calendar sets when the day starts.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     for (const input of within(dialog).getAllByRole('textbox')) expect(input).not.toHaveClass('h-9');
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
@@ -53,22 +53,20 @@ describe('page 44 site dialog', () => {
     expect(await within(dialog).findByText('Asia/Tehran')).toBeInTheDocument();
     expect(within(dialog).getByRole('group', { name: 'Time zone' })).toHaveTextContent('Asia/Tehran');
     expect(document.querySelector('datalist')).toBeNull();
-    expect(within(dialog).getByText('When the production day starts (HH:MM), e.g. 06:00.')).toBeInTheDocument();
+    // Task 1.5 (T05): the calendar version in force owns the day start, so a site has no Day start input
+    expect(within(dialog).queryByLabelText(/^Day start/)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'North yard' } });
-    fireEvent.change(within(dialog).getByLabelText(/^Day start/), { target: { value: '06:00' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add site' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ name: 'North yard', operationalDayStart: '06:00' }]);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ name: 'North yard' }]);
   });
 
-  it('add: a day start that is not HH:MM is marked on its field', async () => {
+  it('add: a blank name is marked on its field and nothing is sent', async () => {
     show();
     const dialog = await open('Add site');
-    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'North yard' } });
-    fireEvent.change(within(dialog).getByLabelText(/^Day start/), { target: { value: '6:5' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add site' }));
-    expect(await within(dialog).findByText('Use HH:MM, e.g. 06:00.')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/^Day start/)).toHaveAttribute('aria-invalid', 'true');
+    expect(await within(dialog).findByText('Enter a name.')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveAttribute('aria-invalid', 'true');
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   });
 

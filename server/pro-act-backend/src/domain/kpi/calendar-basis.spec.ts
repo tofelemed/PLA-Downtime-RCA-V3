@@ -7,7 +7,6 @@ import {
   sumTerms,
 } from './calendar-basis';
 import { calendarBasisKpis, CalendarKpi } from './calendar-basis-kpis';
-import { calendarDays, operationalDateOf } from './calendar-days';
 import { FailureSpan } from './reliability';
 
 /** 1 Mar 2027 06:00 Asia/Tehran (UTC+3:30): start of the plant's production day. */
@@ -73,60 +72,6 @@ function input(
 const kpi = (kpis: CalendarKpi[], metric: string) =>
   kpis.find((k) => k.metric === metric) as CalendarKpi;
 const text = (value: Dec | null) => (value === null ? null : value.toFixed());
-
-describe('calendarDays (plant production days over calendar time)', () => {
-  it('cuts a UTC window at the 06:00 Asia/Tehran day start and clips both ends', () => {
-    const days = calendarDays(
-      {
-        start: new Date('2027-03-01T00:00:00Z'),
-        end: new Date('2027-03-03T00:00:00Z'),
-      },
-      'Asia/Tehran',
-      '06:00:00',
-    );
-    expect(
-      days.map((d) => [
-        d.localDate,
-        d.start.toISOString(),
-        d.end.toISOString(),
-      ]),
-    ).toEqual([
-      ['2027-02-28', '2027-03-01T00:00:00.000Z', '2027-03-01T02:30:00.000Z'],
-      ['2027-03-01', '2027-03-01T02:30:00.000Z', '2027-03-02T02:30:00.000Z'],
-      ['2027-03-02', '2027-03-02T02:30:00.000Z', '2027-03-03T00:00:00.000Z'],
-    ]);
-  });
-
-  it('a spring-forward day is 23 h long, never forced to 24 h', () => {
-    const [day] = calendarDays(
-      {
-        start: new Date('2027-03-27T23:00:00Z'),
-        end: new Date('2027-03-28T22:00:00Z'),
-      },
-      'Europe/Berlin',
-      '00:00',
-    );
-    expect(day.localDate).toBe('2027-03-28');
-    expect((day.end.getTime() - day.start.getTime()) / 3_600_000).toBe(23);
-  });
-
-  it('names an instant before the day start by the previous operational date', () => {
-    expect(
-      operationalDateOf(
-        new Date('2027-03-01T01:00:00Z'),
-        'Asia/Tehran',
-        '06:00',
-      ),
-    ).toBe('2027-02-28');
-  });
-
-  it('an empty window has no day', () => {
-    const instant = new Date('2027-03-01T02:30:00Z');
-    expect(
-      calendarDays({ start: instant, end: instant }, 'UTC', '00:00'),
-    ).toEqual([]);
-  });
-});
 
 describe('calendarBasisTerms and calendarBasisKpis (plan 2.3)', () => {
   it('calendar availability = 1 − unplanned downtime ÷ calendar time; planned stops reduce only downtime', () => {

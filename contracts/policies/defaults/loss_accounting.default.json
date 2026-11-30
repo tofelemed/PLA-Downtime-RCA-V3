@@ -7,7 +7,6 @@
   "notes": "Seed default recorded 2026-10-27: computed loss accounting per shift, the plan as target (declared mode is opt-in). scope.tenantId is a placeholder that the seeder replaces with the real tenant id.",
   "body": {
     "grain": "shift",
-    "dayStart": "06:00",
     "lossBasis": "computed",
     "targetSource": "plan",
     "accountingUnitId": null,

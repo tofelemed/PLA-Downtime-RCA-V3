@@ -33,9 +33,10 @@ async function markedDailyCalendar(
 
 /**
  * Follow-up of the day-grain switch: a plant already on daily accounting (the in-force version is per day
- * and its marked daily calendar is in force or pending) cannot go back to shifts, move its day start or
- * move to another accounting unit yet — the switch only adds a daily calendar, it cannot undo one.
- * 422 GRAIN_CHANGE_UNSUPPORTED; settings-only versions (basis, target, product, tolerance) pass.
+ * and its marked daily calendar is in force or pending) cannot go back to shifts or move to another
+ * accounting unit yet — the switch only adds a daily calendar, it cannot undo one. The day start is the
+ * calendar's, not the policy's (Task 1.5). 422 GRAIN_CHANGE_UNSUPPORTED; settings-only versions (basis,
+ * target, product, tolerance) pass.
  */
 export async function assertSupportedGrainChange(
   manager: EntityManager,
@@ -47,13 +48,11 @@ export async function assertSupportedGrainChange(
   if (!(await markedDailyCalendar(manager, draft.tenantId, scope))) return;
   const next = parseLossAccounting(draft.body);
   const unchanged =
-    next.grain === 'day' &&
-    next.dayStart === base.body.dayStart &&
-    scopeOf(next, draft.unitId) === scope;
+    next.grain === 'day' && scopeOf(next, draft.unitId) === scope;
   if (unchanged) return;
   throw new UnprocessableEntityException({
     code: 'GRAIN_CHANGE_UNSUPPORTED',
     message:
-      'Changing the grain, day start or accounting unit of a plant already on daily accounting is not supported yet',
+      'Changing the grain or accounting unit of a plant already on daily accounting is not supported yet',
   });
 }

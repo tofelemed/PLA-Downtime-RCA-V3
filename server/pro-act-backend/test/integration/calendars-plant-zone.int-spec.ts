@@ -75,17 +75,17 @@ describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () =
       )
       .expect(422);
     expect((res.body as ApiError).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
-    // the plant zone itself, or no zone at all, still saves
+    // the plant zone itself, or no zone at all, still saves (14:00: shift B starts then, Task 1.5 T06)
     const same = await world
       .patch(
         `calendar-versions/${id}`,
-        { timezone: 'Asia/Tehran', operationalDayStart: '07:00' },
+        { timezone: 'Asia/Tehran', operationalDayStart: '14:00' },
         draft.headers.etag,
       )
       .expect(200);
     expect(same.body as VersionBody).toMatchObject({
       timezone: 'Asia/Tehran',
-      operationalDayStart: '07:00',
+      operationalDayStart: '14:00',
     });
   });
 
@@ -96,6 +96,8 @@ describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () =
     const draft = await world
       .post('calendar-versions', {
         shiftTemplates,
+        // the plant has no published calendar yet, so its calendar names the day start (Task 1.5)
+        operationalDayStart: '06:00',
         effectiveFrom: '2026-11-15',
       })
       .expect(201);

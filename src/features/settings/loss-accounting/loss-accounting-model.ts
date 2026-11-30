@@ -3,7 +3,6 @@ import type { LossAccountingDraftBody, LossAccountingPolicyView, LossBasis, Loss
 /** What the loss accounting form holds while typing (numbers as text, the unit and product as an id or ''). */
 export interface LossAccountingFormValues {
   grain: LossGrain;
-  dayStart: string;
   lossBasis: LossBasis;
   targetSource: LossTargetSource;
   accountingUnitId: string;
@@ -13,7 +12,7 @@ export interface LossAccountingFormValues {
   identityTolerance: string;
 }
 
-export type LossAccountingFormErrors = Partial<Record<'dayStart' | 'accountingUnitId' | 'identityTolerance', string>>;
+export type LossAccountingFormErrors = Partial<Record<'accountingUnitId' | 'identityTolerance', string>>;
 
 export const GRAIN_OPTIONS = [
   { value: 'shift', label: 'Shift' },
@@ -28,14 +27,10 @@ export const TARGET_OPTIONS = [
   { value: 'declared', label: 'OT planned figure' },
 ];
 
-const DAY_START_DEFAULT = '00:00';
-const DAY_START = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 /** The form as it opens: the version in force. */
 export function initialLossAccountingForm(policy: LossAccountingPolicyView): LossAccountingFormValues {
   return {
     grain: policy.grain,
-    dayStart: policy.grain === 'day' ? policy.dayStart : DAY_START_DEFAULT,
     lossBasis: policy.lossBasis,
     targetSource: policy.targetSource,
     accountingUnitId: policy.accountingUnitId ?? '',
@@ -53,7 +48,6 @@ export function withLossBasis(values: LossAccountingFormValues, lossBasis: LossB
 /** What the typed values get wrong; the server still has the final word. */
 export function lossAccountingErrors(values: LossAccountingFormValues): LossAccountingFormErrors {
   const errors: LossAccountingFormErrors = {};
-  if (values.grain === 'day' && !DAY_START.test(values.dayStart)) errors.dayStart = 'Give the day start as a time, e.g. 00:00';
   if (values.lossBasis !== 'declared') return errors;
   if (!values.accountingUnitId) errors.accountingUnitId = 'Choose the unit the accounting is kept on';
   const tolerance = Number(values.identityTolerance);
@@ -69,7 +63,6 @@ export function lossAccountingBody(values: LossAccountingFormValues, base: LossA
   const declared = values.lossBasis === 'declared';
   return {
     grain: values.grain,
-    dayStart: values.grain === 'day' ? values.dayStart : base.dayStart,
     lossBasis: values.lossBasis,
     targetSource: declared ? values.targetSource : 'plan',
     accountingUnitId: values.accountingUnitId || null,
@@ -85,9 +78,9 @@ const BASIS_WORDS: Readonly<Record<LossBasis, string>> = {
 };
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "Daily accounting from 00:00" or "Shift accounting". */
-export function periodLabel(policy: Pick<LossAccountingPolicyView, 'grain' | 'dayStart'>): string {
-  return policy.grain === 'day' ? `Daily accounting from ${policy.dayStart}` : 'Shift accounting';
+/** "Daily accounting" (each production day of the plant calendar) or "Shift accounting". */
+export function periodLabel(policy: Pick<LossAccountingPolicyView, 'grain'>): string {
+  return policy.grain === 'day' ? 'Daily accounting' : 'Shift accounting';
 }
 
 /** "Declared by the OT production loss event" or "Computed from measurements and stops". */
@@ -100,7 +93,7 @@ export function targetLabel(policy: Pick<LossAccountingPolicyView, 'targetSource
   return policy.targetSource === 'declared' ? 'OT planned figure' : 'Traverse Forge plan';
 }
 
-/** One line for a version, e.g. "Daily accounting from 00:00 · declared by the OT production loss event · target: OT planned figure · unit: Extruder1". */
+/** One line for a version, e.g. "Daily accounting · declared by the OT production loss event · target: OT planned figure · unit: Extruder1". */
 export function lossAccountingSummary(policy: LossAccountingPolicyView, unitName?: string, productName?: string): string {
   const period = periodLabel(policy);
   if (policy.lossBasis !== 'declared') return `${period} · ${BASIS_WORDS.computed}`;

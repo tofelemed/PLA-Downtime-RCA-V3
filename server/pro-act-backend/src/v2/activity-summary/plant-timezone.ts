@@ -1,8 +1,7 @@
 import { EntityManager } from 'typeorm';
 
-/** The plant's timezone candidates in order: the default site's, then the plant's own. */
-const CANDIDATES_SQL = `SELECT (SELECT s."timezone" FROM "sites" s WHERE s."tenant_id" = $1 AND s."is_default" LIMIT 1) AS "site",
-       (SELECT t."timezone" FROM "tenants" t WHERE t."id" = $1 LIMIT 1) AS "tenant"`;
+/** The plant's own zone: the plant owns it (Task 1.4); sites only carry a copy. */
+const PLANT_ZONE_SQL = `SELECT t."timezone" FROM "tenants" t WHERE t."id" = $1 LIMIT 1`;
 
 /**
  * Whether Postgres knows a zone name, asked once per name and process: `pg_timezone_names` is built by
@@ -30,18 +29,18 @@ function postgresKnowsZone(
 }
 
 /**
- * Plant timezone for plant-local days: the default site's, else the plant's, else UTC — only zones Postgres
- * knows, since callers pass it to `AT TIME ZONE`.
+ * Plant timezone for plant-local days: the plant's (Task 1.5 hygiene: no site copy), else UTC for a plant
+ * without one — only zones Postgres knows, since callers pass it to `AT TIME ZONE`.
  */
 export async function plantTimezone(
   manager: EntityManager,
   tenantId: string,
 ): Promise<string> {
-  const [row] = await manager.query<
-    Array<{ site: string | null; tenant: string | null }>
-  >(CANDIDATES_SQL, [tenantId]);
-  for (const zone of [row?.site, row?.tenant]) {
-    if (zone && (await postgresKnowsZone(manager, zone))) return zone;
-  }
+  const [row] = await manager.query<Array<{ timezone: string | null }>>(
+    PLANT_ZONE_SQL,
+    [tenantId],
+  );
+  const zone = row?.timezone;
+  if (zone && (await postgresKnowsZone(manager, zone))) return zone;
   return 'UTC';
 }

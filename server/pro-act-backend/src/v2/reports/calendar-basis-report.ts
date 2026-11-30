@@ -1,4 +1,9 @@
 import { EntityManager } from 'typeorm';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
+import { appConfig } from '../../config/app-config';
 import { Dec, formatDec } from '../../domain/actuals/decimal';
 import {
   CalendarBasisTerms,
@@ -10,15 +15,15 @@ import {
   CalendarKpi,
   CalendarMetric,
 } from '../../domain/kpi/calendar-basis-kpis';
-import { CalendarDay, calendarDays } from '../../domain/kpi/calendar-days';
 import { KpiUnit } from '../../domain/kpi/kpi.types';
 import { BoundedInterval } from '../../domain/time/interval-algebra';
+import { PlantClock } from '../../domain/time/plant-clock';
+import { CalendarDay } from '../../domain/time/plant-days';
 import {
   calculatedPeriods,
   CalendarStopInputs,
   loadCalendarPolicies,
   loadCalendarStops,
-  loadPlantDay,
   UnitCalendarPolicy,
   unitNames,
 } from './calendar-basis-sql';
@@ -72,7 +77,9 @@ export interface CalendarBasisUnitView {
 export interface CalendarBasisView {
   basis: 'calendar';
   label: string;
+  /** the plant zone */
   timezone: string;
+  /** `HH:mm` start of the window's first production day (the calendar version in force then owns it) */
   operationalDayStart: string;
   /** null = computed; otherwise the filter that only calculated periods can answer (no units listed) */
   omitted: CalendarOmission | null;
@@ -189,12 +196,29 @@ async function unitResults(
   });
 }
 
+/** The plant clock and the production days of the window up to `end` (422 without a zone or a calendar). */
+async function plantDaysOf(
+  manager: EntityManager,
+  scope: ReportScope,
+  end: Date,
+): Promise<{ clock: PlantClock; days: CalendarDay[]; dayStart: string }> {
+  return asPlantClockUnprocessable(async () => {
+    const clock = await loadPlantClock(manager, scope.tenantId);
+    // a window of N days touches at most N + 2 production days (unaligned ends, a 23 h day)
+    const maxDays = appConfig().REPORT_MAX_WINDOW_DAYS + 2;
+    const days = clock.daysIn({ start: scope.from, end }, maxDays);
+    const firstDay = clock.operationalDateAt(scope.from);
+    return { clock, days, dayStart: clock.dayStartOn(firstDay).dayStart };
+  });
+}
+
 /**
- * Plan 2.3 calendar basis of a downtime report scope: production days (plant timezone, operational day
- * start, clipped to the window and to now) of each unit that no shown calculated period overlaps, with
- * calendar availability, downtime, unplanned downtime, stop count and MTBF from the stops (pure domain
- * functions). Filters only calculated periods carry (approved only, products / shifts / crews, schedule
- * class) leave it out with the reason.
+ * Plan 2.3 calendar basis of a downtime report scope: production days (the plant clock: plant zone and the
+ * day start of the calendar version in force on each day, Task 1.5; clipped to the window and to now) of
+ * each unit that no shown calculated period overlaps, with calendar availability, downtime, unplanned
+ * downtime, stop count and MTBF from the stops (pure domain functions). Filters only calculated periods carry
+ * (approved only, products / shifts / crews, schedule class) leave it out with the reason. A plant without a
+ * published site calendar has no production day: 422 NO_PUBLISHED_CALENDAR (review focus 4).
  */
 export async function calendarBasisOf(
   manager: EntityManager,
@@ -202,14 +226,10 @@ export async function calendarBasisOf(
   scheduleClass: string | null,
   asOf: Date = new Date(),
 ): Promise<CalendarBasisView> {
-  const plantDay = await loadPlantDay(manager, scope.tenantId);
   const omitted = omissionOf(scope, scheduleClass);
   const end = scope.to < asOf ? scope.to : asOf;
-  const days = calendarDays(
-    { start: scope.from, end },
-    plantDay.timezone,
-    plantDay.dayStart,
-  );
+  const plant = await plantDaysOf(manager, scope, end);
+  const days = plant.days;
   const open =
     omitted || days.length === 0
       ? new Map<string, CalendarDay[]>()
@@ -226,8 +246,8 @@ export async function calendarBasisOf(
   return {
     basis: 'calendar',
     label: CALENDAR_BASIS_LABEL,
-    timezone: plantDay.timezone,
-    operationalDayStart: plantDay.dayStart,
+    timezone: plant.clock.timeZone,
+    operationalDayStart: plant.dayStart,
     omitted,
     ...resultViews(results, names),
   };

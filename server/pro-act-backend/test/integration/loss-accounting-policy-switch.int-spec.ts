@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { CalendarMaterializerService } from '../../src/calendar/calendar-materializer.service';
+import { loadPlantClock } from '../../src/calendar/plant-clock.service';
 import {
   CalendarVersionsService,
   NewCalendarVersion,
@@ -8,7 +9,11 @@ import { RequestContext } from '../../src/common/context/request-context';
 import { SitesService } from '../../src/calendar/sites.service';
 import { addDays } from '../../src/domain/calendar/wall-clock';
 import { PeriodMaterializerService } from '../../src/periods/period-materializer.service';
-import { ActualsWorld, HOUR } from './support/actuals-world';
+import { ActualsWorld } from './support/actuals-world';
+import {
+  REAL_TIMERS,
+  storeLegacyUnitCalendar,
+} from './support/legacy-calendar';
 
 interface ApprovalBody {
   state: string;
@@ -27,52 +32,43 @@ interface InstanceRow {
   local_end: string;
 }
 
-/** Only `Date` is faked: timers stay real for the HTTP client and the database pool. */
-const REAL_TIMERS = [
-  'hrtime',
-  'nextTick',
-  'performance',
-  'queueMicrotask',
-  'setImmediate',
-  'clearImmediate',
-  'setInterval',
-  'clearInterval',
-  'setTimeout',
-  'clearTimeout',
-] as const;
-
-/** Plant-local midnight (Asia/Tehran, +03:30) of a date. */
-const midnight = (date: string): Date => new Date(`${date}T00:00:00+03:30`);
+/** Start of a production day on the plant clock: 06:00 Asia/Tehran (+03:30), the site calendar's day start. */
+const dayStart = (date: string): Date => new Date(`${date}T06:00:00+03:30`);
 
 /**
- * Day-grain switch on a 3-shift site calendar (A 06-14, B 14-22, C 22-06, Asia/Tehran) with a 00:00
- * day start (declared mode, D12 follow-up): the daily calendar starts at the first midnight on or after
- * the effective date that is not before the end of the last calculated period; old shifts from there on
- * are removed with their open periods and the C shift crossing it ends there. Test data only.
+ * Day-grain switch on a 3-shift site calendar (A 06-14, B 14-22, C 22-06, Asia/Tehran, day start 06:00;
+ * declared mode, D12 follow-up). The daily calendar takes the plant clock's day start (Task 1.5: the calendar
+ * version in force owns it, the policy has none) and starts at the first production day on or after the
+ * effective date that is not before the end of the last calculated period; old shifts from there on are
+ * removed with their open periods, and a legacy shift crossing the day start ends there. Test data only.
  */
 describe('loss accounting policy: day-grain switch (declared mode, D12)', () => {
   const env = new ActualsWorld();
-  // plant-local date now with a 00:00 day start: the approval's effective operational date
+  // the plant clock's operational date now: the approval's effective operational date
   let today = '';
 
   beforeAll(async () => {
     await env.start();
-    await env.rows(
-      `UPDATE sites SET timezone = 'Asia/Tehran', operational_day_start = '06:00' WHERE tenant_id = $1`,
-      [env.world.tenantA],
+    const clock = await loadPlantClock(
+      env.harness.dataSource.manager,
+      env.world.tenantA,
     );
-    today = new Date(Date.now() + 3.5 * HOUR).toISOString().slice(0, 10);
+    today = clock.operationalDateAt(new Date());
   });
   afterAll(() => env.stop());
 
-  /** A new unit of tenant A with the site calendar's instances around today. */
-  async function freshUnit(): Promise<string> {
+  /** A new unit of tenant A with the site calendar's instances around today (or its legacy T06 calendar's). */
+  async function freshUnit(legacy = false): Promise<string> {
     const id = randomUUID();
     await env.rows(
       `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, $2, $3, $4)`,
       [id, `sw-${id.slice(0, 8)}`, env.world.tenantA, env.world.organizationId],
     );
     const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
+    if (legacy) {
+      const manager = env.harness.dataSource.manager;
+      await storeLegacyUnitCalendar(manager, site, id, addDays(today, -10));
+    }
     await env.app.get(CalendarMaterializerService).materialize({
       site,
       unitIds: [id],
@@ -119,7 +115,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     const draft = await env
       .post(
         'loss-accounting/versions',
-        { unitId, grain: 'day', dayStart: '00:00', lossBasis: 'declared' },
+        { unitId, grain: 'day', lossBasis: 'declared' },
         author,
       )
       .expect(201);
@@ -139,10 +135,12 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       )
     )[0];
 
+  /** The unit's calendar versions this path or the spec wrote through the API (not the stored legacy one). */
   const calendarsOf = (unitId: string) =>
     env.rows<{ id: string; state: string; effective_from: string }>(
       `SELECT id, state, to_char(effective_from, 'YYYY-MM-DD') AS effective_from
-         FROM calendar_versions WHERE unit_id = $1 ORDER BY version`,
+         FROM calendar_versions WHERE unit_id = $1 AND shift_templates::text NOT LIKE '%"N1"%'
+        ORDER BY version`,
       [unitId],
     );
 
@@ -154,7 +152,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     const [old] = await env.rows<{ n: number }>(
       `SELECT count(*)::int AS n FROM shift_instances
         WHERE unit_id = $1 AND calendar_version_id <> $2 AND utc_start >= $3`,
-      [unitId, calendarId, midnight(date)],
+      [unitId, calendarId, dayStart(date)],
     );
     expect(old.n).toBe(0);
     const [daily] = await env.rows<{
@@ -172,10 +170,10 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     expect(daily.n).toBeGreaterThan(1);
     expect(daily.days).toBe(daily.n);
     expect(daily.first).toBe(date);
-    expect(new Date(daily.start)).toEqual(midnight(date));
+    expect(new Date(daily.start)).toEqual(dayStart(date));
   }
 
-  it('starts the day after the last calculated shift, clips shift C of that day and leaves a hand-made draft alone', async () => {
+  it('starts the day after the last calculated shift at the plant’s day start (shift C of that day ends there) and leaves a hand-made draft alone', async () => {
     const unitId = await freshUnit();
     const next = addDays(today, 1);
     await period(unitId, today, 'A');
@@ -186,9 +184,9 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       .post('calendar-versions', {
         unitId,
         timezone: 'Asia/Tehran',
-        operationalDayStart: '00:00',
+        operationalDayStart: '06:00',
         shiftTemplates: [
-          { name: 'Day', startLocal: '00:00', endLocal: '00:00' },
+          { name: 'Day', startLocal: '06:00', endLocal: '06:00' },
         ],
         effectiveFrom: today,
       })
@@ -224,8 +222,8 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     ]);
 
     const shiftC = await instance(unitId, today, 'C');
-    expect(new Date(shiftC.utc_end)).toEqual(midnight(next));
-    expect(shiftC.local_end).toBe(`${next}T00:00:00+03:30`);
+    expect(new Date(shiftC.utc_end)).toEqual(dayStart(next));
+    expect(shiftC.local_end).toBe(`${next}T06:00:00+03:30`);
     await expectDailyFrom(unitId, dailyId, next);
     const left = await env.rows<{ id: string }>(
       `SELECT id FROM production_periods WHERE id = ANY($1::uuid[])`,
@@ -242,27 +240,28 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     expect(audit.detail.dailyCalendar.effectiveFrom).toBe(next);
   });
 
-  it('starts today when today has no calculated shift, clips yesterday C with its period, and converges on retry', async () => {
-    const unitId = await freshUnit();
+  it('starts today when today has no calculated shift, clips a legacy shift crossing the day start with its period, and converges on retry', async () => {
+    const unitId = await freshUnit(true);
     const yesterday = addDays(today, -1);
-    await calculated(await period(unitId, yesterday, 'B'));
-    const shiftC = await period(unitId, yesterday, 'C');
-    const [cWindow] = await env.rows<{ utc_start: Date; utc_end: Date }>(
+    await calculated(await period(unitId, yesterday, 'N2'));
+    // yesterday's N1 runs 00:00–08:00 today, across the 06:00 day start
+    const crossing = await period(unitId, yesterday, 'N1');
+    const [window] = await env.rows<{ utc_start: Date; utc_end: Date }>(
       `SELECT utc_start, utc_end FROM production_periods WHERE id = $1`,
-      [shiftC],
+      [crossing],
     );
     await env.rows(
       `INSERT INTO period_product_slices (tenant_id, row_version, period_id, product_id, source, window_from, window_to)
        VALUES ($1, 1, $2, $3, 'profile_default', $4, $5)`,
       [
         env.world.tenantA,
-        shiftC,
+        crossing,
         env.products.p1,
-        cWindow.utc_start,
-        cWindow.utc_end,
+        window.utc_start,
+        window.utc_end,
       ],
     );
-    const shiftA = await period(unitId, today, 'A');
+    const after = await period(unitId, today, 'N2');
 
     const { id, approver } = await approveDaily(unitId);
     const failing = jest
@@ -272,9 +271,9 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     failing.mockRestore();
     const [left] = await calendarsOf(unitId);
     expect(left).toMatchObject({ state: 'draft', effective_from: today });
-    const untouched = await instance(unitId, yesterday, 'C');
+    const untouched = await instance(unitId, yesterday, 'N1');
     expect(new Date(untouched.utc_end)).toEqual(
-      new Date(`${today}T06:00:00+03:30`),
+      new Date(`${today}T08:00:00+03:30`),
     );
 
     const body = (await approve(id, approver).expect(200)).body as ApprovalBody;
@@ -284,20 +283,21 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       { id: left.id, state: 'published', effective_from: today },
     ]);
 
-    const switchAt = midnight(today);
-    const instanceC = await instance(unitId, yesterday, 'C');
-    expect(new Date(instanceC.utc_end)).toEqual(switchAt);
-    const [periodC] = await env.rows<{ utc_end: Date; window_to: Date }>(
+    const switchAt = dayStart(today);
+    const instanceN1 = await instance(unitId, yesterday, 'N1');
+    expect(new Date(instanceN1.utc_end)).toEqual(switchAt);
+    expect(instanceN1.local_end).toBe(`${today}T06:00:00+03:30`);
+    const [periodN1] = await env.rows<{ utc_end: Date; window_to: Date }>(
       `SELECT p.utc_end, s.window_to FROM production_periods p
          JOIN period_product_slices s ON s.period_id = p.id WHERE p.id = $1`,
-      [shiftC],
+      [crossing],
     );
-    expect(new Date(periodC.utc_end)).toEqual(switchAt);
-    expect(new Date(periodC.window_to)).toEqual(switchAt);
+    expect(new Date(periodN1.utc_end)).toEqual(switchAt);
+    expect(new Date(periodN1.window_to)).toEqual(switchAt);
     await expectDailyFrom(unitId, calendars[0].id, today);
     const retired = await env.rows(
       `SELECT id FROM production_periods WHERE id = $1`,
-      [shiftA],
+      [after],
     );
     expect(retired).toHaveLength(0);
   });
@@ -339,7 +339,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       { id: draft.id, state: 'published', effective_from: next },
     ]);
     const todayC = await instance(unitId, today, 'C');
-    expect(new Date(todayC.utc_end)).toEqual(midnight(next));
+    expect(new Date(todayC.utc_end)).toEqual(dayStart(next));
     await expectDailyFrom(unitId, draft.id, next);
     expect(
       await env.rows(`SELECT id FROM production_periods WHERE id = $1`, [
@@ -348,10 +348,11 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
     ).toHaveLength(1);
   });
 
-  it('409 SWITCH_CROSSES_CALCULATION when the crossing period is calculated meanwhile; nothing changes, a retry starts after it', async () => {
+  it('409 SWITCH_CROSSES_CALCULATION when a period after the switch is calculated meanwhile; nothing changes, a retry starts after it', async () => {
     const unitId = await freshUnit();
     const yesterday = addDays(today, -1);
     const shiftC = await period(unitId, yesterday, 'C');
+    const shiftA = await period(unitId, today, 'A');
     const { id, approver } = await approveDaily(unitId);
     const versions: CalendarVersionsService = env.app.get(
       CalendarVersionsService,
@@ -361,7 +362,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       .spyOn(versions, 'create')
       .mockImplementationOnce(
         async (context: RequestContext, input: NewCalendarVersion) => {
-          await calculated(shiftC);
+          await calculated(shiftA);
           racing.mockRestore();
           return versions.create(context, input);
         },
@@ -372,7 +373,7 @@ describe('loss accounting policy: day-grain switch (declared mode, D12)', () => 
       'SWITCH_CROSSES_CALCULATION',
     );
 
-    const sixAm = new Date(`${today}T06:00:00+03:30`);
+    const sixAm = dayStart(today);
     expect(new Date((await instance(unitId, yesterday, 'C')).utc_end)).toEqual(
       sixAm,
     );

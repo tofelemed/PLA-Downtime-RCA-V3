@@ -7,7 +7,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   Min,
   ValidateIf,
@@ -44,19 +43,13 @@ export class LossAccountingVersionDto extends CommissioningBackdateDto {
 
   @ApiPropertyOptional({
     enum: GRAINS,
-    description: 'Accounting period: one per shift, or one per operational day',
+    description:
+      'Accounting period: one per shift, or one per operational day. A daily period starts with the production ' +
+      'day of the calendar version in force (no day start here; `dayStart` is refused, Task 1.5)',
   })
   @IsOptional()
   @IsIn(GRAINS)
   grain?: LossGrain;
-
-  @ApiPropertyOptional({
-    example: '06:00',
-    description: 'Plant-local HH:mm the operational day starts; used by day',
-  })
-  @IsOptional()
-  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'dayStart must be HH:mm' })
-  dayStart?: string;
 
   @ApiPropertyOptional({
     enum: BASES,

@@ -2,9 +2,6 @@ import { EntityManager } from 'typeorm';
 import { isValidTimeZone } from '../domain/calendar/zone-timeline';
 import { Site } from './entities/site.entity';
 
-/** D03: the operational day starts at 06:00 unless a site says otherwise. */
-export const DEFAULT_OPERATIONAL_DAY_START = '06:00';
-
 /** What a plant's default site is made from: the plant (tenant) row. */
 export interface DefaultSiteSource {
   id: string;
@@ -16,7 +13,8 @@ export interface DefaultSiteSource {
 /**
  * Inserts the plant's default site (named after the plant, in the plant's IANA time zone, or `UTC` flagged
  * as a fallback) unless it already has one, and returns it. Shared by the on-first-use path
- * (`SitesService.defaultSite`) and plant creation, which runs it inside its transaction.
+ * (`SitesService.defaultSite`) and plant creation, which runs it inside its transaction. No day start: the
+ * plant's first calendar version names it (Task 1.5).
  */
 export async function ensureDefaultSite(
   manager: EntityManager,
@@ -39,7 +37,6 @@ export async function ensureDefaultSite(
       name: plant.name ?? 'Default site',
       timezone: valid ? zone : 'UTC',
       timezoneFallback: !valid,
-      operationalDayStart: DEFAULT_OPERATIONAL_DAY_START,
       isDefault: true,
       createdBy: actorId,
       updatedBy: actorId,

@@ -88,7 +88,7 @@ describe('page 62: Plant settings', () => {
     show('SuperAdmin');
     const loss = await card('Loss accounting');
     const facts = await within(loss).findByTestId('loss-in-force');
-    for (const text of ['Daily accounting from 00:00', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
+    for (const text of ['Daily accounting', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
     // UI review 62.4: the version is a row of the same list
     expect(valueOf(facts, 'Version')).toHaveTextContent('2 · in force since 27 Oct 00:00');
     await waitFor(() => expect(facts).toHaveTextContent('HDPE Extruder 1'));

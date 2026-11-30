@@ -13,6 +13,7 @@ import {
   requireTenantId,
 } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
+import { PlantClockError } from '../../domain/time/plant-clock-error';
 import { listResponse, ListResponse } from '../common/response';
 import { isUniqueViolation } from '../master-data/common/master-data-errors';
 import { containsPattern } from '../master-data/common/search';
@@ -23,7 +24,13 @@ import {
   SiteV2ChangeDto,
   SiteV2CreateDto,
 } from './site-v2.dto';
-import { toSiteView, SiteV2View } from './site-v2.view';
+import {
+  sitePlantFacts,
+  SitePlantFacts,
+  SiteV2View,
+  toSiteView,
+  ZONELESS_PLANT,
+} from './site-v2.view';
 import { siteCensus, SiteCensus } from './site-census';
 import { assertSiteWriter } from './site-writers';
 
@@ -32,7 +39,8 @@ const NONE = '00000000-0000-0000-0000-000000000000';
 /**
  * Sites of the acting plant (DECISIONS 2026-10-22 "Site level is exposed"): list (the default site is
  * created on first use), create and rename. No delete: units, calendars and crews reference sites. Every site
- * has the plant's time zone (Task 1.4, T13). Writes are audited by the global audit interceptor.
+ * has the plant's time zone (Task 1.4, T13) and the plant's production day, whose start the calendar version
+ * in force owns (Task 1.5, T05). Writes are audited by the global audit interceptor.
  */
 @Injectable()
 export class SitesV2Service {
@@ -47,6 +55,7 @@ export class SitesV2Service {
   ): Promise<ListResponse<SiteV2View>> {
     const tenantId = requireTenantId(context);
     const census = await this.census(tenantId);
+    const plant = await this.plantFacts(tenantId);
     const qb = scopedQuery(this.sites, 's', { context });
     const text = query.q?.trim();
     if (text) {
@@ -61,7 +70,7 @@ export class SitesV2Service {
       limit: query.limit,
     });
     const items = page.items.map((site) =>
-      toSiteView(site, census.unitCounts.get(site.id) ?? 0),
+      toSiteView(site, census.unitCounts.get(site.id) ?? 0, plant),
     );
     return listResponse(items, page.nextCursor, { tenantId });
   }
@@ -77,7 +86,7 @@ export class SitesV2Service {
   ): Promise<SiteV2View> {
     const tenantId = requireTenantId(context);
     const plant = await assertSiteWriter(this.sites.manager, context, tenantId);
-    const fallback = await this.calendarSites.defaultSite(tenantId);
+    await this.calendarSites.defaultSite(tenantId);
     const clock = await asPlantClockUnprocessable(() =>
       loadPlantClock(this.sites.manager, tenantId),
     );
@@ -91,15 +100,13 @@ export class SitesV2Service {
           name: input.name,
           timezone: clock.timeZone,
           timezoneFallback: false,
-          operationalDayStart:
-            input.operationalDayStart ?? fallback.operationalDayStart,
           isDefault: false,
           createdBy: context.userId,
           updatedBy: context.userId,
         }),
       ),
     );
-    return toSiteView(site, 0);
+    return toSiteView(site, 0, sitePlantFacts(clock));
   }
 
   async rename(
@@ -124,7 +131,21 @@ export class SitesV2Service {
 
   private async withUnitCount(site: Site): Promise<SiteV2View> {
     const census = await this.census(site.tenantId);
-    return toSiteView(site, census.unitCounts.get(site.id) ?? 0);
+    const plant = await this.plantFacts(site.tenantId);
+    return toSiteView(site, census.unitCounts.get(site.id) ?? 0, plant);
+  }
+
+  /** Zone and today's day start from the plant clock; a plant without a zone still lists its sites. */
+  private async plantFacts(tenantId: string): Promise<SitePlantFacts> {
+    try {
+      return sitePlantFacts(await loadPlantClock(this.sites.manager, tenantId));
+    } catch (error: unknown) {
+      const zoneless =
+        error instanceof PlantClockError &&
+        error.code === 'PLANT_TIMEZONE_MISSING';
+      if (zoneless) return ZONELESS_PLANT;
+      throw error;
+    }
   }
 
   /** Unit counts per site; the default site is created on first use (then counted again). */

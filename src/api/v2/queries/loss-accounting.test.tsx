@@ -46,7 +46,7 @@ describe('loss accounting queries', () => {
   // a proposed version is decided on its approval page (owner D28, 62.8), not through a hook of this module
   it('posts the draft body as given', async () => {
     const draft = renderHook(() => useDraftLossAccountingVersion(), { wrapper });
-    const body = { unitId: 'u-1', grain: 'day' as const, dayStart: '06:00', lossBasis: 'declared' as const, targetSource: 'declared' as const, accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0.001 };
+    const body = { unitId: 'u-1', grain: 'day' as const, lossBasis: 'declared' as const, targetSource: 'declared' as const, accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0.001 };
     await draft.result.current.submit(body);
     expect(requests.calls[0]).toMatchObject({ method: 'POST', path: '/loss-accounting/versions', body });
   });

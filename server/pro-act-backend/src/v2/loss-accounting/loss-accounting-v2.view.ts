@@ -11,7 +11,7 @@ import {
   versionStateOf,
 } from '../source-authority/source-authority-v2.view';
 
-/** The loss accounting version in force as the v2 API returns it. */
+/** The loss accounting version in force as the v2 API returns it (its policy has no day start since Task 1.5). */
 export interface LossAccountingV2View {
   policyId: string;
   version: number;
@@ -55,7 +55,7 @@ export interface LossAccountingVersionV2View {
 export interface LossAccountingCalendarV2View {
   /** the daily calendar version (published by this approval, or already in force) */
   versionId: string;
-  /** its first operational date: the first `dayStart` after the last calculated period, never before the policy's */
+  /** its first operational date: the first production day after the last calculated period, never before the policy's */
   effectiveFrom: string;
   /** open periods deleted so daily periods take their place */
   retired: number;

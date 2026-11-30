@@ -5,7 +5,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Validate,
   ValidatorConstraint,
@@ -17,9 +16,6 @@ import { trimmed } from '../units/unit-v2.dto';
 
 export const SITE_SORTS = ['name', 'createdAt'] as const;
 const SORT_VALUES = SITE_SORTS.flatMap((field) => [field, `-${field}`]);
-
-/** `HH:MM`, 00:00 – 23:59 */
-export const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 @ValidatorConstraint({ name: 'ianaTimeZone' })
 class IanaTimeZone implements ValidatorConstraintInterface {
@@ -71,18 +67,6 @@ export class SiteV2CreateDto {
   @MaxLength(64)
   @Validate(IanaTimeZone)
   timezone?: string;
-
-  @ApiPropertyOptional({
-    example: '06:00',
-    description:
-      'Start of the operational day, HH:MM; default = the default site’s',
-  })
-  @IsOptional()
-  @IsString()
-  @Matches(HH_MM, {
-    message: 'operationalDayStart must be HH:MM (00:00–23:59)',
-  })
-  operationalDayStart?: string;
 }
 
 /** `PATCH /api/v2/sites/{id}`: rename only. */

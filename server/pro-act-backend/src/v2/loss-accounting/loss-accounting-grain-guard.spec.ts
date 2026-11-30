@@ -11,7 +11,6 @@ const U2 = '22222222-2222-4222-8222-222222222222';
 const DAILY: LossAccountingPolicy = {
   ...LOSS_ACCOUNTING_DEFAULT,
   grain: 'day',
-  dayStart: '00:00',
   lossBasis: 'declared',
   targetSource: 'declared',
   accountingUnitId: U1,
@@ -39,7 +38,6 @@ const refusal = { response: { code: 'GRAIN_CHANGE_UNSUPPORTED' } };
 describe('assertSupportedGrainChange', () => {
   it.each([
     ['back to shifts', { grain: 'shift' as const }],
-    ['another day start', { dayStart: '06:00' }],
     ['another accounting unit', { accountingUnitId: U2 }],
   ])(
     'refuses %s once the daily calendar is in force or pending',
@@ -49,6 +47,17 @@ describe('assertSupportedGrainChange', () => {
       ).rejects.toMatchObject(refusal);
     },
   );
+
+  it('a stored body that still carries a day start (versions 1–3) reads as the same daily version (Task 1.5)', async () => {
+    const legacy = {
+      tenantId: 't1',
+      unitId: U1,
+      body: { ...DAILY, dayStart: '06:00' },
+    } as unknown as AccountingPolicy;
+    await expect(
+      assertSupportedGrainChange(managerWith(1), legacy, base),
+    ).resolves.toBeUndefined();
+  });
 
   it('a settings-only version (product, tolerance, target) passes', async () => {
     await expect(
@@ -71,7 +80,7 @@ describe('assertSupportedGrainChange', () => {
     await expect(
       assertSupportedGrainChange(
         managerWith(1),
-        draftOf({ dayStart: '06:00' }),
+        draftOf({ identityTolerance: 1 }),
         {
           ...base,
           body: LOSS_ACCOUNTING_DEFAULT,

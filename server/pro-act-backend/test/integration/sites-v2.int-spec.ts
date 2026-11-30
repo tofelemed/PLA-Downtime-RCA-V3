@@ -21,7 +21,7 @@ interface SiteItem {
   id: string;
   name: string;
   timezone: string;
-  operationalDayStart: string;
+  operationalDayStart: string | null;
   isDefault: boolean;
   unitCount: number;
 }
@@ -103,7 +103,8 @@ describe('v2 sites and plant provisioning', () => {
         name: 'New Plant',
         timezone: 'Asia/Tehran',
         timezoneFallback: false,
-        operationalDayStart: '06:00',
+        // a new plant has no published calendar yet: no production day start (Task 1.5)
+        operationalDayStart: null,
         isDefault: true,
         unitCount: 0,
       }),
@@ -116,18 +117,26 @@ describe('v2 sites and plant provisioning', () => {
   });
 
   it('plant administrators create and rename sites; names are unique per plant; readers only read', async () => {
+    // a site has no day start of its own (Task 1.5): naming one is refused at the boundary
+    const ownDayStart = await http()
+      .post('/api/v2/sites')
+      .set(bearer(adminA.token))
+      .set(key())
+      .send({ name: 'North', operationalDayStart: '07:00' })
+      .expect(422);
+    expect(bodyOf(ownDayStart).code).toBe('VALIDATION_FAILED');
     const north = bodyOf<SiteItem>(
       await http()
         .post('/api/v2/sites')
         .set(bearer(adminA.token))
         .set(key())
-        .send({ name: ' North ', operationalDayStart: '07:00' })
+        .send({ name: ' North ' })
         .expect(201),
     );
     expect(north).toMatchObject({
       name: 'North',
       isDefault: false,
-      operationalDayStart: '07:00',
+      operationalDayStart: null,
       unitCount: 0,
     });
     const duplicate = bodyOf(
@@ -217,7 +226,7 @@ describe('v2 sites and plant provisioning', () => {
   });
 
   it('a new site always gets the plant zone; another zone is 422', async () => {
-    const siteBody = { name: 'North', operationalDayStart: '07:00' };
+    const siteBody = { name: 'North' };
     const post = (body: object) =>
       http()
         .post('/api/v2/sites')

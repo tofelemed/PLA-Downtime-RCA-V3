@@ -107,13 +107,14 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     ).toBe('VALIDATION_FAILED');
   });
 
-  it('creates a draft in the plant zone (UTC in this world) with the site day start', async () => {
+  it('creates a draft in the plant zone (UTC in this world); the plant’s first calendar names the day start (Task 1.5)', async () => {
     const { shiftTemplates } = threeShiftCalendar('UTC') as {
       shiftTemplates: object[];
     };
     const created = await env
       .post('calendar-versions', {
         shiftTemplates,
+        operationalDayStart: '06:00',
         effectiveFrom: await env.todayA(-2),
       })
       .expect(201);
@@ -148,10 +149,10 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       .expect(428);
     await env.patch(path, { operationalDayStart: '07:00' }, '"99"').expect(412);
     const etag = (await env.get(path).expect(200)).headers.etag;
-    const patched = await env
-      .patch(path, { operationalDayStart: '07:00' }, etag)
+    const patched = await env // 14:00 = shift B's start (T06)
+      .patch(path, { operationalDayStart: '14:00' }, etag)
       .expect(200);
-    expect((patched.body as VersionBody).operationalDayStart).toBe('07:00');
+    expect((patched.body as VersionBody).operationalDayStart).toBe('14:00');
     const back = await env
       .patch(path, { operationalDayStart: '06:00' }, patched.headers.etag)
       .expect(200);
@@ -336,7 +337,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     await env.publish({
       unitId: env.world.unitA3,
       timezone: 'UTC',
-      shiftTemplates: [{ name: 'Day', startLocal: '00:00', endLocal: '00:00' }],
+      shiftTemplates: [{ name: 'Day', startLocal: '06:00', endLocal: '06:00' }],
       effectiveFrom: await env.todayA(-1),
     });
     const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);

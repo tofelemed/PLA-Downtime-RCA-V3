@@ -1,12 +1,13 @@
 import { randomUUID } from 'crypto';
 import { CalendarMaterializerService } from '../../src/calendar/calendar-materializer.service';
+import { loadPlantClock } from '../../src/calendar/plant-clock.service';
 import { SitesService } from '../../src/calendar/sites.service';
 import { addDays } from '../../src/domain/calendar/wall-clock';
-import { ActualsWorld, HOUR } from './support/actuals-world';
+import { ActualsWorld } from './support/actuals-world';
 
 interface ApprovalBody {
   state: string;
-  policy: { accountingProductId: string | null; dayStart: string };
+  policy: { accountingProductId: string | null };
   calendar: {
     versionId: string;
     effectiveFrom: string;
@@ -17,15 +18,15 @@ interface ApprovalBody {
 
 interface PolicyFields {
   grain?: 'shift' | 'day';
-  dayStart?: string;
   accountingProductId?: string;
 }
 
 /**
- * A version that follows an approved day-grain switch (3-shift site calendar, Asia/Tehran, daily
- * calendar from tomorrow because today's shifts are calculated): settings only (same grain, day start
- * and scope) adopt the published daily calendar; a different grain, day start or accounting unit is refused
- * (422 GRAIN_CHANGE_UNSUPPORTED, a follow-up). Test data only.
+ * A version that follows an approved day-grain switch (3-shift site calendar, Asia/Tehran, day start 06:00,
+ * daily calendar from tomorrow because today's shifts are calculated): settings only (same grain and scope)
+ * adopt the published daily calendar; a different grain or accounting unit is refused (422
+ * GRAIN_CHANGE_UNSUPPORTED, a follow-up). A version cannot name a day start at all: the calendar version in
+ * force owns it (Task 1.5). Test data only.
  */
 describe('loss accounting policy: a version after a day-grain switch', () => {
   const env = new ActualsWorld();
@@ -33,11 +34,11 @@ describe('loss accounting policy: a version after a day-grain switch', () => {
 
   beforeAll(async () => {
     await env.start();
-    await env.rows(
-      `UPDATE sites SET timezone = 'Asia/Tehran', operational_day_start = '06:00' WHERE tenant_id = $1`,
-      [env.world.tenantA],
+    const clock = await loadPlantClock(
+      env.harness.dataSource.manager,
+      env.world.tenantA,
     );
-    today = new Date(Date.now() + 3.5 * HOUR).toISOString().slice(0, 10);
+    today = clock.operationalDateAt(new Date());
   });
   afterAll(() => env.stop());
 
@@ -109,7 +110,6 @@ describe('loss accounting policy: a version after a day-grain switch', () => {
         {
           unitId,
           grain: 'day',
-          dayStart: '00:00',
           lossBasis: 'declared',
           ...fields,
         },
@@ -168,11 +168,23 @@ describe('loss accounting policy: a version after a day-grain switch', () => {
     expect(kept).toHaveLength(1);
   });
 
-  it('a version with another day start is refused: GRAIN_CHANGE_UNSUPPORTED', async () => {
+  it('a version naming a day start is refused at the boundary (422 VALIDATION_FAILED): the calendar owns it (Task 1.5)', async () => {
     const unitId = await freshUnit();
     const firstId = await switchedFromTomorrow(unitId);
-    const refused = await approveDay(unitId, 422, { dayStart: '06:00' });
-    expect(refused.code).toBe('GRAIN_CHANGE_UNSUPPORTED');
+    const author = await env.unitUser(unitId, 'integration_admin');
+    const refused = await env
+      .post(
+        'loss-accounting/versions',
+        { unitId, grain: 'day', dayStart: '06:00', lossBasis: 'declared' },
+        author,
+      )
+      .expect(422);
+    const body = refused.body as {
+      code: string;
+      fieldErrors: Array<{ field: string }>;
+    };
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(body.fieldErrors.map((error) => error.field)).toEqual(['dayStart']);
     expect(await calendarsOf(unitId)).toEqual([
       { id: firstId, state: 'published', effective_from: addDays(today, 1) },
     ]);

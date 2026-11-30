@@ -10,31 +10,6 @@ import {
 } from '../../periods/engine-policy-bodies';
 import { policyBodiesInForce } from '../../periods/policy-bodies-in-force';
 
-/** The plant's day definition: default site timezone and operational day start (UTC midnight without a site). */
-export interface PlantDay {
-  timezone: string;
-  dayStart: string;
-}
-
-export async function loadPlantDay(
-  manager: EntityManager,
-  tenantId: string,
-): Promise<PlantDay> {
-  const [row]: Array<{ timezone: string; day_start: string }> =
-    await manager.query(
-      `SELECT "timezone", "operational_day_start"::text AS "day_start" FROM "sites"
-        WHERE "tenant_id" = $1 AND "is_default" LIMIT 1`,
-      [tenantId],
-    );
-  if (row) return { timezone: row.timezone, dayStart: row.day_start };
-  // no default site: the tenant's own timezone (as the export labels resolve it), midnight day start
-  const [tenant]: Array<{ timezone: string | null }> = await manager.query(
-    `SELECT "timezone" FROM "tenants" WHERE "id" = $1`,
-    [tenantId],
-  );
-  return { timezone: tenant?.timezone || 'UTC', dayStart: '00:00:00' };
-}
-
 /**
  * Windows of the periods the run-based figures show (same selection as `SHOWN` without filters: start in
  * the window, a draft / in-review / approved revision with a current run). Uses

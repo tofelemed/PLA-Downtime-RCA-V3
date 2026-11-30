@@ -33,7 +33,6 @@ describe('parseLossAccounting', () => {
     const daily = {
       ...LOSS_ACCOUNTING_DEFAULT,
       grain: 'day',
-      dayStart: '07:30',
       lossBasis: 'declared',
       targetSource: 'declared',
       accountingUnitId: '0b5f7a52-8f0a-4a3e-9d55-3a6c2b3f1a10',
@@ -57,8 +56,6 @@ describe('parseLossAccounting', () => {
 
   it.each([
     ['unknown field', { extra: 1 }],
-    ['bad dayStart', { dayStart: '6:00' }],
-    ['dayStart out of range', { dayStart: '24:00' }],
     ['negative tolerance', { identityTolerance: -1 }],
     ['non-numeric tolerance', { identityTolerance: '1' }],
     ['bad accountingUnitId', { accountingUnitId: 'unit-1' }],
@@ -78,6 +75,18 @@ describe('parseLossAccounting', () => {
     const older: Record<string, unknown> = { ...LOSS_ACCOUNTING_DEFAULT };
     delete older.accountingProductId;
     expect(parseLossAccounting(older).accountingProductId).toBeNull();
+  });
+
+  it('reads a stored v3 body with dayStart 00:00 and drops the field (Task 1.5: the calendar version owns the day start)', () => {
+    const parsed = parseLossAccounting({
+      grain: 'day',
+      dayStart: '00:00',
+      lossBasis: 'declared',
+      targetSource: 'declared',
+    });
+    expect(parsed).not.toHaveProperty('dayStart');
+    expect(parsed).toMatchObject({ grain: 'day', lossBasis: 'declared' });
+    expect(LOSS_ACCOUNTING_DEFAULT).not.toHaveProperty('dayStart');
   });
 
   it('rejects a body that is not an object', () => {

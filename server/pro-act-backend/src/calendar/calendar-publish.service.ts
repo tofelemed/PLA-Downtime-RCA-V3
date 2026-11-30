@@ -3,11 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
 import { appConfig } from '../config/app-config';
-import {
-  addDays,
-  isLocalDate,
-  normalizeTime,
-} from '../domain/calendar/wall-clock';
+import { addDays, isLocalDate } from '../domain/calendar/wall-clock';
 import { PlantClock } from '../domain/time/plant-clock';
 import { requestRecalculation } from '../periods/period-recalc';
 import { conflict, invalid } from './calendar-errors';
@@ -16,12 +12,15 @@ import {
   UnitMaterialization,
 } from './calendar-materializer.service';
 import {
+  assertGenerates,
   assertValid,
   CalendarVersionsService,
+  dayStartInput,
 } from './calendar-versions.service';
 import { assertPublishDuties } from './calendar-publish-duties';
 import { calendarRecalcRequest } from './calendar-recalc';
 import { definitionOf } from './calendar-resolution';
+import { assertDayStartConsistent } from './day-start-guards';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
 import {
@@ -95,11 +94,7 @@ export class CalendarPublishService {
   ): Promise<PublishResult> {
     const current = await this.calendarVersions.getWritable(context, id);
     assertCommand(current, command);
-    assertValid({
-      ...definitionOf(current),
-      effectiveFrom: current.effectiveFrom,
-      effectiveTo: current.effectiveTo,
-    });
+    assertPublishable(current);
     const site = await this.sites.resolve(current.tenantId, current.siteId);
     const unitIds = current.unitId
       ? [current.unitId]
@@ -116,8 +111,8 @@ export class CalendarPublishService {
   }
 
   /**
-   * Marks the version published, then generates its instances around "today" of the publication clock and
-   * requests the recalculation. A draft stored in another zone than the plant's is refused (Task 1.4).
+   * Checks a draft against the plant (its zone, Task 1.4; its day start, Task 1.5), marks the version
+   * published, then generates its instances around "today" of the plant clock and requests the recalculation.
    */
   private async publishIn(
     tx: EntityManager,
@@ -125,12 +120,12 @@ export class CalendarPublishService {
     job: Publication,
   ): Promise<PublishResult> {
     const { current, command, site, unitIds } = job;
+    if (current.state === 'draft') await assertDraftFitsPlant(tx, current);
     const version = await this.markPublished(tx, context, current, command);
-    const clock = await publicationClock(tx, version);
-    if (current.state === 'draft') {
-      assertPlantZone(clock.timeZone, current.timezone, 'timezone');
-    }
-    const window = this.window(clock, version, command);
+    const clock = await plantClockOf(tx, version.tenantId);
+    const window = await asPlantClockUnprocessable(() =>
+      this.window(clock, version, command),
+    );
     const materialization = window
       ? await this.materializer.materialize(
           { site, unitIds, ...window, actorId: context.userId },
@@ -194,28 +189,45 @@ export class CalendarPublishService {
   }
 }
 
+const plantClockOf = (manager: EntityManager, tenantId: string) =>
+  asPlantClockUnprocessable(() => loadPlantClock(manager, tenantId));
+
 /**
- * The clock that names "today" for a publication (Task 1.4): the plant clock, read after the version is marked
- * published, so a first site calendar names its own day. Before the plant has a site calendar (a first unit
- * override, or a version of another site), the published version's own day start in the plant zone: the only
- * day start that exists, never an assumed one.
+ * A draft meets the write rules (A04: a re-publication of a stored version only has to generate). Stored
+ * versions keep generating whatever rule came later (T06, seconds-less exclusions).
  */
-async function publicationClock(
-  manager: EntityManager,
-  version: CalendarVersion,
-): Promise<PlantClock> {
-  const clock = await asPlantClockUnprocessable(() =>
-    loadPlantClock(manager, version.tenantId),
-  );
-  if (clock.hasCalendar()) return clock;
-  const own = {
-    calendarVersionId: version.id,
-    version: version.version,
-    effectiveFrom: version.effectiveFrom,
-    effectiveTo: version.effectiveTo,
-    dayStart: normalizeTime(version.operationalDayStart),
+function assertPublishable(current: CalendarVersion): void {
+  const content = {
+    ...definitionOf(current),
+    effectiveFrom: current.effectiveFrom,
+    effectiveTo: current.effectiveTo,
   };
-  return new PlantClock({ ...clock.settings, dayStarts: [own] });
+  if (current.state === 'draft') assertValid(content);
+  else assertGenerates(content);
+}
+
+/**
+ * A draft is published only in the plant zone (Task 1.4) and with the plant's production day (Task 1.5, the
+ * guards of `assertDayStartConsistent`). A unit override or another site's calendar needs the plant's
+ * published site calendar first: without it the guards answer 422 NO_PUBLISHED_CALENDAR, so no plant runs
+ * on overrides alone (the plant clock, the hourly top-up and crew regeneration all need that calendar).
+ * The plant's first site calendar names its own day: the clock is read again after it is marked published.
+ */
+async function assertDraftFitsPlant(
+  manager: EntityManager,
+  current: CalendarVersion,
+): Promise<void> {
+  const clock = await plantClockOf(manager, current.tenantId);
+  assertPlantZone(clock.timeZone, current.timezone, 'timezone');
+  const content = {
+    ...definitionOf(current),
+    effectiveFrom: current.effectiveFrom,
+  };
+  await assertDayStartConsistent(
+    manager,
+    dayStartInput(content, current),
+    clock,
+  );
 }
 
 function assertCommand(

@@ -31,23 +31,21 @@ async function rejects(
 }
 
 describe('v2 site DTOs', () => {
-  it('trims the name and accepts an IANA zone and an HH:MM day start', async () => {
+  it('trims the name and accepts an IANA zone', async () => {
     const site = await parse(SiteV2CreateDto, {
       name: '  North yard ',
       timezone: 'Asia/Tehran',
-      operationalDayStart: '07:30',
     });
     expect(site).toMatchObject({
       name: 'North yard',
       timezone: 'Asia/Tehran',
-      operationalDayStart: '07:30',
     });
     expect(await parse(SiteV2CreateDto, { name: 'South' })).toMatchObject({
       name: 'South',
     });
   });
 
-  it('rejects blank or long names, unknown zones, bad day starts and undeclared fields', async () => {
+  it('rejects blank or long names, unknown zones, any day start (Task 1.5: the calendar owns it) and undeclared fields', async () => {
     expect(await rejects(SiteV2CreateDto, { name: '   ' })).toBe(true);
     expect(await rejects(SiteV2CreateDto, { name: 'x'.repeat(256) })).toBe(
       true,
@@ -55,7 +53,7 @@ describe('v2 site DTOs', () => {
     expect(
       await rejects(SiteV2CreateDto, { name: 'A', timezone: 'Mars/Base' }),
     ).toBe(true);
-    for (const start of ['24:00', '7:30', '07:60', '07:30:00']) {
+    for (const start of ['07:30', '06:00', '24:00', '7:30']) {
       expect(
         await rejects(SiteV2CreateDto, {
           name: 'A',

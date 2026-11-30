@@ -2,7 +2,6 @@ import { createHash } from 'crypto';
 import { BoundedInterval, clip } from '../time/interval-algebra';
 import { GeneratedShift, ScheduleExclusionKind } from './calendar.types';
 import { formatWallDate, msOfTime, MS_PER_MINUTE } from './wall-clock';
-import { zoneOffsetAt } from './zone-timeline';
 
 /** What schedule queries need of a stored or generated instance. */
 export type ScheduleInstance = Pick<
@@ -96,19 +95,6 @@ export function productionDate(
 ): string {
   const wall = instant.getTime() + offsetMinutes * MS_PER_MINUTE;
   return formatWallDate(wall - msOfTime(operationalDayStart));
-}
-
-/** Operational date in force at `instant` for a zone and day start ("today" for materialization). */
-export function operationalDateAt(
-  instant: Date,
-  zone: string,
-  operationalDayStart: string,
-): string {
-  return productionDate(
-    instant,
-    zoneOffsetAt(zone, instant),
-    operationalDayStart,
-  );
 }
 
 /** Content hash of instances (idempotent regeneration: equal hash = identical rows). */

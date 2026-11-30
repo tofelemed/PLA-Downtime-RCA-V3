@@ -18,20 +18,14 @@
   "$defs": {
     "body": {
       "type": "object",
-      "required": ["grain", "dayStart", "lossBasis", "targetSource", "accountingUnitId", "accountingProductId", "stopsCrossCheck", "identityTolerance"],
+      "required": ["grain", "lossBasis", "targetSource", "accountingUnitId", "accountingProductId", "stopsCrossCheck", "identityTolerance"],
       "additionalProperties": false,
       "properties": {
         "grain": {
           "type": "string",
           "enum": ["shift", "day"],
           "default": "shift",
-          "description": "Accounting period grain: one period per shift or per plant day."
-        },
-        "dayStart": {
-          "type": "string",
-          "pattern": "^\\d{2}:\\d{2}$",
-          "default": "06:00",
-          "description": "Plant-local HH:mm at which the plant day starts; used when grain = day."
+          "description": "Accounting period grain: one period per shift or per plant day. A plant day starts at the day start of the calendar version in force (the policy has no day start since Task 1.5; stored bodies that still carry dayStart are read without it)."
         },
         "lossBasis": {
           "type": "string",

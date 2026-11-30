@@ -11,10 +11,9 @@ export type LossBasis = 'computed' | 'declared';
 export type LossTargetSource = 'plan' | 'declared';
 export type LossAccountingVersionState = SourceAuthorityVersionState;
 
+/** No day start: a daily period starts with the production day of the calendar version in force (Task 1.5). */
 export interface LossAccountingPolicyView {
   grain: LossGrain;
-  /** plant-local `HH:mm`; used when grain = day */
-  dayStart: string;
   lossBasis: LossBasis;
   targetSource: LossTargetSource;
   accountingUnitId: string | null;

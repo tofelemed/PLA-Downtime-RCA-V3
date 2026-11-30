@@ -68,16 +68,16 @@ export function sitesHelp(): CardHelpContent {
     eyebrow: sectionEyebrow,
     title: 'About sites',
     sections: [
-      { heading: 'What it shows', text: 'Units are placed on a site; a site can have its own production day start. Every site uses the plant’s time zone. Switch plant in the header to see another plant’s sites.' },
+      { heading: 'What it shows', text: 'Units are placed on a site. Every site uses the plant’s time zone and production day. Switch plant in the header to see another plant’s sites.' },
       {
         heading: 'Columns',
         terms: [
           { term: 'Default', text: 'Carries the units that name no other site.' },
-          { term: 'Time zone · Day starts', text: 'The time zone is always the plant’s; it changes with the plant’s. A blank day start uses the plant’s. The day start decides where each production day of the site’s units begins.' },
+          { term: 'Time zone · Day starts', text: 'The time zone is always the plant’s; it changes with the plant’s. The day start is today’s start of the production day, set by the plant calendar in force (a calendar version starts its day when a shift starts); “Not set” until the plant has a published calendar.' },
           { term: 'Units', text: 'Units placed on the site.' },
         ],
       },
-      { heading: 'Changing a site', text: 'The day start is set when the site is added; afterwards only the name changes. To change it, add a new site and move the units to it.' },
+      { heading: 'Changing a site', text: 'Only the name changes. The day start changes with a new plant calendar version (Setup › Calendars & crews).' },
       { heading: 'Who changes them', text: 'The plant’s administrators, the organization’s administrator and super administrators.' },
     ],
   };

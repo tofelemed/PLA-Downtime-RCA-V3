@@ -3,13 +3,13 @@ import { plantTimezone } from './plant-timezone';
 
 const KNOWN = new Set(['Asia/Tehran', 'Europe/Berlin']);
 
-function managerWith(site: string | null, tenant: string | null) {
+function managerWith(tenant: string | null) {
   const query = jest.fn<Promise<unknown[]>, [string, unknown[]?]>(
     (sql, params) =>
       Promise.resolve(
         sql.includes('pg_timezone_names')
           ? [{ known: KNOWN.has(params?.[0] as string) }]
-          : [{ site, tenant }],
+          : [{ timezone: tenant }],
       ),
   );
   return { manager: { query } as unknown as EntityManager, query };
@@ -20,27 +20,21 @@ const zoneLookups = (query: jest.Mock) =>
   ).length;
 
 describe('plantTimezone (perf audit P05)', () => {
-  it("uses the default site's zone, then the plant's, then UTC; only zones Postgres knows", async () => {
-    expect(
-      await plantTimezone(managerWith('Asia/Tehran', null).manager, 't'),
-    ).toBe('Asia/Tehran');
-    expect(
-      await plantTimezone(
-        managerWith('Mars/Olympus', 'Europe/Berlin').manager,
-        't',
-      ),
-    ).toBe('Europe/Berlin');
-    expect(
-      await plantTimezone(managerWith(null, 'Not/AZone').manager, 't'),
-    ).toBe('UTC');
-    expect(await plantTimezone(managerWith(null, null).manager, 't')).toBe(
+  it("uses the plant's own zone (never a site copy, Task 1.5), else UTC; only zones Postgres knows", async () => {
+    const plant = managerWith('Asia/Tehran');
+    expect(await plantTimezone(plant.manager, 't')).toBe('Asia/Tehran');
+    expect(plant.query.mock.calls.some(([sql]) => sql.includes('sites'))).toBe(
+      false,
+    );
+    expect(await plantTimezone(managerWith('Not/AZone').manager, 't')).toBe(
       'UTC',
     );
+    expect(await plantTimezone(managerWith(null).manager, 't')).toBe('UTC');
   });
 
   it('asks Postgres about each zone name once per process', async () => {
-    const first = managerWith('Antarctica/Troll', null);
-    const second = managerWith('Antarctica/Troll', null);
+    const first = managerWith('Antarctica/Troll');
+    const second = managerWith('Antarctica/Troll');
     await plantTimezone(first.manager, 't');
     await plantTimezone(second.manager, 't');
     await plantTimezone(second.manager, 't');
@@ -48,16 +42,16 @@ describe('plantTimezone (perf audit P05)', () => {
   });
 
   it('retries a zone whose lookup failed', async () => {
-    const failing = managerWith('Pacific/Auckland', null);
+    const failing = managerWith('Pacific/Auckland');
     failing.query.mockImplementation((sql: string) =>
       sql.includes('pg_timezone_names')
         ? Promise.reject(new Error('connection lost'))
-        : Promise.resolve([{ site: 'Pacific/Auckland', tenant: null }]),
+        : Promise.resolve([{ timezone: 'Pacific/Auckland' }]),
     );
     await expect(plantTimezone(failing.manager, 't')).rejects.toThrow(
       'connection lost',
     );
-    const healthy = managerWith('Pacific/Auckland', null);
+    const healthy = managerWith('Pacific/Auckland');
     await plantTimezone(healthy.manager, 't');
     expect(zoneLookups(healthy.query)).toBe(1);
   });

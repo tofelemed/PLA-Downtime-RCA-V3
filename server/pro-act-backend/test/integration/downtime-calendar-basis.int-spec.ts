@@ -1,5 +1,6 @@
 import { CalendarMaterializerService } from '../../src/calendar/calendar-materializer.service';
 import { SitesService } from '../../src/calendar/sites.service';
+import { HDPE_SHIFTS_07 } from '../fixtures/time/hdpe-clock';
 import { HOUR } from './support/actuals-world';
 import { AccountingWorld, plus } from './support/accounting-world';
 
@@ -17,6 +18,7 @@ interface CalendarBasis {
   label: string;
   omitted: string | null;
   timezone: string;
+  operationalDayStart: string;
   units: Array<{
     unitId: string;
     days: Array<{ localDate: string; from: string; to: string }>;
@@ -58,14 +60,8 @@ describe('Downtime KPIs on a calendar basis (plan 2.3)', () => {
   beforeAll(async () => {
     await env.start();
     const { unitA2, unitA3 } = env.world;
-    const sites = env.app.get(SitesService);
-    const created = await sites.defaultSite(env.world.tenantA);
-    // the plant's day: Asia/Tehran, starting 06:00 (the world's tenant has no timezone, so the default site is UTC)
-    await env.rows(
-      `UPDATE sites SET timezone = 'Asia/Tehran', operational_day_start = '06:00' WHERE id = $1`,
-      [created.id],
-    );
-    const site = await sites.defaultSite(env.world.tenantA);
+    // the plant's day: Asia/Tehran, starting 06:00 (the world's published site calendar, Task 1.5)
+    const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
     await env.app.get(CalendarMaterializerService).materialize({
       site,
       unitIds: [unitA3],
@@ -176,5 +172,59 @@ describe('Downtime KPIs on a calendar basis (plan 2.3)', () => {
       '2',
     );
     expect(body.data.summary.every((k) => k.basis === 'calculated')).toBe(true);
+  });
+
+  it('day buckets follow a 07:00 calendar day start, not the site copy or midnight (Task 1.5)', async () => {
+    // site version 07:00 with HDPE_SHIFTS_07 (Day 07–19, Night 19–07) from 1 Nov; unit A2 (Extruder1 producing
+    // HD5502 in the HDPE story, no period) stops 2026-11-03 06:30–07:30 Tehran = 03:00–04:00Z. Stored as
+    // published without generating instances: the calendar basis reads only the plant clock, and the world's
+    // instances materialized past the horizon (March 2027) would overlap a regenerated 07:00 Night shift
+    const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
+    await env.rows(
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+         operational_day_start, shift_templates, effective_from, published_at)
+       SELECT $1, 1, $2, NULL, max(v.version) + 1, 'published', 'Asia/Tehran', '07:00', $3::jsonb, '2026-11-01', now()
+         FROM calendar_versions v WHERE v.site_id = $2 AND v.unit_id IS NULL`,
+      [env.world.tenantA, site.id, JSON.stringify(HDPE_SHIFTS_07)],
+    );
+    await env.lossEvent(env.world.unitA2, '2026-11-03T03:00:00.000Z', 1, {
+      scheduleClass: 'unplanned',
+    });
+    await env.settle();
+    const window = (from: string, to: string) =>
+      `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&unitIds=${env.world.unitA2}&views=day`;
+    const calendarBasis = async (from: string, to: string) =>
+      (
+        (
+          await env
+            .get(`reports/downtime-bundle?${window(from, to)}`)
+            .expect(200)
+        ).body as Body
+      ).data.calendarBasis;
+    const report = await calendarBasis(
+      '2026-11-02T03:30:00.000Z',
+      '2026-11-04T03:30:00.000Z',
+    );
+    expect(report.operationalDayStart).toBe('07:00');
+    const [unit] = report.units;
+    expect(unit.days).toEqual([
+      {
+        localDate: '2026-11-02',
+        from: '2026-11-02T03:30:00.000Z',
+        to: '2026-11-03T03:30:00.000Z',
+      },
+      {
+        localDate: '2026-11-03',
+        from: '2026-11-03T03:30:00.000Z',
+        to: '2026-11-04T03:30:00.000Z',
+      },
+    ]);
+    // the stop's seconds inside each production day the report names: 06:30–07:00 belongs to 2 Nov
+    const secondsOf = async (day: { from: string; to: string }) =>
+      metric((await calendarBasis(day.from, day.to)).total, 'downtime_total')
+        ?.value;
+    expect(await secondsOf(unit.days[0])).toBe('1800');
+    expect(await secondsOf(unit.days[1])).toBe('1800');
+    expect(metric(report.total, 'downtime_total')?.value).toBe('3600');
   });
 });

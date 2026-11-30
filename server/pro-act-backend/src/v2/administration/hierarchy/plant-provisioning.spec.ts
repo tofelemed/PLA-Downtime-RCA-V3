@@ -68,11 +68,12 @@ describe('provisionPlant', () => {
         name: 'Marun',
         timezone: 'Asia/Tehran',
         timezoneFallback: false,
-        operationalDayStart: '06:00',
         isDefault: true,
         createdBy: USER,
       }),
     ]);
+    // the plant's first calendar version names the day start (Task 1.5); the site stores none
+    expect(inserted[0]).not.toHaveProperty('operationalDayStart');
     expect(queries).toHaveLength(0);
   });
 

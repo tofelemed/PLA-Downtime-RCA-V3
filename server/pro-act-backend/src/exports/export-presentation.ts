@@ -1,6 +1,5 @@
 import { EntityManager } from 'typeorm';
 import { exportBrandOf } from './export-brand';
-import { defaultSiteOf } from '../close/close-calendar';
 import {
   CALENDAR_SYSTEMS,
   CalendarSystem,
@@ -34,8 +33,8 @@ const digitsOf = (value: string): DigitSystem =>
 
 /**
  * The presentation a PDF export is pinned with (CLAUDE.md: plant settings apply everywhere): the plant
- * name, its clock (the default site's published calendar zone, else the plant's own, else UTC), calendar
- * and digits, and the display currency asked for (USD by default).
+ * name, its zone (the plant owns it, Task 1.4; null for a plant without one), calendar and digits, and the
+ * display currency asked for (USD by default).
  */
 export async function presentationOf(
   manager: EntityManager,
@@ -47,10 +46,9 @@ export async function presentationOf(
     [tenantId],
   );
   const tenant = rows[0];
-  const site = await defaultSiteOf(manager, tenantId);
   return {
     plantName: tenant?.name ?? tenantId,
-    timezone: site?.timezone ?? tenant?.timezone ?? null,
+    timezone: tenant?.timezone || null,
     calendar: calendarOf(tenant?.calendar_system ?? ''),
     digits: digitsOf(tenant?.digits ?? ''),
     currency: currency ?? DEFAULT_PDF_CURRENCY,

@@ -7,7 +7,8 @@ import { monthOfDate } from '../close/financial-month';
 import { DayStartVersion, resolveDayStart } from './day-start-resolution';
 import { BoundedInterval } from './interval-algebra';
 import { PlantClockError } from './plant-clock-error';
-import { CalendarDay, plantDays } from './plant-days';
+import { CalendarDay, MAX_PLANT_DAYS, plantDays } from './plant-days';
+import { wallInstant } from './wall-instant';
 
 /** What a plant's clock is made of (owner #4–#7): every value has one owner, read by `loadPlantClock`. */
 export interface PlantClockSettings {
@@ -25,9 +26,10 @@ export interface PlantClockSettings {
 /**
  * The one plant clock (Task 1.3): production day, day window, week, month and weekend of a plant, computed
  * from its zone and the day start of the calendar version in force on each operational date. Day `d` runs
- * `[start(d), start(d + 1))`, where `start(d)` is the wall time `d` + day start in the plant zone (a wall
- * time in a DST gap moves forward), so consecutive days touch and a day is 23, 24 or 25 h long. Without a
- * published calendar every production-day question throws `NO_PUBLISHED_CALENDAR`; nothing falls back.
+ * `[start(d), start(d + 1))`, where `start(d)` is the wall time `d` + day start in the plant zone, resolved as
+ * Postgres resolves it (`wallInstant`: a wall time that occurs twice is the later one, one in a DST gap moves
+ * forward), so consecutive days touch, a day is 23, 24 or 25 h long, and SQL `plant_operational_date` agrees.
+ * Without a published calendar every production-day question throws `NO_PUBLISHED_CALENDAR`; nothing falls back.
  */
 export class PlantClock {
   constructor(readonly settings: PlantClockSettings) {
@@ -67,10 +69,13 @@ export class PlantClock {
       : addDays(localDate, -1);
   }
 
-  /** The production days that intersect `window`, each clipped to it. */
-  daysIn(window: BoundedInterval): CalendarDay[] {
+  /**
+   * The production days that intersect `window`, each clipped to it. A window that needs more than `maxDays`
+   * days throws (never a silently shortened list); report callers pass their configured window limit.
+   */
+  daysIn(window: BoundedInterval, maxDays = MAX_PLANT_DAYS): CalendarDay[] {
     const firstDate = this.operationalDateAt(window.start);
-    return plantDays(window, firstDate, (date) => this.startOf(date));
+    return plantDays(window, firstDate, (date) => this.startOf(date), maxDays);
   }
 
   /** The plant's week bucket of an operational date (ISO week for Monday weeks, else the start date). */
@@ -90,11 +95,6 @@ export class PlantClock {
   /** UTC instant at which production day `date` starts. */
   private startOf(date: string): Date {
     const { dayStart } = this.dayStartOn(date);
-    const start = DateTime.fromISO(`${date}T${dayStart}`, {
-      zone: this.timeZone,
-    });
-    if (!start.isValid)
-      throw new RangeError(`invalid operational date ${date}`);
-    return start.toUTC().toJSDate();
+    return wallInstant(date, dayStart, this.timeZone);
   }
 }

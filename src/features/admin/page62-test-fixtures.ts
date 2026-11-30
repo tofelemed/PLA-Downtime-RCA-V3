@@ -20,7 +20,6 @@ export const PLANT = {
 
 export const DECLARED: LossAccountingPolicyView = {
   grain: 'day',
-  dayStart: '00:00',
   lossBasis: 'declared',
   targetSource: 'declared',
   accountingUnitId: UNIT_ID,

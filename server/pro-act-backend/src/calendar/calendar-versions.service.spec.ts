@@ -1,7 +1,11 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { ScheduleExclusion } from '../domain/calendar/calendar.types';
 import { PlantClock } from '../domain/time/plant-clock';
-import { HDPE_06 } from '../../test/fixtures/time/hdpe-clock';
+import {
+  HDPE_06_THEN_07,
+  HDPE_06,
+  NO_CALENDAR,
+} from '../../test/fixtures/time/hdpe-clock';
 import { assertValid, withPlantDefaults } from './calendar-versions.service';
 import { Site } from './entities/site.entity';
 
@@ -47,6 +51,27 @@ describe('assertValid (create, update and publish of a calendar version)', () =>
     expect(codeOf(() => assertValid(legacy))).toBe('INVALID_EXCLUSION');
   });
 
+  it('refuses a day start that is no shift start (T06) or lies in a DST gap (Task 1.5)', () => {
+    const current = content({
+      from: '2026-11-05T08:00:00+03:30',
+      to: '2026-11-05T10:00:00+03:30',
+    });
+    expect(
+      codeOf(() => assertValid({ ...current, operationalDayStart: '07:00' })),
+    ).toBe('DAY_START_OFF_SHIFT_BOUNDARY');
+    const newYork = {
+      ...current,
+      timezone: 'America/New_York',
+      operationalDayStart: '02:30',
+      shiftTemplates: [
+        { name: 'Day', startLocal: '02:30', endLocal: '14:30' },
+        { name: 'Night', startLocal: '14:30', endLocal: '02:30' },
+      ],
+      exclusions: [],
+    };
+    expect(codeOf(() => assertValid(newYork))).toBe('DAY_START_IN_DST_GAP');
+  });
+
   it('accepts exclusion instants with seconds and an offset', () => {
     const current = content({
       from: '2026-11-05T08:00:00+03:30',
@@ -58,10 +83,7 @@ describe('assertValid (create, update and publish of a calendar version)', () =>
 
 describe('withPlantDefaults (Task 1.4, T13: the plant owns the time zone)', () => {
   const clock = new PlantClock(HDPE_06);
-  const scope = {
-    site: { operationalDayStart: '06:00:00' } as Site,
-    unitId: null,
-  };
+  const scope = { site: { id: 'site-hdpe' } as Site, unitId: null };
   const body = {
     shiftTemplates: [{ name: 'Day', startLocal: '06:00', endLocal: '18:00' }],
     effectiveFrom: '2026-12-01',
@@ -83,7 +105,7 @@ describe('withPlantDefaults (Task 1.4, T13: the plant owns the time zone)', () =
     ).toBe('TIMEZONE_NOT_PLANT_ZONE');
   });
 
-  it('keeps a given day start and fills a missing one from the site (until Task 1.5)', () => {
+  it('keeps a given day start and fills a missing one from the plant clock on effectiveFrom (Task 1.5)', () => {
     expect(
       withPlantDefaults({ ...body, operationalDayStart: '07:00' }, clock, scope)
         .operationalDayStart,
@@ -91,5 +113,24 @@ describe('withPlantDefaults (Task 1.4, T13: the plant owns the time zone)', () =
     expect(withPlantDefaults(body, clock, scope).operationalDayStart).toBe(
       '06:00',
     );
+    const changing = new PlantClock(HDPE_06_THEN_07);
+    const early = { ...body, effectiveFrom: '2026-11-30' };
+    expect(withPlantDefaults(early, changing, scope).operationalDayStart).toBe(
+      '06:00',
+    );
+    expect(withPlantDefaults(body, changing, scope).operationalDayStart).toBe(
+      '07:00',
+    );
+  });
+
+  it('a plant without a published calendar must name the day start: 422 OPERATIONAL_DAY_START_REQUIRED', () => {
+    const none = new PlantClock(NO_CALENDAR);
+    expect(codeOf(() => withPlantDefaults(body, none, scope))).toBe(
+      'OPERATIONAL_DAY_START_REQUIRED',
+    );
+    expect(
+      withPlantDefaults({ ...body, operationalDayStart: '06:00' }, none, scope)
+        .operationalDayStart,
+    ).toBe('06:00');
   });
 });

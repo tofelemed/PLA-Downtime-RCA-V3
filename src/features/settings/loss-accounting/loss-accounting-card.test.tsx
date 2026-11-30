@@ -22,8 +22,8 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 const UNIT_ID = '6f1c1e0e-5b1f-4a4e-9f55-2d1d3c1b7a10';
 const PRODUCT_ID = '9a3d6c1e-2b4f-4c5d-8e6f-7a8b9c0d1e2f';
-const COMPUTED = { grain: 'shift', dayStart: '06:00', lossBasis: 'computed', targetSource: 'plan', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 } as const;
-const DECLARED = { ...COMPUTED, grain: 'day', dayStart: '00:00', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID } as const;
+const COMPUTED = { grain: 'shift', lossBasis: 'computed', targetSource: 'plan', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 } as const;
+const DECLARED = { ...COMPUTED, grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID } as const;
 
 const inForce = (policy: LossAccountingInForceView['policy']): LossAccountingInForceView => ({ policyId: 'p1', version: 1, unitId: null, effectiveFrom: '2026-01-01T00:00:00.000Z', notes: null, policy });
 
@@ -75,7 +75,7 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('viewer', 'viewer-1');
     renderCard();
     const facts = await screen.findByTestId('loss-in-force');
-    for (const text of ['Daily accounting from 00:00', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
+    for (const text of ['Daily accounting', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
     await waitFor(() => expect(facts).toHaveTextContent('Extruder1'));
     expect(screen.queryByTestId('loss-change')).toBeNull();
   });
@@ -108,22 +108,19 @@ describe('Plant settings: Loss accounting card', () => {
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Target');
   });
 
-  it('X25: Day start is the 24-hour HH:MM entry; "0530" goes out as 05:30', async () => {
+  it('a daily version has no Day start field and sends none: the plant calendar owns the day start (Task 1.5)', async () => {
     current = inForce({ ...COMPUTED, grain: 'day' });
     actAs('production_accountant', 'author-1');
     renderCard();
     fireEvent.click(await screen.findByTestId('loss-change'));
     const panel = await screen.findByRole('dialog');
-    const dayStart = within(panel).getByLabelText('Day start');
-    expect(dayStart).toBe(within(panel).getByTestId('loss-day-start'));
-    expect(dayStart).toHaveAttribute('type', 'text');
-    expect(dayStart).toHaveAttribute('placeholder', 'HH:MM');
-    expect(dayStart).toHaveValue('06:00');
-    fireEvent.change(dayStart, { target: { value: '0530' } });
-    expect(dayStart).toHaveValue('05:30');
+    expect(within(panel).queryByLabelText('Day start')).toBeNull();
+    expect(within(panel).queryByTestId('loss-day-start')).toBeNull();
     fireEvent.click(within(panel).getByTestId('loss-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ grain: 'day', dayStart: '05:30' });
+    const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ grain: 'day' });
+    expect(body).not.toHaveProperty('dayStart');
   });
 
   it('a writer drafts a declared version for the accounting unit; the POST carries exactly the DTO keys', async () => {
@@ -147,7 +144,7 @@ describe('Plant settings: Loss accounting card', () => {
     fireEvent.click(within(panel).getByTestId('loss-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
-      grain: 'day', dayStart: '00:00', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID, accountingProductId: PRODUCT_ID, stopsCrossCheck: true, identityTolerance: 0,
+      grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID, accountingProductId: PRODUCT_ID, stopsCrossCheck: true, identityTolerance: 0,
     });
   });
 

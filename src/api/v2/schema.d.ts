@@ -1478,7 +1478,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft calendar version (next version of the site calendar or unit override)
-         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. The operational day start defaults to the site. Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
+         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP); a unit override or a non-default site’s version starts its day with the plant’s site calendar (422 DAY_START_DIFFERS_FROM_SITE, `details.siteId`; 422 NO_PUBLISHED_CALENDAR before the plant has one), and a site version agrees with the unit overrides in force from effectiveFrom on (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`). Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
          */
         post: operations["CalendarVersionsV2Controller_create_v2"];
         delete?: never;
@@ -1523,7 +1523,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft calendar version
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE.
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. The day-start rules of create apply (422 DAY_START_OFF_SHIFT_BOUNDARY, DAY_START_IN_DST_GAP, DAY_START_DIFFERS_FROM_SITE, DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).
          */
         patch: operations["CalendarVersionsV2Controller_update_v2"];
         trace?: never;
@@ -1539,7 +1539,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a calendar version and generate its shift instances
-         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE.
+         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE, and a draft meets the day-start rules of create again (Task 1.5; a unit override or another site’s draft before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR). Re-publishing a stored version only has to generate.
          */
         post: operations["CalendarVersionsV2Controller_publish_v2"];
         delete?: never;
@@ -1563,7 +1563,7 @@ export interface paths {
         put?: never;
         /**
          * Create a site in the acting plant
-         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. `operationalDayStart` defaults to the default site’s. 409 SITE_NAME_EXISTS (case-insensitive).
+         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. No day start: every site has the plant’s production day, whose start the calendar version in force owns (the view’s `operationalDayStart` is today’s, null before the plant has a published calendar). 409 SITE_NAME_EXISTS (case-insensitive).
          */
         post: operations["SitesV2Controller_create_v2"];
         delete?: never;
@@ -3184,7 +3184,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated. A day-grain version publishes the daily calendar and replaces the open periods it covers; the response carries `calendar` (versionId, effectiveFrom, retired, kept; null for shift grain).
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 EFFECTIVE_DATE_TOO_EARLY (day grain: a period with an approved revision starts on or after the effective date); 422 GRAIN_CHANGE_UNSUPPORTED when the plant is already on daily accounting (its daily calendar in force or pending) and the version changes the grain, day start or accounting unit. Day grain: the daily calendar starts at the first dayStart on or after the effective date that is not before the end of the last period with calculation history (calendar.effectiveFrom, plant local); old-calendar shifts from there are removed and the shift crossing it ends there; 409 SWITCH_CROSSES_CALCULATION when a period after that start gained calculation history meanwhile.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 EFFECTIVE_DATE_TOO_EARLY (day grain: a period with an approved revision starts on or after the effective date); 422 GRAIN_CHANGE_UNSUPPORTED when the plant is already on daily accounting (its daily calendar in force or pending) and the version changes the grain or accounting unit. Day grain: the daily calendar takes the plant clock’s day start (the calendar version in force owns it; 422 NO_PUBLISHED_CALENDAR without a published site calendar) and starts at the first production day on or after the effective date that is not before the end of the last period with calculation history (calendar.effectiveFrom, plant local); old-calendar shifts from there are removed and the shift crossing it ends there; 409 SWITCH_CROSSES_CALCULATION when a period after that start gained calculation history meanwhile.
          */
         post: operations["LossAccountingV2Controller_approve_v2"];
         delete?: never;
@@ -8992,7 +8992,7 @@ export interface components {
              */
             timezone?: string;
             /**
-             * @description Default: the site operational day start
+             * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
              */
             operationalDayStart?: string;
@@ -9029,7 +9029,7 @@ export interface components {
              */
             timezone?: string;
             /**
-             * @description Default: the site operational day start
+             * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
              */
             operationalDayStart?: string;
@@ -9066,7 +9066,7 @@ export interface components {
              */
             timezone?: string;
             /**
-             * @description Default: the site operational day start
+             * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
              */
             operationalDayStart?: string;
@@ -10092,15 +10092,10 @@ export interface components {
              */
             unitId?: string;
             /**
-             * @description Accounting period: one per shift, or one per operational day
+             * @description Accounting period: one per shift, or one per operational day. A daily period starts with the production day of the calendar version in force (no day start here; `dayStart` is refused, Task 1.5)
              * @enum {string}
              */
             grain?: "shift" | "day";
-            /**
-             * @description Plant-local HH:mm the operational day starts; used by day
-             * @example 06:00
-             */
-            dayStart?: string;
             /**
              * @description Loss lines computed from the plan, or declared by OT
              * @enum {string}
@@ -11901,11 +11896,6 @@ export interface components {
              * @example Asia/Tehran
              */
             timezone?: string;
-            /**
-             * @description Start of the operational day, HH:MM; default = the default site’s
-             * @example 06:00
-             */
-            operationalDayStart?: string;
         };
         SiteV2ChangeDto: {
             name: string;

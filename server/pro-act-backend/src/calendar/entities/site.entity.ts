@@ -2,10 +2,10 @@ import { Column, Entity, Index } from 'typeorm';
 import { TenantScopedEntity } from '../../common/entities/tenant-scoped.entity';
 
 /**
- * Site of a tenant (spec §3.1 hierarchy, CAL01): the default IANA timezone and operational day start
- * of its calendars. Today a tenant is one plant, so every tenant has exactly one default site (created
- * by the `Calendars` migration, or on first use for tenants created later); `timezone_fallback` marks a
- * site whose tenant had no valid IANA timezone and got `UTC`.
+ * Site of a tenant (spec §3.1 hierarchy, CAL01). Today a tenant is one plant, so every tenant has exactly one
+ * default site (created by the `Calendars` migration, or on first use for tenants created later). The zone is
+ * the plant's (Task 1.4) and the day start the calendar version's in force (Task 1.5): `timezone`,
+ * `timezone_fallback` and `operational_day_start` are kept for Phase 8's drop and never read.
  */
 @Entity('sites')
 @Index('UQ_sites_default_per_tenant', ['tenantId'], {
@@ -26,9 +26,9 @@ export class Site extends TenantScopedEntity {
   @Column({ name: 'timezone_fallback', type: 'boolean', default: false })
   timezoneFallback: boolean;
 
-  /** `HH:MM:SS` as Postgres returns `time` */
-  @Column({ name: 'operational_day_start', type: 'time' })
-  operationalDayStart: string;
+  /** no longer written (Task 1.5): the calendar version in force owns the day start; dropped in Phase 8 */
+  @Column({ name: 'operational_day_start', type: 'time', nullable: true })
+  operationalDayStart: string | null;
 
   @Column({ name: 'is_default', type: 'boolean', default: false })
   isDefault: boolean;

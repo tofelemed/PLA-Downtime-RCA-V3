@@ -83,17 +83,17 @@ describe('Organizations & plants', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Delete organization Own organization?' })).toBeTruthy();
   });
 
-  // page 44 ruling 8: one description line instead of the ⓘ, 40 px fields, the day start's sentence as its hint
-  it('Add site dialog: what empty fields mean as its description, 420 px, focus in Name, 40 px, Esc closes', async () => {
+  // page 44 ruling 8: one description line instead of the ⓘ, 40 px fields; no day start field (Task 1.5)
+  it('Add site dialog: what the plant gives every site as its description, 420 px, focus in Name, 40 px, Esc closes', async () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Add site' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add site to Own plant' });
     expect(dialog).toHaveClass('sm:max-w-[420px]');
-    expect(within(dialog).getByText(/Sites use the plant’s time zone\. Leave day start empty/)).toBeTruthy();
+    expect(within(dialog).getByText(/Sites use the plant’s time zone and production day/)).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /^About / })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText(/^Name/)));
     expect(within(dialog).getByRole('form', { name: 'Add site' })).not.toHaveClass('[&_input]:h-9');
-    expect(within(dialog).getByText('When the production day starts (HH:MM), e.g. 06:00.')).toBeTruthy();
+    expect(within(dialog).queryByLabelText(/^Day start/)).toBeNull();
     // Task 1.4 (T13): the plant's zone is shown read-only, never typed
     expect(within(dialog).getByRole('group', { name: 'Time zone' })).toBeTruthy();
     expect(within(dialog).queryByRole('textbox', { name: /^Time zone/ })).toBeNull();

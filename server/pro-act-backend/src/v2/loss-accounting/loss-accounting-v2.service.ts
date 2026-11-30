@@ -182,7 +182,6 @@ function policyFields(
 ): Record<string, unknown> {
   const fields: Record<string, unknown> = {
     grain: change.grain,
-    dayStart: change.dayStart,
     lossBasis: change.lossBasis,
     targetSource: change.targetSource,
     accountingUnitId: change.accountingUnitId,

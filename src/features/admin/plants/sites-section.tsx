@@ -18,7 +18,8 @@ type Editing = null | 'new' | SiteV2View;
 type Rename = ((site: SiteV2View) => void) | null;
 
 const DEFAULT_BADGE = <Badge variant="secondary" className="whitespace-nowrap">Default</Badge>;
-const dayStartOf = (site: SiteV2View) => site.operationalDayStart.slice(0, 5);
+/** Today's production day start of the plant calendar; "Not set" before the plant has a published calendar. */
+const dayStartOf = (site: SiteV2View) => site.operationalDayStart?.slice(0, 5) ?? 'Not set';
 
 function RenameButton({ site, onRename }: { site: SiteV2View; onRename: (site: SiteV2View) => void }) {
   return (

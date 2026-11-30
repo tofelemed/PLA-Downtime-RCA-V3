@@ -5,20 +5,19 @@
 export interface SiteV2View {
   id: string;
   name: string;
-  /** IANA time zone */
+  /** IANA time zone: the plant's */
   timezone: string;
-  /** start of the operational day, HH:MM */
-  operationalDayStart: string;
+  /** start of today's production day, HH:MM, from the calendar version in force; null before the plant has a published calendar */
+  operationalDayStart: string | null;
   isDefault: boolean;
   /** units placed on this site */
   unitCount: number;
 }
 
-/** `POST /v2/sites`: exactly these fields (the server refuses any other). */
+/** `POST /v2/sites`: exactly these fields (the server refuses any other; a site has no day start of its own). */
 export interface CreateSiteInput {
   name: string;
   timezone?: string;
-  operationalDayStart?: string;
 }
 
 /** `PATCH /v2/sites/:id`: a rename. */

@@ -13,12 +13,7 @@ import {
 import { SitesService } from '../../calendar/sites.service';
 import { RequestContext } from '../../common/context/request-context';
 import { appConfig } from '../../config/app-config';
-import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
-import {
-  addDays,
-  normalizeTime,
-  wallOfDate,
-} from '../../domain/calendar/wall-clock';
+import { addDays, wallOfDate } from '../../domain/calendar/wall-clock';
 import { PlantClock } from '../../domain/time/plant-clock';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { parseLossAccounting } from '../../periods/loss-accounting-policy';
@@ -29,7 +24,6 @@ import {
   RetirementResult,
 } from './loss-accounting-period-retirement';
 import {
-  boundaryOf,
   cutInstances,
   cutPeriods,
   DAILY_CALENDAR_MARKER,
@@ -47,6 +41,16 @@ import {
 const plantClockOf = (manager: EntityManager, tenantId: string) =>
   asPlantClockUnprocessable(() => loadPlantClock(manager, tenantId));
 
+/**
+ * The production day an instant falls on and its day start, both from the plant clock (Task 1.5: the calendar
+ * version in force owns the day start); a plant without a published site calendar is 422 NO_PUBLISHED_CALENDAR.
+ */
+const productionDayOf = (clock: PlantClock, instant: Date) =>
+  asPlantClockUnprocessable(() => {
+    const date = clock.operationalDateAt(instant);
+    return { date, dayStart: clock.dayStartOn(date).dayStart };
+  });
+
 /** No unit has this id: versionOn then sees the site calendar only. */
 const NO_UNIT = '00000000-0000-0000-0000-000000000000';
 
@@ -58,6 +62,7 @@ export interface DailyCalendarPlan {
   /** the unit override scope; null = the site calendar */
   scopeUnitId: string | null;
   unitIds: string[];
+  /** day start of the daily calendar: the plant clock's on `effectiveFrom` */
   dayStart: string;
   /** first operational date of the daily calendar (the switch date; can be later than the policy's) */
   effectiveFrom: string;
@@ -77,10 +82,11 @@ export interface DailyCalendarResult extends RetirementResult {
 
 /**
  * Day-grain loss accounting (declared mode, D12): approving such a version publishes a daily calendar —
- * one 24 h shift starting at `dayStart` — for the policy's scope, so the period materializer creates one
- * period per day. It starts at the first `dayStart` on or after the effective date that cuts no
- * calculated period (`switchOf`): old-calendar instances and open periods from there on are removed and
- * the ones crossing it end there (`loss-accounting-switch.ts`).
+ * one 24 h shift from the plant's day start — for the policy's scope, so the period materializer creates
+ * one period per day. The day start is the plant clock's (the calendar version in force, Task 1.5). It
+ * starts at the first production day on or after the effective date that cuts no calculated period
+ * (`switchOf`): old-calendar instances and open periods from there on are removed and the ones crossing
+ * it end there (`loss-accounting-switch.ts`).
  */
 @Injectable()
 export class LossAccountingCalendarService {
@@ -112,11 +118,7 @@ export class LossAccountingCalendarService {
       ? (await this.sites.unitWithSite(row.tenantId, scopeUnitId)).site
       : await this.sites.defaultSite(row.tenantId);
     const clock = await plantClockOf(manager, row.tenantId);
-    const date = operationalDateAt(
-      effectiveFrom,
-      clock.timeZone,
-      body.dayStart,
-    );
+    const { date, dayStart } = await productionDayOf(clock, effectiveFrom);
     const unitIds = scopeUnitId
       ? [scopeUnitId]
       : await unitsOnSiteCalendar(
@@ -129,7 +131,7 @@ export class LossAccountingCalendarService {
       clock,
       scopeUnitId,
       unitIds,
-      dayStart: body.dayStart,
+      dayStart,
       effectiveFrom: date,
       switchStart: null,
       existingVersionId: null,
@@ -197,12 +199,14 @@ export class LossAccountingCalendarService {
     const scope = {
       tenantId: base.site.tenantId,
       unitIds: base.unitIds,
-      zone: base.clock.timeZone,
-      dayStart: base.dayStart,
+      clock: base.clock,
     };
-    const found = await switchOf(manager, scope, base.effectiveFrom);
+    const found = await asPlantClockUnprocessable(() =>
+      switchOf(manager, scope, base.effectiveFrom),
+    );
     const planned: DailyCalendarPlan = {
       ...base,
+      dayStart: base.clock.dayStartOn(found.date).dayStart,
       effectiveFrom: found.date,
       switchStart: found.start,
     };
@@ -222,11 +226,7 @@ export class LossAccountingCalendarService {
     const existingVersionId = version.id;
     if (version.republishReason !== DAILY_CALENDAR_MARKER)
       return { ...base, existingVersionId };
-    const switchStart = boundaryOf(
-      base.clock.timeZone,
-      version.effectiveFrom,
-      base.dayStart,
-    );
+    const switchStart = base.clock.dayWindow(version.effectiveFrom).start;
     return {
       ...base,
       effectiveFrom: version.effectiveFrom,
@@ -313,13 +313,9 @@ export class LossAccountingCalendarService {
     return draft.id;
   }
 
-  /** The effective date, but not further back than a publication generates past dates (day start: Task 1.5). */
+  /** The effective date, but not further back than a publication generates past dates ("today" of the plant clock). */
   private regenerateFrom(plan: DailyCalendarPlan): string {
-    const today = operationalDateAt(
-      new Date(),
-      plan.clock.timeZone,
-      normalizeTime(plan.site.operationalDayStart),
-    );
+    const today = plan.clock.operationalDateAt(new Date());
     const earliest = addDays(today, -appConfig().CALENDAR_BACKFILL_DAYS);
     return plan.effectiveFrom > earliest ? plan.effectiveFrom : earliest;
   }

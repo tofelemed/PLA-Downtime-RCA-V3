@@ -8,7 +8,6 @@ import { NativeSelect } from '@/features/integration-console/components/native-s
 import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap-list';
 import { backdateBodyOf, backdateErrors, EMPTY_BACKDATE, type BackdateErrors } from '@/features/policy-backdate/backdate-model';
 import { CommissioningBackdateFields } from '@/features/policy-backdate/commissioning-backdate-fields';
-import { TimeInput } from '@/features/ux-kit/date-inputs';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { DeclaredFields } from './loss-accounting-declared-fields';
@@ -50,11 +49,6 @@ export function LossAccountingForm({ base, onDone }: { base: LossAccountingPolic
         <Field id="loss-grain" label="Grain">
           <NativeSelect id="loss-grain" testId="loss-grain" size="form" value={values.grain} onChange={(v) => set('grain', v === 'day' ? 'day' : 'shift')} options={GRAIN_OPTIONS} />
         </Field>
-        {values.grain === 'day' && (
-          <Field id="loss-day-start" label="Day start" error={errors.dayStart} hint="Plant time, e.g. 00:00">
-            <TimeInput id="loss-day-start" value={values.dayStart} onChange={(dayStart) => set('dayStart', dayStart)} data-testid="loss-day-start" />
-          </Field>
-        )}
       </FormPart>
       <FormPart title="Loss basis">
         <Field id="loss-basis" label="Loss basis">

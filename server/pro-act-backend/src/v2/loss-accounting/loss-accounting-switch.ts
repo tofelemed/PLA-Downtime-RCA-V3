@@ -1,18 +1,13 @@
 import { ConflictException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
-import { operationalDateAt } from '../../domain/calendar/schedule-metrics';
 import {
   addDays,
   formatLocal,
-  msOfTime,
   normalizeTime,
-  wallOfDate,
 } from '../../domain/calendar/wall-clock';
-import {
-  ZoneTimeline,
-  zoneOffsetAt,
-} from '../../domain/calendar/zone-timeline';
+import { zoneOffsetAt } from '../../domain/calendar/zone-timeline';
+import { PlantClock } from '../../domain/time/plant-clock';
 import {
   deletePeriods,
   HAS_HISTORY,
@@ -32,16 +27,15 @@ export const DAILY_CALENDAR_MARKER = 'loss_accounting daily calendar';
 export interface DailySwitch {
   /** first operational date of the daily calendar */
   date: string;
-  /** its first instant: `dayStart` of `date`, plant local */
+  /** its first instant: the start of production day `date` on the plant clock */
   start: Date;
 }
 
-/** The units, the zone and the day start of a switch. */
+/** The units of a switch and the plant clock that names its production days (Task 1.5: the calendar's day start). */
 export interface SwitchScope {
   tenantId: string;
   unitIds: string[];
-  zone: string;
-  dayStart: string;
+  clock: PlantClock;
 }
 
 /** Old-calendar rows of the scope from the switch on; `calendarVersionId` = the daily version (kept). */
@@ -62,24 +56,19 @@ export interface PeriodCut {
   clippedPeriods: number;
 }
 
-/** UTC instant of `dayStart` on a plant-local operational date. */
-export function boundaryOf(zone: string, date: string, dayStart: string): Date {
-  const wall = wallOfDate(date) + msOfTime(dayStart);
-  return new Date(ZoneTimeline.forWallRange(zone, wall, wall).instantOf(wall));
-}
-
 /**
- * The first `dayStart` boundary on or after the effective date that is not before the end of the last
+ * The first production-day start on or after the effective date that is not before the end of the last
  * period of the scope with calculation history or an approved revision: the daily calendar never cuts a
  * period that cannot be deleted. Open, never calculated periods and instances without a period do not
- * push it.
+ * push it. Days and their starts are the plant clock's (the calendar version in force owns the day start).
  */
 export async function switchOf(
   manager: EntityManager,
   scope: SwitchScope,
   fromDate: string,
 ): Promise<DailySwitch> {
-  const earliest = boundaryOf(scope.zone, fromDate, scope.dayStart);
+  const startOf = (date: string) => scope.clock.dayWindow(date).start;
+  const earliest = startOf(fromDate);
   const [row] = await manager.query<Array<{ last: Date | null }>>(
     `SELECT max(p."utc_end") AS "last" FROM "production_periods" p
       WHERE p."tenant_id" = $1 AND p."unit_id" = ANY($2::uuid[]) AND p."utc_end" > $3 AND ${HAS_HISTORY}`,
@@ -87,11 +76,11 @@ export async function switchOf(
   );
   if (!row?.last) return { date: fromDate, start: earliest };
   const last = new Date(row.last);
-  const day = operationalDateAt(last, scope.zone, scope.dayStart);
-  const start = boundaryOf(scope.zone, day, scope.dayStart);
+  const day = scope.clock.operationalDateAt(last);
+  const start = startOf(day);
   if (start.getTime() >= last.getTime()) return { date: day, start };
   const next = addDays(day, 1);
-  return { date: next, start: boundaryOf(scope.zone, next, scope.dayStart) };
+  return { date: next, start: startOf(next) };
 }
 
 /** Site scope: the units without a unit override from `fromDate` on (an override keeps its own calendar). */

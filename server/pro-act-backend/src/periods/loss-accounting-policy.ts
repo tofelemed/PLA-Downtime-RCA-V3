@@ -4,11 +4,12 @@ export type LossGrain = 'shift' | 'day';
 export type LossBasis = 'computed' | 'declared';
 export type LossTargetSource = 'plan' | 'declared';
 
-/** `loss_accounting` body: the basis, grain and tolerance of the plant's production loss accounting. */
+/**
+ * `loss_accounting` body: the basis, grain and tolerance of the plant's production loss accounting. No day
+ * start (Task 1.5, owner #5): a daily period starts with the production day of the calendar version in force.
+ */
 export interface LossAccountingPolicy {
   grain: LossGrain;
-  /** 'HH:mm' plant-local; used when grain = 'day' */
-  dayStart: string;
   lossBasis: LossBasis;
   targetSource: LossTargetSource;
   accountingUnitId: string | null;
@@ -21,7 +22,6 @@ export interface LossAccountingPolicy {
 
 export const LOSS_ACCOUNTING_DEFAULT: LossAccountingPolicy = {
   grain: 'shift',
-  dayStart: '06:00',
   lossBasis: 'computed',
   targetSource: 'plan',
   accountingUnitId: null,
@@ -31,7 +31,8 @@ export const LOSS_ACCOUNTING_DEFAULT: LossAccountingPolicy = {
 };
 
 const FIELDS = Object.keys(LOSS_ACCOUNTING_DEFAULT);
-const DAY_START = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Fields stored bodies may still carry and the parser drops: `dayStart` of versions 1–3 (Task 1.5). */
+const LEGACY_FIELDS = ['dayStart'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function oneOf<T extends string>(
@@ -53,13 +54,6 @@ function uuidOrNull(value: unknown, field: string): string | null {
   return value;
 }
 
-function dayStart(value: unknown): string {
-  if (typeof value !== 'string' || !DAY_START.test(value)) {
-    throw new PolicyBodyError('dayStart must be HH:mm');
-  }
-  return value;
-}
-
 function tolerance(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new PolicyBodyError('identityTolerance must be a number ≥ 0');
@@ -67,16 +61,22 @@ function tolerance(value: unknown): number {
   return value;
 }
 
-/** The body over the defaults; refuses a non-object and unknown fields. */
+/**
+ * The body over the defaults; refuses a non-object and unknown fields. A legacy `dayStart` (stored versions
+ * 1–3, approved and immutable) is dropped silently: the calendar version in force owns the day start.
+ */
 function withDefaults(body: unknown): Record<string, unknown> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new PolicyBodyError('policy body must be an object');
   }
-  const extra = Object.keys(body).filter((key) => !FIELDS.includes(key));
+  const current = Object.fromEntries(
+    Object.entries(body).filter(([key]) => !LEGACY_FIELDS.includes(key)),
+  );
+  const extra = Object.keys(current).filter((key) => !FIELDS.includes(key));
   if (extra.length > 0) {
     throw new PolicyBodyError(`unknown field(s): ${extra.join(', ')}`);
   }
-  return { ...LOSS_ACCOUNTING_DEFAULT, ...body };
+  return { ...LOSS_ACCOUNTING_DEFAULT, ...current };
 }
 
 /**
@@ -100,7 +100,6 @@ export function parseLossAccounting(body: unknown): LossAccountingPolicy {
   }
   return {
     grain: oneOf(value.grain, ['shift', 'day'], 'grain'),
-    dayStart: dayStart(value.dayStart),
     lossBasis,
     targetSource: lossBasis === 'computed' ? 'plan' : targetSource,
     accountingUnitId: uuidOrNull(value.accountingUnitId, 'accountingUnitId'),

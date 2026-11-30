@@ -13,16 +13,13 @@ import {
 } from '../domain/calendar/calendar.types';
 import { assignCrews } from '../domain/calendar/crew-rotation';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import {
-  daysBetween,
-  isLocalDate,
-  normalizeTime,
-} from '../domain/calendar/wall-clock';
+import { daysBetween, isLocalDate } from '../domain/calendar/wall-clock';
 import { asUnprocessable, invalid, invalidReference } from './calendar-errors';
 import { rowOf } from './calendar-materializer.service';
 import { definitionOf } from './calendar-resolution';
 import { CalendarContent } from './calendar-versions.service';
 import { CrewRotationsLoader } from './crew-rotations.loader';
+import { dayStartOrDefault } from './day-start-guards';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
 import { Site } from './entities/site.entity';
@@ -134,7 +131,7 @@ export class CalendarPreviewService {
       );
     }
     if (request.candidateVersion) {
-      return this.inline(tenantId, site, request.candidateVersion);
+      return this.inline(tenantId, site, request);
     }
     const version = await this.versions.findOne({
       where: { id: request.candidateVersionId, tenantId },
@@ -151,12 +148,16 @@ export class CalendarPreviewService {
     return { id: version.id, definition: definitionOf(version) };
   }
 
-  /** An inline candidate in the plant zone (another zone is 422 TIMEZONE_NOT_PLANT_ZONE, Task 1.4). */
+  /**
+   * An inline candidate in the plant zone (another zone is 422 TIMEZONE_NOT_PLANT_ZONE, Task 1.4); without a
+   * day start it takes the plant clock's on the first previewed date (Task 1.5).
+   */
   private async inline(
     tenantId: string,
     site: Site,
-    inline: InlineCandidate,
+    request: PreviewRequest,
   ): Promise<{ id: null; definition: CalendarDefinition }> {
+    const inline = request.candidateVersion as InlineCandidate;
     const clock = await asPlantClockUnprocessable(() =>
       loadPlantClock(this.versions.manager, tenantId),
     );
@@ -167,8 +168,11 @@ export class CalendarPreviewService {
     );
     const definition = definitionOf({
       timezone: clock.timeZone,
-      operationalDayStart:
-        inline.operationalDayStart ?? normalizeTime(site.operationalDayStart),
+      operationalDayStart: dayStartOrDefault(inline.operationalDayStart, {
+        clock,
+        effectiveFrom: request.localFrom,
+        siteId: site.id,
+      }),
       shiftTemplates: inline.shiftTemplates,
       workingIntervals: inline.workingIntervals ?? [],
       holidays: inline.holidays ?? [],

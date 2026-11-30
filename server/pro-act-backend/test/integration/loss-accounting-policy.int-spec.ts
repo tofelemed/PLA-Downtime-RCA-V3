@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { loadPlantClock } from '../../src/calendar/plant-clock.service';
 import { PeriodMaterializerService } from '../../src/periods/period-materializer.service';
 import { ActualsWorld, HOUR } from './support/actuals-world';
 import { ApiError } from './support/plan-world';
@@ -50,7 +51,7 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
   beforeAll(async () => {
     await env.start();
     await env.rows(
-      `UPDATE sites SET timezone = 'Asia/Tehran', operational_day_start = '06:00' WHERE tenant_id = $1`,
+      `UPDATE sites SET timezone = 'Asia/Tehran' WHERE tenant_id = $1`,
       [env.world.tenantA],
     );
     const { unitA3 } = env.world;
@@ -176,12 +177,24 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
 
   it('refuses day grain from a date at which a period already has an approved revision', async () => {
     const unitId = env.world.unitA1;
-    const start = new Date(Date.now() - 2 * HOUR);
+    // a period at the start of today's production day on the plant clock (never yesterday's, whatever the hour)
+    const clock = await loadPlantClock(
+      env.harness.dataSource.manager,
+      env.world.tenantA,
+    );
+    const today = clock.operationalDateAt(new Date());
+    const { start } = clock.dayWindow(today);
     const [period] = await env.rows<{ id: string; local_date: string }>(
       `INSERT INTO production_periods (tenant_id, row_version, unit_id, utc_start, utc_end, local_date)
-       VALUES ($1, 1, $2, $3::timestamptz, $4::timestamptz, (($3::timestamptz AT TIME ZONE 'UTC') - interval '150 minutes')::date)
+       VALUES ($1, 1, $2, $3::timestamptz, $4::timestamptz, $5::date)
        RETURNING id, to_char(local_date, 'YYYY-MM-DD') AS local_date`,
-      [env.world.tenantA, unitId, start, new Date(start.getTime() + HOUR)],
+      [
+        env.world.tenantA,
+        unitId,
+        start,
+        new Date(start.getTime() + HOUR),
+        today,
+      ],
     );
     await env.rows(
       `INSERT INTO accounting_revisions (tenant_id, row_version, period_id, revision, lifecycle)
@@ -190,11 +203,8 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
     );
     const author = await env.unitUser(unitId, 'integration_admin');
     const approver = await env.unitUser(unitId, 'production_accountant');
-    const proposed = (
-      await draft(author, { unitId, grain: 'day', dayStart: '06:00' }).expect(
-        201,
-      )
-    ).body as VersionBody;
+    const proposed = (await draft(author, { unitId, grain: 'day' }).expect(201))
+      .body as VersionBody;
     const refused = await decide(proposed.id, 'approve', approver).expect(422);
     expect((refused.body as ApiError).code).toBe('EFFECTIVE_DATE_TOO_EARLY');
     expect((refused.body as ApiError).message).toContain(period.local_date);
@@ -220,7 +230,6 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
       await draft(integration, {
         unitId,
         grain: 'day',
-        dayStart: '06:00',
       }).expect(201)
     ).body as VersionBody;
     const approved = (await decide(proposed.id, 'approve', manager).expect(200))
@@ -338,11 +347,8 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
     );
     const author = await env.unitUser(unitId, 'integration_admin');
     const approver = await env.unitUser(unitId, 'production_accountant');
-    const proposed = (
-      await draft(author, { unitId, grain: 'day', dayStart: '06:00' }).expect(
-        201,
-      )
-    ).body as VersionBody;
+    const proposed = (await draft(author, { unitId, grain: 'day' }).expect(201))
+      .body as VersionBody;
     const failing = jest
       .spyOn(env.app.get(PeriodMaterializerService), 'materialize')
       .mockRejectedValueOnce(new Error('materialization failed'));

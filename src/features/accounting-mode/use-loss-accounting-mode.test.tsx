@@ -19,7 +19,7 @@ vi.mock('@/api/v2/client', () => ({
 }));
 
 const policy = (over: Record<string, unknown>) => ({
-  grain: 'shift', dayStart: '06:00', lossBasis: 'computed', targetSource: 'plan', accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0, ...over,
+  grain: 'shift', lossBasis: 'computed', targetSource: 'plan', accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0, ...over,
 });
 
 describe('useLossAccountingMode', () => {

@@ -76,7 +76,7 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
   });
 
   it('a historic shift day keeps its shift wording under a daily declared policy; a whole-day period reads per day', async () => {
-    const DAILY_DECLARED = { grain: 'day', dayStart: '06:00', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 };
+    const DAILY_DECLARED = { grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 };
     let day: DayView = READY;
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       new URL(url).pathname.endsWith('/loss-accounting')
