@@ -6,7 +6,6 @@ import type { NavStateApi } from '@/features/auth/use-nav-state';
 import { cn } from '@/lib/utils';
 import { SidebarCollapseButton } from './sidebar-collapse-button';
 import { SidebarGroup } from './sidebar-group';
-import { useMenuFlags } from './use-menu-flags';
 
 /**
  * The menu list scrolls on short screens; when the rail opens or the page changes, the current page's link is
@@ -38,7 +37,7 @@ export interface AppSidebarProps {
 export function AppSidebar({ nav, variant = 'sidebar', onNavigate }: AppSidebarProps) {
   const capabilities = useCapabilities();
   const { pathname } = useLocation();
-  const visible = visibleNavigationItems(capabilities, useMenuFlags());
+  const visible = visibleNavigationItems(capabilities);
   const groups = groupNavigationItems(visible);
   const active = activeNavItem(visible, pathname);
   const activeHref = active?.href;

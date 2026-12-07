@@ -14,7 +14,7 @@ export interface ImpactCodePickerProps {
 }
 
 /**
- * Impact codes whose time cost is an independent cost component (VAL02 `independent_components`): only
+ * Cost codes whose time cost is an independent cost component (VAL02 `independent_components`): only
  * these may be summed with lost margin. The plant's own active codes, 20 per page (the server refuses
  * other codes: 422).
  */
@@ -45,12 +45,12 @@ export function ImpactCodePicker({ selected, onChange, legend = 'Independent cos
         {legend} ({number(selected.length)} chosen)
       </legend>
       <DataTable
-        caption="Impact codes"
+        caption="Cost codes"
         columns={columns}
         rows={codes.items.filter((code) => code.active)}
         getRowKey={(code) => code.id}
         status={{ isLoading: codes.isLoading, isError: codes.isError, error: codes.error, onRetry: () => void codes.refetch() }}
-        empty={{ title: 'This plant has no impact codes', text: 'Add impact codes in Codes & rules first.' }}
+        empty={{ title: 'This plant has no cost codes', text: 'Add cost codes in Codes & rules first.' }}
         density="compact"
       />
     </fieldset>

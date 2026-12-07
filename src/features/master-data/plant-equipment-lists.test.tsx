@@ -12,9 +12,9 @@ const { UnitsPage } = await import('./units/units-page');
 const { AssetsPage } = await import('./assets/assets-page');
 const { ProductsPage } = await import('./products/products-page');
 
-const UNIT = { id: 'u1', code: 'EXT-1', name: 'Extruder 1', unitOfMeasure: 't', description: null, retiredAt: null };
+const UNIT = { id: 'u1', code: 'EXT-1', name: 'Extruder 1', description: null, retiredAt: null };
 const ASSET = { id: 'a1', code: 'GB-1', name: 'Gearbox', unitId: 'u1', assetType: 'Equipment', criticality: 'High', retiredAt: null };
-const PRODUCT = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', uom: 't', availability: 'plant', isActive: true };
+const PRODUCT = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', availability: 'plant', isActive: true };
 
 const show = (node: JSX.Element, path: string) =>
   render(

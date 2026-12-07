@@ -6,7 +6,6 @@ export const MAX_LEVEL_AGE_SECONDS = 86_400;
 
 /** The quantities of a route body (decimal strings). */
 export interface RouteQuantities {
-  yieldFactor?: string | null;
   usableInventory?: string | null;
   minOperatingLevel?: string | null;
   maxOperatingLevel?: string | null;
@@ -16,12 +15,9 @@ export interface RouteQuantities {
 
 /**
  * SME E2 route rules (422): a buffer (usable inventory or an upper operating level) needs its inventory
- * unit and the downstream draw rate (> 0) that turns it into cover; limits are ordered; yield > 0.
+ * unit and the downstream draw rate (> 0) that turns it into cover; limits are ordered.
  */
 export function assertRouteQuantities(input: RouteQuantities): void {
-  const yieldFactor = toDec(input.yieldFactor ?? '1');
-  if (!yieldFactor || yieldFactor.lte(0))
-    throw invalid('INVALID_YIELD', 'yieldFactor must be > 0');
   const buffered =
     input.usableInventory != null || input.maxOperatingLevel != null;
   const draw = toDec(input.drawRatePerHour ?? null);

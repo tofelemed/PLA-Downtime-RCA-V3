@@ -11,11 +11,11 @@ import { usePlantDates } from '../hooks/use-plant-dates';
 
 type Column = DataTableColumn<CodeMappingRuleView>;
 
-/** The default a mapping version sets, as a label (impact codes by their code). */
+/** The default a mapping version sets, as a label (cost codes by their code). */
 function useTargetText() {
   const impacts = useCodeList('impact-codes', { includeRetired: true });
   return (rule: CodeMappingRuleView): string => {
-    if (rule.targetCodeId) return impacts.items.find((entry) => entry.id === rule.targetCodeId)?.code ?? 'Another impact code';
+    if (rule.targetCodeId) return impacts.items.find((entry) => entry.id === rule.targetCodeId)?.code ?? 'Another cost code';
     const labels: Readonly<Record<string, string>> = rule.ruleKind === 'reason_to_oee' ? OEE_COMPONENT_LABELS : SCHEDULE_CLASS_LABELS;
     return labelOf(labels, rule.targetValue);
   };

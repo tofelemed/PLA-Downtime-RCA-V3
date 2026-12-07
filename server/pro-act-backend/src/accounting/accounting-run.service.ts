@@ -297,7 +297,9 @@ function newRun(manager: EntityManager, draft: RunDraft): CalculationRun {
     actualsRunId: draft.actualsRunId,
     trigger: trigger.reason.slice(0, 64),
     engineVersion: RUN_ENGINE_VERSION,
-    policyVersions: [...draft.engine.refs, draft.valuation.ref],
+    policyVersions: draft.valuation.ref
+      ? [...draft.engine.refs, draft.valuation.ref]
+      : draft.engine.refs,
     inputFingerprint: draft.inputs.fingerprint,
     inputHash: draft.inputHash,
     status: 'running',

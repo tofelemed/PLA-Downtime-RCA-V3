@@ -9,7 +9,7 @@ import { economicBody, economicErrors, economicFormOf, type EconomicFormValues }
  * A new valuation policy version (plan 2.6, VAL01). The form starts from an existing version's stored body ("new
  * version from this") or from the SME answers of 14 Oct 2026 (economic view by default, lost sales only when sold
  * out). Money is USD only (owner decision 9, 29 Nov 2026): no currency choice and no FX field. The browser checks only
- * the request shape `POST /valuation-policies` validates; the policy rules (impact codes of the tenant, the parser)
+ * the request shape `POST /valuation-policies` validates; the policy rules (cost codes of the tenant, the parser)
  * are the server's (422).
  */
 export interface PolicyFormValues {

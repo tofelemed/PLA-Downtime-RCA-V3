@@ -36,7 +36,7 @@ import {
   ValuationRateListQueryDto,
 } from './rate-v2.dto';
 
-/** Valuation rate versions (plan 2.2, VAL01, D08): margins / standard cost of profiles, cost per hour of impact codes. */
+/** Valuation rate versions (plan 2.2, VAL01, D08): margins / standard cost of profiles, cost per hour of cost codes. */
 @ApiTags('v2 · Profiles')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -78,7 +78,7 @@ export class ValuationRatesV2Controller {
     summary: 'Create a draft valuation rate version',
     description:
       'Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); ' +
-      'contribution_margin needs a profile, cost_per_hour an impact code (422 INVALID_OWNER); perUom is the ' +
+      'contribution_margin needs a profile, cost_per_hour a cost code (422 INVALID_OWNER); perUom is the ' +
       'profile quantity unit or "h" (422 UOM_MISMATCH).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

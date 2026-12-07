@@ -247,11 +247,12 @@ describe('v1 administration access', () => {
       expect(
         (organizations.body as Array<{ id: string }>).map((o) => o.id),
       ).toEqual([world.organizationId]);
+      // v1 plant creation is gone (Task 6.7b): plants are created through POST /v2/tenants
       await http()
         .post('/api/tenants')
         .set(bearer(operator.token))
         .send({})
-        .expect(403);
+        .expect(404);
       await http()
         .post('/api/organizations')
         .set(bearer(operator.token))
@@ -283,31 +284,17 @@ describe('v1 administration access', () => {
         .set(bearer(orgAdmin.token))
         .send({ description: 'x' })
         .expect(404);
-      const foreignTenant = await http()
-        .post('/api/tenants')
-        .set(bearer(orgAdmin.token))
-        .send({
-          code: `T-${randomUUID().slice(0, 8)}`,
-          name: 'Foreign',
-          organizationId: otherOrganizationId,
-          weekStart: 'saturday',
-          weekendDays: [4, 5],
-        })
-        .expect(403);
-      expect((foreignTenant.body as ErrorBody).code).toBe(
-        'ORGANIZATION_NOT_ALLOWED',
-      );
-      // v1 create follows v2: week start and weekend days are required (Task 1.6, controller ruling 29 Nov)
       await http()
         .post('/api/tenants')
         .set(bearer(orgAdmin.token))
         .send({
           code: `T-${randomUUID().slice(0, 8)}`,
-          name: 'No week',
+          name: 'Own',
           organizationId: world.organizationId,
           weekStart: 'saturday',
+          weekendDays: [4, 5],
         })
-        .expect(400);
+        .expect(404);
       await http()
         .post('/api/organizations')
         .set(bearer(orgAdmin.token))

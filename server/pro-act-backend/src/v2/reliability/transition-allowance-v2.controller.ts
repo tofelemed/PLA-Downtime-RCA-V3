@@ -3,13 +3,20 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
+import {
+  policyVersionFacts,
+  PolicyVersionFacts,
+  PROPOSED_VERSION_NOTE,
+} from '../plant-policies/policy-version-facts';
 import { PolicyInForce } from './oee-policy-versions.service';
 import {
   TransitionAllowanceCreateDto,
@@ -19,7 +26,7 @@ import {
 import { TransitionAllowanceV2Service } from './transition-allowance-v2.service';
 
 /** `GET /v2/transition-allowance-policies/current` and the result of a new version (engine 2.5.6). */
-export interface TransitionAllowanceV2View {
+export interface TransitionAllowanceV2View extends PolicyVersionFacts {
   /** `oee_policy` version id */
   id: string;
   /** null = tenant-wide (also when a unit asked and has no override) */
@@ -38,6 +45,7 @@ function toView({ row, body }: PolicyInForce): TransitionAllowanceV2View {
     transitionAllowanceInPlan: body.transitionAllowanceInPlan,
     effectiveFrom: row.effectiveFrom.toISOString(),
     notes: row.notes,
+    ...policyVersionFacts(row),
   };
 }
 
@@ -50,6 +58,7 @@ export class TransitionAllowanceV2Controller {
   constructor(private readonly policies: TransitionAllowanceV2Service) {}
 
   @Get('current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Transition-allowance option in force now (unit override, else tenant-wide)',
@@ -69,8 +78,9 @@ export class TransitionAllowanceV2Controller {
   @Roles('manager_approver')
   @ApiOperation({
     summary:
-      'Record the transition-allowance option as an approved oee_policy version, effective now',
+      'Propose the transition-allowance option as an oee_policy version; in force once a second person approves it',
     description:
+      PROPOSED_VERSION_NOTE +
       'Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in ' +
       'force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant ' +
       '(403 TENANT_SCOPE_REQUIRED).',

@@ -20,7 +20,7 @@ const LOOKUPS: Readonly<
   },
   impact_code: {
     table: 'impact_codes',
-    label: 'impact code',
+    label: 'cost code',
     tenant: '"tenant_id" = $1',
   },
   unit: { table: 'units', label: 'unit', tenant: '"tenant_id" = $1' },

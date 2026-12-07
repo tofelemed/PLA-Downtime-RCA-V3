@@ -2,24 +2,16 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
-  IsDecimal,
   IsIn,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
-  Max,
   MaxLength,
-  Min,
   ValidateIf,
 } from 'class-validator';
 import { IsInstant } from '../../common/validation/instant.validator';
-import {
-  FAILURE_GROUP_KINDS,
-  FailureGroupKind,
-} from '../../code-library/code-library-kind';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
   OEE_COMPONENTS,
@@ -86,33 +78,12 @@ export class CodeV2FieldsDto {
   @ApiPropertyOptional({
     format: 'uuid',
     nullable: true,
-    description: 'reason: default impact code' + LIBRARY_NOTE,
+    description: 'reason: default cost code' + LIBRARY_NOTE,
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   defaultImpactCodeId?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    example: '1250.5',
-    description: 'impact' + LIBRARY_NOTE,
-  })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsDecimal({ decimal_digits: '0,4' })
-  costPerHour?: string | null;
-
-  @ApiPropertyOptional({
-    minimum: 0,
-    description: 'loss_category' + LIBRARY_NOTE,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  reportOrder?: number;
 }
 
 /** Body of PUT /{library}/{id}: the next version of the code (`code` itself never changes). */
@@ -136,14 +107,6 @@ export class CodeV2CreateDto extends CodeV2FieldsDto {
   @IsNotEmpty()
   @MaxLength(255)
   name: string;
-
-  @ApiPropertyOptional({
-    enum: FAILURE_GROUP_KINDS,
-    description: 'failure (required there)' + LIBRARY_NOTE,
-  })
-  @IsOptional()
-  @IsIn(FAILURE_GROUP_KINDS)
-  groupKind?: FailureGroupKind;
 
   @ApiPropertyOptional({
     format: 'date-time',
@@ -198,12 +161,4 @@ export class CodeV2ListQueryDto extends ListQueryDto {
   @Transform(toBooleanParam)
   @IsBoolean()
   includeRetired?: boolean;
-
-  @ApiPropertyOptional({
-    enum: FAILURE_GROUP_KINDS,
-    description: 'failure groups only',
-  })
-  @IsOptional()
-  @IsIn(FAILURE_GROUP_KINDS)
-  groupKind?: FailureGroupKind;
 }

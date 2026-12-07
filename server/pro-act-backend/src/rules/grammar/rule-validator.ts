@@ -178,7 +178,7 @@ function actionErrors(kind: RuleKind, actions: RuleAction[]): RuleFieldError[] {
     }
     if (target.references && !UUID.test(action.value))
       return [
-        { field: `${path}.value`, message: 'must be the id of an impact code' },
+        { field: `${path}.value`, message: 'must be the id of a cost code' },
       ];
     return [];
   });

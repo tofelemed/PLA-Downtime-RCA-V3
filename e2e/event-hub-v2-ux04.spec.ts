@@ -86,8 +86,6 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     const operator = await authenticate(OPERATOR.email, OPERATOR.password);
     world.operator = operator.accessToken;
     const tenantId = (operator.user as { tenantId: string }).tenantId;
-    const flag = await call(world.manager, 'PUT', '/v2/feature-flags/v2.eventHub', { enabled: true });
-    expect(flag.status).toBe(200);
     const suffix = randomUUID().slice(0, 8);
     world.suffix = suffix;
     world.unitName = `E2E UX04 ${suffix}`;

@@ -11,7 +11,7 @@ const listeners = new Set<Listener>();
 
 /**
  * In-page fan-out of the scoped realtime channel (after dedupe and cache invalidation) for screens that
- * react beyond TanStack Query, e.g. the v1 Event Hub list refetch behind the `v2.eventHub` flag.
+ * react beyond TanStack Query.
  */
 export const realtimeBus = {
   publish(signal: RealtimeSignal): void {

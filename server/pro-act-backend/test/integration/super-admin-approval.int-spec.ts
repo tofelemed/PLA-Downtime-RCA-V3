@@ -192,9 +192,20 @@ describe('SuperAdmin completes approval workflows alone', () => {
       .expect(422);
     await env.post(`uncertainty-budgets/${id}/approve`, {}, admin).expect(200);
     await decision('uncertainty_budgets', id);
-    await env
+    const adopted = await env
       .post(`uncertainty-budgets/${id}/adopt-as-tolerance`, {}, admin)
       .expect(200);
+    const { policyId } = adopted.body as { policyId: string; state: string };
+    expect(adopted.body).toMatchObject({ state: 'proposed' });
+    // the adopted tolerance is a draft (C02) that the SuperAdmin signs off alone (owner N3 revised)
+    const tolerance = await env
+      .post(`policy-versions/${policyId}/approve`, {}, admin)
+      .expect(200);
+    expect(tolerance.body).toMatchObject({
+      state: 'approved',
+      approvedBy: actor,
+      selfDecided: true,
+    });
     // Demotion does not invalidate the historical exception or leave privilege in an old token.
     await env.rows(`UPDATE users SET role = 'TenantAdmin' WHERE id = $1`, [
       actor,
@@ -209,6 +220,66 @@ describe('SuperAdmin completes approval workflows alone', () => {
     await env.rows(`UPDATE users SET role = 'SuperAdmin' WHERE id = $1`, [
       actor,
     ]);
+  });
+
+  it('plant rules: the SuperAdmin signs off its own OEE draft alone and the history marks it; any other author is refused; another person signs off', async () => {
+    const unitId = env.world.unitA3;
+    const own = (
+      await env
+        .post(
+          'micro-stop-policies',
+          { unitId, microStopSeconds: 90, notes: 'N3 SuperAdmin own draft' },
+          admin,
+        )
+        .expect(201)
+    ).body as { id: string };
+    expect(
+      (
+        await env
+          .post(`policy-versions/${own.id}/approve`, {}, admin)
+          .expect(200)
+      ).body,
+    ).toMatchObject({
+      state: 'approved',
+      createdBy: actor,
+      approvedBy: actor,
+      selfDecided: true,
+    });
+    // the version history
+    expect(
+      (await env.get(`policy-versions/${own.id}`, admin).expect(200)).body,
+    ).toMatchObject({ approvedBy: actor, selfDecided: true });
+    const inbox = await env
+      .get(`approval-inbox/oee-policy/${own.id}`, admin)
+      .expect(200);
+    expect((inbox.body as { outcome: unknown }).outcome).toMatchObject({
+      decision: 'approved',
+      decidedBy: actor,
+      selfDecided: true,
+    });
+    const manager = await env.unitUser(unitId, 'manager_approver');
+    const theirs = (
+      await env
+        .post(
+          'micro-stop-policies',
+          { unitId, microStopSeconds: 75, notes: 'N3 manager draft' },
+          manager,
+        )
+        .expect(201)
+    ).body as { id: string };
+    const refused = await env
+      .post(`policy-versions/${theirs.id}/approve`, {}, manager)
+      .expect(403);
+    expect((refused.body as { code: string }).code).toBe(
+      'SEPARATION_OF_DUTIES',
+    );
+    expect(
+      (
+        await env
+          .post(`policy-versions/${theirs.id}/approve`, {}, admin)
+          .expect(200)
+      ).body,
+    ).toMatchObject({ approvedBy: actor, selfDecided: false });
   });
 
   it('authors, submits, approves all shifts and certifies the day, retaining stale-input checks and audit', async () => {

@@ -29,7 +29,7 @@ export const SECONDS_ERROR = 'Whole seconds from 0 to 86400';
 const CORRECT_FIRST = 'Correct the marked fields first.';
 
 const wholeSeconds = (value: number) => Number.isInteger(value) && value >= 0 && value <= 86400;
-const recordLabel = (backdated: boolean) => (backdated ? 'Record stop detection settings (backdated)' : 'Record stop detection settings (effective from now)');
+const recordLabel = (backdated: boolean) => (backdated ? 'Send backdated stop detection settings for approval' : 'Send stop detection settings for approval');
 
 interface FieldProps {
   values: StopEngineSettings;
@@ -67,7 +67,8 @@ export interface StopEngineFormProps {
 
 /**
  * A new version of the stop detection settings, starting from the settings in force (page 51 rulings 14, 15, 18): titled
- * parts, 40 px controls, each wrong field marked with its own message, Record disabled with the reason beside it.
+ * parts, 40 px controls, each wrong field marked with its own message, Send disabled with the reason beside it; a second
+ * person approves the version before it applies (C02).
  */
 export function StopEngineForm({ policy, unitId, saving, onCancel }: StopEngineFormProps) {
   const [values, setValues] = useState<StopEngineSettings>(policy);
@@ -111,7 +112,7 @@ export function StopEngineForm({ policy, unitId, saving, onCancel }: StopEngineF
       </fieldset>
       <FormPart title="Commissioning">
         <div className="sm:col-span-2">
-          <CommissioningBackdateFields idPrefix="stop-engine" value={backdate} onChange={setBackdate} errors={checkBackdate ? backdateErrors(backdate) : {}} takesEffect="record" disabled={command.isPending} />
+          <CommissioningBackdateFields idPrefix="stop-engine" value={backdate} onChange={setBackdate} errors={checkBackdate ? backdateErrors(backdate) : {}} takesEffect="approval" disabled={command.isPending} />
         </div>
       </FormPart>
       <div className="flex flex-wrap items-center justify-end gap-2">

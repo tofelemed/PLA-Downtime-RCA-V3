@@ -56,8 +56,8 @@ test.describe('Marun HDPE plant — Tier 1 / Tier 2 pages (read-only)', () => {
     await page.goto('/reliability/portfolio');
     await expect(page.getByTestId('portfolio')).toBeVisible({ timeout: 60_000 });
     await page.goto('/pla-analytics/capacity-gap');
-    await expect(page.getByTestId('pla-capacity-gap')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('capacity-gap-definitions')).toBeVisible();
+    // HDPE declares its losses, so the page states that capacity figures are not computed (declared-access).
+    await expect(page.getByText('Not available: this plant declares its losses', { exact: false }).first()).toBeVisible({ timeout: 60_000 });
     await page.goto('/month-close?section=exceptions');
     await expect(page.getByTestId('close-exceptions')).toBeVisible({ timeout: 60_000 });
     await page.goto('/downtime');

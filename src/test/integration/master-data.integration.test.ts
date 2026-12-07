@@ -112,14 +112,16 @@ describe('Master Data Integration Tests', () => {
       name: `Test Tenant ${Date.now()}`,
       code: `TEST-TENANT-${Date.now()}`,
       organizationId: createdOrgId,
+      timezone: 'Asia/Tehran',
       weekStart: 'saturday',
       weekendDays: [4, 5],
     };
 
-    const tenant = await authenticatedRequest<TenantRecord>('/tenants', {
+    const tenant = await authenticatedRequest<TenantRecord>('/v2/tenants', {
       method: 'POST',
       body: tenantData,
       token: tokens.accessToken,
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
     });
 
     expect(tenant).toBeDefined();

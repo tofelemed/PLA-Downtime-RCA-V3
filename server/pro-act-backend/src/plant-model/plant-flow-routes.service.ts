@@ -76,7 +76,6 @@ export class PlantFlowRoutesService {
           tenantId: requireTenantId(context),
           ...key,
           routeRole: input.routeRole ?? 'feed',
-          yieldFactor: input.yieldFactor ?? '1',
           bufferName: text(input.bufferName),
           usableInventory: input.usableInventory ?? null,
           minOperatingLevel: input.minOperatingLevel ?? null,

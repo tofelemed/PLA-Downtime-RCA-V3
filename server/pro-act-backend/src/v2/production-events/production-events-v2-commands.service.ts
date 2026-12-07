@@ -258,7 +258,7 @@ export class ProductionEventsV2CommandService {
 
   /**
    * Plan 3.8: active `coding_default` rules fill the axes the user and the reason code left open
-   * (schedule class, OEE component, impact code); each filled axis records its rule version.
+   * (schedule class, OEE component, cost code); each filled axis records its rule version.
    */
   private async withRuleDefaults(
     tenantId: string,

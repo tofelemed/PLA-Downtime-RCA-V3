@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { RcaPolicyVersion } from './rca-policy-api';
 import { DEMO_V2, HDPE_V1, HDPE_V2, HDPE_V3, withoutMoney } from './rca-policy-test-fixtures';
 
@@ -18,15 +19,34 @@ const UNIT = { id: 'u1', code: 'EXT-1', name: 'HDPE Extruder 1', siteId: null };
 
 let current: RcaPolicyVersion;
 let versions: RcaPolicyVersion[];
+let drafts: PolicyVersionView[];
 let calls: V2Call[];
+
+/** A plant-rule view of an RCA trigger version (`/policy-versions`). */
+const ruleVersion = (policy: RcaPolicyVersion, over: Partial<PolicyVersionView> = {}): PolicyVersionView => ({
+  id: policy.id, kind: 'rca_policy', unitId: policy.unitId, version: policy.version, state: policy.state, signedOff: policy.approvedBy !== null,
+  body: { durationThresholdSeconds: policy.durationThresholdSeconds, repeatCount: policy.repeatCount, repeatWindowDays: policy.repeatWindowDays, autoCreate: policy.autoCreate },
+  effectiveFrom: policy.effectiveFrom, effectiveTo: policy.effectiveTo, requestedEffectiveFrom: null, backdateReason: null, basedOnId: null, notes: policy.notes,
+  createdBy: null, approvedBy: policy.approvedBy, approvedAt: policy.approvedAt, approvedByService: null, rejectedBy: null, rejectedAt: null, rejectionReason: null,
+  selfDecided: false, ...over,
+});
+/** reza's version 3 as the server answers it: proposed, not in force until a second manager approves it (C02) */
+const V3_DRAFT: RcaPolicyVersion = { ...HDPE_V3, state: 'proposed', approvedBy: null, approvedAt: null };
+
+function plantRuleReply(path: string): Response | undefined {
+  if (path.endsWith('/policy-versions/current')) return jsonResponse(200, { kind: 'rca_policy', unitId: null, inForce: ruleVersion(current), drafts });
+  if (path.endsWith('/policy-versions')) return jsonResponse(200, listPage(drafts));
+  return undefined;
+}
 
 function reply(call: V2Call): Response | undefined {
   const path = call.url.pathname;
   if (path.endsWith('/rca-policies/current')) return jsonResponse(200, current);
   if (path.endsWith('/rca-policies') && call.method === 'POST') {
-    current = HDPE_V3;
-    return jsonResponse(201, HDPE_V3);
+    drafts = [ruleVersion(V3_DRAFT, { basedOnId: current.id, createdBy: 'u-reza' })];
+    return jsonResponse(201, V3_DRAFT);
   }
+  if (path.includes('/policy-versions')) return plantRuleReply(path);
   if (path.endsWith('/rca-policies')) return jsonResponse(200, listPage(versions));
   if (path.endsWith('/units')) return jsonResponse(200, listPage([UNIT]));
   if (path.endsWith('/users/directory')) return jsonResponse(200, listPage([{ id: 'u-reza', name: 'Reza', isActive: true }]));
@@ -62,6 +82,7 @@ beforeEach(() => {
   actAs('manager_approver', 'u-reza');
   current = HDPE_V2;
   versions = [HDPE_V2, HDPE_V1];
+  drafts = [];
   calls = stubV2Fetch(reply);
   // the form's checkboxes measure their hidden input (Radix), which jsdom cannot
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -200,7 +221,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
   it('one titleless card with its scope line and titled parts; 40 px selects; criticalities as text; the bad-actor words', async () => {
     renderPage('/events/rca-triggers?view=new');
     const card = await formCard();
-    expect(card).toHaveTextContent('A version for the whole plant. It applies from the moment you save, to new and running events; earlier recommendations stay as they were.');
+    expect(card).toHaveTextContent('A version for the whole plant. It applies once a second manager approves it, to new and running events; earlier recommendations stay as they were.');
     expect(within(card).getByRole('button', { name: 'About this card: New version' })).toBeInTheDocument();
     const parts = within(card).getAllByRole('group').filter((group) => group.tagName === 'FIELDSET');
     // UI review 32.7: "Why this change" once, as the field's label with "(optional)"; its part keeps the rule, not the title
@@ -223,7 +244,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     fireEvent.change(days, { target: { value: '0' } });
     expect(days).toHaveAttribute('aria-invalid', 'true');
     expect(days).toHaveAccessibleDescription('Enter a whole number of 1 or more');
-    const save = within(card).getByRole('button', { name: 'Save as new version' });
+    const save = within(card).getByRole('button', { name: 'Send for approval' });
     expect(save).toHaveAttribute('aria-disabled', 'true');
     expect(save).toHaveAccessibleDescription('Correct the marked fields first.');
     fireEvent.change(days, { target: { value: '30' } });
@@ -248,7 +269,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     fireEvent.click(within(tier).getByRole('button', { name: 'Add a group' }));
     expect(within(tier).getAllByRole('group', { name: /^Significant group \d$/ })).toHaveLength(4);
     for (const field of card.querySelectorAll('input, textarea')) expect((field as HTMLInputElement).value).not.toMatch(/five_why|logic_tree|fault_tree/);
-    fireEvent.click(within(card).getByRole('button', { name: 'Save as new version' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Send for approval' }));
     await waitFor(() => expect(posts()).toHaveLength(1));
     const sent = posts()[0].body as { investigation: Record<string, { methodGroups: string[][] }> };
     expect(sent.investigation.significant.methodGroups).toHaveLength(3);
@@ -275,14 +296,24 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     expect(where()).toBe('/events/rca-triggers?view=new');
   });
 
-  it('after saving: In force with the new version and "Version 3 saved; it applies from now."', async () => {
+  it('after saving: In force keeps version 2, says "Sent for approval" and lists version 3 awaiting a second manager (C02)', async () => {
     renderPage('/events/rca-triggers?view=new');
     const card = await formCard();
-    fireEvent.click(within(card).getByRole('button', { name: 'Save as new version' }));
-    expect(await screen.findByText('Version 3 saved; it applies from now.')).toHaveAttribute('role', 'status');
-    expect(await triggersCard()).toHaveTextContent('Version 3 · in force since 13 Nov 11:05');
+    fireEvent.click(within(card).getByRole('button', { name: 'Send for approval' }));
+    expect(await screen.findByText('Sent for approval — a second person approves it before it applies')).toHaveAttribute('role', 'status');
+    expect(await triggersCard()).toHaveTextContent('Version 2 · in force since');
     expect(where()).toBe('/events/rca-triggers');
-    expect(screen.queryByText(/Saved: the new version applies from now/)).toBeNull();
+    expect(await screen.findByText('Version 3 — awaiting approval')).toBeInTheDocument();
+    expect(screen.getByTestId('policy-waiting')).toHaveTextContent('Waiting for a second person');
+    expect(screen.queryByTestId('policy-approve')).toBeNull();
+  });
+
+  it('a second manager approver sees Approve on the pending version 3 (C02)', async () => {
+    drafts = [ruleVersion(V3_DRAFT, { basedOnId: HDPE_V2.id, createdBy: 'u-reza' })];
+    actAs('manager_approver', 'u-maryam');
+    renderPage();
+    expect(await screen.findByText('Version 3 — awaiting approval')).toBeInTheDocument();
+    expect(await screen.findByTestId('policy-approve')).toBeInTheDocument();
   });
 });
 
@@ -310,6 +341,17 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
     const opened = await screen.findByRole('region', { name: 'Version 1 · built-in default – 18 Oct 19:48' });
     expect(within(opened).getByText('Long unplanned stop', { selector: 'dt' })).toBeInTheDocument();
     expect(within(opened).getByText('Effectiveness', { selector: 'dt' }).nextElementSibling).toHaveTextContent('at least 720 run hours after');
+  });
+
+  it('a version awaiting approval reads "Awaiting approval" for who set it and until when, never "Default" or "In force" (C02)', async () => {
+    versions = [{ ...V3_DRAFT, notes: 'Shorter trigger after audit' }, HDPE_V2, HDPE_V1];
+    renderPage('/events/rca-triggers?view=history');
+    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    const [draft] = bodyRows();
+    expect(draft).toHaveTextContent('Awaiting approval');
+    expect(draft).toHaveTextContent('Shorter trigger after audit');
+    expect(draft).not.toHaveTextContent('Default');
+    expect(draft).not.toHaveTextContent('In force');
   });
 
   it('an operator reads no money line in any row', async () => {

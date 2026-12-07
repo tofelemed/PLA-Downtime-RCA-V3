@@ -13,7 +13,7 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   REVIEW_ITEM_RESOLVED: { title: 'Someone already resolved this item', text: 'Reload to see the decision.' },
   FUTURE_TIMESTAMP: { title: 'The time is in the future', text: 'Enter a time up to now.' },
   STALE_TIMESTAMP: { title: 'The time is too far in the past', text: 'Enter a more recent time.' },
-  CONCURRENT_PRODUCTS_DISABLED: { title: 'Only one product can run at a time on this unit' },
+  CONCURRENT_PRODUCTS_DISABLED: { title: 'Only one product can run at a time on this unit: its production profile is single-stream' },
   SOURCE_CONFLICT: { title: 'Two sources report different values', text: 'Review the conflict before saving.' },
   NEGATIVE_LOSS: { title: 'A loss cannot be negative' },
   NEGATIVE_GROSS: { title: 'Gross production cannot be negative' },
@@ -26,6 +26,9 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   MIXED_STREAMS: { title: 'Products of different streams cannot be mixed here' },
 
   SEPARATION_OF_DUTIES: { title: 'Someone else must approve this', text: 'You took part in it (you submitted, wrote lines in or reopened it), so another approver has to decide.' },
+  // no text: the server's message names the rule ("Month close is not configured: …", owner N4)
+  POLICY_NOT_APPROVED: { title: 'Plant rule not configured' },
+  STALE_DRAFT: { title: 'This draft is out of date', text: 'Another version came into force after this draft was prepared. Draft again from it.' },
   STALE_SUBMISSION: { title: 'Inputs changed after submission', text: 'Recalculate and submit again.' },
   RUN_CHANGED: { title: 'A newer calculation exists', text: 'Review the updated suggestions, then save again.' },
   CONTENT_CHANGED: { title: 'Someone changed this draft', text: 'Reload to see their changes, then apply yours again.' },

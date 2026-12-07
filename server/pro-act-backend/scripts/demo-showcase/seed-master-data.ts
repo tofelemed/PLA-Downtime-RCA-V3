@@ -1,6 +1,7 @@
 /**
  * Units, assets and products of the showcase. Existing demo units are matched by code and their
- * display name, description and reference capacity aligned with the scenario by a master-data author.
+ * display name and description aligned with the scenario by a master-data author. Rates and the quantity
+ * unit belong to the production profiles, not to the unit or product (6.4c).
  */
 import { ShowcaseContext } from './showcase-context';
 
@@ -9,8 +10,6 @@ interface UnitRow {
   code: string;
   name: string;
   description: string | null;
-  capacity: number | null;
-  unitOfMeasure: string | null;
 }
 
 interface AssetRow {
@@ -37,15 +36,11 @@ export async function seedMasterData(ctx: ShowcaseContext): Promise<void> {
       if (
         !ctx.dryRun &&
         (existing.name !== spec.name ||
-          existing.description !== spec.description ||
-          Number(existing.capacity) !== spec.sustainedRate ||
-          existing.unitOfMeasure !== 't/h')
+          existing.description !== spec.description)
       ) {
         await author.call('PUT', `/units/${existing.id}`, {
           name: spec.name,
           description: spec.description,
-          capacity: spec.sustainedRate,
-          unitOfMeasure: 't/h',
         });
         ctx.tally.add('units', 0, 1, `${spec.code} renamed to "${spec.name}"`);
       } else ctx.tally.kept('units');
@@ -59,8 +54,6 @@ export async function seedMasterData(ctx: ShowcaseContext): Promise<void> {
       code: spec.code,
       name: spec.name,
       description: spec.description,
-      capacity: spec.sustainedRate,
-      unitOfMeasure: 't/h',
       tenantId: ctx.tenantId,
     });
     ctx.ids.units.set(spec.key, created.body.id);
@@ -148,7 +141,6 @@ async function seedProducts(ctx: ShowcaseContext): Promise<void> {
       code: spec.code,
       name: spec.name,
       description: `Demo: ${spec.description}`,
-      unitOfMeasure: 't',
       tenantId: ctx.tenantId,
     });
     ctx.ids.products.set(spec.code, created.body.id);

@@ -34,7 +34,7 @@ const duplicate = (n: number, start: string): ApprovalItem =>
 export const FLOW_ROUTE = approvalItem({
   id: 'fr-1', commandId: 'fr-1', kind: 'flow-route', kindLabel: 'Plant flow route', title: 'alternate route', state: 'draft', resource: 'flow-routes',
   unitName: 'unit100', createdAt: '2026-11-12T04:24:00.000000Z', reviewHref: '/master-data/plant-flow#flow-route-fr-1', authorId: 'author-2', authorName: 'Charlotte Evans',
-  headline: { key: 'yieldFactor', label: 'Yield factor', before: null, after: '0.98000000', unit: null, currency: null, format: 'number', group: null, changed: false },
+  headline: { key: 'toUnitId', label: 'To unit', before: null, after: 'unit200', unit: null, currency: null, format: 'text', group: null, changed: false },
 });
 export const OWN_RATE = approvalItem({
   id: 'rate-1', commandId: 'rate-1', kind: 'rate', kindLabel: 'Production rate', title: 'sustained rate', state: 'draft', resource: 'rates', unitName: 'unit100',
@@ -64,7 +64,7 @@ export const LOSS_ACCOUNTING = approvalItem({
 
 const FLOW_CHANGES = {
   kind: 'flow-route', id: 'fr-1', mode: 'full', beforeLabel: null, afterLabel: 'Pending',
-  fields: [{ key: 'yieldFactor', label: 'Yield factor', before: null, after: '0.98000000', unit: null, currency: null, format: 'number', group: null, changed: true }],
+  fields: [{ key: 'toUnitId', label: 'To unit', before: null, after: 'unit200', unit: null, currency: null, format: 'text', group: null, changed: true }],
 };
 
 export interface InboxWorld {

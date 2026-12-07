@@ -18,8 +18,8 @@ const { UnitDetailPage } = await import('../units/unit-detail-page');
 const { CauseDialog } = await import('../rca/cause-dialog');
 
 const UNIT = {
-  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: null, description: null, unitOfMeasure: 't', capacity: null,
-  idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: null, description: null,
+  retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const CODE_TAKEN = { ...errorBody('MASTER_DATA_CODE_EXISTS', 'code exists'), fieldErrors: [{ field: 'code', message: 'code exists' }] };
 

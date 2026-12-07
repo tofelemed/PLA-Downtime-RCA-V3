@@ -96,7 +96,7 @@ export class ValuationPoliciesV2Controller {
       'TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields ' +
       'of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule ' +
       'is 422 INVALID_POLICY. ' +
-      'independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are ' +
+      'independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are ' +
       'never changed.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

@@ -120,6 +120,9 @@ export class ProductionDaysV2Controller {
   @ApiOperation({
     summary:
       'A production day: shift periods with their workflow, the certification and the roll-up of the approved shifts per unit of measure',
+    description:
+      'The daily coding gate reads the approved tolerance (`dayGate`) of the unit at the first period of the day.' +
+      ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
   async get(
     @Ctx() ctx: RequestContext,
@@ -141,8 +144,9 @@ export class ProductionDaysV2Controller {
     description:
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
       'Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, ' +
-      '422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate`, warn at 99 % by default) is set to block and fails, ' +
-      '403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day.',
+      '422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate` of the approved tolerance; warn at 99 % when the version names none) is set to block and fails, ' +
+      '403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day.' +
+      ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async certify(

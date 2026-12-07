@@ -16,12 +16,12 @@ const { UnitsPage } = await import('./units-page');
 
 const LONG = 'Extruder production function; owns the production account (pellet output at the extruder outlet)';
 const unit = (id: string, code: string, name: string, extra: Record<string, unknown> = {}) => ({
-  id, code, name, unitOfMeasure: 't', description: 'test', siteId: null, siteName: 'HDPE plant', capacity: null, idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', ...extra,
+  id, code, name, description: 'test', siteId: null, siteName: 'HDPE plant', retiredAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', ...extra,
 });
 const ACTIVE = [
   unit('u2', 'EXT-Line2', 'EXT-Line2'),
   unit('u1', 'Extruder1', 'HDPE Extruder 1', { description: LONG, siteId: 's2', siteName: 'North yard' }),
-  unit('u3', 'Blank', 'Blank unit', { unitOfMeasure: null, description: null }),
+  unit('u3', 'Blank', 'Blank unit', { description: null }),
 ];
 const RETIRED = unit('u4', 'Old', 'Old line', { retiredAt: '2026-10-05T00:00:00Z' });
 const MAIN = { id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 3 };
@@ -124,7 +124,7 @@ describe('page 45 units list', () => {
     expect(within(readCard).getByTestId('read-only-hint')).toHaveTextContent('Read-only');
   });
 
-  it('cells: monospace code, "Not set" and "No description" for empty values, the whole description on hover', async () => {
+  it('cells: monospace code, "No description" for an empty one, no unit of measure column (6.4c), the whole description on hover', async () => {
     show();
     const extruder = await rowOf('HDPE Extruder 1');
     expect(within(extruder).getByText('Extruder1')).toHaveClass('font-mono');
@@ -135,7 +135,7 @@ describe('page 45 units list', () => {
     expect(screen.getByRole('columnheader', { name: 'Description' })).toHaveStyle({ width: '100%' });
     expect(within(extruder).getByRole('link', { name: 'HDPE Extruder 1' }).closest('td')).toHaveClass('whitespace-nowrap');
     const blank = await rowOf('Blank unit');
-    expect(within(blank).getByText('Not set')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Unit of measure' })).toBeNull();
     expect(within(blank).getByText('No description')).toBeInTheDocument();
   });
 
@@ -167,7 +167,8 @@ describe('page 45 units list', () => {
     const row = await rowOf('HDPE Extruder 1');
     expect(headers()).toHaveLength(1);
     const text = row.textContent?.split(String.fromCharCode(160)).join(' ') ?? '';
-    for (const part of ['HDPE Extruder 1', 'Extruder1 · t', LONG]) expect(text).toContain(part);
+    for (const part of ['HDPE Extruder 1', 'Extruder1', LONG]) expect(text).toContain(part);
+    expect(text).not.toContain('Extruder1 · t');
     expect(within(screen.getByRole('group', { name: 'Units scope' })).getByRole('button', { name: /Active units · Code \(A–Z\)/ })).toBeInTheDocument();
   });
 

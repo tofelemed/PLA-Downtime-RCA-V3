@@ -17,7 +17,7 @@ interface Props {
   record?: unknown;
 }
 
-const REASON_RESOURCES = ['production-plans', 'rules', 'actuals/adjustments', 'lot-dispositions', 'uncertainty-budgets', 'source-authority/versions', 'loss-accounting/versions'];
+const REASON_RESOURCES = ['production-plans', 'rules', 'actuals/adjustments', 'lot-dispositions', 'uncertainty-budgets', 'source-authority/versions', 'loss-accounting/versions', 'policy-versions'];
 /** The plan page's words (page 34 Ask 34.1, D21): until the version keeps the approval reason apart, it replaces the change reason. */
 const REPLACES_HINT = 'Replaces the change reason in the history.';
 

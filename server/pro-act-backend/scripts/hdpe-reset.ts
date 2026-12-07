@@ -14,7 +14,6 @@ const keep = new Set([
   'users',
   'organizations',
   'tenants',
-  'feature_flags',
 ]);
 const quote = (identifier: string): string =>
   `"${identifier.replace(/"/g, '""')}"`;
@@ -50,9 +49,6 @@ async function reset(client: Client, tables: string[]): Promise<void> {
     await client.query(
       `TRUNCATE TABLE ${tables.map(quote).join(', ')} RESTART IDENTITY`,
     );
-    await client.query(
-      "DELETE FROM feature_flags WHERE tenant_id IN (SELECT id FROM tenants WHERE code LIKE 'E2E-TENANT-%')",
-    );
     await client.query("DELETE FROM users WHERE email LIKE 'e2e-%@acme.com'");
     await client.query(
       "DELETE FROM users WHERE email ~ '^p-mgr-operator-[0-9a-f]{8}@demo[.]acme[.]com$'",
@@ -71,9 +67,6 @@ async function reset(client: Client, tables: string[]): Promise<void> {
         'UPDATE users SET tenant_id=$1, organization_id=$2, updated_at=now()',
         [plant.id, plant.organization_id],
       );
-      await client.query('DELETE FROM feature_flags WHERE tenant_id<>$1', [
-        plant.id,
-      ]);
       await client.query('DELETE FROM tenants WHERE id<>$1', [plant.id]);
       await client.query('DELETE FROM organizations WHERE id<>$1', [
         plant.organization_id,

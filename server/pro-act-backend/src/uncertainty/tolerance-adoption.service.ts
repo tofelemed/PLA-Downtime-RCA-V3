@@ -4,14 +4,14 @@ import { EntityManager } from 'typeorm';
 import { requireUnitRole } from '../auth/roles/require-unit-role';
 import { Clock } from '../common/clock/clock';
 import { RequestContext } from '../common/context/request-context';
-import { AccountingPoliciesService } from '../periods/accounting-policies.service';
 import {
   parseReconciliationTolerance,
   ReconciliationTolerance,
 } from '../periods/engine-policy-bodies';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
-import { PolicyBodyError } from '../periods/policy-bodies';
+import { PolicyDraftsService } from '../policies/policy-drafts.service';
 import { invalid } from '../profiles/profile-errors';
+import { versionStateOf } from '../v2/source-authority/source-authority-v2.view';
 import { TOLERANCE_ADOPTERS } from '../v2/uncertainty/uncertainty-roles';
 import { UncertaintyBudget } from './entities/uncertainty-budget.entity';
 import {
@@ -29,6 +29,8 @@ export interface AdoptedTolerance {
   policyId: string;
   version: number;
   unitId: string;
+  /** `proposed`: the tolerance is in force once a second person approves it (C02) */
+  state: 'proposed' | 'approved' | 'rejected';
   effectiveFrom: Date;
   body: ReconciliationTolerance;
   justification: ToleranceJustification | null;
@@ -36,18 +38,19 @@ export interface AdoptedTolerance {
 
 /**
  * SME E4: an explicit decision to make a budget's expanded uncertainty the unit's absolute
- * reconciliation tolerance ("absolute tolerance = expanded uncertainty"). It writes version n+1 of the
- * unit's `reconciliation_tolerance`, effective now, keeping epsilon, the Unaccounted option and the
- * improvement target of the version in force; the budget must be approved, in force and not past its
- * review, and the person adopting it is not its author. Nothing ever adopts a budget automatically,
- * so the zero default stays until someone decides; periods already calculated keep their version.
+ * reconciliation tolerance ("absolute tolerance = expanded uncertainty"). It proposes version n+1 of the
+ * unit's `reconciliation_tolerance` (C02, `PolicyDraftsService`), keeping epsilon, the Unaccounted option and
+ * the improvement target of the version in force; a second person approves it at
+ * `POST /v2/policy-versions/{id}/approve` before it applies. The budget must be approved, in force and not past
+ * its review, and the person adopting it is not its author. Nothing ever adopts a budget automatically, so the
+ * zero default stays until someone decides; periods already calculated keep their version.
  */
 @Injectable()
 export class ToleranceAdoptionService {
   constructor(
     @InjectEntityManager() private readonly manager: EntityManager,
     private readonly budgets: UncertaintyBudgetsService,
-    private readonly policies: AccountingPoliciesService,
+    private readonly drafts: PolicyDraftsService,
     private readonly clock: Clock,
   ) {}
 
@@ -66,37 +69,42 @@ export class ToleranceAdoptionService {
     );
     const now = this.clock.now();
     assertAdoptable(budget, user, now, context.isSuperAdmin);
-    return this.manager.transaction(async (manager) => {
-      const engine = await this.policies.resolveEngine(
-        manager,
-        { tenantId: budget.tenantId, unitId: budget.unitId },
-        now,
-      );
-      const body = checked({
-        ...engine.tolerance,
+    const value = Number(budget.expandedUncertainty);
+    const row = await this.drafts.draft(
+      context,
+      KIND,
+      { unitId: budget.unitId, notes: notes?.trim() || adoptionNote(budget) },
+      (base) => ({
+        ...base,
         mode: 'absolute',
-        value: Number(budget.expandedUncertainty),
+        value,
         uncertaintyBudgetId: budget.id,
-      });
-      const row = await writeVersion(
-        manager,
-        { budget, body, user, now },
-        notes,
-      );
-      return {
-        policyId: row.id,
-        version: row.version,
-        unitId: budget.unitId,
-        effectiveFrom: row.effectiveFrom,
+      }),
+    );
+    return this.adopted(row, budget, now);
+  }
+
+  /** The proposed tolerance and the justification its budget gives it. */
+  private async adopted(
+    row: AccountingPolicy,
+    budget: UncertaintyBudget,
+    now: Date,
+  ): Promise<AdoptedTolerance> {
+    const body = parseReconciliationTolerance(row.body);
+    return {
+      policyId: row.id,
+      version: row.version,
+      unitId: budget.unitId,
+      state: versionStateOf(row),
+      effectiveFrom: row.effectiveFrom,
+      body,
+      justification: await toleranceJustification(
+        this.manager,
+        budget.tenantId,
         body,
-        justification: await toleranceJustification(
-          manager,
-          budget.tenantId,
-          body,
-          now,
-        ),
-      };
-    });
+        now,
+      ),
+    };
   }
 }
 
@@ -132,63 +140,7 @@ function assertAdoptable(
   }
 }
 
-/** The new body, checked by the parser the engine applies (422 INVALID_POLICY). */
-function checked(body: ReconciliationTolerance): ReconciliationTolerance {
-  try {
-    return parseReconciliationTolerance(body);
-  } catch (error: unknown) {
-    if (error instanceof PolicyBodyError) {
-      throw invalid('INVALID_POLICY', error.message);
-    }
-    throw error;
-  }
-}
-
-/** Version n+1 of the unit's tolerance under a per-scope lock; the open version of the scope ends now. */
-async function writeVersion(
-  manager: EntityManager,
-  change: {
-    budget: UncertaintyBudget;
-    body: ReconciliationTolerance;
-    user: string;
-    now: Date;
-  },
-  notes?: string,
-): Promise<AccountingPolicy> {
-  const { budget, body, user, now } = change;
-  const scopeKey = budget.unitId;
-  await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
-    `accounting_policies:${budget.tenantId}:${KIND}:${scopeKey}`,
-  ]);
-  const [{ next }] = await manager.query<Array<{ next: number }>>(
-    `SELECT coalesce(max("version"), 0) + 1 AS "next" FROM "accounting_policies"
-      WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3`,
-    [budget.tenantId, KIND, scopeKey],
-  );
-  await manager.query(
-    `UPDATE "accounting_policies" SET "effective_to" = $4, "updated_by" = $5
-      WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3
-        AND "effective_to" IS NULL AND "effective_from" < $4`,
-    [budget.tenantId, KIND, scopeKey, now, user],
-  );
-  const note =
-    notes?.trim() ||
-    `Absolute tolerance = expanded uncertainty ${budget.expandedUncertainty} ${budget.uom} (k = ${budget.coverageFactor}) of the ${budget.boundary} budget (SME E4).`;
-  return manager.save(
-    manager.create(AccountingPolicy, {
-      tenantId: budget.tenantId,
-      policyKind: KIND,
-      unitId: budget.unitId,
-      scopeKey,
-      version: next,
-      body: { ...body },
-      effectiveFrom: now,
-      effectiveTo: null,
-      approvedBy: user,
-      approvedAt: now,
-      notes: note,
-      createdBy: user,
-      updatedBy: user,
-    }),
-  );
+/** The version's note when the adopter gives none: the budget it is justified by. */
+function adoptionNote(budget: UncertaintyBudget): string {
+  return `Absolute tolerance = expanded uncertainty ${budget.expandedUncertainty} ${budget.uom} (k = ${budget.coverageFactor}) of the ${budget.boundary} budget (SME E4).`;
 }

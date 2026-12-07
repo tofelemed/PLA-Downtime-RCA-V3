@@ -31,7 +31,7 @@ function actionsOf(route: FlowRouteView, refs: PlanningRefs) {
   return <VersionActions resource="flow-routes" id={route.id} state={route.state} timezone={refs.timezone} authorId={route.createdBy} decideAt={decideAt(route)} />;
 }
 
-/** Ruling 15: nine columns, the two figure headings on two lines; every value the server's. */
+/** Ruling 15: eight columns (P6 removed Yield), the two figure headings on two lines; every value the server's. */
 function wideColumns({ refs, times }: FlowRouteColumnContext): Column[] {
   const unitName = (id: string) => refs.unitName(id);
   return [
@@ -40,7 +40,6 @@ function wideColumns({ refs, times }: FlowRouteColumnContext): Column[] {
     { id: 'buffer', header: 'Buffer', cell: (r) => <BufferCell route={r} /> },
     { id: 'usable', header: 'Usable inventory', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.usableInventory} /> },
     { id: 'draw', header: 'Downstream draw / h', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.drawRatePerHour} /> },
-    { id: 'yield', header: 'Yield', align: 'right', nowrap: true, cell: (r) => r.yieldFactor },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (r) => effectiveText(r, times) },
     { id: 'state', header: 'State', nowrap: true, cell: (r) => <VersionStateBadge state={r.state} /> },
     { id: 'actions', header: 'Actions', nowrap: true, cell: (r) => actionsOf(r, refs) },
@@ -55,14 +54,14 @@ function bufferFacts(route: FlowRouteView) {
   return [usable, draw];
 }
 
-/** Ruling 18: below 640 px each route stacks: route · role; notes; buffer facts; levels · yield; effective and state. */
+/** Ruling 18: below 640 px each route stacks: route · role; notes; buffer facts; levels; effective and state. */
 function stackedLines(route: FlowRouteView, { refs, times }: FlowRouteColumnContext): StackedLine[] {
   const levels = route.minOperatingLevel || route.maxOperatingLevel ? [<LevelsText key="levels" route={route} />] : [];
   return [
     { parts: [`${refs.unitName(route.fromUnitId)} → ${refs.unitName(route.toUnitId)}`, ROLE_LABELS[route.routeRole]], tone: 'strong' },
     { parts: route.notes ? [route.notes] : [], tone: 'muted' },
     { parts: [bufferNameText(route), ...bufferFacts(route)] },
-    { parts: [...levels, `yield ${route.yieldFactor}`] },
+    { parts: levels },
     { parts: [effectiveText(route, times)], badge: <VersionStateBadge state={route.state} />, keepWhole: true },
   ];
 }

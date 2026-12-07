@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import type { ToleranceJustificationView } from '@/api/v2/types/reconciliation';
+import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { actAs } from '@/test/acting-user';
-import { IN_FORCE, NO_TOLERANCE, renderUncertainty, stubUncertainty, type Call } from './page38-test-kit';
+import { IN_FORCE, NO_TOLERANCE, renderUncertainty, stubUncertainty, toleranceVersion, type Call } from './page38-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -24,14 +25,15 @@ const GONE = 'Its budget no longer exists: set a new tolerance.';
 
 /** Owner D31 (UI review 38.7) and the 38.6 backend item: the tolerance line names a stale tolerance and its unit. */
 describe('page 38 — the tolerance line (owner D31)', () => {
-  let tolerance: ToleranceInForceView;
+  let tolerance: ToleranceInForceView | null;
   let budgets: UncertaintyBudgetView[];
   let unconfigure: () => void;
+  let drafts: PolicyVersionView[];
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-13T08:00:00Z'));
-    tolerance = ABSOLUTE; budgets = [IN_FORCE]; actAs('production_engineer', 'leila');
+    tolerance = ABSOLUTE; budgets = [IN_FORCE]; drafts = []; actAs('production_engineer', 'leila');
     const calls: Call[] = [];
-    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => tolerance }, calls);
+    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => tolerance, drafts: () => drafts }, calls);
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); vi.useRealTimers(); actAs('SuperAdmin'); });
 
@@ -69,10 +71,17 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     expect(screen.queryByTestId('tolerance-stale')).toBeNull();
   });
 
-  it('38.6: a unit that names no unit of measure shows the bare figure, never a guessed unit', async () => {
+  it('38.6 + 6.4c: no profile unit in force reads "unit of measure not set", never a guessed unit', async () => {
     tolerance = { ...ABSOLUTE, value: 2, uncertaintyBudgetId: null, justification: null, uom: null };
     renderUncertainty();
-    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 · not from a budget · version/);
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 \(unit of measure not set\) · not from a budget · version/);
+  });
+
+  it('M1: when the tolerance in force cannot be read, the unit’s pending tolerance drafts still show', async () => {
+    tolerance = null; drafts = [toleranceVersion({ id: 'tol-2', version: 2, state: 'proposed', basedOnId: 'tol-1', createdBy: 'leila' })];
+    renderUncertainty();
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent('The unit’s tolerance in force could not be read.');
+    expect(await screen.findByTestId('policy-pending')).toHaveTextContent('Version 2 — awaiting approval');
   });
 
   it('help: the line’s warnings are explained once in the card’s help', async () => {

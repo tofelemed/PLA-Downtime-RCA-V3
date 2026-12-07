@@ -36,7 +36,7 @@ export function useFactResolvers({ short = false }: { short?: boolean } = {}): F
       unitName: env.unitName,
       assetName: assets.nameOf,
       reasonName: env.reasonName,
-      impactName: (id: string) => impactNames.get(id) ?? 'Unknown impact code',
+      impactName: (id: string) => impactNames.get(id) ?? 'Unknown cost code',
       userName: users.nameOf,
       dateTime,
       duration,

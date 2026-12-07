@@ -43,13 +43,15 @@ describe('page 50 helps', () => {
   });
 
   it('object page helps read under the page\'s own name (C-1)', () => {
-    expect(codeDetailsHelp('impact-codes').eyebrow).toBe('Impact code');
+    expect(codeDetailsHelp('impact-codes').eyebrow).toBe('Cost code');
     expect(ruleDefinitionHelp().eyebrow).toBe('Rule');
   });
 
-  it('says "Not applied yet" for exactly the two kinds nothing applies (Ask 50.4)', () => {
-    expect(Object.entries(RULE_KIND_EFFECT).filter(([, text]) => text.includes('Not applied yet')).map(([kind]) => kind).sort()).toEqual(['status_derivation', 'validation']);
-    expect(textOf(ruleListHelp())).toContain('Status label (display)');
+  it('names only the two applied kinds and never says "Not applied yet" (P6, C07)', () => {
+    expect(Object.keys(RULE_KIND_EFFECT).sort()).toEqual(['coding_default', 'rca_trigger_hint']);
+    expect(textOf(ruleListHelp())).not.toContain('Not applied yet');
+    expect(textOf(ruleListHelp())).not.toContain('Status label (display)');
+    expect(textOf(ruleListHelp())).toContain('RCA trigger hint');
   });
 
   it('never says server, upsert or payload', () => {

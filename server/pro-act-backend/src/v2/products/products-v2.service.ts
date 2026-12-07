@@ -64,7 +64,7 @@ export class ProductsV2Service {
   }
 
   async get(context: RequestContext, id: string): Promise<ProductV2View> {
-    return toProductView(await this.find(context, id), true);
+    return toProductView(await this.find(context, id));
   }
 
   /** A product of the plant or of its organisation (404 otherwise). */

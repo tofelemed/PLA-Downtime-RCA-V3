@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { actAs } from '@/test/acting-user';
-import { IN_FORCE, NO_TOLERANCE, PROPOSED, renderUncertainty, stubUncertainty, viewport, type Call } from './page38-test-kit';
+import { IN_FORCE, NO_TOLERANCE, PROPOSED, renderUncertainty, stubUncertainty, toleranceVersion, viewport, type Call } from './page38-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -14,11 +15,12 @@ describe('page 38 — steps, the new budget and phones', () => {
   let budgets: UncertaintyBudgetView[];
   let tolerance: ToleranceInForceView;
   let calls: Call[];
+  let drafts: PolicyVersionView[];
   let unconfigure: () => void;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-13T08:00:00Z'));
-    budgets = [PROPOSED]; tolerance = NO_TOLERANCE; calls = []; actAs('production_engineer', 'leila');
-    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => tolerance }, calls);
+    budgets = [PROPOSED]; tolerance = NO_TOLERANCE; calls = []; drafts = []; actAs('production_engineer', 'leila');
+    unconfigure = stubUncertainty({ budgets: () => budgets, tolerance: () => tolerance, drafts: () => drafts }, calls);
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); actAs('SuperAdmin'); });
 
@@ -79,6 +81,17 @@ describe('page 38 — steps, the new budget and phones', () => {
     expect(adopt).toHaveAccessibleDescription("This budget is already the unit's tolerance.");
   });
 
+  it('adopt (ledger 6.2): disabled with its reason while this budget’s adoption waits for a second person', async () => {
+    actAs('production_accountant', 'david');
+    budgets = [IN_FORCE];
+    drafts = [toleranceVersion({ id: 'tol-2', version: 2, state: 'proposed', basedOnId: 'tol-1', createdBy: 'sara', body: { ...toleranceVersion().body, mode: 'absolute', value: 8.48528137, uncertaintyBudgetId: 'b2' } })];
+    renderUncertainty();
+    await screen.findByText('Version 2 — awaiting approval');
+    const adopt = screen.getByTestId('budget-adopt');
+    await waitFor(() => expect(adopt).toBeDisabled());
+    expect(adopt).toHaveAccessibleDescription('Its adoption is waiting for a second person to approve it.');
+  });
+
   it.each([['Calibration renewed', { notes: 'Calibration renewed' }], ['', {}]])('adoption note (Ask 3) "%s" posts %o', async (note, body) => {
     actAs('production_accountant', 'sara');
     budgets = [IN_FORCE];
@@ -91,6 +104,26 @@ describe('page 38 — steps, the new budget and phones', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toMatch(/\/uncertainty-budgets\/b2\/adopt-as-tolerance$/);
     expect(post?.body).toEqual(body);
+  });
+
+  it('adopting proposes the tolerance (C02): "Sent for approval", the pending version waits for a second person; another accountant sees Approve', async () => {
+    const adopted = toleranceVersion({ id: 'tol-2', version: 2, state: 'proposed', basedOnId: 'tol-1', createdBy: 'sara', body: { ...toleranceVersion().body, mode: 'absolute', value: 8.48528137, uncertaintyBudgetId: 'b2' } });
+    actAs('production_accountant', 'sara');
+    budgets = [IN_FORCE];
+    const first = renderUncertainty();
+    fireEvent.click(await screen.findByTestId('budget-adopt'));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('is sent for approval');
+    drafts = [adopted];
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use as tolerance' }));
+    expect(await screen.findByTestId('budget-adopted')).toHaveTextContent('Sent for approval — a second person approves it before it applies');
+    expect(await screen.findByText('Version 2 — awaiting approval')).toBeInTheDocument();
+    expect(screen.getByTestId('policy-waiting')).toHaveTextContent('Waiting for a second person');
+    first.unmount();
+    actAs('production_accountant', 'david');
+    renderUncertainty();
+    expect(await screen.findByText('Version 2 — awaiting approval')).toBeInTheDocument();
+    expect(await screen.findByTestId('policy-approve')).toBeInTheDocument();
   });
 
   it('one primary in the card: "New budget"', async () => {

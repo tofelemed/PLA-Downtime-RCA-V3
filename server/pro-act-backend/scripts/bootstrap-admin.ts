@@ -10,7 +10,9 @@
  */
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
+import { EntityManager } from 'typeorm';
 import { AppDataSource } from '../src/database/data-source';
+import { seedPlantPolicyDrafts } from '../src/policies/plant-policy-seeds';
 
 interface Args {
   email: string;
@@ -49,32 +51,58 @@ function parseArgs(argv: string[]): Args {
 }
 
 async function ensureByCode(
+  db: EntityManager,
   table: 'organizations' | 'tenants',
   code: string,
   values: Record<string, unknown>,
-): Promise<string> {
-  const existing = await AppDataSource.query(
+): Promise<{ id: string; created: boolean }> {
+  const existing = await db.query<Array<{ id: string }>>(
     `SELECT id FROM ${table} WHERE code = $1`,
     [code],
   );
   if (existing.length) {
-    return existing[0].id as string;
+    return { id: existing[0].id, created: false };
   }
   const row = { id: randomUUID(), code, ...values };
   const columns = Object.keys(row);
-  await AppDataSource.query(
+  await db.query(
     `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
     Object.values(row),
   );
   console.log(`  created ${table} "${code}"`);
-  return row.id;
+  return { id: row.id, created: true };
+}
+
+/**
+ * The plant by code, else a new one. Week settings have no DB default (Task 1.6): the HDPE week (Saturday
+ * start, Thursday–Friday weekend), editable afterwards in Plant settings. A new plant gets draft plant rules
+ * that a person signs off (C04, owner N4); a found one keeps its own. The plant and its drafts are written in one
+ * transaction, so a failed draft insert never leaves a plant without rules that a rerun would skip.
+ */
+function ensurePlant(args: Args, organizationId: string): Promise<string> {
+  return AppDataSource.transaction(async (manager) => {
+    const tenant = await ensureByCode(manager, 'tenants', args.tenantCode, {
+      name: args.tenantName,
+      organization_id: organizationId,
+      week_start: 'saturday',
+      weekend_days: [4, 5],
+    });
+    if (tenant.created) {
+      await seedPlantPolicyDrafts(manager, {
+        tenantId: tenant.id,
+        createdBy: null,
+        at: new Date(),
+      });
+    }
+    return tenant.id;
+  });
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   await AppDataSource.initialize();
   try {
-    const [{ count }] = await AppDataSource.query(
+    const [{ count }] = await AppDataSource.query<Array<{ count: number }>>(
       'SELECT count(*)::int AS count FROM users',
     );
     if (count > 0 && !args.force) {
@@ -82,17 +110,13 @@ async function main(): Promise<void> {
         `users table already has ${count} row(s); pass --force to add another SuperAdmin`,
       );
     }
-    const organizationId = await ensureByCode('organizations', args.orgCode, {
-      name: args.orgName,
-    });
-    // week settings have no DB default (Task 1.6): the HDPE week (Saturday start, Thursday–Friday
-    // weekend), editable afterwards in Plant settings
-    const tenantId = await ensureByCode('tenants', args.tenantCode, {
-      name: args.tenantName,
-      organization_id: organizationId,
-      week_start: 'saturday',
-      weekend_days: [4, 5],
-    });
+    const { id: organizationId } = await ensureByCode(
+      AppDataSource.manager,
+      'organizations',
+      args.orgCode,
+      { name: args.orgName },
+    );
+    const tenantId = await ensurePlant(args, organizationId);
     const passwordHash = await bcrypt.hash(
       args.password,
       parseInt(process.env.BCRYPT_ROUNDS || '10', 10),

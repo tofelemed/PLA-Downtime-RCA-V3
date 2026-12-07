@@ -103,8 +103,6 @@ describe('v2 master data', () => {
       const response = await post('units', {
         code: 'EXT-LINE-9',
         name: 'Extruder 9',
-        unitOfMeasure: 't',
-        capacity: '12.5',
       }).expect(201);
       created = body<Row>(response);
       expect(response.headers.etag).toBe('"1"');
@@ -156,7 +154,6 @@ describe('v2 master data', () => {
       const changed = body<Row>(
         await patch(`units/${created.id}`, 1, {
           description: 'second line',
-          capacity: null,
         }).expect(200),
       );
       expect(changed).toMatchObject({
@@ -250,7 +247,6 @@ describe('v2 master data', () => {
         await post('products', {
           code: 'HDPE-100',
           name: 'HDPE 100',
-          uom: 't',
         }).expect(201),
       );
       expect(shared.availability).toBe('organization');

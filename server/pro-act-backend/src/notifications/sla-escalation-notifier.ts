@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { loadPlantClock } from '../calendar/plant-clock.service';
@@ -8,6 +8,7 @@ import { closeCoveredSql } from '../close/plan-coverage-sql';
 import { periodPlanIdSql } from '../close/period-plan-sql';
 import { WorkflowPoliciesService } from '../close/workflow-policies.service';
 import { enqueueOutbox } from '../common/outbox/outbox-writer';
+import { isPolicyNotApproved } from '../policies/policy-errors';
 import {
   EscalationNotice,
   escalationNotices,
@@ -61,6 +62,10 @@ function detailOf(
  */
 @Injectable()
 export class SlaEscalationNotifier {
+  private readonly logger = new Logger(SlaEscalationNotifier.name);
+  /** plants already reported as skipped (one debug line per plant and process) */
+  private readonly skipped = new Set<string>();
+
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly policies: WorkflowPoliciesService,
@@ -69,7 +74,8 @@ export class SlaEscalationNotifier {
   /** Notifications created for the plant at `asOf`. */
   notify(tenantId: string, asOf: Date): Promise<number> {
     return this.dataSource.transaction(async (manager) => {
-      const { policy } = await this.policies.sla(manager, tenantId, asOf);
+      const policy = await this.slaOrSkip(manager, tenantId, asOf);
+      if (!policy) return 0;
       const since = queueWindowStart(
         await loadPlantClock(manager, tenantId),
         asOf,
@@ -105,6 +111,26 @@ export class SlaEscalationNotifier {
       }
       return created;
     });
+  }
+
+  /** The SLA in force, or null for a plant without an approved one (skipped, no error loop; owner N4). */
+  private async slaOrSkip(
+    manager: EntityManager,
+    tenantId: string,
+    asOf: Date,
+  ): Promise<ReconciliationSlaPolicy | null> {
+    try {
+      return (await this.policies.sla(manager, tenantId, asOf)).policy;
+    } catch (error: unknown) {
+      if (!isPolicyNotApproved(error)) throw error;
+      if (!this.skipped.has(tenantId)) {
+        this.skipped.add(tenantId);
+        this.logger.debug(
+          `plant ${tenantId} skipped: no approved reconciliation deadlines`,
+        );
+      }
+      return null;
+    }
   }
 
   private escalated(

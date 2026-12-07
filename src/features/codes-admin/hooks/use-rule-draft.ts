@@ -22,7 +22,7 @@ export function useRuleDraft(initial: () => RuleDraft) {
     setDraft((current) => ({ ...current, actions: current.actions.map((row) => (row.key === key ? { ...row, ...changes } : row)) }));
   const addAction = (type: ActionRow['type']) => setDraft((current) => ({ ...current, actions: [...current.actions, emptyAction(type)] }));
   const removeAction = (key: string) => setDraft((current) => ({ ...current, actions: current.actions.filter((row) => row.key !== key) }));
-  const setKind = (kind: RuleKind) => patch({ kind, actions: [emptyAction(kind === 'coding_default' || kind === 'status_derivation' ? 'set' : 'flag')] });
+  const setKind = (kind: RuleKind) => patch({ kind, actions: [emptyAction(kind === 'coding_default' ? 'set' : 'flag')] });
   /** a whole new draft, e.g. an empty one for "Add another" */
   const replace = (next: RuleDraft) => setDraft(next);
   return { draft, patch, replace, setKind, updateCondition, addCondition, removeCondition, updateAction, addAction, removeAction };

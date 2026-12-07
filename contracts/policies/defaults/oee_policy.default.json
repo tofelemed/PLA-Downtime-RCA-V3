@@ -9,10 +9,6 @@
     "plannedStopsInsideScheduleReduceAvailability": true,
     "derateComponent": "performance",
     "microStopSeconds": 60,
-    "idealTimeWeighting": true,
-    "maxUnknownShare": 0,
-    "reconciledOeeTileEnabled": true,
-    "streamCombinationRule": "per_product_and_combined_when_compatible",
     "defaultLedgerView": "plan",
     "overlapAllocation": "first_out",
     "transitionAllowanceInPlan": "planned"

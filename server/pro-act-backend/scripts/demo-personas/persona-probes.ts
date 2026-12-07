@@ -6,30 +6,16 @@ import type { PlantKey, Probe, ProbeExpectation } from './persona-catalog';
 
 // --- probes -------------------------------------------------------------------------------------
 
-/** Flag the `PUT flag` probe sets to its current value (read from the database before verifying). */
-export const FLAG_PROBE_KEY = 'v2.rca';
-
-export function listFlags(
+/** Tenant-scoped read any member may make: proves the plant membership the persona acts on. */
+export function listSites(
   plant: Probe['plant'],
   expect: ProbeExpectation,
 ): Probe {
   return {
-    label: `GET flags@${plant}`,
+    label: `GET sites@${plant}`,
     method: 'GET',
-    path: '/api/v2/feature-flags',
+    path: '/api/v2/sites',
     plant,
-    expect,
-  };
-}
-
-/** Idempotent set of a flag to its current value: 200 for manager_approver, no data change. */
-export function setFlag(plant: PlantKey, expect: ProbeExpectation): Probe {
-  return {
-    label: `PUT flag@${plant}`,
-    method: 'PUT',
-    path: `/api/v2/feature-flags/${FLAG_PROBE_KEY}`,
-    plant,
-    body: 'flag',
     expect,
   };
 }

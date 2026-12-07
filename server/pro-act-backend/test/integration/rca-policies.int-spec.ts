@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto';
+import { seedPlantPolicyDrafts } from '../../src/policies/plant-policy-seeds';
 import { ActualsWorld } from './support/actuals-world';
 
 interface PolicyBody {
   id: string;
   unitId: string | null;
   version: number;
+  state: string;
   durationThresholdSeconds: number;
   costThreshold: number | null;
   repeatCount: number;
@@ -16,11 +18,13 @@ interface PolicyBody {
 }
 
 /**
- * `rca_policy` over `/v2/rca-policies` (plan 3.9, D13) on real Postgres: the D13 default seeded on first
- * read, new approved versions closing the previous one, the unit override, roles and scope. Test data only.
+ * `rca_policy` over `/v2/rca-policies` (plan 3.9, D13) on real Postgres: no version before a sign-off (422, owner N4),
+ * the plant's seeded template draft approved by a second person, new versions proposed by one manager and approved by another (C02) closing the previous one, the unit
+ * override, roles and scope. Test data only.
  */
 describe('RCA trigger policy API (plan 3.9)', () => {
   const env = new ActualsWorld();
+  env.plantRules = false;
   let unitManager = '';
 
   const change = {
@@ -36,16 +40,52 @@ describe('RCA trigger policy API (plan 3.9)', () => {
     (await env.get(`rca-policies/current${query}`, token).expect(200))
       .body as PolicyBody;
 
+  /** A second manager approver signs the draft off (C02). */
+  const approve = (id: string, token = env.approver) =>
+    env.post(`policy-versions/${id}/approve`, {}, token).expect(200);
+
   beforeAll(async () => {
     await env.start();
     unitManager = await env.unitUser(env.world.unitA1);
   });
   afterAll(() => env.stop());
 
-  it('current seeds the D17 pilot default as version 1', async () => {
+  it('current answers 422 POLICY_NOT_APPROVED before any approval; a seeded draft approved by a second person is current', async () => {
+    const tenantId = env.world.tenantA;
+    const count = async () =>
+      (
+        await env.rows<{ n: number }>(
+          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1`,
+          [tenantId],
+        )
+      )[0].n;
+    expect(
+      (await env.get('rca-policies/current', env.analyst).expect(422)).body,
+    ).toMatchObject({
+      code: 'POLICY_NOT_APPROVED',
+      details: { kind: 'rca_policy', unitId: null },
+    });
+    // the list no longer seeds either
+    expect((await env.get('rca-policies').expect(200)).body).toMatchObject({
+      items: [],
+    });
+    expect(await count()).toBe(0);
+    // the drafts a plant gets at creation (seedPlantPolicyDrafts), then a manager signs the RCA one off
+    await seedPlantPolicyDrafts(env.harness.dataSource.manager, {
+      tenantId,
+      createdBy: null,
+      at: new Date(),
+    });
+    const [seeded] = await env.rows<{ id: string }>(
+      `SELECT id FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'rca_policy'`,
+      [tenantId],
+    );
+    await approve(seeded.id);
     expect(await current('', env.analyst)).toMatchObject({
+      id: seeded.id,
       unitId: null,
       version: 1,
+      state: 'approved',
       durationThresholdSeconds: 7200,
       lostQuantityShareOfDailyPlan: 0.01,
       repeatMatch: 'asset_and_mode',
@@ -58,7 +98,7 @@ describe('RCA trigger policy API (plan 3.9)', () => {
     });
   });
 
-  it('a manager records version 2; current returns it and version 1 is closed', async () => {
+  it('a manager proposes version 2; once another manager approves it current returns it and version 1 is closed', async () => {
     const created = (await env.post('rca-policies', change).expect(201))
       .body as PolicyBody;
     expect(created).toMatchObject({
@@ -72,9 +112,18 @@ describe('RCA trigger policy API (plan 3.9)', () => {
       repeatMatch: 'asset_and_mode',
       lostQuantityShareOfDailyPlan: 0.01,
     });
-    expect(created.approvedBy).not.toBeNull();
-    expect(created.approvedAt).not.toBeNull();
-    expect(await current()).toMatchObject({ id: created.id, version: 2 });
+    expect(created).toMatchObject({
+      state: 'proposed',
+      approvedBy: null,
+      approvedAt: null,
+    });
+    expect(await current()).toMatchObject({ version: 1 });
+    await approve(created.id);
+    expect(await current()).toMatchObject({
+      id: created.id,
+      version: 2,
+      state: 'approved',
+    });
     const list = (await env.get('rca-policies').expect(200)).body as {
       items: PolicyBody[];
     };
@@ -119,6 +168,7 @@ describe('RCA trigger policy API (plan 3.9)', () => {
         .expect(201)
     ).body as PolicyBody;
     expect(override).toMatchObject({ unitId: unit, version: 1 });
+    await approve(override.id, await env.unitUser(unit));
     expect(await current(`?unitId=${unit}`)).toMatchObject({
       id: override.id,
       durationThresholdSeconds: 600,
@@ -158,5 +208,22 @@ describe('RCA trigger policy API (plan 3.9)', () => {
     await env
       .post('rca-policies', { ...change, fmea: { method: 'rpn' } })
       .expect(422);
+  });
+
+  it('raising the RCA duration trigger to 3 h needs a second approver', async () => {
+    const draft = (
+      await env
+        .post('rca-policies', { ...change, durationThresholdSeconds: 10800 })
+        .expect(201)
+    ).body as PolicyBody;
+    expect((await current()).durationThresholdSeconds).toBe(1800);
+    const refused = await env
+      .post(`policy-versions/${draft.id}/approve`, {}, env.admin)
+      .expect(403);
+    expect((refused.body as { code: string }).code).toBe(
+      'SEPARATION_OF_DUTIES',
+    );
+    await approve(draft.id);
+    expect((await current()).durationThresholdSeconds).toBe(10800);
   });
 });

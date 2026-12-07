@@ -16,6 +16,8 @@ export const SERVICE_LABELS: Readonly<Record<string, string>> = {
   'unit-impact': 'unit impact rule',
   'data-repair': 'data repair',
   'event-operations': 'split / merge',
+  // owner N2: plant rules approved by a migration read "Approved by System (migration)"
+  migration: 'migration',
   system: '',
 };
 

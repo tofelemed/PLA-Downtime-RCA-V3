@@ -19,12 +19,8 @@ import {
   createRca,
   createRule,
   editAuditLog,
-  FLAG_PROBE_KEY,
-  listFlags,
-  setFlag,
+  listSites,
 } from './persona-probes';
-
-export { FLAG_PROBE_KEY };
 
 export const DEMO_PERSONA_DOMAIN = 'demo.acme.com';
 /** Documented in docs/DEMO_PERSONAS.md; meets the bootstrap rule (>= 12 chars) and the DTO rules (>= 8). */
@@ -52,7 +48,7 @@ export interface Probe {
   path: string;
   /** tenant sent as `X-Tenant-Id`; `unknown` is a uuid no tenant has */
   plant: PlantKey | 'unknown';
-  body?: 'empty' | 'flag';
+  body?: 'empty';
   expect: ProbeExpectation;
 }
 
@@ -171,9 +167,8 @@ export const DEMO_PERSONAS: Persona[] = [
       'Tomasz Nowak',
     ].map((name) => user(name, 'SuperAdmin', 'demoPlant')),
     probes: [
-      setFlag('demoPlant', 'allowed'),
-      listFlags('partnerPlant', 'allowed'),
-      listFlags('unknown', 'TENANT_NOT_ALLOWED'),
+      listSites('partnerPlant', 'allowed'),
+      listSites('unknown', 'TENANT_NOT_ALLOWED'),
     ],
   },
   {
@@ -188,9 +183,8 @@ export const DEMO_PERSONAS: Persona[] = [
       'OrgAdmin',
     ),
     probes: [
-      setFlag('demoPlant', 'allowed'),
-      listFlags('demoPlant2', 'allowed'),
-      listFlags('partnerPlant', 'TENANT_NOT_ALLOWED'),
+      listSites('demoPlant2', 'allowed'),
+      listSites('partnerPlant', 'TENANT_NOT_ALLOWED'),
       editAuditLog('demoPlant', 'FORBIDDEN_ROLE'),
     ],
   },
@@ -199,10 +193,7 @@ export const DEMO_PERSONAS: Persona[] = [
     label: 'OrgAdmin (Partner Org)',
     actingPlant: 'partnerPlant',
     users: [user('Lucas Ferreira', 'OrgAdmin', 'partnerPlant')],
-    probes: [
-      setFlag('partnerPlant', 'allowed'),
-      listFlags('demoPlant', 'TENANT_NOT_ALLOWED'),
-    ],
+    probes: [listSites('demoPlant', 'TENANT_NOT_ALLOWED')],
   },
   {
     key: 'tenantAdmin',
@@ -215,9 +206,8 @@ export const DEMO_PERSONAS: Persona[] = [
       'Oliver Hughes',
     ].map((name) => user(name, 'TenantAdmin', 'demoPlant')),
     probes: [
-      setFlag('demoPlant', 'allowed'),
       editAuditLog('demoPlant', 'FORBIDDEN_ROLE'),
-      listFlags('demoPlant2', 'TENANT_NOT_ALLOWED'),
+      listSites('demoPlant2', 'TENANT_NOT_ALLOWED'),
     ],
   },
   {
@@ -225,10 +215,7 @@ export const DEMO_PERSONAS: Persona[] = [
     label: 'TenantAdmin (Demo Plant 2)',
     actingPlant: 'demoPlant2',
     users: [user('Chloe Dubois', 'TenantAdmin', 'demoPlant2')],
-    probes: [
-      setFlag('demoPlant2', 'allowed'),
-      listFlags('demoPlant', 'TENANT_NOT_ALLOWED'),
-    ],
+    probes: [listSites('demoPlant', 'TENANT_NOT_ALLOWED')],
   },
   {
     key: 'manager',
@@ -241,7 +228,6 @@ export const DEMO_PERSONAS: Persona[] = [
       'Laura Rossi',
     ].map((name) => user(name, 'Manager', 'demoPlant')),
     probes: [
-      setFlag('demoPlant', 'allowed'),
       editAuditLog('demoPlant', 'FORBIDDEN_ROLE'),
       approveDisposition('demoPlant', 'FORBIDDEN_ROLE'),
     ],
@@ -259,7 +245,6 @@ export const DEMO_PERSONAS: Persona[] = [
     ],
     probes: [
       createPlan('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
       createRca('demoPlant', 'FORBIDDEN_ROLE'),
     ],
   },
@@ -290,9 +275,8 @@ export const DEMO_PERSONAS: Persona[] = [
       'Kenji Nakamura',
     ].map(viewerOfDemoPlant),
     probes: [
-      listFlags('demoPlant', 'allowed'),
+      listSites('demoPlant', 'allowed'),
       createEvent('demoPlant', 'READ_ONLY_ROLE'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
     ],
   },
   {
@@ -305,10 +289,7 @@ export const DEMO_PERSONAS: Persona[] = [
       'demoPlant',
       'reliability_engineer',
     ),
-    probes: [
-      createRca('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
-    ],
+    probes: [createRca('demoPlant', 'allowed')],
   },
   {
     key: 'integrationAdmin',
@@ -323,7 +304,7 @@ export const DEMO_PERSONAS: Persona[] = [
       }),
       user('Freya Nilsson', 'Analyst', 'demoPlant', {
         extraScopes: [tenantScope('demoPlant', 'integration_admin')],
-        probes: [listFlags('demoPlant2', 'TENANT_NOT_ALLOWED')],
+        probes: [listSites('demoPlant2', 'TENANT_NOT_ALLOWED')],
       }),
       user('Diego Herrera', 'Engineer', 'demoPlant', {
         extraScopes: [
@@ -333,10 +314,7 @@ export const DEMO_PERSONAS: Persona[] = [
         probes: [createConnection('demoPlant2', 'allowed')],
       }),
     ],
-    probes: [
-      createConnection('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
-    ],
+    probes: [createConnection('demoPlant', 'allowed')],
   },
   {
     key: 'masterDataAdmin',
@@ -350,7 +328,6 @@ export const DEMO_PERSONAS: Persona[] = [
     ),
     probes: [
       createRule('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
       createPolicy('demoPlant', 'FORBIDDEN_ROLE'),
     ],
   },
@@ -364,10 +341,7 @@ export const DEMO_PERSONAS: Persona[] = [
         extraScopes: [tenantScope('demoPlant2', 'production_accountant')],
       }),
     ),
-    probes: [
-      listFlags('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
-    ],
+    probes: [listSites('demoPlant', 'allowed')],
   },
   // SME V1 (14 Oct 2026): finance maintains and approves valuation inputs, in both demo plants
   {
@@ -408,10 +382,7 @@ export const DEMO_PERSONAS: Persona[] = [
         extraScopes: inBothDemoPlants('quality_approver'),
       }),
     ],
-    probes: [
-      approveDisposition('demoPlant', 'allowed'),
-      setFlag('demoPlant', 'FORBIDDEN_ROLE'),
-    ],
+    probes: [approveDisposition('demoPlant', 'allowed')],
   },
   // owner, 15 Oct 2026: the metrology / instrumentation owner approves uncertainty budgets
   {

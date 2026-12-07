@@ -6,8 +6,8 @@ import { call, command } from './test-utils/downtime-world';
 import { fillGatewayWizard, gatewayNamespace } from './personas/support/gateway-world';
 
 /**
- * Plan 1.8 WP3 step 5 journey on the integration console MQTT panel (`/connectivity`, flag
- * `v2.integrationConsole`), on the gateway connection of P3 (contract 1.0, 3.10 / 3.11): create an MQTT gateway
+ * Plan 1.8 WP3 step 5 journey on the integration console MQTT panel (`/connectivity`), on the gateway
+ * connection of P3 (contract 1.0, 3.10 / 3.11): create an MQTT gateway
  * connection through the three-step wizard (gateway → basics → connection) against the Compose
  * broker (the API and worker reach it as `mqtt://mqtt:1883` from inside the Compose network; a local
  * API uses `E2E_MQTT_BROKER_URL=mqtt://localhost:1884`), run the CONNACK test, watch the worker create
@@ -19,7 +19,6 @@ import { fillGatewayWizard, gatewayNamespace } from './personas/support/gateway-
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 /** owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI steps run as the SuperAdmin */
 const SUPER_ADMIN = { email: 'test@example.com', password: 'Test123!@#' };
-const FLAG = 'v2.integrationConsole';
 const BROKER_URL = process.env.E2E_MQTT_BROKER_URL ?? 'mqtt://mqtt:1883';
 const BASE_URL = process.env.E2E_BASE_URL;
 
@@ -66,7 +65,6 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
   test.beforeAll(async () => {
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     suffix = randomUUID().slice(0, 8);
     connectionName = `E2E MQTT ${suffix}`;
     gateway = gatewayNamespace('console', suffix);

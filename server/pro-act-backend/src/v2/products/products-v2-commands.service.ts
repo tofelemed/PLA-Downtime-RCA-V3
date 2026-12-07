@@ -66,7 +66,7 @@ export class ProductsV2CommandsService {
           isActive: true,
           ...detailsOf(input),
         });
-        return toProductView(await this.reads.find(context, id, manager), true);
+        return toProductView(await this.reads.find(context, id, manager));
       });
     } catch (error) {
       throw isUniqueViolation(error) ? codeTaken('product', input.code) : error;
@@ -102,7 +102,6 @@ export class ProductsV2CommandsService {
         });
         return toProductView(
           await this.reads.find(context, product.id, manager),
-          true,
         );
       });
     } catch (error) {
@@ -132,10 +131,7 @@ export class ProductsV2CommandsService {
       await manager
         .getRepository(Product)
         .update(product.id, { isActive: active });
-      return toProductView(
-        await this.reads.find(context, product.id, manager),
-        true,
-      );
+      return toProductView(await this.reads.find(context, product.id, manager));
     });
   }
 }
@@ -143,12 +139,8 @@ export class ProductsV2CommandsService {
 function detailsOf(
   input: ProductV2CreateDto | ProductV2ChangeDto,
 ): Partial<Product> {
-  const cost = input.legacyStandardCost;
   return definedOnly({
-    unitOfMeasure: input.uom,
     description: input.description,
-    standardCost:
-      cost === undefined ? undefined : cost === null ? null : Number(cost),
   }) as Partial<Product>;
 }
 

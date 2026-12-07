@@ -1,23 +1,20 @@
 import { useRef, useState } from 'react';
 import { useCodeList, useCreateCode } from '@/api/v2/queries/codes-admin';
-import type { CodeDetailView, CodeLibraryPath, FailureGroupKind } from '@/api/v2/types/codes-admin';
+import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Field } from '@/features/integration-console/components/field';
-import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { focusFirstField } from '@/features/ux-kit/focus-first-field';
-import { FAILURE_GROUP_KIND_LABELS } from '@/features/ux-kit/labels';
 import { SaveResultDialog, type SaveResult } from '@/features/ux-kit/save-result';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { useNewCodeForm } from '../hooks/use-new-code-form';
-import { FAILURE_KINDS, LIBRARIES, singularLabel } from '../model/code-fields';
+import { LIBRARIES, singularLabel } from '../model/code-fields';
 import { codeCreatedResult } from '../model/codes-save-result';
 import { CREATE_INFO } from '../model/codes-help';
-import { failureLevelFits } from '../model/code-tree';
 import { createDisabledReason, newCodeErrors } from '../model/new-code';
 
 export interface CodeCreateDialogProps {
@@ -27,8 +24,6 @@ export interface CodeCreateDialogProps {
   /** the dialog and its result dialog are done (cancelled, or an action of the result chosen) */
   onClose: () => void;
 }
-
-const KIND_OPTIONS = FAILURE_KINDS.map((kind) => ({ value: kind, label: FAILURE_GROUP_KIND_LABELS[kind] }));
 
 /** The result dialog of a create; "Add another" brings the empty form back instead of closing. */
 function useCreatedResult(onClose: () => void, resetForm: () => void) {
@@ -54,7 +49,7 @@ interface NewCodeFieldsProps {
   loading: boolean;
 }
 
-/** Code, name, level (failure groups) and parent of the new code. */
+/** Code, name and parent of the new code. */
 function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFieldsProps) {
   return (
     <>
@@ -64,11 +59,6 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
       <Field id="new-name" label="Name" required>
         <Input id="new-name" value={form.name} onChange={(event) => form.setName(event.target.value)} />
       </Field>
-      {library === 'failure-code-groups' && (
-        <Field id="new-kind" label="Level">
-          <NativeSelect size="form" id="new-kind" value={form.groupKind} onChange={(value) => form.setGroupKind(value as FailureGroupKind)} options={KIND_OPTIONS} />
-        </Field>
-      )}
       {LIBRARIES[library].hierarchical && (
         <div className="space-y-1.5">
           <p className="text-sm font-medium">Parent</p>
@@ -107,7 +97,7 @@ export function CodeCreateDialog({ library, parentId, onClose }: CodeCreateDialo
   const created = useCreatedResult(onClose, () => { form.reset(); feedback.clearFailure(); });
   const errors = newCodeErrors(form.code, lookup.items.map((entry) => entry.code));
   const disabledReason = createDisabledReason(form.code, form.name, errors);
-  const parents = lookup.items.filter((entry) => entry.active && (library !== 'failure-code-groups' || failureLevelFits(form.groupKind, entry.groupKind)));
+  const parents = lookup.items.filter((entry) => entry.active);
   const submit = async () => {
     const saved = await feedback.run(() => create.submit(form.body()), null).catch(() => null);
     if (saved) created.show(codeCreatedResult(library, saved, { capabilities, onAddAnother: created.addAnother }));

@@ -17,14 +17,9 @@ import { PlanInputsLoader } from './plan-inputs.loader';
 
 const INSERT_CHUNK = 500;
 
-/** `CONCURRENT_PRODUCTS=true` enables independent / shared streams (D14; default off). */
-export function concurrentProductsEnabled(): boolean {
-  return process.env.CONCURRENT_PRODUCTS === 'true';
-}
-
 /**
- * `PlanPeriodGenerator` of plan 2.3: loads the unit's shift instances and the slices' approved profiles
- * and rates, runs the pure generator (422 on refusals: NO_ELIGIBLE_TIME, CAMPAIGN_OVERLAP,
+ * `PlanPeriodGenerator` of plan 2.3: loads the unit's shift instances and the slices' approved profiles,
+ * their capacity models (concurrent streams, D-P6-5) and rates, runs the pure generator (422 on refusals: NO_ELIGIBLE_TIME, CAMPAIGN_OVERLAP,
  * INFEASIBLE_PRODUCT_MIX, ...), and either returns the preview or replaces an open version's periods in
  * the caller's transaction. Approved versions are never regenerated (their periods are frozen).
  */
@@ -43,7 +38,7 @@ export class PlanPeriodGeneratorService {
       version.unitId,
       window,
     );
-    const ratesAt = await this.inputs.ratesLookup(
+    const { ratesAt, capacityModels } = await this.inputs.sliceInputs(
       version.tenantId,
       version.unitId,
       slices,
@@ -58,7 +53,7 @@ export class PlanPeriodGeneratorService {
         leaves,
         ratesAt,
         manualTargets: manualTargets(version, slices),
-        concurrentProductsEnabled: concurrentProductsEnabled(),
+        capacityModels,
         window: { start: window.from, end: window.to },
       }),
     );

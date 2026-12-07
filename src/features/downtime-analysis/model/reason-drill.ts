@@ -1,5 +1,5 @@
 import type { ProductionEventFilters } from '@/api/v2/queries/production-events';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { DowntimeGroupView, DowntimeReportView } from '@/api/v2/types/reports';
 import { downtimeQuery, type DowntimeFilters, type DowntimeQuery, type ScheduleFilter } from './downtime-filters';
 

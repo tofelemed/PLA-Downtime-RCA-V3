@@ -26,7 +26,7 @@ interface ChoiceFormProps {
 }
 
 const choiceOf = (value: TransitionAllowanceOption) => TRANSITION_CHOICES.find((c) => c.value === value) ?? TRANSITION_CHOICES[0];
-/** Why Record is disabled while the choice is unchanged (page 51 ruling 16). */
+/** Why Send is disabled while the choice is unchanged (page 51 ruling 16). */
 const CHOOSE_OTHER = 'Choose the other option first.';
 
 function ChoiceForm({ unitId, view, saving, onCancel }: ChoiceFormProps) {
@@ -56,7 +56,7 @@ function ChoiceForm({ unitId, view, saving, onCancel }: ChoiceFormProps) {
           Cancel
         </Button>
         <Button type="button" disabled={record.isPending || unchanged} aria-describedby={unchanged ? 'allowance-reason' : undefined} onClick={() => void save()}>
-          Record (effective from now)
+          Send for approval
         </Button>
       </div>
     </div>

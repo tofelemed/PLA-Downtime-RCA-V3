@@ -113,6 +113,8 @@ function readBodies(world: AdminWorld): Readonly<Record<string, unknown>> {
     '/users/directory': listPage(PEOPLE),
     '/branding': BRANDING,
     '/custom-attribute-definitions': listPage([ATTRIBUTE, HIDDEN_ATTRIBUTE]),
+    // the P6 plant rule cards: no version in force and no draft waiting (6.3a: `{ inForce, drafts }`)
+    '/policy-versions/current': { inForce: null, drafts: [] },
   };
 }
 

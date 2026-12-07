@@ -6,6 +6,7 @@ import { ProductionEvent } from '../../../src/production-event/production-event.
 import { ReasonCode } from '../../../src/reason-code/reason-code.entity';
 import { Tenant } from '../../../src/tenant/tenant.entity';
 import { Unit } from '../../../src/unit/unit.entity';
+import { approvedPlantRules } from './plant-rules';
 
 export const DAY = '2026-10-07';
 
@@ -41,9 +42,12 @@ export interface EventWorld {
  * | e5  | A      | A3   | R2     | SOL            | 07:00–07:30              |
  * | e6  | A      | A1   | R1     | ProductionLoss | 6 Oct 08:00–09:00        |
  * | eB1 | B      | B1   | R1     | ProductionLoss | 08:00–09:00              |
+ *
+ * Both plants get approved template plant rules (Task 6.3a) unless `plantRules: false`.
  */
 export async function seedEventWorld(
   dataSource: DataSource,
+  options: { plantRules?: boolean } = {},
 ): Promise<EventWorld> {
   const suffix = randomUUID().slice(0, 8);
   const world: EventWorld = {
@@ -98,6 +102,14 @@ export async function seedEventWorld(
       weekendDays: [6, 7],
     },
   ]);
+  if (options.plantRules !== false) {
+    for (const tenantId of [world.tenantA, world.tenantB]) {
+      await approvedPlantRules(dataSource.manager, {
+        tenantId,
+        approvedBy: null,
+      });
+    }
+  }
   await dataSource
     .getRepository(Unit)
     .insert([

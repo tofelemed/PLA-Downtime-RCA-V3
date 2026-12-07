@@ -1,6 +1,6 @@
 import { applyCodeDefaults } from './classification-basis';
 import { CodeEntry, editDistance, matchCode } from './code-matching';
-import { isValidFailureParent, placement, wouldCycle } from './code-tree';
+import { placement, wouldCycle } from './code-tree';
 
 const NOW = new Date('2026-10-08T12:00:00Z');
 const entry = (
@@ -97,13 +97,6 @@ describe('code libraries', () => {
       expect(wouldCycle('p', { id: 'p', path: 'r/p' })).toBe(true);
       expect(wouldCycle('p', { id: 'x', path: 'r/x' })).toBe(false);
       expect(wouldCycle('p', { id: 'legacy-root' })).toBe(false);
-    });
-
-    it('orders failure groups class → problem → cause → remedy', () => {
-      expect(isValidFailureParent('class', null)).toBe(true);
-      expect(isValidFailureParent('problem', 'class')).toBe(true);
-      expect(isValidFailureParent('remedy', 'class')).toBe(false);
-      expect(isValidFailureParent('problem', null)).toBe(false);
     });
   });
 

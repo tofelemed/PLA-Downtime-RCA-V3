@@ -24,7 +24,7 @@ export interface MicroStopFormProps {
   onCancel: () => void;
 }
 
-/** A new approved micro-stop version of the unit or plant, effective now (or a commissioning backdate); every other policy field is kept. */
+/** A new micro-stop version of the unit or plant, sent for a second person's approval (or a commissioning backdate); every other policy field is kept. */
 export function MicroStopForm({ unitId, current, saving, onCancel }: MicroStopFormProps) {
   const [draft, setDraft] = useState<MicroStopDraft>(() => microStopDraftOf(current));
   const [errors, setErrors] = useState<MicroStopErrors>({});
@@ -64,12 +64,12 @@ export function MicroStopForm({ unitId, current, saving, onCancel }: MicroStopFo
       </FormPart>
       <FormPart title="Commissioning">
         <div className="sm:col-span-2">
-          <CommissioningBackdateFields idPrefix="micro" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="record" />
+          <CommissioningBackdateFields idPrefix="micro" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="approval" />
         </div>
       </FormPart>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={record.isPending}>{backdate.effectiveFrom ? 'Record new version (backdated)' : 'Record new version (effective now)'}</Button>
+        <Button type="submit" disabled={record.isPending}>{backdate.effectiveFrom ? 'Send backdated version for approval' : 'Send new version for approval'}</Button>
       </div>
     </form>
   );

@@ -12,7 +12,7 @@ import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_EVENTS_CONNECTION,
  * Noah's console writes are refused with 403 FORBIDDEN_ROLE. In Demo Plant 2 the SuperAdmin creates a
  * connection in its (empty) console and Diego, integration_admin there as well, reads it through the API;
  * Freya cannot select Demo Plant 2 at all.
- * Approvals, codes and feature flags are not an integration administrator's business: 403 FORBIDDEN_ROLE.
+ * Approvals and codes are not an integration administrator's business: 403 FORBIDDEN_ROLE.
  */
 const suffix = newSuffix();
 
@@ -120,7 +120,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     expect(refused.body.code).toBe('TENANT_NOT_ALLOWED');
   });
 
-  test('INT-09a (freya): approving a plan or a period and switching a feature flag answer 403 FORBIDDEN_ROLE', async () => {
+  test('INT-09a (freya): approving a plan or a period answers 403 FORBIDDEN_ROLE', async () => {
     const freya = await apiLogin(INT_USERS.freya);
     const plans = await call<{ items: Array<{ id: string }> }>(freya.token, 'GET', '/v2/production-plans?limit=1');
     expect(plans.status).toBe(200);
@@ -135,13 +135,6 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     const period = await command<{ code: string }>(freya.token, `/v2/production-periods/${periods.body.items[0].id}/approve`, {});
     expect(period.status).toBe(403);
     expect(period.body.code).toBe('FORBIDDEN_ROLE');
-
-    // the flag is already on; a refused PUT of the same value can never switch anything off
-    const flag = await call<{ code: string }>(freya.token, 'PUT', '/v2/feature-flags/v2.integrationConsole', { enabled: true });
-    expect(flag.status).toBe(403);
-    expect(flag.body.code).toBe('FORBIDDEN_ROLE');
-    const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(freya.token, 'GET', '/v2/feature-flags');
-    expect(flags.body.items.find((item) => item.key === 'v2.integrationConsole')?.enabled).toBe(true);
   });
 
   test('INT-09b (diego): Codes & Rules shows the codes without New code, and the server refuses a create with 403', async ({ page }) => {

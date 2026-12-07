@@ -34,8 +34,10 @@ export interface ToleranceInForce {
   uncertaintyBudgetId: string | null;
   justification: ToleranceJustification | null;
   /**
-   * The unit's own unit of measure (`units.unit_of_measure`): the unit an absolute value is in, so a tolerance that
-   * names no budget still shows it (UI review 38.6). Null when the unit names none, never a guessed unit.
+   * The quantity unit of the unit's approved production profiles in force at `asOf` (the single owner of the unit
+   * of measure, 6.4c, K7): the unit an absolute value is in, so a tolerance that names no budget still shows it
+   * (UI review 38.6). Null when no profile is in force or the profiles in force use several units ("unit of
+   * measure not set"), never a guessed unit.
    */
   uom: string | null;
   asOf: string;
@@ -75,7 +77,7 @@ export class ToleranceInForceService {
       { tenantId, unitId },
       now,
     );
-    const uom = await this.unitOfMeasure(tenantId, unitId);
+    const uom = await this.unitOfMeasure(tenantId, unitId, now);
     const base = { unitId, uom, asOf: now.toISOString() };
     if (!row) return { ...base, ...NO_VERSION };
     const body = parseReconciliationTolerance(row.body);
@@ -97,17 +99,23 @@ export class ToleranceInForceService {
     };
   }
 
-  /** The unit's unit of measure, trimmed; null when it names none (served by the units primary key). */
+  /**
+   * The distinct quantity unit of the unit's approved profiles in force at `at`: one → it; none or several → null.
+   * Served by `IDX_production_profiles_tenant_unit_product`; two rows are enough to know there are several.
+   */
   private async unitOfMeasure(
     tenantId: string,
     unitId: string,
+    at: Date,
   ): Promise<string | null> {
-    const [row]: Array<{ unit_of_measure: string | null }> =
-      await this.manager.query(
-        `SELECT "unit_of_measure" FROM "units" WHERE "id" = $1 AND "tenant_id" = $2`,
-        [unitId, tenantId],
-      );
-    const uom = row?.unit_of_measure?.trim();
-    return uom ? uom : null;
+    const rows: Array<{ uom: string }> = await this.manager.query(
+      `SELECT DISTINCT btrim("quantity_uom") AS "uom" FROM "production_profiles"
+        WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "state" = 'approved'
+          AND "effective_from" <= $3 AND ("effective_to" IS NULL OR "effective_to" > $3)
+          AND NULLIF(btrim("quantity_uom"), '') IS NOT NULL
+        LIMIT 2`,
+      [tenantId, unitId, at],
+    );
+    return rows.length === 1 ? rows[0].uom : null;
   }
 }

@@ -17,7 +17,8 @@ export interface AdoptConfirmProps {
 
 /**
  * "Use as tolerance…" (page 38 ruling 25, Ask 3): today's confirmation with an optional note, sent as the command's
- * `notes` only when filled; the server stores it with the new tolerance version.
+ * `notes` only when filled; the server stores it with the proposed tolerance version, which a second person approves
+ * before it applies (C02).
  */
 export function AdoptConfirm({ budget, adopt, disabled, describedBy }: AdoptConfirmProps) {
   const format = useNumberFormat();
@@ -28,7 +29,7 @@ export function AdoptConfirm({ budget, adopt, disabled, describedBy }: AdoptConf
     <ConfirmDialog
       trigger={<Button size="sm" variant="outline" disabled={disabled} aria-describedby={describedBy} data-testid="budget-adopt">Use as tolerance…</Button>}
       title="Make the expanded uncertainty the unit's tolerance?"
-      description={`A new reconciliation tolerance version for this unit takes effect now: absolute, ${format.decimal(budget.expandedUncertainty, 3)} ${budget.uom}. Unaccounted figures are still published; periods already calculated keep their version.`}
+      description={`A new reconciliation tolerance version for this unit is sent for approval: absolute, ${format.decimal(budget.expandedUncertainty, 3)} ${budget.uom}. It applies once a second person approves it. Unaccounted figures are still published; periods already calculated keep their version.`}
       confirmLabel="Use as tolerance"
       onConfirm={() => adopt.submit(notes ? { id: budget.id, notes } : { id: budget.id }).then(() => setNote(''))}
     >

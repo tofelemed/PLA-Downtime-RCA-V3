@@ -44,8 +44,7 @@ BEGIN
   IF (SELECT count(*) FROM tenants) <> 1 THEN RAISE EXCEPTION 'Expected exactly one HDPE plant'; END IF;
   IF (SELECT array_agg(code ORDER BY code) FROM units) IS DISTINCT FROM ARRAY['unit100','unit200']::varchar[]
     THEN RAISE EXCEPTION 'Expected exactly unit100 and unit200'; END IF;
-  IF (SELECT count(*) FROM units WHERE unit_of_measure='t/h' AND ((code='unit100' AND capacity=32) OR (code='unit200' AND capacity=28))) <> 2
-    THEN RAISE EXCEPTION 'HDPE capacities or engineering units incorrect'; END IF;
+  -- P6 6.4c dropped units.capacity / units.unit_of_measure: the tonne/hour basis is checked on the approved profiles below
   SELECT id INTO STRICT unit100 FROM units WHERE code='unit100';
   IF EXISTS (SELECT 1 FROM (VALUES ('unit100','Extruder1'),('unit200','Extruder2')) expected(unit_code,asset_name)
       WHERE (SELECT count(*) FROM assets a JOIN units u ON a.unit_id=u.id::text

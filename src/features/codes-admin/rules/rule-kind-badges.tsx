@@ -1,26 +1,11 @@
 import type { RuleKind, RuleView } from '@/api/v2/types/rules';
-import { labelOf, RULE_KIND_LABELS, RULE_KINDS_NOT_APPLIED, RULE_STATE_LABELS } from '@/features/ux-kit/labels';
+import { labelOf, RULE_KIND_LABELS, RULE_STATE_LABELS } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, type StatusTone } from '@/features/ux-kit/status-tone';
 
-/** "Not applied yet" after a kind nothing applies (page 50 Ask 50.4, owner D24): neutral, a fact, not a warning. */
-export function NotAppliedBadge({ kind }: { kind: RuleKind }) {
-  if (!RULE_KINDS_NOT_APPLIED.has(kind)) return null;
-  return (
-    <StatusBadge tone="neutral" data-testid="not-applied">
-      Not applied yet
-    </StatusBadge>
-  );
-}
-
-/** The kind's one name (ruling 12) with its "Not applied yet" badge. */
+/** The kind's one name (ruling 12); every kind left after P6 is applied, so none carries "Not applied yet". */
 export function RuleKindText({ kind }: { kind: RuleKind }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span>{labelOf(RULE_KIND_LABELS, kind)}</span>
-      <NotAppliedBadge kind={kind} />
-    </span>
-  );
+  return <span>{labelOf(RULE_KIND_LABELS, kind)}</span>;
 }
 
 const STATE_TONES: Readonly<Record<RuleView['state'], StatusTone>> = { draft: 'neutral', active: 'info', retired: 'neutral' };

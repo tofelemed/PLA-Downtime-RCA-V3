@@ -3,7 +3,6 @@ import type { CardHelpContent, HelpTerm } from '@/features/ux-kit/card-help';
 const COLUMNS: readonly HelpTerm[] = [
   { term: 'Code', text: 'Unique in this plant; rate import files name the unit by it.' },
   { term: 'Name', text: 'Opens the unit.' },
-  { term: 'Unit of measure', text: 'The quantity unit of the unit’s production, e.g. t; profiles, products and output signals should use the same.' },
   { term: 'Description', text: 'Free text; the whole text on hover.' },
   { term: 'Status', text: 'Shown with “Active and retired units”.' },
 ];

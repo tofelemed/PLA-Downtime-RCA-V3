@@ -35,17 +35,17 @@ function usePolicyCommand<TBody, TResult>(path: string) {
   const tenantId = useV2TenantId();
   return useV2Command<TBody, TResult>({
     run: async ({ input, idempotencyKey }) => (await v2Request<TResult>({ method: 'POST', path, body: input, idempotencyKey })).data,
-    // past periods keep the version they used: only the policy reads change
-    changes: () => (tenantId ? { tenantId, entityType: 'reliability' } : null),
+    // a draft (C02): the policy reads and the pending plant-rule versions change; past periods keep their version
+    changes: () => (tenantId ? [{ tenantId, entityType: 'reliability' }, { tenantId, entityType: 'plant_policy' }] : null),
   });
 }
 
-/** A new approved oee_policy version with these micro-stop settings, effective now (manager approvers). */
+/** A proposed oee_policy version with these micro-stop settings; a second manager approver approves it (C02). */
 export function useRecordMicroStopPolicy() {
   return usePolicyCommand<MicroStopPolicyBody, MicroStopPolicyView>('/micro-stop-policies');
 }
 
-/** A new approved oee_policy version with this transition-allowance option, effective now. */
+/** A proposed oee_policy version with this transition-allowance option; a second manager approver approves it (C02). */
 export function useRecordTransitionAllowance() {
   return usePolicyCommand<TransitionAllowanceBody, TransitionAllowanceView>('/transition-allowance-policies');
 }
