@@ -74,6 +74,7 @@ describe('manual change proposal of a closed month (SME R4)', () => {
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     reason = await env.reasonCode('FEED');
     accountant = await env.scopedUser('production_accountant');
     engineer = await env.scopedUser('production_engineer');

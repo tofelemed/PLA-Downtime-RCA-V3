@@ -77,6 +77,7 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     const unit = env.world.unitA3;
     await env.rows(
       `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,

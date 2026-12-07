@@ -66,6 +66,7 @@ describe('month close (SME R1 / R4)', () => {
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     reason = await env.reasonCode('FEED');
   });
   afterAll(() => env.stop());

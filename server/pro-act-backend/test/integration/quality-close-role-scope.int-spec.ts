@@ -52,6 +52,7 @@ describe('quality decisions and month close enforce the scope of the required ro
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     for (const role of [
       'quality_approver',
       'manager_approver',

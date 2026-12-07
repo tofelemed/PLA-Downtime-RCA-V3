@@ -66,6 +66,7 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     const unit = env.world.unitA3;
     await env.rows(
       `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,

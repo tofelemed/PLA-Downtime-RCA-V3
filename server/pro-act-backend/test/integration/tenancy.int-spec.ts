@@ -402,9 +402,9 @@ describe('tenancy, scopes and API02 concurrency (plan 0.4 part 2)', () => {
         tenantId: world.tenantA,
         role: 'SuperAdmin',
       });
+      // no home plant in the token: a caller's own plant would be joined instead of creating `tenantName`
       const token = signToken(app, {
         userId: superAdmin,
-        tenantId: world.tenantA,
         organizationId: world.organizationId,
         role: 'SuperAdmin',
       });
