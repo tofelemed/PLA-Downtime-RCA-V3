@@ -1,9 +1,11 @@
+import { appConfig } from '../../../../config/app-config';
 import { TOPIC_PREFIX_PATTERN } from './gateway-profile';
 
 /**
  * Transport rules of a gateway connection (06 §1.2): subscribe `<prefix>/#` at QoS 1 on a persistent session
  * (clean start false), payloads of at most 64 KiB. They are defaults under the stored `mqtt` block; what the
- * connection states wins. `mqtt-config.ts` reads every transport block through `transportBlockOf`.
+ * connection states wins. `mqtt-config.ts` reads every transport block through `transportBlockOf` and adds
+ * `gatewayTransportProblems`.
  */
 export const GATEWAY_MAX_MESSAGE_BYTES = 65_536;
 
@@ -47,4 +49,35 @@ export function transportBlockOf(
     return mqtt;
   }
   return { ...gatewayTransportDefaults(prefix), ...mqtt };
+}
+
+function isGatewayConfig(config: Readonly<Record<string, unknown>>): boolean {
+  const { payloadProfile } = config;
+  return isRecord(payloadProfile) && payloadProfile.kind === 'gateway';
+}
+
+/**
+ * The transport rules only a gateway connection has (P3 3.8a, 06 §1.2 and §4.6): the broker session must hold
+ * messages at least `MQTT_SESSION_EXPIRY_SECONDS` (the outage budget; the parsed value defaults to it), and there
+ * is no `availabilityTopic`, since `gateway_status` carries availability on the gateway's own topics.
+ */
+export function gatewayTransportProblems(
+  config: Readonly<Record<string, unknown>>,
+): string[] {
+  const { mqtt } = config;
+  if (!isGatewayConfig(config) || !isRecord(mqtt)) return [];
+  const problems: string[] = [];
+  const minimum = appConfig().MQTT_SESSION_EXPIRY_SECONDS;
+  const expiry = mqtt.sessionExpirySeconds;
+  if (typeof expiry === 'number' && expiry < minimum) {
+    problems.push(
+      `mqtt.sessionExpirySeconds: must be at least ${minimum} (MQTT_SESSION_EXPIRY_SECONDS) for a gateway connection`,
+    );
+  }
+  if (mqtt.availabilityTopic !== undefined) {
+    problems.push(
+      'mqtt.availabilityTopic: not allowed for a gateway connection (gateway_status carries availability)',
+    );
+  }
+  return problems;
 }

@@ -8,7 +8,10 @@ import {
 } from './payload-profile';
 import { validateTopicFilter } from './topic-filter';
 import { feedTopics } from './feeds/feed-profile';
-import { transportBlockOf } from './gateway/gateway-transport';
+import {
+  gatewayTransportProblems,
+  transportBlockOf,
+} from './gateway/gateway-transport';
 
 /**
  * `integration_connections.endpoint_config` of an MQTT connection (plan 1.8 design §3): the `mqtt`
@@ -310,6 +313,7 @@ export function validateMqttConfig(
   const feedsMode =
     isRecord(config.payloadProfile) && config.payloadProfile.kind === 'feeds';
   const topics = validateTopics(block, problems, feedsMode);
+  problems.push(...gatewayTransportProblems(config));
   problems.push(...profileRules(config.payloadProfile, topics));
   return problems;
 }

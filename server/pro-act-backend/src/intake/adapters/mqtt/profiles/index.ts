@@ -28,11 +28,13 @@ export function decoderFor(kind: PayloadProfileKind): ProfileDecoder {
 
 /**
  * Decodes one packet of a connection: a message on the configured `availabilityTopic` goes to the
- * availability decoder whatever the profile kind; everything else to the profile's decoder.
+ * availability decoder for a legacy profile kind; everything else to the profile's decoder. A gateway connection
+ * never has one (`gatewayTransportProblems` refuses it, P3 3.8a), so its packets always reach the gateway decoder.
  */
 export function decodeMqttMessage(input: DecodeInput): DecodeResult {
   const { mqtt, payloadProfile } = input.connection.config;
   const onAvailabilityTopic =
+    payloadProfile.kind !== 'gateway' &&
     mqtt.availabilityTopic !== undefined &&
     topicMatchesFilter(input.topic, mqtt.availabilityTopic);
   const kind = onAvailabilityTopic ? 'availability' : payloadProfile.kind;

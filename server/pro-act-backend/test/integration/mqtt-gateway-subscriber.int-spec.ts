@@ -37,7 +37,6 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
       mqtt: {
         brokerUrl: BROKER_URL,
         username: 'lab',
-        sessionExpirySeconds: 300,
       },
       payloadProfile: { ...HDPE_GATEWAY_PROFILE, topicPrefix: prefix },
     });

@@ -27,6 +27,7 @@ export type SourceObjectState = (typeof SOURCE_OBJECT_STATES)[number];
   'latestObservedAt',
 ])
 @Index('IDX_source_objects_canonical_event', ['canonicalEventId'])
+@Index('IDX_source_objects_last_seen', ['lastSeen'])
 export class SourceObject extends TenantScopedEntity {
   @Column({ name: 'connection_id', type: 'uuid' })
   connectionId: string;
