@@ -16,6 +16,7 @@ import { ActualsResult } from './entities/actuals-result.entity';
 import { ActualsRun } from './entities/actuals-run.entity';
 import { ExternalProductionReport } from './entities/external-production-report.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
+import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { BaselineRecalcConsumer } from './baseline-recalc.consumer';
 import { ExternalReportsService } from './external-reports.service';
@@ -40,6 +41,7 @@ import { SliceResolverService } from './slice-resolver.service';
       AccountingPolicy,
       ProductionPeriod,
       PeriodProductSlice,
+      PeriodSignalSummary,
       ActualsRun,
       ActualsResult,
       ActualsAdjustment,

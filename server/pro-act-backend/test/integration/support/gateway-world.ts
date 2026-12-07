@@ -141,6 +141,41 @@ export class GatewayWorld extends GatewayWorldReads {
     return { ...packet, retained: opts.retained ?? packet.retained };
   }
 
+  /** The current actuals run's result row of the period's slice (3.8b). */
+  async currentSliceActuals(
+    periodId: string,
+  ): Promise<{ gross: string | null; method: string | null }> {
+    const [row] = await this.rows<{
+      gross: string | null;
+      method: string | null;
+    }>(
+      `SELECT r."gross"::text AS "gross", r."method"
+         FROM "actuals_results" r
+         JOIN "production_periods" p ON p."current_actuals_run_id" = r."actuals_run_id"
+        WHERE p."id" = $1`,
+      [periodId],
+    );
+    if (!row) throw new Error(`no current actuals of period ${periodId}`);
+    return row;
+  }
+
+  /**
+   * Drops the `raw_observations` partitions whose upper bound is at or before `at`, as raw retention does
+   * (3.8b). Changes the file's cloned database for good: single-test files only.
+   */
+  async dropRawPartitionsBefore(at: Date): Promise<void> {
+    const old = await this.rows<{ name: string }>(
+      `SELECT "name" FROM (
+         SELECT c."relname" AS "name",
+                (regexp_match(pg_get_expr(c."relpartbound", c."oid"), 'TO \\(''([^'']+)''\\)'))[1]::timestamptz AS "upper"
+           FROM pg_inherits i JOIN pg_class c ON c."oid" = i."inhrelid"
+          WHERE i."inhparent" = 'raw_observations'::regclass) p
+        WHERE p."upper" <= $1`,
+      [at],
+    );
+    for (const { name } of old) await this.rows(`DROP TABLE "${name}"`);
+  }
+
   private async gatewayConnection(
     displayName: string,
     brokerUrl: string,

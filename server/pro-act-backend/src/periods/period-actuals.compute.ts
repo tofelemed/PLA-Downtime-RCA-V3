@@ -42,12 +42,7 @@ export function computePeriodActuals(
   const results = new Map<string, SliceActuals>();
   for (const slice of slices) {
     const window = { from: slice.windowFrom, to: slice.windowTo };
-    const shared = slices.some(
-      (other) =>
-        other.id !== slice.id &&
-        other.windowFrom < slice.windowTo &&
-        other.windowTo > slice.windowFrom,
-    );
+    const shared = sharesWindow(slice, slices);
     const set = candidatesOf(slice, window, inputs, { policies, shared });
     results.set(
       slice.id,
@@ -78,13 +73,7 @@ function candidatesOf(
   const candidates: CandidateSet['candidates'] = {};
   const ambiguous: ActualsSource[] = [];
   candidates.pi_output_ef = outputCandidate(slice, window, inputs, context);
-  const bySource = new Map<ActualsSource, SignalInput[]>();
-  for (const input of inputs.signals) {
-    const product = input.signal.productId;
-    if (product !== null && product !== slice.productId) continue;
-    if (product === null && context.shared) continue;
-    bySource.set(input.source, [...(bySource.get(input.source) ?? []), input]);
-  }
+  const bySource = signalGroupsOf(slice, inputs, context.shared);
   for (const [source, group] of bySource) {
     const chosen = authoritative(group);
     if (!chosen) ambiguous.push(source);
@@ -118,7 +107,8 @@ function rankedSignalCandidates(
     const chosen = entry.signalSourceKey
       ? group.find((input) => input.signal.sourceKey === entry.signalSourceKey)
       : authoritative(group);
-    if (!chosen) continue;
+    // a stored summary covers the slice window only, never a lag-shifted one (3.8b)
+    if (!chosen || (chosen.summary && lagSeconds !== 0)) continue;
     const lagMs = lagSeconds * 1000;
     const shifted = {
       from: new Date(window.from.getTime() + lagMs),
@@ -136,18 +126,61 @@ function rankedSignalCandidates(
   return byRank;
 }
 
+/** Whether another active slice of the period overlaps the slice's window (concurrent products, §3.1). */
+export function sharesWindow(
+  slice: PeriodProductSlice,
+  slices: readonly PeriodProductSlice[],
+): boolean {
+  return slices.some(
+    (other) =>
+      other.id !== slice.id &&
+      other.windowFrom < slice.windowTo &&
+      other.windowTo > slice.windowFrom,
+  );
+}
+
+/**
+ * The signal inputs a slice may use, by policy source: the slice's product or, when the slice has the
+ * window to itself, product-less signals; a stored summary (3.8b) counts for its own slice only.
+ */
+export function signalGroupsOf(
+  slice: PeriodProductSlice,
+  inputs: PeriodInputs,
+  shared: boolean,
+): Map<ActualsSource, SignalInput[]> {
+  const bySource = new Map<ActualsSource, SignalInput[]>();
+  for (const input of inputs.signals) {
+    const product = input.signal.productId;
+    if (input.summary && input.summary.sliceId !== slice.id) continue;
+    if (product !== null && product !== slice.productId) continue;
+    if (product === null && shared) continue;
+    bySource.set(input.source, [...(bySource.get(input.source) ?? []), input]);
+  }
+  return bySource;
+}
+
 /** The flagged signal, else the only one; several unflagged → null (ambiguous, never summed). */
-function authoritative(group: readonly SignalInput[]): SignalInput | null {
+export function authoritative(
+  group: readonly SignalInput[],
+): SignalInput | null {
   const flagged = group.filter((input) => input.signal.isAuthority);
   if (flagged.length === 1) return flagged[0];
   if (flagged.length === 0 && group.length === 1) return group[0];
   return null;
 }
 
-function signalCandidateOf(
+/**
+ * A signal's candidate over the window: the 1.7 engine over its samples, or — past the sample horizon —
+ * the summary stored for the slice by an earlier sample-based run (3.8b; the window is the slice's).
+ */
+export function signalCandidateOf(
   input: SignalInput,
   window: Window,
 ): SourceCandidate {
+  if (input.summary) {
+    const stored = input.summary.candidate;
+    return { ...stored, findings: [...stored.findings] };
+  }
   if (input.truncated) {
     return {
       ...unattributable(input.source, true),

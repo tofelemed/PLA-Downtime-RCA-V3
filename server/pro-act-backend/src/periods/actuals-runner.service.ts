@@ -20,6 +20,12 @@ import {
   ReadinessState,
 } from './entities/production-period.entity';
 import { computePeriodActuals } from './period-actuals.compute';
+import {
+  pastSampleHorizon,
+  saveSignalSummaries,
+  signalSummariesOf,
+  storedColumnsOf,
+} from './period-signal-summaries';
 
 /** Bumped when the period engine's rules change (recorded on every run). */
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
@@ -69,10 +75,12 @@ export class ActualsRunnerService {
     );
   }
 
+  /** `now` decides the sample horizon (3.8b): a period that ended by it is computed from stored summaries. */
   async runIn(
     manager: EntityManager,
     periodId: string,
     trigger: { reason: string; requestedBy: string | null },
+    now = new Date(),
   ): Promise<RunOutcome> {
     const { period, slices } = await lockPeriod(manager, periodId);
     const policies = await this.policies.resolve(
@@ -84,12 +92,15 @@ export class ActualsRunnerService {
       manager,
       period,
       maxLagSeconds(policies),
+      now,
     );
+    const summaries = { period, slices, inputs, now };
     const inputHash = hashOf(slices, inputs, policies);
     const current = period.currentActualsRunId
       ? await manager.findOneBy(ActualsRun, { id: period.currentActualsRunId })
       : null;
     if (current && current.inputHash === inputHash) {
+      await keepSignalSummaries(manager, summaries, false);
       return { runId: current.id, reused: true, slices: slices.length };
     }
     const results = computePeriodActuals(slices, inputs, policies);
@@ -100,6 +111,7 @@ export class ActualsRunnerService {
       trigger,
       supersedes: current?.id ?? null,
     });
+    await keepSignalSummaries(manager, summaries, true);
     return { runId: run.id, reused: false, slices: slices.length };
   }
 
@@ -167,6 +179,29 @@ async function lockPeriod(
     order: { windowFrom: 'ASC', productId: 'ASC' },
   });
   return { period, slices };
+}
+
+/**
+ * 3.8b (I13): a sample-based run keeps what each authoritative signal said per slice, in its transaction —
+ * a new run replaces the period's summaries, a reused run only fills missing ones (periods computed before
+ * summaries existed). A run past the sample horizon read the summaries and writes nothing.
+ */
+async function keepSignalSummaries(
+  manager: EntityManager,
+  of: {
+    period: ProductionPeriod;
+    slices: PeriodProductSlice[];
+    inputs: PeriodInputs;
+    now: Date;
+  },
+  replace: boolean,
+): Promise<void> {
+  if (pastSampleHorizon(of.period.utcEnd, of.now)) return;
+  await saveSignalSummaries(manager, {
+    periodId: of.period.id,
+    rows: signalSummariesOf(of.slices, of.inputs),
+    replace,
+  });
 }
 
 /** Outbox `PeriodActualsComputed`, committed with the run (2.5 / realtime consumers). */
@@ -290,10 +325,14 @@ function hashOf(
       r.start.getTime(),
       r.end?.getTime() ?? null,
     ]),
+    // 3.8b: a stored summary is an input too (a run from summaries is a new run with the same figures)
     signals: inputs.signals.map((s) => [
       s.signal.id,
       s.signal.isAuthority,
       s.samples.map((x) => [x.at.getTime(), x.value, x.quality]),
+      ...(s.summary
+        ? [[s.summary.sliceId, storedColumnsOf(s.summary.candidate)]]
+        : []),
     ]),
     stops: inputs.stops.map((s) => [s.start, s.end]),
     adjustments: inputs.adjustments.map((a) => a.id),

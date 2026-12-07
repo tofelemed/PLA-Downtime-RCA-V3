@@ -26,6 +26,11 @@ import { Signal } from '../signals/entities/signal.entity';
 import { SampleStore } from '../signals/sample-store';
 import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
+import {
+  loadSignalSummaries,
+  pastSampleHorizon,
+  StoredSignalSummary,
+} from './period-signal-summaries';
 
 /** Stops of a unit (downtime that halts production, SME Q5) overlapping ($3, $4). */
 const STOPS_SQL = `SELECT "start_time", "end_time" FROM "production_events"
@@ -65,6 +70,8 @@ export interface SignalInput {
   samples: EngineSample[];
   versions: number;
   truncated: boolean;
+  /** 3.8b: a period ended by the sample horizon reads the candidate a run stored per slice (samples `[]`) */
+  summary?: StoredSignalSummary;
 }
 
 export interface PeriodInputs {
@@ -97,11 +104,14 @@ export class ActualsInputsLoader {
     manager: EntityManager,
     period: ProductionPeriod,
     lagSeconds = 0,
+    now = new Date(),
   ): Promise<PeriodInputs> {
     const [events, signals, adjustments, reportLines, dispositions] =
       await Promise.all([
         this.events(manager, period),
-        this.signals(manager, period, lagSeconds),
+        pastSampleHorizon(period.utcEnd, now)
+          ? loadSignalSummaries(manager, period.id)
+          : this.signals(manager, period, lagSeconds),
         manager.find(ActualsAdjustment, {
           where: { periodId: period.id, state: 'approved' },
           order: { decidedAt: 'ASC', id: 'ASC' },
