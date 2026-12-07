@@ -69,7 +69,7 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
 
   test('AN01 Erik: tiles, Pareto with cumulative share, bad actors, reliability labels and drill-through', async ({ page }) => {
     await openDowntime(page, []);
-    await expect(page.locator('nav a[href="/downtime"]')).toBeVisible();
+    await expect(page.locator('nav a[href="/downtime"], nav a[href^="/downtime?"]').first()).toBeVisible(); // nav links carry the scope query
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '8100');
     await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 15 min');
     await expect(tile(page, 'unknown_time').getByTestId('kpi-value')).toHaveText('15 min');

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectHidden, expectRefused } from './support/hidden-controls';
+import { expectHidden } from './support/hidden-controls';
 import {
   DEMO, DEMO_HEADER, MINUTE, VIEWERS, apiLogin, call, command, currentStop, loginAsViewerInDemoPlant, note, openHub,
   tag, unitsOf, type ApiErrorBody, type ListBody, type UnitView, type ViewerSession,
@@ -80,7 +80,7 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     const create = await command<ApiErrorBody & { id?: string }>(pedro.token, '/v2/production-events', {
       unitId: unit.id, startTime: new Date(Date.now() - 30 * MINUTE).toISOString(), durationSeconds: 600, physicalType: 'downtime', description: label,
     }, DEMO_HEADER);
-    expectRefused(create, 'READ_ONLY_ROLE');
+    expectViewerRefusal(create); // role-gated route: RolesGuard answers before WriteAccessGuard
     expect(create.body).not.toHaveProperty('id');
 
     if (!running) {
@@ -102,12 +102,12 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
 
     // the server still refuses closing and coding the stop
     const close = await command<ApiErrorBody>(pedro.token, `/v2/production-events/${stop.id}/close`, { reason: `${label} viewer must not close` }, DEMO_HEADER);
-    expectRefused(close, 'READ_ONLY_ROLE');
+    expectViewerRefusal(close); // role-gated route: RolesGuard answers before WriteAccessGuard
     const codes = await call<ListBody<ReasonCode>>(pedro.token, 'GET', '/v2/reason-codes?limit=200', undefined, DEMO_HEADER);
     const reason = codes.body.items.find((code) => code.active);
     expect(reason, 'Demo Plant has an active reason code').toBeTruthy();
     const coded = await call<ApiErrorBody>(pedro.token, 'PATCH', `/v2/production-events/${stop.id}`, { reasonCodeId: (reason as ReasonCode).id }, { ...DEMO_HEADER, 'If-Match': '"1"' });
-    expectRefused(coded, 'READ_ONLY_ROLE');
+    expectViewerRefusal(coded); // role-gated route: RolesGuard answers before WriteAccessGuard
 
     const after = await call<EventBody>(pedro.token, 'GET', `/v2/production-events/${stop.id}`, undefined, DEMO_HEADER);
     expect(after.status).toBe(200);
@@ -119,27 +119,17 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     await loginAsViewerInDemoPlant(page, VIEWERS.pedro);
     await page.goto('/tasks');
     await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible({ timeout: 60_000 });
-    // the read-only plant offers no New task; the form page (/tasks/new) reached directly is refused on save
+    // the read-only plant offers no New task
     await expect(page.getByRole('link', { name: 'New task' })).toHaveCount(0);
+    // the form page reached directly says why instead of offering a form (redesign: no save to refuse)
     await page.goto('/tasks/new');
     await expect(page.getByRole('heading', { name: 'New task', level: 1 })).toBeVisible({ timeout: 30_000 });
-    await page.getByLabel('Title').fill(title);
-    const posted = page.waitForResponse((r) => /\/api\/(v2\/)?tasks$/.test(r.url()) && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Create task' }).click();
-    const response = await posted;
-    // the client names the acting plant, so the server sees the viewer-only scope and refuses before
-    // anything is stored (WriteAccessGuard, 403 READ_ONLY_ROLE)
-    expect(response.request().headers()['x-tenant-id'], 'the task client names the acting plant').toBe(DEMO.id);
-    expect(response.status(), 'POST tasks from the read-only plant must be refused').toBe(403);
-    expect(((await response.json()) as ApiErrorBody).code).toBe('READ_ONLY_ROLE');
-    await expect(page).toHaveURL(/\/tasks\/new$/); // stays on the form with the draft; no crash
+    await expect(page.getByRole('alert').filter({ hasText: 'No access' })).toContainText('can view tasks but not create them');
+    await expect(page.getByLabel('Title')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('viewer-r2-task.png') });
-    // the same payload sent directly with the acting plant named is refused the same way
-    const body = response.request().postDataJSON() as Record<string, unknown>;
-    const path = new URL(response.url()).pathname.replace(/^\/api/, '');
-    const direct = await command<ApiErrorBody & { id?: string }>(pedro.token, path, { ...body, title: `${title}-api` }, { ...DEMO_HEADER, 'X-Client-Audited': 'true' });
-    expect(direct.status).toBe(403);
-    expect(direct.body.code).toBe('READ_ONLY_ROLE');
+    // the server refuses the same write sent directly with the acting plant named; nothing is stored
+    const direct = await command<ApiErrorBody & { id?: string }>(pedro.token, '/v2/tasks', { title: `${title}-api`, assigneeId: pedro.userId, priority: 'Medium' }, { ...DEMO_HEADER, 'X-Client-Audited': 'true' });
+    expectViewerRefusal(direct);
     expect(direct.body).not.toHaveProperty('id');
     const tasks = await call<Array<{ title: string; tenantId: string }>>(pedro.token, 'GET', `/tasks?tenantId=${DEMO.id}`);
     expect(tasks.status).toBe(200);
@@ -213,8 +203,7 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     const event = await command<ApiErrorBody & { id?: string }>(nadia.token, '/v2/production-events', {
       unitId: unit.id, startTime: '2026-10-05T06:00:00.000Z', durationSeconds: 600, physicalType: 'downtime', description: tag('R6'),
     }, DEMO_HEADER);
-    expect(event.status).toBe(403);
-    expect(event.body.code).toBe('READ_ONLY_ROLE');
+    expectViewerRefusal(event); // EVENT_WRITERS gate: FORBIDDEN_ROLE before READ_ONLY_ROLE
     expect(event.body).not.toHaveProperty('id');
     const code = await command<ApiErrorBody>(nadia.token, '/v2/reason-codes', { code: tag('R6-code'), name: 'refused' }, DEMO_HEADER);
     expect(code.status).toBe(403);
