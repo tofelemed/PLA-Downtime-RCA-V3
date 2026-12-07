@@ -134,6 +134,12 @@ export const DURATION_SECONDS_EXPRESSION =
 @Index('IDX_production_events_declared', ['tenantId', 'unitId', 'startTime'], {
   where: `"declared_figures" IS NOT NULL AND "retracted_at" IS NULL`,
 })
+/** I10: a unit's live declared losses by production date (the declared ledger by day) */
+@Index(
+  'IDX_production_events_declared_day',
+  ['tenantId', 'unitId', 'productionDate'],
+  { where: `"declared_figures" IS NOT NULL AND "retracted_at" IS NULL` },
+)
 /** Open events oldest first: the RCA open-event sweep and long open stop reminders (item 6) */
 @Index('IDX_production_events_open_start', ['startTime', 'id'], {
   where: `"end_time" IS NULL AND "physical_state" = 'open'`,
@@ -332,6 +338,27 @@ export class ProductionEvent {
 
   @Column({ name: 'end_time', type: 'timestamptz', nullable: true })
   endTime?: Date;
+
+  /** I10: the production date, written by the trigger `trg_production_events_day` (never by the app) */
+  @Column({
+    name: 'production_date',
+    type: 'date',
+    nullable: true,
+    insert: false,
+    update: false,
+  })
+  productionDate: string | null;
+
+  /** I10: the shift of a declared loss whose window is one shift; null otherwise (trigger-owned) */
+  @Column({
+    name: 'shift_name',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    insert: false,
+    update: false,
+  })
+  shiftName: string | null;
 
   @Column({ name: 'source', type: 'varchar', length: 50, nullable: true })
   source?: string; // Manual, Simulated PI, CMMS

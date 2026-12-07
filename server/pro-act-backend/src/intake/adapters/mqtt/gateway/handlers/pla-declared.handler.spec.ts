@@ -52,6 +52,9 @@ describe('PlaDeclaredHandler code mapping', () => {
       storeEvent: jest
         .fn()
         .mockResolvedValue({ outcome: 'created', eventId: 'e-1' }),
+      setDeclaredDay: jest.fn().mockResolvedValue(undefined),
+      retractEvent: jest.fn().mockResolvedValue(undefined),
+      markSourceIdentity: jest.fn().mockResolvedValue(undefined),
     };
     codes = {
       scopeOf: jest.fn().mockResolvedValue(scope),
@@ -230,5 +233,65 @@ describe('PlaDeclaredHandler code mapping', () => {
   it('the shift name fact is the canonical name after the shift alias', async () => {
     await handler.handle(inputOf(1, { shift_name: 'D' }));
     expect(stored()[2].shiftName).toBe('Day');
+  });
+
+  describe('production date and shift (4.1, I10; ruling pf 4.1)', () => {
+    const storedAs = (n: number, revision: number) => ({
+      id: 'e-9',
+      sourceEventRevision: revision,
+      sourceContentHash:
+        inputOf(n).envelope.sourceControls?.mqtt?.contentHash ?? null,
+    });
+
+    it('a created shift loss gets the message date and the canonical shift', async () => {
+      await handler.handle(inputOf(1, { shift_name: 'D' }));
+      expect(events.setDeclaredDay).toHaveBeenCalledWith('e-1', {
+        productionDate: '2026-11-03',
+        shiftName: 'Day',
+      });
+    });
+
+    it('a day loss (cadence day) gets its date and no shift', async () => {
+      await handler.handle(inputOf(2));
+      expect(events.setDeclaredDay).toHaveBeenCalledWith('e-1', {
+        productionDate: '2026-11-04',
+        shiftName: null,
+      });
+    });
+
+    it('a revision writes the day again on the revised event', async () => {
+      events.storeEvent.mockResolvedValue({
+        outcome: 'updated',
+        eventId: 'e-9',
+      });
+      await handler.handle(inputOf(3));
+      expect(events.setDeclaredDay).toHaveBeenCalledWith('e-9', {
+        productionDate: '2026-11-03',
+        shiftName: 'Day',
+      });
+    });
+
+    it('a duplicate delivery repeats it on the stored row (heals a crash, A02)', async () => {
+      events.findSourceEvent.mockResolvedValue(storedAs(1, 1));
+      const result = await handler.handle(inputOf(1));
+      expect(result).toMatchObject({ outcome: 'duplicate' });
+      expect(events.storeEvent).not.toHaveBeenCalled();
+      expect(events.setDeclaredDay).toHaveBeenCalledWith('e-9', {
+        productionDate: '2026-11-03',
+        shiftName: 'Day',
+      });
+    });
+
+    it('an older revision, a cancellation and an unknown unit write no day', async () => {
+      events.findSourceEvent.mockResolvedValue(storedAs(1, 5));
+      await handler.handle(inputOf(1));
+      events.findSourceEvent.mockResolvedValue(storedAs(1, 1));
+      await handler.handle(
+        inputOf(1, { event_revision: 2, status: 'CANCELLED' }),
+      );
+      codes.unit.mockResolvedValue({ status: 'unknown', delivered: 'X' });
+      await handler.handle(inputOf(1));
+      expect(events.setDeclaredDay).not.toHaveBeenCalled();
+    });
   });
 });

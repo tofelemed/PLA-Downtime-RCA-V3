@@ -25,6 +25,7 @@ import {
 } from '../../rules/rule-defaults';
 import { sourceCodingOf, sourceRecodingOf } from './source-coding';
 import {
+  DeclaredDay,
   RetractedBy,
   SourceEventContext,
   SourceEventRef,
@@ -164,6 +165,18 @@ export class EventIngestService {
           SET "source_connection_id" = $2, "source_event_revision" = $3, "source_content_hash" = $4
         WHERE "id" = $1 AND ("source_event_revision" IS NULL OR "source_event_revision" <= $3)`,
       [eventId, identity.connectionId, identity.revision, identity.contentHash],
+    );
+  }
+
+  /**
+   * The production date and shift a declared gateway loss states, on its row (`production_events.id`, never the
+   * source `event_id`). Its own statement after the event's write (ruling pf 4.1: `storeEvent` commits its own
+   * transactions); every delivery repeats it, so a crash in between heals. The day trigger keeps these values.
+   */
+  async setDeclaredDay(rowId: string, day: DeclaredDay): Promise<void> {
+    await this.events.query(
+      `UPDATE "production_events" SET "production_date" = $2, "shift_name" = $3 WHERE "id" = $1`,
+      [rowId, day.productionDate, day.shiftName],
     );
   }
 
