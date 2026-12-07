@@ -110,7 +110,7 @@ export async function assetIdOf(
   code: string,
 ): Promise<string | null> {
   const rows = await dataSource.query<Array<{ id: string; code: string }>>(
-    `SELECT "id", "code" FROM "assets" WHERE "tenant_id" = $1 AND "unit_id" = $2 AND lower("code") = lower($3) LIMIT 2`,
+    `SELECT "id", "code" FROM "assets" WHERE "tenant_id" = $1 AND "unit_id" = $2 AND lower("code") = lower($3) ORDER BY ("code" = $3) DESC LIMIT 2`,
     [scope.tenantId, scope.unitId, code],
   );
   return pickCode(rows, code);
@@ -174,13 +174,13 @@ async function cancelEvent(
 }
 
 /** The unit of `code` (`units.code`, case-insensitive, the exact spelling first); null when unknown. 3.4 adds aliases. */
-async function unitIdOf(
+export async function unitIdOf(
   dataSource: DataSource,
   tenantId: string,
   code: string,
 ): Promise<string | null> {
   const rows = await dataSource.query<Array<{ id: string; code: string }>>(
-    `SELECT "id", "code" FROM "units" WHERE "tenant_id" = $1 AND lower("code") = lower($2) LIMIT 2`,
+    `SELECT "id", "code" FROM "units" WHERE "tenant_id" = $1 AND lower("code") = lower($2) ORDER BY ("code" = $2) DESC LIMIT 2`,
     [tenantId, code],
   );
   return pickCode(rows, code);
@@ -204,16 +204,18 @@ function sourceContextOf(envelope: CanonicalEnvelope): SourceEventContext {
   };
 }
 
+/** The decoder always sets `contentHash` (3.3a): an envelope without one is a defect, never an empty identity. */
 function identityOf(
   envelope: CanonicalEnvelope,
   revision: number,
 ): SourceIdentity {
   const contentHash = envelope.sourceControls?.mqtt?.contentHash;
-  return {
-    connectionId: envelope.connectionId,
-    revision,
-    contentHash: typeof contentHash === 'string' ? contentHash : '',
-  };
+  if (typeof contentHash !== 'string' || contentHash === '') {
+    throw new Error(
+      `envelope ${envelope.messageId} carries no gateway content hash (sourceControls.mqtt.contentHash)`,
+    );
+  }
+  return { connectionId: envelope.connectionId, revision, contentHash };
 }
 
 function applied(
@@ -223,7 +225,8 @@ function applied(
   return { status: 'applied', outcome, canonicalEventId };
 }
 
-function unknownUnit(code: string): NormalizationResult {
+/** A unit code the plant does not have (06 §4.1): quarantined, replayable once the code is bound. */
+export function unknownUnit(code: string): NormalizationResult {
   return {
     status: 'quarantined',
     outcome: 'unmapped',

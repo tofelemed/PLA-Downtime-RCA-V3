@@ -43,6 +43,47 @@ export interface StoredSample {
   revisions: number;
 }
 
+const INSERT_SAMPLES = `WITH inserted AS (
+  INSERT INTO "measurement_samples" ("id", "observed_at", "tenant_id", "signal_id", "value", "state_name",
+         "state_value", "quality", "quality_flags", "raw_id", "raw_received_at", "source_revision")
+  SELECT uuid_generate_v4(), s."observed_at", s."tenant_id", s."signal_id", s."value"::numeric, s."state_name",
+         s."state_value", s."quality"::measurement_sample_quality, s."quality_flags"::jsonb, s."raw_id",
+         s."raw_received_at", s."source_revision"
+    FROM unnest($1::timestamptz[], $2::uuid[], $3::uuid[], $4::text[], $5::text[], $6::int[], $7::text[],
+                $8::text[], $9::uuid[], $10::timestamptz[], $11::text[])
+      AS s("observed_at", "tenant_id", "signal_id", "value", "state_name", "state_value", "quality",
+           "quality_flags", "raw_id", "raw_received_at", "source_revision")
+  ON CONFLICT ("signal_id", "observed_at", "source_revision") DO NOTHING RETURNING 1)
+SELECT count(*)::int AS "inserted" FROM inserted`;
+
+/** The eleven column arrays of `INSERT_SAMPLES`, in its parameter order (instants as ISO text). */
+function sampleColumns(rows: readonly NewSample[]): unknown[] {
+  const column = <T>(read: (row: NewSample) => T): T[] => rows.map(read);
+  return [
+    column((row) => row.observedAt.toISOString()),
+    column((row) => row.tenantId),
+    column((row) => row.signalId),
+    column((row) => row.value),
+    column((row) => row.stateName),
+    column((row) => row.stateValue),
+    column((row) => row.quality),
+    column((row) =>
+      row.qualityFlags ? JSON.stringify(row.qualityFlags) : null,
+    ),
+    column((row) => row.rawId),
+    column((row) => row.rawReceivedAt.toISOString()),
+    column((row) => row.sourceRevision),
+  ];
+}
+
+function byIdentity(a: NewSample, b: NewSample): number {
+  return (
+    a.signalId.localeCompare(b.signalId) ||
+    a.observedAt.getTime() - b.observedAt.getTime() ||
+    a.sourceRevision.localeCompare(b.sourceRevision)
+  );
+}
+
 /**
  * Writes and reads `measurement_samples` / `signal_summaries` (plan 1.7). Inserts are idempotent on the
  * measurement identity (a re-normalised raw record changes nothing); the monthly partition of a sample is
@@ -79,6 +120,30 @@ export class SampleStore {
       ],
     );
     return rows.length > 0;
+  }
+
+  /**
+   * Stores many samples in one statement (`INSERT … SELECT FROM unnest(…) ON CONFLICT DO NOTHING`) in the caller's
+   * transaction; returns how many were new (a stored revision of signal + time is skipped). The month partitions
+   * are ensured first on their own connection: call it before that transaction writes `measurement_samples`, so a
+   * partition is never created while the transaction holds the table. Rows go in key order (no lock-order cycle
+   * between two overlapping batches).
+   */
+  async insertSamples(
+    manager: EntityManager,
+    rows: NewSample[],
+  ): Promise<number> {
+    if (rows.length === 0) return 0;
+    const months = new Map(
+      rows.map((row) => [row.observedAt.toISOString().slice(0, 7), row]),
+    );
+    for (const row of months.values())
+      await this.ensurePartition(row.observedAt);
+    const [result] = await manager.query<Array<{ inserted: number }>>(
+      INSERT_SAMPLES,
+      sampleColumns([...rows].sort(byIdentity)),
+    );
+    return result.inserted;
   }
 
   async insertSummary(summary: NewSummary): Promise<boolean> {

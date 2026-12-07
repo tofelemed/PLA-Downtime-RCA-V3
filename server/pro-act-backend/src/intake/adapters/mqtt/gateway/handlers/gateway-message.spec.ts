@@ -8,6 +8,7 @@ import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import { SourceEventRef } from '../../../../events/source-event';
 import { gatewayDecoder } from '../gateway.decoder';
 import {
+  assetIdOf,
   GatewayEventDeps,
   GatewayEventDraft,
   writeGatewayEvent,
@@ -184,6 +185,39 @@ describe('writeGatewayEvent', () => {
     query.mockResolvedValue([{ id: 'unit-2', code: 'POLY1' }]);
     await writeGatewayEvent(deps, draft({ unitCode: 'poly1' }));
     expect(build).toHaveBeenLastCalledWith('unit-2');
+  });
+
+  it('asks for the exact spelling first, so it is among the two rows however many case variants exist', async () => {
+    await writeGatewayEvent(deps, draft());
+    expect(query).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /lower\("code"\) = lower\(\$2\) ORDER BY \("code" = \$2\) DESC LIMIT 2$/,
+      ),
+      [envelope.tenantId, 'Extruder1'],
+    );
+    query.mockClear();
+    await assetIdOf(
+      { query } as never,
+      { tenantId: 't1', unitId: 'unit-1' },
+      'EXT1-GP',
+    );
+    expect(query).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /lower\("code"\) = lower\(\$3\) ORDER BY \("code" = \$3\) DESC LIMIT 2$/,
+      ),
+      ['t1', 'unit-1', 'EXT1-GP'],
+    );
+  });
+
+  it('a gateway envelope without its content hash is a defect: it throws before the event is looked up', async () => {
+    const controls = { ...envelope.sourceControls?.mqtt };
+    delete controls.contentHash;
+    const noHash = { ...envelope, sourceControls: { mqtt: controls } };
+    await expect(
+      writeGatewayEvent(deps, draft({ envelope: noHash })),
+    ).rejects.toThrow(/content hash/);
+    expect(events.findSourceEvent).not.toHaveBeenCalled();
+    expect(events.storeEvent).not.toHaveBeenCalled();
   });
 
   it('keeps the linked quarantine of the write next to the applied event', async () => {

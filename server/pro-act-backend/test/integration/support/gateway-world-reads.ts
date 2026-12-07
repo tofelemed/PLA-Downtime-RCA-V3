@@ -41,6 +41,42 @@ export interface GatewayExceptionRow {
   occurrences: number;
 }
 
+/** A `measurement_samples` row of a gateway point (value as numeric text, quality as text). */
+export interface GatewaySampleRow {
+  observed_at: Date;
+  value: string | null;
+  state_name: string | null;
+  quality: string;
+  quality_flags: string[] | null;
+  source_revision: string;
+}
+
+/** A `gateway_point_issues` row (`samples` is a bigint, delivered as text). */
+export interface GatewayPointIssueRow {
+  connection_id: string;
+  point: string;
+  unit_code: string;
+  issue: string;
+  delivered_uom: string | null;
+  first_seen: Date;
+  last_seen: Date;
+  samples: string;
+}
+
+/** A `gateway_status` row. */
+export interface GatewayStatusRow {
+  connection_id: string;
+  gateway_id: string;
+  boot_id: string;
+  state: string;
+  published_at: Date;
+  received_at: Date;
+  heartbeat_interval_s: number;
+  pi_connected: boolean | null;
+  buffered_messages: number | null;
+  offline_since: Date | null;
+}
+
 const EVENT_COLUMNS = `e."id", e."tenant_id", e."event_id", e."unit_id", e."asset_id", e."reason_code_id", e."source",
   e."physical_type"::text AS "physical_type", e."physical_state"::text AS "physical_state",
   e."coding_state"::text AS "coding_state", e."schedule_class"::text AS "schedule_class",
@@ -102,6 +138,50 @@ export class GatewayWorldReads extends AccountingWorld {
       reason: 'code bound',
     }).expect(202);
     await this.app.get(ReplayService).runPending('gateway-world');
+  }
+
+  /**
+   * The samples of a gateway point (`signals.source_key`) of tenant A: the newest row per `observed_at` (an edited
+   * value is a new row, never an update), ordered by `observed_at`. Named apart from the actuals world's
+   * `samples(signalId, base, points)` writer.
+   */
+  storedSamples(point: string): Promise<GatewaySampleRow[]> {
+    return this.rows<GatewaySampleRow>(
+      `SELECT DISTINCT ON (m."observed_at") m."observed_at", m."value"::text AS "value", m."state_name",
+              m."quality"::text AS "quality", m."quality_flags", m."source_revision"
+         FROM "measurement_samples" m JOIN "signals" s ON s."id" = m."signal_id"
+        WHERE s."tenant_id" = $1 AND s."source_key" = $2
+        ORDER BY m."observed_at", m."inserted_at" DESC, m."id" DESC`,
+      [this.world.tenantA, point],
+    );
+  }
+
+  /** The point issues of tenant A (unbound points, unit mismatches), by point and issue. */
+  pointIssues(): Promise<GatewayPointIssueRow[]> {
+    return this.rows<GatewayPointIssueRow>(
+      `SELECT "connection_id", "point", "unit_code", "issue", "delivered_uom", "first_seen", "last_seen",
+              "samples"::text AS "samples"
+         FROM "gateway_point_issues" WHERE "tenant_id" = $1 ORDER BY "point", "issue", "connection_id"`,
+      [this.world.tenantA],
+    );
+  }
+
+  /** The one stored status of a gateway of tenant A, on `connectionId` when given (throws unless exactly one). */
+  async gatewayStatus(
+    gatewayId: string,
+    connectionId: string | null = null,
+  ): Promise<GatewayStatusRow> {
+    const rows = await this.rows<GatewayStatusRow>(
+      `SELECT "connection_id", "gateway_id", "boot_id", "state", "published_at", "received_at",
+              "heartbeat_interval_s", "pi_connected", "buffered_messages", "offline_since"
+         FROM "gateway_status"
+        WHERE "tenant_id" = $1 AND "gateway_id" = $2 AND ($3::uuid IS NULL OR "connection_id" = $3::uuid)`,
+      [this.world.tenantA, gatewayId, connectionId],
+    );
+    if (rows.length !== 1) {
+      throw new Error(`${rows.length} gateway_status rows for ${gatewayId}`);
+    }
+    return rows[0];
   }
 
   async partitionExists(name: string): Promise<boolean> {

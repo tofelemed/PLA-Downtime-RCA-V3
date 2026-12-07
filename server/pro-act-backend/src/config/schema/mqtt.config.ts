@@ -25,6 +25,12 @@ export class MqttConfig {
   @Min(1)
   MQTT_MAX_PAST_DAYS = 400;
 
+  /** a measurement sample older than this when its packet arrives is stored flagged `stale`, never refused (06 §4.4) */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  MQTT_SAMPLE_STALE_DAYS = 7;
+
   @EnvInt()
   @IsInt()
   @Min(1)

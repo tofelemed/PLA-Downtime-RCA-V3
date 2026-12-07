@@ -1,11 +1,17 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { AttributeMappingModule } from '../../../attribute-mapping/attribute-mapping.module';
 import { OutboxModule } from '../../../common/outbox/outbox.module';
 import { SourceMappingModule } from '../../../source-mapping/source-mapping.module';
 import { ProductionEventModule } from '../../../production-event/production-event.module';
+import { SignalsModule } from '../../../signals/signals.module';
 import { IntakeEventsModule } from '../../events/intake-events.module';
 import { IntakeModule } from '../../intake.module';
+import { GatewayPointIssue } from './gateway/entities/gateway-point-issue.entity';
+import { GatewayStatus } from './gateway/entities/gateway-status.entity';
 import { DowntimeStopHandler } from './gateway/handlers/downtime-stop.handler';
+import { GatewayStatusHandler } from './gateway/handlers/gateway-status.handler';
+import { MeasurementBatchHandler } from './gateway/handlers/measurement-batch.handler';
 import { PlaDeclaredHandler } from './gateway/handlers/pla-declared.handler';
 import { MqttDowntimeFeedHandler } from './handlers/mqtt-downtime-feed.handler';
 import { MqttIntervalEventHandler } from './handlers/mqtt-interval-event.handler';
@@ -21,16 +27,19 @@ import { MqttAdapter } from './mqtt.adapter';
  * shared event-ingest path of `IntakeEventsModule`, no PI module) and states (availability → source
  * health; machine state → state signal samples). Measurements are handled by `MeasurementHandler`
  * (signals module), retractions by `RetractionHandler` (intake). Gateway messages (contract 1.0, P3) have
- * their own normalisers per message type (`gateway/handlers/`).
+ * their own normalisers per message type (`gateway/handlers/`): measurement batches go to the signals module's
+ * sample store; gateway status and unbound points live in the adapter's own tables (`gateway/entities/`).
  */
 @Module({
   imports: [
+    TypeOrmModule.forFeature([GatewayStatus, GatewayPointIssue]),
     IntakeModule,
     OutboxModule,
     IntakeEventsModule,
     SourceMappingModule,
     AttributeMappingModule,
     ProductionEventModule,
+    SignalsModule,
   ],
   providers: [
     MqttAdapter,
@@ -42,6 +51,8 @@ import { MqttAdapter } from './mqtt.adapter';
     MqttPlaFeedHandler,
     PlaDeclaredHandler,
     DowntimeStopHandler,
+    MeasurementBatchHandler,
+    GatewayStatusHandler,
   ],
   exports: [MqttAdapter, MqttSubscriberHost],
 })
