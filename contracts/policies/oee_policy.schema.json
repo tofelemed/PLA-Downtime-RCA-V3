@@ -22,10 +22,6 @@
         "plannedStopsInsideScheduleReduceAvailability",
         "derateComponent",
         "microStopSeconds",
-        "idealTimeWeighting",
-        "maxUnknownShare",
-        "reconciledOeeTileEnabled",
-        "streamCombinationRule",
         "defaultLedgerView"
       ],
       "additionalProperties": false,
@@ -84,23 +80,27 @@
         "idealTimeWeighting": {
           "type": "boolean",
           "default": true,
-          "description": "KPI01: U and V are ideal production times (quantity / sustained rate) summed over product and rate segments, so multi-product periods weight by ideal time rather than averaging percentages."
+          "deprecated": true,
+          "description": "history only; never read (P6)"
         },
         "maxUnknownShare": {
           "$ref": "policy-envelope.schema.json#/$defs/ratio",
           "default": 0,
-          "description": "If unknown_time / S exceeds this share the OEE factors are reported with quality `provisional` (and `unavailable` when no good/gross evidence exists) instead of `ok` (KPI02, KPI03). 0 = any unknown time makes the KPI provisional."
+          "deprecated": true,
+          "description": "history only; never read (P6)"
         },
         "reconciledOeeTileEnabled": {
           "type": "boolean",
           "default": true,
-          "description": "Show the GE-style reconciled OEE (from G, LA, LP, LQ) as a separately labelled tile next to operational OEE (KPI04, D04)."
+          "deprecated": true,
+          "description": "history only; never read (P6)"
         },
         "streamCombinationRule": {
           "type": "string",
           "enum": ["per_product_only", "per_product_and_combined_when_compatible", "combined_only_with_declared_boundary"],
           "default": "per_product_and_combined_when_compatible",
-          "description": "How KPIs for concurrent product streams on one unit are reported (KPI01 last sentence, AN03). Combined values are produced only from compatible denominators (same S policy and declared stream boundary); otherwise `unavailable` with reason."
+          "deprecated": true,
+          "description": "history only; never read (P6)"
         },
         "defaultLedgerView": {
           "type": "string",

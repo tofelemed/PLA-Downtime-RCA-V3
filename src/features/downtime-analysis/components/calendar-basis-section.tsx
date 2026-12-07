@@ -19,7 +19,6 @@ function UnitDays({ unit }: { unit: CalendarBasisUnitView }) {
   return (
     <li data-testid="calendar-basis-unit" data-unit-id={unit.unitId}>
       <span className="font-medium">{unit.unitName ?? 'Unit'}</span>: {dayRangesText(unit.days.map((day) => day.localDate), pref)}
-      {unit.policy === 'default' && <span className="text-muted-foreground"> (default OEE policy)</span>}
     </li>
   );
 }

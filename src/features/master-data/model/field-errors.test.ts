@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { V2ApiError } from '@/api/v2/errors';
 import { changedFields } from './changed-fields';
-import { compactErrors, fieldErrorsOf, optionalDecimal, requiredText } from './field-errors';
+import { compactErrors, fieldErrorsOf, requiredText } from './field-errors';
 import { unitBodyOf, unitDraftOf, validateUnit } from '../units/unit-form-model';
 
 const refusal = (code: string, fields: string[]) =>
@@ -34,16 +34,14 @@ describe('master-data form model', () => {
     expect(fieldErrorsOf(refused)).toEqual({ name: 'Must be shorter than or equal to 120 characters' });
   });
 
-  it('validates required text and legacy decimals', () => {
+  it('validates required text', () => {
     expect(requiredText('  ', 'Name')).toBe('Name is required.');
-    expect(optionalDecimal('12.5', 'Capacity')).toBeUndefined();
-    expect(optionalDecimal('-1', 'Capacity')).toMatch(/number/);
     expect(compactErrors(validateUnit(unitDraftOf(null)))).toEqual({ name: 'Name is required.', code: 'Code is required.' });
   });
 
   it('sends only the changed fields of a unit, blanks as null', () => {
-    const stored = { code: 'L1', name: 'Line 1', description: 'old', unitOfMeasure: 't', capacity: null, idealCycleTimeSeconds: null };
-    const draft = { ...unitDraftOf(null), code: 'L1', name: 'Line 1', description: '', unitOfMeasure: 't' };
+    const stored = { code: 'L1', name: 'Line 1', description: 'old' };
+    const draft = { ...unitDraftOf(null), code: 'L1', name: 'Line 1', description: '' };
     expect(changedFields(unitBodyOf(draft), stored)).toEqual({ description: null });
   });
 });

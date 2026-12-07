@@ -11,7 +11,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { UnitDetailPage } = await import('./unit-detail-page');
 
 const UNIT = {
-  id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', unitOfMeasure: 't', description: null, siteId: null, siteName: 'HDPE plant', capacity: null, idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 1,
+  id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', description: null, siteId: null, siteName: 'HDPE plant', retiredAt: null, rowVersion: 1,
   createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const LIST = '/master-data/units?status=all&q=line';

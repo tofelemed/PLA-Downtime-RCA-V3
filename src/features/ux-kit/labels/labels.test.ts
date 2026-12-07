@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as RoleSets from '@/features/auth/server-role-sets';
 import { assertNoRawId, looksLikeRawId, resetNoRawIdWarnings } from './assert-no-raw-id';
-import { featureLabel, featureOffMessage, FEATURE_LABELS } from './feature-labels';
 import { humanize, labelOf } from './humanize';
 import { policyLabel, policyRefsLabel, policyVersionsLabel } from './policy-labels';
 import { ROLE_LABELS, roleLabel, roleListLabel } from './role-labels';
@@ -60,7 +59,7 @@ describe('role labels', () => {
   });
 });
 
-describe('policy and feature labels', () => {
+describe('policy labels', () => {
   it('formats policy refs', () => {
     expect(policyLabel('oee_policy@1')).toBe('OEE policy v1');
     expect(policyLabel('reconciliation_tolerance@1')).toBe('Reconciliation tolerance v1');
@@ -70,13 +69,6 @@ describe('policy and feature labels', () => {
     expect(policyVersionsLabel(['valuation_basis@2'])).toBe('Valuation basis v2');
     expect(policyVersionsLabel('')).toBe('—');
     expect(policyRefsLabel([{ kind: 'oee_policy', version: 1 }, { kind: 'rca_policy', version: 2 }])).toBe('OEE policy v1 · RCA policy v2');
-  });
-
-  it('names feature flags and tells who can turn them on', () => {
-    expect(featureLabel('v2.codesAdmin')).toBe('Codes & rules');
-    expect(featureOffMessage('v2.codesAdmin')).toBe('Codes & rules is not turned on for this plant. Ask a plant administrator to turn it on.');
-    expect(featureLabel('v2.futureThing')).toBe('Future thing');
-    for (const label of Object.values(FEATURE_LABELS)) expect(label).not.toMatch(/v2\./);
   });
 });
 

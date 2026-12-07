@@ -52,8 +52,6 @@ export interface CodeMappingRuleView {
   inForce: boolean;
 }
 
-const DECIMAL = /^\d{1,11}(\.\d{1,4})?$/;
-
 /**
  * Versioned code mapping rules (spec §3.2, plan 1.3 step 5). A new rule for an existing (kind, source
  * code) is its next version; earlier versions are never modified, so events classified under them keep
@@ -180,15 +178,13 @@ export class CodeMappingRuleService {
     tenantId: string,
     input: CodeMappingRuleInput,
   ): Promise<void> {
-    const sourceEntity =
-      input.ruleKind === 'impact_to_valuation' ? ImpactCode : ReasonCode;
     const sourceOwned = await this.manager
-      .getRepository(sourceEntity)
+      .getRepository(ReasonCode)
       .existsBy({ id: input.sourceCodeId, tenantId });
     if (!sourceOwned) {
       throw invalidReference(
         'sourceCodeId',
-        'sourceCodeId is not a code of this tenant for this rule kind',
+        'sourceCodeId is not a reason code of this tenant',
       );
     }
     const problem = targetProblem(input);
@@ -200,7 +196,7 @@ export class CodeMappingRuleService {
       if (!owned) {
         throw invalidReference(
           'targetCodeId',
-          'targetCodeId is not an impact code of this tenant',
+          'targetCodeId is not a cost code of this tenant',
         );
       }
     }
@@ -242,7 +238,6 @@ function targetProblem(input: CodeMappingRuleInput): string | null {
       (OEE_COMPONENTS as readonly string[]).includes(value),
     reason_to_schedule_class: (value) =>
       (SCHEDULE_CLASSES as readonly string[]).includes(value),
-    impact_to_valuation: (value) => DECIMAL.test(value),
   };
   return targetValue && allowed[ruleKind](targetValue)
     ? null

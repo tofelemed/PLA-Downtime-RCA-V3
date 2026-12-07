@@ -1,5 +1,5 @@
 /** Declarative admin rules (plan 3.8; backend `src/rules/`, contract `contracts/rules/`). */
-export type RuleKind = 'coding_default' | 'status_derivation' | 'rca_trigger_hint' | 'validation';
+export type RuleKind = 'coding_default' | 'rca_trigger_hint';
 export type RuleState = 'draft' | 'active' | 'retired';
 export type RuleOperator = 'eq' | 'neq' | 'in' | 'gt' | 'gte' | 'lt' | 'lte' | 'exists' | 'matches';
 export type RuleScalar = string | number | boolean;

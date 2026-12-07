@@ -171,6 +171,5 @@ export interface ProductView {
   id: string;
   code: string;
   name: string;
-  uom: string | null;
   isActive: boolean;
 }

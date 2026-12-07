@@ -16,9 +16,9 @@ const UNITS = [
   { id: 'u200', code: 'U200', name: 'unit200', retiredAt: null },
   { id: 'u300', code: 'U300', name: 'unit300', retiredAt: null },
 ];
-const BASE = { yieldFactor: '1', bufferName: null, usableInventory: null, minOperatingLevel: null, maxOperatingLevel: null, inventoryUom: null, drawRatePerHour: null, notes: null, rowVersion: 1, version: 1 };
+const BASE = { bufferName: null, usableInventory: null, minOperatingLevel: null, maxOperatingLevel: null, inventoryUom: null, drawRatePerHour: null, notes: null, rowVersion: 1, version: 1 };
 const DRAFT = {
-  ...BASE, id: 'fr-1', fromUnitId: 'u100', toUnitId: 'u200', routeRole: 'alternate', yieldFactor: '0.98', bufferName: 'Demo: segregated off-grade silo S-120',
+  ...BASE, id: 'fr-1', fromUnitId: 'u100', toUnitId: 'u200', routeRole: 'alternate', bufferName: 'Demo: segregated off-grade silo S-120',
   usableInventory: '40', minOperatingLevel: '5', maxOperatingLevel: '65', inventoryUom: 't', drawRatePerHour: '2',
   notes: 'Demo draft: awaits engineering approval before stops propagate along it.', state: 'draft', effectiveFrom: `${year}-11-26T02:30:00.000Z`, effectiveTo: null, createdBy: 'u-charlotte',
 };
@@ -94,7 +94,7 @@ describe('page 48 · Plant flow', () => {
     expect(screen.queryByRole('button', { name: 'About Routes' })).toBeNull();
   });
 
-  it('cells: notes, buffer with its levels, usable, yield, "From …", direct and unset buffer values', async () => {
+  it('cells: notes, buffer with its levels, usable, no yield (P6), "From …", direct and unset buffer values', async () => {
     show();
     const draft = await rowOf('fr-1');
     expect(within(draft).getByText('unit100 → unit200')).toBeInTheDocument();
@@ -102,7 +102,9 @@ describe('page 48 · Plant flow', () => {
     expect(within(draft).getByText('Demo: segregated off-grade silo S-120')).toBeInTheDocument();
     expect(within(draft).getByText(/^Levels 5(\.0+)?–65(\.0+)? t$/)).toBeInTheDocument();
     expect(within(draft).getByTitle('40')).toHaveTextContent(/40(\.0+)?\s?t/);
-    expect(within(draft).getByText('0.98')).toBeInTheDocument();
+    expect(draft.textContent).not.toMatch(/yield/i);
+    expect(screen.getByRole('table', { name: 'Material-flow routes' }).querySelectorAll('th')).toHaveLength(8);
+    expect(screen.queryByRole('columnheader', { name: 'Yield' })).toBeNull();
     expect(within(draft).getByText('From 26 Nov 02:30')).toBeInTheDocument();
     expect(draft.textContent).not.toMatch(/open-ended/);
     const direct = await rowOf('fr-2');
@@ -163,7 +165,8 @@ describe('page 48 · Plant flow', () => {
     expect(draft).toHaveTextContent('unit100 → unit200 · Alternate');
     expect(draft).toHaveTextContent(/usable 40(\.0+)? t/);
     expect(draft).toHaveTextContent(/draw 2(\.0+)? t\/h/);
-    expect(draft).toHaveTextContent(/Levels 5(\.0+)?–65(\.0+)? t · yield 0\.98/);
+    expect(draft).toHaveTextContent(/Levels 5(\.0+)?–65(\.0+)? t/);
+    expect(draft.textContent).not.toMatch(/yield/i);
     expect(draft).toHaveTextContent('From 26 Nov 02:30');
     const levels = await screen.findByRole('table', { name: 'Buffer levels' });
     await waitFor(() => expect(within(levels).getAllByRole('columnheader')).toHaveLength(1));

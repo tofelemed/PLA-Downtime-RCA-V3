@@ -96,7 +96,7 @@ test.describe('ADM-01 SuperAdmin plant switching', () => {
 
   test('ADM-01d selecting a plant that does not exist is refused by the API (TENANT_NOT_ALLOWED)', async () => {
     const tomasz = await apiLogin(USERS.tomasz);
-    const missing = await call<ApiErrorBody>(tomasz.token, 'GET', '/v2/feature-flags', undefined, {
+    const missing = await call<ApiErrorBody>(tomasz.token, 'GET', '/v2/sites', undefined, {
       'X-Tenant-Id': '00000000-0000-4000-8000-000000000000',
     });
     expect(missing.status).toBe(403);
@@ -117,7 +117,7 @@ test.describe('ADM-02 OrgAdmin plant isolation', () => {
 
     // API: acting on Partner Plant is refused, and the v1 unit list never shows Partner Plant's units
     const isabel = await apiLogin(USERS.isabel);
-    const refused = await call<ApiErrorBody>(isabel.token, 'GET', '/v2/feature-flags', undefined, { 'X-Tenant-Id': PLANTS.partner.id });
+    const refused = await call<ApiErrorBody>(isabel.token, 'GET', '/v2/sites', undefined, { 'X-Tenant-Id': PLANTS.partner.id });
     expect(refused.status).toBe(403);
     expect(refused.body.code).toBe('TENANT_NOT_ALLOWED');
     const units = await call<UnitRow[]>(isabel.token, 'GET', '/units');

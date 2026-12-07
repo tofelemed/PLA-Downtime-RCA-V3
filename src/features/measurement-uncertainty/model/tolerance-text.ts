@@ -5,8 +5,8 @@ import type { NumberFormat } from '@/features/ux-kit/use-number-format';
 type ToleranceFormat = Pick<NumberFormat, 'text' | 'decimal'>;
 
 /**
- * The unit of an absolute value: the adopted budget's unit of measure, else the unit's own (UI review 38.6, from the
- * read). Empty when neither names one: the figure stands bare, never with a guessed unit.
+ * The unit of an absolute value: the adopted budget's unit of measure, else the quantity unit of the unit's approved
+ * profiles in force (UI review 38.6, 6.4c, from the read). Empty when neither names one: never a guessed unit.
  */
 function uomOf(t: ToleranceInForceView): string {
   return t.justification?.uom ?? t.uom ?? '';
@@ -18,14 +18,17 @@ function originOf(t: ToleranceInForceView): string | null {
   return t.justification.found ? `from ${t.justification.boundary}` : null;
 }
 
-/** "absolute 1.000 t · from pellet_outlet", "5 % · not from a budget", "none (zero)": the tolerance's size and origin. */
+/**
+ * "absolute 1.000 t · from pellet_outlet", "5 % · not from a budget", "none (zero)": the tolerance's size and origin.
+ * An absolute value without a unit says "unit of measure not set" (no profile in force, or profiles in several units).
+ */
 export function toleranceSizeText(t: ToleranceInForceView, format: ToleranceFormat): string {
   if (t.mode === 'zero') return 'none (zero)';
   const origin = originOf(t);
   const tail = origin ? ` · ${origin}` : '';
   if (t.mode === 'percent') return `${format.text(`${t.value} %`)}${tail}`;
   const uom = uomOf(t);
-  return `absolute ${format.decimal(String(t.value), 3)}${uom ? ` ${uom}` : ''}${tail}`;
+  return `absolute ${format.decimal(String(t.value), 3)} ${uom || '(unit of measure not set)'}${tail}`;
 }
 
 /**

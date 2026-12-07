@@ -13,6 +13,7 @@ import { ChangeRow, FieldSpec } from './change-types';
 import { FamilyKind } from './family-changes';
 import { flattenJson, jsonSpecs, pathLabel } from './field-diff';
 import { VALIDITY } from './version-changes';
+import { policyChangeKinds } from '../policy-approval-workflows';
 
 const text = (row: ChangeRow, key: string): string | null =>
   typeof row[key] === 'string' ? row[key] : null;
@@ -248,6 +249,7 @@ export const WORKFLOW_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
   'loss-accounting': policyKind('Approved loss accounting', {
     units: LOSS_ACCOUNTING_UNITS,
   }),
+  ...policyChangeKinds(policyKind),
   'source-status': SOURCE_STATUS,
   disposition: DISPOSITION,
   adjustment: ADJUSTMENT,

@@ -1,4 +1,3 @@
-import type { FeatureFlagKey } from '@/api/v2/types/flags';
 import type { UserView } from '@/api/v2/types/administration';
 import { capabilitiesOf } from '@/features/auth/capabilities';
 import { groupNavigationItems, visibleNavigationItems, type NavGroup } from '@/features/auth/navigation-items';
@@ -20,7 +19,7 @@ export function userRolesInPlant(user: Pick<UserView, 'role' | 'tenantId' | 'pla
  * The menu pages a user reaches in the acting plant, section by section: exactly the capability-gated
  * menu (`capabilitiesOf` + `NAVIGATION_ITEMS`) the user would see, never a per-role guess.
  */
-export function reachableModules(roles: readonly string[], flagsOn: Partial<Record<FeatureFlagKey, boolean>>): NavGroup[] {
-  return groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles), flagsOn));
+export function reachableModules(roles: readonly string[]): NavGroup[] {
+  return groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles)));
 }
 

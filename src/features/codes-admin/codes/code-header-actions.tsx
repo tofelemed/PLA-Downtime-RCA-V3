@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ActionIcon } from '@/lib/icons';
 import { LIBRARIES } from '../model/code-fields';
-import { canHaveChildren } from '../model/code-tree';
 import { CodeCreateDialog } from './code-create-dialog';
 
 export interface CodeHeaderActionsProps {
@@ -19,7 +18,7 @@ export interface CodeHeaderActionsProps {
 export function CodeHeaderActions({ library, code }: CodeHeaderActionsProps) {
   const { canWriteCodes } = useCapabilities();
   const [creating, setCreating] = useState(false);
-  if (!(canWriteCodes && code.active && LIBRARIES[library].hierarchical && canHaveChildren(code))) return null;
+  if (!(canWriteCodes && code.active && LIBRARIES[library].hierarchical)) return null;
   return (
     <>
       <Button variant="outline" onClick={() => setCreating(true)} data-testid="code-new-child">

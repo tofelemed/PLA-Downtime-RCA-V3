@@ -4,7 +4,7 @@ import type { ValueText } from '../model/rule-describe';
 import { useReferenceOptions } from './use-reference-options';
 
 /**
- * Display text of values stored in a rule definition: record ids (units, reason and impact codes) by
+ * Display text of values stored in a rule definition: record ids (units, reason and cost codes) by
  * their name, enum tokens in plain words. Numbers and free text stay as written.
  */
 export function useRuleValueText(schema: RulesSchemaView): ValueText {

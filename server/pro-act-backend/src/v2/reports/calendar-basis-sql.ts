@@ -4,11 +4,9 @@ import { CalendarPolicy } from '../../domain/kpi/calendar-basis';
 import { OccurrenceSpan } from '../../domain/kpi/downtime-measures';
 import { FailureSource, FailureSpan } from '../../domain/kpi/reliability';
 import { BoundedInterval } from '../../domain/time/interval-algebra';
-import {
-  OEE_POLICY_DEFAULT,
-  parseOeePolicy,
-} from '../../periods/engine-policy-bodies';
+import { parseOeePolicy } from '../../periods/engine-policy-bodies';
 import { policyBodiesInForce } from '../../periods/policy-bodies-in-force';
+import { policyNotApproved } from '../../policies/policy-errors';
 
 /**
  * Windows of the periods the run-based figures show (same selection as `SHOWN` without filters: start in
@@ -242,12 +240,14 @@ async function loadFailures(
 
 export interface UnitCalendarPolicy {
   unitId: string;
+  /** micro-stop rule and overlap sharing of the unit's approved `oee_policy` */
   policy: CalendarPolicy;
-  /** false = no `oee_policy` stored for the unit: the D04 defaults apply */
-  stored: boolean;
 }
 
-/** Micro-stop rule and overlap sharing of the `oee_policy` in force per unit (D04 defaults when none is stored). */
+/**
+ * Micro-stop rule and overlap sharing of the approved `oee_policy` in force per unit. A unit without one is 422
+ * POLICY_NOT_APPROVED naming it (the first in `unitIds` order); no code default stands in (owner N4).
+ */
 export async function loadCalendarPolicies(
   manager: EntityManager,
   key: { tenantId: string; unitIds: string[]; at: Date },
@@ -263,10 +263,10 @@ export async function loadCalendarPolicies(
   );
   return key.unitIds.map((unitId, index) => {
     const body = bodies[index];
-    const oee = body === undefined ? OEE_POLICY_DEFAULT : parseOeePolicy(body);
+    if (body === undefined) throw policyNotApproved('oee_policy', unitId);
+    const oee = parseOeePolicy(body);
     return {
       unitId,
-      stored: body !== undefined,
       policy: {
         microStopSeconds: oee.microStopSeconds,
         microStopSecondsByAssetClass: oee.microStopSecondsByAssetClass,

@@ -5,7 +5,8 @@
  * All data is created via backend API calls.
  */
 
-import { apiRequest, authenticate, AuthTokens, NamedEntityRef } from './api-helpers';
+import { randomUUID } from 'node:crypto';
+import { apiRequest, approvePlantRuleDrafts, authenticate, AuthTokens, NamedEntityRef } from './api-helpers';
 
 export interface TestFixture {
   tokens: AuthTokens;
@@ -36,18 +37,22 @@ export async function createTestFixture(): Promise<TestFixture> {
 
   // Create tenant with unique timestamp and random suffix
   const tenantUniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-  const tenant = await apiRequest<NamedEntityRef>('/tenants', {
+  const tenant = await apiRequest<NamedEntityRef>('/v2/tenants', {
     method: 'POST',
     token: tokens.accessToken,
+    headers: { 'Idempotency-Key': randomUUID() },
     body: JSON.stringify({
       name: `E2E Test Tenant ${tenantUniqueId}`,
       code: `E2E-TENANT-${tenantUniqueId}`,
       organizationId: organization.id,
+      timezone: 'Asia/Tehran',
       // required since Task 1.6: the HDPE week
       weekStart: 'saturday',
       weekendDays: [4, 5],
     }),
   });
+  // a new plant's rules are drafts until signed off (6.3a, N4); the SuperAdmin approves them (N3 revised)
+  await approvePlantRuleDrafts(tokens.accessToken, tenant.id);
 
   // Create unit
   const unit = await apiRequest<NamedEntityRef>('/units', {

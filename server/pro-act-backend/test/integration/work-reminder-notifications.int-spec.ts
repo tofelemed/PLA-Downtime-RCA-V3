@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { uncodedBacklogRows } from '../../src/notifications/downtime-alerts';
 import { HolderCache } from '../../src/notifications/notification-rows';
-import { workReminderConfig } from '../../src/notifications/work-reminder-config';
+import { WORK_REMINDER_DEFAULT } from '../../src/domain/notifications/work-reminder-policy';
 import { WorkReminderJob } from '../../src/notifications/work-reminder.job';
 import { WorkReminderNotifier } from '../../src/notifications/work-reminder-notifier';
 import { NotificationsV2Module } from '../../src/v2/notifications/notifications-v2.module';
@@ -310,7 +310,7 @@ describe('work and downtime reminders (item 6)', () => {
       uncodedBacklogRows(harness.dataSource.manager, {
         tenantId,
         asOf,
-        config: workReminderConfig(),
+        timings: { ...WORK_REMINDER_DEFAULT, lookbackDays: 62 }, // the template reminders; 62-day look-back
         holders: new HolderCache(() => Promise.resolve([ids.owner])),
       });
 

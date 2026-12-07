@@ -17,7 +17,7 @@ export const VALUATION_VIEWS = [
 ] as const;
 export type ValuationView = (typeof VALUATION_VIEWS)[number];
 
-/** Totals-only view: margin + time cost of impact codes the policy marks as independent cost components. */
+/** Totals-only view: margin + time cost of cost codes the policy marks as independent cost components. */
 export const INDEPENDENT_VIEW = 'independent_components';
 export type TotalsView = ValuationView | typeof INDEPENDENT_VIEW;
 
@@ -57,9 +57,9 @@ export type DemandRule = (typeof DEMAND_RULES)[number];
 /** Policy v3 rules of the `economic_impact` view (SME V2–V4, V8); absent on v1 / v2 bodies. */
 export interface EconomicRules {
   demandRule: DemandRule;
-  /** impact code id → disposition of the quality loss it names */
+  /** cost code id → disposition of the quality loss it names */
   qualityDispositions: Readonly<Record<string, QualityDisposition>>;
-  /** disposition of quality lines without a mapped impact code; null = such lines stay unvalued */
+  /** disposition of quality lines without a mapped cost code; null = such lines stay unvalued */
   defaultQualityDisposition: QualityDisposition | null;
   /** V4: manual availability lines get a cost-per-hour value from the hours of their evidenced events */
   manualLineHours: boolean;
@@ -97,7 +97,7 @@ export interface ValuationPolicySnapshot {
 export interface ValuationRateSnapshot {
   id: string;
   version: number;
-  /** profile id (margin / standard cost) or impact code id (cost per hour) */
+  /** profile id (margin / standard cost) or cost code id (cost per hour) */
   ownerId: string;
   basis: ValuationBasis;
   value: string;

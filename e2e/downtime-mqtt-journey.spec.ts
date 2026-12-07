@@ -202,7 +202,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
 
     await signInReadOnly(page, 'admin');
     await page.goto('/connectivity?tab=quarantine&state=any');
-    await expect(page.getByRole('link', { name: /Unknown reason \/ impact code/ }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('link', { name: /Unknown reason \/ cost code/ }).first()).toBeVisible({ timeout: 60_000 });
     await page.goto(`/connectivity/quarantine/${UNIT_QUARANTINE}`);
     await expect(page.getByText('Resolved').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Pelletizer1').first()).toBeVisible();

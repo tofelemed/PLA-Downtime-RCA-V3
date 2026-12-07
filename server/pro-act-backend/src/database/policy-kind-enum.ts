@@ -3,8 +3,7 @@ import { QueryRunner } from 'typeorm';
 /**
  * Removes one value of `accounting_policy_kind` in a migration's `down` (Postgres cannot drop an enum
  * value): the kind's policy versions are deleted, then the type is rebuilt from the values that remain, in
- * their order. `up` adds a value with `ADD VALUE IF NOT EXISTS`, which commutes with other migrations that
- * add kinds.
+ * their order. `addPolicyKind` is its mirror for `up`.
  */
 export async function dropPolicyKind(
   queryRunner: QueryRunner,
@@ -14,12 +13,47 @@ export async function dropPolicyKind(
     `DELETE FROM "accounting_policies" WHERE "policy_kind"::text = $1`,
     [kind],
   );
+  const values = await currentKinds(queryRunner);
+  await rebuildPolicyKind(
+    queryRunner,
+    values.filter((value) => value !== kind),
+  );
+}
+
+/**
+ * Adds one value of `accounting_policy_kind` in a migration's `up` by rebuilding the type (the current values, in
+ * their order, then `kind`), never with `ADD VALUE`: every runner applies pending migrations in one transaction,
+ * and Postgres refuses to use, in that transaction, a value just added to a type committed earlier ("unsafe use
+ * of new value"). A type created in this transaction may use its new value at once, so the same migration can
+ * insert rows of the kind. A kind already present is left as it is.
+ */
+export async function addPolicyKind(
+  queryRunner: QueryRunner,
+  kind: string,
+): Promise<void> {
+  const values = await currentKinds(queryRunner);
+  if (values.includes(kind)) return;
+  await rebuildPolicyKind(queryRunner, [...values, kind]);
+}
+
+/** The labels of `accounting_policy_kind`, in their order. */
+async function currentKinds(queryRunner: QueryRunner): Promise<string[]> {
   const rows = (await queryRunner.query(
     `SELECT e.enumlabel AS "value" FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
-      WHERE t.typname = 'accounting_policy_kind' AND e.enumlabel <> $1 ORDER BY e.enumsortorder`,
-    [kind],
+      WHERE t.typname = 'accounting_policy_kind' ORDER BY e.enumsortorder`,
   )) as Array<{ value: string }>;
-  const values = rows.map((r) => `'${r.value}'`).join(', ');
+  return rows.map((row) => row.value);
+}
+
+/**
+ * Recreates `accounting_policy_kind` with exactly `values` (rename, create, retype the column, drop the old type),
+ * with the indexes and the unique constraint that name the column dropped first and recreated after.
+ */
+async function rebuildPolicyKind(
+  queryRunner: QueryRunner,
+  values: readonly string[],
+): Promise<void> {
+  const labels = values.map((value) => `'${value.replace(/'/g, "''")}'`);
   const dependents = await dropDependentIndexes(queryRunner);
   await queryRunner.query(
     `DROP INDEX "public"."IDX_accounting_policies_lookup"`,
@@ -31,7 +65,7 @@ export async function dropPolicyKind(
     `ALTER TYPE "public"."accounting_policy_kind" RENAME TO "accounting_policy_kind_old"`,
   );
   await queryRunner.query(
-    `CREATE TYPE "public"."accounting_policy_kind" AS ENUM(${values})`,
+    `CREATE TYPE "public"."accounting_policy_kind" AS ENUM(${labels.join(', ')})`,
   );
   await queryRunner.query(
     `ALTER TABLE "accounting_policies" ALTER COLUMN "policy_kind" TYPE "public"."accounting_policy_kind" ` +

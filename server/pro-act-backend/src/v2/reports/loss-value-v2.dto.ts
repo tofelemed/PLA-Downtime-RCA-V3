@@ -27,7 +27,7 @@ export class LossValueReportQueryDto extends ReportWindowQueryDto {
     description:
       'margin = commercial opportunity (contribution margin), standard_cost = standard cost view, ' +
       'operational_cost = cost per hour of downtime, independent_components = margin + time cost of the ' +
-      'impact codes the policy marks independent, economic_impact = lost contribution on unrecovered sales ' +
+      'cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales ' +
       '+ incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of ' +
       "the tenant's newest approved valuation policy (SME V8), margin when none is approved.",
   })

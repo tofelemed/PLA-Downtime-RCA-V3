@@ -1,6 +1,6 @@
 /**
  * DEMO RCA trigger policy of a showcase plant: a tenant-wide `rca_policy` version marked "Demo" in its
- * notes, recorded by a manager before the events are written so the triggers and the approvals of the run
+ * notes, drafted by a manager and approved by another (C02) before the events are written so the triggers and the approvals of the run
  * evaluate with it. Illustrative values only — never a product default (the product seeds the SME D17
  * pilot without a money limit):
  * - a 3,000 USD money limit so the cost trigger can fire on approved value;
@@ -43,7 +43,7 @@ export async function seedRcaPolicy(ctx: ShowcaseContext): Promise<void> {
     '  Demo: recording the illustrative RCA trigger policy version (not a product default)',
   );
   if (ctx.dryRun) return;
-  await manager.post(
+  const draft = await manager.post<PolicyRow>(
     '/v2/rca-policies',
     {
       durationThresholdSeconds: current.durationThresholdSeconds,
@@ -65,4 +65,11 @@ export async function seedRcaPolicy(ctx: ShowcaseContext): Promise<void> {
     },
     'demo rca policy',
   );
+  await ctx
+    .approverOtherThan(ctx.persona('managers', 0))
+    .post(
+      `/v2/policy-versions/${draft.id}/approve`,
+      {},
+      'approve demo rca policy',
+    );
 }

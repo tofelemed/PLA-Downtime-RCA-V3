@@ -2,13 +2,12 @@ import { v2Request } from '../client';
 import { v2Session } from '../config';
 import type { BrandingView, PlantView } from '../types/administration';
 import type { ListResponse } from '../types/envelopes';
-import type { FeatureFlagsView, SiteView } from '../types/flags';
 import type { DirectoryOrganization, DirectoryPlant } from '../types/plant-directory';
+import type { SiteView } from '../types/sites';
 
 /** `GET /v2/session/bootstrap`: each part is the body of the endpoint the shell would call for it. */
 export interface SessionBootstrap {
   branding: BrandingView;
-  featureFlags: FeatureFlagsView;
   unreadNotifications: { unread: number };
   sites: ListResponse<SiteView>;
   plant: PlantView;
@@ -18,7 +17,6 @@ export interface SessionBootstrap {
 /** What each shell query takes from the bootstrap. */
 const PARTS = {
   branding: (b: SessionBootstrap) => b.branding,
-  featureFlags: (b: SessionBootstrap) => b.featureFlags,
   unreadNotifications: (b: SessionBootstrap) => b.unreadNotifications,
   sites: (b: SessionBootstrap) => b.sites,
   plant: (b: SessionBootstrap) => b.plant,

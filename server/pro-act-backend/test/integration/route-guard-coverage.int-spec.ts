@@ -83,7 +83,7 @@ describe('route guard coverage (B14, plan 0.4)', () => {
     const libraries = registeredControllers().filter(
       (controller) => controller.prototype instanceof CodeLibraryV2Controller,
     );
-    expect(libraries).toHaveLength(5);
+    expect(libraries).toHaveLength(3);
     const shared = new Set(
       Object.getOwnPropertyNames(CodeLibraryV2Controller.prototype),
     );
@@ -91,7 +91,7 @@ describe('route guard coverage (B14, plan 0.4)', () => {
       (entry) => shared.has(entry.handler),
     );
     // 7 shared routes (list, get, versions, references, create, change, retire) per library
-    expect(entries).toHaveLength(35);
+    expect(entries).toHaveLength(21);
     expect(
       entries.every(
         (entry) =>
@@ -105,7 +105,6 @@ describe('route guard coverage (B14, plan 0.4)', () => {
       expect.arrayContaining([
         'PUT /oee-codes/:id',
         'POST /reason-codes/:id/retire',
-        'GET /failure-code-groups/:id/versions',
       ]),
     );
   });

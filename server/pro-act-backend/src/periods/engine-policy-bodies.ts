@@ -6,15 +6,14 @@ import {
 } from './reconciliation-options';
 import { parseStopEventOptions, StopEventOptions } from './stop-event-options';
 
-/** `oee_policy` body (contracts/policies/oee_policy.schema.json, D04). */
+/**
+ * `oee_policy` body (contracts/policies/oee_policy.schema.json, D04). Older stored bodies may still hold
+ * four keys no engine reads (P6, C07); the parser ignores them and approved bodies are never rewritten.
+ */
 export interface OeePolicy {
   plannedStopsInsideScheduleReduceAvailability: boolean;
   derateComponent: 'performance' | 'availability';
   microStopSeconds: number;
-  idealTimeWeighting: boolean;
-  maxUnknownShare: number;
-  reconciledOeeTileEnabled: boolean;
-  streamCombinationRule: string;
   defaultLedgerView: 'plan' | 'capacity';
   /**
    * SME Q11 / D7: how overlapping stops share time. New versions default to `first_out` (14 Oct 2026); a
@@ -69,10 +68,6 @@ export const OEE_POLICY_DEFAULT: OeePolicy = {
   plannedStopsInsideScheduleReduceAvailability: true,
   derateComponent: 'performance',
   microStopSeconds: 60,
-  idealTimeWeighting: true,
-  maxUnknownShare: 0,
-  reconciledOeeTileEnabled: true,
-  streamCombinationRule: 'per_product_and_combined_when_compatible',
   defaultLedgerView: 'plan',
   overlapAllocation: 'first_out',
   transitionAllowanceInPlan: 'planned',
@@ -139,16 +134,6 @@ export function parseOeePolicy(body: unknown): OeePolicy {
       'derateComponent',
     ),
     microStopSeconds: nonNegative(value.microStopSeconds, 'microStopSeconds'),
-    idealTimeWeighting: flag(value.idealTimeWeighting, 'idealTimeWeighting'),
-    maxUnknownShare: nonNegative(value.maxUnknownShare, 'maxUnknownShare'),
-    reconciledOeeTileEnabled: flag(
-      value.reconciledOeeTileEnabled,
-      'reconciledOeeTileEnabled',
-    ),
-    streamCombinationRule:
-      typeof value.streamCombinationRule === 'string'
-        ? value.streamCombinationRule
-        : '',
     defaultLedgerView: oneOf(
       value.defaultLedgerView,
       ['plan', 'capacity'],

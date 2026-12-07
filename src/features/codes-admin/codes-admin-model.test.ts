@@ -49,13 +49,6 @@ describe('code tree editing (plan 3.8, T18 UI)', () => {
     expect(canDrop(codes, 'leaf', null)).toBe(true);
     expect(canDrop(codes, 'root', null)).toBe(false);
   });
-
-  it('keeps failure groups one level apart (class → problem → cause → remedy)', () => {
-    const groups = [code('c', null, { groupKind: 'class' }), code('p', 'c', { groupKind: 'problem' }), code('x', null, { groupKind: 'class' }), code('k', 'p', { groupKind: 'cause' })];
-    expect(moveTargets(groups, 'p').map((entry) => entry.id)).toEqual(['x']);
-    expect(moveTargets(groups, 'k').map((entry) => entry.id)).toEqual([]);
-    expect(canDrop(groups, 'p', null)).toBe(false);
-  });
 });
 
 describe('version diff display', () => {

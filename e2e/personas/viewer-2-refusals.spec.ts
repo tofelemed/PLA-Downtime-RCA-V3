@@ -14,7 +14,7 @@ import {
  * Nadia: a plan draft, a reason code, a valuation policy, an RCA case, and the raw API.
  */
 /**
- * Role-gated routes (plans, codes, policies, RCAs, flags) are refused by the RolesGuard, which runs before the
+ * Role-gated routes (plans, codes, policies, RCAs) are refused by the RolesGuard, which runs before the
  * WriteAccessGuard (last in the chain): a viewer gets 403 FORBIDDEN_ROLE there and READ_ONLY_ROLE only on
  * member-level routes (production events, tasks). Both are refusals of kind "role"; the code seen is recorded.
  */
@@ -208,7 +208,7 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     expect(cases.body.items.filter((item) => item.title === title)).toEqual([]);
   });
 
-  test('R6 Nadia (API): POST /v2/production-events, a reason code and a flag write answer 403 READ_ONLY_ROLE; nothing is created', async () => {
+  test('R6 Nadia (API): POST /v2/production-events and a reason code answer 403 READ_ONLY_ROLE; nothing is created', async () => {
     const unit = demoUnits[0];
     const event = await command<ApiErrorBody & { id?: string }>(nadia.token, '/v2/production-events', {
       unitId: unit.id, startTime: '2026-10-05T06:00:00.000Z', durationSeconds: 600, physicalType: 'downtime', description: tag('R6'),
@@ -219,12 +219,6 @@ test.describe('Viewer — every write in Demo Plant is refused (READ_ONLY_ROLE)'
     const code = await command<ApiErrorBody>(nadia.token, '/v2/reason-codes', { code: tag('R6-code'), name: 'refused' }, DEMO_HEADER);
     expect(code.status).toBe(403);
     expect(REFUSAL_CODES).toContain(code.body.code);
-    // the flag is already on; a refused PUT of the same value can never switch anything off
-    const flag = await call<ApiErrorBody>(nadia.token, 'PUT', '/v2/feature-flags/v2.rca', { enabled: true }, DEMO_HEADER);
-    expect(flag.status).toBe(403);
-    expect(REFUSAL_CODES).toContain(flag.body.code);
-    note(test.info(), 'observation', `API refusal codes: production event=${event.body.code}, reason code=${code.body.code}, feature flag=${flag.body.code}`);
-    const flags = await call<ListBody<{ key: string; enabled: boolean }>>(nadia.token, 'GET', '/v2/feature-flags', undefined, DEMO_HEADER);
-    expect(flags.body.items.find((item) => item.key === 'v2.rca')?.enabled).toBe(true);
+    note(test.info(), 'observation', `API refusal codes: production event=${event.body.code}, reason code=${code.body.code}`);
   });
 });

@@ -36,7 +36,6 @@ export interface FlowRouteView extends VersionFields {
   fromUnitId: string;
   toUnitId: string;
   routeRole: 'feed' | 'alternate';
-  yieldFactor: string;
   bufferName: string | null;
   usableInventory: string | null;
   minOperatingLevel: string | null;

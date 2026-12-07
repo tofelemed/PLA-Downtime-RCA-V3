@@ -34,6 +34,11 @@ const PINS: ReadonlyArray<[mirror: readonly string[], file: string, name: string
   [Mirror.TOLERANCE_ADOPTERS, 'v2/uncertainty/uncertainty-roles.ts', 'TOLERANCE_ADOPTERS'],
   [Mirror.SOURCE_AUTHORITY_WRITERS, 'v2/source-authority/source-authority-roles.ts', 'SOURCE_AUTHORITY_WRITERS'],
   [Mirror.SOURCE_AUTHORITY_APPROVERS, 'v2/source-authority/source-authority-roles.ts', 'SOURCE_AUTHORITY_APPROVERS'],
+  [Mirror.PLANT_RULE_WRITERS, 'policies/plant-policy-roles.ts', 'PLANT_RULE_WRITERS'],
+  [Mirror.PLANT_RULE_APPROVERS, 'policies/plant-policy-roles.ts', 'PLANT_RULE_APPROVERS'],
+  [Mirror.OEE_RCA_RULE_ROLES, 'policies/plant-policy-roles.ts', 'OEE_RCA_RULE_ROLES'],
+  [Mirror.WORK_REMINDER_WRITERS, 'policies/plant-policy-roles.ts', 'WORK_REMINDER_WRITERS'],
+  [Mirror.WORK_REMINDER_APPROVERS, 'policies/plant-policy-roles.ts', 'WORK_REMINDER_APPROVERS'],
   [Mirror.DELEGATION_WRITERS, 'v2/administration/administration-roles.ts', 'DELEGATION_WRITERS'],
   [Mirror.UNIT_IMPACT_RULE_WRITERS, 'v2/plant-model/unit-impact-roles.ts', 'UNIT_IMPACT_RULE_WRITERS'],
   [Mirror.UNIT_IMPACT_RULE_APPROVERS, 'v2/plant-model/unit-impact-roles.ts', 'UNIT_IMPACT_RULE_APPROVERS'],
@@ -68,12 +73,6 @@ describe('server role sets mirror', () => {
 
   it('replay needs the same roles as the other integration writes', () => {
     expect(serverList('v2/intake/intake-roles.ts', 'REPLAY_ROLES')).toEqual([...Mirror.INTEGRATION_WRITERS]);
-  });
-
-  it('feature flags are switched by manager approvers only', () => {
-    const text = readFileSync(join(SERVER, 'v2/feature-flags/feature-flags-v2.controller.ts'), 'utf8');
-    const roles = [...text.matchAll(/@Roles\(([^)]*)\)/g)].map((m) => m[1].replace(/'/g, '').split(/,\s*/));
-    expect(roles).toEqual([[...Mirror.FLAG_WRITERS]]);
   });
 
   it('RCA policies are written by manager approvers only', () => {

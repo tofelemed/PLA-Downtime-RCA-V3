@@ -14,7 +14,7 @@ import { isRatioBasis, validateValuationForm, valuationCreateBody, type FieldErr
 import { refusalOf } from '../model/refusal';
 
 /**
- * Bases a profile owns (per quantity); cost per hour belongs to impact codes. SME V2: the per-tonne product
+ * Bases a profile owns (per quantity); cost per hour belongs to cost codes. SME V2: the per-tonne product
  * values of the economic view (scrap cost, salvage, disposal, downgrade price difference, rework cost) and
  * the rework yield — recovered per reworked quantity, a ratio without currency, used where no recovery is
  * recorded.

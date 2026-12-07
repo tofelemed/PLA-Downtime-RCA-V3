@@ -1,11 +1,12 @@
 /**
- * The organisations, plants, units, products and feature flags the demo personas live in. Rows are
+ * The organisations, plants (with approved demo plant rules), units and products the demo personas live in. Rows are
  * ensured by code through the same SQL path `scripts/seed-demo-users.ts` uses, so re-runs keep what
  * exists and only report what they created.
  */
 import { randomUUID } from 'crypto';
 import { Client } from 'pg';
 import { ensureDemoTransitionPolicy } from './demo-oee-policy';
+import { ensureDemoPlantRules } from './demo-plant-rules';
 import { DEMO_PLANT_UNIT_CODES, PlantKey } from './persona-catalog';
 
 export interface PlantRow {
@@ -113,30 +114,6 @@ async function ensureTenantRow(
   return id;
 }
 
-/** Copies every feature flag of `from` onto `to` (same keys, same values); existing rows are updated. */
-async function copyFeatureFlags(
-  client: Client,
-  from: PlantRow,
-  to: PlantRow,
-  summary: WorldSummary,
-): Promise<void> {
-  const source = await client.query<{ key: string; enabled: boolean }>(
-    `SELECT key, enabled FROM feature_flags WHERE tenant_id = $1 ORDER BY key`,
-    [from.id],
-  );
-  for (const flag of source.rows) {
-    const result = await client.query<{ inserted: boolean }>(
-      `INSERT INTO feature_flags (id, tenant_id, key, enabled, row_version)
-       VALUES ($1, $2, $3, $4, 1)
-       ON CONFLICT (tenant_id, key) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()
-       RETURNING (xmax = 0) AS inserted`,
-      [randomUUID(), to.id, flag.key, flag.enabled],
-    );
-    const bucket = result.rows[0].inserted ? summary.created : summary.kept;
-    bucket.push(`feature_flags ${to.code}/${flag.key}=${flag.enabled}`);
-  }
-}
-
 async function ensurePlants(
   client: Client,
   organizations: DemoWorld['organizations'],
@@ -154,8 +131,23 @@ async function ensurePlants(
       summary,
     );
     plants[key] = { id, code: plant.code, name: plant.name, organizationId };
+    await rulesOf(client, plants[key], summary);
   }
   return plants;
+}
+
+/** Approved demo plant rules of a demo plant (see `demo-plant-rules.ts`). */
+async function rulesOf(
+  client: Client,
+  plant: PlantRow,
+  summary: WorldSummary,
+): Promise<void> {
+  const created = await ensureDemoPlantRules(client, plant.id);
+  if (created.length > 0) {
+    summary.created.push(`plant rules ${plant.code}: ${created.join(', ')}`);
+  } else {
+    summary.kept.push(`plant rules ${plant.code}`);
+  }
 }
 
 export async function ensureDemoWorld(
@@ -199,7 +191,6 @@ export async function ensureDemoWorld(
       summary,
     );
   }
-  await copyFeatureFlags(client, plants.demoPlant, plants.demoPlant2, summary);
   // the showcase history with grade transitions lives in the Demo Plant (LA-08)
   await ensureDemoTransitionPolicy(client, plants.demoPlant, summary);
   return { organizations, plants, units };
@@ -238,6 +229,7 @@ export async function ensureHdpeWorld(
     name: 'HDPE',
     organizationId,
   };
+  await rulesOf(client, plant, summary);
   const units = new Map<string, string>();
   for (const unit of UNITS.filter((row) => row.plant === 'demoPlant')) {
     units.set(
@@ -252,21 +244,4 @@ export async function ensureHdpeWorld(
     plants: { demoPlant: plant, demoPlant2: plant, partnerPlant: plant },
     units,
   };
-}
-
-/** Current value of one flag per plant (registry default `false` when unset), for the verify probes. */
-export async function flagValues(
-  client: Client,
-  world: DemoWorld,
-  key: string,
-): Promise<Record<PlantKey, boolean>> {
-  const values = {} as Record<PlantKey, boolean>;
-  for (const plant of Object.keys(world.plants) as PlantKey[]) {
-    const result = await client.query<{ enabled: boolean }>(
-      `SELECT enabled FROM feature_flags WHERE tenant_id = $1 AND key = $2`,
-      [world.plants[plant].id, key],
-    );
-    values[plant] = result.rows[0]?.enabled ?? false;
-  }
-  return values;
 }

@@ -34,7 +34,7 @@ describe('valuation policy form and status', () => {
     expect(Object.keys(copied).filter((key) => /^fx|^currency$/.test(key))).toEqual([]);
   });
 
-  it('validates the start; impact codes are sent only for independent components', () => {
+  it('validates the start; cost codes are sent only for independent components', () => {
     const values = { ...policyFormOf(null), effectiveFrom: '2026-11-01T02:30:00.000Z', independentImpactCodeIds: ['c1'] };
     expect(validatePolicyForm(values, NOW)).toEqual({});
     expect(policyCreateBody(values)).toEqual({

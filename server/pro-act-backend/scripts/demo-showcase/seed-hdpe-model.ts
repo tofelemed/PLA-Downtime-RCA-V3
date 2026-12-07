@@ -119,7 +119,6 @@ async function proposedReworkRoute(ctx: ShowcaseContext): Promise<void> {
       fromUnitId,
       toUnitId,
       routeRole: 'alternate',
-      yieldFactor: '0.98',
       bufferName: 'Demo: segregated off-grade silo S-120',
       usableInventory: '40',
       minOperatingLevel: '5',

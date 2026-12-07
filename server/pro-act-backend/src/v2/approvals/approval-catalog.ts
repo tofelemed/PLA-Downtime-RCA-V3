@@ -138,7 +138,7 @@ export const VERSION_APPROVALS: ApprovalDefinition[] = [
     unit: 'r.fromUnitId',
     secondUnit: 'r.toUnitId',
     title: "r.routeRole || ' route'",
-    summary: "concat('To unit ', r.toUnitId, ' · yield ', r.yieldFactor)",
+    summary: "concat('To unit ', r.toUnitId)",
     href: "'/master-data/plant-flow#flow-route-' || r.id",
     resource: 'flow-routes',
   },

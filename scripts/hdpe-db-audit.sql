@@ -17,7 +17,10 @@ END $$;
 SELECT id AS plant_id FROM tenants WHERE code = 'demo-plant' \gset
 SELECT id AS unit_id FROM units WHERE tenant_id = :'plant_id' AND code = 'unit100' \gset
 
-SELECT 'hierarchy' AS audit, t.name AS plant, u.code, a.name AS extruder, u.capacity, u.unit_of_measure
+-- P6 6.4c: units carry no capacity or unit of measure; the approved production profiles own the quantity unit
+SELECT 'hierarchy' AS audit, t.name AS plant, u.code, a.name AS extruder,
+       (SELECT string_agg(DISTINCT f.quantity_uom, ',') FROM production_profiles f
+         WHERE f.unit_id = u.id AND f.state = 'approved') AS profile_quantity_uom
 FROM tenants t JOIN units u ON u.tenant_id = t.id JOIN assets a ON a.unit_id = u.id::text
 WHERE t.id = :'plant_id' AND a.name IN ('Extruder1', 'Extruder2') ORDER BY u.code;
 

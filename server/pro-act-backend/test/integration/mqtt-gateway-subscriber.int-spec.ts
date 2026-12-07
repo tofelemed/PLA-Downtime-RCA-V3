@@ -32,6 +32,10 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
   const counters = () => w.health(connection)?.counters;
 
   it('waits for the plant time zone without revealing its secret, then starts on the next sweep', async () => {
+    // the event world's plants have a zone since P1 1.4 (UTC); this case starts from a plant without one
+    await w.rows(`UPDATE tenants SET timezone = NULL WHERE id = $1`, [
+      w.world.tenantA,
+    ]);
     const prepare = jest.spyOn(w.app.get(MqttAdapter), 'prepare');
     connection = await w.createConnection('HDPE gateway', {
       mqtt: {

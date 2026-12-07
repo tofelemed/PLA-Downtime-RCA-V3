@@ -5,6 +5,7 @@ import type { GridWorkflowState } from '@/api/v2/types/period-overview';
 import type { DayView } from '@/api/v2/types/production-day';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
+import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { DAY_STATE_LABELS, DAY_STATE_TONES, labelOf } from '@/features/ux-kit/labels';
@@ -58,6 +59,17 @@ function DayPeriods({ day, isDay }: { day: DayView; isDay: boolean }) {
   );
 }
 
+/** A day that failed to load (e.g. 422 POLICY_NOT_APPROVED, owner N4) reads in place: no coding verdict, no Certify. */
+function DayLoadError({ localDate, error, onRetry }: { localDate: string; error: unknown; onRetry: () => void }) {
+  const pref = useCalendarPreference();
+  if (!error) return null;
+  return (
+    <Section framed title={`Production day ${formatShortDate(localDate, pref, false)}`} headingLevel={3}>
+      <DataState state="error" error={error} onRetry={onRetry} />
+    </Section>
+  );
+}
+
 /**
  * The production day of the period (owner decision 14 Oct 2026, SME R2), the "Production day 29 Oct" card (page 10
  * ruling 21): its shifts' workflow, the roll-up of the approved shifts and the one approval that certifies the day —
@@ -74,7 +86,7 @@ export function DayCertificationPanel({ unitId, localDate }: { unitId: string; l
   const certify = useCertifyDay();
   const day = query.data;
   const { isDay, isDeclared } = usePeriodRegime({ ...day, unitId });
-  if (!day) return null;
+  if (!day) return <DayLoadError localDate={localDate} error={query.error} onRetry={() => void query.refetch()} />;
   const submitted = !isSuperAdmin && day.periods.some((p) => p.submittedBy === userId);
   const offered = canCertifyDay && day.state === 'ready';
   return (

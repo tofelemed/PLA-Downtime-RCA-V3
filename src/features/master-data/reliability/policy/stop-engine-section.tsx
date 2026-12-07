@@ -20,7 +20,7 @@ const TITLE = 'Stop detection';
 
 /**
  * The stop detection settings in force for the scope (page 51 rulings 5, 11, 13): "Preview derived stops" before
- * "Record new version" in the card head; the form opens in a side panel.
+ * "Propose new version" in the card head; the form opens in a side panel.
  */
 export function StopEngineSection({ unitId, canWrite, format }: StopEngineSectionProps) {
   const policy = useStopEnginePolicy(unitId);

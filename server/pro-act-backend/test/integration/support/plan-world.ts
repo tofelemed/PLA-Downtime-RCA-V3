@@ -89,9 +89,14 @@ export class PlanWorld {
   financeB = '';
   financeApproverB = '';
 
+  /** false: the plants start without approved plant rules (set before `start`, Task 6.3a) */
+  plantRules = true;
+
   async start(): Promise<void> {
     await this.harness.start();
-    this.world = await seedEventWorld(this.harness.dataSource);
+    this.world = await seedEventWorld(this.harness.dataSource, {
+      plantRules: this.plantRules,
+    });
     await this.seedProducts();
     this.app = await createIntegrationApp(this.harness, {
       modules: [
@@ -319,7 +324,7 @@ export class PlanWorld {
     ];
     for (const [id, code, tenantId] of products) {
       await this.rows(
-        `INSERT INTO products (id, name, code, tenant_id, uom) VALUES ($1, $2, $3, $4, 't')`,
+        `INSERT INTO products (id, name, code, tenant_id) VALUES ($1, $2, $3, $4)`,
         [id, code, `${code}-${id.slice(0, 8)}`, tenantId],
       );
     }

@@ -2,6 +2,7 @@ import { ACTUALS_ENGINE_VERSION } from '../../src/periods/actuals-runner.service
 import { randomUUID } from 'crypto';
 import { A, ActualsWorld, SliceActualsBody } from './support/actuals-world';
 import { ApiError, DAY1, DAY3 } from './support/plan-world';
+import { signToken } from './support/test-app';
 
 interface BudgetBody {
   id: string;
@@ -28,6 +29,8 @@ interface ToleranceInForceBody {
 }
 
 interface AdoptedBody {
+  policyId: string;
+  state: string;
   version: number;
   tolerance: { mode: string; value: number; uncertaintyBudgetId?: string };
   justification: {
@@ -53,13 +56,15 @@ const counter = (from: number): Array<[number, string]> =>
  * the 200 t with a substitution flag in the period detail; the hierarchy API checks its ranks. E4:
  * uncertainty budgets through `/v2/uncertainty-budgets` (server maths 4.24 t / 8.49 t, maker-checker by
  * the metrology / instrumentation owner, effective-dated succession) and an explicit adoption as the
- * unit's absolute tolerance by production accounting — other units keep the zero default.
+ * unit's absolute tolerance by production accounting, a proposed version a second person approves (C02) — other
+ * units keep the zero default.
  */
 describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', () => {
   const env = new ActualsWorld();
   let accountant = '';
   let checker = '';
   let adopter = '';
+  let toleranceApprover = '';
   let integration = '';
 
   beforeAll(async () => {
@@ -68,6 +73,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     accountant = await env.unitUser(unitA3, 'production_accountant');
     checker = await env.unitUser(unitA3, 'metrology_approver');
     adopter = await env.unitUser(unitA3, 'production_accountant');
+    toleranceApprover = await env.unitUser(unitA3, 'manager_approver');
     integration = await env.unitUser(unitA3, 'integration_admin');
     await env.materialize([unitA3], DAY1, DAY3);
   });
@@ -280,7 +286,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     expect((range.body as ApiError).code).toBe('INVALID_RANGE');
   });
 
-  it('E4: maker-checker by the metrology owner, then an explicit adoption as the absolute tolerance', async () => {
+  it('E4: maker-checker by the metrology owner, then an explicit adoption as the absolute tolerance, approved by a second person', async () => {
     const proposed = await propose();
     expect(proposed).toMatchObject({
       state: 'proposed',
@@ -316,6 +322,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     if (adoption.status !== 200) throw new Error(JSON.stringify(adoption.body));
     expect(adoption.status).toBe(200);
     const adopted = adoption.body as AdoptedBody;
+    expect(adopted.state).toBe('proposed');
     expect(adopted.tolerance).toMatchObject({
       mode: 'absolute',
       value: 8.48528137,
@@ -325,6 +332,19 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       expandedUncertainty: '8.48528137',
       valueMatchesExpandedUncertainty: true,
     });
+    const ownAdoption = await env
+      .post(`policy-versions/${adopted.policyId}/approve`, {}, adopter)
+      .set('Idempotency-Key', randomUUID())
+      .expect(403);
+    expect((ownAdoption.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    await env
+      .post(
+        `policy-versions/${adopted.policyId}/approve`,
+        {},
+        toleranceApprover,
+      )
+      .set('Idempotency-Key', randomUUID())
+      .expect(200);
 
     const others = await env.rows<{ n: number }>(
       `SELECT count(*)::int AS n FROM accounting_policies
@@ -371,18 +391,30 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     expect(await count()).toBe(before);
   });
 
-  it('UI review 38.6: the read names the unit’s own unit of measure; a unit that names none reads null', async () => {
-    await env.rows(`UPDATE units SET unit_of_measure = 't' WHERE id = $1`, [
-      env.world.unitA1,
-    ]);
+  it('UI review 38.6 + 6.4c: the read names the quantity unit of the unit’s approved profiles in force; none or several read null', async () => {
     const read = async (unitId: string) =>
       (
         await env
           .get(`uncertainty-budgets/tolerance-in-force?unitId=${unitId}`)
           .expect(200)
       ).body as ToleranceInForceBody;
+    const set = (id: string | undefined, assignment: string) =>
+      env.rows(`UPDATE production_profiles SET ${assignment} WHERE id = $1`, [
+        id,
+      ]);
+    const a3 = env.profiles.get(`${env.world.unitA3}:${env.products.p1}`);
+    const second = env.profiles.get(`${env.world.unitA1}:${env.products.p2}`);
     expect((await read(env.world.unitA1)).uom).toBe('t');
-    expect((await read(env.world.unitA2)).uom).toBeNull();
+    expect((await read(env.world.unitA3)).uom).toBe('t'); // A3's one approved profile (A3 × P1)
+    await set(a3, "state = 'draft'"); // none: no approved profile of A3 in force
+    await set(second, "quantity_uom = 'kg'"); // several: A1's profiles disagree
+    try {
+      expect((await read(env.world.unitA3)).uom).toBeNull();
+      expect((await read(env.world.unitA1)).uom).toBeNull();
+    } finally {
+      await set(a3, "state = 'approved'");
+      await set(second, "quantity_uom = 't'");
+    }
   });
 
   it('E4: a later budget of the boundary ends the one in force; foreign tenants do not see budgets', async () => {
@@ -419,5 +451,49 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     const refused = await decide(backdated.id, 'approve', checker).expect(422);
     expect((refused.body as ApiError).code).toBe('INVALID_EFFECTIVE_FROM');
     await env.get(`uncertainty-budgets/${next.id}`, env.adminB).expect(404);
+  });
+
+  it("E4 (6.8 fix wave): a budget's author never approves the tolerance it justifies; another approver does; a SuperAdmin author may", async () => {
+    const approveTolerance = (policyId: string, token: string) =>
+      env
+        .post(`policy-versions/${policyId}/approve`, {}, token)
+        .set('Idempotency-Key', randomUUID());
+    const adopt = async (budgetId: string) => {
+      const adoption = await decide(budgetId, 'adopt-as-tolerance', adopter);
+      if (adoption.status !== 200) {
+        throw new Error(JSON.stringify(adoption.body));
+      }
+      return (adoption.body as AdoptedBody).policyId;
+    };
+
+    // the budget's author (production accountant, also a tolerance approver on the unit) is refused
+    const authored = await propose({ boundary: 'feed_inlet' });
+    await decide(authored.id, 'approve', checker).expect(200);
+    const draft = await adopt(authored.id);
+    const refused = await approveTolerance(draft, accountant).expect(403);
+    expect((refused.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    const [pending] = await env.rows<{ approved_at: Date | null }>(
+      `SELECT approved_at FROM accounting_policies WHERE id = $1`,
+      [draft],
+    );
+    expect(pending.approved_at).toBeNull();
+    await approveTolerance(draft, toleranceApprover).expect(200);
+
+    // a SuperAdmin who wrote the budget may sign off the tolerance it justifies (owner N3 revised)
+    const superAdminId = randomUUID();
+    await env.rows(
+      `INSERT INTO users (id, name, email, password_hash, role, tenant_id)
+       VALUES ($1, 'SuperAdmin budget author', $2, 'x', 'SuperAdmin', $3)`,
+      [superAdminId, `${superAdminId}@test.local`, env.world.tenantA],
+    );
+    const superAdmin = signToken(env.app, {
+      userId: superAdminId,
+      tenantId: env.world.tenantA,
+      role: 'SuperAdmin',
+    });
+    const own = await propose({ boundary: 'feed_inlet_2' }, superAdmin);
+    await decide(own.id, 'approve', checker).expect(200);
+    const second = await adopt(own.id);
+    await approveTolerance(second, superAdmin).expect(200);
   });
 });

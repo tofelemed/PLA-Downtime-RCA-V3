@@ -1,0 +1,23 @@
+import { rejectedFields } from '../../../test/support/dto-validation';
+import { FlowRouteCreateDto } from './plant-flow-v2.dto';
+
+const ROUTE_DRY1_TO_EXTRUDER1 = {
+  fromUnitId: '11111111-1111-4111-8111-111111111111',
+  toUnitId: '22222222-2222-4222-8222-222222222222',
+  routeRole: 'feed',
+  effectiveFrom: '2026-11-01T02:30:00Z',
+};
+
+describe('flow route body after P6 (C07, decision 22)', () => {
+  it('a route body with yieldFactor is 400 naming it', async () => {
+    expect(
+      await rejectedFields(FlowRouteCreateDto, {
+        ...ROUTE_DRY1_TO_EXTRUDER1,
+        yieldFactor: '1',
+      }),
+    ).toEqual(['yieldFactor']);
+    expect(
+      await rejectedFields(FlowRouteCreateDto, ROUTE_DRY1_TO_EXTRUDER1),
+    ).toEqual([]);
+  });
+});

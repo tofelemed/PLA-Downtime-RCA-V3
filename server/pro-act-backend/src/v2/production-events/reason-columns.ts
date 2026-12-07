@@ -8,7 +8,7 @@ interface CodedPatch {
   columns: Partial<ProductionEvent>;
 }
 
-/** An existing impact code is never replaced by a reason default (only an empty one is filled). */
+/** An existing cost code is never replaced by a reason default (only an empty one is filled). */
 function withoutKeptImpactCode(
   locked: ProductionEvent,
   columns: Partial<ProductionEvent>,
@@ -21,7 +21,7 @@ function withoutKeptImpactCode(
 }
 
 /**
- * The reason-code columns of a PATCH against the locked row: a kept impact code stays, and the
+ * The reason-code columns of a PATCH against the locked row: a kept cost code stays, and the
  * `declarative_rule` basis of axes this request does not write survives the new reason code's basis
  * (item 8 open question 2).
  */

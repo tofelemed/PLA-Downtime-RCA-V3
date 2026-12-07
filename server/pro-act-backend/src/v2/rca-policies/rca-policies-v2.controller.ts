@@ -3,8 +3,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import {
@@ -14,6 +16,7 @@ import {
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { listResponse, ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
+import { PROPOSED_VERSION_NOTE } from '../plant-policies/policy-version-facts';
 import {
   RcaPolicyCreateDto,
   RcaPolicyCurrentQueryDto,
@@ -34,6 +37,7 @@ export class RcaPoliciesV2Controller {
   constructor(private readonly policies: RcaPoliciesV2Service) {}
 
   @Get('current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'The RCA trigger policy in force now (unit override, else tenant-wide)',
@@ -54,7 +58,7 @@ export class RcaPoliciesV2Controller {
     summary:
       'Versions of the tenant-wide or one unit’s RCA trigger policy (newest first)',
     description:
-      'Keyset pages on the version number (limit 1–100, default 20).',
+      'Keyset pages on the version number (limit 1–100, default 20). Lists proposed and rejected versions too (`state`).',
   })
   async list(
     @Ctx() ctx: RequestContext,
@@ -71,10 +75,12 @@ export class RcaPoliciesV2Controller {
   @Idempotent()
   @Roles('manager_approver')
   @ApiOperation({
-    summary: 'Record a new approved RCA trigger policy version, effective now',
+    summary:
+      'Propose a new RCA trigger policy version; in force once a second manager approves it',
     description:
+      PROPOSED_VERSION_NOTE +
       'Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous ' +
-      'open version of the same scope ends now. The tenant-wide policy needs a tenant-wide grant (403 ' +
+      'open version of the same scope ends when the draft is approved. The tenant-wide policy needs a tenant-wide grant (403 ' +
       'TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 ' +
       'INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.',
   })

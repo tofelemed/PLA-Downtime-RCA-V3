@@ -1,11 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsString,
-  IsNotEmpty,
-  IsOptional,
-  IsNumber,
-  IsUUID,
-} from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsUUID } from 'class-validator';
 
 export class CreateUnitDto {
   @ApiProperty()
@@ -22,21 +16,6 @@ export class CreateUnitDto {
   @IsString()
   @IsOptional()
   description?: string;
-
-  @ApiProperty({ required: false })
-  @IsNumber()
-  @IsOptional()
-  capacity?: number;
-
-  @ApiProperty({ required: false })
-  @IsString()
-  @IsOptional()
-  unitOfMeasure?: string;
-
-  @ApiProperty({ required: false })
-  @IsNumber()
-  @IsOptional()
-  idealCycleTime?: number;
 
   @ApiProperty()
   @IsUUID()

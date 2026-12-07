@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { CalendarService } from '../calendar/calendar.service';
 import { ShiftInstance } from '../calendar/entities/shift-instance.entity';
 import { LeafRates, PlanLeaf, SliceInput } from '../domain/plans/plan.types';
-import { VersionRef } from '../domain/profiles/profile.types';
+import { CapacityModel, VersionRef } from '../domain/profiles/profile.types';
 import { ratePerSecond } from '../domain/profiles/rate-math';
 import { versionAt } from '../domain/profiles/version-window';
 import { ProductionProfile } from '../profiles/entities/production-profile.entity';
@@ -20,6 +20,12 @@ type RateRef = VersionRef & { row: UnitProductRate };
 interface SliceRates {
   profiles: ProfileRef[];
   rates: Map<string, { planning: RateRef[]; sustained: RateRef[] }>;
+}
+
+/** Generator inputs drawn from the slices' approved profiles. */
+export interface SliceInputs {
+  ratesAt: (slice: SliceInput, leaf: PlanLeaf) => LeafRates;
+  capacityModels: Map<string, CapacityModel>;
 }
 
 const refOf = <
@@ -65,24 +71,31 @@ export class PlanInputsLoader {
     return instances.map((instance) => toLeaf(instance, window));
   }
 
-  /** A pure `ratesAt(slice, leaf)` lookup over the approved versions loaded for every slice. */
-  async ratesLookup(
+  /**
+   * The approved profiles of every slice, loaded once per slice (D-P6-5), as two inputs of the generator: a pure
+   * `ratesAt(slice, leaf)` lookup, and product id → the capacity model of those profiles over the window (the
+   * model they share, `single_stream` when they disagree, since concurrency needs one model over the whole window;
+   * no entry when the product has no approved profile).
+   */
+  async sliceInputs(
     tenantId: string,
     unitId: string,
     slices: readonly PlanProductSlice[],
     window: PlanWindow,
-  ): Promise<(slice: SliceInput, leaf: PlanLeaf) => LeafRates> {
+  ): Promise<SliceInputs> {
     const bySlice = new Map<string, SliceRates>();
+    const capacityModels = new Map<string, CapacityModel>();
     for (const slice of slices) {
-      bySlice.set(
-        slice.id,
-        await this.loadSlice(tenantId, unitId, slice, window),
-      );
+      const loaded = await this.loadSlice(tenantId, unitId, slice, window);
+      bySlice.set(slice.id, loaded);
+      const model = capacityModelOf(loaded);
+      if (model) capacityModels.set(slice.productId, model);
     }
-    return (slice, leaf) => {
+    const ratesAt = (slice: SliceInput, leaf: PlanLeaf): LeafRates => {
       const loaded = bySlice.get(slice.key);
       return loaded ? leafRates(loaded, slice.productId, leaf) : noRates();
     };
+    return { ratesAt, capacityModels };
   }
 
   private async loadSlice(
@@ -166,6 +179,13 @@ function toLeaf(instance: ShiftInstance, window: PlanWindow): PlanLeaf {
       start.getTime() !== instance.utcStart.getTime() ||
       end.getTime() !== instance.utcEnd.getTime(),
   };
+}
+
+/** The model the slice's approved profiles share; `single_stream` when they disagree; null with no profile. */
+function capacityModelOf(loaded: SliceRates): CapacityModel | null {
+  const found = new Set(loaded.profiles.map((p) => p.row.capacityModel));
+  if (found.size === 0) return null;
+  return found.size === 1 ? [...found][0] : 'single_stream';
 }
 
 function noRates(): LeafRates {

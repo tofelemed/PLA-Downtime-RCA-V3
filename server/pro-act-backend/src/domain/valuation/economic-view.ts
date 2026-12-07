@@ -7,8 +7,10 @@ import {
   PartPrice,
   pricePart,
 } from './economic-parts';
-import { reworkParts } from './rework-parts';
+import { ValuationBasis } from '../profiles/profile.types';
+import { REWORK_PART_BASES, reworkParts } from './rework-parts';
 import {
+  DefaultBasis,
   EconomicRules,
   LineViewValuation,
   QualityDisposition,
@@ -161,4 +163,16 @@ function standardParts(
   if (!demand.charged && out.components.length === 0)
     out.zeroReason = DEMAND_NOT_CONSTRAINED;
   return out;
+}
+
+/**
+ * The rate bases a valuation view prices (6.3b): its own basis for contribution margin and standard cost; for the
+ * economic view, the bases of its parts (VAL02), lost contribution first. Readiness checks a profile's rates of these.
+ */
+export function viewBases(defaultBasis: DefaultBasis): ValuationBasis[] {
+  if (defaultBasis !== VIEW) return [defaultBasis];
+  const parts = Object.values(PARTS).flat();
+  return [
+    ...new Set([...parts.map((item) => item.basis), ...REWORK_PART_BASES]),
+  ];
 }

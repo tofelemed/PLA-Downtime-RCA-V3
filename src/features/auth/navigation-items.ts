@@ -1,6 +1,5 @@
 import { DOWNTIME_PAGES, PLA_PAGES } from '@/features/analysis-navigation/analysis-pages';
 import { EntityIcon, type AppIcon } from '@/lib/icons';
-import type { FeatureFlagKey } from '@/api/v2/types/flags';
 import { visibleMasterDataSections, type MasterDataGroup } from '@/features/master-data/components/master-data-sections';
 import type { Capabilities, CapabilityKey } from './capabilities';
 
@@ -34,8 +33,6 @@ export interface NavigationItem {
   /** the capability (of the selected plant) that lists the item */
   capability: CapabilityKey;
   description: string;
-  /** listed only while the flag is on for the plant */
-  flag?: FeatureFlagKey;
   /** other path prefixes that belong to this item (e.g. `/plans/` sub-pages of Production Plans) */
   activeAlso?: readonly string[];
 }
@@ -175,14 +172,13 @@ export function entryHref(item: Pick<NavigationItem, 'href'>, capabilities: Capa
   return visibleMasterDataSections(capabilities).find((section) => section.group === group)?.to ?? item.href;
 }
 
-/** The items the user sees: capability held in the selected plant and, when flagged, the flag on; each leads to its `entryHref`. */
+/** The items the user sees: capability held in the selected plant; each leads to its `entryHref`. */
 export function visibleNavigationItems(
   capabilities: Capabilities,
-  flagsOn: Partial<Record<FeatureFlagKey, boolean>>,
   items: readonly NavigationItem[] = NAVIGATION_ITEMS,
 ): NavigationItem[] {
   return items
-    .filter((item) => capabilities[item.capability] && (!item.flag || flagsOn[item.flag] === true))
+    .filter((item) => capabilities[item.capability])
     .map((item) => {
       const href = entryHref(item, capabilities);
       return href === item.href ? item : { ...item, href };
@@ -234,8 +230,3 @@ export function activeNavItem<T extends Pick<NavigationItem, 'href' | 'activeAls
   }
   return best;
 }
-
-/** The flags the menu depends on (every `flag` named by an item). */
-export const NAVIGATION_FLAGS: readonly FeatureFlagKey[] = [
-  ...new Set(NAVIGATION_ITEMS.flatMap((item) => (item.flag ? [item.flag] : []))),
-];

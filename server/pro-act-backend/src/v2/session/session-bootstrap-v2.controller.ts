@@ -18,9 +18,9 @@ export class SessionBootstrapV2Controller {
   @ApiOperation({
     summary: 'Everything the app shell reads on every page, in one request',
     description:
-      'Branding, feature flags, unread notification count, sites (first 100), the acting plant and the ' +
+      'Branding, unread notification count, sites (first 100), the acting plant and the ' +
       'plant directory (every organization and plant the caller may see). Each part is exactly the body ' +
-      'of GET /v2/branding, /v2/feature-flags, /v2/notifications/unread-count, /v2/sites?limit=100, ' +
+      'of GET /v2/branding, /v2/notifications/unread-count, /v2/sites?limit=100, ' +
       '/v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.',
   })
   bootstrap(@Ctx() ctx: RequestContext): Promise<SessionBootstrapV2View> {

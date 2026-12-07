@@ -42,7 +42,7 @@ export function UnitBudgets({ unitId, timezone, onNew }: UnitBudgetsProps) {
   return (
     <Section framed title="Uncertainty budgets" actions={add} help={budgetsHelp()} attributes={{ 'data-testid': 'budget-section' }}>
       <div className="space-y-3">
-        <ToleranceLine query={tolerance} timezone={timezone} />
+        <ToleranceLine query={tolerance} timezone={timezone} unitId={unitId} />
         <DataState state={dataStateOf(budgets)} error={budgets.error} onRetry={() => void budgets.refetch()}>
           {items.length === 0 && <Empty />}
           <div className="divide-y" data-testid="budget-list">

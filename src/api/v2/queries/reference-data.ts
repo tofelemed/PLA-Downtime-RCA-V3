@@ -4,19 +4,15 @@ import { v2Request } from '../client';
 import type { QueryParams } from '../request-url';
 import type { QueryOf } from '../schema-types';
 import type { ListResponse } from '../types/envelopes';
-import type { CodeView, SiteView } from '../types/flags';
+import type { CodeView } from '../types/codes-admin';
+import type { SiteView } from '../types/sites';
 import { v2Keys } from './query-keys';
 import { fromSessionBootstrap } from './session-bootstrap';
 import { STALE_TIME } from './stale-times';
 import { useV2InfiniteList } from './use-v2-list';
 import { useV2TenantId } from './use-v2-tenant';
 
-export type CodeLibrary =
-  | 'reason-codes'
-  | 'impact-codes'
-  | 'oee-codes'
-  | 'failure-code-groups'
-  | 'loss-category-defs';
+export type CodeLibrary = 'reason-codes' | 'impact-codes' | 'oee-codes';
 
 export type CodeLibraryFilters = Omit<QueryOf<'/api/v2/reason-codes', 'get'>, 'cursor'>;
 

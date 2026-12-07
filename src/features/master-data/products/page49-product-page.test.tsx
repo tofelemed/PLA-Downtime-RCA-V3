@@ -14,8 +14,8 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { ProductDetailPage } = await import('./product-detail-page');
 
-const HD5502 = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', uom: 't', description: null, availability: 'plant', isActive: true, legacyStandardCost: null, rowVersion: 2 };
-const PLE1 = { ...HD5502, id: 'ple1', code: 'PLE1', name: 'Pipe grade', availability: 'organization', legacyStandardCost: '812.5' };
+const HD5502 = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', description: null, availability: 'plant', isActive: true, rowVersion: 2 };
+const PLE1 = { ...HD5502, id: 'ple1', code: 'PLE1', name: 'Pipe grade', availability: 'organization' };
 const RETIRED_SHARED = { ...PLE1, id: 'ple2', code: 'PLE2', name: 'Old pipe grade', isActive: false };
 
 const state = vi.hoisted(() => ({ hold: false, fail: false }));
@@ -77,15 +77,16 @@ describe('page 49 · Product page', () => {
     expect(screen.queryByText(/Available to:/)).toBeNull();
   });
 
-  it('details: framed, Retire and one help in its head, Identity and folded Legacy values, 40 px, no plant field (UI review 49.2)', async () => {
+  it('details: framed, Retire and one help in its head, Identity only (no unit of measure or standard cost, 6.4c), 40 px, no plant field (UI review 49.2)', async () => {
     show('p1');
     const card = await details();
     expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
     expect(within(card).getByRole('button', { name: 'Retire product' })).toBeInTheDocument();
     expect(within(card).getAllByRole('button', { name: 'About this card: Details' })).toHaveLength(1);
     const legends = Array.from(card.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent);
-    expect(legends).toEqual(['Identity', 'Legacy values']);
-    expect(within(card).getByRole('button', { name: 'Legacy values' })).toHaveAttribute('aria-expanded', 'false');
+    expect(legends).toEqual(['Identity']);
+    expect(within(card).queryByText(/Legacy values|Standard cost/)).toBeNull();
+    expect(within(card).queryByLabelText(/Unit of measure/)).toBeNull();
     for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-10');
     expect(within(card).queryByRole('group', { name: 'Plant' })).toBeNull();
     expect(within(card).queryByText('Marun › HDPE plant')).toBeNull();
@@ -103,18 +104,9 @@ describe('page 49 · Product page', () => {
     expect(within(retired).queryByText('Changes apply to every plant of Marun.')).toBeNull();
   });
 
-  it('legacy read-only (Ask 49.1): the standard cost as text; a name change PATCHes the name only', async () => {
-    const { unmount } = show('ple1');
-    let card = await details();
-    fireEvent.click(within(card).getByRole('button', { name: 'Legacy values' }));
-    const cost = within(card).getByRole('group', { name: 'Standard cost (unconfirmed)' });
-    expect(cost).toHaveTextContent('812.5');
-    expect(within(card).queryByLabelText('Standard cost (unconfirmed)', { selector: 'input' })).toBeNull();
-    unmount();
+  it('a name change PATCHes the name only', async () => {
     show('p1');
-    card = await details();
-    fireEvent.click(within(card).getByRole('button', { name: 'Legacy values' }));
-    expect(within(within(card).getByRole('group', { name: 'Standard cost (unconfirmed)' })).getByText('Not set')).toBeInTheDocument();
+    const card = await details();
     await waitFor(() => expect(within(card).getByLabelText(/^Name/)).toHaveValue('HDPE grade A'));
     fireEvent.change(within(card).getByLabelText(/^Name/), { target: { value: 'HDPE grade A1' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Save changes' }));

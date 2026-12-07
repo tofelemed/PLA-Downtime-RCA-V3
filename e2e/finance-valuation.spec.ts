@@ -38,8 +38,7 @@ async function currenciesOf(token: string, id: string | undefined): Promise<stri
 test.describe('Finance — valuation policy approval', () => {
   test.beforeAll(async () => {
     manager = (await authenticate(MANAGER.email, MANAGER.password)).accessToken;
-    const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(manager, 'GET', '/v2/feature-flags');
-    expect(flags.body.items.find((flag) => flag.key === 'v2.codesAdmin')?.enabled, 'v2.codesAdmin must be on for Demo Plant').toBe(true);
+
     demoPolicies = await policiesOf(manager);
   });
 

@@ -89,27 +89,6 @@ export class TestHelpers {
     return response.body;
   }
 
-  static async createTestTenant(
-    app: INestApplication,
-    token: string,
-    organizationId: string,
-  ): Promise<any> {
-    const response = await request(app.getHttpServer())
-      .post('/tenants')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        name: 'Test Tenant',
-        code: `TNT${Date.now()}`,
-        organizationId,
-        description: 'Test tenant for automated testing',
-        weekStart: 'saturday',
-        weekendDays: [4, 5],
-      })
-      .expect(201);
-
-    return response.body;
-  }
-
   static async createTestUnit(
     app: INestApplication,
     token: string,

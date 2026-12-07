@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
+import { resetSessionBootstrap } from '@/api/v2/queries/session-bootstrap';
+import { errorBody, jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { DirectoryPlant as Tenant } from '@/api/v2/types/plant-directory';
 
 const DEMO = { id: 'plant-demo', name: 'Demo Plant', organizationId: 'org-demo' } as Tenant;
@@ -32,6 +34,7 @@ describe('PlantAccessGuard (403 TENANT_NOT_ALLOWED on the selected plant)', () =
   beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     setSelection.mockReset();
+    resetSessionBootstrap();
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => PARTNER.id, refresh: async () => false, onSessionExpired: () => undefined });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -48,7 +51,23 @@ describe('PlantAccessGuard (403 TENANT_NOT_ALLOWED on the selected plant)', () =
     expect(setSelection).toHaveBeenCalledWith({ organization: { id: 'org-demo' }, tenant: DEMO });
   });
 
-  it('leaves the screen alone when the flags load or fail for another reason', async () => {
+  it('a stored foreign plant still gets the refusal and the way home, from the sites query', async () => {
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/v2/sites') ? jsonResponse(403, errorBody('TENANT_NOT_ALLOWED', 'not a member')) : undefined));
+    render(<PlantAccessGuard><p>screen</p></PlantAccessGuard>, { wrapper });
+    expect(await screen.findByText('You do not have access to this plant')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Switch to my plant/ })).toBeInTheDocument();
+  });
+
+  it('no feature-flag request is sent on page load: the check reads the sites', async () => {
+    const calls = stubV2Fetch(() => undefined);
+    render(<PlantAccessGuard><p>screen</p></PlantAccessGuard>, { wrapper });
+    await waitFor(() => expect(client.getQueryCache().getAll()[0]?.state.status).toBe('success'));
+    expect(screen.getByText('screen')).toBeInTheDocument();
+    expect(calls.some((call) => /\/v2\/(sites|session\/bootstrap)$/.test(call.url.pathname))).toBe(true);
+    expect(calls.filter((call) => call.url.pathname.includes('feature-flags'))).toEqual([]);
+  });
+
+  it('leaves the screen alone when the sites load or fail for another reason', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(500, { code: 'INTERNAL', message: 'boom', correlationId: 'c', retryable: false })));
     render(<PlantAccessGuard><p>screen</p></PlantAccessGuard>, { wrapper });
     await waitFor(() => expect(client.getQueryCache().getAll()[0]?.state.status).toBe('error'));

@@ -1,4 +1,5 @@
 import { Dec } from '../actuals/decimal';
+import { CapacityModel } from '../profiles/profile.types';
 import {
   PlanGenerationError,
   PlanLeaf,
@@ -22,14 +23,23 @@ const startMs = (slice: SliceInput) =>
 const endMs = (slice: SliceInput) =>
   slice.campaignTo ? slice.campaignTo.getTime() : Infinity;
 
+/** The capacity model each concurrent stream kind needs on the unit's approved profile of every slice product. */
+const STREAM_MODEL: Readonly<Record<'independent' | 'shared', CapacityModel>> =
+  {
+    independent: 'independent_streams',
+    shared: 'shared_capacity',
+  };
+
 /**
- * PLAN05 / D14 rules on the slices of one version: one stream kind per version; `independent` and
- * `shared` streams need the `CONCURRENT_PRODUCTS` flag; sequential campaigns never overlap (422
- * `CAMPAIGN_OVERLAP`); a product appears once per concurrent version. Returns the stream kind.
+ * PLAN05 / D14 rules on the slices of one version: one stream kind per version; `independent` and `shared`
+ * streams need the unit's approved profile of every slice product to have the matching capacity model
+ * (`independent_streams` / `shared_capacity`, D-P6-5), else 422 `CONCURRENT_PRODUCTS_DISABLED`; sequential
+ * campaigns never overlap (422 `CAMPAIGN_OVERLAP`); a product appears once per concurrent version. Returns the
+ * stream kind.
  */
 export function validateSlices(
   slices: readonly SliceInput[],
-  concurrentProductsEnabled: boolean,
+  capacityModels: ReadonlyMap<string, CapacityModel>,
 ): SliceStream {
   if (slices.length === 0)
     fail('NO_SLICES', 'a plan version needs a product slice');
@@ -47,17 +57,28 @@ export function validateSlices(
     assertNoCampaignOverlap(slices);
     return stream;
   }
-  if (!concurrentProductsEnabled) {
-    fail(
-      'CONCURRENT_PRODUCTS_DISABLED',
-      'concurrent products are behind the CONCURRENT_PRODUCTS flag (D14)',
-    );
-  }
+  assertConcurrentProfiles(slices, STREAM_MODEL[stream], capacityModels);
   const products = new Set(slices.map((slice) => slice.productId));
   if (products.size !== slices.length) {
     fail('DUPLICATE_PRODUCT', 'a product appears once in a concurrent version');
   }
   return stream;
+}
+
+function assertConcurrentProfiles(
+  slices: readonly SliceInput[],
+  needed: CapacityModel,
+  capacityModels: ReadonlyMap<string, CapacityModel>,
+): void {
+  for (const slice of slices) {
+    const model = capacityModels.get(slice.productId) ?? 'none';
+    if (model === needed) continue;
+    fail(
+      'CONCURRENT_PRODUCTS_DISABLED',
+      `the unit's approved profile for ${slice.productId} is ${model}; concurrent products need ` +
+        `${STREAM_MODEL.independent} / ${STREAM_MODEL.shared}`,
+    );
+  }
 }
 
 function assertNoCampaignOverlap(slices: readonly SliceInput[]): void {

@@ -26,7 +26,6 @@ export const MONEY_KEYS: readonly string[] = [
   'fxProvisional',
   'costThreshold',
   'costCurrency',
-  'costPerHour',
 ];
 
 const FIGURE_KEYS = ['amount', 'nativeAmount', 'value', 'delta'] as const;

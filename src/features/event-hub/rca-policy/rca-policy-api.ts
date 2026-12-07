@@ -39,6 +39,8 @@ export interface RcaPolicyVersion extends RcaPolicyRules {
   id: string;
   unitId: string | null;
   version: number;
+  /** a save answers `proposed`: in force once a second manager approves it (C02) */
+  state: 'proposed' | 'approved' | 'rejected';
   durationThresholdSeconds: number;
   costThreshold: number | null;
   costCurrency: RcaCostCurrency | null;
@@ -108,13 +110,13 @@ export function useRcaPolicyVersions(unitId: string | null) {
   });
 }
 
-/** A new version, in force from now (manager approver; tenant-wide needs a tenant-wide grant). */
+/** A proposed version a second manager approver approves (C02; tenant-wide needs a tenant-wide grant). */
 export function useCreateRcaPolicy() {
   const tenantId = useV2TenantId();
   return useV2Command<RcaPolicyInput, RcaPolicyVersion>({
     run: async ({ input, idempotencyKey }) =>
       (await v2Request<RcaPolicyVersion>({ method: 'POST', path: '/rca-policies', body: input, idempotencyKey })).data,
     retries: 0,
-    changes: () => (tenantId ? { tenantId, entityType: 'rca_recommendation' } : null),
+    changes: () => (tenantId ? [{ tenantId, entityType: 'rca_recommendation' }, { tenantId, entityType: 'plant_policy' }] : null),
   });
 }

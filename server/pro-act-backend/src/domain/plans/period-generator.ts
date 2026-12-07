@@ -25,7 +25,7 @@ import { MeasuredPair, roundQty, targetsFor } from './target-rules';
  */
 export function generatePeriods(input: GenerationInput): GenerationResult {
   const warnings: PlanWarning[] = [];
-  const stream = validateSlices(input.slices, input.concurrentProductsEnabled);
+  const stream = validateSlices(input.slices, input.capacityModels);
   leafWarnings(input, warnings);
   const assignments = assignLeaves(input.slices, input.leaves, warnings);
   const pairs = assignments.map((a) => measure(a, input, stream, warnings));

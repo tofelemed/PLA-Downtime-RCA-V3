@@ -10,7 +10,10 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 function Location() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.search}{location.hash}</output>; }
 function show(path: string) {
-  stubV2Fetch((call) => call.url.pathname === '/api/v2/tenants/tenant-a' ? jsonResponse(200, { id: 'tenant-a', name: 'Plant A', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekendDays: [4, 5], timezone: 'Asia/Dubai' }) : undefined);
+  stubV2Fetch((call) => {
+    if (call.url.pathname === '/api/v2/policy-versions/current') return jsonResponse(200, { inForce: null, drafts: [] }); // the P6 plant rule cards
+    return call.url.pathname === '/api/v2/tenants/tenant-a' ? jsonResponse(200, { id: 'tenant-a', name: 'Plant A', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekendDays: [4, 5], timezone: 'Asia/Dubai' }) : undefined;
+  });
   // the weekend checkboxes (Radix, Task 1.6) measure themselves
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><Location /><Routes>

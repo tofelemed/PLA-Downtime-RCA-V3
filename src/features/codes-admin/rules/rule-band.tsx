@@ -28,7 +28,7 @@ function useWaitingSuffix(rule: RuleView, currentUserId: string | null): string 
 }
 
 /**
- * The rule page's read-only band (page 50 ruling 25): the rule's name, its kind (with "Not applied yet"), its state,
+ * The rule page's read-only band (page 50 ruling 25): the rule's name, its kind, its state,
  * the version in force or "Not activated", and a waiting draft with who drafted it; "Rules ↗" at the far end. No rule
  * selector: the list has no text search. Below 640 px one summary button.
  */

@@ -28,13 +28,7 @@ async function libraryCounts(
   session: PersonaSession,
 ): Promise<void> {
   const parts: string[] = [];
-  for (const library of [
-    'reason-codes',
-    'impact-codes',
-    'oee-codes',
-    'failure-code-groups',
-    'loss-category-defs',
-  ]) {
+  for (const library of ['reason-codes', 'impact-codes', 'oee-codes']) {
     parts.push(
       `${library} ${(await session.listAll<unknown>(`/v2/${library}`)).length}`,
     );

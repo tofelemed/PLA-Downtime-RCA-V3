@@ -4,7 +4,6 @@ import { requiredText, textOrNull, type FieldErrors } from '../model/field-error
 export interface ProductDraft {
   code: string;
   name: string;
-  uom: string;
   description: string;
   /** '' on a new product until someone chooses (Ask 49.2: no preselection) */
   availability: ProductAvailability | '';
@@ -13,7 +12,6 @@ export interface ProductDraft {
 export interface ProductChangeBody {
   code: string;
   name: string;
-  uom: string | null;
   description: string | null;
 }
 
@@ -23,10 +21,10 @@ export interface ProductCreateBody extends ProductChangeBody {
 
 export const AVAILABILITY_REQUIRED = 'Choose who can use the product.';
 
-/** The form's draft: a stored product as it is; a new one with no availability chosen. The legacy cost is not edited (Ask 49.1). */
+/** The form's draft: a stored product as it is; a new one with no availability chosen. The quantity unit lives on each profile (6.4c). */
 export function productDraftOf(product: MasterProductView | null): ProductDraft {
-  if (!product) return { code: '', name: '', uom: '', description: '', availability: '' };
-  return { code: product.code, name: product.name, uom: product.uom ?? '', description: product.description ?? '', availability: product.availability };
+  if (!product) return { code: '', name: '', description: '', availability: '' };
+  return { code: product.code, name: product.name, description: product.description ?? '', availability: product.availability };
 }
 
 export function validateProduct(draft: ProductDraft): FieldErrors {
@@ -37,17 +35,16 @@ export function validateProduct(draft: ProductDraft): FieldErrors {
   };
 }
 
-/** The editable fields; the legacy standard cost is no longer sent (Ask 49.1). */
+/** The editable fields: code, name and description. */
 export function productChangeOf(draft: ProductDraft): ProductChangeBody {
   return {
     code: draft.code.trim(),
     name: draft.name.trim(),
-    uom: textOrNull(draft.uom),
     description: textOrNull(draft.description),
   };
 }
 
-/** Create sends the chosen availability and no legacy value; validation stops a Create without a choice first. */
+/** Create sends the chosen availability; validation stops a Create without a choice first. */
 export function productCreateOf(draft: ProductDraft): ProductCreateBody {
   if (!draft.availability) throw new Error(AVAILABILITY_REQUIRED);
   return { ...productChangeOf(draft), availability: draft.availability };
