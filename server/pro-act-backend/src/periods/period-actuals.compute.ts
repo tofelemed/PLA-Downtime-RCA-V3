@@ -210,6 +210,13 @@ export function signalCandidateOf(
       copyOf(input.summary.candidates[0]) ?? unattributable(input.source, false)
     );
   }
+  if (input.truncated) {
+    return {
+      ...unattributable(input.source, true),
+      label: `signal:${input.signal.id}`,
+      findings: [{ code: 'too_many_samples', severity: 'problem' }],
+    };
+  }
   const quantity = quantifySignal(
     input.samples,
     engineSignalOf(input.signal),

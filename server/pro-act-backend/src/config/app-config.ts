@@ -182,6 +182,22 @@ function warnOnDevelopmentFallback(config: AppConfig): void {
   );
 }
 
+/** Keys no longer read, with what replaced them; a deployment still setting one is told once. */
+const RETIRED_KEYS: Readonly<Record<string, string>> = {
+  PERIOD_SAMPLE_CAP:
+    'PERIOD_SAMPLE_CAP is no longer read (5.13a): samples are read in pages of PERIOD_SAMPLE_PAGE_SIZE up to PERIOD_SAMPLE_MAX_TOTAL',
+};
+let retiredWarned = false;
+
+/** One warning per process for each retired key still set in the environment. */
+function warnOnRetiredKeys(env: NodeJS.ProcessEnv): void {
+  if (retiredWarned) return;
+  retiredWarned = true;
+  for (const [key, message] of Object.entries(RETIRED_KEYS)) {
+    if (env[key]?.trim()) new Logger('Config').warn(message);
+  }
+}
+
 let loaded: AppConfig | undefined;
 let dotenvLoaded = false;
 
@@ -194,6 +210,7 @@ export function appConfig(): AppConfig {
   }
   const config = loadAppConfig(process.env);
   warnOnDevelopmentFallback(config);
+  warnOnRetiredKeys(process.env);
   loaded = config;
   return loaded;
 }

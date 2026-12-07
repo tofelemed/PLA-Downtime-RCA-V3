@@ -79,6 +79,7 @@ describe('loadAppConfig', () => {
       MQTT_SESSION_EXPIRY_SECONDS: 86400,
       MQTT_KEEPALIVE_SECONDS: 60,
       PERIOD_SAMPLE_PAGE_SIZE: 10000,
+      PERIOD_SAMPLE_MAX_TOTAL: 2000000,
       OUTBOX_BATCH_SIZE: 100,
       EXPORT_MAX_SOURCES: 50000,
       INTAKE_READ_TIMEOUT_MS: 120000,
@@ -260,6 +261,26 @@ describe('appConfig', () => {
       const { appConfig } = await import('./app-config');
       expect(appConfig().JWT_SECRET).toBe('changeme');
       expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
+  it('warns once when the retired PERIOD_SAMPLE_CAP is still set (5.13a)', async () => {
+    process.env = { NODE_ENV: 'test', PERIOD_SAMPLE_CAP: '50000' };
+    await jest.isolateModulesAsync(async () => {
+      const { Logger } = await import('@nestjs/common');
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const { appConfig, resetAppConfigForTests } = await import(
+        './app-config'
+      );
+      appConfig();
+      resetAppConfigForTests();
+      appConfig();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(
+        /^PERIOD_SAMPLE_CAP is no longer read/,
+      );
     });
   });
 });

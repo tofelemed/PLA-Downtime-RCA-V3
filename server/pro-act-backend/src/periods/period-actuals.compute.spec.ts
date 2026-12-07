@@ -189,6 +189,18 @@ describe('computePeriodActuals with an SME E7 measurement hierarchy', () => {
   });
 });
 
+describe('computePeriodActuals past the sample security bound (5.13a)', () => {
+  it('a signal with more than PERIOD_SAMPLE_MAX_TOTAL samples is not quantified and says too_many_samples', () => {
+    const result = computePeriodActuals(
+      [slice],
+      inputs([{ ...input('pi_counter', primary, []), truncated: true }]),
+      policies(true),
+    ).get('slice-1');
+    expect(result?.gross).toBeNull();
+    expect(result?.findings.map((f) => f.code)).toContain('too_many_samples');
+  });
+});
+
 describe('computePeriodActuals with a manual primary (3.9, I06)', () => {
   const event = (
     identity: string,

@@ -38,13 +38,19 @@ function pagedStore(count: number): {
 describe('readAllSamples (5.13a, I08): signals have no sample cap', () => {
   it('reads every sample in keyset pages, above the old 50 000 cap', async () => {
     const { store, calls } = pagedStore(57_600);
-    const samples = await readAllSamples({} as EntityManager, store, {
-      tenantId: 't1',
-      signalId: 's1',
-      from: new Date(T0),
-      to: new Date(T0 + 8 * 3_600_000),
-      pageSize: 10_000,
-    });
+    const { samples, truncated } = await readAllSamples(
+      {} as EntityManager,
+      store,
+      {
+        tenantId: 't1',
+        signalId: 's1',
+        from: new Date(T0),
+        to: new Date(T0 + 8 * 3_600_000),
+        pageSize: 10_000,
+        maxTotal: 2_000_000,
+      },
+    );
+    expect(truncated).toBe(false);
     expect(samples).toHaveLength(57_600);
     expect(samples[57_599]).toMatchObject({ value: '57599', quality: 'good' });
     expect(calls).toHaveLength(6);
@@ -61,8 +67,23 @@ describe('readAllSamples (5.13a, I08): signals have no sample cap', () => {
         from: new Date(T0),
         to: new Date(T0 + 1000),
         pageSize: 1000,
+        maxTotal: 2_000_000,
       }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ samples: [], truncated: false });
     expect(calls).toHaveLength(1);
+  });
+
+  it('security bound: past PERIOD_SAMPLE_MAX_TOTAL it stops reading and says truncated', async () => {
+    const { store, calls } = pagedStore(57_600);
+    const read = await readAllSamples({} as EntityManager, store, {
+      tenantId: 't1',
+      signalId: 's1',
+      from: new Date(T0),
+      to: new Date(T0 + 8 * 3_600_000),
+      pageSize: 10_000,
+      maxTotal: 25_000,
+    });
+    expect(read.truncated).toBe(true);
+    expect(calls.map((c) => c.limit)).toEqual([10_000, 10_000, 5_001]);
   });
 });

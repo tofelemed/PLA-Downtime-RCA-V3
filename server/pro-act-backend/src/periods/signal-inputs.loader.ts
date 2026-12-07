@@ -108,15 +108,19 @@ async function withSamples(
   return inputs;
 }
 
-/** The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08). */
+/**
+ * The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08), up
+ * to the `PERIOD_SAMPLE_MAX_TOTAL` security bound across the versions (past it: `truncated`, not quantified).
+ */
 async function readSamples(
   manager: EntityManager,
   samples: SampleStore,
   of: { period: ProductionPeriod; group: Signal[]; lagSeconds: number },
-): Promise<{ samples: EngineSample[] }> {
+): Promise<{ samples: EngineSample[]; truncated: boolean }> {
   const { period, group } = of;
   const margin = group[group.length - 1].maxGapSeconds * 1000;
   const lag = of.lagSeconds * 1000;
+  const config = appConfig();
   const all: EngineSample[] = [];
   for (const version of group) {
     const read = await readAllSamples(manager, samples, {
@@ -124,17 +128,20 @@ async function readSamples(
       signalId: version.id,
       from: new Date(period.utcStart.getTime() - margin),
       to: new Date(period.utcEnd.getTime() + margin + lag),
-      pageSize: appConfig().PERIOD_SAMPLE_PAGE_SIZE,
+      pageSize: config.PERIOD_SAMPLE_PAGE_SIZE,
+      maxTotal: config.PERIOD_SAMPLE_MAX_TOTAL - all.length,
     });
-    all.push(...read);
+    if (read.truncated) return { samples: [], truncated: true };
+    all.push(...read.samples);
   }
   all.sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { samples: all };
+  return { samples: all, truncated: false };
 }
 
 /**
  * Every latest sample revision of one signal version in `[from, to]`, oldest first, read in keyset pages of
- * `pageSize` (5.13a, I08: no sample cap; a page shorter than `pageSize` is the last).
+ * `pageSize` (5.13a, I08: a page shorter than asked is the last). More than `maxTotal` samples → `truncated`: reading
+ * stops one sample past the bound.
  */
 export async function readAllSamples(
   manager: EntityManager,
@@ -145,23 +152,26 @@ export async function readAllSamples(
     from: Date;
     to: Date;
     pageSize: number;
+    maxTotal: number;
   },
-): Promise<EngineSample[]> {
+): Promise<{ samples: EngineSample[]; truncated: boolean }> {
   const out: EngineSample[] = [];
   let after: Date | null = null;
   for (;;) {
+    const limit = Math.min(query.pageSize, query.maxTotal - out.length + 1);
     const page = await samples.samplesPage(manager, {
       tenantId: query.tenantId,
       signalId: query.signalId,
       after,
       from: query.from,
       to: query.to,
-      limit: query.pageSize,
+      limit,
     });
     for (const row of page) {
       out.push({ at: row.observedAt, value: row.value, quality: row.quality });
     }
-    if (page.length < query.pageSize) return out;
+    if (out.length > query.maxTotal) return { samples: [], truncated: true };
+    if (page.length < limit) return { samples: out, truncated: false };
     after = page[page.length - 1].observedAt;
   }
 }
