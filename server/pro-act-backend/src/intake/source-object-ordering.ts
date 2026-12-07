@@ -26,21 +26,35 @@ export type OrderingDecision =
   | 'stale'
   | 'conflict';
 
+const NUMERIC_REVISION = /^\d+$/;
+
 /**
- * Order = source observation time; on a tie a numeric source revision decides (sequence numbers,
- * offsets). Equal times with no comparable revision cannot be ordered: conflict instead of overwrite.
+ * Revision first (06 §4.3, P3 3.5): when both versions carry a numeric source revision, the revision decides —
+ * higher → `revision`, lower → `stale`, equal → `duplicate_content` for the same content, else `conflict` — and the
+ * observation time is never consulted (I01, I02). Otherwise (PI end-time revisions, legacy kinds) the observation
+ * time decides and a numeric revision breaks a tie; equal times with no comparable revision are a conflict.
  */
 export function decideOrdering(
   stored: StoredVersion | null,
   incoming: IncomingVersion,
 ): OrderingDecision {
   if (!stored) return 'accepted';
+  const byRevision = compareSourceRevisions(stored.revision, incoming.revision);
+  if (byRevision !== null && byRevision !== 0) {
+    return byRevision > 0 ? 'revision' : 'stale';
+  }
   if (stored.hash === incoming.hash) return 'duplicate_content';
+  if (byRevision === 0) return 'conflict';
   const byTime = incoming.observedAt.getTime() - stored.observedAt.getTime();
   if (byTime !== 0) return byTime > 0 ? 'revision' : 'stale';
-  const byRevision = compareSourceRevisions(stored.revision, incoming.revision);
-  if (byRevision === null || byRevision === 0) return 'conflict';
-  return byRevision > 0 ? 'revision' : 'stale';
+  return 'conflict';
+}
+
+/** The `order_conflict` reason intake records: the revision rule's when the revision is a number, else the time rule's. */
+export function conflictReasonOf(sourceRevision: string | null): string {
+  return sourceRevision !== null && NUMERIC_REVISION.test(sourceRevision)
+    ? `Same source revision ${sourceRevision} with different content; the stored version was kept`
+    : 'Different content with the same observation time and no comparable source revision; the stored version was kept';
 }
 
 /**
@@ -52,14 +66,18 @@ export function compareSourceRevisions(
   incoming: string | null,
 ): number | null {
   if (stored === null || incoming === null) return null;
-  if (!/^\d+$/.test(stored) || !/^\d+$/.test(incoming)) return null;
+  if (!NUMERIC_REVISION.test(stored) || !NUMERIC_REVISION.test(incoming)) {
+    return null;
+  }
   const difference = BigInt(incoming) - BigInt(stored);
   return difference === 0n ? 0 : difference > 0n ? 1 : -1;
 }
 
 /**
  * Hash of the business content of an envelope: everything except delivery fields (message id, receive
- * and observation times, provenance), so the same content delivered twice hashes equally.
+ * and observation times, provenance), so the same content delivered twice hashes equally. A gateway envelope
+ * contributes its content hash (every field except `published_at`, 06 §4.3) in place of the raw payload hash, so a
+ * restart resend whose message id has left `raw_identities` is still `duplicate_content`, never `conflict`.
  */
 export function contentHashOf(envelope: CanonicalEnvelope): string {
   return payloadHash({
@@ -72,6 +90,8 @@ export function contentHashOf(envelope: CanonicalEnvelope): string {
     values: envelope.values ?? null,
     quality: envelope.quality,
     retraction: envelope.retraction ?? null,
-    rawPayloadHash: envelope.provenance.payloadHash,
+    rawPayloadHash:
+      envelope.sourceControls?.mqtt?.contentHash ??
+      envelope.provenance.payloadHash,
   });
 }

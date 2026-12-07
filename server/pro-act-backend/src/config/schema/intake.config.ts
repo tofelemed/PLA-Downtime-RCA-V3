@@ -38,6 +38,12 @@ export class IntakeConfig {
   @Min(1)
   STATE_ENGINE_LATE_SAMPLE_HOURS = 168;
 
+  /** attempts of a normaliser on a transient database failure (deadlock, lost connection) before it is quarantined */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  NORMALIZATION_RETRY_ATTEMPTS = 3;
+
   /**
    * PI Web API, external reports (CSV import), attribute mappings and the five legacy MQTT profile kinds (P3
    * decision 13). Off: the MQTT gateway is the only OT source; the code stays until Phase 8 deletes it.

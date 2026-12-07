@@ -14,6 +14,7 @@ import { MqttAdapter } from '../mqtt.adapter';
 import { MessagePersister } from './message-persister';
 import { DisconnectMode, MqttSession } from './mqtt-session';
 import { HealthTracker, Parking } from './subscription-health';
+import { restartReasonOf, RunningBinding } from './subscription-restart';
 import {
   claimSubscription,
   countExceptions,
@@ -42,11 +43,6 @@ export interface SubscriptionView {
   parked: Parking | null;
 }
 
-interface Running {
-  configVersion: number;
-  config: MqttConnectionConfig;
-}
-
 type Prepared = Awaited<ReturnType<MqttAdapter['prepare']>> & {
   decodeConnection: DecodeConnection;
 };
@@ -55,7 +51,7 @@ type Prepared = Awaited<ReturnType<MqttAdapter['prepare']>> & {
  * One MQTT subscription hosted in the worker (design §6): holds the job lease, ONE client per
  * connection, the persist-before-ack pipeline and the live health; follows the job state (pause =
  * disconnect with the session kept, resume = reconnect, drain = unsubscribe then stop, stop = session
- * dropped), restarts on `config_version`, parks what the host parks, retries retryable connect failures
+ * dropped), restarts on `config_version` or a plant time zone change (gateway profiles), parks what the host parks, retries retryable connect failures
  * with exponential backoff and jitter, and fails the job on non-retryable ones (auth, TLS, egress). A
  * failed job records the configuration version it failed at; the host restarts it once the connection
  * moves past that version (`failed-job-recovery.ts`).
@@ -66,7 +62,7 @@ export class MqttSubscription {
   private lease: JobLease | null = null;
   private session: MqttSession | null = null;
   private persister: MessagePersister | null = null;
-  private running: Running | null = null;
+  private running: RunningBinding | null = null;
   private view: SubscriptionView | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private attempt = 0;
@@ -137,11 +133,13 @@ export class MqttSubscription {
 
   private async ensureRunning(view: SubscriptionView): Promise<void> {
     if (!this.lease && !(await this.claim(view.job))) return;
-    const version = view.connection.configVersion;
-    if (this.running && this.running.configVersion !== version) {
-      this.logger.log(
-        `Configuration version ${this.running.configVersion} → ${version}: restarting the client`,
-      );
+    const { configVersion, tenantId } = view.connection;
+    const manager = this.deps.dataSource.manager;
+    const restart =
+      this.running &&
+      (await restartReasonOf(manager, tenantId, this.running, configVersion));
+    if (restart) {
+      this.logger.log(`${restart}: restarting the client`);
       await this.closeClient('keep');
     }
     if (this.session || this.reconnectTimer || this.starting) return;
@@ -232,7 +230,11 @@ export class MqttSubscription {
     }
     this.starting = false;
     const { config, target, decodeConnection } = prepared;
-    this.running = { configVersion: view.connection.configVersion, config };
+    this.running = {
+      configVersion: view.connection.configVersion,
+      config,
+      plantTimeZone: decodeConnection.plantTimeZone,
+    };
     this.persister = new MessagePersister(
       { ...this.deps, health: this.health, logger: this.logger },
       decodeConnection,

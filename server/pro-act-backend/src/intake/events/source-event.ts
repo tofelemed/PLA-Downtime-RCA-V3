@@ -23,11 +23,13 @@ export type SourceIdentity = {
   contentHash: string;
 };
 
-/** A stored source event as the revision guard reads it (`source_event_revision` / `source_content_hash`). */
+/** A stored source event as the revision guard reads it (`source_event_revision`, `source_content_hash`, `retracted_at`). */
 export interface SourceEventRef {
   id: string;
   sourceEventRevision: number | null;
   sourceContentHash: string | null;
+  /** the event is retracted (`retracted_at` set): a cancelled event stays so (CANCELLED is terminal); absent = no */
+  retracted?: boolean;
 }
 
 /**

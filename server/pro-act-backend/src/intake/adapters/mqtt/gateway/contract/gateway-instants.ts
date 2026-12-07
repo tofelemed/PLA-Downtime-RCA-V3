@@ -97,13 +97,20 @@ function valuesAt(
   return valuesAt(json[head], rest, `${path}/${head}`);
 }
 
+/** Every instant field of a message with its JSON path (`/samples/2/timestamp`), in schema order; absent ones skipped. */
+export function instantValuesOf(
+  type: GatewayMessageTypeName,
+  json: unknown,
+): Array<{ path: string; value: unknown }> {
+  return INSTANT_POINTERS[type].flatMap((pointer) => valuesAt(json, pointer));
+}
+
 /** The instants of a schema-valid message that do not exist, by JSON path (empty = every instant is real). */
 export function instantViolations(
   type: GatewayMessageTypeName,
   json: unknown,
 ): MessageViolation[] {
-  return INSTANT_POINTERS[type]
-    .flatMap((pointer) => valuesAt(json, pointer))
+  return instantValuesOf(type, json)
     .filter(({ value }) => typeof value === 'string' && !isRealInstant(value))
     .map(({ path, value }) => ({
       path,

@@ -291,7 +291,7 @@ const GATEWAY_STATUS_SCHEMA = {
     published_at: common('instant'),
     heartbeat_interval_s: { type: 'integer', minimum: 10, maximum: 300 },
     pi_connected: { type: 'boolean' },
-    buffered_messages: { type: 'integer', minimum: 0 },
+    buffered_messages: { type: 'integer', minimum: 0, maximum: 2147483647 },
   },
 } as const;
 

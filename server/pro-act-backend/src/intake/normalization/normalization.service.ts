@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { appConfig } from '../../config/app-config';
+import { backoffSeconds } from '../../common/helpers/time-bounds';
 import { InProcessEventBus } from '../../common/outbox/in-process-event-bus';
 import { InboxOutcome, InboxService } from '../../common/outbox/inbox.service';
 import { PublishedMessage } from '../../common/outbox/outbox-transport';
@@ -24,8 +26,12 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from './normalization-handler';
+import { isTransientError } from './transient-error';
 
 const CONSUMER = 'normalization';
+
+const delay = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 /** Kinds whose every revision carries the complete value: only the newest revision is applied. */
 const SNAPSHOT_KINDS: ReadonlySet<EnvelopeKind> = new Set([
   'measurement',
@@ -131,8 +137,13 @@ export class NormalizationService implements OnModuleInit {
     };
   }
 
-  /** Handler failures are quarantined (`processing_failed`), never lost; replay retries them. */
-  private async run(input: NormalizationInput): Promise<NormalizationResult> {
+  /**
+   * Handler failures are quarantined (`processing_failed`), never lost; replay retries them. A transient failure (a
+   * deadlock, a lost connection: `isTransientError`) is retried first, after `backoffSeconds(attempt, 0.25, 4)`, up to
+   * `NORMALIZATION_RETRY_ATTEMPTS` attempts (I11); anything else is quarantined at once. Failures outside the handler
+   * (loading the raw row, recording the result) are not caught here: they reach the outbox relay, which retries.
+   */
+  async run(input: NormalizationInput): Promise<NormalizationResult> {
     const handler = this.registry.find(input.envelope);
     if (!handler) {
       return {
@@ -144,20 +155,44 @@ export class NormalizationService implements OnModuleInit {
         },
       };
     }
-    try {
-      return await handler.handle(input);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `${handler.name} failed on raw ${input.raw.id}: ${message}`,
-      );
-      return {
-        status: 'quarantined',
-        outcome: 'failed',
-        errorCode: 'processing_failed',
-        detail: { reason: message.slice(0, 2000), handler: handler.name },
-      };
+    const maxAttempts = appConfig().NORMALIZATION_RETRY_ATTEMPTS;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await handler.handle(input);
+      } catch (error) {
+        const transient = isTransientError(error);
+        if (!transient || attempt >= maxAttempts) {
+          return this.failed(handler.name, input, error, {
+            attempt,
+            transient,
+          });
+        }
+        await delay(backoffSeconds(attempt - 1, 0.25, 4) * 1000);
+      }
     }
+  }
+
+  private failed(
+    handler: string,
+    input: NormalizationInput,
+    error: unknown,
+    tries: { attempt: number; transient: boolean },
+  ): NormalizationResult {
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.warn(
+      `${handler} failed on raw ${input.raw.id} (attempt ${tries.attempt}${tries.transient ? ', transient' : ''}): ${message}`,
+    );
+    return {
+      status: 'quarantined',
+      outcome: 'failed',
+      errorCode: 'processing_failed',
+      detail: {
+        reason: message.slice(0, 2000),
+        handler,
+        attempts: tries.attempt,
+        ...(tries.transient ? { transient: true } : {}),
+      },
+    };
   }
 
   private async record(

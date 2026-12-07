@@ -49,4 +49,37 @@ describe('decideEventRevision', () => {
       decideEventRevision(stored, { revision: 1, contentHash: 'h1' }),
     ).toBe('out_of_order');
   });
+
+  describe('CANCELLED is terminal per event_id (controller ruling, P3 3.5)', () => {
+    const cancelled = {
+      id: 'e',
+      sourceEventRevision: 3,
+      sourceContentHash: 'h3',
+      retracted: true,
+    };
+
+    it.each([
+      [4, 'h4', false, 'after_cancel'],
+      [4, 'h4', true, 'apply'],
+      [3, 'h3', false, 'duplicate'],
+      [3, 'hX', false, 'conflict'],
+      [2, 'h2', false, 'out_of_order'],
+    ] as const)(
+      'retracted at rev 3 ← rev %d (%s, cancelled %p) → %s',
+      (revision, contentHash, isCancel, expected) => {
+        expect(
+          decideEventRevision(cancelled, { revision, contentHash }, isCancel),
+        ).toBe(expected);
+      },
+    );
+
+    it('an event that is not retracted takes a higher revision as before', () => {
+      expect(
+        decideEventRevision(
+          { ...cancelled, retracted: false },
+          { revision: 4, contentHash: 'h4' },
+        ),
+      ).toBe('apply');
+    });
+  });
 });

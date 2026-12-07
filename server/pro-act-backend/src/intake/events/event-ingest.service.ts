@@ -119,7 +119,12 @@ export class EventIngestService {
     }
     const row = await this.events.findOne({
       where,
-      select: { id: true, sourceEventRevision: true, sourceContentHash: true },
+      select: {
+        id: true,
+        sourceEventRevision: true,
+        sourceContentHash: true,
+        retractedAt: true,
+      },
       order: { createdAt: 'ASC', id: 'ASC' },
     });
     if (!row) return null;
@@ -127,6 +132,7 @@ export class EventIngestService {
       id: row.id,
       sourceEventRevision: row.sourceEventRevision ?? null,
       sourceContentHash: row.sourceContentHash ?? null,
+      retracted: row.retractedAt != null,
     };
   }
 

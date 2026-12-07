@@ -163,6 +163,34 @@ describe('writeGatewayEvent', () => {
     expect(events.storeEvent).not.toHaveBeenCalled();
   });
 
+  it('a higher revision after CANCELLED keeps the event retracted and opens order_conflict', async () => {
+    events.findSourceEvent.mockResolvedValue({ ...stored(4), retracted: true });
+    await expect(
+      writeGatewayEvent(deps, draft({ revision: 5 })),
+    ).resolves.toEqual({
+      status: 'quarantined',
+      outcome: 'after_cancel',
+      errorCode: 'order_conflict',
+      detail: {
+        reason:
+          'Revision 5 arrived after the event was cancelled at revision 4; the event stays retracted',
+        sourceRevision: '5',
+        cancelledRevision: '4',
+      },
+    });
+    expect(build).not.toHaveBeenCalled();
+    expect(events.storeEvent).not.toHaveBeenCalled();
+    expect(events.retractEvent).not.toHaveBeenCalled();
+    expect(events.markSourceIdentity).not.toHaveBeenCalled();
+  });
+
+  it('a higher CANCELLED revision of a retracted event is retracted again (idempotent)', async () => {
+    events.findSourceEvent.mockResolvedValue({ ...stored(4), retracted: true });
+    await expect(
+      writeGatewayEvent(deps, draft({ revision: 5, cancelled: true })),
+    ).resolves.toMatchObject({ status: 'applied', outcome: 'retracted' });
+  });
+
   it('CANCELLED for an event that does not exist creates nothing', async () => {
     await expect(
       writeGatewayEvent(deps, draft({ cancelled: true })),

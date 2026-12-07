@@ -28,6 +28,7 @@ import {
 } from './raw-store';
 import {
   contentHashOf,
+  conflictReasonOf,
   decideOrdering,
   OrderingDecision,
 } from './source-object-ordering';
@@ -266,8 +267,7 @@ export class IntakeService {
       rawReceivedAt: version.receivedAt,
       errorCode: 'order_conflict',
       detail: {
-        reason:
-          'Different content with the same observation time and no comparable source revision; the stored version was kept',
+        reason: conflictReasonOf(envelope.sourceRevision ?? null),
         observedAt: envelope.observedAt,
         sourceRevision: envelope.sourceRevision ?? null,
       },

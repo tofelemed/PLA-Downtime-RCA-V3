@@ -24,7 +24,7 @@ function inputOf(n: number, change: Record<string, unknown> = {}) {
     gatewayPacket(
       TOPIC.pla,
       { ...contractSample(n), ...change },
-      '2026-11-04T06:00:00Z',
+      '2026-11-05T03:20:01Z', // after every sample was published (P3 3.5 time rules)
     ),
   );
   if (!decoded.ok) throw new Error(decoded.detail);

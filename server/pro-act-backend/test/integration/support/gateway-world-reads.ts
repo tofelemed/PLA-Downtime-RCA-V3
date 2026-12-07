@@ -22,6 +22,7 @@ export interface GatewayEventRow {
   quantity_uom: string | null;
   start_time: Date;
   end_time: Date | null;
+  duration_seconds: number | null;
   retracted_at: Date | null;
   declared_figures: Record<string, unknown> | null;
   description: string | null;
@@ -100,7 +101,7 @@ const EVENT_COLUMNS = `e."id", e."tenant_id", e."event_id", e."unit_id", e."asse
   e."coding_state"::text AS "coding_state", e."schedule_class"::text AS "schedule_class",
   e."oee_component"::text AS "oee_component", e."impact_mode"::text AS "impact_mode",
   e."impact_fraction"::float8 AS "impact_fraction", e."quantity"::float8 AS "quantity", e."quantity_uom",
-  e."start_time", e."end_time", e."retracted_at", e."declared_figures", e."description",
+  e."start_time", e."end_time", e."duration_seconds"::float8 AS "duration_seconds", e."retracted_at", e."declared_figures", e."description",
   e."source_connection_id", e."source_event_revision", e."source_content_hash",
   e."current_source_revision", e."duplicate_deliveries"`;
 

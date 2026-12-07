@@ -59,6 +59,7 @@ describe('EventIngestService source identity', () => {
       id: 'e1',
       sourceEventRevision: 2,
       sourceContentHash: null,
+      retracted: false,
     });
     expect(findOne).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -68,6 +69,26 @@ describe('EventIngestService source identity', () => {
           sourceConnectionId: CONNECTION,
         },
         order: { createdAt: 'ASC', id: 'ASC' },
+      }),
+    );
+  });
+
+  it('reports a retracted event, so a revision after CANCELLED keeps it retracted (P3 3.5)', async () => {
+    findOne.mockResolvedValue({
+      id: 'e1',
+      sourceEventRevision: 3,
+      sourceContentHash: 'sha256:c',
+      retractedAt: new Date('2026-11-03T13:00:00Z'),
+    });
+    await expect(service.findSourceEvent(mqtt, 'pla:X')).resolves.toEqual({
+      id: 'e1',
+      sourceEventRevision: 3,
+      sourceContentHash: 'sha256:c',
+      retracted: true,
+    });
+    expect(findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ retractedAt: true }) as unknown,
       }),
     );
   });

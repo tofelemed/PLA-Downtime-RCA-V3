@@ -116,8 +116,8 @@ export function piSourceFact(pi: GatewayPiSource | null): FactRecord | null {
  * The flow both event handlers share (06 §4.3): unit by code after the connection's alias (unknown → quarantine
  * `unknown_unit`; bind a `unit` alias, then replay) → the revision
  * guard against the identity stored on the event → no change for a duplicate or a lower revision, `order_conflict`
- * for the same revision with other content → retract on `CANCELLED` → else create or source-revise the event with
- * the message's identity.
+ * for the same revision with other content or for a higher revision of a cancelled event (it stays retracted) →
+ * retract on `CANCELLED` → else create or source-revise the event with the message's identity.
  */
 export async function writeGatewayEvent(
   deps: GatewayEventDeps,
@@ -133,11 +133,14 @@ export async function writeGatewayEvent(
     context,
     envelope.sourceObjectId,
   );
-  const decision = decideEventRevision(stored, identity);
+  const decision = decideEventRevision(stored, identity, draft.cancelled);
   if (decision === 'duplicate' || decision === 'out_of_order') {
     return applied(decision, stored?.id ?? null);
   }
   if (decision === 'conflict') return orderConflict(draft.revision);
+  if (decision === 'after_cancel') {
+    return afterCancel(draft.revision, stored?.sourceEventRevision ?? null);
+  }
   if (draft.cancelled) return cancelEvent(deps.events, stored, identity);
   const write = await draft.build({ unitId: unit.id, scope });
   const result = await deps.events.storeEvent(context, write.dto, write.facts, {
@@ -220,6 +223,24 @@ function orderConflict(revision: number): NormalizationResult {
       reason:
         'Different content under the event_revision already applied; the stored version was kept',
       sourceRevision: String(revision),
+    },
+  };
+}
+
+/** A higher revision after CANCELLED (controller ruling, P3 3.5): the event stays retracted, the plant is told. */
+function afterCancel(
+  revision: number,
+  cancelledAt: number | null,
+): NormalizationResult {
+  const cancelled = String(cancelledAt ?? '?');
+  return {
+    status: 'quarantined',
+    outcome: 'after_cancel',
+    errorCode: 'order_conflict',
+    detail: {
+      reason: `Revision ${revision} arrived after the event was cancelled at revision ${cancelled}; the event stays retracted`,
+      sourceRevision: String(revision),
+      cancelledRevision: cancelled,
     },
   };
 }

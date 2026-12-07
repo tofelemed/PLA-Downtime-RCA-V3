@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { appConfig } from '../../../../config/app-config';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
 import { describeViolations } from '../contracts/mqtt-message-validator';
 import {
@@ -14,8 +15,13 @@ import { instantViolations } from './contract/gateway-instants';
 import { validateGatewayPayload } from './contract/gateway-validator';
 import { gatewayContentHash } from './gateway-ids';
 import { GatewayProfile, gatewayProfileOf } from './gateway-profile';
+import { checkGatewaySemantics } from './gateway-semantics';
+import { checkGatewayTimes, gatewayTimeRulesOf } from './gateway-time-rules';
 import { GatewayTopicRoute, gatewayTypeOfTopic } from './gateway-topic';
-import { GATEWAY_SCHEMA_VERSION } from './message-types/message-type';
+import {
+  GATEWAY_SCHEMA_VERSION,
+  GatewayMessageTypeName,
+} from './message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
 /**
@@ -23,7 +29,8 @@ import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
  * allowed topic / size / JSON object (`parsePacket`) → `schema_version` "1.0" (`UNSUPPORTED_VERSION`) → message
  * type of the topic (`TOPIC_SHAPE`) → payload `message_type` / `unit_code` agree with the topic (`TOPIC_SHAPE`) →
  * the type's closed schema, then every instant real (`SCHEMA_INVALID`) → `event_id` in the connection's namespace
- * (`IDENTITY_MISMATCH`) → one canonical envelope. The time and semantic stages come with P3 3.5.
+ * (`IDENTITY_MISMATCH`) → the time rules (`FUTURE_TIMESTAMP` / `STALE_TIMESTAMP`, `checkGatewayTimes`) → the meaning
+ * checks (`SCHEMA_INVALID`, `checkGatewaySemantics`) → one canonical envelope.
  * A decode never throws: a message the host cannot acknowledge would be redelivered for ever (a poison message), so
  * anything that still fails while the envelope is built is quarantined `SCHEMA_INVALID` too, and logged as an error
  * with its stack, so a defect does not pass for a source failure while the feed health stays green.
@@ -58,7 +65,24 @@ function decodeParsed(input: DecodeInput, packet: ParsedPacket): DecodeResult {
   const profile = gatewayProfileOf(input.connection.config.payloadProfile);
   const route = checkMessage(input.topic, packet, profile);
   if ('ok' in route) return route;
+  const late = timeOrMeaningProblem(input, packet, route.type);
+  if (late) return late;
   return { ok: true, envelope: envelopeOf(input, packet, route) };
+}
+
+/** The two stages after the prefix stage (P3 3.5): the time rules, then the meaning checks (06 §4.1). */
+function timeOrMeaningProblem(
+  input: DecodeInput,
+  packet: ParsedPacket,
+  type: GatewayMessageTypeName,
+): DecodeFailure | null {
+  const rules = gatewayTimeRulesOf(appConfig());
+  const times = checkGatewayTimes(type, packet.json, input.receivedAt, rules);
+  if (!times.ok) return decodeFailure(times.code, times.detail, packet.rawRef);
+  const zone = input.connection.plantTimeZone;
+  const meaning = checkGatewaySemantics(type, packet.json, zone);
+  if (!meaning) return null;
+  return decodeFailure('SCHEMA_INVALID', meaning.detail, packet.rawRef);
 }
 
 function checkMessage(
