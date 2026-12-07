@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
-import { command } from './test-utils/downtime-world';
+import { call, command } from './test-utils/downtime-world';
+import { legacyIntakeEnabled, LEGACY_INTAKE_SKIP } from './test-utils/legacy-intake';
 import { cleanupIntegrationWorld, eventsOf, findConnection, jobsOf, seedIntegrationWorld, type IntegrationWorld } from './test-utils/integration-world';
 
 /**
@@ -57,6 +58,7 @@ test.describe('Integration console — UX06 journey (plan 3.7)', () => {
   });
 
   test('UX06 SuperAdmin: configure → diagnose → discover → map → limited job → quarantine → bind → replay → backfill → production', async ({ page }) => {
+    test.skip(!(await legacyIntakeEnabled(manager)), LEGACY_INTAKE_SKIP); // the PI journey; the console's refusal test below still runs
     await page.setViewportSize({ width: 1024, height: 768 }); // tablet (UX07)
     const bodies: string[] = [];
     page.on('response', async (response) => {
@@ -193,7 +195,9 @@ test.describe('Integration console — UX06 journey (plan 3.7)', () => {
     test.setTimeout(60_000);
     await loginViaUI(page, ENGINEER.email, ENGINEER.password);
     await expect(page.locator('nav a[href="/connectivity"]')).toHaveCount(0);
-    const connection = await findConnection(manager, world.connectionName);
+    // the journey's connection when it ran (legacy intake on), else any connection of the plant: the refusal is the role's
+    const listed = await call<{ items: Array<{ id: string }> }>(manager, 'GET', '/v2/connections?limit=1');
+    const connection = (await findConnection(manager, world.connectionName)) ?? listed.body.items[0] ?? null;
     expect(connection).toBeTruthy();
     // owner 18 Oct 2026: Integration is SuperAdmin-only; a direct visit renders no console content
     await page.goto(`/connectivity/connections/${connection!.id}`);

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedPiWorld, stopSimulator, type PiWorld } from './support/integration-pi-world';
+import { legacyIntakeEnabled, LEGACY_INTAKE_SKIP } from '../test-utils/legacy-intake';
 import { CONSOLE_ADMIN, apiLogin, eventsByEventId, findConnection, INT_USERS, findOnPages, jobsOf, newSuffix, openConsole, selectConnection, uiLogin, type IntSession } from './support/integration-world';
 
 /**
@@ -34,6 +35,7 @@ test.describe('Integration admin — UX06 PI journey', () => {
   test.beforeAll(async () => {
     test.setTimeout(120_000);
     elena = await apiLogin(INT_USERS.elena);
+    test.skip(!(await legacyIntakeEnabled(elena.token)), LEGACY_INTAKE_SKIP);
     world = await seedPiWorld(elena.token, elena.tenantId, suffix);
   });
 

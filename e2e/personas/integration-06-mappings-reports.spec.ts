@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { legacyIntakeEnabled, LEGACY_INTAKE_SKIP } from '../test-utils/legacy-intake';
 import { CONSOLE_ADMIN, apiLogin, call, command, DEMO_UNIT_CODE, INT_USERS, loadState, newSuffix, openConsole, PREFIX, uiLogin, unitByCode, type IntSession, type IntState } from './support/integration-world';
 
 /**
@@ -30,8 +31,10 @@ const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400
 
 test.describe('Integration admin — mappings and report import', () => {
   test.beforeAll(async () => {
-    state = loadState();
     freya = await apiLogin(INT_USERS.freya);
+    // source mappings serve only PI and the legacy MQTT kinds; attribute mappings and external reports are legacy routes
+    test.skip(!(await legacyIntakeEnabled(freya.token)), LEGACY_INTAKE_SKIP);
+    state = loadState();
     unit = await unitByCode(freya.token, DEMO_UNIT_CODE);
   });
 
