@@ -209,7 +209,7 @@ describe('EventIngestService source identity', () => {
         impactFraction: 0.25,
         classification: { physicalType: 'downtime', scheduleClass: 'planned' },
       },
-      { reason: 'MECH-VIBRATION' },
+      { reason: 'MECH-VIBRATION', statedScheduleClass: 'planned' },
       { end: null, sourceRevision: '2', identity: IDENTITY },
     );
     expect(applySourceRevision).toHaveBeenCalledWith(
@@ -248,6 +248,61 @@ describe('EventIngestService source identity', () => {
       reasonCodeId: null,
       reasonWeights: null,
     });
+  });
+
+  const recodingOfCall = (): Record<string, unknown> => {
+    const [, , provenance] = applySourceRevision.mock.calls[0] as [
+      unknown,
+      unknown,
+      { sourceCoding: { recoding: Record<string, unknown> } },
+    ];
+    return provenance.sourceCoding.recoding;
+  };
+
+  it('a stop revision without a stated schedule class or a resolved reason never re-codes the class to the unknown fallback', async () => {
+    findOne.mockResolvedValue({ id: 'e1', sourceEventRevision: 1 });
+    await service.storeEvent(
+      mqtt,
+      {
+        ...dto,
+        classification: { physicalType: 'downtime', scheduleClass: 'unknown' },
+      },
+      { reason: null, statedScheduleClass: null },
+      { end: null, sourceRevision: '2', identity: IDENTITY },
+    );
+    expect(recodingOfCall()).not.toHaveProperty('scheduleClass');
+  });
+
+  it('a schedule class from the resolved reason code default re-codes, also when the message states none', async () => {
+    const coded = new EventIngestService(
+      { findOne, query } as never,
+      {} as never,
+      { create } as never,
+      { applySourceRevision } as never,
+      {
+        defaultsFor: jest.fn().mockResolvedValue({
+          scheduleClass: {
+            value: 'unplanned',
+            source: 'code_default',
+            ruleId: null,
+            ruleVersion: null,
+          },
+        }),
+      } as never,
+      { activeRules: jest.fn().mockResolvedValue([]) } as never,
+    );
+    findOne.mockResolvedValue({ id: 'e1', sourceEventRevision: 1 });
+    await coded.storeEvent(
+      mqtt,
+      {
+        ...dto,
+        reasonCodeId: 'reason-1',
+        classification: { physicalType: 'downtime', scheduleClass: 'unknown' },
+      },
+      { reason: 'MECH-VIBRATION' },
+      { end: null, sourceRevision: '2', identity: IDENTITY },
+    );
+    expect(recodingOfCall()).toMatchObject({ scheduleClass: 'unplanned' });
   });
 
   it('a PI revision carries no coding of its own (F2: codes are taken on create only)', async () => {

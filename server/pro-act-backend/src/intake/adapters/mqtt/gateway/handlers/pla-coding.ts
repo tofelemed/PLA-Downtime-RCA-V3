@@ -91,22 +91,29 @@ export async function plaCodingOf(
 }
 
 /**
- * The quantity units of the unit's approved production profiles in force at `at` (of the product when it is known).
- * Empty when the unit has none: nothing to check against.
+ * The quantity units of the unit's approved production profiles in force at `at`. With a known product: its own
+ * profiles when it has any, else the unit's generic (product-less) ones. Empty when the unit has none: nothing to
+ * check against.
  */
 export async function profileUomsOf(
   db: Queryable,
   target: { tenantId: string; unitId: string; productId: string | null },
   at: Date,
 ): Promise<string[]> {
-  const rows = await db.query<Array<{ quantity_uom: string }>>(
-    `SELECT DISTINCT "quantity_uom" FROM "production_profiles"
+  const rows = await db.query<
+    Array<{ quantity_uom: string; product_id: string | null }>
+  >(
+    `SELECT DISTINCT "quantity_uom", "product_id" FROM "production_profiles"
       WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "state" = 'approved' AND "quantity_uom" IS NOT NULL
         AND "effective_from" <= $3 AND ("effective_to" IS NULL OR "effective_to" > $3)
-        AND ($4::uuid IS NULL OR "product_id" = $4)`,
+        AND ($4::uuid IS NULL OR "product_id" = $4 OR "product_id" IS NULL)`,
     [target.tenantId, target.unitId, at, target.productId],
   );
-  return rows.map((row) => row.quantity_uom);
+  const own = target.productId
+    ? rows.filter((row) => row.product_id === target.productId)
+    : [];
+  const chosen = own.length > 0 ? own : rows;
+  return [...new Set(chosen.map((row) => row.quantity_uom))];
 }
 
 /** `uom_mismatch` when the unit's profiles count in other units than the message (case-insensitive). */

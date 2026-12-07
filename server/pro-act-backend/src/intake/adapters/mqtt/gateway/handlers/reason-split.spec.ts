@@ -143,6 +143,25 @@ describe('reasonWeightsOf', () => {
     );
   });
 
+  it('two codes that resolve to the same reason are invalid, also beside an unresolved code', () => {
+    const aliased: ReadonlyMap<string, string | null> = new Map([
+      ['VIB', 'r-mech'],
+      ['MECH-VIBRATION', 'r-mech'],
+      ['PROC-KILL', null],
+    ]);
+    expect(
+      reasonWeightsOf([q('VIB', 7.3), q('MECH-VIBRATION', 7.3)], 14.6, aliased)
+        .kind,
+    ).toBe('invalid');
+    expect(
+      reasonWeightsOf(
+        [q('VIB', 5), q('MECH-VIBRATION', 5), q('PROC-KILL', 4.6)],
+        14.6,
+        aliased,
+      ).kind,
+    ).toBe('invalid');
+  });
+
   it('an empty split codes nothing', () => {
     expect(reasonWeightsOf([], 14.6, known)).toEqual({ kind: 'partial' });
   });

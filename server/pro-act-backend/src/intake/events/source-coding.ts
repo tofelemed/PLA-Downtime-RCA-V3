@@ -1,6 +1,9 @@
 import { EventClassification } from '../../domain/events/event-classification';
 import { ReasonWeight } from '../../domain/events/reason-weights';
-import { FactValue } from '../../production-event/revisions/event-facts';
+import {
+  EventFacts,
+  FactValue,
+} from '../../production-event/revisions/event-facts';
 import { SourceCoding } from '../../production-event/revisions/source-coding-review';
 import { SourceRecoding } from '../../production-event/revisions/source-recoding';
 
@@ -31,11 +34,25 @@ export function sourceCodingOf(
 }
 
 /**
+ * True when the schedule class of a delivery is a real statement: the message stated `schedule_class`, or the
+ * resolved reason's code default supplied it. The create-time fallback (`unknown`) is never a statement.
+ */
+function scheduleClassStated(
+  dto: Readonly<Record<string, unknown>>,
+  facts: EventFacts,
+): boolean {
+  if (typeof facts.statedScheduleClass === 'string') return true;
+  const basis = dto.classificationBasis as Record<string, unknown> | null;
+  return Boolean(basis?.scheduleClass);
+}
+
+/**
  * The coding a gateway delivery states (owner decision N1), from its event fields after the reason's code defaults:
  * the resolved reason and complete split, the schedule class and the capacity loss when the delivery states them.
  */
 export function sourceRecodingOf(
   dto: Readonly<Record<string, unknown>>,
+  facts: EventFacts,
 ): SourceRecoding {
   const classification = dto.classification as
     | Partial<EventClassification>
@@ -47,7 +64,10 @@ export function sourceRecodingOf(
       ? (dto.reasonWeights as ReasonWeight[])
       : null,
   };
-  if (classification?.scheduleClass !== undefined) {
+  if (
+    classification?.scheduleClass !== undefined &&
+    scheduleClassStated(dto, facts)
+  ) {
     recoding.scheduleClass = classification.scheduleClass;
   }
   if (typeof dto.impactFraction === 'number') {

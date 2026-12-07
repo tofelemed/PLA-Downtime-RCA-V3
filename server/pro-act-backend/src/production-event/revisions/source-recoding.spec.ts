@@ -323,6 +323,36 @@ describe('applySourceRecodingIn', () => {
     expect(writeEventMock).not.toHaveBeenCalled();
   });
 
+  it('a source-owned coded stop and a revision without a reason or a stated class: no change, no coding row, no verification reset', async () => {
+    const event = sourceCoded({ verifiedBy: null });
+    await expect(
+      applySourceRecodingIn(manager, event, {
+        recoding: { reasonCodeId: null, reasonWeights: null },
+        sourceRevision: 2,
+      }),
+    ).resolves.toBe(event);
+    expect(event.scheduleClass).toBe('unplanned');
+    expect(writeEventMock).not.toHaveBeenCalled();
+    expect(appendCodingMock).not.toHaveBeenCalled();
+  });
+
+  it('a stated schedule class re-codes a source-owned stop', async () => {
+    const updated = await applySourceRecodingIn(manager, sourceCoded(), {
+      recoding: recoding({ scheduleClass: 'planned' }),
+      sourceRevision: 2,
+    });
+    expect(updated.scheduleClass).toBe('planned');
+    expect(appendCodingMock).toHaveBeenCalledWith(
+      manager,
+      updated,
+      expect.objectContaining({
+        newValues: expect.objectContaining({
+          scheduleClass: 'planned',
+        }) as unknown,
+      }),
+    );
+  });
+
   it('does nothing without a recoding (PI and legacy deliveries)', async () => {
     const event = sourceCoded();
     await expect(

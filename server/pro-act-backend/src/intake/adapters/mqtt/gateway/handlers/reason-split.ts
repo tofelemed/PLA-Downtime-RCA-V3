@@ -52,6 +52,24 @@ function structureError(split: readonly ReasonSplitItem[]): string | null {
   return null;
 }
 
+/** Why two delivered codes are one reason after the alias and the code library, or null. */
+function sameReasonError(
+  split: readonly ReasonSplitItem[],
+  resolved: ReadonlyMap<string, string | null>,
+): string | null {
+  const seen = new Map<string, string>();
+  for (const item of split) {
+    const id = resolved.get(item.reasonCode);
+    if (!id) continue;
+    const first = seen.get(id);
+    if (first) {
+      return `Reasons ${first} and ${item.reasonCode} are the same reason`;
+    }
+    seen.set(id, item.reasonCode);
+  }
+  return null;
+}
+
 /** The whole the split shares out: the shortfall for quantities, 1 for shares; null when it cannot be split. */
 function wholeOf(basis: Basis, shortfall: number): Dec | null {
   if (basis === 'share') return new Dec(1);
@@ -83,7 +101,8 @@ function weightsOf(
 
 /**
  * The reason weights of a PLA split (06 §3.1, P3-6), in 8-decimal fixed point (binary floats miss decimal sums:
- * 11.7 + 1.1 = 12.799999999999999). Mixed quantity / share items, a non-positive or repeated item, more than
+ * 11.7 + 1.1 = 12.799999999999999). Mixed quantity / share items, a non-positive or repeated item (also two codes
+ * that resolve to one reason), more than
  * `MAX_REASON_WEIGHTS` reasons, or a sum above the whole by more than 1e-8 → invalid; any code unresolved, or a sum
  * below the whole by more than 1e-8 → partial (the event stays uncoded, the split kept as a source fact); else the
  * weights.
@@ -94,7 +113,7 @@ export function reasonWeightsOf(
   resolved: ReadonlyMap<string, string | null>,
 ): ReasonSplitResult {
   if (split.length === 0) return { kind: 'partial' };
-  const error = structureError(split);
+  const error = structureError(split) ?? sameReasonError(split, resolved);
   if (error) return { kind: 'invalid', reason: error };
   const basis = basisOf(split[0]) as Basis;
   const whole = wholeOf(basis, shortfall);

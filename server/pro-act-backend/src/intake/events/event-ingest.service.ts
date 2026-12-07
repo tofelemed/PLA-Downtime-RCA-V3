@@ -202,6 +202,7 @@ export class EventIngestService {
     if (version.identity) {
       sourceCoding.recoding = sourceRecodingOf(
         await this.withCodeDefaults(context.tenantId, dto),
+        facts,
       );
     }
     const outcome = await this.revisions.applySourceRevision(
