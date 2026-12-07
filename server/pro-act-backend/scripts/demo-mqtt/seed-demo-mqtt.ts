@@ -1,22 +1,21 @@
 /**
- * Demo MQTT seeder (demo data only, isolated from product code): everything the publisher simulator
- * (`npm run mqtt:sim`) needs so its events and samples land in ONE tenant instead of the quarantine,
- * created through the public v2 API (validation, audit and idempotency apply). Idempotent: a re-run
- * reports every piece as "kept".
+ * Demo MQTT seeder (demo data only, isolated from product code): everything a contract 1.0 gateway feed needs to
+ * land in ONE tenant instead of the quarantine, created through the public v2 API (validation, audit and idempotency
+ * apply). Legacy intake (attribute mappings, interval-event / measurement JSON profiles) is off since P3, so the
+ * feed is one gateway-profile connection. Idempotent: a re-run reports every piece as "kept".
  *
- *   npm run db:seed-demo-mqtt -- --tenant <uuid> [--dry-run] [--unit <uuid|code>]
- *       [--connection <uuid>] [--measurements-connection <uuid>] [--broker-url mqtt://localhost:1884]
+ *   npm run db:seed-demo-mqtt -- --tenant <uuid> [--dry-run] [--unit <uuid|code>] [--connection <uuid>]
+ *       [--broker-url mqtt://mqtt:1883]
  *   npm run db:seed-demo-mqtt -- --demo-plant      # the demo manager account's own tenant
  *
- * What it seeds, in order: the unit of the simulated equipment (`--unit`, a unit coded `Extruder1`,
- * or a demo unit), the reason / impact / OEE codes the simulator names, the "Production Loss" alias
- * rules (catalog and contract attribute names), the MQTT placement rules (element path and topics →
- * the unit), the events and measurements connections (one payload profile each; the subscriber host
- * starts them within its next sweep) and the two measurement signals.
+ * What it seeds, in order: the unit the feed reports on (`--unit`, a unit coded `Extruder1`, or the demo unit), the
+ * reason / impact / OEE codes its stops name, the gateway connection (topic prefix `proact/demo/t<tenant>`, event ids
+ * `DEMO-T<TENANT>-…`; the subscriber host starts it within its next sweep) and the two measurement signals bound to
+ * it. `npm run db:seed-demo-showcase -- --demo-plant --only integration` then publishes a feed snapshot to it.
  *
- * Env: PROACT_API_URL (default http://localhost:$PORT from .env), DEMO_SEED_EMAIL / DEMO_SEED_PASSWORD
- * (default the demo manager of `db:seed-demo-users`), DEMO_MQTT_BROKER_URL (default the simulator's
- * `--url` default, overridden by `--broker-url`).
+ * Env: PROACT_API_URL (default http://localhost:$PORT from .env), DEMO_SEED_EMAIL / DEMO_SEED_PASSWORD (default the
+ * demo manager of `db:seed-demo-users`), DEMO_MQTT_SUBSCRIBER_URL (where the API reaches the broker; default the
+ * Compose broker's anonymous listener `mqtt://mqtt:1883`, overridden by `--broker-url`).
  */
 import { Logger } from '@nestjs/common';
 import * as dotenv from 'dotenv';
@@ -28,14 +27,12 @@ import {
 } from '../../src/common/cli/cli-args';
 import { DemoApiClient } from '../demo-valuation/api-client';
 import {
-  DEFAULT_BROKER_URL,
-  SIM_ELEMENT_PATH,
-  SIM_TOPICS,
-} from './demo-mqtt-plan';
-import { ensureAliasRules } from './seed-attribute-mapping';
+  DEFAULT_SUBSCRIBER_BROKER_URL,
+  gatewayNamespaceOf,
+} from './demo-gateway-plan';
 import { ensureCodes } from './seed-codes';
-import { ensureConnections } from './seed-connections';
-import { ensurePlacements, ensureUnit } from './seed-placement';
+import { ensureGatewayConnection } from './seed-connections';
+import { ensureUnit } from './seed-placement';
 import { ensureSignals } from './seed-signals';
 import { Outcome, SeedContext, summarize } from './seed-support';
 
@@ -87,44 +84,37 @@ async function login(
 async function seed(ctx: SeedContext, args: CliArgs): Promise<Outcome[]> {
   const unit = await ensureUnit(ctx, stringFlag(args, 'unit'));
   const codes = await ensureCodes(ctx);
-  const aliases = await ensureAliasRules(ctx);
-  const placements = await ensurePlacements(ctx, unit.id);
-  const connections = await ensureConnections(ctx, {
+  const namespace = gatewayNamespaceOf(ctx.tenantId);
+  const connection = await ensureGatewayConnection(ctx, {
     brokerUrl:
       stringFlag(args, 'broker-url') ??
-      process.env.DEMO_MQTT_BROKER_URL ??
-      DEFAULT_BROKER_URL,
-    eventsId: stringFlag(args, 'connection'),
-    measurementsId: stringFlag(args, 'measurements-connection'),
+      process.env.DEMO_MQTT_SUBSCRIBER_URL ??
+      DEFAULT_SUBSCRIBER_BROKER_URL,
+    namespace,
+    requestedId: stringFlag(args, 'connection'),
   });
   const signals = await ensureSignals(ctx, {
-    connectionId: connections.measurements.id,
+    connectionId: connection.id,
     unitId: unit.id,
+    sourcePath: `${namespace.topicPrefix}/measurement/${unit.code}`,
   });
-  return [
-    unit.outcome,
-    ...codes,
-    aliases,
-    ...placements,
-    connections.events.outcome,
-    connections.measurements.outcome,
-    ...signals,
-  ];
+  return [unit.outcome, ...codes, connection.outcome, ...signals];
 }
 
 async function main(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
   const dryRun = args.flags['dry-run'] === true;
   const ctx = await login(requestedTenant(args), dryRun);
+  const namespace = gatewayNamespaceOf(ctx.tenantId);
   logger.log(
-    `${dryRun ? '[dry run] ' : ''}tenant ${ctx.tenantId}: simulator events on ${SIM_TOPICS.events} ` +
-      `(element path ${SIM_ELEMENT_PATH}), measurements on ${SIM_TOPICS.measurement('<attribute>')}`,
+    `${dryRun ? '[dry run] ' : ''}tenant ${ctx.tenantId}: gateway feed on ${namespace.topicPrefix}/#, ` +
+      `event ids ${namespace.eventIdPrefix}…`,
   );
   const outcomes = await seed(ctx, args);
   logger.log(`demo MQTT seed: ${summarize(outcomes)}`);
   if (!dryRun) {
     logger.log(
-      'next: npm run mqtt:sim -- open-close --seed demo --hold 3; npm run mqtt:sim -- measurements --every 1 --count 3',
+      'next: npm run db:seed-demo-showcase -- --demo-plant --only integration (publishes a contract 1.0 snapshot)',
     );
   }
 }
