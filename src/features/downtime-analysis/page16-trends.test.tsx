@@ -263,3 +263,22 @@ describe('page 16: foot strip (ruling 20)', () => {
     expect(paramsOf(toReliability).get('window')).toBe('30d');
   });
 });
+
+describe('page 16: days accounted per day (4.10a, F4)', () => {
+  const F4 = 'This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals.';
+
+  it('the crew card says so above its table and opens the day; a day trend does not', async () => {
+    world.dayAccounted = true;
+    const view = open('&comparison=crew');
+    const crew = await crewCard();
+    await crewRows();
+    const note = within(crew).getByTestId('day-accounted-note');
+    expect(note).toHaveTextContent(F4);
+    expect(within(note).getByRole('link', { name: '4 Nov 2026' })).toHaveAttribute('href', '/plans/p1/periods/d1');
+    expect(note.compareDocumentPosition(within(crew).getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    view.unmount();
+    open();
+    const trend = await trendCard();
+    expect(within(trend).queryByTestId('day-accounted-note')).toBeNull();
+  });
+});

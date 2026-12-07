@@ -39,8 +39,11 @@ const GROUPS: Readonly<Record<string, unknown[]>> = {
 const bucket = (key: string, over: object) => ({ key, uom: 't', unaccounted: '60', overAccounted: '0', overproduction: '0', plan: '420', actual: '360', shortfall: '60', unexplained: '61', explained: '0', unexplainedOfPlan: '0.014', unexplainedOfShortfall: '0.146', unexplainedTarget: '0.1', unexplainedAboveTarget: true, periods: 3, excludedSlices: 0, ...over });
 const total = (uom: string | null, excludedSlices: number) => ({ ...bucket('total', { uom }), excludedSlices });
 
+const DAY_4NOV = { unitId: 'u1', localDate: '2026-11-04', periodId: 'd1', planId: 'p1' };
+
 function reportData(url: URL): object {
-  const runs = { calculationRunIds: ['run-1', 'run-2'] };
+  const dayAccounted = url.searchParams.get('groupBy') === 'shift' ? [DAY_4NOV] : [];
+  const runs = { calculationRunIds: ['run-1', 'run-2'], dayAccounted };
   if (url.pathname.endsWith('/oee')) {
     const groupBy = url.searchParams.get('groupBy') ?? 'day';
     return { ...runs, label: 'Operational OEE (ISO 22400)', policy: url.searchParams.get('policy'), groupBy, groups: fixture.empty ? [] : GROUPS[groupBy] ?? GROUPS.day, total: metrics };
@@ -292,5 +295,19 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     unmount();
     open(`/pla-analytics/trends?${WINDOW}&series=units`);
     expect(await within(await screen.findByTestId('oee-by-unit')).findByRole('link', { name: 'u1' })).toBeInTheDocument();
+  });
+
+  it('16 · by shift both cards name the days accounted as one daily total and open them (4.10a, F4); by day none', async () => {
+    const F4 = 'This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals.';
+    const { unmount } = open(`/pla-analytics/trends?${WINDOW}&trend=shift`);
+    const oee = await screen.findByTestId('oee-trend');
+    expect(within(oee).getByTestId('day-accounted-note')).toHaveTextContent(F4);
+    expect(within(oee).getByRole('link', { name: '4 Nov 2026' })).toHaveAttribute('href', '/plans/p1/periods/d1');
+    unmount();
+    const residual = open(`/pla-analytics/trends?${WINDOW}&trend=shift&series=residual`);
+    expect(within(await screen.findByTestId('residual-trend')).getByTestId('day-accounted-note')).toHaveTextContent(F4);
+    residual.unmount();
+    open(`/pla-analytics/trends?${WINDOW}`);
+    expect(within(await screen.findByTestId('oee-trend')).queryByTestId('day-accounted-note')).toBeNull();
   });
 });

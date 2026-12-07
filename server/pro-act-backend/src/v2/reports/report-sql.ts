@@ -19,7 +19,7 @@ import {
  * `productIds` — the downtime page filters; a product keeps the periods with a slice of it).
  */
 export const SHOWN = `WITH shown AS (
-  SELECT p."id" AS "period_id", p."unit_id", p."local_date", p."shift_name", si."crew_id",
+  SELECT p."id" AS "period_id", p."unit_id", p."local_date", p."shift_name", p."grain", si."crew_id",
          cur."current_run_id" AS "run_id", cur."lifecycle"::text AS "lifecycle", cur."id" AS "revision_id"
     FROM "current_production_periods" p
     LEFT JOIN "shift_instances" si ON si."id" = p."shift_instance_id"
@@ -60,6 +60,23 @@ export const TIME_GROUPS: Readonly<Record<string, string>> = {
   month: plantMonthSql(`s."local_date"`),
   unit: `s."unit_id"::text`,
   crew: `s."crew_id"::text`,
+};
+
+/**
+ * P4 4.10a (F4, T02): shift and crew groupings read shift periods only; a day accounted as one daily total has no
+ * shift or crew figure (the report lists it in `dayAccounted` instead). Other groupings keep every period.
+ */
+export function grainFilterOf(groupSql: string): string | null {
+  return groupSql === TIME_GROUPS.shift || groupSql === TIME_GROUPS.crew
+    ? `s."grain" = 'shift'`
+    : null;
+}
+
+const whereOf = (predicates: ReadonlyArray<string | null | undefined>) => {
+  const kept = predicates.filter((p): p is string => Boolean(p));
+  return kept.length > 0
+    ? `WHERE ${kept.map((p) => `(${p})`).join(' AND ')}`
+    : '';
 };
 
 export const params = (scope: ReportScope) => [
@@ -223,6 +240,7 @@ export async function kpiGroups(
        CROSS JOIN unnest($6::kpi_metric[]) AS m("metric")
        ${join} "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1 AND k."metric" = m."metric"
                                AND k."scope"->>'level' = $7
+      ${whereOf([grainFilterOf(spec.groupSql)])}
       GROUP BY 1, 2 ORDER BY 1, 2`,
     [
       ...params(scope),
@@ -278,7 +296,7 @@ export async function breakdownGroups(
                            AND ($8::text IS NULL OR k."scope"->>'scheduleClass' = $8)
                            AND ($9 OR k."scope"->>'stopKind' = 'availability')
        ${spec.join ?? ''}
-       ${spec.where ? `WHERE ${spec.where}` : ''}
+       ${whereOf([grainFilterOf(spec.groupSql), spec.where])}
       GROUP BY 1 ORDER BY sum(k."numerator") DESC, 1`,
     [
       ...params(scope),

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useOeeReport } from '@/api/v2/queries/reports';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
 import { useCalendarPreference } from '@/lib/dates';
 import { AnalyticsCard } from '../components/analytics-card';
 import { ChartDrills } from '../components/chart-drills';
@@ -52,7 +53,8 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
       titleHidden
     >
       {report && (
-        <div data-testid="oee-trend" data-group-by={report.groupBy} data-policy={report.policy}>
+        <div className="space-y-4" data-testid="oee-trend" data-group-by={report.groupBy} data-policy={report.policy}>
+          <DayAccountedNote days={report.dayAccounted ?? []} />
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <SeriesChart rows={seriesOnTimeAxis(oeeRows(report), scope.trendBy, pref)} series={series} kind="line" ratio valuesTable labelHeader={TREND_LABELS[scope.trendBy]} below={drills} />
           </Suspense>

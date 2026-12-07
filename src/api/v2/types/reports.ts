@@ -50,6 +50,16 @@ export interface ReportGroupView {
   noApprovedPlan?: boolean;
 }
 
+/** P4 4.10a (F4): a day of the window accounted as one daily total; shift and crew views have no row for it. */
+export interface DayAccountedV2View {
+  unitId: string;
+  /** plant operational date, YYYY-MM-DD */
+  localDate: string;
+  periodId: string;
+  /** null without a selected plan version */
+  planId: string | null;
+}
+
 export interface OeeReportView {
   policy: 'operational' | 'reconciled';
   label: string;
@@ -57,6 +67,8 @@ export interface OeeReportView {
   groups: ReportGroupView[];
   total: KpiAggregateView[];
   calculationRunIds: string[];
+  /** days accounted per day, filled when grouping by shift or crew (absent from older servers) */
+  dayAccounted?: DayAccountedV2View[];
 }
 
 export interface DowntimeGroupView {
@@ -102,6 +114,8 @@ export interface DowntimeReportView {
   calculationRunIds: string[];
   /** plan 2.3 (absent from older servers) */
   calendarBasis?: CalendarBasisView;
+  /** days accounted per day, filled when grouping by shift or crew (absent from older servers) */
+  dayAccounted?: DayAccountedV2View[];
 }
 
 export interface ReliabilityRowView {

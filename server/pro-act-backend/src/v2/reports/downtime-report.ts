@@ -27,6 +27,7 @@ import {
 import { ReportScope } from './report-scope';
 import { dataCoverage } from './data-coverage';
 import { calendarBasisOf } from './calendar-basis-report';
+import { dayAccountedFor } from './day-accounted';
 
 /** Period-level downtime KPIs of the whole scope (KPI05 / KPI06), summed in SQL (AN03). */
 const SUMMARY_METRICS: readonly KpiMetric[] = [
@@ -227,14 +228,21 @@ export async function downtimeReport(
     const found = await periodStats(manager, scope);
     return { found, versions: await policyVersions(manager, found.runIds) };
   };
-  const [groups, { found: stats, versions }, summary, coverage, calendar] =
-    await Promise.all([
-      groupsOf(),
-      statsOf(),
-      summaryOf(manager, scope),
-      dataCoverage(manager, scope),
-      calendarBasisOf(manager, scope, query.scheduleClass ?? null),
-    ]);
+  const [
+    groups,
+    { found: stats, versions },
+    summary,
+    coverage,
+    calendar,
+    days,
+  ] = await Promise.all([
+    groupsOf(),
+    statsOf(),
+    summaryOf(manager, scope),
+    dataCoverage(manager, scope),
+    calendarBasisOf(manager, scope, query.scheduleClass ?? null),
+    dayAccountedFor(manager, scope, [groupBy]),
+  ]);
   const data: DowntimeReportView = {
     groupBy,
     metric,
@@ -247,6 +255,7 @@ export async function downtimeReport(
     dataCoverage: coverage,
     calculationRunIds: stats.runIds,
     calendarBasis: calendar,
+    dayAccounted: days,
   };
   return reportEnvelope(data, {
     scope,

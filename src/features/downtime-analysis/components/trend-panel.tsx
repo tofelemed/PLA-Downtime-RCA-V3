@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartDrills } from '@/features/pla-analytics/components/chart-drills';
 import { bucketLabel } from '@/features/pla-analytics/model/buckets';
+import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
 import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
 import { useCalendarPreference } from '@/lib/dates';
 import { useCausesBasis } from '../hooks/use-causes-basis';
@@ -82,6 +83,8 @@ export function TrendPanel({ filters, bundle, views, status, sharedStatus = fals
       emptyText={noPeriodText(bundle.data, 'No downtime in this window.')}
       isEmpty={rows.length === 0}
     >
+      {/* the bundle lists the days for its crew view too; only a shift trend leaves them out */}
+      {filters.trendBy === 'shift' && <DayAccountedNote days={bundle.data?.data.dayAccounted ?? []} />}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <TrendChart rows={chartRows} classes={classes} unit={unit} />
       </Suspense>
