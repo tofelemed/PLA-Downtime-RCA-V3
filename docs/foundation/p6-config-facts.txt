@@ -1,0 +1,124 @@
+== 1. accounting_policies per tenant and policy_kind ==
+ tenant_code |       policy_kind        | total | approved_signed | approved_unsigned | pending | rejected | effective_1970 
+-------------+--------------------------+-------+-----------------+-------------------+---------+----------+----------------
+ HDPE-TRAIN  | coverage_gate            |     1 |               0 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | source_authority         |     2 |               1 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | oee_policy               |     3 |               2 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | reconciliation_tolerance |     1 |               0 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | valuation_basis          |     2 |               2 |                 0 |       0 |        0 |              1
+ HDPE-TRAIN  | rca_policy               |     2 |               1 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | month_close              |     1 |               0 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | reconciliation_sla       |     1 |               0 |                 1 |       0 |        0 |              1
+ HDPE-TRAIN  | loss_accounting          |     4 |               2 |                 1 |       0 |        1 |              1
+(9 rows)
+
+== 1a. STOP (a): pending (unapproved, unrejected) rows of oee_policy, reconciliation_tolerance, coverage_gate, rca_policy ==
+ tenant_code | policy_kind | unit_id | version | effective_from | created_at 
+-------------+-------------+---------+---------+----------------+------------
+(0 rows)
+
+== 2. STOP (c): (tenant, kind) pairs with no tenant-wide (unit_id IS NULL) row of the kind (the PolicySeedBackfill predicate) ==
+ tenant_code | kind 
+-------------+------
+(0 rows)
+
+== 2a. missing tenant-wide pair count ==
+ missing_pairs 
+---------------
+             0
+(1 row)
+
+== 3. policy bodies holding a field P6 removes (top-level key) ==
+ tenant_code |   policy_kind    |          field           | rows_holding 
+-------------+------------------+--------------------------+--------------
+ HDPE-TRAIN  | source_authority | cadenceSeconds           |            2
+ HDPE-TRAIN  | oee_policy       | idealTimeWeighting       |            3
+ HDPE-TRAIN  | oee_policy       | maxUnknownShare          |            3
+ HDPE-TRAIN  | oee_policy       | reconciledOeeTileEnabled |            3
+ HDPE-TRAIN  | oee_policy       | streamCombinationRule    |            3
+(5 rows)
+
+== 4. feature_flags by key and enabled ==
+ tenant_code | key | enabled | rows 
+-------------+-----+---------+------
+(0 rows)
+
+== 5. impact_codes with a cost field ==
+ tenant_code | total | with_cost_per_unit | with_cost_per_hour | with_cost_basis | with_any_cost 
+-------------+-------+--------------------+--------------------+-----------------+---------------
+(0 rows)
+
+== 6. code_mapping_rules by rule_kind ==
+ tenant_code | rule_kind | rows 
+-------------+-----------+------
+(0 rows)
+
+== 7. oee_codes rows; STOP (b): production_events and event_coding with a non-null oee_code_id ==
+ tenant_code | oee_codes 
+-------------+-----------
+(0 rows)
+
+ tenant_code | production_events_with_oee_code 
+-------------+---------------------------------
+(0 rows)
+
+ tenant_code | event_coding_with_oee_code 
+-------------+----------------------------
+(0 rows)
+
+ production_events_total | event_coding_total 
+-------------------------+--------------------
+                       0 |                  0
+(1 row)
+
+== 8. code_versions by library ==
+ tenant_code | library | rows 
+-------------+---------+------
+ HDPE-TRAIN  | reason  |   19
+(1 row)
+
+== 9. loss_category_defs and failure_code_groups rows; loss_lines with a loss_category_def_id ==
+ tenant_code | loss_category_defs | failure_code_groups | loss_lines_with_category_def 
+-------------+--------------------+---------------------+------------------------------
+ HDPE-TRAIN  |                  0 |                   0 |                            0
+(1 row)
+
+== 10. rules by kind and state; rule_versions and rule_runs of the kinds status_derivation / validation (6.4a deletes them first) ==
+ tenant_code | kind | state | rules 
+-------------+------+-------+-------
+(0 rows)
+
+ tenant_code | kind | rules | rule_versions | rule_runs 
+-------------+------+-------+---------------+-----------
+(0 rows)
+
+== 11. units with a legacy field ==
+ tenant_code | units | with_capacity | with_ideal_cycle_time | with_unit_of_measure 
+-------------+-------+---------------+-----------------------+----------------------
+ HDPE-TRAIN  |     5 |             0 |                     0 |                    5
+(1 row)
+
+== 12. products with a legacy field ==
+ tenant_code | products | with_uom | with_standard_rate 
+-------------+----------+----------+--------------------
+ HDPE-TRAIN  |        2 |        2 |                  0
+ (no tenant) |        1 |        1 |                  0
+(2 rows)
+
+== 13. signals with cadence_seconds ==
+ tenant_code | signals | with_cadence_seconds 
+-------------+---------+----------------------
+ HDPE-TRAIN  |       3 |                    2
+(1 row)
+
+== 14. plant_flow_routes with yield_factor <> 1 ==
+ tenant_code | routes | yield_not_one 
+-------------+--------+---------------
+ HDPE-TRAIN  |      3 |             0
+(1 row)
+
+== 15. tenants without a default site ==
+ tenant_code 
+-------------
+(0 rows)
+
