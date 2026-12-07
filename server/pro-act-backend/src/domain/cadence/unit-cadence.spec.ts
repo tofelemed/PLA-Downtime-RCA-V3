@@ -57,6 +57,20 @@ describe('unit cadence (P4 4.2a)', () => {
     ).toEqual([{ fromDate: '2026-11-04', grain: 'day' }]);
   });
 
+  it('a unit without a row gets its first shift row (the row makes it a declared unit), 4.11b', () => {
+    expect(
+      requestRows(
+        {
+          unitId: 'ext1',
+          fromDate: '2026-10-17',
+          grain: 'shift',
+          untilDate: null,
+        },
+        [],
+      ),
+    ).toEqual([{ fromDate: '2026-10-17', grain: 'shift' }]);
+  });
+
   it('refuses the same grain, an until date not after the start, and a row inside the requested days', () => {
     expect(
       refusal(() =>
