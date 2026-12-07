@@ -50,7 +50,9 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (_url: string, init?: RequestInit) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
+      // the pickers ask which reason codes are usable at the stop start (7.6)
+      if (url.includes('/reason-codes')) return new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       if (init?.method === 'PATCH') sent.push(JSON.parse(String(init.body)));
       return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'Content-Type': 'application/json', ETag: '"4"' } });
     }),

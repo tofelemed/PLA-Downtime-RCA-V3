@@ -120,7 +120,11 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
         start,
       );
       if (reason.status === 'resolved') codes.reasonCodeId = reason.id;
-      else codes.quarantines.push(unknownStopReason(reason.delivered));
+      else {
+        codes.quarantines.push(
+          unknownStopReason(reason.delivered, reason.notUsable),
+        );
+      }
     }
     return codes;
   }

@@ -4,11 +4,17 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Asset } from '../../asset/asset.entity';
 import { Product } from '../../product/product.entity';
 import { ProductionEvent } from '../../production-event/production-event.entity';
 import { ProductionPlan } from '../../production-plan/production-plan.entity';
+import {
+  ReasonCodeUnusable,
+  reasonCodeUsableAt,
+  unusableText,
+} from '../../domain/codes/reason-code-usable';
+import { reasonCodeFactsOf } from '../../reason-code/reason-code-facts';
 import { ReasonCode } from '../../reason-code/reason-code.entity';
 import { Unit } from '../../unit/unit.entity';
 
@@ -28,7 +34,8 @@ export interface EventReferences {
 /**
  * Foreign ids in an event body must belong to the acting tenant (WF05): assets and plans to the
  * event's unit, reason codes to the tenant's own library (plan 1.3, NFR01: shared tenant-less codes are
- * no longer accepted). Answers 422 without saying whether the id exists elsewhere.
+ * no longer accepted) and usable at the event start (D-P7-5). Answers 422 without saying whether the id
+ * exists elsewhere.
  */
 @Injectable()
 export class EventReferencesValidator {
@@ -54,10 +61,15 @@ export class EventReferencesValidator {
     }
   }
 
+  /**
+   * `coding.at` = the event's start (stored or new); the reason code is checked only when the request sets one
+   * other than `coding.storedReasonCodeId` (D-P7-5: stored codings and unrelated edits are never refused).
+   */
   async assertOwned(
     tenantId: string,
     unitId: string,
     refs: EventReferences,
+    coding: { at: Date; storedReasonCodeId?: string | null },
   ): Promise<void> {
     if (
       refs.assetId &&
@@ -71,8 +83,11 @@ export class EventReferencesValidator {
     ) {
       throw invalidReference('planId');
     }
-    if (refs.reasonCodeId) {
-      await this.assertReasonCodeOwned(tenantId, refs.reasonCodeId);
+    if (refs.reasonCodeId && refs.reasonCodeId !== coding.storedReasonCodeId) {
+      await this.assertReasonCodeUsable(tenantId, {
+        reasonCodeId: refs.reasonCodeId,
+        at: coding.at,
+      });
     }
     await this.assertOriginOwned(tenantId, refs);
     await this.assertGradeLinksOwned(tenantId, unitId, refs);
@@ -139,29 +154,80 @@ export class EventReferencesValidator {
     }
   }
 
-  /** D-T5: 422 INVALID_REFERENCE (`field`) unless every reason code of a split is the tenant's. */
-  async assertReasonCodesOwned(
+  /**
+   * D-P7-5 (D11): the reason code is the plant's own (422 INVALID_REFERENCE otherwise, as before) and usable for an
+   * event starting at `at` — active, effective, a leaf (422 REASON_CODE_NOT_USABLE, `details.reason`). One query.
+   */
+  async assertReasonCodeUsable(
     tenantId: string,
-    reasonCodeIds: readonly string[],
-    field = 'reasonWeights',
+    input: { reasonCodeId: string; at: Date; field?: string },
   ): Promise<void> {
-    if (reasonCodeIds.length === 0) return;
-    const found = await this.reasons.countBy({
-      id: In([...reasonCodeIds]),
-      tenantId,
+    await this.assertReasonCodesUsable(tenantId, {
+      reasonCodeIds: [input.reasonCodeId],
+      at: input.at,
+      field: input.field ?? 'reasonCodeId',
     });
-    if (found !== new Set(reasonCodeIds).size) throw invalidReference(field);
   }
 
-  /** 422 INVALID_REFERENCE unless the reason code is in the tenant's own library. */
-  async assertReasonCodeOwned(
+  /** D-T5 / D-P7-5: every reason code of a split is the plant's own and usable at `at` (one query). */
+  async assertReasonCodesUsable(
     tenantId: string,
-    reasonCodeId: string,
+    input: {
+      reasonCodeIds: readonly string[];
+      at: Date;
+      field?: string;
+    },
   ): Promise<void> {
-    if ((await this.reasons.countBy({ id: reasonCodeId, tenantId })) === 0) {
-      throw invalidReference('reasonCodeId');
+    const field = input.field ?? 'reasonWeights';
+    if (input.reasonCodeIds.length === 0) return;
+    const facts = await reasonCodeFactsOf(
+      this.reasons.manager,
+      tenantId,
+      input.reasonCodeIds,
+    );
+    if (facts.length !== new Set(input.reasonCodeIds).size) {
+      throw invalidReference(field);
+    }
+    for (const code of facts) {
+      const reason = reasonCodeUsableAt(code, input.at, code.hasActiveChild);
+      if (reason) throw reasonCodeNotUsable(field, code.id, reason);
     }
   }
+
+  /**
+   * A bulk command's codes are the plant's own (422 INVALID_REFERENCE, one query, as before D-P7-5). Whether they
+   * are usable is checked per event at its own start in the preview and the apply (`reason_code_not_usable`).
+   */
+  async assertReasonCodesInLibrary(
+    tenantId: string,
+    reasonCodeIds: readonly string[],
+    field: string,
+  ): Promise<void> {
+    if (reasonCodeIds.length === 0) return;
+    const facts = await reasonCodeFactsOf(
+      this.reasons.manager,
+      tenantId,
+      reasonCodeIds,
+    );
+    if (facts.length !== new Set(reasonCodeIds).size) {
+      throw invalidReference(field);
+    }
+  }
+}
+
+/** 422 REASON_CODE_NOT_USABLE: the code exists in the plant's library but cannot be set (D-P7-5). */
+function reasonCodeNotUsable(
+  field: string,
+  reasonCodeId: string,
+  reason: ReasonCodeUnusable,
+): UnprocessableEntityException {
+  const message = `This reason code cannot be used for this stop: ${unusableText(reason)}`;
+  return new UnprocessableEntityException({
+    code: 'REASON_CODE_NOT_USABLE',
+    message: [message],
+    details: { reason, reasonCodeId },
+    fieldErrors: [{ field, message }],
+  });
 }
 
 function invalidReference(field: string): UnprocessableEntityException {

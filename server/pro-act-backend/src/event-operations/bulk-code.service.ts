@@ -8,6 +8,7 @@ import {
 import { scopedQuery } from '../common/query/scoped-query';
 import { CodeDefaults } from '../code-library/classification-basis';
 import { CodeDefaultsService } from '../code-library/code-defaults.service';
+import { reasonCodeFactsOf } from '../reason-code/reason-code-facts';
 import { ProductionEvent } from '../production-event/production-event.entity';
 import {
   EventChangeMessage,
@@ -19,7 +20,10 @@ import { Asset } from '../asset/asset.entity';
 import {
   affectedWindows,
   assertAssetUnit,
+  ClassifiedItems,
   classifyItems,
+  commandReasonIds,
+  excludeUnusableCodes,
   codingChanged,
   codingPatch,
   codingSnapshot,
@@ -78,7 +82,11 @@ export class BulkCodeService {
     })
       .andWhere('event.id IN (:...ids)', { ids: idsOf(command) })
       .getMany();
-    const { eligible, exclusions } = classifyItems(command.items, events);
+    const { eligible, exclusions } = await this.usableItems(
+      this.events.manager,
+      tenantId,
+      { command, events },
+    );
     const targets = eligible.map(({ event }) => event);
     await assertBulkAsset(
       this.events.manager,
@@ -198,7 +206,10 @@ export class BulkCodeService {
   ): Promise<{ applied: BulkCodeApplied; messages: EventChangeMessage[] }> {
     const tenantId = requireTenantId(context);
     const locked = await lockScopedEvents(manager, context, idsOf(command));
-    const { eligible, exclusions } = classifyItems(command.items, locked);
+    const { eligible, exclusions } = await this.usableItems(manager, tenantId, {
+      command,
+      events: locked,
+    });
     rejectExclusions(exclusions);
     await assertBulkAsset(
       manager,
@@ -232,6 +243,25 @@ export class BulkCodeService {
       if (message) messages.push(message);
     }
     return { applied, messages };
+  }
+
+  /** DT10 classification, then the reason codes checked at each event's own start (D-P7-5). */
+  private async usableItems(
+    manager: EntityManager,
+    tenantId: string,
+    batch: { command: BulkCodeCommand; events: ProductionEvent[] },
+  ): Promise<ClassifiedItems> {
+    const { command, events } = batch;
+    const facts = await reasonCodeFactsOf(
+      manager,
+      tenantId,
+      commandReasonIds(command.codes),
+    );
+    return excludeUnusableCodes(
+      classifyItems(command.items, events),
+      command.codes,
+      facts,
+    );
   }
 
   /** Reason-code defaults per event (the rule in force at each event's start, plan 1.3). */

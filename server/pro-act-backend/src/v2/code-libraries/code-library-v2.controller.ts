@@ -65,7 +65,8 @@ export abstract class CodeLibraryV2Controller {
     summary: 'List codes of the caller tenant',
     description:
       'Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that ' +
-      'instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).',
+      'instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an ' +
+      'event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).',
   })
   list(
     @Ctx() ctx: RequestContext,

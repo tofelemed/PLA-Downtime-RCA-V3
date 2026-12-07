@@ -165,7 +165,9 @@ export class ProductionEventsV2Controller {
     summary: 'Create a manual production event (DT08)',
     description:
       'Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or ' +
-      'neither for an open event. Classifications default from `eventType`. 422 on interval violations.',
+      'neither for an open event. Classifications default from `eventType`. 422 on interval violations; 422 ' +
+      'REASON_CODE_NOT_USABLE (`details.reason`: retired, not_yet_effective, not_leaf) for a reason code an event ' +
+      'starting then may not use.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiResponse({
@@ -187,7 +189,8 @@ export class ProductionEventsV2Controller {
     summary: 'Edit user fields of a production event',
     description:
       'Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Interval fields are editable on ' +
-      'manual events only (409 SOURCE_OWNED).',
+      'manual events only (409 SOURCE_OWNED). Setting a reason code (or a split) other than the stored one is ' +
+      '422 REASON_CODE_NOT_USABLE when it is retired, not in force at the event start or a parent (`details.reason`).',
   })
   @ApiHeader({ name: 'If-Match', required: true })
   async patch(

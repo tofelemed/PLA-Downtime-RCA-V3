@@ -193,6 +193,16 @@ export class CodeV2ListQueryDto extends ListQueryDto {
   @IsInstant()
   asOf?: string;
 
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'reason only: the codes an event starting at this instant may be coded with — active, in force and leaves ' +
+      '(D-P7-5, the reason picker); overrides asOf and includeRetired',
+  })
+  @IsOptional()
+  @IsInstant()
+  usableAt?: string;
+
   @ApiPropertyOptional({ description: 'Include retired and deactivated codes' })
   @IsOptional()
   @Transform(toBooleanParam)

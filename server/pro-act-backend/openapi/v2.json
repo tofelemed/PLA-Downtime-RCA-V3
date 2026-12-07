@@ -302,7 +302,7 @@
     },
     "/api/v2/production-events/bulk-code": {
       "post": {
-        "description": "`preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.",
+        "description": "`preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate, reason code not usable at the event start) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.",
         "operationId": "ProductionEventOperationsV2Controller_bulkCode_v2",
         "parameters": [
           {
@@ -932,7 +932,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations.",
+        "description": "Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations; 422 REASON_CODE_NOT_USABLE (`details.reason`: retired, not_yet_effective, not_leaf) for a reason code an event starting then may not use.",
         "operationId": "ProductionEventsV2Controller_create_v2",
         "parameters": [
           {
@@ -1624,7 +1624,7 @@
         ]
       },
       "patch": {
-        "description": "Requires `If-Match: \"<rowVersion>\"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED).",
+        "description": "Requires `If-Match: \"<rowVersion>\"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED). Setting a reason code (or a split) other than the stored one is 422 REASON_CODE_NOT_USABLE when it is retired, not in force at the event start or a parent (`details.reason`).",
         "operationId": "ProductionEventsV2Controller_patch_v2",
         "parameters": [
           {
@@ -2165,7 +2165,7 @@
     },
     "/api/v2/reason-codes": {
       "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).",
+        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
         "operationId": "ReasonCodesV2Controller_list_v2",
         "parameters": [
           {
@@ -2246,6 +2246,16 @@
             "required": false,
             "in": "query",
             "description": "Codes valid at this instant (retired ones included)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usableAt",
+            "required": false,
+            "in": "query",
+            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
             "schema": {
               "format": "date-time",
               "type": "string"
@@ -2515,7 +2525,7 @@
     },
     "/api/v2/impact-codes": {
       "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).",
+        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
         "operationId": "ImpactCodesV2Controller_list_v2",
         "parameters": [
           {
@@ -2596,6 +2606,16 @@
             "required": false,
             "in": "query",
             "description": "Codes valid at this instant (retired ones included)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usableAt",
+            "required": false,
+            "in": "query",
+            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
             "schema": {
               "format": "date-time",
               "type": "string"
@@ -2865,7 +2885,7 @@
     },
     "/api/v2/oee-codes": {
       "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).",
+        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
         "operationId": "OeeCodesV2Controller_list_v2",
         "parameters": [
           {
@@ -2946,6 +2966,16 @@
             "required": false,
             "in": "query",
             "description": "Codes valid at this instant (retired ones included)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usableAt",
+            "required": false,
+            "in": "query",
+            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
             "schema": {
               "format": "date-time",
               "type": "string"
@@ -3215,7 +3245,7 @@
     },
     "/api/v2/failure-code-groups": {
       "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).",
+        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
         "operationId": "FailureCodeGroupsV2Controller_list_v2",
         "parameters": [
           {
@@ -3296,6 +3326,16 @@
             "required": false,
             "in": "query",
             "description": "Codes valid at this instant (retired ones included)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usableAt",
+            "required": false,
+            "in": "query",
+            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
             "schema": {
               "format": "date-time",
               "type": "string"
@@ -3565,7 +3605,7 @@
     },
     "/api/v2/loss-category-defs": {
       "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).",
+        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
         "operationId": "LossCategoryDefsV2Controller_list_v2",
         "parameters": [
           {
@@ -3646,6 +3686,16 @@
             "required": false,
             "in": "query",
             "description": "Codes valid at this instant (retired ones included)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usableAt",
+            "required": false,
+            "in": "query",
+            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
             "schema": {
               "format": "date-time",
               "type": "string"

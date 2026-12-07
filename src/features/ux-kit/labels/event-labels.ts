@@ -159,6 +159,7 @@ export const BULK_EXCLUSION_LABELS: Readonly<Record<BulkExclusionReason, string>
   superseded: 'Replaced by a newer event',
   retracted: 'Retracted',
   stale_version: 'Changed by someone else',
+  reason_code_not_usable: 'Reason code not usable at the stop start',
 };
 
 /** Field names of an event (revision facts, overridden fields, review items). */

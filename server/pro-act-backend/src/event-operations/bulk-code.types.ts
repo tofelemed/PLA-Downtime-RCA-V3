@@ -52,7 +52,9 @@ export type BulkExclusionReason =
   | 'duplicate'
   | 'superseded'
   | 'retracted'
-  | 'stale_version';
+  | 'stale_version'
+  /** D-P7-5: a reason code of the command is retired, not yet in force or not a leaf at this event's start */
+  | 'reason_code_not_usable';
 
 export interface BulkExclusion {
   eventId: string;

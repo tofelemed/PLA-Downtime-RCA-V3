@@ -1,3 +1,4 @@
+import { ReasonCodeUnusable } from '../../../../../domain/codes/reason-code-usable';
 import { ReasonWeight } from '../../../../../domain/events/reason-weights';
 import { LinkedQuarantine } from '../../../../normalization/normalization-handler';
 import type {
@@ -67,12 +68,16 @@ export async function plaCodingOf(
   }
   const at = new Date(message.periodStart);
   const resolved = new Map<string, string | null>();
+  const notUsable: Record<string, ReasonCodeUnusable> = {};
   for (const item of items) {
     const lookup = await codes.reason(scope, item.reasonCode, at);
     resolved.set(
       item.reasonCode,
       lookup.status === 'resolved' ? lookup.id : null,
     );
+    if (lookup.status === 'unknown' && lookup.notUsable) {
+      notUsable[item.reasonCode] = lookup.notUsable;
+    }
   }
   const result = reasonWeightsOf(items, message.shortfall.value, resolved);
   if (result.kind === 'invalid') {
@@ -86,7 +91,8 @@ export async function plaCodingOf(
     .filter((code) => resolved.get(code) === null);
   return {
     columns: {},
-    quarantines: unknown.length > 0 ? [unknownSplitReasons(unknown)] : [],
+    quarantines:
+      unknown.length > 0 ? [unknownSplitReasons(unknown, notUsable)] : [],
   };
 }
 

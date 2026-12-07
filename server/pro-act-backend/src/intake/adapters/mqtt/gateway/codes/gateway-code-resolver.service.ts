@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { ReasonCodeUnusable } from '../../../../../domain/codes/reason-code-usable';
 import { MasterDataCodeResolverService } from '../../../../events/master-data-code-resolver.service';
 import { AliasMap, applyAlias } from './alias-map';
 import { CodeAliasesService } from './code-aliases.service';
@@ -14,7 +15,12 @@ import {
 /** A code of a gateway message looked up in the plant: its id and canonical code, or the code as delivered. */
 export type CodeLookup =
   | { status: 'resolved'; id: string; code: string }
-  | { status: 'unknown'; delivered: string };
+  | {
+      status: 'unknown';
+      delivered: string;
+      /** a reason that names a code of the plant which cannot be used at the event start (D-P7-5) */
+      notUsable?: ReasonCodeUnusable;
+    };
 
 /** The tenant and connection of one message, with the connection's aliases (read once per message). */
 export interface GatewayCodeScope {
@@ -34,7 +40,8 @@ const lookupOf = (row: CodeRow | null, delivered: string): CodeLookup =>
 /**
  * The codes of a gateway message (06 §4.2): the connection's alias first, then the plant's own codes — units, the
  * unit's assets and products by code (case-insensitive, the exact spelling first), reasons through the code library
- * in force at the event start (`MasterDataCodeResolverService`; an ambiguous reason is unknown, never guessed). An
+ * in force at the event start (`MasterDataCodeResolverService`; an ambiguous reason is unknown, never guessed; a
+ * retired, not-yet-effective or parent reason is unknown with `notUsable`, D-P7-5). An
  * unknown code keeps the delivered spelling, so the quarantine names what the gateway sent.
  */
 @Injectable()
@@ -88,7 +95,11 @@ export class GatewayCodeResolver {
       at,
     );
     const id = resolution.ids.reasonCodeId;
-    return id ? { status: 'resolved', id, code: target } : unknown(code);
+    if (id) return { status: 'resolved', id, code: target };
+    const notUsable = resolution.reasonNotUsable;
+    return notUsable
+      ? { status: 'unknown', delivered: code, notUsable }
+      : unknown(code);
   }
 
   async product(scope: GatewayCodeScope, code: string): Promise<CodeLookup> {

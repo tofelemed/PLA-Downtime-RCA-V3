@@ -144,22 +144,27 @@ export function bulkReasonWeights(
 
 /**
  * D-T5 weighted reasons of a v2 PATCH against the stored event (a changed end of a manual event counts),
- * with every reason of the split checked against the tenant's library (422 INVALID_REFERENCE).
+ * with every reason the split adds checked against the tenant's library and usable at the event's start
+ * (422 INVALID_REFERENCE / REASON_CODE_NOT_USABLE, D-P7-5); reasons already stored on the event are not re-checked.
  */
 export async function patchReasonWeights(
-  references: Pick<EventReferencesValidator, 'assertReasonCodesOwned'>,
+  references: Pick<EventReferencesValidator, 'assertReasonCodesUsable'>,
   tenantId: string,
   write: {
     existing: StoredReason;
-    dto: ReasonWrite & { endTime?: string | null };
+    dto: ReasonWrite & { startTime?: string; endTime?: string | null };
   },
 ): Promise<WeightedReasonColumns> {
   const { existing, dto } = write;
   const end = dto.endTime === undefined ? undefined : toDate(dto.endTime);
   const weighted = weightedReasonColumns(existing, dto, end);
-  await references.assertReasonCodesOwned(
-    tenantId,
-    weightedReasonIds(weighted),
-  );
+  const stored = new Set([
+    ...(existing.reasonWeights ?? []).map((w) => w.reasonCodeId),
+    ...(existing.reasonCodeId ? [existing.reasonCodeId] : []),
+  ]);
+  await references.assertReasonCodesUsable(tenantId, {
+    reasonCodeIds: weightedReasonIds(weighted).filter((id) => !stored.has(id)),
+    at: dto.startTime ? new Date(dto.startTime) : existing.startTime,
+  });
   return weighted;
 }

@@ -86,7 +86,7 @@ export class VerificationChecklistsV2Service {
     const stamp = writerStamp(context);
     try {
       return await this.manager.transaction(async (manager) => {
-        await assertCodeFree(manager, input.code);
+        await assertCodeFree(manager, stamp.tenantId, input.code);
         const id = randomUUID();
         await manager.getRepository(VerificationStatusCode).insert({
           id,
@@ -113,14 +113,14 @@ export class VerificationChecklistsV2Service {
     target: { id: string; expectedVersion: number },
     input: VerificationChecklistV2ChangeDto,
   ): Promise<VerificationChecklistV2View> {
-    writerStamp(context);
+    const { tenantId } = writerStamp(context);
     const code = keepUnlessGiven(input.code);
     try {
       return await this.manager.transaction(async (manager) => {
         const row = await this.find(context, target.id, manager);
         if (!row.isActive) throw recordRetired('verification checklist');
         if (code !== undefined && code !== row.code)
-          await assertCodeFree(manager, code, row.id);
+          await assertCodeFree(manager, tenantId, code, row.id);
         await updateWithRevision(manager, VerificationStatusCode, target, {
           ...definedOnly({
             code,
@@ -176,15 +176,17 @@ export class VerificationChecklistsV2Service {
   }
 }
 
-/** 409 MASTER_DATA_CODE_EXISTS: checklist codes are unique in the whole table (v1 unique key), any case. */
+/** 409 MASTER_DATA_CODE_EXISTS: checklist codes are unique per plant, any case (7.6, D12; `UQ_verification_status_codes_tenant_code`). */
 async function assertCodeFree(
   manager: EntityManager,
+  tenantId: string,
   code: string,
   exceptId?: string,
 ): Promise<void> {
   const rows = await manager.query<unknown[]>(
-    `SELECT 1 FROM "verification_status_codes" WHERE lower("code") = lower($1) AND "id" <> $2 LIMIT 1`,
-    [code, exceptId ?? '00000000-0000-0000-0000-000000000000'],
+    `SELECT 1 FROM "verification_status_codes"
+      WHERE "tenant_id" = $1 AND lower("code") = lower($2) AND "id" <> $3 LIMIT 1`,
+    [tenantId, code, exceptId ?? '00000000-0000-0000-0000-000000000000'],
   );
   if (rows.length > 0) throw codeTaken('verification checklist', code);
 }

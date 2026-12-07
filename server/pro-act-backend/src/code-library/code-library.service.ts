@@ -25,6 +25,8 @@ export interface CodeListQuery {
   parentId?: string;
   rootsOnly?: boolean;
   asOf?: string;
+  /** reason only (D-P7-5): codes usable for an event starting then */
+  usableAt?: string;
   includeRetired?: boolean;
   groupKind?: FailureGroupKind;
 }
@@ -142,7 +144,9 @@ function assertQueryFits(library: CodeLibraryKind, query: CodeListQuery): void {
         : 'rootsOnly'
       : library !== 'failure' && query.groupKind
         ? 'groupKind'
-        : null;
+        : library !== 'reason' && query.usableAt
+          ? 'usableAt'
+          : null;
   if (field) throw fieldNotAllowed(library, field);
 }
 
@@ -170,7 +174,9 @@ function applyFilters(
   if (query.groupKind) {
     qb.andWhere('code.groupKind = :groupKind', { groupKind: query.groupKind });
   }
-  if (query.asOf) {
+  if (query.usableAt) {
+    applyUsableAt(qb, query.usableAt);
+  } else if (query.asOf) {
     qb.andWhere('(code.effectiveFrom IS NULL OR code.effectiveFrom <= :asOf)', {
       asOf: query.asOf,
     }).andWhere('(code.effectiveTo IS NULL OR code.effectiveTo > :asOf)');
@@ -179,6 +185,27 @@ function applyFilters(
       '(code.effectiveTo IS NULL OR code.effectiveTo > now())',
     );
   }
+}
+
+/**
+ * The SQL twin of `reasonCodeUsableAt` (D-P7-5): active, `effective_from` ≤ at < `effective_to`, and no active
+ * child code (the leaf rule; `IDX_reason_codes_parent_id`).
+ */
+function applyUsableAt(
+  qb: SelectQueryBuilder<CodeRow>,
+  usableAt: string,
+): void {
+  qb.andWhere('code.isActive = true')
+    .andWhere(
+      '(code.effectiveFrom IS NULL OR code.effectiveFrom <= :usableAt)',
+      {
+        usableAt,
+      },
+    )
+    .andWhere('(code.effectiveTo IS NULL OR code.effectiveTo > :usableAt)')
+    .andWhere(
+      `NOT EXISTS (SELECT 1 FROM "reason_codes" "child" WHERE "child"."parent_id" = "code"."id" AND "child"."is_active")`,
+    );
 }
 
 function applyCursor(

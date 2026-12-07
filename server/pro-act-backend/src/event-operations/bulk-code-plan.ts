@@ -13,6 +13,10 @@ import {
   OeeComponent,
   ScheduleClass,
 } from '../domain/events/event-classification';
+import {
+  ReasonCodeFacts,
+  reasonCodeUsableAt,
+} from '../domain/codes/reason-code-usable';
 import { storedReasonWeights } from '../domain/events/reason-weights';
 import { union } from '../domain/time/interval-algebra';
 import { prepareUpdate } from '../production-event/event-write-model';
@@ -109,11 +113,72 @@ const REJECTIONS: ReadonlyArray<{
     message: 'An event is listed more than once',
     exception: UnprocessableEntityException,
   },
+  {
+    reasons: ['reason_code_not_usable'],
+    code: 'REASON_CODE_NOT_USABLE',
+    message:
+      'This reason code cannot be used for some of the stops: it is retired, not in force yet or has sub-codes at their start',
+    exception: UnprocessableEntityException,
+  },
 ];
 
 /**
+ * D-P7-5: each eligible event whose new reason codes (the command's codes it does not already carry) are not usable
+ * at its own start becomes an exclusion `reason_code_not_usable`. `facts` = the command's codes in the plant's library.
+ */
+export function excludeUnusableCodes(
+  classified: ClassifiedItems,
+  codes: BulkCodes,
+  facts: readonly ReasonCodeFacts[],
+): ClassifiedItems {
+  const requested = commandReasonIds(codes);
+  if (requested.length === 0) return classified;
+  const byId = new Map(facts.map((code) => [code.id, code]));
+  const result: ClassifiedItems = {
+    eligible: [],
+    exclusions: [...classified.exclusions],
+  };
+  for (const entry of classified.eligible) {
+    const stored = new Set(storedReasonIds(entry.event));
+    const refused = requested.some((id) => {
+      const code = byId.get(id);
+      if (stored.has(id) || !code) return false;
+      return (
+        reasonCodeUsableAt(code, entry.event.startTime, code.hasActiveChild) !==
+        null
+      );
+    });
+    if (refused) {
+      result.exclusions.push({
+        eventId: entry.item.eventId,
+        reason: 'reason_code_not_usable',
+      });
+    } else result.eligible.push(entry);
+  }
+  return result;
+}
+
+/** Every reason code a bulk command sets (the single code and the split). */
+export function commandReasonIds(codes: BulkCodes): string[] {
+  return [
+    ...new Set([
+      ...(codes.reasonCodeId ? [codes.reasonCodeId] : []),
+      ...(codes.reasonWeights ?? []).map((w) => w.reasonCodeId),
+    ]),
+  ];
+}
+
+function storedReasonIds(event: ProductionEvent): string[] {
+  return [
+    ...(event.reasonCodeId ? [event.reasonCodeId] : []),
+    ...(event.reasonWeights ?? []).map((w) => w.reasonCodeId),
+  ];
+}
+
+/**
  * A batch with exclusions is refused as a whole (atomic): 404 for unknown or foreign ids, 409 for
- * superseded/retracted events, 412 for stale versions, 422 for repeated ids (first match wins).
+ * superseded/retracted events, 412 for stale versions, 422 for repeated ids and for reason codes not usable at
+ * an event's start (first match wins).
  */
 export function rejectExclusions(exclusions: readonly BulkExclusion[]): void {
   for (const rejection of REJECTIONS) {

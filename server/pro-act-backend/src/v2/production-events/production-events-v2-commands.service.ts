@@ -88,7 +88,9 @@ export class ProductionEventsV2CommandService {
   ): Promise<string> {
     const tenantId = requireTenantId(context);
     await this.references.assertUnitOwned(tenantId, dto.unitId);
-    await this.references.assertOwned(tenantId, dto.unitId, dto);
+    await this.references.assertOwned(tenantId, dto.unitId, dto, {
+      at: new Date(dto.startTime),
+    });
     await this.failureCodes.assertCodes({
       tenantId,
       assetId: dto.assetId ?? null,
@@ -156,7 +158,10 @@ export class ProductionEventsV2CommandService {
       throw notFound();
     }
     assertRevision(existing.rowVersion, expectedRevision);
-    await this.references.assertOwned(tenantId, existing.unitId, dto);
+    await this.references.assertOwned(tenantId, existing.unitId, dto, {
+      at: dto.startTime ? new Date(dto.startTime) : existing.startTime,
+      storedReasonCodeId: existing.reasonCodeId,
+    });
     await this.failureCodes.assertCodes({
       tenantId,
       assetId: dto.assetId === undefined ? existing.assetId : dto.assetId,
