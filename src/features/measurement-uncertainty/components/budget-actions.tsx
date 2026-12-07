@@ -8,6 +8,7 @@ import { ReasonConfirm } from '@/features/plan-dashboard/workflow/reason-confirm
 import { ApproveButton } from '@/features/ux-kit/approve-button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { SENT_FOR_APPROVAL } from '@/features/plant-policies/sent-for-approval';
 import { ActionIcon } from '@/lib/icons';
 import { AdoptConfirm } from './adopt-confirm';
 
@@ -81,7 +82,11 @@ export function BudgetActions({ budget, adopted }: { budget: UncertaintyBudgetVi
       <AdoptionStep budget={budget} busy={busy} adopt={adopt} adopted={adopted} />
       {decide.error !== null && <FriendlyErrorAlert error={decide.error} title="The decision was not saved" />}
       {adopt.error !== null && <FriendlyErrorAlert error={adopt.error} title="The tolerance was not changed" />}
-      {adopt.data && <p className="text-xs text-muted-foreground" data-testid="budget-adopted">Tolerance version {adopt.data.version} is in force for the unit.</p>}
+      {adopt.data && (
+        <p role="status" className="text-xs text-muted-foreground" data-testid="budget-adopted">
+          Tolerance version {adopt.data.version}: {SENT_FOR_APPROVAL}.
+        </p>
+      )}
     </div>
   );
 }

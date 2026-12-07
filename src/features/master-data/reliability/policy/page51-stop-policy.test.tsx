@@ -135,10 +135,11 @@ describe('page 51 · Stop and plan policy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Record new version of Stop detection' }));
     const panel = await screen.findByRole('dialog', { name: 'Stop detection: new version' });
     expect(panel.textContent).not.toMatch(ENGINE);
-    expect(within(panel).getByRole('button', { name: 'Record stop detection settings (effective from now)' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Send stop detection settings for approval' })).toBeInTheDocument();
     expect(labelsOf(panel).filter((label) => ENGINE.test(label))).toEqual([]);
     const result = policySaveResult({ what: 'Stop detection', saved: { version: 2, effectiveFrom: EPOCH }, unitId: '', dateTime: () => 'now' });
-    expect(result.title).toBe('Stop detection version 2 recorded');
+    expect(result.title).toBe('Sent for approval — a second person approves it before it applies');
+    expect(`${result.title} ${result.message}`).not.toMatch(ENGINE);
   });
 
   it('backdate (Ask 51.5): a backdated version shows "Backdated" and its reason in the strip', async () => {
@@ -187,11 +188,11 @@ describe('page 51 · Stop and plan policy', () => {
     const editor = await screen.findByTestId('trip-reasons-editor');
     expect(within(editor).getAllByTestId('trip-reason-row')).toHaveLength(2);
     expect(within(editor).getByRole('button', { name: 'Add a trip reason' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Record new version \(effective now\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send new version for approval' }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST' && call.url.pathname.endsWith('/micro-stop-policies'))?.body).toMatchObject({ tripReasonCodes: ['TRIP-01', 'XTRP'] }));
   });
 
-  it('stop detection checks: a wrong field is marked with its own message; Record says why it is disabled', async () => {
+  it('stop detection checks: a wrong field is marked with its own message; Send says why it is disabled', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Record new version of Stop detection' }));
     const restart = await screen.findByLabelText('Restart confirmation (seconds)');
@@ -199,19 +200,19 @@ describe('page 51 · Stop and plan policy', () => {
     expect(restart).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Stop debounce (seconds)')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByText('Whole seconds from 0 to 86400')).toBeInTheDocument();
-    const record = screen.getByRole('button', { name: /^Record stop detection settings/ });
+    const record = screen.getByRole('button', { name: 'Send stop detection settings for approval' });
     expect(record).toBeDisabled();
     expect(document.getElementById(record.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Correct the marked fields first.');
     expect(screen.getByLabelText('Notes')).toBeInTheDocument();
   });
 
-  it('grade change: the chosen title alone; Record says "Choose the other option first." until the other is chosen', async () => {
+  it('grade change: the chosen title alone; Send says "Choose the other option first." until the other is chosen', async () => {
     renderPage();
     const value = await screen.findByTestId('transition-allowance');
     expect(value).toHaveTextContent('Plans already allow for standard grade changes');
     expect(within(value).queryByRole('button')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Record new version of Grade-change allowance' }));
-    const record = await screen.findByRole('button', { name: 'Record (effective from now)' });
+    const record = await screen.findByRole('button', { name: 'Send for approval' });
     expect(record).toBeDisabled();
     expect(screen.getByText('Choose the other option first.')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/Count the allowance against the plan/));

@@ -9,11 +9,9 @@ import { AccountingPoliciesService } from '../../periods/accounting-policies.ser
 import { OeePolicy, parseOeePolicy } from '../../periods/engine-policy-bodies';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { assertBodyUnitsInScope } from '../../periods/period-scope';
-import { PolicyBodyError } from '../../periods/policy-bodies';
-import { BackdateRequest, parseBackdate } from '../../periods/policy-backdate';
-import { effectiveFromOf } from '../../periods/policy-backdate.guard';
-import { invalid, invalidReference } from '../../profiles/profile-errors';
-import { assertTenantWideWriter } from '../../profiles/profile-scope';
+import { BackdateRequest } from '../../periods/policy-backdate';
+import { PolicyDraftsService } from '../../policies/policy-drafts.service';
+import { invalidReference } from '../../profiles/profile-errors';
 
 const KIND = 'oee_policy';
 /** No unit has this id: resolving with it reads the tenant-wide version only. */
@@ -26,7 +24,7 @@ export interface PolicyInForce {
 
 /**
  * Scope and note of a new version; `unitId` absent = the tenant-wide version. `effectiveFrom` (with
- * `backdateReason`) is the commissioning backdate (owner, 18 Oct 2026); absent = effective now.
+ * `backdateReason`) is the commissioning backdate (owner, 18 Oct 2026); absent = effective at approval.
  */
 export interface PolicyVersionScope extends BackdateRequest {
   unitId?: string;
@@ -34,17 +32,18 @@ export interface PolicyVersionScope extends BackdateRequest {
 }
 
 /**
- * `oee_policy` versions written over HTTP (SME D6 micro-stops, 2.5.6 transition allowance): the version in
- * force for a unit (its override, else tenant-wide) and a new approved version of a scope, effective now —
- * the previous open version of the same scope ends, every field the change does not touch is kept from the
- * version in force. Periods already calculated keep the version they used. A commissioning backdate takes
- * effect at its past instant instead, when no calculated period of the scope overlaps it.
+ * `oee_policy` versions written over HTTP (SME D6 micro-stops, 2.5.6 transition allowance, D5 stop events): the
+ * version in force for a unit (its override, else tenant-wide), and a proposed version n+1 of a scope with the
+ * change applied to the approved version in force (C02). The draft changes nothing until a second person approves
+ * it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own, owner N3 revised); approval
+ * then ends the previous version, and periods already calculated keep the version they used.
  */
 @Injectable()
 export class OeePolicyVersionsService {
   constructor(
     @InjectEntityManager() private readonly manager: EntityManager,
     private readonly policies: AccountingPoliciesService,
+    private readonly drafts: PolicyDraftsService,
   ) {}
 
   async current(
@@ -67,54 +66,19 @@ export class OeePolicyVersionsService {
     return { row, body: engine.oee };
   }
 
-  /** Version n+1 of the scope with `change` applied to the body in force (422 INVALID_POLICY when invalid). */
+  /**
+   * A proposed version n+1 of the scope with `change` applied to the body in force (422 INVALID_POLICY when
+   * invalid); `row.approvedAt` is null. The version in force is read first, so the plant's built-in default
+   * exists before the first draft of a tenant (a draft alone would hide it from the default seed).
+   */
   async write(
     context: RequestContext,
     scope: PolicyVersionScope,
     change: (base: OeePolicy) => OeePolicy,
   ): Promise<PolicyInForce> {
-    const tenantId = requireTenantId(context);
-    if (!scope.unitId) assertTenantWideWriter(context, tenantId);
-    const backdate = parseBackdate(scope, new Date());
-    return this.manager.transaction(async (manager) => {
-      const base = await this.current(context, scope.unitId, manager);
-      const body = checked(change(base.body));
-      const scopeKey = scope.unitId ?? 'tenant';
-      const version = await nextVersion(manager, tenantId, scopeKey);
-      const now = new Date();
-      const from = await effectiveFromOf(
-        manager,
-        { tenantId, kind: KIND, scopeKey, unitId: scope.unitId ?? null },
-        backdate,
-        now,
-      );
-      await manager.query(
-        `UPDATE "accounting_policies" SET "effective_to" = $4, "updated_by" = $5
-          WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3
-            AND "effective_to" IS NULL AND "effective_from" < $4`,
-        [tenantId, KIND, scopeKey, from, context.userId],
-      );
-      const row = await manager.save(
-        manager.create(AccountingPolicy, {
-          tenantId,
-          policyKind: KIND,
-          unitId: scope.unitId ?? null,
-          scopeKey,
-          version,
-          body: { ...body },
-          effectiveFrom: from,
-          effectiveTo: null,
-          approvedBy: context.userId,
-          approvedAt: now,
-          notes: scope.notes?.trim() || null,
-          requestedEffectiveFrom: backdate?.effectiveFrom ?? null,
-          backdateReason: backdate?.reason ?? null,
-          createdBy: context.userId,
-          updatedBy: context.userId,
-        }),
-      );
-      return { row, body };
-    });
+    await this.current(context, scope.unitId);
+    const row = await this.drafts.draft(context, KIND, scope, change);
+    return { row, body: parseOeePolicy(row.body) };
   }
 
   private async assertUnit(
@@ -129,33 +93,4 @@ export class OeePolicyVersionsService {
     );
     if (rows.length === 0) throw invalidReference('unitId', 'unit');
   }
-}
-
-/** The new body, checked by the parser the engine applies (422 INVALID_POLICY). */
-function checked(body: OeePolicy): OeePolicy {
-  try {
-    return parseOeePolicy(body);
-  } catch (error: unknown) {
-    if (error instanceof PolicyBodyError) {
-      throw invalid('INVALID_POLICY', error.message);
-    }
-    throw error;
-  }
-}
-
-/** Next version of the scope under a per-scope transaction lock. */
-async function nextVersion(
-  manager: EntityManager,
-  tenantId: string,
-  scopeKey: string,
-): Promise<number> {
-  await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
-    `accounting_policies:${tenantId}:${KIND}:${scopeKey}`,
-  ]);
-  const [{ next }] = await manager.query<Array<{ next: number }>>(
-    `SELECT coalesce(max("version"), 0) + 1 AS "next" FROM "accounting_policies"
-      WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3`,
-    [tenantId, KIND, scopeKey],
-  );
-  return next;
 }

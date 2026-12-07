@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
+import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { UncertaintyPage } from './uncertainty-page';
 import { LocationProbe } from './page38-location-probe';
@@ -42,10 +43,37 @@ export const NO_TOLERANCE: ToleranceInForceView = {
   uncertaintyBudgetId: null, justification: null, asOf: '2026-11-13T08:00:00.000Z',
 };
 
+/** A tolerance version of unit 1 as `/policy-versions` returns it (C02: an adoption is a draft until approved). */
+export const toleranceVersion = (over: Partial<PolicyVersionView> = {}): PolicyVersionView => ({
+  id: 'tol-1', kind: 'reconciliation_tolerance', unitId: 'unit-1', version: 1, state: 'approved', signedOff: false,
+  body: { mode: 'zero', value: 0, epsilon: 0.000001, allowUnaccountedClassification: false, unaccountedTargetOfShortfall: 0.02 },
+  effectiveFrom: '1970-01-01T00:00:00.000Z', effectiveTo: null, requestedEffectiveFrom: null, backdateReason: null, basedOnId: null, notes: null,
+  createdBy: null, approvedBy: null, approvedAt: null, approvedByService: null, rejectedBy: null, rejectedAt: null, rejectionReason: null, selfDecided: false,
+  ...over,
+});
+
 export interface Replies {
   budgets: () => UncertaintyBudgetView[] | null;
   tolerance: () => ToleranceInForceView;
   post?: (call: Call) => Response;
+  /** pending tolerance drafts of unit 1 (none when absent) */
+  drafts?: () => PolicyVersionView[];
+}
+
+/** The unit's tolerance version in force and its pending drafts (`/policy-versions/current` and the proposed list). */
+function policyReply(call: Call, drafts: PolicyVersionView[]) {
+  if (call.url.pathname.endsWith('/policy-versions/current')) {
+    return json(200, { kind: 'reconciliation_tolerance', unitId: 'unit-1', inForce: toleranceVersion(), drafts });
+  }
+  return json(200, { items: drafts, nextCursor: null });
+}
+
+/** The reads other than the budget list: the units, the tolerance in force and the plant-rule versions. */
+function readReply(call: Call, replies: Replies): Response | null {
+  if (call.url.pathname.endsWith('/units')) return json(200, { items: UNITS, nextCursor: null });
+  if (call.url.pathname.endsWith('/tolerance-in-force')) return json(200, replies.tolerance());
+  if (call.url.pathname.includes('/policy-versions')) return policyReply(call, replies.drafts?.() ?? []);
+  return null;
 }
 
 /** Answers the units, the tolerance in force, the budget list (null = a failure) and the commands; records every call. */
@@ -54,8 +82,8 @@ export function stubUncertainty(replies: Replies, calls: Call[]) {
     const call = { method: init.method ?? 'GET', url: new URL(url), body: init.body ? JSON.parse(String(init.body)) : null };
     calls.push(call);
     if (call.method === 'POST') return replies.post ? replies.post(call) : json(200, { ...IN_FORCE, policyId: 'p', version: 4 });
-    if (call.url.pathname.endsWith('/units')) return json(200, { items: UNITS, nextCursor: null });
-    if (call.url.pathname.endsWith('/tolerance-in-force')) return json(200, replies.tolerance());
+    const read = readReply(call, replies);
+    if (read) return read;
     const items = replies.budgets();
     return items === null ? json(500, { code: 'INTERNAL', message: 'down', retryable: true }) : json(200, { items, nextCursor: null });
   }));

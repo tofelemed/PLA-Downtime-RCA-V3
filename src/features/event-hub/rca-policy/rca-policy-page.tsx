@@ -4,6 +4,8 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { viewHref } from '@/features/pla-analytics/model/view-modes';
+import { PendingPolicyVersions } from '@/features/plant-policies/pending-policy-versions';
+import { SENT_FOR_APPROVAL } from '@/features/plant-policies/sent-for-approval';
 import { PageBand, PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -11,7 +13,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { EventHubFrame } from '../event-hub-frame';
 import { useEventHubEnv, type EventHubEnv } from '../use-event-hub-env';
-import { useCurrentRcaPolicy, type RcaPolicyVersion } from './rca-policy-api';
+import { useCurrentRcaPolicy } from './rca-policy-api';
 import { RcaPolicyForm, type PolicyScope } from './rca-policy-form';
 import { HistoryView } from './rca-policy-history';
 import { InForceView } from './rca-policy-in-force';
@@ -57,21 +59,21 @@ function usePolicyScreen() {
   const unitId = params.get('unit');
   const scope: PolicyScope = { unitId, name: scopeName(unitId, env) };
   const guard = useRef<(() => Promise<boolean>) | null>(null);
-  const [savedVersion, setSavedVersion] = useState<number | null>(null);
+  const [sent, setSent] = useState(false);
   const changeScope = async (next: string | null) => {
     if (guard.current && !(await guard.current())) return;
     const nextParams = new URLSearchParams(params);
     if (next) nextParams.set('unit', next);
     else nextParams.delete('unit');
     nextParams.delete(VERSION_PARAM);
-    setSavedVersion(null);
+    setSent(false);
     setParams(nextParams, { replace: true });
   };
-  const saved = (version: RcaPolicyVersion) => {
-    setSavedVersion(version.version);
+  const saved = () => {
+    setSent(true);
     setParams(unitId ? { unit: unitId } : {});
   };
-  return { canWrite: canManageRcaPolicies, scope, view: viewOf(params.get(VIEW_PARAM), canManageRcaPolicies), guard, savedVersion, changeScope, saved };
+  return { canWrite: canManageRcaPolicies, scope, view: viewOf(params.get(VIEW_PARAM), canManageRcaPolicies), guard, sent, changeScope, saved };
 }
 
 /** "Next: …" to the view after this one; nothing on the last (ruling 3). */
@@ -86,7 +88,7 @@ function RcaPolicyScreen() {
   const screen = usePolicyScreen();
   const current = useCurrentRcaPolicy(screen.scope.unitId);
   const policy = current.data;
-  const status = policy && screen.savedVersion === policy.version ? `Version ${policy.version} saved; it applies from now.` : null;
+  const status = screen.sent ? SENT_FOR_APPROVAL : null;
   return (
     <Page>
       <PageHeader eyebrow="Daily operations" title="RCA trigger settings" breadcrumbs={false} />
@@ -100,6 +102,7 @@ function RcaPolicyScreen() {
           {policy && screen.view === 'inforce' && <InForceView policy={policy} unitScoped={Boolean(screen.scope.unitId)} status={status} />}
         </DataState>
       )}
+      {screen.view === 'inforce' && <PendingPolicyVersions kind="rca_policy" unitId={screen.scope.unitId} />}
       <ViewFootStrip view={screen.view} canWrite={screen.canWrite} />
     </Page>
   );

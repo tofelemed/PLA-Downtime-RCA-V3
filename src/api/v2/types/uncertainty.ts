@@ -63,6 +63,8 @@ export interface AdoptedToleranceView {
   policyId: string;
   version: number;
   unitId: string;
+  /** `proposed`: the tolerance applies once a second person approves it at `/policy-versions/{policyId}/approve` (C02) */
+  state: 'proposed' | 'approved' | 'rejected';
   effectiveFrom: string;
   tolerance: { mode: string; value: number; uncertaintyBudgetId?: string };
   justification: ToleranceJustificationView | null;

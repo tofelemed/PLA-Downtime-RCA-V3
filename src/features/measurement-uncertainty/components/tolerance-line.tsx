@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ToleranceInForceView } from '@/api/v2/types/uncertainty';
 import { Button } from '@/components/ui/button';
+import { PendingPolicyVersions } from '@/features/plant-policies/pending-policy-versions';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useCalendarPreference } from '@/lib/dates';
 import { StatusIcon } from '@/lib/icons';
@@ -29,9 +30,10 @@ function StaleWarning({ text }: { text: string }) {
 /**
  * The card's first line (page 38 ruling 24, Ask 2): "Tolerance in force: absolute 1.000 t · from pellet_outlet ·
  * version 3 since 14 Oct 06:00" — the server's version and value, formatted only — and, when the tolerance no longer
- * equals its budget's U or its budget is gone, the warning that says so (UI review 38.7).
+ * equals its budget's U or its budget is gone, the warning that says so (UI review 38.7); then the unit's tolerance
+ * versions awaiting a second person's approval, an adopted budget's among them (C02).
  */
-export function ToleranceLine({ query, timezone }: { query: UseQueryResult<ToleranceInForceView>; timezone: string }) {
+export function ToleranceLine({ query, timezone, unitId }: { query: UseQueryResult<ToleranceInForceView>; timezone: string; unitId: string }) {
   const format = useNumberFormat();
   const pref = useCalendarPreference();
   if (query.isError) {
@@ -52,6 +54,7 @@ export function ToleranceLine({ query, timezone }: { query: UseQueryResult<Toler
         <span><span className="font-medium">Tolerance in force:</span> {toleranceSizeText(t, format)}{version}</span>
       </p>
       {stale && <StaleWarning text={stale} />}
+      <PendingPolicyVersions kind="reconciliation_tolerance" unitId={unitId} />
     </div>
   );
 }

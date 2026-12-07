@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import type { PolicyCurrentView, PolicyVersionView } from '@/api/v2/types/plant-policies';
 import type { MicroStopPolicyView, TransitionAllowanceView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
-import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -29,6 +30,23 @@ function reply(call: V2Call) {
     return jsonResponse(403, errorBody('TENANT_SCOPE_REQUIRED', 'This change is not limited to your units; a tenant-wide grant is required'));
   }
   if (call.method === 'POST') return jsonResponse(201, { ...MICRO, version: 5 });
+  return undefined;
+}
+
+const OEE_BODY = { plannedStopsInsideScheduleReduceAvailability: true, derateComponent: 'performance', overlapAllocation: 'first_out', microStopSeconds: 60 };
+const oeeVersion = (over: Partial<PolicyVersionView> = {}): PolicyVersionView => ({
+  id: 'p1', kind: 'oee_policy', unitId: null, version: 4, state: 'approved', signedOff: true, body: OEE_BODY, effectiveFrom: MICRO.effectiveFrom,
+  effectiveTo: null, requestedEffectiveFrom: null, backdateReason: null, basedOnId: null, notes: null, createdBy: null, approvedBy: 'maryam-1', approvedAt: MICRO.effectiveFrom,
+  approvedByService: null, rejectedBy: null, rejectedAt: null, rejectionReason: null, selfDecided: false, ...over,
+});
+/** reza's micro-stop draft of 90 s, prepared from version 4 (C02) */
+const MICRO_DRAFT = oeeVersion({ id: 'p5', version: 5, state: 'proposed', signedOff: false, basedOnId: 'p1', createdBy: 'reza-1', approvedBy: null, approvedAt: null, body: { ...OEE_BODY, microStopSeconds: 90 } });
+
+/** The OEE rule versions of the plant: version 4 in force and the drafts prepared from it. */
+function plantRuleReply(call: V2Call, drafts: readonly PolicyVersionView[]) {
+  const current: PolicyCurrentView = { kind: 'oee_policy', unitId: null, inForce: oeeVersion(), drafts: [...drafts] };
+  if (call.url.pathname.endsWith('/policy-versions/current')) return jsonResponse(200, current);
+  if (call.url.pathname.endsWith('/policy-versions')) return jsonResponse(200, listPage([...drafts]));
   return undefined;
 }
 
@@ -79,9 +97,16 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     expect(document.title).not.toBe('');
   });
 
-  it('shows the plant settings in force and records a micro-stop version carrying the class thresholds', async () => {
-    const calls = stubV2Fetch(reply);
-    actAs('manager_approver');
+  it('shows the plant settings in force and sends a micro-stop version carrying the class thresholds for approval (C02)', async () => {
+    let drafts: PolicyVersionView[] = [];
+    const calls = stubV2Fetch((call) => {
+      if (call.method === 'POST' && call.url.pathname.endsWith('/micro-stop-policies')) {
+        drafts = [MICRO_DRAFT];
+        return jsonResponse(201, { ...MICRO, id: 'p5', version: 5, microStopSeconds: 90, state: 'proposed', approvedAt: null });
+      }
+      return plantRuleReply(call, drafts) ?? reply(call);
+    });
+    actAs('manager_approver', 'reza-1');
     renderPage();
     expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('Version 4 · plant-wide · in force since');
     expect(await screen.findByTestId('micro-stop-current')).toHaveTextContent('ELEC-MTR');
@@ -91,16 +116,29 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     openEditor('Micro-stops and trips');
     const panel = await screen.findByRole('dialog', { name: 'Micro-stops and trips: new version' });
     fireEvent.change(within(panel).getByLabelText(/Micro-stop threshold/), { target: { value: '90' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Record new version (effective now)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send new version for approval' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toBe('/api/v2/micro-stop-policies');
     expect(post?.body).toEqual({ microStopSeconds: 90, microStopSecondsByAssetClass: { Bagger: 120 }, tripReasonCodes: ['ELEC-MTR'] });
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
     const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Micro-stop settings version 5 recorded')).toBeInTheDocument();
-    // success closes the side panel
+    expect(within(dialog).getByText('Sent for approval — a second person approves it before it applies')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Micro-stop settings version 5 applies plant-wide once a second person approves it\./)).toBeInTheDocument();
+    // success closes the side panel; the draft waits under the strip, and its author cannot approve it
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Micro-stops and trips: new version' })).toBeNull());
+    expect(await screen.findByText('Version 5 — awaiting approval')).toBeInTheDocument();
+    expect(screen.getByTestId('policy-waiting')).toHaveTextContent('Waiting for a second person');
+    expect(screen.queryByTestId('policy-approve')).toBeNull();
+  });
+
+  it('a second manager approver sees Approve on the pending micro-stop version (C02)', async () => {
+    stubV2Fetch((call) => plantRuleReply(call, [MICRO_DRAFT]) ?? reply(call));
+    actAs('manager_approver', 'reza2-1');
+    renderPage();
+    expect(await screen.findByText('Version 5 — awaiting approval')).toBeInTheDocument();
+    expect(await screen.findByTestId('policy-approve')).toBeInTheDocument();
+    expect(screen.queryByTestId('policy-waiting')).toBeNull();
   });
 
   it('explains both grade-change choices and shows what the server refuses', async () => {
@@ -117,7 +155,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     // what saving does is in the card help (page 51 ruling 17): no title ⓘ on the panel
     expect(within(form).queryByText(/Periods already calculated keep the version/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About new versions' })).toBeNull();
-    const record = screen.getByRole('button', { name: 'Record (effective from now)' });
+    const record = screen.getByRole('button', { name: 'Send for approval' });
     expect(record).toBeDisabled();
     fireEvent.click(screen.getByLabelText(/Count the allowance against the plan/));
     fireEvent.click(record);
@@ -136,13 +174,10 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     expect(screen.getByLabelText(/Plans already allow for standard grade changes/)).toBeChecked();
   });
 
-  it('validates whole seconds, records only the declared stop-engine fields and ends in the result dialog with the saved values shown', async () => {
-    let stored = STOP;
+  it('validates whole seconds, sends only the declared stop-engine fields for approval and keeps the version in force (C02)', async () => {
     const calls = stubV2Fetch((call) => {
-      if (call.url.pathname.endsWith('/stop-event-policies/current')) return jsonResponse(200, stored);
       if (call.method === 'POST' && call.url.pathname.endsWith('/stop-event-policies')) {
-        stored = { ...STOP, ...(call.body ?? {}), id: 'p5', version: 5, notes: 'faster debounce' };
-        return jsonResponse(201, stored);
+        return jsonResponse(201, { ...STOP, ...(call.body ?? {}), id: 'p5', version: 5, state: 'proposed', approvedAt: null });
       }
       return reply(call);
     });
@@ -152,25 +187,25 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     openEditor('Stop detection');
     const debounce = await screen.findByLabelText('Stop debounce (seconds)');
     fireEvent.change(debounce, { target: { value: '-1' } });
-    const save = screen.getByRole('button', { name: 'Record stop detection settings (effective from now)' });
+    const save = screen.getByRole('button', { name: 'Send stop detection settings for approval' });
     expect(save).toBeDisabled();
     fireEvent.change(debounce, { target: { value: '8' } });
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'faster debounce' } });
     fireEvent.click(save);
     const dialog = await screen.findByTestId('save-result-dialog');
-    expect(within(dialog).getByText('Stop detection version 5 recorded')).toBeInTheDocument();
-    expect(within(dialog).getByText(/^Applies plant-wide from .*Periods already calculated keep the version they used\.$/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Sent for approval — a second person approves it before it applies')).toBeInTheDocument();
+    expect(within(dialog).getByText('Stop detection version 5 applies plant-wide once a second person approves it. Periods already calculated keep the version they used.')).toBeInTheDocument();
     // the list is the page already shown: no redundant "Back to Stop and plan policy"
     expect(within(dialog).queryByRole('link', { name: 'Back to Stop and plan policy' })).toBeNull();
     expect(within(dialog).getByRole('link', { name: /^Next: / })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ deriveFromState: true, debounceSeconds: 8, restartConfirmSeconds: 10, duplicateToleranceSeconds: 120, autoMergeDuplicates: true, incidentWindowSeconds: 120, notes: 'faster debounce' });
-    // the panel closes and the next panel starts from the values just recorded (the version is in the strip, ruling 8)
+    // the panel closes and the next panel starts from the version in force: the draft is not in force until approved
     await waitFor(() => expect(screen.queryByLabelText('Stop debounce (seconds)')).toBeNull());
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('save-result-dialog')).toBeNull());
     openEditor('Stop detection');
-    expect(await screen.findByLabelText('Stop debounce (seconds)')).toHaveValue(8);
-    expect(screen.queryByText(/Stop detection version \d+ recorded/)).toBeNull();
+    expect(await screen.findByLabelText('Stop debounce (seconds)')).toHaveValue(5);
+    expect(screen.queryByText('Sent for approval — a second person approves it before it applies')).toBeNull();
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
   });
 
@@ -188,7 +223,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     const commissioning = screen.getByTestId('stop-engine-commissioning');
     expect(commissioning).toHaveTextContent('Only while commissioning');
     fireEvent.change(within(commissioning).getByLabelText('Effective from (commissioning only) date'), { target: { value: '2026-10-01' } });
-    const save = screen.getByRole('button', { name: 'Record stop detection settings (backdated)' });
+    const save = screen.getByRole('button', { name: 'Send backdated stop detection settings for approval' });
     fireEvent.click(save);
     expect(await within(commissioning).findByText('Give the reason for backdating')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
@@ -261,7 +296,7 @@ describe('Stop and plan policy cleanup', () => {
     expect(within(panel).queryByRole('button', { name: 'About new versions' })).toBeNull();
     expect(within(panel).queryByText('Saving records a new version. Periods already calculated keep the version they used.')).toBeNull();
     const names = within(panel).getAllByRole('button').map((button) => button.textContent?.trim() ?? '');
-    const primary = names.findIndex((name) => name.startsWith('Record'));
+    const primary = names.findIndex((name) => name.startsWith('Send'));
     expect(names.indexOf('Cancel')).toBeGreaterThan(-1);
     expect(names.indexOf('Cancel')).toBeLessThan(primary);
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }));

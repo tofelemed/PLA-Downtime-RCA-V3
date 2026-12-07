@@ -60,10 +60,11 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   // declared mode: a loss accounting decision changes how periods and events are accounted
   accounting_policy: ['loss-accounting', 'production-periods', 'period-accounting'],
   loss_accounting: ['loss-accounting', 'production-periods', 'period-accounting'],
-  // P6 plant rules: a draft or decision changes the rule cards and the reads that follow the rule in force
-  plant_policy: ['policy-versions', 'close', 'production-periods', 'period-accounting'],
-  // SME E4: adopting a budget writes the unit's tolerance version shown in the reconciliation view
-  reconciliation_tolerance: ['uncertainty-budgets', 'period-accounting', 'production-periods'],
+  // P6 plant rules: a draft or decision changes the rule cards and the reads that follow the rule in force (the stop
+  // policy, RCA trigger and tolerance pages read their own kinds, C02)
+  plant_policy: ['policy-versions', 'close', 'production-periods', 'period-accounting', 'reliability', 'rca-recommendations', 'uncertainty-budgets'],
+  // SME E4: adopting a budget proposes the unit's tolerance version (C02), approved through the plant-rule versions
+  reconciliation_tolerance: ['uncertainty-budgets', 'period-accounting', 'production-periods', 'policy-versions'],
   user_notification: ['notifications'],
   shift_note: ['reports'],
 };

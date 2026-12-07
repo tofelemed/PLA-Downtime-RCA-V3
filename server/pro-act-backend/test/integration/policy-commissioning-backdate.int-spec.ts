@@ -22,7 +22,8 @@ interface OverlapError {
  * policy version normally effective at approval / record time may take effect from a past instant, with a
  * reason, only while no calculated period of the unit (every unit for a plant-wide version) overlaps
  * [effectiveFrom, now); a source authority draft is checked again at approval and takes effect at the
- * requested instant. Test data only.
+ * requested instant. Stop-engine settings are drafts too (C02): the overlap check runs when a second manager
+ * approves them. Test data only.
  */
 describe('commissioning backdate of policies (owner, 18 Oct 2026)', () => {
   const env = new ActualsWorld();
@@ -80,6 +81,10 @@ describe('commissioning backdate of policies (owner, 18 Oct 2026)', () => {
   const stopPolicy = (body: object, token = manager) =>
     env
       .post('stop-event-policies', body, token)
+      .set('Idempotency-Key', randomUUID());
+  const approveStopPolicy = (id: string) =>
+    env
+      .post(`policy-versions/${id}/approve`, {}, env.approver)
       .set('Idempotency-Key', randomUUID());
 
   it('a backdated source authority draft takes effect at the requested instant on approval', async () => {
@@ -151,7 +156,7 @@ describe('commissioning backdate of policies (owner, 18 Oct 2026)', () => {
     }).expect(201);
   });
 
-  it('stop-engine settings accept a backdate without calculated periods and refuse an overlap', async () => {
+  it('stop-engine settings accept a backdate without calculated periods and refuse an overlap at approval', async () => {
     const { unitA2, unitA1 } = env.world;
     const before = (
       await env.get(`stop-event-policies/current?unitId=${unitA2}`, env.admin)
@@ -169,25 +174,31 @@ describe('commissioning backdate of policies (owner, 18 Oct 2026)', () => {
       ).expect(201)
     ).body as VersionBody & { id: string };
     expect(written).toMatchObject({
-      effectiveFrom: from,
+      state: 'proposed',
       requestedEffectiveFrom: from,
       backdateReason: 'commissioning debounce',
     });
     expect(written.id).not.toBe(before.id);
+    const approved = (await approveStopPolicy(written.id).expect(200))
+      .body as VersionBody;
+    expect(approved).toMatchObject({ state: 'approved', effectiveFrom: from });
 
     await calculatedPeriod(unitA1, ago(3));
-    const overlap = await stopPolicy(
-      {
-        debounceSeconds: 6,
-        effectiveFrom: ago(4).toISOString(),
-        backdateReason: 'plant-wide commissioning',
-      },
-      env.admin,
-    ).expect(409);
+    const plantWide = (
+      await stopPolicy(
+        {
+          debounceSeconds: 6,
+          effectiveFrom: ago(4).toISOString(),
+          backdateReason: 'plant-wide commissioning',
+        },
+        env.admin,
+      ).expect(201)
+    ).body as VersionBody;
+    const overlap = await approveStopPolicy(plantWide.id).expect(409);
     expect((overlap.body as ApiError).code).toBe(
       'BACKDATE_OVERLAPS_CALCULATION',
     );
-    // without effectiveFrom the behaviour is unchanged: effective now
+    // without effectiveFrom the behaviour is unchanged: effective at approval
     const now = (
       await stopPolicy({ debounceSeconds: 6 }, env.admin).expect(201)
     ).body as VersionBody;

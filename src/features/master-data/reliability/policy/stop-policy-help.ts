@@ -6,7 +6,7 @@ const EYEBROW = 'Configuration';
 export const STOP_ENGINE_INFO = 'How stops are derived from the unit state. Existing derived events keep their recorded settings.';
 export const MICRO_STOP_INFO = 'Stops shorter than the threshold stay in running time and reduce performance; a process trip is always an availability event.';
 /** Today's side-panel ⓘ sentence. */
-export const NEW_VERSION_INFO = 'Saving records a new version. Periods already calculated keep the version they used.';
+export const NEW_VERSION_INFO = 'Saving sends a new version for approval. Periods already calculated keep the version they used.';
 
 /** The grade-change choices, word for word: the card shows the title alone, the help both (ruling 12). */
 export const TRANSITION_CHOICES = [
@@ -25,7 +25,7 @@ export const TRANSITION_CHOICES = [
 /** The part every card shares: what recording a version does, who records it and when it applies (Ask 51.4). */
 const RECORDING: HelpSection = {
   heading: 'Recording a version',
-  text: `A new version of the whole policy, for the scope chosen; the fields of the other cards are kept. Manager approvers record it, one person, with no second approval; it is in force from now, or from a past instant while commissioning when no figure of the scope was calculated from then on. ${NEW_VERSION_INFO}`,
+  text: `A new version of the whole policy, for the scope chosen; the fields of the other cards are kept. A manager approver drafts it and a second manager approver approves it (a SuperAdmin may approve its own); it is in force from its approval, or from a past instant while commissioning when no figure of the scope was calculated from then on. ${NEW_VERSION_INFO}`,
 };
 
 /** "About stop detection" (UI review 51.2): what it shows, each setting, how stops are derived, the preview, recording. */

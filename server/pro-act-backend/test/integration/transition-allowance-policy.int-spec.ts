@@ -3,6 +3,7 @@ import { ApiError } from './support/plan-world';
 
 interface AllowanceBody {
   id: string;
+  state: string;
   unitId: string | null;
   version: number;
   transitionAllowanceInPlan: 'planned' | 'loss';
@@ -10,8 +11,8 @@ interface AllowanceBody {
 }
 
 /**
- * Engine 2.5.6 on real Postgres: the transition-allowance option of a unit as a new oee_policy version
- * effective now — the rest of the body (micro-stop settings) is carried forward, the plant keeps its own
+ * Engine 2.5.6 on real Postgres: the transition-allowance option of a unit as a proposed oee_policy version that
+ * another manager approves (C02) — the rest of the body (micro-stop settings) is carried forward, the plant keeps its own
  * version, the previous unit version ends, and only manager approvers with the right scope may write it.
  */
 describe('transition allowance policy (engine 2.5.6)', () => {
@@ -30,6 +31,14 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     return row;
   };
 
+  /** A second manager approver signs the draft off (C02). */
+  const approve = async (response: { body: unknown }) => {
+    const { id } = response.body as AllowanceBody;
+    await env
+      .post(`policy-versions/${id}/approve`, {}, env.approver)
+      .expect(200);
+  };
+
   beforeAll(() => env.start());
   afterAll(() => env.stop());
 
@@ -40,13 +49,15 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     expect((plant.body as AllowanceBody).transitionAllowanceInPlan).toBe(
       'planned',
     );
-    await env
-      .post('micro-stop-policies', {
-        unitId: env.world.unitA1,
-        microStopSeconds: 90,
-        tripReasonCodes: ['PROC-TRIP'],
-      })
-      .expect(201);
+    await approve(
+      await env
+        .post('micro-stop-policies', {
+          unitId: env.world.unitA1,
+          microStopSeconds: 90,
+          tripReasonCodes: ['PROC-TRIP'],
+        })
+        .expect(201),
+    );
     const created = await env
       .post('transition-allowance-policies', {
         unitId: env.world.unitA1,
@@ -57,9 +68,11 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     expect(created.body as AllowanceBody).toMatchObject({
       unitId: env.world.unitA1,
       version: 2,
+      state: 'proposed',
       transitionAllowanceInPlan: 'loss',
       notes: 'plans spread campaign targets evenly',
     });
+    await approve(created);
     const stored = await body(env.world.unitA1);
     expect(stored.body).toMatchObject({
       transitionAllowanceInPlan: 'loss',

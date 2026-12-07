@@ -4,6 +4,9 @@ import { AccountingWorld, plus } from './support/accounting-world';
 import { ApiError } from './support/plan-world';
 
 interface PolicyBody {
+  id: string;
+  state: string;
+  approvedAt: string | null;
   unitId: string | null;
   version: number;
   microStopSeconds: number;
@@ -14,7 +17,8 @@ interface PolicyBody {
 /**
  * SME D6 on real Postgres: a unit's micro-stop settings as a new oee_policy version (threshold per asset
  * class, trip reasons); a 90 s stop of a bagger (120 s pilot) stays a micro-stop while a 90 s stop without
- * an asset of that class is an availability stop, and a 30 s trip is always a stop.
+ * an asset of that class is an availability stop, and a 30 s trip is always a stop. A write is a proposed
+ * version that another manager approves at `/v2/policy-versions/{id}/approve` (C02).
  */
 describe('micro-stop threshold per asset class (SME D6)', () => {
   const env = new AccountingWorld();
@@ -65,9 +69,18 @@ describe('micro-stop threshold per asset class (SME D6)', () => {
       .expect(201);
     expect(created.body as PolicyBody).toMatchObject({
       unitId: env.world.unitA1,
+      state: 'proposed',
+      approvedAt: null,
       microStopSecondsByAssetClass: { Bagger: 120 },
       tripReasonCodes: ['PROC-TRIP'],
     });
+    await env
+      .post(
+        `policy-versions/${(created.body as PolicyBody).id}/approve`,
+        {},
+        env.approver,
+      )
+      .expect(200);
     const bad = await env
       .post('micro-stop-policies', {
         unitId: env.world.unitA1,
@@ -94,5 +107,40 @@ describe('micro-stop threshold per asset class (SME D6)', () => {
     await env.settle();
     expect(await metric('stop_count')).toBe(2);
     expect(await metric('microstop_time')).toBe(90);
+  });
+
+  it("reza's 90 s micro-stop for Extruder1 is not in force until another manager approves it; reza cannot (C02)", async () => {
+    const extruder1 = env.world.unitA2;
+    const reza = await env.unitUser(extruder1, 'manager_approver');
+    const reza2 = await env.unitUser(extruder1, 'manager_approver');
+    const current = async () =>
+      (
+        await env
+          .get(`micro-stop-policies/current?unitId=${extruder1}`, reza)
+          .expect(200)
+      ).body as PolicyBody;
+    const draft = (
+      await env
+        .post(
+          'micro-stop-policies',
+          {
+            unitId: extruder1,
+            microStopSeconds: 90,
+            notes: 'Bagger jams cleared by operators',
+          },
+          reza,
+        )
+        .expect(201)
+    ).body as PolicyBody;
+    expect(draft).toMatchObject({ state: 'proposed', approvedAt: null });
+    expect((await current()).microStopSeconds).toBe(60);
+    const refused = await env
+      .post(`policy-versions/${draft.id}/approve`, {}, reza)
+      .expect(403);
+    expect((refused.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    await env
+      .post(`policy-versions/${draft.id}/approve`, {}, reza2)
+      .expect(200);
+    expect((await current()).microStopSeconds).toBe(90);
   });
 });

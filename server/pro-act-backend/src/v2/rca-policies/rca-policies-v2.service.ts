@@ -16,6 +16,7 @@ import { AccountingPoliciesService } from '../../periods/accounting-policies.ser
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
 import { assertBodyUnitsInScope } from '../../periods/period-scope';
+import { PolicyDraftsService } from '../../policies/policy-drafts.service';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import { assertTenantWideWriter } from '../../profiles/profile-scope';
 import { CursorCodec, invalidCursor } from '../common/cursor-codec';
@@ -29,8 +30,9 @@ const KIND = 'rca_policy';
 /**
  * `rca_policy` versions over HTTP (plan 3.9, D13). Reads resolve like the trigger service does (the unit's
  * own version, else the tenant-wide one; the D13 default is seeded on first use by
- * AccountingPoliciesService). A new version is approved on creation by the manager approver who sends
- * it, effective now, and closes the previous open version of the same scope in the same transaction.
+ * AccountingPoliciesService). A new version is a proposed draft of the scope (C02, `PolicyDraftsService`): it is
+ * not in force until a second manager approves it at `POST /v2/policy-versions/{id}/approve`, which then ends the
+ * previous version (a SuperAdmin may approve its own draft, owner N3 revised).
  */
 @Injectable()
 export class RcaPoliciesV2Service {
@@ -39,6 +41,7 @@ export class RcaPoliciesV2Service {
     @InjectRepository(ProductionPeriod)
     private readonly periods: Repository<ProductionPeriod>,
     private readonly policies: AccountingPoliciesService,
+    private readonly drafts: PolicyDraftsService,
   ) {}
 
   private get manager(): EntityManager {
@@ -99,41 +102,18 @@ export class RcaPoliciesV2Service {
     const unitId = dto.unitId ?? null;
     if (unitId) await this.assertUnit(context, tenantId, unitId);
     else assertTenantWideWriter(context, tenantId);
-    return this.manager.transaction(async (manager) => {
-      // the tenant-wide default is version 1 of its scope before the first change
-      await this.policies.rcaPolicyInForce(
-        manager,
-        { tenantId, unitId: null },
-        new Date(),
-      );
-      const inForce = await this.policies.rcaPolicyInForce(
-        manager,
-        { tenantId, unitId },
-        new Date(),
-      );
-      const body = policyBody(dto, parseRcaPolicy(inForce.body));
-      const scopeKey = unitId ?? 'tenant';
-      const now = new Date();
-      const version = await lockNextVersion(manager, tenantId, scopeKey);
-      await closeOpenVersion(manager, { tenantId, scopeKey, now, context });
-      return manager.save(
-        manager.create(AccountingPolicy, {
-          tenantId,
-          policyKind: KIND,
-          unitId,
-          scopeKey,
-          version,
-          body: { ...body },
-          effectiveFrom: now,
-          effectiveTo: null,
-          approvedBy: context.userId,
-          approvedAt: now,
-          notes: dto.notes?.trim() || null,
-          createdBy: context.userId,
-          updatedBy: context.userId,
-        }),
-      );
-    });
+    // the tenant-wide default is version 1 of its scope before the first draft (a draft alone hides it from the seed)
+    await this.policies.rcaPolicyInForce(
+      this.manager,
+      { tenantId, unitId: null },
+      new Date(),
+    );
+    return this.drafts.draft(
+      context,
+      KIND,
+      { unitId: unitId ?? undefined, notes: dto.notes },
+      (base) => policyBody(dto, base),
+    );
   }
 
   /** A unit of the tenant and of the caller's scope, else 422 INVALID_REFERENCE (no existence leak). */
@@ -192,45 +172,4 @@ function policyBody(dto: RcaPolicyCreateDto, inForce: RcaPolicy): RcaPolicy {
     }
     throw error;
   }
-}
-
-/** Next version of the scope under a per-scope transaction lock (no version race between writers). */
-async function lockNextVersion(
-  manager: EntityManager,
-  tenantId: string,
-  scopeKey: string,
-): Promise<number> {
-  await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
-    `accounting_policies:${tenantId}:${KIND}:${scopeKey}`,
-  ]);
-  const [{ next }] = await manager.query<Array<{ next: number }>>(
-    `SELECT coalesce(max("version"), 0) + 1 AS "next" FROM "accounting_policies"
-      WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3`,
-    [tenantId, KIND, scopeKey],
-  );
-  return next;
-}
-
-/** Ends the open version(s) of the scope at `now` (only those that started before it: CHK to > from). */
-async function closeOpenVersion(
-  manager: EntityManager,
-  input: {
-    tenantId: string;
-    scopeKey: string;
-    now: Date;
-    context: RequestContext;
-  },
-): Promise<void> {
-  await manager
-    .createQueryBuilder()
-    .update(AccountingPolicy)
-    .set({ effectiveTo: input.now, updatedBy: input.context.userId })
-    .where(
-      'tenant_id = :tenantId AND policy_kind = :kind AND scope_key = :scopeKey',
-      { tenantId: input.tenantId, kind: KIND, scopeKey: input.scopeKey },
-    )
-    .andWhere('effective_to IS NULL AND effective_from < :now', {
-      now: input.now,
-    })
-    .execute();
 }

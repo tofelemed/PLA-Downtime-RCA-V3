@@ -2703,8 +2703,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Make the budget’s expanded uncertainty the unit’s absolute reconciliation tolerance (new tolerance version, effective now)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.
+         * Propose the budget’s expanded uncertainty as the unit’s absolute reconciliation tolerance (a tolerance version in force once a second person approves it)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Answers 200 with the proposed version (`policyId`, `state: proposed`). SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.
          */
         post: operations["UncertaintyBudgetsV2Controller_adopt_v2"];
         delete?: never;
@@ -6637,13 +6637,13 @@ export interface paths {
         };
         /**
          * Versions of the tenant-wide or one unit’s RCA trigger policy (newest first)
-         * @description Keyset pages on the version number (limit 1–100, default 20).
+         * @description Keyset pages on the version number (limit 1–100, default 20). Lists proposed and rejected versions too (`state`).
          */
         get: operations["RcaPoliciesV2Controller_list_v2"];
         put?: never;
         /**
-         * Record a new approved RCA trigger policy version, effective now
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends now. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.
+         * Propose a new RCA trigger policy version; in force once a second manager approves it
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends when the draft is approved. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.
          */
         post: operations["RcaPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -7302,8 +7302,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record new micro-stop settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.
+         * Propose new micro-stop settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.
          */
         post: operations["MicroStopPolicyV2Controller_create_v2"];
         delete?: never;
@@ -7342,8 +7342,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record the transition-allowance option as an approved oee_policy version, effective now
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).
+         * Propose the transition-allowance option as an oee_policy version; in force once a second person approves it
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).
          */
         post: operations["TransitionAllowanceV2Controller_create_v2"];
         delete?: never;
@@ -7732,8 +7732,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record new stop-event settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)
-         * @description Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from now on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).
+         * Propose new stop-event settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from approval on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).
          */
         post: operations["StopEventPolicyV2Controller_create_v2"];
         delete?: never;

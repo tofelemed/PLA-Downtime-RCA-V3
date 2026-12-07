@@ -27,6 +27,8 @@ interface ToleranceInForceBody {
 }
 
 interface AdoptedBody {
+  policyId: string;
+  state: string;
   version: number;
   tolerance: { mode: string; value: number; uncertaintyBudgetId?: string };
   justification: {
@@ -52,13 +54,15 @@ const counter = (from: number): Array<[number, string]> =>
  * the 200 t with a substitution flag in the period detail; the hierarchy API checks its ranks. E4:
  * uncertainty budgets through `/v2/uncertainty-budgets` (server maths 4.24 t / 8.49 t, maker-checker by
  * the metrology / instrumentation owner, effective-dated succession) and an explicit adoption as the
- * unit's absolute tolerance by production accounting — other units keep the zero default.
+ * unit's absolute tolerance by production accounting, a proposed version a second person approves (C02) — other
+ * units keep the zero default.
  */
 describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', () => {
   const env = new ActualsWorld();
   let accountant = '';
   let checker = '';
   let adopter = '';
+  let toleranceApprover = '';
   let integration = '';
 
   beforeAll(async () => {
@@ -67,6 +71,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     accountant = await env.unitUser(unitA3, 'production_accountant');
     checker = await env.unitUser(unitA3, 'metrology_approver');
     adopter = await env.unitUser(unitA3, 'production_accountant');
+    toleranceApprover = await env.unitUser(unitA3, 'manager_approver');
     integration = await env.unitUser(unitA3, 'integration_admin');
     await env.materialize([unitA3], DAY1, DAY3);
   });
@@ -279,7 +284,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     expect((range.body as ApiError).code).toBe('INVALID_RANGE');
   });
 
-  it('E4: maker-checker by the metrology owner, then an explicit adoption as the absolute tolerance', async () => {
+  it('E4: maker-checker by the metrology owner, then an explicit adoption as the absolute tolerance, approved by a second person', async () => {
     const proposed = await propose();
     expect(proposed).toMatchObject({
       state: 'proposed',
@@ -315,6 +320,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     if (adoption.status !== 200) throw new Error(JSON.stringify(adoption.body));
     expect(adoption.status).toBe(200);
     const adopted = adoption.body as AdoptedBody;
+    expect(adopted.state).toBe('proposed');
     expect(adopted.tolerance).toMatchObject({
       mode: 'absolute',
       value: 8.48528137,
@@ -324,6 +330,19 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       expandedUncertainty: '8.48528137',
       valueMatchesExpandedUncertainty: true,
     });
+    const ownAdoption = await env
+      .post(`policy-versions/${adopted.policyId}/approve`, {}, adopter)
+      .set('Idempotency-Key', randomUUID())
+      .expect(403);
+    expect((ownAdoption.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    await env
+      .post(
+        `policy-versions/${adopted.policyId}/approve`,
+        {},
+        toleranceApprover,
+      )
+      .set('Idempotency-Key', randomUUID())
+      .expect(200);
 
     const others = await env.rows<{ n: number }>(
       `SELECT count(*)::int AS n FROM accounting_policies
