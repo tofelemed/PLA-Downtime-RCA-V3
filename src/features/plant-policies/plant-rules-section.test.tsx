@@ -305,4 +305,27 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     fireEvent.click(within(list).getByTestId('policy-approve'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/tol-u2/approve')).toBe(true));
   });
+
+  it('6.1c: the reject reason is 3–500 characters once trimmed, as the server checks; whitespace alone is refused', async () => {
+    current.month_close.drafts = [MC_DRAFT];
+    actAs('manager_approver', 'reza-1');
+    renderSection();
+    fireEvent.click(await within(card('month_close')).findByTestId('policy-reject'));
+    const dialog = await screen.findByRole('alertdialog');
+    const confirm = () => within(dialog).getByRole('button', { name: 'Reject version' });
+    const type = (value: string) => fireEvent.change(within(dialog).getByTestId('wf-reason'), { target: { value } });
+    type('   ');
+    expect(confirm()).toBeDisabled();
+    type(' ab ');
+    expect(confirm()).toBeDisabled();
+    expect(within(dialog).getByTestId('wf-reason-problem')).toHaveTextContent('Enter at least 3 characters.');
+    type('x'.repeat(501));
+    expect(confirm()).toBeDisabled();
+    expect(within(dialog).getByTestId('wf-reason-problem')).toHaveTextContent('Use at most 500 characters (501 now).');
+    type('  too early  ');
+    expect(confirm()).toBeEnabled();
+    expect(within(dialog).queryByTestId('wf-reason-problem')).toBeNull();
+    fireEvent.click(confirm());
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.pathname.endsWith('/policy-versions/mc-2/reject'))?.body).toEqual({ reason: 'too early' }));
+  });
 });

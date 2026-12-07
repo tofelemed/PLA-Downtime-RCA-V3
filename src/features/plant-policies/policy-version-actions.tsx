@@ -9,6 +9,9 @@ import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { canApprovePolicy, POLICY_KINDS } from './model/policy-kinds';
 import { policyRejectBody } from './model/policy-form';
 
+/** PolicyVersionRejectDto: the trimmed reason is 3–500 characters. */
+const REJECT_REASON_LENGTH = { min: 3, max: 500 };
+
 export interface PolicyVersionActionsProps {
   version: PolicyVersionView;
   /** prepared from a version no longer in force: it can only be rejected (the server answers 409 STALE_DRAFT) */
@@ -51,6 +54,7 @@ export function PolicyVersionActions({ version, stale = false }: PolicyVersionAc
           description="The author sees your reason; the version in force stays as it is."
           confirmLabel="Reject version"
           destructive
+          reasonLength={REJECT_REASON_LENGTH}
           onConfirm={(reason) => decide.submit({ id: version.id, decision: 'reject', ...policyRejectBody(reason) })}
         />
       </div>
