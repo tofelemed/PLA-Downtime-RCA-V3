@@ -132,7 +132,7 @@ describe('page 51 · Stop and plan policy', () => {
     expect(labelsOf(document.body).filter((label) => ENGINE.test(label))).toEqual([]);
     for (const help of [stopEngineHelp(), microStopHelp(), allowanceHelp()]) expect(textOf(help)).not.toMatch(ENGINE);
     expect(stopEngineHelp().title).toBe('About stop detection');
-    fireEvent.click(screen.getByRole('button', { name: 'Record new version of Stop detection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Stop detection' }));
     const panel = await screen.findByRole('dialog', { name: 'Stop detection: new version' });
     expect(panel.textContent).not.toMatch(ENGINE);
     expect(within(panel).getByRole('button', { name: 'Send stop detection settings for approval' })).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('page 51 · Stop and plan policy', () => {
     const card = await screen.findByTestId('micro-stop-current');
     await waitFor(() => expect(card).toHaveTextContent('TRIP-01 · Extruder trip'));
     expect(card).toHaveTextContent('XTRP · Not in the code library');
-    fireEvent.click(screen.getByRole('button', { name: 'Record new version of Micro-stops and trips' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Micro-stops and trips' }));
     const editor = await screen.findByTestId('trip-reasons-editor');
     expect(within(editor).getAllByTestId('trip-reason-row')).toHaveLength(2);
     expect(within(editor).getByRole('button', { name: 'Add a trip reason' })).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe('page 51 · Stop and plan policy', () => {
 
   it('stop detection checks: a wrong field is marked with its own message; Send says why it is disabled', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Record new version of Stop detection' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Propose new version of Stop detection' }));
     const restart = await screen.findByLabelText('Restart confirmation (seconds)');
     fireEvent.change(restart, { target: { value: '-10' } });
     expect(restart).toHaveAttribute('aria-invalid', 'true');
@@ -211,7 +211,7 @@ describe('page 51 · Stop and plan policy', () => {
     const value = await screen.findByTestId('transition-allowance');
     expect(value).toHaveTextContent('Plans already allow for standard grade changes');
     expect(within(value).queryByRole('button')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Record new version of Grade-change allowance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Grade-change allowance' }));
     const record = await screen.findByRole('button', { name: 'Send for approval' });
     expect(record).toBeDisabled();
     expect(screen.getByText('Choose the other option first.')).toBeInTheDocument();
@@ -221,14 +221,14 @@ describe('page 51 · Stop and plan policy', () => {
 
   it('40 px: the Record buttons are the default size', async () => {
     renderPage();
-    expect(await screen.findByRole('button', { name: 'Record new version of Stop detection' })).not.toHaveClass('h-9');
+    expect(await screen.findByRole('button', { name: 'Propose new version of Stop detection' })).not.toHaveClass('h-9');
   });
 
   it.each(['production_accountant', 'production_engineer', 'reliability_engineer', 'quality_approver'])('roles (Ask 51.2): %s reads the page, no Record, the readers\' line once', async (role) => {
     actAs(role);
     renderPage();
     await screen.findByTestId('micro-stop-current');
-    expect(screen.queryByRole('button', { name: /^Record new version of/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Propose new version of/ })).toBeNull();
     expect(screen.getAllByText('· Manager approvers record new versions.')).toHaveLength(1);
   });
 

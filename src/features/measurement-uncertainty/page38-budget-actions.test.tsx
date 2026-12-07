@@ -81,6 +81,17 @@ describe('page 38 — steps, the new budget and phones', () => {
     expect(adopt).toHaveAccessibleDescription("This budget is already the unit's tolerance.");
   });
 
+  it('adopt (ledger 6.2): disabled with its reason while this budget’s adoption waits for a second person', async () => {
+    actAs('production_accountant', 'david');
+    budgets = [IN_FORCE];
+    drafts = [toleranceVersion({ id: 'tol-2', version: 2, state: 'proposed', basedOnId: 'tol-1', createdBy: 'sara', body: { ...toleranceVersion().body, mode: 'absolute', value: 8.48528137, uncertaintyBudgetId: 'b2' } })];
+    renderUncertainty();
+    await screen.findByText('Version 2 — awaiting approval');
+    const adopt = screen.getByTestId('budget-adopt');
+    await waitFor(() => expect(adopt).toBeDisabled());
+    expect(adopt).toHaveAccessibleDescription('Its adoption is waiting for a second person to approve it.');
+  });
+
   it.each([['Calibration renewed', { notes: 'Calibration renewed' }], ['', {}]])('adoption note (Ask 3) "%s" posts %o', async (note, body) => {
     actAs('production_accountant', 'sara');
     budgets = [IN_FORCE];

@@ -50,8 +50,8 @@ function plantRuleReply(call: V2Call, drafts: readonly PolicyVersionView[]) {
   return undefined;
 }
 
-/** "Record new version" in the section header opens the form in the side panel. */
-const openEditor = (section: string) => fireEvent.click(screen.getByRole('button', { name: `Record new version of ${section}` }));
+/** "Propose new version" in the section header opens the form in the side panel. */
+const openEditor = (section: string) => fireEvent.click(screen.getByRole('button', { name: `Propose new version of ${section}` }));
 
 const renderPage = () =>
   render(
@@ -302,7 +302,7 @@ describe('Stop and plan policy cleanup', () => {
     actAs('manager_approver');
     renderPage();
     await screen.findByTestId('transition-allowance');
-    await waitFor(() => expect(screen.getByRole('button', { name: `Record new version of ${section}` })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: `Propose new version of ${section}` })).toBeInTheDocument());
     openEditor(section);
     const panel = await screen.findByRole('dialog', { name: `${section}: new version` });
     expect(within(panel).queryByRole('button', { name: 'About new versions' })).toBeNull();

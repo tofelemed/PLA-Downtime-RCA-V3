@@ -11,9 +11,9 @@ export interface PolicySectionProps {
   /** the card's one help (page 51 ruling 5) */
   help: CardHelpContent;
   editor: PolicyEditor;
-  /** the form of a new version; null hides "Record new version" (a reader, or the version in force still loading) */
+  /** the form of a new version; null hides "Propose new version" (a reader, or the version in force still loading) */
   form: ReactNode;
-  /** opt-in: actions before "Record new version" (the derived-stop preview, ruling 11) */
+  /** opt-in: actions before "Propose new version" (the derived-stop preview, ruling 11) */
   actions?: ReactNode;
   /** the read-only summary of the version in force */
   children: ReactNode;
@@ -21,14 +21,14 @@ export interface PolicySectionProps {
 
 /**
  * One card of Stop and plan policy (page 51 rulings 5, 13, 17): a framed card with the version in force as a summary,
- * "Record new version" (outline) in its head, its one help last; the form opens in a side panel without a title ⓘ (the
+ * "Propose new version" (outline) in its head, its one help last; the form opens in a side panel without a title ⓘ (the
  * sentence is in the help and the result dialog).
  */
 export function PolicySection({ title, help, editor, form, actions, children }: PolicySectionProps) {
   const record = form ? (
-    <Button type="button" variant="outline" aria-label={`Record new version of ${title}`} onClick={() => editor.setOpen(true)}>
+    <Button type="button" variant="outline" aria-label={`Propose new version of ${title}`} onClick={() => editor.setOpen(true)}>
       <ActionIcon.edit className="h-4 w-4" aria-hidden="true" />
-      Record new version
+      Propose new version
     </Button>
   ) : null;
   return (

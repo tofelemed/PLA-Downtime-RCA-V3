@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { usePolicyCurrent } from '@/api/v2/queries/plant-policies';
 import { useAdoptBudgetAsTolerance, useDecideUncertaintyBudget } from '@/api/v2/queries/uncertainty-budgets';
 import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { approvalAccess, SEPARATION_OF_DUTIES_HINT } from '@/features/auth/approval-gate';
@@ -15,6 +16,7 @@ import { AdoptConfirm } from './adopt-confirm';
 const ADOPT_OWN = 'You wrote this budget: someone else adopts it as the tolerance.';
 const ADOPT_OVERDUE = 'The review date has passed: review the budget before using it as the tolerance.';
 const ADOPTED = "This budget is already the unit's tolerance.";
+const ADOPTION_PENDING = 'Its adoption is waiting for a second person to approve it.';
 
 interface StepProps {
   budget: UncertaintyBudgetView;
@@ -49,17 +51,32 @@ interface AdoptionProps extends StepProps {
   adopted: boolean;
 }
 
+/** Whether a tolerance draft of the budget's unit adopting this budget waits for approval (C02, ledger 6.2). */
+function useAdoptionPending(budget: UncertaintyBudgetView): boolean {
+  const current = usePolicyCurrent('reconciliation_tolerance', budget.unitId);
+  return (current.data?.drafts ?? []).some((draft) => draft.body.uncertaintyBudgetId === budget.id);
+}
+
+/** Why the budget cannot be adopted now, in the order a reader resolves it; null when it can. */
+function adoptionBlock(state: { adopted: boolean; pending: boolean; own: boolean; overdue: boolean }): string | null {
+  if (state.adopted) return ADOPTED;
+  if (state.pending) return ADOPTION_PENDING;
+  if (state.own) return ADOPT_OWN;
+  return state.overdue ? ADOPT_OVERDUE : null;
+}
+
 /**
  * "Use as tolerance…" on a budget in force for adopters; disabled with its reason when it already is the tolerance
- * (38.3), for the author, or after the review date.
+ * (38.3), while its adoption waits for approval, for the author, or after the review date.
  */
 function AdoptionStep({ budget, busy, adopt, adopted }: AdoptionProps) {
   const reasonId = useId();
   const userId = useCurrentUserId();
   const { canAdoptTolerance, isSuperAdmin } = useCapabilities();
+  const pending = useAdoptionPending(budget);
   const access = approvalAccess(canAdoptTolerance, budget.authorId, userId, isSuperAdmin);
   if (!budget.inForce || access === 'hidden') return null;
-  const why = adopted ? ADOPTED : access === 'own' ? ADOPT_OWN : budget.reviewOverdue ? ADOPT_OVERDUE : null;
+  const why = adoptionBlock({ adopted, pending, own: access === 'own', overdue: budget.reviewOverdue });
   return (
     <div className="space-y-1">
       <AdoptConfirm budget={budget} adopt={adopt} disabled={busy || why !== null} describedBy={why ? reasonId : undefined} />
