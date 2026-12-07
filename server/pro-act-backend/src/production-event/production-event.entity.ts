@@ -139,6 +139,12 @@ export const DURATION_SECONDS_EXPRESSION =
   ['tenantId', 'unitId', 'productionDate'],
   { where: `"declared_figures" IS NOT NULL AND "retracted_at" IS NULL` },
 )
+/** B01: a unit's events by production date (the event re-derive after a period rebuild, P4 review #4) */
+@Index('IDX_production_events_tenant_unit_day', [
+  'tenantId',
+  'unitId',
+  'productionDate',
+])
 /** Open events oldest first: the RCA open-event sweep and long open stop reminders (item 6) */
 @Index('IDX_production_events_open_start', ['startTime', 'id'], {
   where: `"end_time" IS NULL AND "physical_state" = 'open'`,
