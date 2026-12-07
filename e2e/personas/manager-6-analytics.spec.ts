@@ -7,8 +7,8 @@ import { ensureDowntimeWorld, ensurePeriodWorld, type DowntimeWorld, type Period
 
 /**
  * Manager approver persona — journey 10: analytics as a manager (plans 3.3 and 3.6).
- * AN01 on `/downtime` (Erik): KPI tiles, Pareto with cumulative share, bad actors, reliability labels,
- * drill-through; T24: every widget asks with the same filters and shows the same calculation runs.
+ * AN01 on the Downtime pages (Erik): KPI tiles on Overview, Pareto with cumulative share and Downtime by asset on
+ * Causes & Pareto, reliability labels on Reliability, drill-through; T24: every widget asks with the same filters and shows the same calculation runs.
  * AN02 / AN03 on `/pla-analytics`, `/reports` and `/dashboard` (Laura): the waterfall closes on both
  * ledgers, the loss tree shares the scope, reconciliation status counts match the API, reports with
  * approved revisions only and an async CSV export, no writes on open.
@@ -51,6 +51,23 @@ const reportRequest = (page: Page, kind: string, check: (url: URL) => boolean = 
     return url.pathname.endsWith(`/v2/reports/${kind}`) && check(url);
   });
 
+/** A page of an analysis tab row ("Downtime analysis pages", "Production loss analysis pages"); the link keeps the scope. */
+async function analysisPage(page: Page, nav: string, label: string): Promise<void> {
+  const link = page.getByRole('navigation', { name: nav }).getByRole('link', { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
+/** A view of a page's row of views (e.g. "Causes & Pareto views" › "Assets"). */
+async function analysisView(page: Page, row: string, label: string): Promise<void> {
+  const link = page.getByRole('navigation', { name: row }).getByRole('link', { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
+const DOWNTIME_PAGES = 'Downtime analysis pages';
+const PLA_PAGES = 'Production loss analysis pages';
+
 function trackWrites(page: Page): string[] {
   const writes: string[] = [];
   page.on('request', (request) => {
@@ -69,19 +86,25 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
 
   test('AN01 Erik: tiles, Pareto with cumulative share, bad actors, reliability labels and drill-through', async ({ page }) => {
     await openDowntime(page, []);
-    await expect(page.locator('nav a[href="/downtime"], nav a[href^="/downtime?"]').first()).toBeVisible(); // nav links carry the scope query
+    await expect(page.getByRole('navigation', { name: DOWNTIME_PAGES }).getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '8100');
     await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 15 min');
     await expect(tile(page, 'unknown_time').getByTestId('kpi-value')).toHaveText('15 min');
     await expect(tile(page, 'stop_count').getByTestId('kpi-value')).toHaveText('4');
     await expect(page.getByTestId('unknown-lower-bound')).toBeVisible();
+    await analysisPage(page, DOWNTIME_PAGES, 'Causes & Pareto');
+    await analysisView(page, 'Causes & Pareto views', 'Downtime reasons');
     await expect(bars(page)).toHaveCount(3);
     await expect(bars(page).first()).toHaveAttribute('data-key', downtimeWorld.reasons.mechanical);
     await expect(bars(page).first()).toHaveAttribute('data-value', '5400');
     await expect(bars(page).last()).toHaveAttribute('data-cumulative', '1');
+    await analysisView(page, 'Causes & Pareto views', 'Assets');
     const actors = page.getByTestId('bad-actors');
     await expect(actors.locator(`[data-testid="bad-actor"][data-key="${downtimeWorld.assets.pump}"]`)).toHaveAttribute('data-value', '3600');
+    await analysisPage(page, DOWNTIME_PAGES, 'Reliability (MTBF/MTTR)');
     await expect(page.getByTestId('reliability').getByTestId('restore-title')).toHaveText('Mean time to restore production');
+    await analysisPage(page, DOWNTIME_PAGES, 'Causes & Pareto');
+    await analysisView(page, 'Causes & Pareto views', 'Downtime reasons');
     await bar(page, downtimeWorld.reasons.mechanical).click();
     await expect(bars(page)).toHaveCount(2);
     await expect(bar(page, downtimeWorld.reasons.bearing)).toHaveAttribute('data-value', '3600');
@@ -97,7 +120,12 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     const reports: ReportCall[] = [];
     await openDowntime(page, reports);
     await expect(page.getByTestId('snapshot-runs')).toBeVisible();
-    await expect(page.getByTestId('crew-comparison')).toBeVisible(); // snapshot widgets state runs and approval once, in the page header (snapshot-runs)
+    // the page snapshot's runs, on Overview's first snapshot card (the wrapper keeps the ids; none is on screen)
+    const shown = await page.getByTestId('snapshot-runs').getAttribute('data-run-ids');
+    // the crew comparison is on Trends & comparisons (page 16): it asks with the same filters and runs
+    await analysisPage(page, DOWNTIME_PAGES, 'Trends & comparisons');
+    await analysisView(page, 'Trends & comparisons views', 'Crew comparison');
+    await expect(page.getByTestId('crew-comparison')).toBeVisible();
     const current = reports.filter((r) => r.url.searchParams.get('from') === downtimeWorld.from);
     expect(current.length).toBeGreaterThan(0); // the widgets read one bundle report plus the page's own reports
     for (const report of current) {
@@ -108,7 +136,7 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     const runIds = [...current[0].body.data.calculationRunIds].sort();
     expect(runIds).toHaveLength(3);
     for (const report of current) expect([...report.body.data.calculationRunIds].sort()).toEqual(runIds);
-    expect((await page.getByTestId('snapshot-runs').getAttribute('data-run-ids'))?.split(',').sort()).toEqual(runIds);
+    expect(shown?.split(',').sort()).toEqual(runIds);
     await expect(page.getByTestId('downtime-export')).toBeDisabled();
     await expect(page.getByTestId('downtime-export')).toHaveAttribute('title', /approved figures only/);
   });
@@ -117,23 +145,33 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     await loginViaUI(page, MANAGERS.laura.email, MANAGERS.laura.password);
     const writes = trackWrites(page);
     const unit = periodWorld.unitId;
+    const planWaterfall = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname.endsWith('/v2/reports/scope-waterfall') && url.searchParams.get('ledger') !== 'capacity' && url.searchParams.getAll('unitIds').includes(unit);
+    });
     await page.goto(scopeUrl('/pla-analytics', [unit], periodWorld.day));
+    const runIds = (((await (await planWaterfall).json()) as { data: { calculationRunIds: string[] } }).data.calculationRunIds);
     await expect(page.getByTestId('pla-analytics-v2')).toBeVisible({ timeout: 60_000 });
     const waterfall = page.getByTestId('waterfall');
     await expect(waterfall).toHaveAttribute('data-closes', 'true', { timeout: 60_000 });
     await expect(waterfall).toHaveAttribute('data-opening', '2160');
-    await expect(page.getByTestId('snapshot-runs')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}(,[0-9a-f-]{36}){2}$/);
+    // one run per shift; the card names the runs in its help (the run-ids badge left the page, redesign D10)
+    expect([...runIds].sort().join()).toMatch(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){2}$/);
+    await page.getByTestId('pla-waterfall').getByRole('button', { name: /^About this card/ }).click();
+    await expect(page.getByRole('dialog').getByTestId('waterfall-details')).toContainText('3 calculation runs');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const capacityRequest = reportRequest(page, 'scope-waterfall', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
     await page.getByTestId('ledger-capacity').click();
     await capacityRequest;
     await expect(waterfall).toHaveAttribute('data-ledger', 'capacity');
     await expect(waterfall).toHaveAttribute('data-closes', 'true');
     const treeRequest = reportRequest(page, 'loss-tree', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
-    await page.getByTestId('tab-losses').click();
+    await analysisPage(page, PLA_PAGES, 'Loss breakdown');
     await treeRequest;
     await expect(page.getByTestId('loss-tree')).toBeVisible();
 
-    await page.getByTestId('tab-reconciliation').click();
+    await analysisPage(page, PLA_PAGES, 'Reconciliation & data quality');
     const status = page.getByTestId('reconciliation-status');
     await expect(status).toBeVisible({ timeout: 60_000 });
     const query = `unitIds=${unit}&from=${encodeURIComponent(periodWorld.day.from)}&to=${encodeURIComponent(periodWorld.day.to)}`;
@@ -142,10 +180,9 @@ test.describe('Manager persona — Downtime Analysis and PLA analytics', () => {
     const approved = String(server.body.data.workflow.find((entry) => entry.state === 'approved')?.periods ?? 0);
     await expect(status.locator('[data-testid="workflow-count"][data-key="approved"]')).toHaveAttribute('data-count', approved);
     expect(Number(approved)).toBeGreaterThanOrEqual(1); // shift A, approved by the persona in the periods spec
-    await page.getByTestId('tab-oee').click();
-    await expect(page.getByTestId('pla-oee-operational').getByRole('heading', { name: 'OEE', exact: true })).toBeVisible(); // titles drop "Operational" / "(ISO 22400)"
+    await analysisPage(page, PLA_PAGES, 'OEE');
+    await expect(page.getByTestId('pla-oee-operational').getByRole('heading', { name: 'OEE · scheduled time', exact: true })).toBeVisible(); // each card names its basis (UI review 5.4)
     await expect(page.getByTestId('pla-oee-reconciled')).toContainText('Reconciled PLA OEE');
-    await expect(page.getByRole('tab')).toHaveCount(5); // at most 5 views (UI guidelines §2)
     expect(writes).toEqual([]); // KPI03: reading analytics writes nothing
     await page.screenshot({ path: test.info().outputPath('manager-pla-analytics.png') });
   });
