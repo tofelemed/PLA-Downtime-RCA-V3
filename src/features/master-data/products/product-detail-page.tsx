@@ -55,7 +55,6 @@ function ProductEditor({ product, back, onDirtyChange }: ProductEditorProps) {
         dirty={editor.dirty}
         isNew={product === null}
         readOnly={!canWrite || product?.isActive === false}
-        legacyStandardCost={product?.legacyStandardCost}
       />
       {editor.dialog}
     </div>

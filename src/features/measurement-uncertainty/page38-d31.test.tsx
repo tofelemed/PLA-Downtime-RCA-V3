@@ -69,10 +69,10 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     expect(screen.queryByTestId('tolerance-stale')).toBeNull();
   });
 
-  it('38.6: a unit that names no unit of measure shows the bare figure, never a guessed unit', async () => {
+  it('38.6 + 6.4c: no profile unit in force reads "unit of measure not set", never a guessed unit', async () => {
     tolerance = { ...ABSOLUTE, value: 2, uncertaintyBudgetId: null, justification: null, uom: null };
     renderUncertainty();
-    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 · not from a budget · version/);
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 \(unit of measure not set\) · not from a budget · version/);
   });
 
   it('help: the line’s warnings are explained once in the card’s help', async () => {

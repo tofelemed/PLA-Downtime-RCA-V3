@@ -26,9 +26,6 @@ export interface MasterUnitView extends Revisioned {
   /** name of the unit's site (the default site's when `siteId` is null); null while the plant has no site */
   siteName?: string | null;
   description: string | null;
-  unitOfMeasure: string | null;
-  capacity: string | null;
-  idealCycleTimeSeconds: string | null;
   retiredAt: string | null;
 }
 
@@ -52,12 +49,9 @@ export type ProductAvailability = 'organization' | 'plant';
 export interface MasterProductView extends Revisioned {
   code: string;
   name: string;
-  uom: string | null;
   isActive: boolean;
   description: string | null;
   availability: ProductAvailability;
-  /** single reads only */
-  legacyStandardCost?: string | null;
 }
 
 export type CauseCategory = 'Equipment' | 'Process' | 'Material' | 'Personnel' | 'Environment' | 'Method';

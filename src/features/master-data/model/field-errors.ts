@@ -4,8 +4,6 @@ import { fieldMessage } from '@/features/ux-kit/errors/field-messages';
 /** Messages per form field, e.g. `{ code: 'This code is already used…' }`. */
 export type FieldErrors = Partial<Record<string, string>>;
 
-const DECIMAL = /^\d+(\.\d+)?$/;
-
 /** Plain-language text of a refused field: known refusals in our words, else the server's reason as a sentence. */
 function messageOf(error: V2ApiError, field: string, entry: FieldError): string {
   if (error.code === 'MASTER_DATA_CODE_EXISTS' && field === 'code') {
@@ -38,13 +36,6 @@ export function fieldErrorsOf(error: unknown, fieldMap: Readonly<Record<string, 
 /** Required text check: `undefined` when filled. */
 export function requiredText(value: string, label: string): string | undefined {
   return value.trim() ? undefined : `${label} is required.`;
-}
-
-/** Optional non-negative decimal (legacy numbers): `undefined` when blank or valid. */
-export function optionalDecimal(value: string, label: string): string | undefined {
-  const text = value.trim();
-  if (!text || DECIMAL.test(text)) return undefined;
-  return `${label} must be a number of zero or more, e.g. 12.5.`;
 }
 
 /** Drops the fields without a message; an empty result means the form is valid. */

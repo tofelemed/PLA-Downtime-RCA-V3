@@ -313,7 +313,7 @@ export class PlanWorld {
     ];
     for (const [id, code, tenantId] of products) {
       await this.rows(
-        `INSERT INTO products (id, name, code, tenant_id, uom) VALUES ($1, $2, $3, $4, 't')`,
+        `INSERT INTO products (id, name, code, tenant_id) VALUES ($1, $2, $3, $4)`,
         [id, code, `${code}-${id.slice(0, 8)}`, tenantId],
       );
     }

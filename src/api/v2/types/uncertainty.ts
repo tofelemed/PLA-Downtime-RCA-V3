@@ -85,7 +85,7 @@ export interface ToleranceInForceView {
   effectiveFrom: string | null;
   uncertaintyBudgetId: string | null;
   justification: ToleranceJustificationView | null;
-  /** the unit's own unit of measure, the unit of an absolute value (UI review 38.6); null when it names none, absent from older servers */
+  /** quantity unit of the unit's approved profiles in force, the unit of an absolute value (UI review 38.6, 6.4c); null when none or several, absent from older servers */
   uom?: string | null;
   asOf: string;
 }

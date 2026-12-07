@@ -12,7 +12,6 @@ interface ProductBody {
   id: string;
   code: string;
   name: string;
-  uom: string | null;
   isActive: boolean;
 }
 
@@ -61,12 +60,11 @@ describe('v2 reads for the plans / profiles UI (plan 3.4)', () => {
       'isActive',
       'name',
       'rowVersion',
-      'uom',
       'updatedAt',
     ]);
     expect(item).not.toHaveProperty('legacyStandardCost');
     expect(item.code).toMatch(/^HDPE-/);
-    expect(item).toMatchObject({ uom: 't', isActive: true });
+    expect(item).toMatchObject({ isActive: true });
     expect(mine.scope).toEqual({ tenantId: env.world.tenantA });
     const other = (await env.get('products', env.adminB).expect(200))
       .body as ListBody<ProductBody>;

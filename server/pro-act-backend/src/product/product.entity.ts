@@ -25,20 +25,8 @@ export class Product {
   @Column({ type: 'varchar', length: 50 })
   code: string;
 
-  @Column({ name: 'uom', type: 'varchar', length: 50, nullable: true })
-  unitOfMeasure?: string;
-
   @Column({ type: 'text', nullable: true })
   description?: string;
-
-  @Column({
-    name: 'standard_rate',
-    type: 'decimal',
-    precision: 15,
-    scale: 4,
-    nullable: true,
-  })
-  standardCost?: number;
 
   @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
   tenantId?: string;

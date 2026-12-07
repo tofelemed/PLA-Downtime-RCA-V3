@@ -151,7 +151,6 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
 
     await page.locator('#name').fill(product.name);
     await page.locator('#code').fill(existing[0].code);
-    await page.locator('#uom').fill('t');
     // page 49 (Ask 49.2): no availability is preselected; Create stops on "Choose who can use the product." without one
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
     await organizationWide.click();

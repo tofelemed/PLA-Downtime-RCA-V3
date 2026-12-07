@@ -36,4 +36,21 @@ describe('configuration cleanup hygiene', () => {
     expect(CODE_LIBRARIES).not.toContain('loss_category');
     expect(CODE_LIBRARIES).toContain('reason');
   });
+
+  it('no unit or product legacy field remains', () => {
+    const pattern =
+      /idealCycleTime|ideal_cycle_time|legacyStandardCost|standard_rate|\bstandardCost\b/;
+    expect(grepSources(pattern)).toContain(
+      'src/database/migrations/1795300300000-DropUnitProductLegacyFields.ts',
+    );
+    // the profile's `legacy_values` keeps the 2.2 seed's review record (`idealCycleTime`); the profile owns it
+    expect(
+      grepSources(pattern, {
+        except: [
+          'src/database/migrations/',
+          'src/profiles/entities/production-profile.entity.ts',
+        ],
+      }),
+    ).toEqual([]);
+  });
 });

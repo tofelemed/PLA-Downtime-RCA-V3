@@ -11,10 +11,6 @@ export const AVAILABILITY_HINT: Readonly<Record<ProductAvailability, string>> = 
   plant: 'Only this plant sees the product; it can be used in production profiles and plans.',
 };
 
-/** Today's ⓘ of the legacy values (ruling 10), with the valuation rates named. */
-const LEGACY_INFO =
-  'Kept from the previous version; calculations do not use them. Rates and ideal times come from production profiles, and money values from the valuation rates on Profiles & rates. The standard cost’s currency was never recorded.';
-
 /** The one help of the product list card (ruling 3). */
 export function productListHelp(): CardHelpContent {
   const sections: HelpSection[] = [
@@ -22,7 +18,6 @@ export function productListHelp(): CardHelpContent {
     {
       heading: 'Columns',
       terms: [
-        { term: 'Unit of measure', text: 'As recorded; “Not set” when none was.' },
         {
           term: 'Available to',
           text: '“This plant only” products can be used in production profiles and plans. “All plants of the organization” products are seen by every plant and cannot be used there.',
@@ -36,7 +31,7 @@ export function productListHelp(): CardHelpContent {
   return { eyebrow: 'Products', title: 'About the product list', sections };
 }
 
-/** The one help of the Details card (ruling 9): what a product is, availability, fields, legacy values, retiring. */
+/** The one help of the Details card (ruling 9): what a product is, availability, fields, retiring. */
 export function productDetailsHelp({ shared, isNew }: { shared: boolean; isNew: boolean }): CardHelpContent {
   const plantTerm = isNew
     ? { term: 'Plant', text: 'The record is created in this plant, the one selected in the header. Choosing another plant switches the whole app after a confirmation.' }
@@ -44,7 +39,7 @@ export function productDetailsHelp({ shared, isNew }: { shared: boolean; isNew: 
   const fieldTerms = [
     ...(isNew ? [plantTerm] : []),
     { term: 'Code', text: 'Unique across the organization’s products.' },
-    { term: 'Unit of measure', text: 'Recorded as text.' },
+    { term: 'Quantity unit', text: 'Not a product field: each production profile sets it, and valuation rates hold the money values.' },
   ];
   const sections: HelpSection[] = [
     { heading: 'What a product is', text: 'A grade the plant makes, named in production profiles, rates, plans and periods.' },
@@ -60,7 +55,6 @@ export function productDetailsHelp({ shared, isNew }: { shared: boolean; isNew: 
     },
     { heading: 'Fields', terms: fieldTerms },
   ];
-  if (!isNew) sections.push({ heading: 'Legacy values', text: LEGACY_INFO });
   if (!isNew) {
     const where = shared ? ' in any plant of the organization' : '';
     sections.push({ heading: 'Retiring', text: `Profiles, plans and periods keep the product; it can no longer be chosen for new records${where}.` });

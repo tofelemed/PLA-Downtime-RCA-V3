@@ -11515,12 +11515,6 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @example t */
-            unitOfMeasure?: Record<string, never> | null;
-            /** @description Legacy v1 capacity (decimal string, up to 4 decimals); not used by v2 calculations */
-            capacity?: Record<string, never> | null;
-            /** @description Legacy v1 ideal cycle time, seconds per unit (decimal string); not used by v2 calculations */
-            idealCycleTimeSeconds?: Record<string, never> | null;
         };
         UnitV2ChangeDto: {
             code?: string;
@@ -11531,9 +11525,6 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            unitOfMeasure?: Record<string, never> | null;
-            capacity?: Record<string, never> | null;
-            idealCycleTimeSeconds?: Record<string, never> | null;
         };
         AssetV2CreateDto: {
             description?: Record<string, never> | null;
@@ -11576,11 +11567,7 @@ export interface components {
             unitId?: string;
         };
         ProductV2CreateDto: {
-            /** @example t */
-            uom?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
-            legacyStandardCost?: Record<string, never> | null;
             code: string;
             name: string;
             /**
@@ -11591,11 +11578,7 @@ export interface components {
             availability: "organization" | "plant";
         };
         ProductV2ChangeDto: {
-            /** @example t */
-            uom?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
-            legacyStandardCost?: Record<string, never> | null;
             code?: string;
             name?: string;
         };

@@ -389,10 +389,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     expect(await count()).toBe(before);
   });
 
-  it('UI review 38.6: the read names the unit’s own unit of measure; a unit that names none reads null', async () => {
-    await env.rows(`UPDATE units SET unit_of_measure = 't' WHERE id = $1`, [
-      env.world.unitA1,
-    ]);
+  it('UI review 38.6 + 6.4c: the read names the quantity unit of the unit’s approved profiles in force; none or several read null', async () => {
     const read = async (unitId: string) =>
       (
         await env
@@ -400,7 +397,20 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
           .expect(200)
       ).body as ToleranceInForceBody;
     expect((await read(env.world.unitA1)).uom).toBe('t');
-    expect((await read(env.world.unitA2)).uom).toBeNull();
+    expect((await read(env.world.unitA3)).uom).toBeNull();
+    const second = env.profiles.get(`${env.world.unitA1}:${env.products.p2}`);
+    await env.rows(
+      `UPDATE production_profiles SET quantity_uom = 'kg' WHERE id = $1`,
+      [second],
+    );
+    try {
+      expect((await read(env.world.unitA1)).uom).toBeNull();
+    } finally {
+      await env.rows(
+        `UPDATE production_profiles SET quantity_uom = 't' WHERE id = $1`,
+        [second],
+      );
+    }
   });
 
   it('E4: a later budget of the boundary ends the one in force; foreign tenants do not see budgets', async () => {

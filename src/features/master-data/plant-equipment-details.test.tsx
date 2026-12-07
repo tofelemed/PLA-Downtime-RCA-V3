@@ -21,11 +21,11 @@ const { AssetDetailPage } = await import('./assets/asset-detail-page');
 const { ProductDetailPage } = await import('./products/product-detail-page');
 
 const UNIT = {
-  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: 'Main site', description: 'Main line', unitOfMeasure: 't', capacity: null,
-  idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: 'Main site', description: 'Main line',
+  retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const ASSET = { id: 'a1', code: 'GB-1', name: 'Gearbox', unitId: 'u1', description: null, assetType: 'Equipment', criticality: 'High', status: null, retiredAt: null, rowVersion: 1 };
-const PRODUCT = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', uom: 't', description: null, availability: 'organization', isActive: true, legacyStandardCost: null, rowVersion: 1 };
+const PRODUCT = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', description: null, availability: 'organization', isActive: true, rowVersion: 1 };
 const SITES = [{ id: 's-main', name: 'Main site', timezone: 'Asia/Tehran', operationalDayStart: '06:00', isDefault: true, unitCount: 1 }];
 const DEFINITION = {
   id: 'd1', entityType: 'Unit', name: 'room', displayName: 'Room', description: 'Where the unit stands.', dataType: 'text', isRequired: false,

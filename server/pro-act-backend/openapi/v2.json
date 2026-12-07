@@ -35275,22 +35275,6 @@
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "unitOfMeasure": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
-          "capacity": {
-            "type": "object",
-            "nullable": true,
-            "description": "Legacy v1 capacity (decimal string, up to 4 decimals); not used by v2 calculations"
-          },
-          "idealCycleTimeSeconds": {
-            "type": "object",
-            "nullable": true,
-            "description": "Legacy v1 ideal cycle time, seconds per unit (decimal string); not used by v2 calculations"
           }
         },
         "required": [
@@ -35318,19 +35302,6 @@
           "description": {
             "type": "object",
             "maxLength": 2000,
-            "nullable": true
-          },
-          "unitOfMeasure": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true
-          },
-          "capacity": {
-            "type": "object",
-            "nullable": true
-          },
-          "idealCycleTimeSeconds": {
-            "type": "object",
             "nullable": true
           }
         }
@@ -35471,21 +35442,10 @@
       "ProductV2CreateDto": {
         "type": "object",
         "properties": {
-          "uom": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
           "description": {
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "legacyStandardCost": {
-            "type": "object",
-            "nullable": true,
-            "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
           },
           "code": {
             "type": "string",
@@ -35513,21 +35473,10 @@
       "ProductV2ChangeDto": {
         "type": "object",
         "properties": {
-          "uom": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
           "description": {
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "legacyStandardCost": {
-            "type": "object",
-            "nullable": true,
-            "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
           },
           "code": {
             "type": "string",
