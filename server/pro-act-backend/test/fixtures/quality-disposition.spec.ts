@@ -153,13 +153,8 @@ const VALUATION: ValuationContext = {
     defaultBasis: 'economic_impact',
     timeBasisRule: 'exclusive',
     currencies: ['USD'],
-    fxPolicy: 'snapshot',
+    fxPolicy: 'none',
     independentImpactCodeIds: [],
-    fx: {
-      rateType: 'economic',
-      dateRule: 'event_date',
-      maxAverageDeviation: null,
-    },
     // no impact-code map and no default: only the recorded class can value the line
     economic: {
       demandRule: 'all_lost_output',
@@ -173,7 +168,6 @@ const VALUATION: ValuationContext = {
     rate('downgrade_price_difference', '200'),
     rate('rework_cost', '60'),
   ],
-  fx: [],
 };
 
 const qualityLines = (lines: LossLineDraft[]) =>

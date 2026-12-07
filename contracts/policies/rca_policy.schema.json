@@ -89,11 +89,10 @@
             "null"
           ],
           "enum": [
-            "IRR",
             "USD",
             null
           ],
-          "description": "Currency of costThreshold; required when costThreshold is set."
+          "description": "Currency of costThreshold; required when costThreshold is set. USD only (owner decision 9, 29 Nov 2026); a stored limit in another currency is read as no cost trigger."
         },
         "lostQuantityShareOfDailyPlan": {
           "type": [

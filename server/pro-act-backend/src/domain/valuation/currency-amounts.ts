@@ -1,5 +1,5 @@
 import { Dec } from '../actuals/decimal';
-import { convert, ConversionContext } from './fx';
+import { convert } from './fx';
 import {
   CurrencyAmount,
   LineViewValuation,
@@ -8,38 +8,18 @@ import {
   ValuationView,
 } from './valuation.types';
 
-const EPOCH = '1970-01-01T00:00:00.000Z';
-
-/** How a run converts (V5 / V6): the approved rates of the policy's rate type, at the date or the average. */
-export function conversionOf(context: ValuationContext): ConversionContext {
-  const { policy } = context;
-  // without a frozen month window an average cannot be formed: an empty window converts nothing
-  const average =
-    policy.fx?.dateRule === 'period_average'
-      ? (context.fxAverage ?? { from: EPOCH, to: EPOCH })
-      : undefined;
-  return {
-    fx: context.fx,
-    fxPolicy: policy.fxPolicy,
-    ...(average
-      ? { average, maxAverageDeviation: policy.fx?.maxAverageDeviation }
-      : {}),
-  };
-}
-
-/** The line in one reporting currency: Σ components converted at each component's date. */
+/**
+ * The line in one reporting currency: Σ components priced in it. USD only (owner decision 9): nothing is converted, so
+ * a component priced in another currency leaves the amount null with its reason (`currency_not_usd`); `fxRateIds`
+ * stays empty and `native` true for a stated amount (D-P2-2: the fields are kept for stored shapes).
+ */
 export function inCurrency(
   components: readonly ValuationComponent[],
   currency: string,
-  context: ValuationContext,
 ): CurrencyAmount {
-  const conversion = conversionOf(context);
   let total = new Dec(0);
-  const fxRateIds: string[] = [];
-  let provisional = false;
   for (const c of components) {
-    const pair = { from: c.currency, to: currency };
-    const converted = convert(c.amount, pair, c.from, conversion);
+    const converted = convert(c.amount, { from: c.currency, to: currency });
     if (converted.amount === null) {
       return {
         currency,
@@ -50,20 +30,8 @@ export function inCurrency(
       };
     }
     total = total.plus(converted.amount);
-    provisional = provisional || converted.provisional;
-    converted.fxRateIds.forEach((id) => {
-      if (!fxRateIds.includes(id)) fxRateIds.push(id);
-    });
   }
-  const native = components.every((c) => c.currency === currency);
-  return {
-    currency,
-    amount: total,
-    reason: null,
-    fxRateIds,
-    native,
-    ...provisionalMark(provisional),
-  };
+  return { currency, amount: total, reason: null, fxRateIds: [], native: true };
 }
 
 /** SME V7 mark of an amount: the field exists only when true, so stored shapes and hashes stay as they were. */
@@ -103,8 +71,6 @@ export function valuedView(
     status: 'valued',
     reason: null,
     components,
-    amounts: context.policy.currencies.map((c) =>
-      inCurrency(components, c, context),
-    ),
+    amounts: context.policy.currencies.map((c) => inCurrency(components, c)),
   };
 }

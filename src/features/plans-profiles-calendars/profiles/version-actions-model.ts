@@ -29,7 +29,7 @@ export function approveEffect(resource: VersionResource): string {
   return `${base} Approving queues a revaluation of the periods it covers; approved periods get a change proposal, never an overwrite.`;
 }
 
-/** The supersede choice inside the confirmation, worded as on exchange rates (page 53 ruling 19). */
+/** The supersede choice inside the confirmation (page 53 ruling 19). */
 export const SUPERSEDE_IN_DIALOG = "End the approved version it overlaps at this version's start";
 
 /** The supersede choice beside a plain Approve (callers without the confirmation). */

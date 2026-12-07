@@ -71,7 +71,10 @@ export interface ReviewedSnapshot {
     /** the line's author (null = the system); absent in snapshots that predate it */
     authorId?: string | null;
   }>;
-  /** plan 2.6: valuation of the reviewed content; absent in snapshots approved before 2.6 */
+  /**
+   * plan 2.6: valuation of the reviewed content; absent in snapshots approved before 2.6. Hash-protected, so a
+   * snapshot approved before USD only may list IRR first: the valuation cells keep its USD entries only (2.7).
+   */
   valuation?: ReviewedValuation;
 }
 

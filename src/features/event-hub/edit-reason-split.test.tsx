@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
 import { actAs } from '@/test/acting-user';
 import { EMPTY_FORM, formValuesOf, type EventFormValues } from './model/event-form';
 import { EventHubEnvContext, type EventHubEnv } from './use-event-hub-env';
@@ -36,9 +35,7 @@ const wrap = (node: ReactNode) =>
   render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <DisplayCurrencyContext.Provider value={{ currency: 'USD', setCurrency: () => undefined }}>
-          <EventHubEnvContext.Provider value={ENV}>{node}</EventHubEnvContext.Provider>
-        </DisplayCurrencyContext.Provider>
+        <EventHubEnvContext.Provider value={ENV}>{node}</EventHubEnvContext.Provider>
       </QueryClientProvider>
     </MemoryRouter>,
   );

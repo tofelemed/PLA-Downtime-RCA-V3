@@ -39,7 +39,7 @@ export class EquipmentReadinessService {
       this.workflow.read(context, query),
     ]);
     const [finance, telemetry] = await Promise.all([
-      this.finance.read(context, query, { profiles, policies }),
+      this.finance.read(context, query, { profiles }),
       this.telemetry.read(context, query, policies),
     ]);
     return {

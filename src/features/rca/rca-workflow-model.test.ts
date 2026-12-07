@@ -137,10 +137,9 @@ describe('RCA policy draft (SME D17)', () => {
     });
   });
 
-  it('a money limit needs its currency; empty quantity and cumulative switch them off', () => {
+  it('a money limit is sent in USD (owner decision 9); empty quantity and cumulative switch them off', () => {
     const draft = draftOf(policy);
-    expect(inputOf({ ...draft, costThreshold: '5000' }, null)).toBeNull();
-    expect(inputOf({ ...draft, costThreshold: '5000', costCurrency: 'USD' }, null)).toMatchObject({ costThreshold: 5000, costCurrency: 'USD' });
+    expect(inputOf({ ...draft, costThreshold: '5000' }, null)).toMatchObject({ costThreshold: 5000, costCurrency: 'USD' });
     expect(inputOf({ ...draft, lostQuantityPercent: '', cumulativeHours: '', cumulativeDays: '' }, 'u1')).toMatchObject({
       unitId: 'u1',
       lostQuantityShareOfDailyPlan: null,

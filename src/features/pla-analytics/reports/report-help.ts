@@ -68,7 +68,7 @@ export const PLA_REPORT_HELP = {
     sections: [{ heading: 'Approved content', text: 'Only approved periods are exported; while the choice includes drafts the buttons are off and the reason shows beside them.' }],
   },
   lossValue: {
-    shows: 'The money value of the losses per unit in the display currency, largest first, with the total.',
+    shows: 'The money value of the losses per unit in US dollars, largest first, with the total.',
     sections: [
       { heading: 'Valuation', text: 'Values come from each period’s calculation in the approved valuation policy. A loss without a value reads "Not valued" with its reason, never 0; nothing is converted between currencies.' },
     ],

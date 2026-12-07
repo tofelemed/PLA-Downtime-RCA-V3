@@ -1,11 +1,12 @@
 import type { ExportBrand } from '../export-brand';
+import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
 import {
   CalendarSystem,
   DigitSystem,
 } from '../../tenant/tenant-display-settings';
 
-/** Reporting currencies a PDF can show (D08; owner: USD by default, IRR on request). */
-export const PDF_CURRENCIES = ['USD', 'IRR'] as const;
+/** The currency a PDF shows money in: USD only (owner decision 9, 29 Nov 2026). */
+export const PDF_CURRENCIES = REPORTING_CURRENCIES;
 export type PdfCurrency = (typeof PDF_CURRENCIES)[number];
 export const DEFAULT_PDF_CURRENCY: PdfCurrency = 'USD';
 

@@ -263,8 +263,8 @@ describe('page 41: empty, error and help (rulings 16, 17)', () => {
     const { unmount } = renderInbox('/approvals?decidable=0');
     expect(await screen.findByText('No record waits in your approval roles in this plant.')).toBeInTheDocument();
     unmount();
-    renderInbox('/approvals?decidable=0&kind=fx-rate');
-    expect(await screen.findByText('No exchange rates wait in your approval roles.')).toBeInTheDocument();
+    renderInbox('/approvals?decidable=0&kind=demand-status');
+    expect(await screen.findByText('No demand statuses wait in your approval roles.')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('User management');
   });
 

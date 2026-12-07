@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_FORM, toCreateBody, toPatchBody, type EventFormValues } from '@/features/event-hub/model/event-form';
 import { FAILURE_FIELDS } from '@/features/event-hub/model/failure-form';
-import { fxCreateBody } from '@/features/finance/model/fx-form';
 import { policyCreateBody, policyFormOf } from '@/features/finance/model/policy-form';
 import type { LogicTreeNode } from '@/features/master-data/api/master-data-types';
 import { assetBodyOf, assetDraftOf } from '@/features/master-data/assets/asset-form-model';
@@ -104,12 +103,6 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
     body: () => policyCreateBody({ ...policyFormOf(null), backdate: { effectiveFrom: '2026-01-01T00:00:00.000Z', reason: 'Commissioning' }, restateApproved: true, notes: 'n' }),
   },
   {
-    name: 'FX rate',
-    route: '/api/v2/fx-rates',
-    method: 'post',
-    body: () => fxCreateBody({ rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '42000', effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: '2026-11-01T00:00:00.000Z', source: 'CBI', provisional: true }),
-  },
-  {
     name: 'RCA action',
     route: '/api/v2/rcas/{id}/actions',
     method: 'post',
@@ -157,6 +150,14 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
 describe('command payloads match the OpenAPI v2 request schemas', () => {
   it.each(CASES)('$name', ({ route, method, body }) => {
     expect(contractProblems(route, method, body())).toEqual([]);
+  });
+
+  it('USD only (owner decision 9): the policy body sends ["USD"]; an FX field of versions 1–3 breaks the contract', () => {
+    const body = policyCreateBody(policyFormOf(null));
+    expect(body.reportingCurrencies).toEqual(['USD']);
+    expect(contractProblems('/api/v2/valuation-policies', 'post', { ...body, fxPolicy: 'snapshot' })).toEqual([
+      'body.fxPolicy is not declared (the server answers "property fxPolicy should not exist")',
+    ]);
   });
 
   it('a new plan version without its change reason breaks the contract (UI review 35.10, owner D25)', () => {

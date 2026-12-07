@@ -1,30 +1,22 @@
 import type { ValuationPolicyCreateBody } from '@/api/v2/queries/valuation';
-import {
-  DEFAULT_BASES,
-  FX_POLICIES,
-  TIME_BASIS_RULES,
-  type DefaultBasis,
-  type FxPolicy,
-  type TimeBasisRule,
-  type ValuationPolicyView,
-} from '@/api/v2/types/valuation';
+import { DEFAULT_BASES, TIME_BASIS_RULES, type DefaultBasis, type TimeBasisRule, type ValuationPolicyView } from '@/api/v2/types/valuation';
 import { backdateErrors, EMPTY_BACKDATE, type BackdateDraft } from '@/features/policy-backdate/backdate-model';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import type { FieldErrors } from './field-errors';
 import { economicBody, economicErrors, economicFormOf, type EconomicFormValues } from './policy-economic';
 
 /**
- * A new valuation policy version (plan 2.6, VAL01, D08). The form starts from an existing version's
- * stored body ("new version from this") or from the SME answers of 14 Oct 2026 (IRR and USD, economic view
- * by default, lost sales only when sold out, FX economic table at the event date). The browser checks only the request shape `POST /valuation-policies` validates;
- * the policy rules (impact codes of the tenant, the parser) are the server's (422).
+ * A new valuation policy version (plan 2.6, VAL01). The form starts from an existing version's stored body ("new
+ * version from this") or from the SME answers of 14 Oct 2026 (economic view by default, lost sales only when sold
+ * out). Money is USD only (owner decision 9, 29 Nov 2026): no currency choice and no FX field. The browser checks only
+ * the request shape `POST /valuation-policies` validates; the policy rules (impact codes of the tenant, the parser)
+ * are the server's (422).
  */
 export interface PolicyFormValues {
   defaultBasis: DefaultBasis;
   timeBasisRule: TimeBasisRule;
-  reportingCurrencies: string[];
-  fxPolicy: FxPolicy;
   independentImpactCodeIds: string[];
-  /** version-3 fields (SME V2–V6) */
+  /** economic-view fields (SME V2–V4) */
   economic: EconomicFormValues;
   /** ISO UTC instant (DateTimeInput); now or later — a past start is the commissioning backdate below */
   effectiveFrom: string | null;
@@ -35,9 +27,6 @@ export interface PolicyFormValues {
   notes: string;
 }
 
-/** D08 Q2 (2026-10-09): every valued loss is reported in IRR and USD. */
-export const REPORTING_CURRENCIES = ['IRR', 'USD'] as const;
-const CURRENCY = /^[A-Z]{3}$/;
 const NOTES_MAX = 2000;
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -61,12 +50,9 @@ export function inForceBasis(policies: readonly ValuationPolicyView[], now: Date
 /** The form of a copy of `source`, or of a fresh version whose basis is `freshBasis` (the in-force one). */
 export function policyFormOf(source: ValuationPolicyView | null, freshBasis: DefaultBasis | null = null): PolicyFormValues {
   const body = source?.body ?? {};
-  const currencies = source && source.reportingCurrencies.length > 0 ? source.reportingCurrencies : [...REPORTING_CURRENCIES];
   return {
     defaultBasis: oneOf(body.defaultBasis, DEFAULT_BASES, source ? 'contribution_margin' : freshBasis ?? 'economic_impact'),
     timeBasisRule: oneOf(body.timeBasisRule, TIME_BASIS_RULES, 'exclusive'),
-    reportingCurrencies: [...currencies],
-    fxPolicy: oneOf(body.fxPolicy, FX_POLICIES, 'snapshot'),
     independentImpactCodeIds: stringList(body.independentImpactCodeIds),
     economic: economicFormOf(source ? body : null),
     effectiveFrom: null,
@@ -93,10 +79,6 @@ function startErrors(values: PolicyFormValues, now: Date): FieldErrors {
 
 export function validatePolicyForm(values: PolicyFormValues, now: Date = new Date()): FieldErrors {
   const errors: FieldErrors = { ...economicErrors(values.economic, values.defaultBasis), ...startErrors(values, now) };
-  const currencies = values.reportingCurrencies;
-  if (currencies.length < 1) errors.reportingCurrencies = 'Choose at least one reporting currency.';
-  else if (currencies.length > 2) errors.reportingCurrencies = 'Choose at most two reporting currencies.';
-  else if (!currencies.every((code) => CURRENCY.test(code))) errors.reportingCurrencies = 'Choose currencies from the list.';
   if (values.notes.trim().length > NOTES_MAX) errors.notes = `Use at most ${NOTES_MAX} characters.`;
   return errors;
 }
@@ -106,8 +88,7 @@ export function policyCreateBody(values: PolicyFormValues): ValuationPolicyCreat
   return {
     defaultBasis: values.defaultBasis,
     timeBasisRule: values.timeBasisRule,
-    reportingCurrencies: [...values.reportingCurrencies],
-    fxPolicy: values.fxPolicy,
+    reportingCurrencies: [REPORTING_CURRENCY],
     independentImpactCodeIds: independent ? [...values.independentImpactCodeIds] : [],
     ...economicBody(values.economic),
     ...startBody(values),

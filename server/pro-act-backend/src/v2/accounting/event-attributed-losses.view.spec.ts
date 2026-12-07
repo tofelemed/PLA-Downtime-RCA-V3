@@ -44,7 +44,7 @@ function value(period: string, overrides: Partial<ValueRow> = {}): ValueRow {
 }
 
 describe('attributed losses of an event (UX G-2b)', () => {
-  it('groups kinds and currencies per period revision with their status', () => {
+  it('groups kinds and values per period revision with their status (USD only)', () => {
     const { items, truncated } = attributedPeriods(
       [
         quantity('p1'),
@@ -56,10 +56,11 @@ describe('attributed losses of an event (UX G-2b)', () => {
           status: 'provisional',
           quantity: '130',
         }),
+        quantity('p2'),
       ],
       [
         value('p1'),
-        value('p1', { currency: 'IRR', amount: null, valued: 0, unvalued: 2 }),
+        value('p2', { amount: null, valued: 0, unvalued: 2 }),
         value('p1', {
           revision_id: 'rev-open',
           valued: 1,
@@ -70,7 +71,7 @@ describe('attributed losses of an event (UX G-2b)', () => {
       200,
     );
     expect(truncated).toBe(false);
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(3);
     expect(items[0]).toMatchObject({
       periodId: 'p1',
       planId: 'plan-1',
@@ -90,7 +91,6 @@ describe('attributed losses of an event (UX G-2b)', () => {
           fxProvisional: false,
           zeroReason: null,
         },
-        { currency: 'IRR', amount: null, status: 'unvalued', zeroReason: null },
       ],
     });
     expect(items[1]).toMatchObject({
@@ -98,6 +98,12 @@ describe('attributed losses of an event (UX G-2b)', () => {
       lifecycle: 'draft',
       status: 'provisional',
       values: [{ status: 'mixed', fxProvisional: true, provisionalLines: 1 }],
+    });
+    expect(items[2]).toMatchObject({
+      periodId: 'p2',
+      values: [
+        { currency: 'USD', amount: null, status: 'unvalued', zeroReason: null },
+      ],
     });
   });
 
@@ -109,11 +115,6 @@ describe('attributed losses of an event (UX G-2b)', () => {
           amount: '0.00000000',
           zero_reason: 'demand_not_constrained',
         }),
-        value('p1', {
-          currency: 'IRR',
-          amount: '0.00000000',
-          zero_reason: 'demand_not_constrained',
-        }),
       ],
       200,
     );
@@ -122,10 +123,6 @@ describe('attributed losses of an event (UX G-2b)', () => {
         currency: 'USD',
         amount: '0.00000000',
         status: 'valued',
-        zeroReason: 'demand_not_constrained',
-      }),
-      expect.objectContaining({
-        currency: 'IRR',
         zeroReason: 'demand_not_constrained',
       }),
     ]);

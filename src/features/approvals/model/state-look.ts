@@ -17,7 +17,7 @@ import { toneOf, type StatusTone } from '@/features/ux-kit/status-tone';
 
 /** Versioned master data and plans: the version badge ("Draft", "Submitted for approval"). */
 export const VERSION_KINDS: ReadonlySet<string> = new Set([
-  'profile', 'rate', 'valuation-rate', 'transition-standard', 'unit-stream', 'flow-route', 'unit-impact-rule', 'fx-rate', 'demand-status', 'plan',
+  'profile', 'rate', 'valuation-rate', 'transition-standard', 'unit-stream', 'flow-route', 'unit-impact-rule', 'demand-status', 'plan',
 ]);
 const MONTH_KINDS: ReadonlySet<string> = new Set(['month-materiality', 'month-finance', 'month-lock']);
 /** Policy and rule versions decided in the inbox: source priority, loss accounting, source status rules, valuation policy. */

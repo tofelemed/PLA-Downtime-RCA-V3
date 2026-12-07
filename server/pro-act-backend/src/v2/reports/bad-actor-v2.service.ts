@@ -7,6 +7,7 @@ import {
 } from '../../common/context/request-context';
 import { badActorTrigger } from '../../domain/rca/bad-actor';
 import { isCriticalAsset, parseRcaPolicy } from '../../domain/rca/rca-policy';
+import { REPORTING_CURRENCY } from '../../domain/valuation/reporting-currency';
 import {
   DefaultBasis,
   ValuationViewSource,
@@ -139,7 +140,7 @@ export class BadActorReportV2Service {
       rank: query.rankBy ?? 'quantity',
       limit: query.limit ?? 5,
       view: frozen ?? (await defaultValuationBasis(manager, tenantId)),
-      currency: query.currency ?? 'USD',
+      currency: query.currency ?? REPORTING_CURRENCY,
     };
     const { figures, uom } = await badActorFigures(manager, scope, request);
     const items = await this.items(manager, scope, figures);

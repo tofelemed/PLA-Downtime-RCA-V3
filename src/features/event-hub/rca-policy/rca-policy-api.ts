@@ -4,9 +4,11 @@ import { v2Keys } from '@/api/v2/queries/query-keys';
 import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import { useV2Command } from '@/api/v2/queries/use-v2-command';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
+import type { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 export type RcaRepeatMatch = 'asset' | 'asset_and_mode' | 'asset_mode_and_mechanism';
-export type RcaCostCurrency = 'IRR' | 'USD';
+/** The money limit is in USD only (owner decision 9). */
+export type RcaCostCurrency = typeof REPORTING_CURRENCY;
 
 /** The workflow rule sections of the policy (SME CA2–CA7). */
 export interface RcaPolicyRules {

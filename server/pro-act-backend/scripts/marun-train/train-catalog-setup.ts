@@ -182,10 +182,7 @@ export const SOURCE_AUTHORITY = {
 export const VALUATION_POLICY = {
   defaultBasis: 'contribution_margin',
   timeBasisRule: 'exclusive',
-  reportingCurrencies: ['USD', 'IRR'],
-  fxPolicy: 'snapshot',
-  fxRateType: 'economic',
-  fxDateRule: 'event_date',
+  reportingCurrencies: ['USD'],
   demandRule: 'demand_constrained_only',
   defaultQualityDisposition: 'downgrade',
   manualLineHours: false,
@@ -194,16 +191,6 @@ export const VALUATION_POLICY = {
   backdateReason: 'Commissioning: the plant is valued from October 2026',
   notes:
     'Contribution margin view by default; economic view charges lost contribution only while the product is sold out',
-} as const;
-
-export const FX_RATE = {
-  rateType: 'economic',
-  fromCurrency: 'USD',
-  toCurrency: 'IRR',
-  rate: '600000',
-  effectiveFrom: TIMES.octoberFrom,
-  source:
-    'Planning rate agreed by finance for October 2026: 600,000 IRR per USD, not a market exchange rate',
 } as const;
 
 export const DEMAND = {

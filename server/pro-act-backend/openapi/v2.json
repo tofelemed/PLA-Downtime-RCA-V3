@@ -13600,282 +13600,6 @@
         ]
       }
     },
-    "/api/v2/fx-rates": {
-      "get": {
-        "operationId": "FxRatesV2Controller_list_v2",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque cursor returned as nextCursor by the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 500,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "description": "Window end, ISO 8601 (exclusive)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rateType",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "economic",
-                "group_reporting",
-                "budget"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "fromCurrency",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "USD",
-              "type": "string"
-            }
-          },
-          {
-            "name": "toCurrency",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "IRR",
-              "type": "string"
-            }
-          },
-          {
-            "name": "state",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "draft",
-                "approved",
-                "retired"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "provisional",
-            "required": false,
-            "in": "query",
-            "description": "SME V7: only provisional (true) or only final (false) rates",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List FX rate versions (keyset on effectiveFrom, id)",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      },
-      "post": {
-        "description": "Requires `Idempotency-Key`. FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 422 SAME_CURRENCY, INVALID_VALUE (rate ≤ 0), PROVISIONAL_RATE_UNBOUNDED (a provisional rate without effectiveTo).",
-        "operationId": "FxRatesV2Controller_create_v2",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FxRateCreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a draft FX rate version (1 fromCurrency = rate toCurrency)",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      }
-    },
-    "/api/v2/fx-rates/{id}": {
-      "get": {
-        "operationId": "FxRatesV2Controller_get_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get one FX rate version; foreign ids are 404",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      }
-    },
-    "/api/v2/fx-rates/{id}/approve": {
-      "post": {
-        "description": "FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite. SME V7: final and provisional versions never overlap their own kind; a provisional draft is refused with 409 FINAL_RATE_EXISTS where an approved final rate covers part of its window. A final rate wins over a provisional one, so approving it revalues what the provisional rate valued.",
-        "operationId": "FxRatesV2Controller_approve_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Approve a draft FX rate version (final or provisional)",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      }
-    },
-    "/api/v2/fx-rates/{id}/retire": {
-      "post": {
-        "description": "FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite.",
-        "operationId": "FxRatesV2Controller_retire_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retire a draft or approved FX rate version",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      }
-    },
     "/api/v2/demand-statuses": {
       "get": {
         "operationId": "DemandStatusesV2Controller_list_v2",
@@ -14131,46 +13855,6 @@
         ]
       }
     },
-    "/api/v2/fx-rates/{id}/source": {
-      "patch": {
-        "description": "Corrects descriptive text only (QA re-test N3): figures, validity, state and approval are unchanged, so nothing is revalued and an approved version stays approved; the change is in the audit log. Finance maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.",
-        "operationId": "FinanceTextCorrectionsV2Controller_fxSource_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FxSourceCorrectionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Correct the source text of an FX rate version",
-        "tags": [
-          "v2 · Valuation"
-        ]
-      }
-    },
     "/api/v2/demand-statuses/{id}/evidence": {
       "patch": {
         "description": "Corrects descriptive text only (QA re-test N3): figures, validity, state and approval are unchanged, so nothing is revalued and an approved version stays approved; the change is in the audit log. Finance maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.",
@@ -14322,7 +14006,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
+        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be [\"USD\"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
         "operationId": "ValuationPoliciesV2Controller_create_v2",
         "parameters": [
           {
@@ -14391,7 +14075,7 @@
     },
     "/api/v2/valuation-policies/{id}/approve": {
       "post": {
-        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for the XXX placeholder. SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.",
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for a version without USD (the XXX placeholder). SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.",
         "operationId": "ValuationPoliciesV2Controller_approve_v2",
         "parameters": [
           {
@@ -14429,7 +14113,7 @@
     },
     "/api/v2/reports/loss-value": {
       "get": {
-        "description": "Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); views are never added to each other; an amount is null when a contributing line has no approved FX rate (fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.",
+        "description": "Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional), in USD; views are never added to each other; an amount is null when a contributing line has no USD amount or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.",
         "operationId": "LossValueReportV2Controller_lossValue_v2",
         "parameters": [
           {
@@ -14534,7 +14218,7 @@
             "bearer": []
           }
         ],
-        "summary": "Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)",
+        "summary": "Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)",
         "tags": [
           "v2 · Valuation"
         ]
@@ -14598,12 +14282,11 @@
             "name": "currency",
             "required": false,
             "in": "query",
-            "description": "Currency of the value column and the value ranking",
+            "description": "Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD",
             "schema": {
               "default": "USD",
               "enum": [
-                "USD",
-                "IRR"
+                "USD"
               ],
               "type": "string"
             }
@@ -17082,9 +16765,12 @@
             "name": "currency",
             "required": false,
             "in": "query",
+            "description": "Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise)",
             "schema": {
-              "maxLength": 3,
               "default": "USD",
+              "enum": [
+                "USD"
+              ],
               "type": "string"
             }
           },
@@ -17118,7 +16804,7 @@
     },
     "/api/v2/reports/rca-portfolio": {
       "get": {
-        "description": "Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.",
+        "description": "Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.",
         "operationId": "RcaPortfolioV2Controller_report_v2",
         "parameters": [
           {
@@ -17172,12 +16858,11 @@
             "name": "currency",
             "required": false,
             "in": "query",
-            "description": "Approved loss and claims are reported in this currency only (nothing converted)",
+            "description": "Approved loss and claims are reported in this currency only (nothing converted): USD only (422 VALIDATION_FAILED otherwise); omitted = USD",
             "schema": {
               "default": "USD",
               "enum": [
-                "USD",
-                "IRR"
+                "USD"
               ],
               "type": "string"
             }
@@ -30015,8 +29700,11 @@
           },
           "currency": {
             "type": "string",
-            "example": "IRR",
-            "description": "ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)"
+            "enum": [
+              "USD"
+            ],
+            "example": "USD",
+            "description": "USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)"
           },
           "perUom": {
             "type": "string",
@@ -31969,15 +31657,14 @@
               "csv",
               "pdf"
             ],
-            "description": "`csv`: every column, ISO UTC times, both reporting currencies. `pdf`: a printable report on the plant clock, calendar and digits, money in `currency`; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE)."
+            "description": "`csv`: every column, ISO UTC times, money in USD. `pdf`: a printable report on the plant clock, calendar and digits, money in USD; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE)."
           },
           "currency": {
             "type": "string",
             "enum": [
-              "USD",
-              "IRR"
+              "USD"
             ],
-            "description": "PDF only: the reporting currency money is printed in (default USD). Ignored for CSV."
+            "description": "PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (USD). Ignored for CSV."
           },
           "revisionSelector": {
             "type": "string",
@@ -32023,63 +31710,6 @@
           "revisionSelector"
         ]
       },
-      "FxRateCreateDto": {
-        "type": "object",
-        "properties": {
-          "effectiveFrom": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-01T02:30:00Z"
-          },
-          "effectiveTo": {
-            "type": "object",
-            "format": "date-time",
-            "example": "2027-01-01T02:30:00Z",
-            "nullable": true,
-            "description": "Exclusive end; absent or null = open-ended"
-          },
-          "rateType": {
-            "type": "string",
-            "enum": [
-              "economic",
-              "group_reporting",
-              "budget"
-            ],
-            "default": "economic",
-            "description": "SME V5: the rate table by purpose — economic (treasury evidenced conversion basis), group_reporting (group translation policy) or budget. Name the market or fixing in `source`, not here."
-          },
-          "fromCurrency": {
-            "type": "string",
-            "example": "USD"
-          },
-          "toCurrency": {
-            "type": "string",
-            "example": "IRR"
-          },
-          "rate": {
-            "type": "string",
-            "example": "500000",
-            "description": "Units of toCurrency per 1 fromCurrency; > 0, ≤ 10 decimals"
-          },
-          "source": {
-            "type": "string",
-            "description": "Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none (\"Not stated\").",
-            "maxLength": 255
-          },
-          "provisional": {
-            "type": "boolean",
-            "default": false,
-            "description": "SME V7: an authorised provisional rate for dates whose final rate is not approved yet (effectiveTo required, 422 PROVISIONAL_RATE_UNBOUNDED). Converts only where no final rate covers the date; every value it produces is marked provisional and revalued when the final rate is approved."
-          }
-        },
-        "required": [
-          "effectiveFrom",
-          "fromCurrency",
-          "toCurrency",
-          "rate",
-          "source"
-        ]
-      },
       "DemandStatusCreateDto": {
         "type": "object",
         "properties": {
@@ -32117,18 +31747,6 @@
           "productId",
           "status",
           "evidence"
-        ]
-      },
-      "FxSourceCorrectionDto": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "type": "string",
-            "maxLength": 255
-          }
-        },
-        "required": [
-          "source"
         ]
       },
       "DemandEvidenceCorrectionDto": {
@@ -32177,21 +31795,17 @@
             ]
           },
           "reportingCurrencies": {
+            "type": "array",
             "example": [
-              "IRR",
               "USD"
             ],
-            "type": "array",
+            "description": "USD only (owner decision 9, 29 Nov 2026): exactly [\"USD\"]. The FX fields of versions 1–3 (fxPolicy, fxRateType, fxDateRule, fxAverageMaxDeviation) are no longer accepted (422 VALIDATION_FAILED).",
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "USD"
+              ]
             }
-          },
-          "fxPolicy": {
-            "type": "string",
-            "enum": [
-              "none",
-              "snapshot"
-            ]
           },
           "independentImpactCodeIds": {
             "type": "array",
@@ -32199,29 +31813,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          "fxRateType": {
-            "type": "string",
-            "enum": [
-              "economic",
-              "group_reporting",
-              "budget"
-            ],
-            "description": "SME V5 (version 3): the FX rate table that converts (default economic)"
-          },
-          "fxDateRule": {
-            "type": "string",
-            "enum": [
-              "event_date",
-              "period_average"
-            ],
-            "description": "SME V6: event_date (rate at each loss, summed into the month) or period_average (local-month average)"
-          },
-          "fxAverageMaxDeviation": {
-            "type": "object",
-            "nullable": true,
-            "example": "0.05",
-            "description": "period_average only: refuse the average when a rate of the month deviates more than this ratio"
           },
           "demandRule": {
             "type": "string",
@@ -32280,7 +31871,6 @@
           "defaultBasis",
           "timeBasisRule",
           "reportingCurrencies",
-          "fxPolicy",
           "effectiveFrom"
         ]
       },
@@ -32326,10 +31916,9 @@
           "currency": {
             "type": "string",
             "enum": [
-              "USD",
-              "IRR"
+              "USD"
             ],
-            "description": "The reporting currency money is printed in (default USD)"
+            "description": "Money is printed in USD only (owner decision 9): the only accepted value and the default (USD)"
           }
         },
         "required": [
@@ -33881,10 +33470,10 @@
           "claimedCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss"
           },
           "recommendationId": {
             "type": "object",
@@ -34002,10 +33591,10 @@
           "claimedCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss"
           },
           "recommendationId": {
             "type": "object",
@@ -35174,11 +34763,10 @@
           "costCurrency": {
             "type": "string",
             "enum": [
-              "IRR",
               "USD"
             ],
             "nullable": true,
-            "description": "Currency of costThreshold (required with it; finance sets both, D17)"
+            "description": "Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)"
           },
           "lostQuantityShareOfDailyPlan": {
             "type": "object",

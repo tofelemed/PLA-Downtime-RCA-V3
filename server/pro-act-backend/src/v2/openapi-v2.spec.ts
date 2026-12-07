@@ -149,7 +149,6 @@ import { ExportJobsService } from '../exports/export-jobs.service';
 import { ExportReadsService } from '../exports/export-reads.service';
 import { ExportRequestsService } from '../exports/export-requests.service';
 import { DemandStatusesService } from '../valuation/demand-statuses.service';
-import { FxRatesService } from '../valuation/fx-rates.service';
 import { ValuationPoliciesService } from '../valuation/valuation-policies.service';
 import { FinanceTextCorrectionsService } from '../valuation/finance-text-corrections.service';
 import { ValuationModule } from '../valuation/valuation.module';
@@ -452,16 +451,14 @@ class ReconciliationModuleStub {}
 })
 class ExportsModuleStub {}
 
-/** Stands in for the plan 2.6 valuation module (FX rates, valuation policies). */
+/** Stands in for the plan 2.6 valuation module (valuation policies, demand statuses). */
 @Module({
   providers: [
-    { provide: FxRatesService, useValue: {} },
     { provide: ValuationPoliciesService, useValue: {} },
     { provide: FinanceTextCorrectionsService, useValue: {} },
     { provide: DemandStatusesService, useValue: {} },
   ],
   exports: [
-    FxRatesService,
     ValuationPoliciesService,
     DemandStatusesService,
     FinanceTextCorrectionsService,

@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  Unique,
+} from 'typeorm';
 import { CalculationRun } from '../../accounting/entities/calculation-run.entity';
 import { LossLine } from '../../accounting/entities/loss-line.entity';
 import { TenantOwnedEntity } from '../../common/entities/tenant-scoped.entity';
@@ -27,6 +35,10 @@ export type LineValuationStatus = (typeof LINE_VALUATION_STATUSES)[number];
 @Index('IDX_loss_line_valuations_tenant_run', ['tenantId', 'runId'])
 @Index('IDX_loss_line_valuations_period', ['periodId'])
 @Index('IDX_loss_line_valuations_run', ['runId'])
+@Check(
+  'CHK_loss_line_valuations_currency_usd',
+  `"currency" IS NULL OR "currency" = 'USD'`,
+)
 export class LossLineValuation extends TenantOwnedEntity {
   @Column({ name: 'run_id', type: 'uuid' })
   runId: string;

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
+import { REPORTING_CURRENCY } from '../domain/valuation/reporting-currency';
 import { DefaultBasis } from '../domain/valuation/valuation.types';
 import { RcaCauseReportQueryDto } from '../v2/rca/rca-case-causes-v2.dto';
 import { ApprovedImpactValue } from './approved-impact';
@@ -86,7 +87,7 @@ function linksOf(
  * scope that name them, top `limit` (≤ 50), each with the approved loss of its cases' linked events and
  * loss lines — the case outcome's calculation (approved revisions only; null amounts when not valued,
  * never estimated). One approved-impact read per ranked code (bounded by `limit`). `sort=approvedLoss`
- * orders that top set by the amount in `currency`.
+ * orders that top set by the amount in USD (the only currency, owner decision 9).
  */
 @Injectable()
 export class RcaCauseReportService {
@@ -135,8 +136,10 @@ export class RcaCauseReportService {
     const view: DefaultBasis | null = last?.view ?? null;
     const basis: string | null = last?.basis ?? null;
     if (query.sort === 'approvedLoss') {
-      const currency = query.currency ?? 'USD';
-      items.sort((a, b) => amountIn(b, currency) - amountIn(a, currency));
+      items.sort(
+        (a, b) =>
+          amountIn(b, REPORTING_CURRENCY) - amountIn(a, REPORTING_CURRENCY),
+      );
     }
     return { items, view, basis, asOf: new Date().toISOString() };
   }

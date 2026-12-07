@@ -1,10 +1,11 @@
 import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
 import type { ProfileCreateBody, ProfilePatchBody, RateCreateBody, ValuationRateCreateBody } from '@/api/v2/queries/profile-commands';
 import type { CapacityModel, ProfileView, RateKind, RateTimebase, ValuationBasis } from '@/api/v2/types/profiles';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 /**
  * Profile, rate and valuation-rate forms (plan 3.4). The browser checks only the request shape the API
- * validates (required fields, decimal text, mode pattern, ISO currency, an end after the start) with the
+ * validates (required fields, decimal text, mode pattern, an end after the start) with the
  * API's field names, so a 422 `fieldErrors` entry lands on the same input; rules about overlaps, approval
  * and units are the server's. Times are typed on the plant clock and sent as UTC instants.
  */
@@ -22,7 +23,6 @@ export interface ProfileFormValues {
 }
 
 const MODE = /^[A-Za-z0-9_.-]{1,64}$/;
-const CURRENCY = /^[A-Z]{3}$/;
 
 export const emptyProfileForm = (): ProfileFormValues => ({
   unitId: '',
@@ -114,10 +114,10 @@ export function rateCreateBody(values: RateFormValues, timezone: string): RateCr
 /** SME V2: bases that are a ratio, not money (no currency). */
 export const isRatioBasis = (basis: ValuationBasis) => basis === 'rework_yield';
 
+/** A money value is entered in USD only (owner decision 9), so the form has no currency choice. */
 export interface ValuationFormValues {
   basis: ValuationBasis;
   value: string | null;
-  currency: string;
   effectiveFrom: string;
   effectiveTo: string;
 }
@@ -128,11 +128,7 @@ export function validateValuationForm(values: ValuationFormValues, timezone: str
   if (isRatioBasis(values.basis)) {
     // SME V2: a rework yield is recovered per reworked quantity, 0 < yield ≤ 1 (the server checks it again)
     if (values.value && !(Number(values.value) > 0 && Number(values.value) <= 1)) errors.value = 'Enter a yield above 0 and at most 1';
-    return errors;
   }
-  // page 53 Ask 53.3: nothing is preselected, so an empty currency is asked for in words
-  if (!values.currency) errors.currency = 'Choose the currency of this value.';
-  else if (!CURRENCY.test(values.currency)) errors.currency = 'Use a three-letter currency code, e.g. USD';
   return errors;
 }
 
@@ -141,7 +137,7 @@ export function valuationCreateBody(profileId: string, values: ValuationFormValu
     profileId,
     basis: values.basis,
     value: values.value as string,
-    ...(isRatioBasis(values.basis) ? {} : { currency: values.currency }),
+    ...(isRatioBasis(values.basis) ? {} : { currency: REPORTING_CURRENCY }),
     effectiveFrom: plantLocalToUtc(values.effectiveFrom, timezone) as string,
     effectiveTo: values.effectiveTo ? plantLocalToUtc(values.effectiveTo, timezone) : null,
   };

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadReportExport, useCreateReportExport, type ReportExportFormat } from '@/api/v2/queries/report-exports';
 import { Button } from '@/components/ui/button';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { exportFileName, plantFileDay } from '@/features/ux-kit/format/export-file-name';
 import { labelOf } from '@/features/ux-kit/labels';
@@ -43,7 +42,7 @@ function ExportJobStatus({ jobId, format, onDownload }: { jobId: string; format:
 /**
  * PDF and Excel export of an operating report (owner 2026-10-20): the report renders the same figures as the
  * page — a designed PDF with the Marun logo, or a workbook with a sheet per table — in the background, with
- * provisional figures stamped in the file. Money is printed in the user's display currency. On Reports the report
+ * provisional figures stamped in the file. Money is printed in USD (owner decision 9). On Reports the report
  * publishes it and the band's far end draws it (page 40 ruling 17); elsewhere the buttons sit on the right.
  */
 export function ReportExportBar(props: ReportExportBarProps) {
@@ -65,7 +64,6 @@ export function ReportExportBar(props: ReportExportBarProps) {
 
 /** The export buttons, the job states and Download, and the failure alert (drawn in the band on Reports). */
 export function ReportExportButtons({ kind, query, formats = ['pdf', 'xlsx'], timezone }: ReportExportBarProps) {
-  const { currency } = useDisplayCurrency();
   const exporter = useCreateReportExport();
   const [jobs, setJobs] = useState<Partial<Record<ReportExportFormat, string>>>({});
   const [failure, setFailure] = useState<unknown>(null);
@@ -73,7 +71,7 @@ export function ReportExportButtons({ kind, query, formats = ['pdf', 'xlsx'], ti
     if (!query) return;
     setFailure(null);
     try {
-      const { jobId } = await exporter.submit({ kind, query, format, currency });
+      const { jobId } = await exporter.submit({ kind, query, format });
       setJobs((current) => ({ ...current, [format]: jobId }));
     } catch (error) {
       setFailure(error);

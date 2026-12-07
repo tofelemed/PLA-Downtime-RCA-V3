@@ -21,7 +21,7 @@ export class ReportExportBodyDto {
 
   @ApiPropertyOptional({
     enum: PDF_CURRENCIES,
-    description: `The reporting currency money is printed in (default ${DEFAULT_PDF_CURRENCY})`,
+    description: `Money is printed in USD only (owner decision 9): the only accepted value and the default (${DEFAULT_PDF_CURRENCY})`,
   })
   @IsOptional()
   @IsIn(PDF_CURRENCIES)

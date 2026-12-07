@@ -6,7 +6,6 @@ import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
 import { ActionIcon } from '@/lib/icons';
 import type { FinanceAreaTab } from './components/finance-area-tabs';
 import { AddDemandStatus } from './demand/add-demand-status';
-import { AddFxRate } from './fx/add-fx-rate';
 
 function NewPolicyVersion() {
   return (
@@ -19,11 +18,11 @@ function NewPolicyVersion() {
   );
 }
 
-const ADD: Record<FinanceAreaTab, ComponentType> = { policies: NewPolicyVersion, fx: AddFxRate, demand: AddDemandStatus };
+const ADD: Record<FinanceAreaTab, ComponentType> = { policies: NewPolicyVersion, demand: AddDemandStatus };
 
 /**
- * The add action of a Valuation card, in its head (page 55 F4, rulings 3, 7, 8): New policy version · Add exchange rate
- * draft · Add demand status draft for finance maintainers, the Read-only hint for everyone else.
+ * The add action of a Valuation card, in its head (page 55 F4, rulings 3, 7, 8): New policy version · Add demand status
+ * draft for finance maintainers, the Read-only hint for everyone else.
  */
 export function FinanceCardActions({ tab }: { tab: FinanceAreaTab }) {
   const { canMaintainValuation } = useCapabilities();

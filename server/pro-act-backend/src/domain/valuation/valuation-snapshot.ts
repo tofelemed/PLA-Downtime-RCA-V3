@@ -1,5 +1,6 @@
 import { Dec, formatDec } from '../actuals/decimal';
 import { provisionalMark } from './currency-amounts';
+import { onlyReported } from './reporting-currency';
 import {
   EconomicComponent,
   LineValuation,
@@ -31,7 +32,7 @@ export interface StoredAmount {
   reason: string | null;
   fxRateIds: string[];
   native: boolean;
-  /** SME V7: converted with a provisional FX rate (only when true) */
+  /** stored history only (SME V7, before valuation 2.9.0): converted with a provisional FX rate */
   provisional?: true;
 }
 
@@ -48,7 +49,10 @@ export interface StoredView {
   zeroReason?: string;
 }
 
-/** `loss_lines.valuation` (VAL03 snapshot): policy, valuation date, rates, FX versions, amounts, rounding. */
+/**
+ * `loss_lines.valuation` (VAL03 snapshot): policy, valuation date, rates, amounts, rounding. Snapshots stored before
+ * valuation 2.9.0 may also list IRR amounts; readers take them through `loadLineValuation` / `reportedLineValuation`.
+ */
 export interface StoredLineValuation {
   engineVersion: string;
   policyId: string | null;
@@ -135,7 +139,7 @@ function loadView(view: StoredView): LineViewValuation {
       amount: new Dec(c.amount),
       ...(c.component ? { component: c.component } : {}),
     })),
-    amounts: view.amounts.map((a) => ({
+    amounts: onlyReported(view.amounts).map((a) => ({
       currency: a.currency,
       amount: dec(a.amount),
       reason: a.reason,
@@ -147,7 +151,11 @@ function loadView(view: StoredView): LineViewValuation {
   };
 }
 
-/** Reads a stored snapshot back (null for lines of runs before plan 2.6 or of an unexpected shape). */
+/**
+ * Reads a stored snapshot back (null for lines of runs before plan 2.6 or of an unexpected shape), in USD only
+ * (D-P2-6): each view keeps its USD amounts in their stored order, as `runValuationContext` keeps the policy's
+ * currencies, so `amounts[i]` stays paired with `policy.currencies[i]` (review focus 1).
+ */
 export function loadLineValuation(stored: unknown): LineValuation | null {
   if (typeof stored !== 'object' || stored === null) return null;
   const value = stored as Partial<StoredLineValuation>;
@@ -157,5 +165,19 @@ export function loadLineValuation(stored: unknown): LineValuation | null {
     valuationDate: new Date(value.valuationDate),
     seconds: dec(value.seconds ?? null),
     views: value.views.map(loadView),
+  };
+}
+
+/** A stored snapshot as the API shows it (D-P2-6): every view's amounts in USD only, every other field as stored. */
+export function reportedLineValuation(
+  stored: StoredLineValuation | null,
+): StoredLineValuation | null {
+  if (!stored || !Array.isArray(stored.views)) return stored;
+  return {
+    ...stored,
+    views: stored.views.map((view) => ({
+      ...view,
+      amounts: onlyReported(view.amounts),
+    })),
   };
 }

@@ -109,11 +109,18 @@ describe('pending approvals UI', () => {
     expect(screen.queryByText('Finance approver')).toBeNull();
   });
   it('the Workflow filter comes from the address (?kind=), so a reload keeps it', async () => {
-    mount('/approvals?kind=fx-rate'); await screen.findByText('Extruder HDPE');
-    expect((screen.getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement).value).toBe('fx-rate');
-    expect(calls.some((call) => call.url.searchParams.get('kind') === 'fx-rate')).toBe(true);
+    mount('/approvals?kind=demand-status'); await screen.findByText('Extruder HDPE');
+    expect((screen.getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement).value).toBe('demand-status');
+    expect(calls.some((call) => call.url.searchParams.get('kind') === 'demand-status')).toBe(true);
   });
-  it('filters workflows on the server', async () => { mount(); await screen.findByText('Extruder HDPE'); fireEvent.change(screen.getByRole('combobox', { name: 'Workflow' }), { target: { value: 'fx-rate' } }); await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('kind') === 'fx-rate')).toBe(true)); });
+  it('an old ?kind=fx-rate link opens the inbox with no workflow filter and sends no kind (USD only, review focus 3)', async () => {
+    mount('/approvals?kind=fx-rate'); await screen.findByText('Extruder HDPE');
+    const select = screen.getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    expect(within(select).queryByRole('option', { name: 'Exchange rates' })).toBeNull();
+    expect(calls.filter((call) => call.url.pathname.endsWith('/approval-inbox')).every((call) => !call.url.searchParams.has('kind'))).toBe(true);
+  });
+  it('filters workflows on the server', async () => { mount(); await screen.findByText('Extruder HDPE'); fireEvent.change(screen.getByRole('combobox', { name: 'Workflow' }), { target: { value: 'demand-status' } }); await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('kind') === 'demand-status')).toBe(true)); });
 });
 describe('loss accounting drafts in the inbox', () => {
   const draft = () => item({ id: 'lv-1', commandId: 'lv-1', kind: 'loss-accounting', kindLabel: 'Loss accounting', title: 'Loss accounting', summary: 'day accounting · declared · target: declared', state: 'proposed', unitId: null, unitName: null, resource: 'loss-accounting/versions', reviewHref: '/approvals/loss-accounting/lv-1', supersede: false, version: null, actions: [{ action: 'approve', disabledReason: null }, { action: 'reject', disabledReason: null }] });

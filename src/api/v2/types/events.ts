@@ -236,13 +236,14 @@ export interface ProductionEventHistoryView {
 /** One currency's value of the loss an event carries in one period revision (backend `AttributedValueV2View`). */
 export interface AttributedValueView {
   currency: string;
-  /** decimal string; null when any line is not valued or lacks an FX rate (never estimated) */
+  /** decimal string; null when any line is not valued (never estimated) */
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** valued lines converted with an authorised provisional FX rate */
+  /** 0 since USD only (D-P2-2; dropped in Phase 8); never rendered */
   provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
   fxProvisional: boolean;
   /**
    * owner D30: why the amount is exactly zero, as a stored code (`demand_not_constrained`); null otherwise and for

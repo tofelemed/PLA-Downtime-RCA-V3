@@ -5,6 +5,7 @@ import { formatDec } from '../domain/actuals/decimal';
 import { componentAmounts } from '../domain/valuation/component-amounts';
 import { ReconciledLine } from '../domain/valuation/reconciled-valuation';
 import { ValuationContext } from '../domain/valuation/valuation.types';
+import { runValuationContext } from '../valuation/run-valuation-context';
 import { ApprovedLossLine } from './entities/approved-loss-line.entity';
 import { ApprovedLossLineValuation } from './entities/approved-loss-line-valuation.entity';
 import { approvedLedgerLines } from './reviewed-valuation';
@@ -66,10 +67,8 @@ function valuationRows(
       // owner D30: a valued zero says why, as the run's line stored it
       zeroReason: view.zeroReason ?? null,
       provisional: amount.provisional === true,
-      // VA-04: the economic parts in this currency, from the run's frozen context
-      components: context
-        ? componentAmounts(view, amount.currency, context)
-        : null,
+      // VA-04: the economic parts in this currency (none for runs without a frozen context)
+      components: context ? componentAmounts(view, amount.currency) : null,
       createdBy: scope.approver,
     })),
   );
@@ -119,11 +118,10 @@ export async function writeApprovedLedger(
       ...metaOf(line, state),
     })),
   );
+  const context = runValuationContext(state.run);
   await insertChunks(
     manager,
     ApprovedLossLineValuation,
-    withIds.flatMap((approved) =>
-      valuationRows(scope, approved, state.run?.valuationContext ?? null),
-    ),
+    withIds.flatMap((approved) => valuationRows(scope, approved, context)),
   );
 }

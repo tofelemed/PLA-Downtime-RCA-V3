@@ -31,9 +31,9 @@ export interface RevaluationRequested {
 }
 
 /**
- * SME V7 (14 Oct 2026): an approved, superseded or retired FX rate, valuation policy or demand status
- * queues a recompute of the periods it values — written with the change (FND02) and consumed by the
- * baseline recalculation (`baseline-recalc.consumer.ts`) on the worker. Quantities are untouched; open
+ * SME V7 (14 Oct 2026): an approved, superseded or retired valuation policy or demand status queues a
+ * recompute of the periods it values — written with the change (FND02) and consumed by the baseline
+ * recalculation (`baseline-recalc.consumer.ts`) on the worker. Quantities are untouched; open
  * revisions are revalued and approved ones get a change proposal, never an overwrite.
  */
 export async function recordValuationChanges(
@@ -66,7 +66,7 @@ function requestedOf(
   changes: readonly ValuationChange[],
 ): RevaluationRequested {
   const windows = changes.map((c) =>
-    revaluationWindow(c.subject, c.row.effectiveFrom, c.row.effectiveTo),
+    revaluationWindow(c.row.effectiveFrom, c.row.effectiveTo),
   );
   const from = Math.min(...windows.map((w) => w.from.getTime()));
   const to = Math.max(...windows.map((w) => w.to.getTime()));

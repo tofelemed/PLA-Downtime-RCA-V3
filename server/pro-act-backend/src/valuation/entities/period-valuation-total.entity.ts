@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  Unique,
+} from 'typeorm';
 import { CalculationRun } from '../../accounting/entities/calculation-run.entity';
 import { TenantOwnedEntity } from '../../common/entities/tenant-scoped.entity';
 import {
@@ -49,6 +57,10 @@ const quantity = (name: string) => ({
   'currency',
 ])
 @Index('IDX_period_valuation_totals_tenant_period', ['tenantId', 'periodId'])
+@Check(
+  'CHK_period_valuation_totals_currency_usd',
+  `"currency" IS NULL OR "currency" = 'USD'`,
+)
 export class PeriodValuationTotal extends TenantOwnedEntity {
   @Column({ name: 'run_id', type: 'uuid' })
   runId: string;

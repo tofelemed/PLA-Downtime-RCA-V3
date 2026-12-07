@@ -32,7 +32,7 @@ export const TIMES = {
   dayStart: '2026-10-17T02:30:00.000Z',
   /** 18 Oct 2026 06:00 plant time (exclusive end of the plan) */
   dayEnd: '2026-10-18T02:30:00.000Z',
-  /** 1 Oct 2026 00:00 plant time: FX, demand and valuation policy cover October */
+  /** 1 Oct 2026 00:00 plant time: demand and valuation policy cover October */
   octoberFrom: '2026-09-30T20:30:00.000Z',
   /** 1 Nov 2026 00:00 plant time (exclusive end of the October demand status) */
   novemberFrom: '2026-10-31T20:30:00.000Z',

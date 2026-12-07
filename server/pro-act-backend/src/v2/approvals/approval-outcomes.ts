@@ -268,11 +268,10 @@ const VERSION_KINDS = [
   'unit-stream',
   'flow-route',
   'unit-impact-rule',
-  'fx-rate',
   'demand-status',
 ];
 
-/** The decided-record SQL of every inbox workflow (27), keyed by kind. */
+/** The decided-record SQL of every inbox workflow (26), keyed by kind. */
 export const APPROVAL_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   ...Object.fromEntries(VERSION_KINDS.map((kind) => [kind, VERSION])),
   ...WORKFLOW_OUTCOMES,

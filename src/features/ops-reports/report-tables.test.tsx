@@ -30,7 +30,6 @@ vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewMoney: false }) }));
-vi.mock('@/features/display-currency/use-display-currency', () => ({ useDisplayCurrency: () => ({ currency: 'USD' }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', unitName: () => 'Reactor 1' }) }));
 vi.mock('./components/report-export-bar', () => ({ ReportExportBar: () => null }));
 vi.mock('./components/loss-breakdown-cards', () => ({ LossBreakdownCards: () => null }));

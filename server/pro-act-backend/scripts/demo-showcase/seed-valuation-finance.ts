@@ -2,14 +2,12 @@
  * DEMO DATA ONLY — step `valuation-finance` (SME V1–V8, 14 Oct 2026) of the Demo Plant (HDPE): every row
  * it writes says "Demo:" in its source, evidence or notes (valuation rates have no text field; they are
  * the illustrative HDPE values below). Authored by a finance maintainer, approved by another finance
- * approver (V1). It runs before shift approval and month close, so finance changes settle first:
- *   - USD → IRR rates of the `economic` and `group_reporting` tables, weekly (`seed-valuation-fx.ts`),
- *     the newest past week's economic rate approved last (late-approved);
+ * approver (V1). It runs before shift approval and month close, so finance changes settle first (USD only):
  *   - per HDPE grade the V2 product values (USD per t): variable cost, salvage, disposal, downgrade price
  *     difference, rework cost — illustrative magnitudes for HDPE, not plant data;
  *   - demand statuses per grade and month: the pipe grade sold out in the previous month (the
  *     demand-constrained month), every other grade and month not constrained (V3);
- *   - a demo valuation policy version: economic view by default, quality defects (IC004) downgraded,
+ *   - a demo valuation policy version (USD only): economic view by default, quality defects (IC004) downgraded,
  *     process upsets (IC008) scrapped, other quality losses downgraded (V2 / V8).
  * Never a product default: production tenants get none of this.
  */
@@ -17,7 +15,6 @@ import { MASTER_DATA_FROM } from './catalog-plants';
 import { PersonaSession } from './showcase-client';
 import { ShowcaseContext } from './showcase-context';
 import { ensureValuation } from './seed-profiles';
-import { approveLateRate, seedFxRates } from './seed-valuation-fx';
 import { dec } from './showcase-random';
 
 const FROM = `${MASTER_DATA_FROM}T00:00:00.000Z`;
@@ -194,12 +191,8 @@ async function seedDemoPolicy(
       {
         defaultBasis: 'economic_impact',
         timeBasisRule: 'exclusive',
-        reportingCurrencies: ['IRR', 'USD'],
-        fxPolicy: 'snapshot',
+        reportingCurrencies: ['USD'],
         independentImpactCodeIds: [],
-        fxRateType: 'economic',
-        fxDateRule: 'event_date',
-        fxAverageMaxDeviation: '0.05',
         demandRule: 'demand_constrained_only',
         qualityDispositions: dispositions,
         defaultQualityDisposition: 'downgrade',
@@ -223,13 +216,11 @@ export async function seedValuationFinance(
   ctx: ShowcaseContext,
 ): Promise<void> {
   ctx.logger.log(
-    'Demo: valuation finance data (illustrative IRR/USD rates, HDPE product values, demand statuses, demo policy)',
+    'Demo: valuation finance data (USD only: HDPE product values, demand statuses, demo policy)',
   );
   const author = ctx.as('finance', 0);
   const approver = ctx.financeApproverOtherThan(ctx.personaOf(author));
-  const lateId = await seedFxRates(ctx);
   await seedProductValues(ctx);
   await seedDemand(ctx, author, approver);
   await seedDemoPolicy(ctx, author, approver);
-  await approveLateRate(ctx, lateId);
 }

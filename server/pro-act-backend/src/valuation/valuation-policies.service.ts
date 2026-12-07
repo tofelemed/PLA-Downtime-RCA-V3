@@ -11,7 +11,9 @@ import {
   policyStandings,
   PolicyVersionRow,
 } from '../domain/valuation/policy-standing';
+import { ReportingCurrency } from '../domain/valuation/reporting-currency';
 import {
+  assertUsdOnlyBody,
   parseValuationPolicy,
   ValuationPolicyBody,
   ValuationPolicyError,
@@ -37,11 +39,9 @@ import {
 import { assertValuationBackdateAllowed } from './valuation-backdate.guard';
 import { ensureValuationPolicy, snapshotOf } from './valuation-policy.store';
 
+/** The economic-view fields of a body (SME V2–V4, from version 3); no FX field from version 4 (USD only). */
 type V3Fields = Pick<
   ValuationPolicyBody,
-  | 'fxRateType'
-  | 'fxDateRule'
-  | 'fxAverageMaxDeviation'
   | 'demandRule'
   | 'qualityDispositions'
   | 'defaultQualityDisposition'
@@ -53,17 +53,13 @@ export interface NewValuationPolicy
     Omit<ValuationBackdateRequest, 'effectiveFrom'> {
   defaultBasis: ValuationPolicyBody['defaultBasis'];
   timeBasisRule: 'exclusive' | 'independent_components';
-  reportingCurrencies: string[];
-  fxPolicy: 'none' | 'snapshot';
+  reportingCurrencies: ReportingCurrency[];
   independentImpactCodeIds?: string[];
   effectiveFrom: string;
   notes?: string | null;
 }
 
 const V3_KEYS: ReadonlyArray<keyof V3Fields> = [
-  'fxRateType',
-  'fxDateRule',
-  'fxAverageMaxDeviation',
   'demandRule',
   'qualityDispositions',
   'defaultQualityDisposition',
@@ -283,19 +279,22 @@ function standingRowOf(policy: AccountingPolicy): PolicyVersionRow {
   };
 }
 
-/** The stored body of a new version, checked by the same parser valuation uses (422 `INVALID_POLICY`). */
+/**
+ * The stored body of a new version: USD only, no FX field (owner decision 9), checked by the same parser valuation
+ * uses (422 `INVALID_POLICY`).
+ */
 function bodyOf(input: NewValuationPolicy): ValuationPolicyBody {
   const body: ValuationPolicyBody = {
     defaultBasis: input.defaultBasis,
     timeBasisRule: input.timeBasisRule,
     reportingCurrencies: [...new Set(input.reportingCurrencies)],
-    fxPolicy: input.fxPolicy,
     independentImpactCodeIds: [
       ...new Set(input.independentImpactCodeIds ?? []),
     ],
     ...v3FieldsOf(input),
   };
   try {
+    assertUsdOnlyBody(body);
     parseValuationPolicy(body, { id: null, version: null, approved: false });
   } catch (error: unknown) {
     if (error instanceof ValuationPolicyError)
@@ -305,7 +304,7 @@ function bodyOf(input: NewValuationPolicy): ValuationPolicyBody {
   return body;
 }
 
-/** Tenant-wide grant, not yet approved, not the author, a decided currency (403 / 409 / 422). */
+/** Tenant-wide grant, not yet approved, not the author, USD as its currency (403 / 409 / 422). */
 function assertApprovable(
   context: RequestContext,
   policy: AccountingPolicy,
@@ -326,12 +325,12 @@ function assertApprovable(
   if (snapshotOf(policy).currencies.length === 0) {
     throw invalid(
       'CURRENCY_UNDECIDED',
-      'a version without a reporting currency (XXX) cannot be approved',
+      'a version without USD as its reporting currency (the XXX placeholder, an IRR-only body) cannot be approved',
     );
   }
 }
 
-/** The v3 fields the author sent (an older-style body stays exactly as before). */
+/** The economic-view fields the author sent (a body without them has no economic view). */
 function v3FieldsOf(input: NewValuationPolicy): V3Fields {
   const fields: Record<string, unknown> = {};
   for (const key of V3_KEYS) {

@@ -1,5 +1,5 @@
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { TRIGGER_LABELS } from '@/features/rca/model/trigger-detail';
 import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';

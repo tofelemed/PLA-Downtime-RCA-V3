@@ -3920,84 +3920,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/fx-rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List FX rate versions (keyset on effectiveFrom, id) */
-        get: operations["FxRatesV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a draft FX rate version (1 fromCurrency = rate toCurrency)
-         * @description Requires `Idempotency-Key`. FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 422 SAME_CURRENCY, INVALID_VALUE (rate ≤ 0), PROVISIONAL_RATE_UNBOUNDED (a provisional rate without effectiveTo).
-         */
-        post: operations["FxRatesV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one FX rate version; foreign ids are 404 */
-        get: operations["FxRatesV2Controller_get_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a draft FX rate version (final or provisional)
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite. SME V7: final and provisional versions never overlap their own kind; a provisional draft is refused with 409 FINAL_RATE_EXISTS where an approved final rate covers part of its window. A final rate wins over a provisional one, so approving it revalues what the provisional rate valued.
-         */
-        post: operations["FxRatesV2Controller_approve_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a draft or approved FX rate version
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite.
-         */
-        post: operations["FxRatesV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/demand-statuses": {
         parameters: {
             query?: never;
@@ -4076,26 +3998,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/fx-rates/{id}/source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Correct the source text of an FX rate version
-         * @description Corrects descriptive text only (QA re-test N3): figures, validity, state and approval are unchanged, so nothing is revalued and an approved version stays approved; the change is in the audit log. Finance maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.
-         */
-        patch: operations["FinanceTextCorrectionsV2Controller_fxSource_v2"];
-        trace?: never;
-    };
     "/api/v2/demand-statuses/{id}/evidence": {
         parameters: {
             query?: never;
@@ -4151,7 +4053,7 @@ export interface paths {
         put?: never;
         /**
          * Create a new (unapproved) valuation policy version
-         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
+         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
          */
         post: operations["ValuationPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -4188,7 +4090,7 @@ export interface paths {
         put?: never;
         /**
          * Record the finance approval of a valuation policy version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for the XXX placeholder. SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for a version without USD (the XXX placeholder). SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
          */
         post: operations["ValuationPoliciesV2Controller_approve_v2"];
         delete?: never;
@@ -4205,8 +4107,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)
-         * @description Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); views are never added to each other; an amount is null when a contributing line has no approved FX rate (fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
+         * Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)
+         * @description Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional), in USD; views are never added to each other; an amount is null when a contributing line has no USD amount or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
          */
         get: operations["LossValueReportV2Controller_lossValue_v2"];
         put?: never;
@@ -5067,7 +4969,7 @@ export interface paths {
         };
         /**
          * Cases of your scope opened in a window, by coded cause: approved loss, actions, verdicts, claims and realised differences
-         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
+         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
          */
         get: operations["RcaPortfolioV2Controller_report_v2"];
         put?: never;
@@ -9379,10 +9281,11 @@ export interface components {
             /** @example 42.5 */
             value: string;
             /**
-             * @description ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
-             * @example IRR
+             * @description USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
+             * @example USD
+             * @enum {string}
              */
-            currency?: string;
+            currency?: "USD";
             /** @description Defaults to the profile quantityUom (must match it) or "h" for cost_per_hour */
             perUom?: string;
         };
@@ -10323,15 +10226,15 @@ export interface components {
              */
             reportType: "period_summary" | "loss_lines" | "rca_case";
             /**
-             * @description `csv`: every column, ISO UTC times, both reporting currencies. `pdf`: a printable report on the plant clock, calendar and digits, money in `currency`; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE).
+             * @description `csv`: every column, ISO UTC times, money in USD. `pdf`: a printable report on the plant clock, calendar and digits, money in USD; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE).
              * @enum {string}
              */
             format: "csv" | "pdf";
             /**
-             * @description PDF only: the reporting currency money is printed in (default USD). Ignored for CSV.
+             * @description PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (USD). Ignored for CSV.
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
             /**
              * @description `published`: the latest approved revision of every period overlapping [from, to) (needs from/to, optional unitIds). `revision_ids`: the named approved revisions (needs revisionIds only). Draft or in-review content is never exported. `case`: reportType rca_case only (needs rcaId only; PDF only, 422 FORMAT_NOT_SUPPORTED for CSV).
              * @enum {string}
@@ -10353,41 +10256,6 @@ export interface components {
             revisionIds?: string[];
             /** @description The RCA case to export (reportType rca_case only) */
             rcaId?: string;
-        };
-        FxRateCreateDto: {
-            /**
-             * Format: date-time
-             * @example 2026-10-01T02:30:00Z
-             */
-            effectiveFrom: string;
-            /**
-             * Format: date-time
-             * @description Exclusive end; absent or null = open-ended
-             * @example 2027-01-01T02:30:00Z
-             */
-            effectiveTo?: Record<string, never> | null;
-            /**
-             * @description SME V5: the rate table by purpose — economic (treasury evidenced conversion basis), group_reporting (group translation policy) or budget. Name the market or fixing in `source`, not here.
-             * @default economic
-             * @enum {string}
-             */
-            rateType: "economic" | "group_reporting" | "budget";
-            /** @example USD */
-            fromCurrency: string;
-            /** @example IRR */
-            toCurrency: string;
-            /**
-             * @description Units of toCurrency per 1 fromCurrency; > 0, ≤ 10 decimals
-             * @example 500000
-             */
-            rate: string;
-            /** @description Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none ("Not stated"). */
-            source: string;
-            /**
-             * @description SME V7: an authorised provisional rate for dates whose final rate is not approved yet (effectiveTo required, 422 PROVISIONAL_RATE_UNBOUNDED). Converts only where no final rate covers the date; every value it produces is marked provisional and revalued when the final rate is approved.
-             * @default false
-             */
-            provisional: boolean;
         };
         DemandStatusCreateDto: {
             /**
@@ -10411,9 +10279,6 @@ export interface components {
             /** @description What substantiates it: unmet orders, inventory cover, ability to catch up, affected market */
             evidence: string;
         };
-        FxSourceCorrectionDto: {
-            source: string;
-        };
         DemandEvidenceCorrectionDto: {
             evidence: string;
         };
@@ -10430,30 +10295,13 @@ export interface components {
             /** @enum {string} */
             timeBasisRule: "exclusive" | "independent_components";
             /**
+             * @description USD only (owner decision 9, 29 Nov 2026): exactly ["USD"]. The FX fields of versions 1–3 (fxPolicy, fxRateType, fxDateRule, fxAverageMaxDeviation) are no longer accepted (422 VALIDATION_FAILED).
              * @example [
-             *       "IRR",
              *       "USD"
              *     ]
              */
-            reportingCurrencies: string[];
-            /** @enum {string} */
-            fxPolicy: "none" | "snapshot";
+            reportingCurrencies: "USD"[];
             independentImpactCodeIds?: string[];
-            /**
-             * @description SME V5 (version 3): the FX rate table that converts (default economic)
-             * @enum {string}
-             */
-            fxRateType?: "economic" | "group_reporting" | "budget";
-            /**
-             * @description SME V6: event_date (rate at each loss, summed into the month) or period_average (local-month average)
-             * @enum {string}
-             */
-            fxDateRule?: "event_date" | "period_average";
-            /**
-             * @description period_average only: refuse the average when a rate of the month deviates more than this ratio
-             * @example 0.05
-             */
-            fxAverageMaxDeviation?: Record<string, never> | null;
             /**
              * @description SME V3: presence enables the economic view; demand_constrained_only charges lost contribution only where an approved demand status says the product was sold out
              * @enum {string}
@@ -10498,10 +10346,10 @@ export interface components {
              */
             format: "pdf" | "xlsx";
             /**
-             * @description The reporting currency money is printed in (default USD)
+             * @description Money is printed in USD only (owner decision 9): the only accepted value and the default (USD)
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
         };
         FeatureFlagSetDto: {
             /** @description New value of the flag for the whole tenant */
@@ -10911,8 +10759,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -10953,8 +10804,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -11329,10 +11183,10 @@ export interface components {
             /** @description Approved valued impact at or above this fires the cost trigger; null disables it */
             costThreshold?: Record<string, never> | null;
             /**
-             * @description Currency of costThreshold (required with it; finance sets both, D17)
+             * @description Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)
              * @enum {string|null}
              */
-            costCurrency?: "IRR" | "USD" | null;
+            costCurrency?: "USD" | null;
             /** @description D17: approved lost quantity of one event at or above this share of the unit daily plan fires (0.01 = 1 %); null off */
             lostQuantityShareOfDailyPlan?: Record<string, never> | null;
             /**
@@ -17914,127 +17768,6 @@ export interface operations {
             };
         };
     };
-    FxRatesV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: string;
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                rateType?: "economic" | "group_reporting" | "budget";
-                fromCurrency?: string;
-                toCurrency?: string;
-                state?: "draft" | "approved" | "retired";
-                /** @description SME V7: only provisional (true) or only final (false) rates */
-                provisional?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxRateCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_approve_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     DemandStatusesV2Controller_list_v2: {
         parameters: {
             query?: {
@@ -18145,29 +17878,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FinanceTextCorrectionsV2Controller_fxSource_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxSourceCorrectionDto"];
-            };
-        };
         responses: {
             200: {
                 headers: {
@@ -18360,8 +18070,8 @@ export interface operations {
                 /** @description quantity = approved lost quantity (D14, the unit of measure with the most approved loss); value = approved value of the policy default view in `currency` (unvalued groups last, never zero); stops = unplanned stops and failure work orders */
                 rankBy?: "quantity" | "value" | "stops";
                 limit?: number;
-                /** @description Currency of the value column and the value ranking */
-                currency?: "USD" | "IRR";
+                /** @description Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 /** @description Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read. */
                 unitIds?: string[];
             };
@@ -19592,7 +19302,8 @@ export interface operations {
                 unitId?: string;
                 /** @description cases: by number of cases (server ranking); approvedLoss: the top `limit` codes by cases, ordered by their approved loss in `currency` (unvalued last) */
                 sort?: "cases" | "approvedLoss";
-                currency?: string;
+                /** @description Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise) */
+                currency?: "USD";
                 limit?: number;
             };
             header?: never;
@@ -19620,8 +19331,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description The cause kind whose catalogue code groups the cases; cases without such a code form the Uncoded row */
                 causeKind?: "direct" | "contributing" | "root";
-                /** @description Approved loss and claims are reported in this currency only (nothing converted) */
-                currency?: "USD" | "IRR";
+                /** @description Approved loss and claims are reported in this currency only (nothing converted): USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 limit?: number;
                 /** @description Opaque cursor returned as nextCursor by the previous page */
                 cursor?: string;

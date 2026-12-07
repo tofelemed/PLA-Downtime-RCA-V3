@@ -17,7 +17,6 @@ vi.mock('@/api/v2/queries/reports', async (original) => ({
     return { data: undefined, isLoading: false, isError: false, error: null, refetch: () => undefined };
   },
 }));
-vi.mock('@/features/display-currency/use-display-currency', () => ({ useDisplayCurrency: () => ({ currency: 'USD' }) }));
 vi.mock('@/api/v2/queries/report-exports', () => ({ useCreateReportExport: () => ({ submit: vi.fn(), isPending: false }), downloadReportExport: vi.fn() }));
 vi.mock('@/features/pla-analytics/tabs/waterfall-tab', () => ({ WaterfallTab: ({ scope }: { scope: { ledger: string } }) => <div data-testid="waterfall" data-ledger={scope.ledger} /> }));
 

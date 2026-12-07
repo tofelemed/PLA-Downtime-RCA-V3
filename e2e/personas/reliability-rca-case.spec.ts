@@ -35,7 +35,7 @@ import { acceptInvestigation, ensureCauseCode, finishActions, prepareInvestigati
  *    approver: GET /audit-logs is for admins and approvers only).
  * 3. Viktor adds an action with a server-counted baseline, verifies it and requests closure; Jonas (a
  *    manager approver independent of the investigation) approves it → the event shows "RCA completed".
- * 4. Sebastian reads the outcome in USD and IRR: the figures are the server's (GET), nothing is converted.
+ * 4. Sebastian reads the outcome in USD only (owner decision 9): the figures are the server's (GET), nothing is converted.
  * Data left behind: unit "P-REL-<suffix>", its two stops, case "P-REL-case-<suffix>" with actions.
  */
 const suffix = newSuffix();
@@ -53,6 +53,16 @@ function resume(): void {
   world = { unitId: state.unitId, unitName: state.unitName, stopId: state.stopId, secondStopId: state.secondStopId, caseId: state.caseId };
   caseTitle = state.caseTitle;
 }
+
+/** The case's claimed avoided loss in USD as the server sums it (0 when nothing is claimed yet). */
+async function usdClaimed(token: string, caseId: string): Promise<number> {
+  const outcome = await call<{ claimedAvoided: Array<{ currency: string; amount: string }> }>(token, 'GET', `/v2/rcas/${caseId}/outcome`);
+  expect(outcome.status).toBe(200);
+  return Number(outcome.body.claimedAvoided.find((claim) => claim.currency === 'USD')?.amount ?? '0');
+}
+
+/** A USD amount as the outcome prints it, for display comparison only ("2,500.00"). */
+const usdFigure = (amount: number) => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
   test.describe.configure({ mode: 'serial' });
@@ -220,8 +230,11 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     expect(byUser.body.some((row) => row.action === 'CREATE' && row.entityType === 'RCA')).toBe(true);
   });
 
-  test('J3 RCA03 (viktor, jonas): action verified against its baseline, claims in USD and IRR, closure approved by jonas → event shows RCA completed', async ({ page, browser }) => {
+  test('J3 RCA03 (viktor, jonas): action verified against its baseline, claims in USD, closure approved by jonas → event shows RCA completed', async ({ page, browser }) => {
     resume();
+    if (!viktor) viktor = await apiLogin(REL_USERS.viktor);
+    // a retry adds its actions to the same case: the claimed total is asserted as the claim before this attempt + 2,500
+    const claimedBefore = await usdClaimed(viktor.token, world.caseId);
     await uiLogin(page, REL_USERS.viktor);
     await openCase(page, world.caseId, 'actions');
     await page.getByTestId('new-action-disclosure').locator('summary').click();
@@ -246,14 +259,14 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(action.getByTestId('action-baseline')).toContainText('counted from history');
 
     await form.locator('#action-title').fill(seal);
-    await form.locator('#action-claim').fill('50000000');
-    await form.locator('#action-claim-currency').selectOption('IRR');
+    await form.locator('#action-claim').fill('1500');
+    await form.locator('#action-claim-currency').selectOption('USD');
     await page.getByTestId('add-action').click();
-    await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('50,000,000');
+    await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('1,500.00');
 
     await page.getByTestId('tab-links').click(); // the outcome sits under "Links & outcome"
-    await expect(page.getByTestId('outcome-claimed')).toContainText('1,000.00');
-    await expect(page.getByTestId('outcome-claimed')).toContainText('50,000,000');
+    await expect(page.getByTestId('outcome-claimed')).toContainText(usdFigure(claimedBefore + 2500));
+    await expect(page.getByTestId('outcome-claimed')).not.toContainText('IRR');
     await expect(page.getByTestId('outcome-realized')).toContainText(realign);
     await expect(page.getByTestId('outcome-panel')).toContainText('Approved historical loss');
 
@@ -303,7 +316,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     saveState({ suffix, ...world, caseTitle, closed: true });
   });
 
-  test('J4 (sebastian): approved impact and claimed avoided loss follow the display currency and equal the GET figures', async ({ page }) => {
+  test('J4 (sebastian): approved impact and claimed avoided loss are in USD only and equal the GET figures', async ({ page }) => {
     resume();
     const sebastian = await apiLogin(REL_USERS.sebastian);
     const outcome = await call<{ claimedAvoided: Array<{ currency: string; amount: string; actions: number }>; approvedHistoricalLoss: { lines: number } }>(
@@ -313,14 +326,12 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     );
     expect(outcome.status).toBe(200);
     // the server's decimal, formatted by the browser for display only (amount and currency are adjacent spans)
-    const money = (amount: string, currency: string) => {
-      const digits = currency === 'IRR' ? 0 : 2;
-      const text = Number(amount).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-      return new RegExp(`${text.replace(/[.,]/g, '\\$&')}\\s*${currency}`);
+    const money = (amount: string) => {
+      const text = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return new RegExp(`${text.replace(/[.,]/g, '\\$&')}\\s*USD`);
     };
-    const usd = outcome.body.claimedAvoided.find((claim) => claim.currency === 'USD');
-    const irr = outcome.body.claimedAvoided.find((claim) => claim.currency === 'IRR');
-    expect(usd && irr).toBeTruthy();
+    expect(outcome.body.claimedAvoided.map((claim) => claim.currency)).toEqual(['USD']);
+    const [usd] = outcome.body.claimedAvoided;
 
     const conversions: string[] = [];
     page.on('request', (request) => {
@@ -331,9 +342,9 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await uiLogin(page, REL_USERS.sebastian);
     await openCase(page, world.caseId, 'outcome');
     const claimed = page.getByTestId('outcome-claimed');
-    await expect(claimed).toContainText(money(usd!.amount, 'USD'));
-    await expect(claimed).toContainText(money(irr!.amount, 'IRR'));
-    await expect(claimed).toContainText(`(${usd!.actions} ${usd!.actions === 1 ? 'action' : 'actions'})`);
+    await expect(claimed).toContainText(money(usd.amount));
+    await expect(claimed).not.toContainText('IRR');
+    await expect(claimed).toContainText(`(${usd.actions} ${usd.actions === 1 ? 'action' : 'actions'})`);
     const approved = page.getByTestId('outcome-panel').locator('section').first();
     if (outcome.body.approvedHistoricalLoss.lines === 0) await expect(approved.getByTestId('approved-impact-none')).toBeVisible();
 

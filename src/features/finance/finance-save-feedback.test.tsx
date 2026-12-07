@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
-import type { DemandStatusView, FxRateView, ValuationPolicyView } from '@/api/v2/types/valuation';
+import type { DemandStatusView, ValuationPolicyView } from '@/api/v2/types/valuation';
 import { actAs } from '@/test/acting-user';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -13,14 +13,6 @@ const toast = vi.fn();
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 const { FinanceCardActions: FinanceHeaderActions } = await import('./finance-header-actions');
-const { FxApproveAction, FxRetireAction } = await import('./fx/fx-version-actions');
-/** The two actions of an exchange-rate version as its card shows them (page 55 F21: approve in the head, retire at the foot). */
-const FxVersionActions = ({ rate }: { rate: Parameters<typeof FxApproveAction>[0]['rate'] }) => (
-  <>
-    <FxApproveAction rate={rate} />
-    <FxRetireAction rate={rate} />
-  </>
-);
 const { PolicyNewPage } = await import('./policies/policy-new-page');
 const { PolicyApprove } = await import('./policies/policy-approve');
 const { DemandActions } = await import('./demand/demand-actions');
@@ -35,10 +27,6 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const EMPTY = { items: [], nextCursor: null };
 const VERSION = { createdBy: 'author-1', approvedBy: null, approvedAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z' };
 
-const FX: FxRateView = {
-  ...VERSION, id: 'f2', rateType: 'economic', fromCurrency: 'USD', toCurrency: 'IRR', rate: '600000', source: null, provisional: false, version: 2, state: 'draft',
-  effectiveFrom: '2026-10-01T00:00:00.000Z', effectiveTo: null,
-};
 const POLICY: ValuationPolicyView = {
   id: 'p4', version: 4, approved: false, approvedBy: null, approvedAt: null, effectiveFrom: '2099-01-01T00:00:00.000Z', effectiveTo: null,
   body: { defaultBasis: 'contribution_margin' }, reportingCurrencies: ['IRR', 'USD'], notes: null, createdBy: 'author-1', createdAt: '2026-10-10T00:00:00.000Z',
@@ -82,42 +70,6 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('an exchange rate draft closes the add dialog and ends in the result dialog: View rate · Back to Exchange rates', async () => {
-    reply = (call) => (call.method === 'POST' ? json(201, FX) : json(200, EMPTY));
-    wrap(<FinanceHeaderActions tab="fx" />);
-    fireEvent.click(screen.getByTestId('fx-new'));
-    fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
-    setDateTime('Valid from', '2026-10-01', '00:00');
-    if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
-    fireEvent.click(screen.getByTestId('fx-save'));
-    const result = await screen.findByTestId('save-result-dialog');
-    expect(screen.queryByTestId('fx-form')).toBeNull();
-    expect(within(result).getByText('Exchange rate draft saved')).toBeTruthy();
-    expect(within(result).getByText('1 USD = 600,000 IRR, version 2')).toBeTruthy();
-    expect(within(result).getByRole('link', { name: 'View rate' }).getAttribute('href')).toBe('/finance/fx/f2');
-    expect(within(result).getByRole('link', { name: 'Back to Exchange rates' }).getAttribute('href')).toBe('/finance?tab=fx');
-    expect(toast).not.toHaveBeenCalled();
-  });
-
-  it('a refused exchange rate draft is the red alert at the top of the add dialog; the input stays and no toast', async () => {
-    reply = (call) =>
-      call.method === 'POST'
-        ? json(422, { code: 'VALIDATION_FAILED', message: 'invalid', correlationId: 'corr-1', retryable: false, fieldErrors: [{ field: 'rate', message: 'rate is too large' }] })
-        : json(200, EMPTY);
-    wrap(<FinanceHeaderActions tab="fx" />);
-    fireEvent.click(screen.getByTestId('fx-new'));
-    fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '600000' } });
-    setDateTime('Valid from', '2026-10-01', '00:00');
-    if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });
-    fireEvent.click(screen.getByTestId('fx-save'));
-    const alert = await screen.findByTestId('save-failure-alert');
-    expect(within(screen.getByTestId('fx-form')).getByTestId('save-failure-alert')).toBe(alert);
-    expect(screen.getByTestId('fx-form').firstElementChild).toBe(alert);
-    expect((screen.getByLabelText('Rate') as HTMLInputElement).value).toBe('600000');
-    expect(screen.queryByTestId('save-result-dialog')).toBeNull();
-    expect(toast).not.toHaveBeenCalled();
-  });
-
   it('a new policy version ends in the result dialog (View policy version · Back to Valuation · Next); Cancel is a fixed link', async () => {
     reply = (call) => (call.method === 'POST' ? json(201, POLICY) : json(200, EMPTY));
     wrap(<PolicyNewPage />, '/finance/policies/new');
@@ -146,17 +98,13 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     expect(await screen.findByText('policy page')).toBeTruthy();
   });
 
-  it('approving a policy version or an exchange rate is a toast', async () => {
+  it('approving a policy version is a toast', async () => {
     actAs('finance_approver', 'approver-2');
-    reply = (call) => (call.url.pathname.includes('valuation-policies') ? json(200, { ...POLICY, approved: true }) : json(200, { ...FX, state: 'approved' }));
+    reply = () => json(200, { ...POLICY, approved: true });
     wrap(<PolicyApprove policy={POLICY} status="unapproved" />);
     fireEvent.click(screen.getByTestId('policy-approve-start'));
     fireEvent.click(await screen.findByRole('button', { name: 'Approve version 4' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Version 4 approved' }));
-    wrap(<FxVersionActions rate={FX} />);
-    fireEvent.click(screen.getByTestId('fx-retire'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Retire rate' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'USD → IRR version 2 retired' }));
   });
 
   it('retiring a demand status asks first, sends nothing until confirmed, then reports with a toast', async () => {
@@ -190,7 +138,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Demand status approved' }));
   });
 
-  it('a demand status draft closes the add dialog and ends in the result dialog, like an exchange rate', async () => {
+  it('a demand status draft closes the add dialog and ends in the result dialog', async () => {
     reply = (call) => {
       if (call.method === 'POST') return json(201, DEMAND);
       return json(200, call.url.pathname.endsWith('/products') ? PRODUCTS : EMPTY);

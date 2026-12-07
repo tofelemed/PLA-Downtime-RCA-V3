@@ -12,18 +12,24 @@ import {
   valuationTotals,
 } from '../../src/domain/valuation/valuation-totals';
 import {
-  FxRateSnapshot,
+  VALUATION_ENGINE_VERSION,
   ValuationContext,
   ValuationLineInput,
   ValuationPolicySnapshot,
   ValuationRateSnapshot,
 } from '../../src/domain/valuation/valuation.types';
+import {
+  EXTRUDER1_STOP,
+  EXTRUDER1_STOP_MARGIN_USD,
+  HD5502_MARGIN_USD_PER_T,
+  HDPE_USD_POLICY,
+} from './valuation/hdpe-usd';
 
 /**
- * Plan 2.6 through the pure valuation domain: T38 (missing price), T45 (two currencies with and without an
- * approved FX rate), VAL02 exclusivity of views and the `independent_components` rule, effective-dated
- * rates split inside a line, 8-dp storage, the unapproved-policy rule and the reconciled (2.8) valuation.
- * Persisted versions run in `valuation.int-spec.ts`.
+ * Plan 2.6 through the pure valuation domain, USD only (owner decision 9): T38 (missing price), T45 (one reporting
+ * currency: USD totals with no FX ids, a legacy IRR-priced component never converted), VAL02 exclusivity of views and
+ * the `independent_components` rule, effective-dated rates split inside a line, 8-dp storage, the unapproved-policy
+ * rule and the reconciled (2.8) valuation. Persisted versions run in `valuation.int-spec.ts`.
  */
 const fixture = (id: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, `${id}.json`), 'utf8')) as {
@@ -38,22 +44,6 @@ const T10 = new Date('2027-03-01T06:30:00Z');
 const at = (minutes: number) => new Date(T10.getTime() + minutes * 60_000);
 const str = (value: Dec | null) => (value === null ? null : formatDec(value));
 
-function policy(
-  overrides: Partial<ValuationPolicySnapshot> = {},
-): ValuationPolicySnapshot {
-  return {
-    id: 'policy-2',
-    version: 2,
-    approved: true,
-    defaultBasis: 'contribution_margin',
-    timeBasisRule: 'exclusive',
-    currencies: ['IRR', 'USD'],
-    fxPolicy: 'snapshot',
-    independentImpactCodeIds: [],
-    ...overrides,
-  };
-}
-
 function rate(
   id: string,
   basis: ValuationRateSnapshot['basis'],
@@ -66,30 +56,23 @@ function rate(
     ownerId: basis === 'cost_per_hour' ? IMPACT : PROFILE,
     basis,
     value,
-    currency: 'IRR',
+    currency: 'USD',
     perUom: basis === 'cost_per_hour' ? 'h' : 't',
-    from: '2027-01-01T00:00:00Z',
+    from: '2026-01-01T00:00:00Z',
     to: null,
     ...overrides,
   };
 }
 
-const FX: FxRateSnapshot = {
-  id: 'fx-1',
-  version: 1,
-  fromCurrency: 'USD',
-  toCurrency: 'IRR',
-  rate: '500000',
-  from: '2027-01-01T00:00:00Z',
-  to: null,
-};
-
 function context(
   rates: ValuationRateSnapshot[],
-  fx: FxRateSnapshot[] = [],
   overrides: Partial<ValuationPolicySnapshot> = {},
 ): ValuationContext {
-  return { engineVersion: '2.6.0', policy: policy(overrides), rates, fx };
+  return {
+    engineVersion: VALUATION_ENGINE_VERSION,
+    policy: { ...HDPE_USD_POLICY, ...overrides },
+    rates,
+  };
 }
 
 function line(overrides: Partial<ValuationLineInput> = {}): ValuationLineInput {
@@ -133,49 +116,59 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
       status: 'unvalued',
       reason: 'rate_missing',
     });
-    expect(margin.amounts.map((a) => a.amount)).toEqual([null, null]);
-    const [irr] = valuationTotals([totalsLine(line(), ctx)], ctx.policy).filter(
-      (t) => t.view === 'contribution_margin' && t.currency === 'IRR',
+    expect(margin.amounts.map((a) => a.amount)).toEqual([null]);
+    const [usd] = valuationTotals([totalsLine(line(), ctx)], ctx.policy).filter(
+      (t) => t.view === 'contribution_margin' && t.currency === 'USD',
     );
-    expect(irr.amount).toBeNull();
-    expect(irr.status).toBe('unvalued');
-    expect(str(irr.unvaluedQuantity)).toBe('25');
-    expect(irr.reasons).toEqual(['rate_missing']);
+    expect(usd.amount).toBeNull();
+    expect(usd.status).toBe('unvalued');
+    expect(str(usd.unvaluedQuantity)).toBe('25');
+    expect(usd.reasons).toEqual(['rate_missing']);
   });
 
-  it('T45 two currencies: without FX separate native totals and no combined total; with FX combined and the FX version recorded', () => {
+  it('T45 USD only: a 56 t Extruder1 stop at 150 USD/t is 8400 USD with no FX ids', () => {
     expect(fixture('T45').owner_subphase).toBe('2.6');
-    const rates = [
-      rate('m-irr', 'contribution_margin', '1000000'),
-      rate('m-usd', 'contribution_margin', '2', {
-        ownerId: 'profile-usd',
-        currency: 'USD',
-      }),
-    ];
-    const lines = (ctx: ValuationContext) => [
-      totalsLine(line({ quantity: new Dec(10) }), ctx),
-      totalsLine(line({ quantity: new Dec(5), profileId: 'profile-usd' }), ctx),
-    ];
-    const pick = (ctx: ValuationContext, currency: string) =>
-      valuationTotals(lines(ctx), ctx.policy).find(
-        (t) => t.view === 'contribution_margin' && t.currency === currency,
-      )!;
-    const noFx = context(rates);
-    expect(pick(noFx, 'IRR')).toMatchObject({
-      amount: null,
-      fxMissingLines: 1,
-      reasons: ['fx_rate_missing'],
-      status: 'mixed',
+    const ctx = context([
+      rate('m-hd5502', 'contribution_margin', HD5502_MARGIN_USD_PER_T),
+    ]);
+    const input = line({
+      quantity: new Dec(EXTRUDER1_STOP.lostT),
+      start: new Date(EXTRUDER1_STOP.start),
+      end: new Date(EXTRUDER1_STOP.end),
     });
-    expect(str(pick(noFx, 'IRR').nativeAmount)).toBe('10000000');
-    expect(str(pick(noFx, 'USD').nativeAmount)).toBe('10');
-    expect(pick(noFx, 'USD').amount).toBeNull();
-    const withFx = context(rates, [FX]);
-    expect(str(pick(withFx, 'IRR').amount)).toBe('15000000');
-    expect(pick(withFx, 'IRR').fxRateIds).toEqual(['fx-1']);
-    // the inverse pair divides: 10 000 000 IRR / 500 000 = 20 USD, + 10 USD
-    expect(str(pick(withFx, 'USD').amount)).toBe('30');
-    expect(pick(withFx, 'USD').status).toBe('valued');
+    const margin = valueLine(input, ctx).views.find(
+      (v) => v.view === 'contribution_margin',
+    )!;
+    expect(
+      margin.amounts.map((a) => [a.currency, str(a.amount), a.fxRateIds]),
+    ).toEqual([['USD', EXTRUDER1_STOP_MARGIN_USD, []]]);
+    const [total] = valuationTotals(
+      [totalsLine(input, ctx)],
+      ctx.policy,
+    ).filter((t) => t.view === 'contribution_margin');
+    expect(total).toMatchObject({
+      currency: 'USD',
+      status: 'valued',
+      fxMissingLines: 0,
+      fxRateIds: [],
+    });
+    expect(str(total.amount)).toBe('8400');
+  });
+
+  it('T45 a component priced in IRR (legacy rate) is unvalued with currency_not_usd, never converted', () => {
+    const ctx = context([
+      rate('m-irr', 'contribution_margin', '90000000', { currency: 'IRR' }),
+    ]);
+    const margin = valueLine(line(), ctx).views.find(
+      (v) => v.view === 'contribution_margin',
+    )!;
+    expect(margin.amounts).toEqual([
+      expect.objectContaining({
+        currency: 'USD',
+        amount: null,
+        reason: 'currency_not_usd',
+      }),
+    ]);
   });
 
   it('VAL02: margin and time cost are separate views, never summed (2 500 and 1 200, not 3 700)', () => {
@@ -186,7 +179,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
     const input = line({ seconds: new Dec(3600), impactCodeId: IMPACT });
     const ctx = context(rates);
     const totals = valuationTotals([totalsLine(input, ctx)], ctx.policy).filter(
-      (t) => t.currency === 'IRR',
+      (t) => t.currency === 'USD',
     );
     const byView = Object.fromEntries(
       totals.map((t) => [t.view, str(t.amount)]),
@@ -205,7 +198,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
       rate('c', 'cost_per_hour', '1200'),
       rate('c2', 'cost_per_hour', '600', { ownerId: OTHER_IMPACT }),
     ];
-    const ctx = context(rates, [], {
+    const ctx = context(rates, {
       timeBasisRule: 'independent_components',
       independentImpactCodeIds: [IMPACT],
     });
@@ -218,7 +211,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
       ],
       ctx.policy,
     ).filter(
-      (t) => t.view === 'independent_components' && t.currency === 'IRR',
+      (t) => t.view === 'independent_components' && t.currency === 'USD',
     );
     expect(totals).toHaveLength(1);
     expect(totals[0].sliceId).toBe('slice-1');
@@ -283,10 +276,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
 
   it('no valuation before policy approval, and the XXX placeholder never values', () => {
     const rates = [rate('m', 'contribution_margin', '100')];
-    const unapproved = valueLine(
-      line(),
-      context(rates, [], { approved: false }),
-    );
+    const unapproved = valueLine(line(), context(rates, { approved: false }));
     expect(unapproved.views.map((v) => v.reason)).toEqual([
       'policy_unapproved',
       'policy_unapproved',
@@ -308,7 +298,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
         totalsLine(line({ kind: 'gain', quantity: new Dec(-5) }), ctx),
       ],
       ctx.policy,
-    ).filter((t) => t.view === 'contribution_margin' && t.currency === 'IRR');
+    ).filter((t) => t.view === 'contribution_margin' && t.currency === 'USD');
     expect(totals.map((t) => [t.kind, str(t.amount)]).sort()).toEqual([
       ['availability', '2500'],
       ['gain', '-500'],
@@ -316,7 +306,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
   });
 
   it('reconciled valuation: decided candidates scale, manual lines are valued from the frozen context', () => {
-    const ctx = context([rate('m', 'contribution_margin', '100')], [FX]);
+    const ctx = context([rate('m', 'contribution_margin', '100')]);
     const candidate = valueLine(line(), ctx);
     const result = reconciledValuation({
       context: ctx,
@@ -346,20 +336,18 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
         { sliceId: 'slice-1', profileId: PROFILE, start: at(0), uom: 't' },
       ],
     });
-    const irr = result.slices.find(
-      (s) => s.view === 'contribution_margin' && s.currency === 'IRR',
-    )!;
-    expect(str(irr.amount)).toBe('2300');
-    const usd = result.slices.find(
-      (s) => s.view === 'contribution_margin' && s.currency === 'USD',
-    )!;
-    expect(str(usd.amount)).toBe('0.0046');
+    const margins = result.slices.filter(
+      (s) => s.view === 'contribution_margin',
+    );
+    expect(margins.map((s) => [s.currency, str(s.amount)])).toEqual([
+      ['USD', '2300'],
+    ]);
     const byKind = (kind: string) =>
       result.totals.find(
         (t) =>
           t.kind === kind &&
           t.view === 'contribution_margin' &&
-          t.currency === 'IRR',
+          t.currency === 'USD',
       );
     expect(result.totals.every((t) => t.ledger === 'plan')).toBe(true);
     expect(str(byKind('availability')!.amount)).toBe('2000');

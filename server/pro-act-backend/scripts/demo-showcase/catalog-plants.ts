@@ -43,7 +43,7 @@ export interface PersonaCast {
   operators: readonly string[];
   /** RCA case owners */
   reliability: readonly string[];
-  /** SME V1: finance maintainers draft valuation inputs (policy, FX, valuation rates, demand) */
+  /** SME V1: finance maintainers draft valuation inputs (policy, valuation rates, demand) */
   finance: readonly string[];
   /** SME V1: finance approvers, never the author of what they approve */
   financeApprovers: readonly string[];

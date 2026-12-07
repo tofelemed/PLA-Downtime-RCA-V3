@@ -1,6 +1,5 @@
 import { useMonthlyScorecard } from '@/api/v2/queries/ops-reports';
 import type { ScorecardMonthView } from '@/api/v2/types/ops-reports';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { monthLabelOf } from '@/features/month-close/model/month-label';
@@ -8,7 +7,7 @@ import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-car
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
 import { findKpi, kpiText, shareText } from '@/features/pla-analytics/model/display';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount, REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
 import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
@@ -25,7 +24,7 @@ import { OPS_REPORT_HELP } from '../model/ops-report-help';
 /** The scorecard columns that stand on capacity: they leave on a declared plant (owner D22, page 40 Ask 1). */
 const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', 'utilisation', 'lossShare']);
 
-/** The money lost in the display currency (never another one, never converted), or why there is none. */
+/** The money lost in US dollars (never another currency, never converted), or why there is none. */
 function moneyText(month: ScorecardMonthView, currency: string, digits: DigitSystem): string {
   const value = month.lossValue.find((v) => v.currency === currency);
   if (!value) return month.lossValue.length ? `Not reported in ${currency}` : 'Not valued';
@@ -34,7 +33,7 @@ function moneyText(month: ScorecardMonthView, currency: string, digits: DigitSys
 
 function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView>> {
   const { calendar, digits } = useCalendarPreference();
-  const { currency } = useDisplayCurrency();
+  const currency = REPORTING_CURRENCY;
   const { canViewMoney } = useCapabilities();
   const kpi = (metric: string) => (m: ScorecardMonthView) => <LocalizedNumber text={kpiText(findKpi(m.oee, metric), digits)} />;
   const output = (field: 'utilisation' | 'lossShare' | 'planAttainment') => (m: ScorecardMonthView) => <LocalizedNumber text={m.output.length === 1 ? shareText(m.output[0][field], digits) : m.output.length ? 'Several units of measure' : '—'} />;

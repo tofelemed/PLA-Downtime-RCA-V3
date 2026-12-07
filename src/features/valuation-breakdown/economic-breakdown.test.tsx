@@ -2,8 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { EconomicComponentGroupView, LossValueGroupView } from '@/api/v2/types/period-overview';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import { breakdownFigure, breakdownRows, breakdownStatus, shownCurrency } from './breakdown-model';
+import { breakdownFigure, breakdownRows, breakdownStatus } from './breakdown-model';
 import { EconomicBreakdownTable } from './economic-breakdown-table';
 
 const value = (currency: string, amount: string | null, over: Record<string, unknown> = {}) => ({
@@ -27,7 +26,7 @@ const GROUPS: EconomicComponentGroupView[] = [
 ];
 
 describe('VA-04 economic breakdown (display only: the server sums)', () => {
-  it('rows keep the server order with the entry of the display currency; null amounts say why', () => {
+  it('rows keep the server order with their US dollar entry; null amounts say why', () => {
     const rows = breakdownRows(GROUPS, 'USD');
     expect(rows.map((r) => [r.key, r.label, r.value?.amount ?? null])).toEqual([
       ['rework_cost', 'Rework cost', '600'],
@@ -35,31 +34,25 @@ describe('VA-04 economic breakdown (display only: the server sums)', () => {
       ['unvalued', 'Not valued', null],
     ]);
     expect(breakdownFigure(rows[0])).toBe('600.00');
-    expect(breakdownFigure(breakdownRows(GROUPS, 'IRR')[1])).toBe('Not valued');
+    expect(breakdownFigure({ key: 'displaced_contribution', value: value('USD', null) })).toBe('Not valued');
     expect(breakdownFigure(rows[2])).toBe('—');
     expect(breakdownFigure({ key: 'rework_cost', value: null })).toBe('—');
-    expect(breakdownStatus(rows[1].value)).toBe('provisional FX rate');
-    expect(breakdownStatus(breakdownRows(GROUPS, 'IRR')[1].value)).toBe('partly valued');
+    expect(breakdownStatus(rows[1].value)).toBeNull();
+    expect(breakdownStatus(value('USD', null, { status: 'mixed' }))).toBe('partly valued');
   });
 
-  it('shows the display currency when reported, else the first reported one', () => {
-    expect(shownCurrency(GROUPS, 'USD')).toBe('USD');
-    expect(shownCurrency([GROUPS[0]], 'EUR')).toBe('IRR');
-  });
-
-  it('renders USD by default and IRR when the user switches', () => {
+  it('renders US dollars only: a stored IRR entry is never shown, and an IRR-only part reads — (owner decision 9)', () => {
+    const legacyOnly: EconomicComponentGroupView = { key: 'rework_cost', currencies: [value('IRR', '360000000')], quantities: [] };
     const { unmount } = render(<EconomicBreakdownTable components={GROUPS} caption="Breakdown" />);
     const usdRow = screen.getAllByTestId('breakdown-row').find((el) => el.dataset.key === 'rework_cost')?.closest('tr');
     expect(usdRow && within(usdRow).getByText('600.00')).toBeTruthy();
     expect(screen.getByText('Value (USD)')).toBeTruthy();
+    expect(screen.queryByText('360,000,000')).toBeNull();
     unmount();
-    render(
-      <DisplayCurrencyContext.Provider value={{ currency: 'IRR', setCurrency: () => undefined }}>
-        <EconomicBreakdownTable components={GROUPS} caption="Breakdown" />
-      </DisplayCurrencyContext.Provider>,
-    );
-    expect(screen.getByText('Value (IRR)')).toBeTruthy();
-    expect(screen.getByText('360,000,000')).toBeTruthy();
+    render(<EconomicBreakdownTable components={[legacyOnly]} caption="Breakdown" />);
+    expect(screen.getByText('Value (USD)')).toBeTruthy();
+    expect(within(rowOf('rework_cost')).getAllByRole('cell')[1]).toHaveTextContent(/^—$/);
+    expect(screen.queryByText(/360,000,000/)).toBeNull();
   });
 
   it('says so when there is nothing to break down', () => {
@@ -90,15 +83,11 @@ describe('page 7 economic table (rulings 12, 13, 14)', () => {
   });
 
   it('a part with a missing value reads Not valued, with the reason once', () => {
-    render(
-      <DisplayCurrencyContext.Provider value={{ currency: 'IRR', setCurrency: () => undefined }}>
-        <EconomicBreakdownTable components={GROUPS} caption="Breakdown" />
-      </DisplayCurrencyContext.Provider>,
-    );
+    const notUsd: EconomicComponentGroupView = { key: 'displaced_contribution', currencies: [value('USD', null, { status: 'mixed', reasons: ['currency_not_usd'] })], quantities: [] };
+    render(<EconomicBreakdownTable components={[notUsd, GROUPS[0]]} caption="Breakdown" />);
     const cells = within(rowOf('displaced_contribution')).getAllByRole('cell');
     expect(cells[1]).toHaveTextContent(/^Not valued$/);
-    expect(cells[3].textContent?.match(/No approved FX rate for the date/g)).toHaveLength(1);
-    expect(rowOf('displaced_contribution').textContent?.match(/FX rate missing/g) ?? []).toHaveLength(0);
+    expect(cells[3].textContent?.match(/Priced in a currency other than USD/g)).toHaveLength(1);
   });
 
   it('the Not valued row shows —', () => {
@@ -113,7 +102,7 @@ describe('page 7 economic table (rulings 12, 13, 14)', () => {
     const footer = screen.getByTestId('breakdown-total');
     expect(footer.closest('tfoot')).not.toBeNull();
     const cells = within(footer).getAllByRole('cell');
-    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600.00', '', 'partly valued · provisional FX rate']);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600.00', '', 'partly valued']);
     unmount();
     const one = render(<EconomicBreakdownTable components={[GROUPS[0]]} caption="Breakdown" total={total('600')} />);
     expect(screen.queryByTestId('breakdown-total')).toBeNull();

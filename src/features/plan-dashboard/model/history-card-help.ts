@@ -38,7 +38,7 @@ export function exportHelp(): CardHelpContent {
     sections: [
       { heading: 'What it shows', text: 'The approved revision’s loss lines as a file that does not change: CSV for spreadsheets, PDF for reading and filing.' },
       { heading: 'Approved figures only', text: 'Exports carry approved figures only. While another revision is shown, the buttons say how to reach the approved one (“Approved revision” in the band).' },
-      { heading: 'The file', text: 'The file is prepared in the background and Download appears when it is ready. Dates follow the plant calendar and money the display currency. “Details” shows the file checksum (SHA-256), so a copy can be checked against the original.' },
+      { heading: 'The file', text: 'The file is prepared in the background and Download appears when it is ready. Dates follow the plant calendar; money is in US dollars. “Details” shows the file checksum (SHA-256), so a copy can be checked against the original.' },
     ],
   };
 }

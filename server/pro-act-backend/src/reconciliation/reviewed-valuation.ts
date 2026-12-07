@@ -14,6 +14,7 @@ import {
 import { ValuationContext } from '../domain/valuation/valuation.types';
 import { loadLineValuation } from '../domain/valuation/valuation-snapshot';
 import { ValuationTotal } from '../domain/valuation/valuation-totals';
+import { runValuationContext } from '../valuation/run-valuation-context';
 import { decOf, RevisionState } from './revision-state';
 
 /** Lines with a quantity of their own (decisions on candidates are valued on the candidate). */
@@ -226,7 +227,7 @@ function reconcile(
 
 /** VA-01b: the reconciled plan lines (decided candidates and own-quantity lines) with their valuation. */
 export function approvedLedgerLines(state: RevisionState): ReconciledLine[] {
-  const context = state.run?.valuationContext;
+  const context = runValuationContext(state.run);
   return context ? reconcile(state, context).lines : [];
 }
 
@@ -236,7 +237,7 @@ export function approvedLedgerLines(state: RevisionState): ReconciledLine[] {
  * are unchanged; empty for runs calculated before plan 2.6 (no frozen context).
  */
 export function approvedValueTotals(state: RevisionState): ValuationTotal[] {
-  const context = state.run?.valuationContext;
+  const context = runValuationContext(state.run);
   return context ? reconcile(state, context).totals : [];
 }
 
@@ -244,12 +245,14 @@ export function approvedValueTotals(state: RevisionState): ValuationTotal[] {
  * Valuation of the reviewed plan-ledger content (plan 2.6 × 2.8): candidates with their decided quantity
  * and manual lines, valued from the run's frozen context — so the approved figures are reproducible and
  * part of the content hash. null for runs calculated before plan 2.6 (no context): their content (and
- * hash) stays exactly as it was; such revisions are valued after a recompute.
+ * hash) stays exactly as it was; such revisions are valued after a recompute. USD only (D-P2-6): the context
+ * and the candidates' stored amounts are read in USD (`runValuationContext`, `loadLineValuation`), so content
+ * submitted with IRR before valuation 2.9.0 no longer matches its submitted hash and must be resubmitted.
  */
 export function reviewedValuation(
   state: RevisionState,
 ): ReviewedValuation | null {
-  const context = state.run?.valuationContext;
+  const context = runValuationContext(state.run);
   if (!context) return null;
   const result = reconcile(state, context);
   const { policy } = context;

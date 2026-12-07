@@ -62,20 +62,22 @@ describe('profile and rate forms', () => {
     expect(validateProfileForm({ ...values, operatingMode: 'bad mode' }, TEHRAN, true).operatingMode).toMatch(/letters, digits/);
   });
 
-  it('keeps rates and values as decimal strings; currency must be ISO 4217', () => {
+  it('keeps rates and values as decimal strings; a money value is sent in USD (owner decision 9)', () => {
     const rate = { rateKind: 'sustained' as const, rate: '120.12345678', timebase: 'h' as const, effectiveFrom: '2026-10-10T06:00', effectiveTo: '' };
     expect(validateRateForm({ ...rate, rate: null }, TEHRAN)).toEqual({ rate: 'Enter the rate' });
     expect(rateCreateBody(rate, TEHRAN)).toEqual({ rateKind: 'sustained', rate: '120.12345678', timebase: 'h', effectiveFrom: '2026-10-10T02:30:00.000Z', effectiveTo: null });
-    expect(validateValuationForm({ basis: 'contribution_margin', value: '1', currency: 'usd', effectiveFrom: '2026-10-10T06:00', effectiveTo: '' }, TEHRAN)).toEqual({ currency: 'Use a three-letter currency code, e.g. USD' });
+    const margin = { basis: 'contribution_margin' as const, value: '150', effectiveFrom: '2026-10-10T06:00', effectiveTo: '' };
+    expect(validateValuationForm(margin, TEHRAN)).toEqual({});
+    expect(valuationCreateBody('p1', margin, TEHRAN)).toEqual({ profileId: 'p1', basis: 'contribution_margin', value: '150', currency: 'USD', effectiveFrom: '2026-10-10T02:30:00.000Z', effectiveTo: null });
   });
 
   it('SME V2: a rework yield is a ratio in (0, 1] sent without a currency', () => {
-    const yieldForm = { basis: 'rework_yield' as const, value: '0.9', currency: 'usd', effectiveFrom: '2026-10-10T06:00', effectiveTo: '' };
+    const yieldForm = { basis: 'rework_yield' as const, value: '0.9', effectiveFrom: '2026-10-10T06:00', effectiveTo: '' };
     expect(validateValuationForm(yieldForm, TEHRAN)).toEqual({});
     expect(validateValuationForm({ ...yieldForm, value: '1.2' }, TEHRAN)).toEqual({ value: 'Enter a yield above 0 and at most 1' });
     expect(validateValuationForm({ ...yieldForm, value: '0' }, TEHRAN)).toEqual({ value: 'Enter a yield above 0 and at most 1' });
     expect(valuationCreateBody('p1', yieldForm, TEHRAN)).toEqual({ profileId: 'p1', basis: 'rework_yield', value: '0.9', effectiveFrom: '2026-10-10T02:30:00.000Z', effectiveTo: null });
-    expect(valuationCreateBody('p1', { ...yieldForm, basis: 'rework_cost', currency: 'USD' }, TEHRAN)).toMatchObject({ currency: 'USD' });
+    expect(valuationCreateBody('p1', { ...yieldForm, basis: 'rework_cost' }, TEHRAN)).toMatchObject({ currency: 'USD' });
   });
 });
 

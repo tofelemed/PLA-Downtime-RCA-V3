@@ -101,32 +101,17 @@ test('plant calendar, digits and reporting week propagate to dates and server we
   }
 });
 
-test('USD and IRR preference changes the report columns and survives navigation and reload', async ({ page }) => {
-  test.skip(true, 'The USD/IRR display switch is hidden while DISPLAY_CURRENCY_SWITCH_ENABLED is false (src/features/display-currency/display-currency-store.ts)');
+test('money is USD only: the loss value report shows one USD column and no currency switch (owner decision 9)', async ({ page }) => {
   await signIn(page, MANAGER);
-  const toggle = page.locator('header').getByTestId('display-currency-toggle');
-  const original = await toggle.getByTestId('display-currency-IRR').getAttribute('data-state') === 'on' ? 'IRR' : 'USD';
-  try {
-    const response = page.waitForResponse((r) => r.url().includes('/v2/reports/loss-value?') && r.status() === 200);
-    await page.goto(`/reports?${new URLSearchParams({ ...WINDOW, window: 'HDPE settings audit', approved: '0', view: 'value' })}`);
-    const report = await (await response).json() as ValueReport;
-    expect(report.data.total.currencies.map((row) => row.currency)).toEqual(expect.arrayContaining(['USD', 'IRR']));
-    for (const currency of ['IRR', 'USD'] as const) {
-      await toggle.getByTestId(`display-currency-${currency}`).click();
-      const card = page.getByTestId('report-loss-value');
-      await expect(card.getByRole('columnheader', { name: currency, exact: true })).toBeVisible();
-      await expect(card.getByRole('columnheader', { name: currency === 'USD' ? 'IRR' : 'USD', exact: true })).toHaveCount(0);
-      await expect(card.getByTestId('report-value-total')).toContainText(currency);
-      await page.reload();
-      await expect(toggle.getByTestId(`display-currency-${currency}`)).toHaveAttribute('data-state', 'on');
-      await expect(page.getByTestId('report-value-total')).toContainText(currency);
-      await page.goto('/admin?tab=settings');
-      await expect(toggle.getByTestId(`display-currency-${currency}`)).toHaveAttribute('data-state', 'on');
-      await page.goBack();
-    }
-  } finally {
-    await toggle.getByTestId(`display-currency-${original}`).click();
-  }
+  const response = page.waitForResponse((r) => r.url().includes('/v2/reports/loss-value?') && r.status() === 200);
+  await page.goto(`/reports?${new URLSearchParams({ ...WINDOW, window: 'HDPE settings audit', approved: '0', view: 'value' })}`);
+  const report = await (await response).json() as ValueReport;
+  expect(report.data.total.currencies.map((row) => row.currency)).toEqual(['USD']);
+  const card = page.getByTestId('report-loss-value');
+  await expect(card.getByRole('columnheader', { name: /^Value \(USD\)/ })).toBeVisible();
+  await expect(card.getByRole('columnheader', { name: /IRR/ })).toHaveCount(0);
+  await expect(page.getByTestId('display-currency-toggle')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Display currency' })).toHaveCount(0);
 });
 
 test('in-app notifications support opening one unread item and marking all read', async ({ page }, info) => {

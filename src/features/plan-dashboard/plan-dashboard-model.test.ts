@@ -4,7 +4,7 @@ import { v2Keys } from '@/api/v2/queries/query-keys';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { reconciliationKey, serverKeyOf } from './hooks/use-draft-editor';
 import { findingText } from './model/actuals-labels';
-import { approveGate, formatMoney, formatRatioPercent, reviewGate } from './model/display';
+import { approveGate, formatMoney, formatRatioPercent, reviewGate, valuationReasonLabel } from './model/display';
 import { addManual, decisionProblems, draftFromView, manualProblems, rebaseDraft, removeManual, setDecision, toPayload } from './model/draft-lines';
 import { issuesByRow, workflowProblemOf } from './model/workflow-errors';
 
@@ -120,11 +120,13 @@ describe('workflow problems (conflict handling)', () => {
 });
 
 describe('display formatting and gates', () => {
-  it('formats money per currency from decimal strings and names why an amount is missing', () => {
+  it('formats money in USD with two decimals and names why an amount is missing', () => {
     expect(formatMoney({ currency: 'USD', amount: '1234.565', nativeAmount: '0', status: 'valued', reasons: [] })).toBe('1,234.57 USD');
-    expect(formatMoney({ currency: 'IRR', amount: '52000000.4', nativeAmount: '0', status: 'valued', reasons: [] })).toBe('52,000,000 IRR');
+    expect(formatMoney({ currency: 'USD', amount: '52000000.4', nativeAmount: '0', status: 'valued', reasons: [] })).toBe('52,000,000.40 USD');
     expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['fx_rate_missing'] })).toBe('— USD (FX rate missing)');
-    expect(formatMoney({ currency: 'IRR', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['policy_unapproved'] })).toBe('— IRR (policy not approved)');
+    expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['policy_unapproved'] })).toBe('— USD (policy not approved)');
+    expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['currency_not_usd'] })).toBe('— USD (not valued)');
+    expect(valuationReasonLabel('currency_not_usd')).toBe('Priced in a currency other than USD');
   });
 
   it('shows ratios as percentages by moving the decimal point', () => {

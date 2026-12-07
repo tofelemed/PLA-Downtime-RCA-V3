@@ -3,9 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLossValue } from '@/api/v2/queries/period-overview';
 import type { CurrencyValueView, LedgerKind } from '@/api/v2/types/period-overview';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
-import { DisplayCurrencyToggle } from '@/features/display-currency/display-currency-toggle';
-import { entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { labelOf, VALUATION_STATUS_LABELS, VALUATION_STATUS_TONES } from '@/features/ux-kit/labels';
@@ -79,8 +77,8 @@ export interface ValuationTilesProps {
 
 /**
  * Loss value of the period from the 2.6 valuation (replaces the flat `lossValuePerUnit`): the tile of the
- * user's display currency (USD by default, IRR on request; the server reports both) with its status and
- * reasons — an unapproved policy or a missing FX rate is shown, never a zero; unpriced quantities are listed
+ * US dollars (owner decision 9) with its status and
+ * reasons — an unapproved policy or a missing rate is shown, never a zero; unpriced quantities are listed
  * with their unit. An approved revision opens on the view frozen at approval (owner, 18 Oct 2026). A framed card
  * (UI review X20): the title names the view, the one status badge says approved or provisional beside it (10.8); what
  * that means is in the card's help, with the tile title only when tiles of two currencies show (page 10 ruling 22).
@@ -91,12 +89,11 @@ export function ValuationTiles({ period, ledger, approvedOnly, historyHref, revi
   const query = { unitIds: [period.unitId], from: period.utcStart, to: period.utcEnd, ledger, approvedOnly, metric: choice.metric };
   const report = useLossValue(query);
   const data = report.data?.data;
-  const { currency } = useDisplayCurrency();
-  const tiles = entriesInCurrency(data?.total.currencies ?? [], (c) => c.currency, currency);
+  const tiles = usdEntries(data?.total.currencies ?? [], (c) => c.currency);
   const title = `Loss value${data ? ` · ${data.label}` : ''}`;
   const status = data && <ValuationStatusBadge status={data.valuationStatus} notApprovedView={choice.shown === 'current' && Boolean(period.approvedValuation)} />;
   return (
-    <Section framed title={title} headingLevel={3} titleAside={status} actions={<DisplayCurrencyToggle />} help={valueHelp()} attributes={{ 'data-testid': 'valuation-tiles' }}>
+    <Section framed title={title} headingLevel={3} titleAside={status} help={valueHelp()} attributes={{ 'data-testid': 'valuation-tiles' }}>
       <div className="space-y-2">
         {reviewHref && <RestatedValueNote view={period} reviewHref={reviewHref} />}
         {period.approvedValuation && <ValuationBasisNote approved={period.approvedValuation} shown={choice.shown} onShow={(shown) => setWantCurrent(shown === 'current')} historyHref={historyHref} />}

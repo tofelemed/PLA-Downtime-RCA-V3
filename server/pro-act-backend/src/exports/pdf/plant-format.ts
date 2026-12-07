@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import { Dec } from '../../domain/actuals/decimal';
-import { currencyMinorUnits } from '../../domain/valuation/currency-minor-units';
+import { REPORTING_MINOR_UNITS } from '../../domain/valuation/reporting-currency';
 import {
   CalendarSystem,
   DigitSystem,
@@ -123,12 +123,12 @@ export function plantNumber(
   return toPlantDigits(persian, digits);
 }
 
-/** `1,234.50 USD` / `1,234,568 IRR` (currency minor units, VAL03); null → `—`. */
+/** `1,234.50 USD`: always 2 decimals (USD only, decision 11); null → `—`. */
 export function plantMoney(
   amount: string | null,
   currency: string,
   digits: DigitSystem,
 ): string {
   if (amount === null) return NO_VALUE;
-  return `${plantNumber(amount, currencyMinorUnits(currency), digits)} ${currency}`;
+  return `${plantNumber(amount, REPORTING_MINOR_UNITS, digits)} ${currency}`;
 }

@@ -1,119 +1,52 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { confirmDialog, fillDateTime } from './personas/support/codes-finance-ui';
 import { expectRefused, expectSodDisabled } from './personas/support/hidden-controls';
+import { ADMINS, sessionOf } from './personas/support/manager-users';
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
 import { call } from './test-utils/downtime-world';
-import { E2E_FX_SOURCE, ensureFinanceTenant, FINANCE_TENANT, FINANCE_AUTHOR, policiesOf, retireE2eFxRates, type PolicySummary } from './test-utils/finance-world';
-import { ensureFinanceUsers, FINANCE_APPROVER, FINANCE_MAINTAINER, financePage, plantOf, type FinanceUsers } from './test-utils/finance-users';
+import { ensureFinanceUsers, FINANCE_APPROVER, financePage, type FinanceUsers } from './test-utils/finance-users';
+import { ensureFinanceTenant, FINANCE_TENANT, FINANCE_AUTHOR, policiesOf, type PolicySummary } from './test-utils/finance-world';
 
 /**
- * Finance screens (plan 2.6 UI, prerequisite of 3.10) at `/finance`:
- * - FX rates in Demo Plant (SME V1, 14 Oct 2026): the E2E finance maintainer creates a USD → IRR draft for a
- *   dedicated past window (each saved draft opens its own page) and sees no approve control; the E2E
- *   finance approver approves it after a confirmation; a second draft for the same window is refused at
- *   approval with 409 VERSION_OVERLAP listing the first; the approver retires both through the screen.
- *   manager@acme.com (manager approver) is refused FX and policy writes with 403 FORBIDDEN_ROLE.
+ * Finance screens (plan 2.6 UI, prerequisite of 3.10) at `/finance`, USD only (owner decision 9):
+ * - manager@acme.com (manager approver) is refused a valuation policy sign-off with 403 FORBIDDEN_ROLE (SME V1).
  * - Valuation policy in the dedicated "E2E Test Tenant finance": the author (holding both finance roles)
- *   creates a draft and its own approval is refused with 403 SEPARATION_OF_DUTIES. Demo Plant's policy
- *   versions are never touched (checked before / after).
+ *   creates a draft reported in USD only and its own approval is refused with 403 SEPARATION_OF_DUTIES.
+ *   Demo Plant's policy versions are never touched (checked before / after).
+ * - Demand status in Demo Plant, USD only (P2 fix wave 7: the coverage of the deleted FX journeys): approving on
+ *   screen names the revaluation it queued (SME V7); a later open-ended draft of the same product is refused with
+ *   409 VERSION_OVERLAP naming the first, and "supersede" closes the first at the draft's start. Far-future dates
+ *   after every earlier run's versions; the versions made are retired at the end.
  */
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const ADMIN = { email: 'admin@acme.com', password: 'demo123' };
-const WINDOW = { from: '2001-01-01T00:00', to: '2001-01-02T00:00' };
 
 let manager = '';
-let finance: FinanceUsers = { maintainer: '', approver: '' };
 let demoPolicies: PolicySummary[] = [];
 const suffix = Date.now().toString(36);
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
-const fxDetail = (page: Page) => page.getByTestId('fx-detail');
-
-async function fxIdOf(source: string): Promise<string> {
-  const list = await call<{ items: Array<{ id: string; source: string | null }> }>(finance.maintainer, 'GET', '/v2/fx-rates?fromCurrency=USD&toCurrency=IRR&limit=200');
-  const id = list.body.items.find((rate) => rate.source === source)?.id;
-  expect(id, `FX version ${source}`).toBeDefined();
-  return id ?? '';
+/** The reporting currencies of a policy version, read from the server. */
+async function currenciesOf(token: string, id: string | undefined): Promise<string[] | undefined> {
+  const list = await call<{ items: Array<{ id: string; reportingCurrencies: string[] }> }>(token, 'GET', '/v2/valuation-policies?limit=100');
+  return list.body.items.find((policy) => policy.id === id)?.reportingCurrencies;
 }
 
-/** The FX version's page (the list is paged; the version is looked up by its source). */
-async function openFx(page: Page, source: string): Promise<void> {
-  await page.goto(`/finance/fx/${await fxIdOf(source)}`);
-  // first visit compiles the lazy page chunk on the dev server
-  await expect(fxDetail(page)).toBeVisible({ timeout: 60_000 });
-}
-
-async function addFxDraft(page: Page, source: string, rate: string): Promise<void> {
-  await page.goto('/finance?tab=fx');
-  await page.getByTestId('fx-new').click({ timeout: 60_000 });
-  await page.fill('#rate', rate);
-  await fillDateTime(page, 'Valid from', WINDOW.from);
-  await fillDateTime(page, 'Valid until', WINDOW.to);
-  await page.fill('#fxSource', source);
-  await page.getByTestId('fx-save').click();
-  // the add dialog closes into the result dialog
-  await page.getByRole('dialog', { name: 'Exchange rate draft saved' }).getByRole('link', { name: 'View rate' }).click({ timeout: 20_000 });
-  await expect(fxDetail(page)).toHaveAttribute('data-state', 'draft', { timeout: 20_000 });
-}
-
-test.describe('Finance — FX rates and valuation policy approval (plan 3.10 prerequisite)', () => {
+test.describe('Finance — valuation policy approval', () => {
   test.beforeAll(async () => {
     manager = (await authenticate(MANAGER.email, MANAGER.password)).accessToken;
     const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(manager, 'GET', '/v2/feature-flags');
     expect(flags.body.items.find((flag) => flag.key === 'v2.codesAdmin')?.enabled, 'v2.codesAdmin must be on for Demo Plant').toBe(true);
-    const superAdmin = (await authenticate(ADMIN.email, ADMIN.password)).accessToken;
-    finance = await ensureFinanceUsers(superAdmin, manager, await plantOf(manager));
-    await retireE2eFxRates(finance.approver);
     demoPolicies = await policiesOf(manager);
   });
 
-  test.afterAll(async () => {
-    if (finance.approver) await retireE2eFxRates(finance.approver);
-  });
-
-  test('SME V1: a manager approver can no longer write FX rates or sign off a valuation policy (403 FORBIDDEN_ROLE)', async () => {
-    const draft = { fromCurrency: 'USD', toCurrency: 'IRR', rate: '1', effectiveFrom: '2001-01-01T00:00:00Z', source: `${E2E_FX_SOURCE} ${suffix} refused` };
-    expectRefused(await call(manager, 'POST', '/v2/fx-rates', draft, { 'Idempotency-Key': randomUUID() }), 'FORBIDDEN_ROLE');
+  test('SME V1: a manager approver can no longer sign off a valuation policy (403 FORBIDDEN_ROLE)', async () => {
     const [newest] = demoPolicies;
     expect(newest, 'Demo Plant has a valuation policy version').toBeDefined();
     expectRefused(await call(manager, 'POST', `/v2/valuation-policies/${newest.id}/approve`, {}, { 'Idempotency-Key': randomUUID() }), 'FORBIDDEN_ROLE');
-  });
-
-  test('FX: finance maintainer drafts, finance approver approves in a dedicated window; an overlapping draft is refused with 409; both retired', async ({ page, browser }) => {
-    const [first, second] = [`${E2E_FX_SOURCE} ${suffix} A`, `${E2E_FX_SOURCE} ${suffix} B`];
-    await loginViaUI(page, FINANCE_MAINTAINER.email, FINANCE_MAINTAINER.password);
-    await expect(page.locator('a[href="/finance"]').first()).toBeVisible();
-
-    await addFxDraft(page, first, '585000.25');
-    await expect(fxDetail(page).getByTestId('fx-rate')).toHaveText('1 USD = 585,000.25 IRR');
-    // a maintainer never approves (SME V1): no approve or retire control at all
-    await expect(page.getByTestId('fx-approve')).toHaveCount(0);
-    await addFxDraft(page, second, '590000');
-
-    const approver = await financePage(browser, FINANCE_APPROVER);
-    await openFx(approver, first);
-    await approver.getByTestId('fx-approve').click();
-    await confirmDialog(approver, 'Approve rate');
-    await expect(fxDetail(approver)).toHaveAttribute('data-state', 'approved', { timeout: 20_000 });
-    await openFx(approver, second);
-    await approver.getByTestId('fx-approve').click();
-    await confirmDialog(approver, 'Approve rate');
-    const refusal = approver.getByRole('alertdialog').getByTestId('refusal');
-    await expect(refusal).toHaveAttribute('data-code', 'VERSION_OVERLAP', { timeout: 20_000 });
-    await expect(refusal.getByTestId('refusal-conflict')).toHaveCount(1);
-    await approver.keyboard.press('Escape');
-    await expect(fxDetail(approver)).toHaveAttribute('data-state', 'draft');
-
-    for (const source of [second, first]) {
-      await openFx(approver, source);
-      await approver.getByTestId('fx-retire').click();
-      await confirmDialog(approver, 'Retire rate');
-      await expect(fxDetail(approver)).toHaveAttribute('data-state', 'retired', { timeout: 20_000 });
-    }
-    await approver.context().close();
   });
 
   test("policy: the author's own approval is refused (SEPARATION_OF_DUTIES) in the E2E finance tenant", async ({ page }) => {
@@ -150,9 +83,88 @@ test.describe('Finance — FX rates and valuation policy approval (plan 3.10 pre
     expectRefused(await call(author, 'POST', `/v2/valuation-policies/${drafted?.id}/approve`, {}, { 'Idempotency-Key': randomUUID() }), 'SEPARATION_OF_DUTIES');
     const created = (await policiesOf(author)).find((policy) => policy.notes === notes);
     expect(created?.approved).toBe(false);
+    expect(await currenciesOf(author, created?.id)).toEqual(['USD']);
   });
 
   test("Demo Plant's valuation policy versions are unchanged by this spec", async () => {
     expect(await policiesOf(manager)).toEqual(demoPolicies);
+  });
+});
+
+interface DemandRow {
+  id: string;
+  state: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  revaluation?: { status: string; scope: string; from: string; to: string | null } | null;
+}
+
+const DEMAND_EVIDENCE = 'E2E finance USD-only journey: overlap, supersede and revaluation (test data)';
+
+/** The demand status versions of a product, as the server lists them. */
+async function demandOf(token: string, productId: string): Promise<DemandRow[]> {
+  const list = await call<{ items: DemandRow[] }>(token, 'GET', `/v2/demand-statuses?productId=${productId}&limit=200`);
+  expect(list.status).toBe(200);
+  return list.body.items;
+}
+
+async function draftDemand(token: string, productId: string, effectiveFrom: string): Promise<string> {
+  const body = { productId, status: 'demand_constrained', evidence: DEMAND_EVIDENCE, effectiveFrom };
+  const drafted = await call<DemandRow>(token, 'POST', '/v2/demand-statuses', body, { 'Idempotency-Key': randomUUID() });
+  expect(drafted.status, JSON.stringify(drafted.body)).toBe(201);
+  return drafted.body.id;
+}
+
+const approveDemand = (token: string, id: string, supersede: boolean) =>
+  call<DemandRow>(token, 'POST', `/v2/demand-statuses/${id}/approve`, { supersede }, { 'Idempotency-Key': randomUUID() });
+
+test.describe('Finance — demand status overlap, supersede and revaluation (USD only)', () => {
+  let finance: FinanceUsers = { maintainer: '', approver: '' };
+  let productId = '';
+  let year = 0;
+  const made: string[] = [];
+
+  test.beforeAll(async () => {
+    const anna = await sessionOf(ADMINS.anna);
+    finance = await ensureFinanceUsers(anna.token, anna.token, { tenantId: anna.tenantId, organizationId: anna.organizationId });
+    const products = await call<{ items: Array<{ id: string; isActive: boolean }> }>(finance.maintainer, 'GET', '/v2/products?limit=50');
+    productId = products.body.items.find((product) => product.isActive)?.id ?? '';
+    expect(productId, 'Demo Plant has an active product').not.toBe('');
+    const years = (await demandOf(finance.maintainer, productId)).filter((row) => row.state !== 'retired').map((row) => Number(row.effectiveFrom.slice(0, 4)));
+    year = Math.max(2200, ...years) + 1;
+  });
+
+  test.afterAll(async () => {
+    for (const id of [...made].reverse()) await call(finance.approver, 'POST', `/v2/demand-statuses/${id}/retire`, {}, { 'Idempotency-Key': randomUUID() });
+  });
+
+  test('SME V7: approving on screen names the revaluation it queued', async ({ browser }) => {
+    const first = await draftDemand(finance.maintainer, productId, `${year}-01-01T00:00:00Z`);
+    made.push(first);
+    const page = await financePage(browser, FINANCE_APPROVER);
+    await page.goto(`/finance?tab=demand#demand-status-${first}`);
+    const row = page.locator(`[id="demand-status-${first}"]`);
+    await row.getByTestId('demand-approve').click({ timeout: 60_000 });
+    await confirmDialog(page, 'Approve demand status');
+    await expect(row.getByTestId('revaluation-queued')).toContainText('Revaluation queued for every unit', { timeout: 20_000 });
+    expect((await demandOf(finance.approver, productId)).find((r) => r.id === first)?.state).toBe('approved');
+    await page.context().close();
+  });
+
+  test('VERSION_OVERLAP: a later open-ended draft is refused (409), then supersede closes the first at its start', async () => {
+    const [first] = made;
+    const secondFrom = `${year}-07-01T00:00:00.000Z`;
+    const second = await draftDemand(finance.maintainer, productId, `${year}-07-01T00:00:00Z`);
+    made.push(second);
+    const refused = await approveDemand(finance.approver, second, false);
+    expect(refused.status).toBe(409);
+    expect(JSON.stringify(refused.body)).toContain('VERSION_OVERLAP');
+    expect(JSON.stringify(refused.body)).toContain(first);
+    const approved = await approveDemand(finance.approver, second, true);
+    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
+    expect(approved.body.state).toBe('approved');
+    expect(approved.body.revaluation).toMatchObject({ status: 'queued', from: secondFrom });
+    const rows = await demandOf(finance.approver, productId);
+    expect(rows.find((r) => r.id === first)).toMatchObject({ state: 'approved', effectiveTo: secondFrom });
   });
 });

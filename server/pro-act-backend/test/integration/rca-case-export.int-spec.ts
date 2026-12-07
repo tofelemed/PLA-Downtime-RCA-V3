@@ -2,7 +2,11 @@ import { createHash } from 'crypto';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { DataSource } from 'typeorm';
+import { ExportJob } from '../../src/exports/entities/export-job.entity';
 import { ExportJobsService } from '../../src/exports/export-jobs.service';
+import { drawnPresentation } from '../../src/exports/pdf/export-pdf';
+import { rcaCaseDocumentOf } from '../../src/exports/rca-case/rca-case-pdf';
 import { ApiError } from './support/plan-world';
 import { addCodedRootCause } from './support/rca-causes';
 import { CaseBody, RcaWorld } from './support/rca-world';
@@ -24,7 +28,7 @@ interface JobBody {
 
 /**
  * Item 2.5 on real Postgres: an `rca_case` export pins the case when it is requested (immutable content,
- * hashed file, display currency), renders through the export worker as a PDF, and follows the case's
+ * hashed file, USD), renders through the export worker as a PDF, and follows the case's
  * scope: a case the requester cannot read is 404, the job's content scope is the case's unit, and a
  * unit-limited user never sees the export of a tenant-wide case.
  */
@@ -132,12 +136,54 @@ describe('RCA case PDF export (item 2.5)', () => {
     expect(audit.map((a) => a.action)).toContain('export.requested');
   });
 
-  it('pins the display currency asked for', async () => {
-    const accepted = await request(body(caseA1.id, { currency: 'IRR' })).expect(
+  it('pins USD; a case PDF in IRR is refused at the DTO (422 VALIDATION_FAILED)', async () => {
+    const irr = await request(body(caseA1.id, { currency: 'IRR' })).expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
+    const accepted = await request(body(caseA1.id, { currency: 'USD' })).expect(
       202,
     );
     const jobId = (accepted.body as { jobId: string }).jobId;
-    expect((await job(jobId)).presentation).toMatchObject({ currency: 'IRR' });
+    expect((await job(jobId)).presentation).toMatchObject({ currency: 'USD' });
+  });
+
+  it('2.7: a job pinned in IRR before USD only renders in USD; an IRR claim of its pinned case is not printed', async () => {
+    const accepted = await request(body(caseA1.id)).expect(202);
+    const jobId = (accepted.body as { jobId: string }).jobId;
+    const claims = [
+      { currency: 'USD', amount: '25000', actions: 1 },
+      { currency: 'IRR', amount: '15000000000', actions: 1 },
+    ];
+    // stored JSON written before owner decision 9 (the job is still queued, so not yet immutable)
+    await env.rows(
+      `UPDATE export_jobs SET presentation = jsonb_set(presentation, '{currency}', '"IRR"'),
+              case_content = jsonb_set(case_content, '{outcome,claimed}', $2::jsonb)
+        WHERE id = $1`,
+      [jobId, JSON.stringify(claims)],
+    );
+    await env.app.get(ExportJobsService).runPending();
+    expect((await job(jobId)).state).toBe('completed');
+    const stored = await env.app
+      .get(DataSource)
+      .getRepository(ExportJob)
+      .findOneByOrFail({ id: jobId });
+    if (!stored.presentation) throw new Error('the job pins a presentation');
+    const latin = {
+      regular: 'Helvetica',
+      bold: 'Helvetica-Bold',
+      unicode: false,
+    };
+    const presentation = drawnPresentation(stored.presentation, latin);
+    const facts = new Map(
+      rcaCaseDocumentOf(stored, presentation)
+        .model.pages.flatMap((page) => page.blocks)
+        .flatMap((b) => (b.kind === 'facts' ? b.rows : [])),
+    );
+    expect(facts.get('Money shown in')).toBe('USD');
+    expect(facts.get('Claimed avoided loss')).toBe('25,000.00 USD');
+    expect([...facts.values()].join(' ')).not.toMatch(/IRR|not converted/);
   });
 
   it('refuses CSV, a missing case and mixed selectors', async () => {

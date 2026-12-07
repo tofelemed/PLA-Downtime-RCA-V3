@@ -73,12 +73,6 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
         quantity: '10',
       }),
       row({ component: NOT_BROKEN_DOWN, amount: '500', quantity: '5' }),
-      row({
-        component: 'rework_cost',
-        currency: 'IRR',
-        amount: null,
-        fx_missing: 1,
-      }),
       row({ component: 'rework_cost' }),
       row({
         component: 'yield_loss_variable_cost',
@@ -100,14 +94,6 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
     ]);
     const rework = groups.find((g) => g.key === 'rework_cost');
     expect(rework?.currencies).toEqual([
-      {
-        currency: 'IRR',
-        amount: null,
-        status: 'unvalued',
-        fxProvisional: false,
-        reasons: ['fx_rate_missing'],
-        lines: 1,
-      },
       {
         currency: 'USD',
         amount: '600',
@@ -143,7 +129,7 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
     ]);
   });
 
-  it('a component some of whose lines lack an FX rate is mixed with no amount (never a partial sum)', async () => {
+  it('a component some of whose stored lines have no USD amount is mixed with no amount (never a partial sum)', async () => {
     const { manager } = managerOf([
       row({
         component: 'lost_contribution',

@@ -32,30 +32,16 @@ export const VIEW_LABELS: Readonly<Record<TotalsView, string>> = {
 };
 
 /**
+ * 2.9.0: USD only: no FX conversion (owner decision 9). Contexts carry no FX snapshot; a component priced in another
+ * currency is unvalued with `currency_not_usd`; stored contexts and line snapshots are read in USD only.
  * 2.8.1: SME R9 — a reversal line carries the reversed line's approved value with the opposite sign (same
- * views, currencies and FX as approved), never re-priced (`reversal-valuation.ts`).
+ * views and currencies as approved), never re-priced (`reversal-valuation.ts`).
  * 2.8.0: SME V2 remainder — yield loss on rework (lost share valued like scrap; recorded recovery
  * movements first, the approved rework yield only where recovery is not recorded) and the contribution
  * displaced at a demand-constrained unit by rework time. 2.7.0: SME V7 provisional FX rates and the E3
  * line quality-class disposition.
  */
-export const VALUATION_ENGINE_VERSION = '2.8.1';
-
-/** SME V5: FX rate tables per purpose (never a market label such as "NIMA"; the source says where from). */
-export const FX_RATE_TYPES = ['economic', 'group_reporting', 'budget'] as const;
-export type FxRateType = (typeof FX_RATE_TYPES)[number];
-
-/** SME V6: event-date rate (default) or the average of the rates over the period's local month. */
-export const FX_DATE_RULES = ['event_date', 'period_average'] as const;
-export type FxDateRule = (typeof FX_DATE_RULES)[number];
-
-/** Policy v3 FX rule (V5 / V6); absent on v1 / v2 bodies, which use the `economic` table at the event date. */
-export interface FxRule {
-  rateType: FxRateType;
-  dateRule: FxDateRule;
-  /** period_average only: an average is refused when a rate in the month deviates more (ratio, e.g. 0.05) */
-  maxAverageDeviation: string | null;
-}
+export const VALUATION_ENGINE_VERSION = '2.9.0';
 
 /** SME V2 / E3: what happened to quality-loss tonnes. */
 export const QUALITY_DISPOSITIONS = ['scrap', 'downgrade', 'rework'] as const;
@@ -98,12 +84,12 @@ export interface ValuationPolicySnapshot {
   approved: boolean;
   defaultBasis: DefaultBasis;
   timeBasisRule: 'exclusive' | 'independent_components';
-  /** reporting currencies (D08: IRR and USD); every valued line is reported in each of them */
+  /** always `['USD']` (owner decision 9); a list because stored shapes and responses keep it (D-P2-1) */
   currencies: string[];
+  /** always 'none' from 2.9.0, kept for stored shapes (contexts frozen before it may hold 'snapshot') */
   fxPolicy: 'none' | 'snapshot';
   independentImpactCodeIds: string[];
   /** v3 only (kept off older snapshots so their run hashes are unchanged) */
-  fx?: FxRule;
   economic?: EconomicRules;
 }
 
@@ -119,19 +105,6 @@ export interface ValuationRateSnapshot {
   perUom: string;
   from: string;
   to: string | null;
-}
-
-/** An approved FX rate version: 1 `fromCurrency` = `rate` `toCurrency` over `[from, to)`. */
-export interface FxRateSnapshot {
-  id: string;
-  version: number;
-  fromCurrency: string;
-  toCurrency: string;
-  rate: string;
-  from: string;
-  to: string | null;
-  /** SME V7: an authorised provisional rate (written only when true, so older run hashes are unchanged) */
-  provisional?: true;
 }
 
 /** SME V3: an approved demand status of a product over `[from, to)` (sold out = demand constrained). */
@@ -195,11 +168,8 @@ export interface ValuationContext {
   engineVersion: string;
   policy: ValuationPolicySnapshot;
   rates: ValuationRateSnapshot[];
-  fx: FxRateSnapshot[];
   /** v3 economic view only: approved demand statuses of the period's products */
   demand?: DemandStatusSnapshot[];
-  /** v3 `period_average` only: the local month whose average rate converts every line of the period */
-  fxAverage?: { from: string; to: string };
   /** v3 economic view only (2.8.0): approved rework lots of the unit overlapping the period, with recoveries */
   reworkLots?: ReworkLotSnapshot[];
   /** v3 economic view only (2.8.0): approved rework yields of the slices' profiles (never in `rates`: no currency) */
@@ -258,13 +228,14 @@ export interface ValuationComponent {
 
 export interface CurrencyAmount {
   currency: string;
-  /** null when unvalued or when no approved FX rate covers a component's date (never estimated) */
+  /** null when unvalued or a component is priced in another currency (`currency_not_usd`; never converted) */
   amount: Dec | null;
   reason: string | null;
+  /** always empty from 2.9.0 (D-P2-2: kept for stored shapes until Phase 8) */
   fxRateIds: string[];
   /** true when every component was priced in this currency (no conversion) */
   native: boolean;
-  /** SME V7: converted with an authorised provisional FX rate (present only when true) */
+  /** stored history only (SME V7, before 2.9.0): converted with a provisional FX rate (present only when true) */
   provisional?: true;
 }
 

@@ -3,6 +3,7 @@ import { EntityManager } from 'typeorm';
 import { RcaAction } from '../rca/entities/rca-action.entity';
 import { RcaActionV2UpdateDto } from '../v2/rca/rca-actions-v2.dto';
 import { RCA } from '../rca/rca.entity';
+import { isReportingCurrency } from '../domain/valuation/reporting-currency';
 import { readRecommendations } from './rca-case-json';
 import { invalidBody, invalidReference, RcaScope } from './rca-scope';
 
@@ -55,7 +56,7 @@ export function assertNoDeclaredBaseline(body: RcaActionV2UpdateDto): void {
   );
 }
 
-/** 422 for an inconsistent action: window order, a claim without currency, a foreign owner. */
+/** 422 for an inconsistent action: window order, a claim without USD (a stored IRR included), a foreign owner. */
 export async function assertActionConsistent(
   manager: EntityManager,
   scope: RcaScope,
@@ -70,11 +71,14 @@ export async function assertActionConsistent(
       'the verification window needs a start before its end',
     );
   }
-  if ((action.claimedAvoidedLoss ?? null) !== null && !action.claimedCurrency) {
+  if (
+    (action.claimedAvoidedLoss ?? null) !== null &&
+    !isReportingCurrency(action.claimedCurrency)
+  ) {
     throw invalidBody(
       'VALIDATION_FAILED',
       'claimedCurrency',
-      'a claimed avoided loss needs its currency (IRR or USD)',
+      'a claimed avoided loss needs its currency (USD)',
     );
   }
   if (action.ownerId && !(await isMember(manager, scope, action.ownerId)))

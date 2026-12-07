@@ -6,7 +6,6 @@ import { GradeTransitionStandard } from '../../profiles/entities/transition-stan
 import { UnitStream } from '../../plant-model/entities/unit-stream.entity';
 import { PlantFlowRoute } from '../../plant-model/entities/plant-flow-route.entity';
 import { UnitImpactRule } from '../../plant-model/entities/unit-impact-rule.entity';
-import { FxRate } from '../../valuation/entities/fx-rate.entity';
 import { DemandStatus } from '../../valuation/entities/demand-status.entity';
 import { PROFILE_APPROVERS } from '../profiles/profile-roles';
 import { FINANCE_APPROVERS } from '../valuation/valuation-roles';
@@ -152,16 +151,6 @@ export const VERSION_APPROVALS: ApprovalDefinition[] = [
     summary: "concat('Asset ', r.assetId, ' · fraction ', r.fraction)",
     href: "'/master-data/unit-impact-rules#unit-impact-rule-' || r.id",
     resource: 'unit-impact-rules',
-  },
-  {
-    kind: 'fx-rate',
-    label: 'Exchange rate',
-    entity: FxRate,
-    roles: FINANCE_APPROVERS,
-    title: "r.fromCurrency || ' → ' || r.toCurrency",
-    summary: "concat(r.rate, ' · ', r.rateType)",
-    href: "'/finance/fx/' || r.id",
-    resource: 'fx-rates',
   },
   {
     kind: 'demand-status',

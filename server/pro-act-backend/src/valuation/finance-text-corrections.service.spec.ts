@@ -2,7 +2,6 @@ import { RequestContext } from '../common/context/request-context';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 import { DemandStatusesService } from './demand-statuses.service';
 import { FinanceTextCorrectionsService } from './finance-text-corrections.service';
-import { FxRatesService } from './fx-rates.service';
 import { ValuationPoliciesService } from './valuation-policies.service';
 
 const TENANT = '00000000-0000-4000-8000-0000000000aa';
@@ -39,9 +38,6 @@ function build(policy: Partial<AccountingPolicy> = {}) {
   const row = { id: ID, tenantId: TENANT };
   const service = new FinanceTextCorrectionsService(
     {
-      get: jest.fn().mockResolvedValue({ ...row, rate: '600000' }),
-    } as unknown as FxRatesService,
-    {
       get: jest.fn().mockResolvedValue(row),
     } as unknown as DemandStatusesService,
     {
@@ -51,25 +47,11 @@ function build(policy: Partial<AccountingPolicy> = {}) {
     } as unknown as ValuationPoliciesService,
     repo as never,
     repo as never,
-    repo as never,
   );
   return { service, update };
 }
 
 describe('FinanceTextCorrectionsService (QA re-test N3)', () => {
-  it('changes only the FX source text (trimmed), never the figures', async () => {
-    const { service, update } = build();
-    await service.fxSource(
-      context(),
-      ID,
-      '  Planning rate agreed by finance  ',
-    );
-    expect(update).toHaveBeenCalledWith(
-      { id: ID, tenantId: TENANT },
-      { source: 'Planning rate agreed by finance' },
-    );
-  });
-
   it('changes only the demand evidence and refuses blank text', async () => {
     const { service, update } = build();
     await service.demandEvidence(context(), ID, 'Unmet orders');
@@ -109,7 +91,7 @@ describe('FinanceTextCorrectionsService (QA re-test N3)', () => {
   it('needs a tenant-wide grant', async () => {
     const { service, update } = build();
     await expect(
-      service.fxSource(context(true), ID, 'x'),
+      service.demandEvidence(context(true), ID, 'x'),
     ).rejects.toMatchObject({ response: { code: 'TENANT_SCOPE_REQUIRED' } });
     expect(update).not.toHaveBeenCalled();
   });

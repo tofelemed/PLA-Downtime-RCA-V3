@@ -45,11 +45,11 @@ export function verificationHelp(): CardHelpContent {
 /** "About attributed losses" (page 30 rulings 20, 21). */
 export function attributedHelp({ declared }: { declared: boolean }): CardHelpContent {
   const sections: HelpSection[] = [
-    { heading: 'What it shows', text: 'Loss lines of the periods this event touched, as accounted: the quantity per loss kind and unit, and its value in the display currency.' },
+    { heading: 'What it shows', text: 'Loss lines of the periods this event touched, as accounted: the quantity per loss kind and unit, and its value in US dollars.' },
     { heading: 'Approved and provisional', text: 'Approved: the lines of the period’s published revision. Provisional: an open revision’s proposals.' },
     {
       heading: 'Value',
-      text: 'In USD by default (IRR on the switch); "Not valued" says why a line has no value, and a zero value says why it is zero ("no lost sale" when demand was not constrained); the value basis is the plant’s valuation view. Lines are never added up here. When the event touched more periods than are listed, a note says so.',
+      text: 'In US dollars; "Not valued" says why a line has no value, and a zero value says why it is zero ("no lost sale" when demand was not constrained); the value basis is the plant’s valuation view. Lines are never added up here. When the event touched more periods than are listed, a note says so.',
     },
   ];
   if (declared) sections.push({ heading: 'On a declared plant', text: 'Stops create no loss lines: the day’s loss is declared by the OT system and split by reason.' });

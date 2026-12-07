@@ -26,7 +26,7 @@ export function profilesHelp(): CardHelpContent {
       },
       {
         heading: 'Valuation rates',
-        text: 'Finance’s rates per quantity, in USD or IRR as recorded. Losses are valued only after finance approves a valuation policy; a missing rate leaves a loss “Not valued”, never 0.',
+        text: 'Finance’s rates per quantity, in US dollars. Losses are valued only after finance approves a valuation policy; a missing rate leaves a loss “Not valued”, never 0.',
       },
       {
         heading: 'Who can change them',

@@ -15,34 +15,34 @@ const table = (rows: Array<Array<string | number | null>>) => ({
 const documentOf = (sections: ReportDocument['sections']) =>
   ({ kind: 'daily', title: 'Daily', sections }) as unknown as ReportDocument;
 
-describe('report exports in one reporting currency (settings audit, 21 Oct 2026)', () => {
-  it('keeps the rows in the chosen currency and the rows without one; never converts', () => {
+describe('report exports in USD, the one reporting currency (owner decision 9)', () => {
+  it('keeps the USD rows and the rows without a currency; a row stored in IRR (history) is left out, never converted', () => {
     const out = inReportingCurrency(
       documentOf([
         table([
-          ['Gearbox', 1200, 'USD'],
-          ['Gearbox', 50_400_000_000, 'IRR'],
+          ['Gearbox', 8400, 'USD'],
+          ['Gearbox', 5_040_000_000, 'IRR'],
           ['Not valued', null, null],
         ]),
       ]),
-      'IRR',
+      'USD',
     );
     expect(out.sections[0]).toMatchObject({
       rows: [
-        ['Gearbox', 50_400_000_000, 'IRR'],
+        ['Gearbox', 8400, 'USD'],
         ['Not valued', null, null],
       ],
     });
   });
 
-  it('says when nothing was reported in the chosen currency', () => {
+  it('says when nothing was reported in USD', () => {
     const out = inReportingCurrency(
-      documentOf([table([['Gearbox', 1200, 'USD']])]),
-      'IRR',
+      documentOf([table([['Gearbox', 5_040_000_000, 'IRR']])]),
+      'USD',
     );
     expect(out.sections[0]).toMatchObject({
       rows: [],
-      note: 'Not reported in IRR.',
+      note: 'Not reported in USD.',
     });
   });
 

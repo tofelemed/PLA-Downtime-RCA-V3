@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
 import { NOW } from '../page19-fixtures';
 import { renderWorkspace, stubWorkspace } from '../page19-render';
@@ -53,6 +53,25 @@ describe('page 19 phase E: add action (ruling 37)', () => {
     fireEvent.change(within(form).getByLabelText('Verifier'), { target: { value: 'u-farid' } });
     expect(add).toBeDisabled();
     expect(describedBy(add)).toMatch(/verifier/i);
+  });
+
+  it('USD only (owner decision 9): the claim currency offers "No currency" or "USD"; a 25,000 claim is sent in USD', async () => {
+    const answer = vi.mocked(fetch);
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === 'POST') bodies.push(JSON.parse(String(init.body)));
+      return answer(input, init);
+    }));
+    renderWorkspace('/rca/c2/actions');
+    const form = await screen.findByTestId('action-form', {}, LAZY);
+    const currency = within(form).getByLabelText('Claim currency');
+    expect(within(currency).getAllByRole('option').map((option) => option.textContent)).toEqual(['No currency', 'USD']);
+    fireEvent.change(within(form).getByLabelText(/^Action/), { target: { value: 'Replace Extruder1 gearbox bearing' } });
+    fireEvent.change(within(form).getByLabelText('Claimed avoided loss'), { target: { value: '25000' } });
+    fireEvent.change(currency, { target: { value: 'USD' } });
+    fireEvent.click(within(form).getByTestId('add-action'));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ title: 'Replace Extruder1 gearbox bearing', claimedAvoidedLoss: '25000', claimedCurrency: 'USD' });
   });
 });
 

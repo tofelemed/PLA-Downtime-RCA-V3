@@ -4,7 +4,6 @@ import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import type { BadActorRankBy, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -42,9 +41,8 @@ function useBadActorScreen(latestMonth: string) {
   const [params, setParams] = useSearchParams();
   const dates = usePlantDates();
   const preference = useCalendarPreference();
-  const { currency } = useDisplayCurrency();
   const filters = filtersFromParams(params, latestMonth);
-  const query = useBadActorReport(badActorQuery(filters, currency));
+  const query = useBadActorReport(badActorQuery(filters));
   const report = query.data?.data;
   const windowText = report ? reviewWindowText(report, { timeZone: dates.timezone, ...preference }) : undefined;
   const change = (patch: Partial<BadActorFilters>) => setParams(paramsFromFilters({ ...filters, ...patch }), { replace: true });

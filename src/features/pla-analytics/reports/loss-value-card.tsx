@@ -5,8 +5,7 @@ import { LEDGER_LABELS } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { StatusIcon } from '@/lib/icons';
 import { AnalyticsCard } from '../components/analytics-card';
 import { lossValueQuery, type AnalyticsScope } from '../model/analytics-scope';
@@ -49,18 +48,18 @@ const NOT_VALUED = (
 
 /**
  * Loss value per unit (Reports 2.6, the monthly statement, Loss valuation): one valuation view of the chosen ledger in US
- * dollars (each reported currency when there is none; nothing converted), the figure alone under "Value (USD)", a missing
+ * dollars (owner decision 9: a legacy amount in another currency reads "—", nothing converted), the figure alone under "Value (USD)", a missing
  * amount "Not valued (reason)", never 0. "Provisional" means a draft period is included (ruling 9); partly valued and
  * provisional-rate amounts are flagged on their rows. Units 20 per page; the server total as the footer.
  */
+const USD_ONLY = [REPORTING_CURRENCY] as const;
+
 export function LossValueCard(props: LossValueCardProps) {
   const { scope, metric = 'margin', info, help, titleHidden, viewLabel, unitLink } = props;
   const env = useEventHubEnv();
   const reportQuery = { ...lossValueQuery(scope), metric };
   const query = useReport<LossValueReportView>('loss-value', reportQuery, env.timezone);
   const data = query.data?.data;
-  const { currency } = useDisplayCurrency();
-  const currencies = entriesInCurrency(data?.total.currencies.map((c) => c.currency) ?? [], (c) => c, currency);
   return (
     <AnalyticsCard
       title={titleOf(props, data?.label ?? METRIC_WORDS[metric])}
@@ -76,7 +75,7 @@ export function LossValueCard(props: LossValueCardProps) {
       note={`Valued from each period's calculation · ${revisionSelectionLabel(scope.approvedOnly).toLowerCase()}.`}
       badge={nothingValued(data) ? NOT_VALUED : undefined}
     >
-      {data && <LossValueTable report={data} currencies={currencies} unitName={env.unitName} unitLink={unitLink} viewLabel={viewLabel} />}
+      {data && <LossValueTable report={data} currencies={USD_ONLY} unitName={env.unitName} unitLink={unitLink} viewLabel={viewLabel} />}
     </AnalyticsCard>
   );
 }

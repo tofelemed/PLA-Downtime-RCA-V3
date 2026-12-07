@@ -17,7 +17,7 @@ const FIGURES: HelpSection = {
     { term: 'Component', text: 'One economic part, in the report’s order. “Not broken down” and “Not valued” come last.' },
     { term: 'Value (USD) · Economic impact', text: 'The part’s value in US dollars. Salvage is negative: it reduces the cost of scrap. A part with a missing value reads “Not valued”; its reasons are in Notes.' },
     { term: 'Quantity', text: 'The quantity the part applies to, in each unit of measure.' },
-    { term: 'Notes', text: '“partly valued”, “provisional FX rate”, and the reasons a value is missing.' },
+    { term: 'Notes', text: '“partly valued” and the reasons a value is missing.' },
     { term: 'Total', text: 'The economic-impact total, with the number of parts it covers. Not shown when the table has a single row.' },
   ],
 };
@@ -36,7 +36,7 @@ const LEAD: HelpSection = {
 const VIEW =
   'Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework. It is never added to contribution margin, standard cost or operational cost.';
 
-const MISSING = `A part with a line that lacks an approved exchange rate reads “Not valued”, never a partial sum. “No economic value in these periods.” means the valuation policy has no economic view, or no loss line was valued in it. ${FINANCE_INPUTS} ${LEFT_OUT}`;
+const MISSING = `A part with a line that lacks an approved price reads “Not valued”, never a partial sum. “No economic value in these periods.” means the valuation policy has no economic view, or no loss line was valued in it. ${FINANCE_INPUTS} ${LEFT_OUT}`;
 
 /** The economic impact card, one row per economic part (page 7 rulings 12, 13, 15 and 17). */
 export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
@@ -44,7 +44,7 @@ export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
     { heading: 'How the figures fit together', lines: FIT_LINES },
     FIGURES,
     LEAD,
-    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} When no dollar value exists, the table shows the first currency reported.` },
+    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} A part without a dollar value reads “—”.` },
     ledgerPart(input, 'line values'),
     ...(input.isDeclared ? [declaredPart('its parts price')] : []),
     { heading: 'When figures are missing', text: MISSING },

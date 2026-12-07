@@ -31,7 +31,7 @@ dotenv.config();
 
 const logger = new Logger('DemoValuationSeed');
 
-/** D08 reporting currency the demo rates are entered in; IRR comes from the approved FX rate. */
+/** The only reporting currency (USD only, owner decision 9): the demo rates are entered in USD. */
 const CURRENCY = 'USD';
 const EFFECTIVE_FROM = '2026-10-01T00:00:00Z';
 const DEMO_EMAIL = 'manager@acme.com';

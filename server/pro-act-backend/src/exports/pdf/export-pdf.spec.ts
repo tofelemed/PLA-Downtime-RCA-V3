@@ -1,163 +1,15 @@
+import {
+  allText,
+  candidate,
+  LATIN,
+  PERSIAN_FONT,
+  PLANT,
+  pdfJob as job,
+  pdfSource as source,
+} from '../../../test/fixtures/exports/pdf-export';
 import { ExportJob } from '../entities/export-job.entity';
-import { RenderSource, reviewedOf } from '../export-report';
-import { ExportPdfWriter, pdfDocumentOf } from './export-pdf';
-import { drawDocument } from './pdf-draw';
-import { latinOnly, PdfFonts, resolvePdfFonts } from './pdf-fonts';
+import { pdfDocumentOf } from './export-pdf';
 import { PAGE_LINES, linesOf } from './pdf-layout';
-import { ExportPresentation, PdfBlock } from './pdf-model';
-import { PdfInfo, PdfSink, PdfSurface, PdfTextStyle } from './pdf-surface';
-
-const SLICE = '11111111-1111-4111-8111-111111111111';
-const LATIN: PdfFonts = {
-  regular: 'Helvetica',
-  bold: 'Helvetica-Bold',
-  unicode: false,
-};
-const PERSIAN_FONT: PdfFonts = {
-  regular: '/fonts/v.ttf',
-  bold: '/fonts/v.ttf',
-  unicode: true,
-};
-
-const PLANT: ExportPresentation = {
-  plantName: 'Bandar Imam',
-  timezone: 'Asia/Tehran',
-  calendar: 'gregorian',
-  digits: 'latin',
-  currency: 'USD',
-};
-
-/** An accepted availability candidate caused by a stop, with or without a reason code. */
-const candidate = (reasonCodeId: string | null, quantity: string) => ({
-  lossLineId: `cand-${quantity}`,
-  autoKey: quantity,
-  sliceId: SLICE,
-  kind: 'availability',
-  quantity,
-  basis: 'planning_rate',
-  reasonCodeId,
-  impactCodeId: null,
-  causeEventId: 'event-1',
-  state: 'accepted',
-  effectiveQuantity: quantity,
-});
-
-function job(overrides: Partial<ExportJob> = {}): ExportJob {
-  return {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    reportType: 'period_summary',
-    format: 'pdf',
-    revisionSelector: 'published',
-    filters: {
-      from: '2026-10-11T20:30:00.000Z',
-      to: '2026-10-12T20:30:00.000Z',
-      unitIds: null,
-      revisionIds: null,
-    },
-    presentation: PLANT,
-    requestedBy: 'user-1',
-    createdAt: new Date('2026-10-13T06:00:00.000Z'),
-    counts: {
-      accepted: 1,
-      processed: 0,
-      quarantined: 0,
-      rejected: 0,
-      pending: 1,
-    },
-    ...overrides,
-  } as ExportJob;
-}
-
-function source(
-  options: { provisional?: boolean; lines?: number } = {},
-): RenderSource {
-  const lines = Array.from({ length: options.lines ?? 0 }, (_, i) => ({
-    id: `manual-${i}`,
-    action: 'manual',
-    autoKey: null,
-    sliceId: SLICE,
-    kind: 'availability',
-    quantity: '1.005',
-    uom: 't',
-    basis: 'planning_rate',
-    reasonCodeId: null,
-    impactCodeId: null,
-    reason: 'pump trip',
-  }));
-  return {
-    periodId: 'period-1',
-    unitId: 'unit-1',
-    unitName: 'Reactor 1',
-    revisionId: 'revision-1',
-    revision: 2,
-    snapshotId: 'snapshot-1',
-    approvedAt: '2026-10-12T21:00:00.000Z',
-    sliceProducts: { [SLICE]: { productId: 'p-1', productName: 'HDPE' } },
-    selfApproved: false,
-    reviewed: reviewedOf({
-      reviewed: {
-        utcStart: '2026-10-12T02:30:00.000Z',
-        utcEnd: '2026-10-12T10:30:00.000Z',
-        run: { id: 'run-1' },
-        actuals: [{ sliceId: SLICE, qualityState: 'good', coverageRatio: '1' }],
-        slices: [
-          {
-            sliceId: SLICE,
-            uom: 't',
-            target: '1000',
-            actual: '850.125',
-            gap: '149.875',
-            attributed: '149.875',
-            toleranceAdjustment: '0',
-            residual: '0',
-            overAccounted: null,
-            overproduction: null,
-            flags: [],
-          },
-        ],
-        candidates: [],
-        lines,
-        valuation: {
-          engineVersion: '1',
-          policyId: 'pol',
-          policyVersion: 1,
-          approved: true,
-          defaultView: 'contribution_margin',
-          currencies: ['USD', 'IRR'],
-          timeBasisRule: 'r',
-          fxPolicy: 'f',
-          lines: [],
-          slices: ['USD', 'IRR'].map((currency) => ({
-            sliceId: SLICE,
-            view: 'contribution_margin',
-            currency,
-            amount: currency === 'USD' ? '1234.5' : '51234567.5',
-            nativeAmount: '1',
-            status: 'valued',
-            reasons: [],
-            unvaluedQuantity: '0',
-            unvaluedSeconds: '0',
-            valuedLines: 1,
-            unvaluedLines: 0,
-            fxMissingLines: 0,
-            fxProvisionalLines:
-              options.provisional && currency === 'USD' ? 1 : 0,
-            fxRateIds: [],
-          })),
-        },
-      },
-    }),
-  };
-}
-
-const allText = (blocks: PdfBlock[]) =>
-  blocks.flatMap((b) => {
-    if (b.kind === 'facts') return b.rows.flatMap(([k, v]) => [k, v]);
-    if (b.kind === 'table')
-      return [...b.columns.map((c) => c.label), ...b.rows.flat()];
-    return [b.text];
-  });
 
 describe('PDF export layout', () => {
   it('prints the cover, the approved section and its table on the plant clock in USD by default', () => {
@@ -190,33 +42,52 @@ describe('PDF export layout', () => {
     expect(model.info.createdAt.toISOString()).toBe('2026-10-13T06:00:00.000Z');
   });
 
-  it('prints money in IRR when asked, without a minor unit', () => {
+  it('a job pinned in IRR before USD only (stored history) prints USD; the IRR total of the old snapshot is not printed', () => {
     const { model } = pdfDocumentOf(
-      job({ presentation: { ...PLANT, currency: 'IRR' } }),
+      job({ presentation: { ...PLANT, currency: 'IRR' } as never }),
       [source()],
       LATIN,
     );
-    expect(allText(model.pages[0].blocks)).toContain('51,234,568 IRR');
+    const text = allText(model.pages[0].blocks);
+    expect(text).toContain('1,234.50 USD');
+    expect(text).toContain('USD');
+    expect(text.join(' ')).not.toMatch(/IRR|51,234,568/);
   });
 
-  it('labels values with a provisional FX rate on the section and every page header', () => {
+  it('a snapshot with an IRR total only prints "Not valued" in its value cell, never the IRR figure (as the CSV: unvalued, not_valued)', () => {
+    const { model } = pdfDocumentOf(job(), [source({ usd: false })], LATIN);
+    const tables = model.pages[0].blocks.filter((b) => b.kind === 'table');
+    const row = tables.flatMap((t) => t.rows).find((r) => r[0] === 'HDPE');
+    expect(row).toEqual([
+      'HDPE',
+      't',
+      '1,000.00',
+      '850.13',
+      '149.88',
+      '149.88',
+      '0.00',
+      'Not valued',
+      'Good',
+    ]);
+    const text = allText(model.pages[0].blocks).join(' ');
+    expect(text).not.toMatch(/IRR|51,234,568/);
+  });
+
+  it('no FX note: an old snapshot that counted provisional FX lines prints a plain approved value', () => {
     const { model } = pdfDocumentOf(
       job(),
       [source({ provisional: true })],
       LATIN,
     );
     const [page] = model.pages;
-    expect(page.header.status).toBe('APPROVED · PROVISIONAL FX');
-    expect(page.header.tone).toBe('provisional');
+    expect(page.header.status).toBe('APPROVED');
+    expect(page.header.tone).toBe('approved');
     const text = allText(page.blocks);
-    expect(text).toContain(
-      'Approved · values marked * use a provisional FX rate',
-    );
-    expect(text).toContain('1,234.50 USD *');
-    expect(text).toContain('f; values marked * use a provisional FX rate');
+    expect(text).toContain('1,234.50 USD');
+    expect(text.join(' ')).not.toMatch(/provisional|FX|\*|Exchange rates/i);
   });
 
-  it('Marun E2E: names the valuation basis and the exchange-rate source of the loss values', () => {
+  it('Marun E2E: names the valuation basis of the loss values', () => {
     const { model } = pdfDocumentOf(job(), [source()], LATIN);
     const blocks = model.pages[0].blocks;
     const facts = blocks.flatMap((b) => (b.kind === 'facts' ? b.rows : []));
@@ -227,22 +98,15 @@ describe('PDF export layout', () => {
           'Loss value basis',
           'Contribution margin (valuation policy version 1)',
         ],
-        ['Exchange rates', 'f'],
       ]),
     );
-    const snapshot = source();
-    const valuation = snapshot.reviewed.valuation;
-    if (!valuation) throw new Error('fixture has a valuation');
-    valuation.fxPolicy = 'snapshot';
+    expect(facts.map(([label]) => label)).not.toContain('Exchange rates');
     const economic = source();
     if (economic.reviewed.valuation)
       economic.reviewed.valuation.defaultView = 'economic_impact';
-    const mixed = pdfDocumentOf(job(), [snapshot, economic], LATIN).model;
+    const mixed = pdfDocumentOf(job(), [source(), economic], LATIN).model;
     expect(mixed.pages[0].header.subtitle).toContain(
       'Loss values: several bases (see each revision)',
-    );
-    expect(allText(mixed.pages[0].blocks)).toContain(
-      'rates frozen in the approval snapshot',
     );
   });
 
@@ -378,126 +242,5 @@ describe('PDF export layout', () => {
     expect(() => pdfDocumentOf(job({ presentation: null }), [], LATIN)).toThrow(
       'presentation',
     );
-  });
-});
-
-class FakeSurface implements PdfSurface {
-  pages = 0;
-  readonly texts: Array<{
-    text: string;
-    y: number;
-    style: PdfTextStyle;
-    page: number;
-  }> = [];
-  ended = false;
-  addPage() {
-    this.pages += 1;
-  }
-  text(text: string, _x: number, y: number, style: PdfTextStyle) {
-    this.texts.push({ text, y, style, page: this.pages });
-  }
-  rule() {
-    /* lines are not asserted */
-  }
-  end() {
-    this.ended = true;
-    return Promise.resolve();
-  }
-}
-
-describe('PDF drawing', () => {
-  it('draws every page with its header, status colour and footer inside the page', async () => {
-    const sources = Array.from({ length: 6 }, () =>
-      source({ provisional: true }),
-    );
-    const { model } = pdfDocumentOf(job(), sources, LATIN);
-    expect(model.pages.length).toBeGreaterThan(1);
-    const surface = new FakeSurface();
-    await drawDocument(model, surface);
-    expect(surface.pages).toBe(model.pages.length);
-    expect(surface.ended).toBe(true);
-    const status = surface.texts.filter(
-      (t) => t.text === 'APPROVED · PROVISIONAL FX',
-    );
-    expect(status).toHaveLength(model.pages.length);
-    expect(status[0].style.color).toBe('#92400e');
-    expect(Math.max(...surface.texts.map((t) => t.y))).toBeLessThan(595 - 20);
-  });
-
-  it('QA re-test N4: a long reason wraps inside its row and the next row starts below it', async () => {
-    const long = source({ lines: 2 });
-    long.reviewed.lines[0].reason =
-      'MECH-GEARBOX · Gearbox failure — bearing seized on the main drive after the restart';
-    long.reviewed.lines[1].reason = 'SPEED-LOSS · Reduced extrusion rate';
-    const { model } = pdfDocumentOf(
-      job({ reportType: 'loss_lines' }),
-      [long],
-      LATIN,
-    );
-    const surface = new FakeSurface();
-    await drawDocument(model, surface);
-    const firstLine = surface.texts.find((t) => t.text.startsWith('MECH'));
-    const second = surface.texts.find((t) => t.text.startsWith('SPEED'));
-    const firstRowLines = surface.texts.filter(
-      (t) => t.y >= (firstLine?.y ?? 0) && t.y < (second?.y ?? 0),
-    );
-    expect(firstLine && second).toBeTruthy();
-    const reasonLines = firstRowLines.filter(
-      (t) => t.style.width === firstLine?.style.width,
-    );
-    expect(reasonLines.length).toBeGreaterThan(1);
-    const lastOfFirst = Math.max(...reasonLines.map((t) => t.y));
-    expect(second?.y ?? 0).toBeGreaterThan(lastOfFirst);
-    for (const page of model.pages) {
-      expect(
-        page.blocks.reduce((sum, b) => sum + linesOf(b), 0),
-      ).toBeLessThanOrEqual(PAGE_LINES);
-    }
-  });
-
-  it('the writer hands the info to the surface factory and returns the printed rows', async () => {
-    const writer = new ExportPdfWriter();
-    const surface = new FakeSurface();
-    let received: PdfInfo | null = null;
-    writer.fonts = () => LATIN;
-    writer.surfaces = (_sink: PdfSink, info: PdfInfo) => {
-      received = info;
-      return Promise.resolve(surface);
-    };
-    const rows = await writer.write(job(), [source()], {
-      write: () => Promise.resolve(),
-    });
-    expect(rows).toBe(1);
-    expect(received).toEqual({
-      title: 'Period summary · Bandar Imam',
-      subject:
-        '2026-10-12 00:00 – 2026-10-13 00:00 · Loss values: Contribution margin',
-      createdAt: new Date('2026-10-13T06:00:00.000Z'),
-    });
-  });
-});
-
-describe('PDF fonts', () => {
-  it('uses Helvetica unless a Persian-capable font is configured', () => {
-    expect(
-      resolvePdfFonts({ EXPORT_PDF_FONT: null, EXPORT_PDF_FONT_BOLD: null }),
-    ).toEqual(LATIN);
-    expect(
-      resolvePdfFonts({
-        EXPORT_PDF_FONT: '/f/r.ttf',
-        EXPORT_PDF_FONT_BOLD: '/f/b.ttf',
-      }),
-    ).toEqual({ regular: '/f/r.ttf', bold: '/f/b.ttf', unicode: true });
-    expect(
-      resolvePdfFonts({
-        EXPORT_PDF_FONT: '/f/r.ttf',
-        EXPORT_PDF_FONT_BOLD: null,
-      }),
-    ).toEqual({ regular: '/f/r.ttf', bold: '/f/r.ttf', unicode: true });
-  });
-
-  it('replaces what Helvetica cannot draw', () => {
-    expect(latinOnly('Reactor – 1 · ok')).toBe('Reactor – 1 · ok');
-    expect(latinOnly('واحد 1')).toBe('???? 1');
   });
 });

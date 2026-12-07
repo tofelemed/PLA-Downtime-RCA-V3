@@ -26,7 +26,7 @@ const COUNT_LINES = [
   'An investigation that names a code in two causes counts once in Investigations and twice in Causes recorded.',
   'Causes count as recorded in the investigations.',
 ];
-const LOSS_RANK_LINE = '“Approved loss” ranking orders the 20 codes named most often by their approved loss in the display currency; a code outside those 20 is not listed, however large its loss.';
+const LOSS_RANK_LINE = '“Approved loss” ranking orders the 20 codes named most often by their approved loss in US dollars; a code outside those 20 is not listed, however large its loss.';
 const NO_CODE_LINE = 'Investigations naming no code of the library are not ranked; Cause portfolio lists them in its “No root-cause code” row.';
 
 const CAUSE_TERMS: readonly HelpTerm[] = [
@@ -36,7 +36,7 @@ const CAUSE_TERMS: readonly HelpTerm[] = [
 ];
 const LOSS_TERM: HelpTerm = {
   term: 'Approved loss',
-  text: 'The approved loss of the events and loss lines linked to those investigations, the same figure as each investigation’s outcome; “No approved loss” when none is linked; “Not valued” when no approved price applies, never 0; “partly valued” and “provisional exchange rate” as on the outcome.',
+  text: 'The approved loss of the events and loss lines linked to those investigations, the same figure as each investigation’s outcome; “No approved loss” when none is linked; “Not valued” when no approved price applies, never 0; “partly valued” as on the outcome.',
 };
 
 const DRILL_TERM: HelpTerm = {

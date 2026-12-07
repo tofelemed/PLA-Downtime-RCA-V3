@@ -13,7 +13,7 @@ describe('pending approvals inbox (isolated proact_test)', () => {
   const env = new ActualsWorld();
   let superAdmin = '',
     profileId = '',
-    fxId = '',
+    demandId = '',
     actor = '';
   const read = async (token = superAdmin, query = '') =>
     (
@@ -52,21 +52,10 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     });
     profileId = await profile(env.world.unitA1, 'inbox-test');
     await profile(env.world.unitA2, 'inbox-test');
-    const fx = await env
-      .post(
-        'fx-rates',
-        {
-          fromCurrency: 'USD',
-          toCurrency: 'IRR',
-          rate: '600000',
-          rateType: 'economic',
-          effectiveFrom: '2027-01-01T00:00:00Z',
-          source: 'Test fixing (page 55: source required on new drafts)',
-        },
-        superAdmin,
-      )
-      .expect(201);
-    fxId = (fx.body as { id: string }).id;
+    const status = { status: 'demand_constrained', evidence: 'Sold out' };
+    const body = { ...status, productId: env.products.p1, effectiveFrom: A };
+    const res = await env.post('demand-statuses', body, superAdmin).expect(201);
+    demandId = (res.body as { id: string }).id;
   });
   afterAll(() => env.stop());
   it('reads every catalog query without writing and isolates tenants', async () => {
@@ -75,7 +64,7 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     );
     const result = await read();
     expect(result.items.map((item) => item.kind)).toEqual(
-      expect.arrayContaining(['profile', 'fx-rate']),
+      expect.arrayContaining(['profile', 'demand-status']),
     );
     expect(
       await env.rows(
@@ -85,12 +74,11 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     expect((await read(env.adminB)).items).toEqual([]);
   });
   it('routes finance and manager records to their actual approval roles', async () => {
-    expect(
-      (await read(env.approver)).items.every((item) => item.kind !== 'fx-rate'),
-    ).toBe(true);
+    const approverKinds = (await read(env.approver)).items.map((i) => i.kind);
+    expect(approverKinds).not.toContain('demand-status');
     expect(
       (await read(env.financeApprover)).items.map((item) => item.id),
-    ).toContain(fxId);
+    ).toContain(demandId);
     expect(
       (await read(env.financeApprover)).items.some(
         (item) => item.kind === 'profile',
@@ -376,9 +364,17 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     await runner.connect();
     try {
       const migration = new ApprovalInboxIndexes1794190800000();
+      // the whole round trip is rolled back: `UsdOnlyData` (P2, D-P2-10) dropped `fx_rates`, so an empty stand-in
+      // with this migration's index lets its down run at head; DDL is transactional in Postgres
+      await runner.startTransaction();
+      await runner.query(
+        'CREATE TABLE fx_rates (id uuid, tenant_id uuid, created_at timestamptz, state varchar)',
+      );
+      await runner.query(
+        `CREATE INDEX "IDX_approval_inbox_fx_rates" ON fx_rates (tenant_id, created_at, id) WHERE state = 'draft'`,
+      );
       await migration.down(runner);
       await migration.up(runner);
-      await runner.startTransaction();
       await runner.query('SET LOCAL enable_seqscan = off');
       const plan: unknown = await runner.query(
         "EXPLAIN (ANALYZE, FORMAT JSON) SELECT id, created_at FROM production_profiles WHERE tenant_id = $1 AND state = 'draft' ORDER BY created_at, id LIMIT 21",
@@ -407,6 +403,17 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     } while (cursor);
     expect(ids).toEqual(all.items.map((item) => item.kind + ':' + item.id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('the FX routes are gone and the inbox no longer knows fx-rate', async () => {
+    const fx = { fromCurrency: 'USD', toCurrency: 'IRR', rate: '600000' };
+    const source = { source: 'Planning rate' };
+    const draft = { ...fx, ...source, effectiveFrom: '2026-10-01T00:00:00Z' };
+    await env.get('fx-rates', env.finance).expect(404);
+    await env.post('fx-rates', draft, env.finance).expect(404);
+    const path = `fx-rates/${randomUUID()}/source`;
+    await env.patch(path, source, '"1"', env.finance).expect(404);
+    const inbox = 'approval-inbox?kind=fx-rate'; // "Unknown approval kind"
+    await env.get(inbox, env.financeApprover).expect(400);
   });
   it('validates filters, limits and cursor binding', async () => {
     await env.get('approval-inbox?limit=101', superAdmin).expect(422);

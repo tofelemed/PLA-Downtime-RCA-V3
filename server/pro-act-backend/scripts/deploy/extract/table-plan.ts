@@ -53,7 +53,6 @@ export const TABLE_GROUPS: ReadonlyArray<TableGroup> = [
       'production_profiles',
       'unit_product_rates',
       'valuation_rates',
-      'fx_rates',
       'uncertainty_budgets',
       'transition_standards',
       // demand_statuses.product_id references products, so it loads here rather than with the codes.

@@ -41,7 +41,7 @@ export function valuationRatesHelp(): CardHelpContent {
     title: 'About valuation rates',
     sections: [
       { heading: 'Bases', text: 'Each basis values a loss of this profile per quantity; the rework yield is a ratio, without a currency.' },
-      { heading: 'Currency', text: 'Each value shows the currency it was recorded in. The USD / IRR switch applies to valued losses, not to these rates.' },
+      { heading: 'Currency', text: 'Rates are in US dollars, the only reporting currency.' },
       {
         heading: 'Approving',
         text: 'Finance maintainers draft; a finance approver other than the author approves. Approving queues a revaluation of the periods it covers; approved periods get a change proposal, never an overwrite.',

@@ -5,7 +5,7 @@ import type { StatusTone } from '../status-tone';
  * here. An unmapped value is neutral (`toneOf`).
  */
 
-/** Plan, profile, rate, FX and calendar versions (calendars are published, not approved). */
+/** Plan, profile, rate and calendar versions (calendars are published, not approved). */
 export const VERSION_STATE_TONES: Readonly<Record<string, StatusTone>> = {
   draft: 'neutral',
   submitted: 'info',

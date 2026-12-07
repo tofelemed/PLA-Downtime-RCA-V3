@@ -16,7 +16,7 @@ export interface LossTreeGroupView {
   label: string | null;
   /** unit of measure (qty) or currency (value metrics) */
   unit: string | null;
-  /** null when nothing is valued or an FX rate is missing — never 0 */
+  /** null when nothing is valued — never 0 */
   amount: string | null;
   share: string | null;
   cumulativeShare: string | null;
@@ -24,7 +24,7 @@ export interface LossTreeGroupView {
   /** lines that explain an event; 0 = manual or lot-disposition lines only, so there is no event to open (absent from older servers) */
   eventLines?: number;
   status: LossTreeStatus;
-  /** SME V7: some amount was converted with an authorised provisional FX rate */
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
   fxProvisional: boolean;
   reasons: string[];
 }

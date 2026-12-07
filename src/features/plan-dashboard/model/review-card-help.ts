@@ -80,10 +80,10 @@ export function valueHelp(): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About the loss value',
     sections: [
-      { heading: 'What it shows', text: 'What this period’s losses are worth in the display currency (USD unless you switch to IRR).' },
+      { heading: 'What it shows', text: 'What this period’s losses are worth in US dollars.' },
       { heading: 'Valuation view', text: 'One valuation view at a time, never added to another. An approved revision keeps the view it was approved with; "Current policy view" shows today’s policy instead, not approved.' },
       { heading: 'Status', text: 'Approved, reconciled value: the approved revision. Provisional: includes a revision that is not approved.' },
-      { heading: 'When figures are missing', text: 'A missing price, policy or exchange rate reads "Not valued" with its reason, never 0; quantities with no price are listed as "Not priced".' },
+      { heading: 'When figures are missing', text: 'A missing price or policy reads "Not valued" with its reason, never 0; quantities with no price are listed as "Not priced".' },
     ],
   };
 }

@@ -152,7 +152,7 @@ export interface CurrencyValueView {
   amount: string | null;
   nativeAmount: string;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: some amount used an authorised provisional FX rate; the server sends it (`loss-value-report.ts`), optional so older fixtures compile */
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered; optional so older fixtures compile */
   fxProvisional?: boolean;
   reasons: string[];
 }
@@ -186,7 +186,7 @@ export interface LossValueReportView {
 /** One economic component in one reporting currency (server `loss-value-components.ts`). */
 export interface EconomicComponentValueView {
   currency: string;
-  /** decimal string; null when unvalued or a line lacks an approved FX rate (never estimated) */
+  /** decimal string; null when unvalued (never estimated) */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
   fxProvisional: boolean;

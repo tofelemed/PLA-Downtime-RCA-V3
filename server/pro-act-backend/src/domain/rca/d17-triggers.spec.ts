@@ -158,7 +158,7 @@ describe('D17 triggers on approved impact', () => {
     expect(approved(impact({ dailyPlan: [] }))).toEqual([]);
   });
 
-  it('the money limit is off until finance sets it; then the approved value in its currency fires', () => {
+  it('the money limit is off until finance sets it; then the approved USD value fires, a stored IRR value never does', () => {
     const none = impact({ lost: [] });
     expect(approved(none)).toEqual([]);
     const finance = {

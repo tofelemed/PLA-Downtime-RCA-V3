@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import { AdministrationRedirect } from '@/features/admin/shared/administration-redirect';
 import { lazyNamedWithPreload } from '@/lib/lazy-with-preload';
 import { UserManagementRedirect } from '@/features/users/user-management-redirect';
@@ -32,11 +33,10 @@ const CodesAdmin = lazyNamedWithPreload(() => import('@/features/codes-admin/cod
 const CodeDetail = lazyNamedWithPreload(() => import('@/features/codes-admin/codes/code-detail-page'), 'CodeDetailPage');
 const RuleDetail = lazyNamedWithPreload(() => import('@/features/codes-admin/rules/rule-page'), 'RulePage');
 const RuleNew = lazyNamedWithPreload(() => import('@/features/codes-admin/rules/rule-new-page'), 'RuleNewPage');
-/** Valuation policy and exchange rates (plan 2.6 screens): list tabs and version pages. */
+/** Valuation policy and demand statuses (plan 2.6 screens; USD only): list tabs and version pages. */
 const Finance = lazyNamedWithPreload(() => import('@/features/finance/finance-page'), 'FinancePage');
 const PolicyDetail = lazyNamedWithPreload(() => import('@/features/finance/policies/policy-detail-page'), 'PolicyDetailPage');
 const PolicyNew = lazyNamedWithPreload(() => import('@/features/finance/policies/policy-new-page'), 'PolicyNewPage');
-const FxRateDetail = lazyNamedWithPreload(() => import('@/features/finance/fx/fx-rate-detail-page'), 'FxRateDetailPage');
 /** Administration on v2: users and their access, permissions, admin panel sections, tasks, audit log. */
 const Users = lazyNamedWithPreload(() => import('@/features/users/user-management-page'), 'UserManagementPage');
 const UserForm = lazyNamedWithPreload(() => import('@/features/users/user-form-page'), 'UserFormPage');
@@ -97,7 +97,8 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/finance', element: <Finance />, preload: Finance.preload },
   { path: '/finance/policies/new', element: <PolicyNew />, preload: PolicyNew.preload, requires: 'canMaintainValuation', gateTitle: 'New valuation policy version' },
   { path: '/finance/policies/:policyId', element: <PolicyDetail />, preload: PolicyDetail.preload },
-  { path: '/finance/fx/:fxId', element: <FxRateDetail />, preload: FxRateDetail.preload },
+  // USD only (owner decision 9): an old exchange-rate link lands on Valuation (review focus 3)
+  { path: '/finance/fx/:fxId', element: <Navigate to="/finance" replace /> },
   // the page itself refuses or sends a delegation-only user to /delegations (QA re-test 2026-10-19)
   { path: '/users', element: <Users />, preload: Users.preload, requires: 'canViewOperations' },
   { path: '/users/new', element: <UserForm />, preload: UserForm.preload },

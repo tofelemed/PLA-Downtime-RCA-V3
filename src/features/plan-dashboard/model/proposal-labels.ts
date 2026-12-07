@@ -7,7 +7,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** The valuation input behind a `valuation_change` proposal (`detail.reason` from the server). */
 const VALUATION_REASON_LABELS: Readonly<Record<string, string>> = {
   valuation_policy_changed: 'Valuation policy changed',
-  fx_rate_changed: 'Exchange rate changed',
+  // stored history: proposals opened before owner decision 9 (USD only)
+  fx_rate_changed: 'Exchange rate changed (before USD only)',
   demand_status_changed: 'Demand status changed',
 };
 

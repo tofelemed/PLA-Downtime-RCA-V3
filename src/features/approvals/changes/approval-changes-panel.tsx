@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { ApprovalChangeField, ApprovalChanges, ApprovalItem } from '@/api/v2/types/approvals';
 import { Button } from '@/components/ui/button';
-import { entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { HEAD_CELL } from '@/features/ux-kit/data-table';
@@ -12,11 +11,11 @@ import { changesHelp } from '../model/detail-help';
 import { ChangeValue } from './change-value';
 import { useApprovalChanges } from './use-approval-changes';
 
-/** Money fields of one figure come in each reporting currency; only the display currency is shown. */
-function inDisplayCurrency(fields: readonly ApprovalChangeField[], currency: string): ApprovalChangeField[] {
+/** Money fields of one figure: only the US dollar entry is shown (owner decision 9; stored history may still hold IRR). */
+function inUsd(fields: readonly ApprovalChangeField[]): ApprovalChangeField[] {
   const groups = new Map<string, ApprovalChangeField[]>();
   fields.forEach((field) => field.group && groups.set(field.group, [...(groups.get(field.group) ?? []), field]));
-  const shown = new Set([...groups.values()].flatMap((group) => entriesInCurrency(group, (f) => f.currency, currency)));
+  const shown = new Set([...groups.values()].flatMap((group) => usdEntries(group, (f) => f.currency)));
   return fields.filter((field) => !field.group || shown.has(field));
 }
 
@@ -67,16 +66,15 @@ function basisLine(view: Pick<ApprovalChanges, 'kind' | 'mode' | 'beforeLabel' |
   return `Against the ${before}: ${changedCount} field${changedCount === 1 ? ' changes' : 's change'}.`;
 }
 
-/** The rows the table may show: in the display currency, without the facts stated elsewhere on the page. */
-function shownFields(view: ApprovalChanges, currency: string): ApprovalChangeField[] {
+/** The rows the table may show: in US dollars, without the facts stated elsewhere on the page. */
+function shownFields(view: ApprovalChanges): ApprovalChangeField[] {
   const elsewhere = SHOWN_ELSEWHERE[view.kind] ?? [];
-  return inDisplayCurrency(view.fields, currency).filter((field) => !elsewhere.includes(field.key));
+  return inUsd(view.fields).filter((field) => !elsewhere.includes(field.key));
 }
 
 function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boolean }) {
-  const { currency } = useDisplayCurrency();
   const [showAll, setShowAll] = useState(false);
-  const fields = shownFields(view, currency);
+  const fields = shownFields(view);
   const changed = fields.filter((field) => field.changed);
   const hideUnchanged = view.mode === 'diff' && changed.length > 0 && !showAll;
   const rows = hideUnchanged ? changed : fields;

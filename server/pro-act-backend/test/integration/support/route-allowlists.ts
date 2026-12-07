@@ -28,6 +28,8 @@ export const READ_ONLY_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
   'CalendarScheduleV2Controller.preview',
   'ExportsV2Controller.create',
   'ExportsV2Controller.cancel',
+  // renders only what the caller's role, tenant and units (RequestContext) already read; the job row is its own artifact, no business record changes
+  'ReportExportsV2Controller.create',
   'RulesV2Controller.validate',
   'SignalsV2Controller.preview',
   'SourceMappingsV2Controller.preview',

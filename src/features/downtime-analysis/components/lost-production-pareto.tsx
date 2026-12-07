@@ -4,7 +4,6 @@ import type { LossTreeView } from '@/api/v2/types/pla-analytics';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { LossTable } from '@/features/pla-analytics/components/loss-table';
 import { shownMetricLabel, truncationText } from '@/features/pla-analytics/model/display';
@@ -16,6 +15,7 @@ import { noPeriodText } from '../model/empty-text';
 import { lostProductionHelp } from '../model/lost-production-help';
 import { LOST_PRODUCTION_METRICS, lostProductionQuery, type LostProductionMetric } from '../model/lost-production';
 import { ReportCard } from './report-card';
+import { usdOrNotValued } from '@/features/ux-kit/format/money-format';
 
 const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity', value: 'Lost value' };
 
@@ -73,14 +73,15 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
 }
 
 /**
- * QA N2: a value view shows the table of the header's display currency only (USD by default); when the
- * scope has no amount in that currency, every currency's table is shown. Quantities: one per unit of measure.
+ * QA N2: a value view shows the US dollar table and the not-valued lines with their reasons (owner decision 9; a
+ * legacy amount in another currency is never shown). Quantities: one per unit of measure.
  */
-function shownTotals(data: LossTreeView, currency: string): LossTreeView['totals'] {
+function shownTotals(data: LossTreeView): LossTreeView['totals'] {
   if (data.metric === 'qty') return data.totals;
-  const inCurrency = data.totals.filter((total) => total.unit === currency);
-  return inCurrency.length > 0 ? inCurrency : data.totals;
+  return usdOrNotValued(data.totals, (total) => total.unit);
 }
+
+const tableHeading = (unit: string | null, metric: string) => unit ?? (metric === 'qty' ? 'Unknown unit' : 'Not valued');
 
 /**
  * One ranked table per unit of measure or currency (amounts in different units are never added). A reason opens its
@@ -88,13 +89,12 @@ function shownTotals(data: LossTreeView, currency: string): LossTreeView['totals
  * (ruling 15); the groups the 20-row limit leaves out are said under the tables (ruling 16).
  */
 export function LostProductionBody({ data, filters, declared = false }: { data: LossTreeView; filters: DowntimeFilters; declared?: boolean }) {
-  const { currency } = useDisplayCurrency();
-  const totals = shownTotals(data, currency);
+  const totals = shownTotals(data);
   return (
     <div className="space-y-3">
       {totals.map((total) => (
         <div key={total.unit ?? '-'} className="space-y-1">
-          {totals.length > 1 && <p className="text-sm font-medium">{total.unit ?? 'Unknown unit'}</p>}
+          {totals.length > 1 && <p className="text-sm font-medium">{tableHeading(total.unit, data.metric)}</p>}
           <LossTable
             groups={data.groups.filter((g) => g.unit === total.unit)}
             total={total}

@@ -1,7 +1,7 @@
 import type { CurrencyValueView, GridWorkflowState, ResidualState } from '@/api/v2/types/period-overview';
 import type { CandidateState, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { GLOSSARY, GRID_WORKFLOW_LABELS, humanize, systemActorText } from '@/features/ux-kit/labels';
 import { roundDecimal } from '@/features/ux-kit/format/decimal';
 
@@ -94,8 +94,10 @@ export function formatMoney(value: CurrencyValueView, digits?: DigitSystem): str
 
 const VALUATION_REASON_LABELS: Record<string, string> = {
   policy_unapproved: 'Valuation policy not approved by finance',
-  fx_rate_missing: 'No approved FX rate for the date',
-  fx_rate_provisional: 'Converted with a provisional FX rate (revalued when the final rate is approved)',
+  currency_not_usd: 'Priced in a currency other than USD',
+  // fx_* labels: stored history (values approved before owner decision 9, USD only)
+  fx_rate_missing: 'No approved FX rate for the date (before USD only)',
+  fx_rate_provisional: 'Converted with a provisional FX rate (before USD only)',
   rate_missing: 'No approved valuation rate',
   uom_mismatch: 'Rate unit differs from the loss unit',
   demand_status_missing: 'No approved demand status for the product (lost sale unknown)',
@@ -104,7 +106,7 @@ const VALUATION_REASON_LABELS: Record<string, string> = {
   downgrade_price_difference_missing: 'No approved downgrade price difference',
   rework_cost_missing: 'No approved rework cost',
   planned_rate_missing: 'No approved planning rate to turn recorded rework time into displaced output',
-  fx_average_not_representative: 'Month too volatile for an average FX rate',
+  fx_average_not_representative: 'Month too volatile for an average FX rate (before USD only)',
   hours_unverified: 'Manual downtime without evidenced event hours',
   reversed_line_unvalued: 'The reversed line has no approved value (a reversal is never re-priced)',
   reversed_line_currency_missing: 'The reversed line was not valued in this currency at its approval',

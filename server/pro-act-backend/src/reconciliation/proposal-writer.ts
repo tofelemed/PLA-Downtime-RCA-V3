@@ -27,8 +27,11 @@ import {
 
 const CANDIDATE_KINDS = new Set(['availability', 'performance', 'quality']);
 
-/** Reasons of a valuation input change (`baseline-recalc.consumer.ts` `recalcTriggerOf`). */
-const VALUATION_REASONS = /^(fx_rate|valuation_policy|demand_status)_changed$/;
+/**
+ * Reasons of a valuation input change (`baseline-recalc.consumer.ts` `recalcTriggerOf`). USD only: an old
+ * `fx_rate_changed` reason is never written again (it would read as a rate change).
+ */
+const VALUATION_REASONS = /^(valuation_policy|demand_status)_changed$/;
 
 /** Trigger of a proposal from the recalculation reason (2.4 / 2.5 trigger names). */
 export function triggerOf(reason: string): ChangeTrigger {

@@ -113,7 +113,8 @@ function valueView(
  * Values one loss line on every applicable view (plan 2.6, VAL01–VAL03): an effective-dated approved rate
  * of the slice's profile (margin, standard cost: `quantity × value`) or of the cause's impact code (cost
  * per hour: `seconds / 3600 × value`), split at rate edges for time-uniform lines; each view reported in
- * every policy currency through approved FX rates. Missing rate → `unvalued` with a reason and null
+ * USD, the one policy currency — nothing is converted (owner decision 9: a rate priced in another currency gives
+ * a null amount, `currency_not_usd`). Missing rate → `unvalued` with a reason and null
  * amounts; nothing is rounded here (8 dp at storage, currency minor units only in presentation). The
  * economic view (SME V2 / V3) is built in `economic-view.ts`.
  */

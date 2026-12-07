@@ -1,4 +1,5 @@
-import type { RcaCostCurrency, RcaPolicyInput, RcaPolicyVersion, RcaRepeatMatch } from './rca-policy-api';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import type { RcaPolicyInput, RcaPolicyVersion, RcaRepeatMatch } from './rca-policy-api';
 
 /** The editable fields of a new RCA trigger policy version, as typed (SME D17 / CA8). */
 export interface RcaPolicyDraft {
@@ -7,8 +8,8 @@ export interface RcaPolicyDraft {
   repeatWindowDays: string;
   repeatMatch: RcaRepeatMatch;
   autoCreate: 'recommend' | 'create';
+  /** in USD, the only currency (owner decision 9); '' = no cost trigger */
   costThreshold: string;
-  costCurrency: '' | RcaCostCurrency;
   /** percent of the unit's daily plan; '' = off */
   lostQuantityPercent: string;
   /** comma-separated asset criticalities that count as critical */
@@ -30,8 +31,8 @@ export function draftOf(policy: RcaPolicyVersion): RcaPolicyDraft {
     repeatWindowDays: String(policy.repeatWindowDays),
     repeatMatch: policy.repeatMatch,
     autoCreate: policy.autoCreate,
-    costThreshold: text(policy.costThreshold),
-    costCurrency: policy.costCurrency ?? '',
+    // a D13 limit without currency is inert (cost trigger off): it is not copied, or it would be saved as a USD limit
+    costThreshold: policy.costCurrency ? text(policy.costThreshold) : '',
     lostQuantityPercent: policy.lostQuantityShareOfDailyPlan === null ? '' : String(policy.lostQuantityShareOfDailyPlan * 100),
     criticalities: policy.criticalAssets.criticalities.join(', '),
     criticalFactor: String(policy.criticalAssets.thresholdFactor),
@@ -44,12 +45,12 @@ export function draftOf(policy: RcaPolicyVersion): RcaPolicyDraft {
 const wholeNumber = (value: string, min: number) => (/^\d+$/.test(value.trim()) && Number(value) >= min ? Number(value) : null);
 const decimal = (value: string) => (/^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : null);
 
-/** The money limit with its currency (finance sets both, D17); undefined when incomplete. */
+/** The money limit with its currency, USD (finance sets the amount, D17); undefined when not an amount. */
 function costOf(draft: RcaPolicyDraft): Pick<RcaPolicyInput, 'costThreshold' | 'costCurrency'> | undefined {
   if (draft.costThreshold.trim() === '') return { costThreshold: null, costCurrency: null };
   const amount = decimal(draft.costThreshold);
-  if (amount === null || !draft.costCurrency) return undefined;
-  return { costThreshold: amount, costCurrency: draft.costCurrency };
+  if (amount === null) return undefined;
+  return { costThreshold: amount, costCurrency: REPORTING_CURRENCY };
 }
 
 function shareOf(draft: RcaPolicyDraft): number | null | undefined {
@@ -116,11 +117,9 @@ function cumulativeErrors(draft: RcaPolicyDraft): DraftErrors {
   return errors;
 }
 
-/** The money limit: an amount or nothing, and with an amount its currency. */
+/** The money limit: an amount or nothing. */
 function costErrors(draft: RcaPolicyDraft): DraftErrors {
-  if (costOf(draft)) return {};
-  if (decimal(draft.costThreshold) === null) return { costThreshold: 'Enter an amount, or leave it empty' };
-  return { costCurrency: 'Choose the money limit’s currency' };
+  return costOf(draft) ? {} : { costThreshold: 'Enter an amount, or leave it empty' };
 }
 
 /** A message per field from the same checks as `inputOf`: no message means the draft makes a request. */

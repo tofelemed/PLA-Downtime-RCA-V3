@@ -116,11 +116,11 @@ const VALUATION_TOTAL = {
 };
 
 /**
- * Valuation of the approved figures (plan 2.6, D08). Widened additively in v1: every payload valid before
+ * Valuation of the approved figures (plan 2.6). Widened additively in v1: every payload valid before
  * (`unvalued`, `currency: null`, a reason) is still valid; valued payloads add the policy version, the
- * default view, the reporting currencies (IRR and USD) and per-slice totals per view and currency, whose
- * amount is null when unvalued or when no approved FX rate covers the date. `currency` stays null: values
- * are always in several currencies, named on each total.
+ * default view, the reporting currencies (USD only, owner decision 9) and per-slice totals per view and
+ * currency, whose amount is null when unvalued. `currency` stays null: the currency is named on each total
+ * (the per-currency shape is kept, D-P2-1).
  */
 const VALUATION = {
   type: 'object',
@@ -193,7 +193,7 @@ export const DOMAIN_EVENT_SCHEMAS: Readonly<
   ),
   PeriodApproved: messageSchema(
     'PeriodApproved',
-    'An accounting revision of a production period was approved (WF03). Carries the approved per-product totals, actuals quality, unit of measure, policy versions and the prior revision, and their valuation per slice, view and reporting currency (plan 2.6, D08: IRR and USD; null amounts when unvalued or without an approved FX rate).',
+    'An accounting revision of a production period was approved (WF03). Carries the approved per-product totals, actuals quality, unit of measure, policy versions and the prior revision, and their valuation per slice, view and reporting currency (plan 2.6: USD only, owner decision 9; null amounts when unvalued).',
     APPROVAL_PROPERTIES,
   ),
   PeriodRestated: messageSchema(

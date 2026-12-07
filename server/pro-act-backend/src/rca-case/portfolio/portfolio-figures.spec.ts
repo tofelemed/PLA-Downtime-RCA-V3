@@ -69,11 +69,10 @@ const ACTIONS: PortfolioActionFact[] = [
 ];
 
 describe('RCA portfolio figures (item 2.1)', () => {
-  const figures = portfolioFigures(
-    ['c1', 'c2', 'c3', 'c1'],
-    { cases: CASES, actions: ACTIONS },
-    'USD',
-  );
+  const figures = portfolioFigures(['c1', 'c2', 'c3', 'c1'], {
+    cases: CASES,
+    actions: ACTIONS,
+  });
 
   it('counts each case of the row once by status, newest first in the sample', () => {
     expect(figures.cases.total).toBe(3);
@@ -104,20 +103,17 @@ describe('RCA portfolio figures (item 2.1)', () => {
     });
   });
 
-  it('sums claims in the asked currency with decimals and counts the others, never converting', () => {
+  it('sums the USD claims with decimals; a claim stored in IRR is skipped, not listed or counted, never converted', () => {
     expect(figures.claimedAvoided).toEqual([
       { currency: 'USD', amount: '1007.3', actions: 3 },
     ]);
-    expect(figures.claimsInOtherCurrencies).toBe(1);
-    const irr = portfolioFigures(
-      ['c1', 'c2', 'c3'],
-      { cases: CASES, actions: ACTIONS },
-      'IRR',
-    );
-    expect(irr.claimedAvoided).toEqual([
-      { currency: 'IRR', amount: '42000000', actions: 1 },
-    ]);
-    expect(irr.claimsInOtherCurrencies).toBe(3);
+    expect(figures.claimsInOtherCurrencies).toBe(0);
+    const irrOnly = portfolioFigures(['c2'], {
+      cases: CASES,
+      actions: ACTIONS,
+    });
+    expect(irrOnly.claimedAvoided).toEqual([]);
+    expect(irrOnly.claimsInOtherCurrencies).toBe(0);
   });
 
   it('keeps the three figures apart: claims and realised differences are not money totals of each other', () => {
@@ -152,11 +148,7 @@ describe('RCA portfolio figures (item 2.1)', () => {
   });
 
   it('a row without cases or actions has zero counts and no figures', () => {
-    const empty = portfolioFigures(
-      [],
-      { cases: CASES, actions: ACTIONS },
-      'USD',
-    );
+    const empty = portfolioFigures([], { cases: CASES, actions: ACTIONS });
     expect(empty.cases).toEqual({ total: 0, byStatus: [], sample: [] });
     expect(empty.claimedAvoided).toEqual([]);
     expect(empty.realized).toEqual([]);
