@@ -3068,7 +3068,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a plant-rule draft: in force from now (or its commissioning backdate); the previous approved version of the scope ends there
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 403 SEPARATION_OF_DUTIES for the author of an uncertainty budget the tolerance draft cites, unless SuperAdmin (SME E4). 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).
          */
         post: operations["PolicyVersionsV2Controller_approve_v2"];
         delete?: never;
@@ -3088,7 +3088,7 @@ export interface paths {
         put?: never;
         /**
          * Reject a plant-rule draft with a reason; the version in force stays and the draft never comes into force
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed.
          */
         post: operations["PolicyVersionsV2Controller_reject_v2"];
         delete?: never;
@@ -16705,7 +16705,7 @@ export interface operations {
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
-                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders */
                 kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
                 /** @description Versions of this unit only; absent = every scope the caller sees */
                 unitId?: string;
@@ -16728,7 +16728,7 @@ export interface operations {
     PolicyVersionsV2Controller_current_v2: {
         parameters: {
             query: {
-                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders */
                 kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
                 /** @description A unit of the plant; absent = the plant-wide versions */
                 unitId?: string;
