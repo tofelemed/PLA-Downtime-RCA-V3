@@ -15,9 +15,9 @@ export const SIGN_OFFS_INFO = 'Plant management closes the quantities; finance s
 /** The former ⓘ of the month end, kept word for word. */
 export const MONTH_END_INFO = 'The month must have ended in plant time, and each scheduled shift needs its period approved before the close.';
 
-/** The former ⓘ of "Status and deadlines", kept word for word: the working-day line of "About close status". */
+/** The working-day line of "About close status": the weekend is the plant setting (Task 1.6), kept by an acted-on month (1.9). */
 export const workingDayLine = (view: Pick<MonthCloseView, 'policy'>) =>
-  `Working days skip ${weekendText(view.policy.weekendDays)} and the plant's holidays (policy version ${view.policy.version}).`;
+  `Working days skip ${weekendText(view.policy.weekendDays)}, the weekend in Plant settings (a month keeps the weekend it was first acted on under), and the plant's holidays.`;
 
 const HEADLINE_TERMS: HelpSection = {
   heading: 'The headline',

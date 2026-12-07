@@ -5,6 +5,7 @@ import type { WeekStart } from '@/api/v2/types/administration';
 import { type CalendarSystem, type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
 import { useActingTenant } from '@/features/settings/use-tenant-display-settings';
+import { DataState } from '@/features/ux-kit/data-state';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { CalendarMonthGrid } from './calendar-month-grid';
@@ -76,9 +77,17 @@ function WeekPanel({ weekStart, ...props }: PanelProps & { weekStart?: WeekStart
   return weekStart ? <CalendarPanel {...props} weekStart={weekStart} /> : <PlantWeekPanel {...props} />;
 }
 
-/** Waits for the plant's own week start: there is no default week (Task 1.6, A26). */
+/** Waits for the plant's own week start: there is no default week (Task 1.6, A26); a failed read says so with Retry. */
 function PlantWeekPanel(props: PanelProps) {
-  const weekStart = useActingTenant().data?.weekStart;
+  const tenant = useActingTenant();
+  const weekStart = tenant.data?.weekStart;
+  if (!weekStart && tenant.isError) {
+    return (
+      <div className="p-2">
+        <DataState state="error" error={tenant.error} onRetry={() => void tenant.refetch()} />
+      </div>
+    );
+  }
   if (!weekStart) {
     return (
       <p role="status" className="p-2 text-sm text-muted-foreground">

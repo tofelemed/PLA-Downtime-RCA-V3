@@ -32,7 +32,7 @@ describe('month close card helps (page 37 ruling 23)', () => {
 
   it('keeps the former ⓘ texts word for word', () => {
     const status = closeStatusHelp(view, '13 Nov 10:42');
-    expect(status.sections[2].lines?.[0]).toBe('Working days skip Thursday and Friday and the plant\'s holidays (policy version 2).');
+    expect(status.sections[2].lines?.[0]).toBe("Working days skip Thursday and Friday, the weekend in Plant settings (a month keeps the weekend it was first acted on under), and the plant's holidays.");
     expect(text(status)).toContain('as of 13 Nov 10:42');
     expect(text(signOffsHelp(view))).toContain('Plant management closes the quantities; finance signs off independently and locks the month.');
     expect(text(signOffsHelp(view))).toContain('Propose a correction');

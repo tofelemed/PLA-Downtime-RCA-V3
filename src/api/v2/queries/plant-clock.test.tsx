@@ -58,17 +58,39 @@ describe('usePlantClock / usePlantDayRange (1.8a)', () => {
 
   it('a range waits for both dates: no request and not loading', () => {
     const { result } = renderHook(() => usePlantDayRange('2026-11-01', null), { wrapper });
-    expect(result.current).toEqual({ range: null, loading: false });
+    expect(result.current).toEqual({ range: null, loading: false, error: null });
     expect(calls).toHaveLength(0);
   });
 
   it("the display zone is the plant clock's; a clock refused for a missing zone is the labelled UTC fallback", async () => {
     serve('/v2/plant-clock', hdpeClockView());
     const plant = renderHook(() => usePlantTimezone(), { wrapper });
-    expect(plant.result.current.loading).toBe(true);
+    // while the clock loads no zone is claimed as the plant's (1.9 review fix 10)
+    expect(plant.result.current).toMatchObject({ source: 'loading', loading: true });
     await waitFor(() => expect(plant.result.current).toEqual({ timezone: 'Asia/Tehran', source: 'plant', loading: false }));
     calls = stubV2Fetch(() => jsonResponse(422, errorBody('PLANT_TIMEZONE_MISSING', 'The plant has no time zone')));
     const missing = renderHook(() => usePlantTimezone(), { wrapper });
     await waitFor(() => expect(missing.result.current).toEqual({ timezone: 'UTC', source: 'utc-fallback', loading: false }));
+  });
+
+  it('a refused range reports its error (1.9 review fix 15)', async () => {
+    calls = stubV2Fetch(() => jsonResponse(422, errorBody('NO_PUBLISHED_CALENDAR', 'Publish the site calendar first')));
+    const { result } = renderHook(() => usePlantDayRange('2026-11-01', '2026-11-14'), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current).toMatchObject({ range: null, loading: false });
+  });
+
+  it('a new range keeps the previous answer until it arrives, so a page does not unmount at the day rollover (1.9 review fix 16)', async () => {
+    serve('/v2/plant-clock', hdpeClockView({ range: RANGE }));
+    const { result, rerender } = renderHook(({ to }: { to: string }) => usePlantDayRange('2026-11-01', to), { wrapper, initialProps: { to: '2026-11-14' } });
+    await waitFor(() => expect(result.current.range?.toDate).toBe('2026-11-14'));
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    calls = stubV2Fetch(() => undefined);
+    vi.stubGlobal('fetch', vi.fn(async () => { await held; return jsonResponse(200, hdpeClockView({ range: { ...RANGE, toDate: '2026-11-15' } })); }));
+    rerender({ to: '2026-11-15' });
+    expect(result.current).toMatchObject({ range: { toDate: '2026-11-14' }, loading: false });
+    release();
+    await waitFor(() => expect(result.current.range?.toDate).toBe('2026-11-15'));
   });
 });

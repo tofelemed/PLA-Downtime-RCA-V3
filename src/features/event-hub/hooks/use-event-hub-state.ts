@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
+import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { BulkTarget, ProductionEventView } from '@/api/v2/types/events';
 import { useAuth } from '@/contexts/AuthContext';
@@ -32,7 +33,8 @@ export function useEventHubState() {
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
   const preset = useMemo(() => readWindowPreference(userId, tenantId), [userId, tenantId]);
   const timeZone = usePlantClock().clock?.timeZone;
-  const filters = useMemo(() => parseEventFilters(params, now, preset, timeZone), [params, now, preset, timeZone]);
+  const days = useProductionDayParams(params); // date-only bounds: whole production days (1.9 review fix 11)
+  const filters = useMemo(() => parseEventFilters(days, now, preset, timeZone), [days, now, preset, timeZone]);
   const [selected, setSelected] = useState<ReadonlyMap<string, ProductionEventView>>(new Map());
   const [dialog, setDialog] = useState<EventHubDialog>(null);
 

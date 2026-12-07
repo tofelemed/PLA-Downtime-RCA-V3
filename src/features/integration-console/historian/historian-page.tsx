@@ -141,7 +141,7 @@ function TrendBody({ signalIds, catalogEmpty, trend, view }: { signalIds: readon
 function HistorianContent() {
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
-  const { signalIds, range, setSignalIds, setRange } = useHistorianParams();
+  const { signalIds, range, setSignalIds, setRange } = useHistorianParams(timezone);
   const catalog = useSignalCatalog();
   const trend = useTrendSeries(signalIds, range, catalog.items);
   const [samplesOf, setSamplesOf] = useState('');

@@ -5,7 +5,7 @@ import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { useProductionEvents } from '@/api/v2/queries/production-events';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import type { PlantDay } from '@/api/v2/types/plant-clock';
+import type { PlantDay, PlantDayRange } from '@/api/v2/types/plant-clock';
 import { usePlantFormat } from '@/features/event-hub/hooks/use-plant-format';
 import { listDateTime } from '@/features/event-hub/model/list-date';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
@@ -49,12 +49,19 @@ function useBarWords(filters: DowntimeFilters) {
   return { dateTime, describe };
 }
 
+/** The days of the asked window only: the previous window's days are kept while the new ones load (1.9 review fix 16). */
+function askedDays(range: PlantDayRange | null, start: string | null, end: string | null): readonly PlantDay[] {
+  return range !== null && range.fromDate === start && range.toDate === end ? range.days : NO_DAYS;
+}
+
 /** The server's production days the window touches (`GET /v2/plant-clock` range), for the axis; none while they load. */
 function useWindowDays(filters: DowntimeFilters, timeZone: string) {
   const dayStart = usePlantClockDay().dayStart;
   const dates = dayStart === null ? null : productionDatesOf(filters, timeZone, dayStart);
-  const { range } = usePlantDayRange(dates?.start || null, dates?.end || null);
-  return { dayStart, days: range?.days ?? NO_DAYS };
+  const start = dates?.start || null;
+  const end = dates?.end || null;
+  const { range } = usePlantDayRange(start, end);
+  return { dayStart, days: askedDays(range, start, end) };
 }
 
 /**

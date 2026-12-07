@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { usePlantClock, usePlantDayRange } from '@/api/v2/queries/plant-clock';
+import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -58,12 +59,20 @@ export function ReportsV2Page() {
  */
 function ReportsScreen() {
   const env = useEventHubEnv();
-  const { clock, loading } = usePlantClock();
+  const { clock, loading, error, refetch, days } = useRecentPlantDays();
+  if (env.unitsLoading || loading) return <DataState state="loading" />;
+  // a failed clock is an error with Retry; only a 422 "not set up" refusal or a clock without a day start is "not configured"
+  if (error && !isPlantNotConfigured(error)) return <DataState state="error" error={error} onRetry={refetch} />;
+  if (!clock?.dayStart) return <DataState state="empty" detail={NO_DAY_START} />;
+  return <ReportsBody dayStart={clock.dayStart} days={days} />;
+}
+
+/** The plant clock and the server's last `SNAP_SPAN_DAYS` production days up to today (the rolling windows snap to them). */
+function useRecentPlantDays() {
+  const { clock, loading, error, refetch } = usePlantClock();
   const today = clock?.operationalDate ?? null;
   const recent = usePlantDayRange(today ? addCalendarDays(today, -SNAP_SPAN_DAYS) : null, today);
-  if (env.unitsLoading || loading || recent.loading) return <DataState state="loading" />;
-  if (!clock?.dayStart) return <DataState state="empty" detail={NO_DAY_START} />;
-  return <ReportsBody dayStart={clock.dayStart} days={recent.range?.days} />;
+  return { clock, loading: loading || recent.loading, error, refetch, days: recent.range?.days };
 }
 
 /** The report's own refusal for a reader whose roles include only the Shift handover (page 40 ruling 23). */

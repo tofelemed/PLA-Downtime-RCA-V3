@@ -43,7 +43,7 @@ function StatementBody({ view, scope }: { view: MonthCloseView; scope: Analytics
  * category and reason in quantity and value, unvalued lines (in the value cards) and restatements.
  * Exported as a designed PDF or a workbook. The month is the band's (`?month=`, page 40 ruling 4).
  */
-export function MonthlyStatement({ scope }: { scope: AnalyticsScope; dayStart: string }) {
+export function MonthlyStatement({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const { month } = useStatementMonth();
   const query = useMonthClose(month);

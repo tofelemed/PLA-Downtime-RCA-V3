@@ -53,7 +53,7 @@ function useCellContext(rows: readonly RoleDelegationView[]): DelegationCellCont
 function DelegationsScreen({ embedded }: { embedded: boolean }) {
   const { canAdministerTenant, canDelegateApprovals, isSuperAdmin } = useCapabilities();
   const userId = useCurrentUserId();
-  const { timezone } = usePlantTimezone();
+  const { timezone, source } = usePlantTimezone();
   const [show, setShow] = useShow();
   const [adding, setAdding] = useState(false);
   const list = useRoleDelegations(show);
@@ -80,7 +80,8 @@ function DelegationsScreen({ embedded }: { embedded: boolean }) {
           empty={{ title: 'No delegation', text: show === 'in_force' ? 'Nobody acts as a delegate right now.' : 'No delegation was recorded in this plant.' }}
         />
       </Section>
-      {adding && userId && <DelegationForm isAdmin={canAdministerTenant} userId={userId} timezone={timezone} onDone={() => setAdding(false)} />}
+      {/* the form converts typed plant-local times: it waits for the plant zone (1.9 review fix 10) */}
+      {adding && userId && (source === 'loading' ? <DataState state="loading" /> : <DelegationForm isAdmin={canAdministerTenant} userId={userId} timezone={timezone} onDone={() => setAdding(false)} />)}
     </div>
   );
   if (embedded) return body;

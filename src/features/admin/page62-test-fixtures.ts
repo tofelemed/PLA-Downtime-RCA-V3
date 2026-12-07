@@ -96,6 +96,8 @@ export interface AdminWorld {
   plant?: Record<string, unknown>;
   versions?: LossAccountingVersionView[];
   inForce?: LossAccountingInForceView;
+  /** the answer to `PATCH /tenants/tenant-a/display-settings` (default: the empty list page of the stub) */
+  displaySettings?: { status: number; body: unknown };
 }
 
 const ATTRIBUTES: Readonly<Record<string, unknown>> = { a1: ATTRIBUTE, a2: SHARED_ATTRIBUTE, a3: HIDDEN_ATTRIBUTE };
@@ -125,6 +127,7 @@ function reply(call: V2Call, world: AdminWorld): Response | undefined {
   const path = call.url.pathname.replace('/api/v2', '');
   if (call.method === 'POST' && path.startsWith('/loss-accounting/versions/')) return jsonResponse(200, { ...PROPOSED, state: 'approved', inForce: true });
   if (call.method === 'POST' && path === '/loss-accounting/versions') return jsonResponse(201, PROPOSED);
+  if (call.method === 'PATCH' && path.endsWith('/display-settings') && world.displaySettings) return jsonResponse(world.displaySettings.status, world.displaySettings.body);
   return readReply(path, world);
 }
 

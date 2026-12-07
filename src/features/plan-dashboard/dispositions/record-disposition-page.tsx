@@ -68,7 +68,8 @@ export function RecordDispositionPage() {
       <PageHeader eyebrow="Production loss analysis" title={route.supersedesId ? 'Correct a product disposition' : 'Record a product disposition'} breadcrumbs={false} />
       <PeriodContextBand detail={period.data?.data} loading={period.isLoading} exit={page.exit} testId="disposition-band" periodTestId="disposition-period" />
       {page.form && <DeclaredPeriodNote periodId={route.periodId} view={route.view} text={DECLARED} testId="disposition-declared-note" />}
-      <DispositionPageBody page={page} timezone={zone.timezone} />
+      {/* the form converts typed plant-local times: it waits for the plant zone (1.9 review fix 10) */}
+      {zone.source === 'loading' ? <DataState state="loading" /> : <DispositionPageBody page={page} timezone={zone.timezone} />}
     </Page>
   );
 }

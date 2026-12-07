@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
+import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import type { BadActorRankBy, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
@@ -58,11 +59,17 @@ function useBadActorScreen(latestMonth: string) {
  * the URL.
  */
 export function BadActorPage() {
-  const { clock, loading } = usePlantClock();
+  const { clock, loading, error, refetch } = usePlantClock();
   if (!clock?.monthKey) {
+    // a failed clock is an error with Retry; only a 422 "not set up" refusal or a clock without a month is "not configured"
+    const failed = !loading && Boolean(error) && !isPlantNotConfigured(error);
     return (
       <ReliabilityFrame title="Bad actors" foot={<ReliabilityFootStrip />}>
-        <DataState state={loading ? 'loading' : 'empty'} detail={loading ? undefined : NO_MONTH} />
+        {failed ? (
+          <DataState state="error" error={error} onRetry={refetch} />
+        ) : (
+          <DataState state={loading ? 'loading' : 'empty'} detail={loading ? undefined : NO_MONTH} />
+        )}
       </ReliabilityFrame>
     );
   }
