@@ -1,6 +1,11 @@
 import 'reflect-metadata';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { dataSourceOptions } from '../../src/database/data-source';
+import {
+  adoptDatabaseName,
+  copyTemplate,
+  templateFor,
+} from './support/template-database';
 
 type PostgresOptions = Extract<DataSourceOptions, { type: 'postgres' }>;
 
@@ -49,6 +54,11 @@ async function withConnection<T>(
   }
 }
 
+/** `TEST_DB_TEMPLATE=off`: every start() rebuilds the schema instead of copying the migrated template. */
+function templateDisabled(): boolean {
+  return process.env.TEST_DB_TEMPLATE === 'off';
+}
+
 function isDuplicateDatabase(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -87,11 +97,14 @@ export async function ensureTestDatabase(
 /**
  * Lifecycle helper for integration suites: one DataSource per test file on `proact_test`,
  * built from the application's dataSourceOptions, brought to the latest migration before the
- * suite and truncated between tests. Suites sharing the database must run serially (--runInBand).
+ * suite (a fresh copy of a template database migrated once per migration set) and truncated
+ * between tests. Suites sharing the database must run serially (--runInBand).
  */
 export class IntegrationHarness {
   readonly database: string;
   readonly dataSource: DataSource;
+  /** Counts stop() calls: a start() that outlived its suite (hook timeout) must not copy any more. */
+  private stops = 0;
 
   constructor(options: Partial<PostgresOptions> = {}) {
     this.database = options.database ?? TEST_DB_NAME;
@@ -106,15 +119,40 @@ export class IntegrationHarness {
     return this.dataSource;
   }
 
-  /** Connects, recreates the public schema and applies every migration: the default for suites. */
+  /**
+   * Brings the database to the latest migration, the default for suites: replaces it with a copy of
+   * the migrated template (support/template-database.ts). With `TEST_DB_TEMPLATE=off` it connects,
+   * recreates the public schema and applies every migration instead.
+   */
   async start(): Promise<DataSource> {
+    if (!templateDisabled()) return this.startFromTemplate();
     await this.connect();
     await this.resetSchema();
     await this.runMigrations();
     return this.dataSource;
   }
 
+  /** Drops the database, copies the template into it (built first if missing) and connects. */
+  private async startFromTemplate(): Promise<DataSource> {
+    const template = templateFor(this.dataSource.options as PostgresOptions);
+    assertTestDatabaseName(template.name);
+    assertTestDatabaseName(this.database);
+    await this.stop();
+    const stops = this.stops;
+    const wanted = (): boolean => this.stops === stops;
+    const marker = await copyTemplate(template, this.database, wanted);
+    if (!wanted()) throw new Error('start() outlived its suite.');
+    await this.dataSource.initialize();
+    await adoptDatabaseName(
+      this.dataSource,
+      template.name,
+      marker.databaseNameColumns,
+    );
+    return this.dataSource;
+  }
+
   async stop(): Promise<void> {
+    this.stops += 1;
     if (this.dataSource.isInitialized) await this.dataSource.destroy();
   }
 
