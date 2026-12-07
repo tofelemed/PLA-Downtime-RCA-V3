@@ -4645,7 +4645,7 @@
     },
     "/api/v2/connections/{id}/gateway-health": {
       "get": {
-        "description": "Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the open feed alerts (gateway offline, PLA missing for a shift, PLA left DETECTED). A foreign connection is 404.",
+        "description": "Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.",
         "operationId": "GatewayHealthV2Controller_read_v2",
         "parameters": [
           {
@@ -4675,6 +4675,63 @@
           }
         ],
         "summary": "The gateway health of a connection",
+        "tags": [
+          "v2 · Connections"
+        ]
+      }
+    },
+    "/api/v2/connections/{id}/gateway-health/alerts": {
+      "get": {
+        "description": "Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.",
+        "operationId": "GatewayHealthV2Controller_alerts_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as alertsNextCursor / nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayHealthAlertPageV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The open feed alerts of a connection, newest raised first",
         "tags": [
           "v2 · Connections"
         ]
@@ -28428,6 +28485,18 @@
               "$ref": "#/components/schemas/FieldRuleDto"
             }
           },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "ProductionLoss",
+              "IOW",
+              "SOL",
+              "APM",
+              "FailureWO",
+              "ProductionOutput"
+            ],
+            "description": "Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names (quarantined unknown_template); replay the quarantined records afterwards."
+          },
           "effectiveFrom": {
             "type": "string",
             "format": "date-time",
@@ -29083,17 +29152,43 @@
             }
           },
           "alerts": {
+            "description": "The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GatewayHealthAlertV2View"
             }
+          },
+          "alertsNextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cursor of the next page of open alerts; null when all are shown."
           }
         },
         "required": [
           "gateways",
           "arrivals",
           "pointIssues",
-          "alerts"
+          "alerts",
+          "alertsNextCursor"
+        ]
+      },
+      "GatewayHealthAlertPageV2View": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayHealthAlertV2View"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "MqttPreviewV2Dto": {

@@ -217,4 +217,44 @@ describe('typed attribute mapping (plan 1.3, T05)', () => {
       expect(json<{ code: string }>(response).code).toBe('INVALID_FIELD_RULES');
     });
   });
+
+  describe('D13 recovery: an unknown template mapped in-app (P3 fix wave)', () => {
+    const frame: PiEventFrame = {
+      WebId: `EF-${randomUUID()}`,
+      Name: 'V1 stop',
+      TemplateName: 'V1 Loss',
+      StartTime: t('10:00'),
+      EndTime: t('10:20'),
+      PrimaryReferencedElement: {
+        WebId: 'EL-EXTRUDER',
+        Path: '\\\\AF\\HDPE\\unit100\\Extruder',
+      },
+    };
+
+    it('quarantines the frame, accepts an event type from the catalog only, and books it once mapped', async () => {
+      const ingest = async () =>
+        app.get(FrameIngestService).ingest(await frameContext(), frame, {});
+      expect(await ingest()).toMatchObject({ reason: 'unknown_template' });
+      await http()
+        .post('/api/v2/attribute-mappings')
+        .set(bearer(admin))
+        .set('Idempotency-Key', randomUUID())
+        .send({ templateName: 'V1 Loss', fieldRules: [], eventType: 'Nope' })
+        .expect(400);
+      const saved = await http()
+        .post('/api/v2/attribute-mappings')
+        .set(bearer(admin))
+        .set('Idempotency-Key', randomUUID())
+        .send({
+          templateName: 'V1 Loss',
+          fieldRules: [],
+          eventType: 'ProductionLoss',
+        })
+        .expect(201);
+      expect(json<{ eventType: string }>(saved).eventType).toBe(
+        'ProductionLoss',
+      );
+      expect(await ingest()).toMatchObject({ outcome: 'created' });
+    });
+  });
 });

@@ -22,6 +22,15 @@ const version = (
   minute: number,
   revision: string | null = null,
 ): IncomingVersion => ({ hash, observedAt: at(minute), revision });
+/** A gateway delivery (its envelope carries `sourceControls.mqtt.contentHash`): revision first. */
+const gateway = (
+  hash: string,
+  minute: number,
+  revision: string | null = null,
+): IncomingVersion => ({
+  ...version(hash, minute, revision),
+  revisionFirst: true,
+});
 
 /** Applies a delivery sequence the way IntakeService does and returns the final stored version. */
 function settle(deliveries: readonly IncomingVersion[]): StoredVersion | null {
@@ -69,38 +78,38 @@ describe('decideOrdering (plan 1.5, spec §5.1 / ING01 / FND04)', () => {
       version('b', 0, '7'),
       'stale',
     ],
-    // revision first (06 §4.3, P3 3.5): two numeric revisions decide, whatever the observation times say
+    // revision first for gateway envelopes (06 §4.3, P3 3.5): two numeric revisions decide, whatever the times say
     [
       'higher revision, older observation (I02)',
       version('a', 5, '3'),
-      version('b', 0, '4'),
+      gateway('b', 0, '4'),
       'revision',
     ],
     [
       'lower revision, newer observation',
       version('a', 0, '3'),
-      version('b', 5, '2'),
+      gateway('b', 5, '2'),
       'stale',
     ],
     [
       'same revision, different content (I01)',
       version('a', 0, '2'),
-      version('b', 5, '2'),
+      gateway('b', 5, '2'),
       'conflict',
     ],
     [
       'same revision, same content',
       version('a', 0, '2'),
-      version('a', 5, '2'),
+      gateway('a', 5, '2'),
       'duplicate_content',
     ],
     [
       'revisions compare as numbers, not text (9 → 10)',
       version('a', 5, '9'),
-      version('b', 0, '10'),
+      gateway('b', 0, '10'),
       'revision',
     ],
-    // time first when either revision is not a number (PI end-time revisions, legacy kinds)
+    // time first when either revision is not a number (PI end-time revisions)
     [
       'PI end-time revisions: newer observation wins',
       version('a', 0, '2026-10-08T06:00:00.000Z'),
@@ -124,6 +133,25 @@ describe('decideOrdering (plan 1.5, spec §5.1 / ING01 / FND04)', () => {
       version('a', 5, 'x'),
       version('b', 0, '9'),
       'stale',
+    ],
+    // legacy kinds (no gateway content hash) keep time first: the revision only breaks a tie
+    [
+      'legacy: higher revision, older observation is stale',
+      version('a', 5, '3'),
+      version('b', 0, '4'),
+      'stale',
+    ],
+    [
+      'legacy: lower revision, newer observation wins',
+      version('a', 0, '3'),
+      version('b', 5, '2'),
+      'revision',
+    ],
+    [
+      'legacy: same revision, different content, newer observation wins',
+      version('a', 0, '2'),
+      version('b', 5, '2'),
+      'revision',
     ],
   ] as const)('%s → %s', (_label, stored, incoming, expected) => {
     expect(decideOrdering(stored, incoming)).toBe(expected);
@@ -185,7 +213,12 @@ describe('contentHashOf', () => {
     expect(
       decideOrdering(
         { hash: contentHashOf(first), observedAt: at(first), revision: '3' },
-        { hash: contentHashOf(resent), observedAt: at(resent), revision: '3' },
+        {
+          hash: contentHashOf(resent),
+          observedAt: at(resent),
+          revision: '3',
+          revisionFirst: true,
+        },
       ),
     ).toBe('duplicate_content');
   });

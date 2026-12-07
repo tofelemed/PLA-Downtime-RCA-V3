@@ -39,11 +39,15 @@ export class HolderCache {
   private readonly cache = new Map<string, string[]>();
 
   constructor(
-    private readonly load: (role: string, unitId: string) => Promise<string[]>,
+    private readonly load: (
+      role: string,
+      unitId: string | null,
+    ) => Promise<string[]>,
   ) {}
 
-  async of(role: string, unitId: string): Promise<string[]> {
-    const key = `${role}:${unitId}`;
+  /** `unitId` null: holders of the role on the whole plant (no unit or site grant counts). */
+  async of(role: string, unitId: string | null): Promise<string[]> {
+    const key = `${role}:${unitId ?? '*'}`;
     const found = this.cache.get(key);
     if (found) return found;
     const users = await this.load(role, unitId);

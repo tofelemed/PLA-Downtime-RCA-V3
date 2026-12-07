@@ -93,6 +93,8 @@ export interface AttributeMappingVersionView {
   connectionId: string | null;
   version: number;
   fieldRules: FieldRule[];
+  /** the event type this version gives the template; null = the catalog's or legacy mapping's */
+  eventType: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
 }

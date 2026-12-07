@@ -8,8 +8,11 @@ export interface StoredVersion {
   revision: string | null;
 }
 
-/** The version a new delivery carries. */
-export type IncomingVersion = StoredVersion;
+/**
+ * The version a new delivery carries; `revisionFirst` for a gateway envelope (it carries
+ * `sourceControls.mqtt.contentHash`, 06 §4.3), whose numeric `event_revision` decides the order.
+ */
+export type IncomingVersion = StoredVersion & { revisionFirst?: boolean };
 
 /**
  * What intake does with a delivery of a known message-id-new record (spec §5.1, ING01, FND04):
@@ -29,25 +32,43 @@ export type OrderingDecision =
 const NUMERIC_REVISION = /^\d+$/;
 
 /**
- * Revision first (06 §4.3, P3 3.5): when both versions carry a numeric source revision, the revision decides —
- * higher → `revision`, lower → `stale`, equal → `duplicate_content` for the same content, else `conflict` — and the
- * observation time is never consulted (I01, I02). Otherwise (PI end-time revisions, legacy kinds) the observation
- * time decides and a numeric revision breaks a tie; equal times with no comparable revision are a conflict.
+ * Revision first for gateway envelopes (06 §4.3, P3 3.5): when both versions carry a numeric source revision, the
+ * revision decides — higher → `revision`, lower → `stale`, equal → `duplicate_content` for the same content, else
+ * `conflict` — and the observation time is never consulted (I01, I02). Every other delivery (PI end-time revisions,
+ * the legacy MQTT kinds, or a gateway version without a numeric revision) keeps time first: the observation time
+ * decides and a numeric revision breaks a tie; equal times with no comparable revision are a conflict.
  */
 export function decideOrdering(
   stored: StoredVersion | null,
   incoming: IncomingVersion,
 ): OrderingDecision {
   if (!stored) return 'accepted';
-  const byRevision = compareSourceRevisions(stored.revision, incoming.revision);
-  if (byRevision !== null && byRevision !== 0) {
-    return byRevision > 0 ? 'revision' : 'stale';
+  if (incoming.revisionFirst) {
+    const byRevision = compareSourceRevisions(
+      stored.revision,
+      incoming.revision,
+    );
+    if (byRevision !== null && byRevision !== 0) {
+      return byRevision > 0 ? 'revision' : 'stale';
+    }
+    if (stored.hash === incoming.hash) return 'duplicate_content';
+    if (byRevision === 0) return 'conflict';
+    return byTimeThenRevision(stored, incoming);
   }
   if (stored.hash === incoming.hash) return 'duplicate_content';
-  if (byRevision === 0) return 'conflict';
+  return byTimeThenRevision(stored, incoming);
+}
+
+/** Time first; on a tie a numeric revision decides; equal times with no comparable revision are a conflict. */
+function byTimeThenRevision(
+  stored: StoredVersion,
+  incoming: StoredVersion,
+): OrderingDecision {
   const byTime = incoming.observedAt.getTime() - stored.observedAt.getTime();
   if (byTime !== 0) return byTime > 0 ? 'revision' : 'stale';
-  return 'conflict';
+  const byRevision = compareSourceRevisions(stored.revision, incoming.revision);
+  if (byRevision === null || byRevision === 0) return 'conflict';
+  return byRevision > 0 ? 'revision' : 'stale';
 }
 
 /** The `order_conflict` reason intake records: the revision rule's when the revision is a number, else the time rule's. */

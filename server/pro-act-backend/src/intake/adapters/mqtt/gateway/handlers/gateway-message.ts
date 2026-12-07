@@ -139,7 +139,9 @@ export async function writeGatewayEvent(
   }
   if (decision === 'conflict') return orderConflict(draft.revision);
   if (decision === 'after_cancel') {
-    return afterCancel(draft.revision, stored?.sourceEventRevision ?? null);
+    return stored?.retractedBy === 'person'
+      ? afterRetraction(draft.revision)
+      : afterCancel(draft.revision, stored?.sourceEventRevision ?? null);
   }
   if (draft.cancelled) return cancelEvent(deps.events, stored, identity);
   const write = await draft.build({ unitId: unit.id, scope });
@@ -241,6 +243,19 @@ function afterCancel(
       reason: `Revision ${revision} arrived after the event was cancelled at revision ${cancelled}; the event stays retracted`,
       sourceRevision: String(revision),
       cancelledRevision: cancelled,
+    },
+  };
+}
+
+/** A higher revision after a person retracted the event: it stays retracted; no source revision cancelled it. */
+function afterRetraction(revision: number): NormalizationResult {
+  return {
+    status: 'quarantined',
+    outcome: 'after_retraction',
+    errorCode: 'order_conflict',
+    detail: {
+      reason: `Revision ${revision} arrived after a person retracted the event in Traverse Forge; the event stays retracted`,
+      sourceRevision: String(revision),
     },
   };
 }

@@ -104,7 +104,7 @@ describe('MQTT gateway status (P3 3.3c)', () => {
     expect(stop).toMatchObject({ end_time: null, retracted_at: null });
   });
 
-  it('an older heartbeat of the boot, or the Will of an older boot, handed straight to the handler changes nothing (3.7)', async () => {
+  it('an older heartbeat of any boot, or the Will of an older boot, handed straight to the handler changes nothing (3.7)', async () => {
     const handler = env.app.get(GatewayStatusHandler);
     const handle = async (payload: Record<string, unknown>, at: string) => {
       const packet = await env.packetOf(TOPIC.status, payload, env.connection, {
@@ -125,6 +125,11 @@ describe('MQTT gateway status (P3 3.3c)', () => {
     };
     await handle(older, '2026-11-03T12:40:00Z');
     await handle(contractSample(11), '2026-11-03T12:41:00Z');
+    // a delayed heartbeat of the older boot (published before the stored row) changes nothing either (fix wave)
+    await handle(
+      { ...contractSample(10), published_at: '2026-11-03T12:20:00Z' },
+      '2026-11-03T12:42:00Z',
+    );
     expect(await env.gatewayStatus(GATEWAY)).toMatchObject({
       state: 'ONLINE',
       boot_id: '20261103T123500Z',

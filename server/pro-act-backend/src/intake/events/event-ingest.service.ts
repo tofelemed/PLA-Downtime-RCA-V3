@@ -25,6 +25,7 @@ import {
 } from '../../rules/rule-defaults';
 import { sourceCodingOf, sourceRecodingOf } from './source-coding';
 import {
+  RetractedBy,
   SourceEventContext,
   SourceEventRef,
   SourceEventVersion,
@@ -128,12 +129,25 @@ export class EventIngestService {
       order: { createdAt: 'ASC', id: 'ASC' },
     });
     if (!row) return null;
-    return {
+    const ref: SourceEventRef = {
       id: row.id,
       sourceEventRevision: row.sourceEventRevision ?? null,
       sourceContentHash: row.sourceContentHash ?? null,
       retracted: row.retractedAt != null,
     };
+    if (ref.retracted) ref.retractedBy = await this.retractedBy(row.id);
+    return ref;
+  }
+
+  /** The actor of the event's latest retraction revision: the connector is the source, anyone else a person. */
+  private async retractedBy(eventId: string): Promise<RetractedBy> {
+    const rows: { actor_kind: string }[] = await this.events.query(
+      `SELECT "actor_kind" FROM "event_revisions"
+        WHERE "event_id" = $1 AND "kind" = 'retraction'
+        ORDER BY "revision" DESC LIMIT 1`,
+      [eventId],
+    );
+    return rows[0]?.actor_kind === 'connector' ? 'source' : 'person';
   }
 
   /**

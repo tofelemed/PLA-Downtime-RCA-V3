@@ -31,7 +31,7 @@ const RAW_IDENTITY_BATCH = `DELETE FROM "raw_identities" WHERE ("tenant_id", "co
 
 /**
  * Open quarantine rows whose raw message is gone can no longer be replayed (06 §4.1): irrecoverable, with the reason.
- * Few rows; the open-row filter keeps each batch small.
+ * Served by the partial index `IDX_ingestion_exceptions_open_raw_received` (open rows only).
  */
 const EXPIRED_EXCEPTION_BATCH = `UPDATE "ingestion_exceptions"
    SET "state" = 'irrecoverable', "detail" = "detail" || jsonb_build_object('reason', $3::text),
@@ -54,7 +54,7 @@ const SOURCE_OBJECT_BATCH = `DELETE FROM "source_objects" WHERE "id" IN (
  * A DEFAULT partition has no `TO (...)` bound, so it never matches; the current month's upper bound lies
  * after now (and so after every cutoff), so it never matches either.
  */
-const OLD_PARTITIONS = `SELECT "name" FROM (
+const OLD_PARTITIONS = `SELECT "name", "upper" FROM (
   SELECT c."relname" AS "name",
          (regexp_match(pg_get_expr(c."relpartbound", c."oid"), 'TO \\(''([^'']+)''\\)'))[1]::timestamptz AS "upper"
     FROM pg_inherits i JOIN pg_class c ON c."oid" = i."inhrelid"
@@ -69,6 +69,20 @@ const OLD_PARTITIONS = `SELECT "name" FROM (
 interface PartitionFamily {
   parent: string;
   name: RegExp;
+}
+
+/** A dropped partition and its upper bound (exclusive). */
+interface DroppedPartition {
+  name: string;
+  upper: Date;
+}
+
+/** The newest upper bound of the dropped partitions; null when none was dropped. */
+function newestUpper(dropped: readonly DroppedPartition[]): Date | null {
+  const uppers = dropped.map((partition) =>
+    new Date(partition.upper).getTime(),
+  );
+  return uppers.length > 0 ? new Date(Math.max(...uppers)) : null;
 }
 
 /** UTC-day partitions since P3 3.8a; the monthly ones created before stay until they age out. */
@@ -116,7 +130,11 @@ export class DataRetentionService {
     };
   }
 
-  /** Raw partitions first, then the identities and source objects of the same window. */
+  /**
+   * Raw partitions first; the open quarantine rows whose raw message lay in a dropped partition become irrecoverable
+   * (cutoff: the upper bound of the newest partition dropped, never the window itself, since a partition that
+   * straddles the window keeps its rows); then the identities and source objects of the window.
+   */
   private async applyRaw(
     before: Date | null,
     batchSize: number,
@@ -125,26 +143,33 @@ export class DataRetentionService {
   > {
     if (!before)
       return { rawPartitions: [], rawIdentities: 0, sourceObjects: 0 };
-    const rawPartitions = await this.dropPartitions(RAW_OBSERVATIONS, before);
+    const dropped = await this.dropOld(RAW_OBSERVATIONS, before);
+    const rawGoneBefore = newestUpper(dropped);
+    if (rawGoneBefore) await this.expireQuarantines(rawGoneBefore, batchSize);
+    const rawPartitions = dropped.map((partition) => partition.name);
     const rawIdentities = await this.pruneRawIdentities(before, batchSize);
     const sourceObjects = await this.pruneSourceObjects(before, batchSize);
     return { rawPartitions, rawIdentities, sourceObjects };
   }
 
   /**
-   * Deletes the delivery identities received before `before`, oldest first, and marks the open quarantine rows of
-   * a raw message received before it irrecoverable (their replay can no longer work). Returns the identities deleted.
+   * Marks the open quarantine rows of a raw message received before `rawGoneBefore` irrecoverable (their replay can
+   * no longer work); returns how many.
    */
-  async pruneRawIdentities(before: Date, batchSize: number): Promise<number> {
-    await this.drain(
+  expireQuarantines(rawGoneBefore: Date, batchSize: number): Promise<number> {
+    return this.drain(
       (manager, limit) =>
         this.deleted(manager, EXPIRED_EXCEPTION_BATCH, [
-          before,
+          rawGoneBefore,
           limit,
           RAW_EXPIRED_REASON,
         ]),
       batchSize,
     );
+  }
+
+  /** Deletes the delivery identities received before `before`, oldest first; returns how many went. */
+  pruneRawIdentities(before: Date, batchSize: number): Promise<number> {
     return this.drain(
       (manager, limit) =>
         this.deleted(manager, RAW_IDENTITY_BATCH, [before, limit]),
@@ -188,15 +213,24 @@ export class DataRetentionService {
     family: PartitionFamily,
     before: Date,
   ): Promise<string[]> {
-    const rows: Array<{ name: string }> = await this.dataSource.query(
+    const dropped = await this.dropOld(family, before);
+    return dropped.map((partition) => partition.name);
+  }
+
+  /** Drops the family's partitions whose upper bound is at or before `before`; returns them with their bounds. */
+  private async dropOld(
+    family: PartitionFamily,
+    before: Date,
+  ): Promise<DroppedPartition[]> {
+    const rows: DroppedPartition[] = await this.dataSource.query(
       OLD_PARTITIONS,
       [before, family.parent],
     );
-    const dropped: string[] = [];
-    for (const { name } of rows) {
-      if (!family.name.test(name)) continue;
-      await this.dataSource.query(`DROP TABLE "${name}"`);
-      dropped.push(name);
+    const dropped: DroppedPartition[] = [];
+    for (const row of rows) {
+      if (!family.name.test(row.name)) continue;
+      await this.dataSource.query(`DROP TABLE "${row.name}"`);
+      dropped.push(row);
     }
     return dropped;
   }

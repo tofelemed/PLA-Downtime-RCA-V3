@@ -30,7 +30,15 @@ export interface SourceEventRef {
   sourceContentHash: string | null;
   /** the event is retracted (`retracted_at` set): a cancelled event stays so (CANCELLED is terminal); absent = no */
   retracted?: boolean;
+  /**
+   * who retracted it, from the latest retraction revision's actor: `source` (the connector, gateway `CANCELLED`) or
+   * `person` (a user or the system in Traverse Forge); absent when the event is not retracted
+   */
+  retractedBy?: RetractedBy;
 }
+
+/** Who withdrew a retracted event: the source (`CANCELLED`) or someone in Traverse Forge. */
+export type RetractedBy = 'source' | 'person';
 
 /**
  * The source's version of the event: its end time, its own revision marker (PI frames: none) and, for a gateway

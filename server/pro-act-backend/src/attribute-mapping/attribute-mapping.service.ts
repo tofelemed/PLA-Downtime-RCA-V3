@@ -18,9 +18,15 @@ export class MappingProfile {
     private readonly overrides: ReadonlyMap<string, AttributeMappingVersion>,
   ) {}
 
-  /** null: no mapping names the template (quarantined `unknown_template`, D13). */
+  /**
+   * The versioned mapping's event type, else the catalog's / legacy mapping's; null: no mapping names the template
+   * (quarantined `unknown_template`, D13).
+   */
   eventTypeOf(templateName: string): string | null {
-    return resolveEventType(templateName, this.legacy);
+    return (
+      this.overrides.get(templateName)?.eventType ??
+      resolveEventType(templateName, this.legacy)
+    );
   }
 
   /** Catalog defaults < legacy `pi_mappings` overrides < the tenant's versioned rules, per field. */

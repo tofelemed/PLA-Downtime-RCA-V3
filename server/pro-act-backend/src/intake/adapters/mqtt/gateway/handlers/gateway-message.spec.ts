@@ -163,8 +163,34 @@ describe('writeGatewayEvent', () => {
     expect(events.storeEvent).not.toHaveBeenCalled();
   });
 
+  it('a higher revision after a person retracted the event keeps it retracted and names no cancelled revision', async () => {
+    events.findSourceEvent.mockResolvedValue({
+      ...stored(4),
+      retracted: true,
+      retractedBy: 'person',
+    });
+    await expect(
+      writeGatewayEvent(deps, draft({ revision: 5 })),
+    ).resolves.toEqual({
+      status: 'quarantined',
+      outcome: 'after_retraction',
+      errorCode: 'order_conflict',
+      detail: {
+        reason:
+          'Revision 5 arrived after a person retracted the event in Traverse Forge; the event stays retracted',
+        sourceRevision: '5',
+      },
+    });
+    expect(events.storeEvent).not.toHaveBeenCalled();
+    expect(events.markSourceIdentity).not.toHaveBeenCalled();
+  });
+
   it('a higher revision after CANCELLED keeps the event retracted and opens order_conflict', async () => {
-    events.findSourceEvent.mockResolvedValue({ ...stored(4), retracted: true });
+    events.findSourceEvent.mockResolvedValue({
+      ...stored(4),
+      retracted: true,
+      retractedBy: 'source',
+    });
     await expect(
       writeGatewayEvent(deps, draft({ revision: 5 })),
     ).resolves.toEqual({

@@ -46,25 +46,64 @@ const INPUT: NormalizationInput = {
   canonicalEventId: null,
 };
 
-/** NormalizationService.run with a registry holding only `handler`; backoff sleeps are skipped (fake timers). */
-async function run(
-  handler: NormalizationHandler,
-): Promise<NormalizationResult> {
+const TICKET = {
+  key: 'normalization:1',
+  tenantId: 't1',
+  connectionId: 'c1',
+  sourceObjectId: 'o1',
+  rawId: 'raw-1',
+  receivedAt: '2026-11-03T12:00:00.000Z',
+} as never;
+
+/**
+ * NormalizationService with a registry holding only `handler`, an inbox whose transaction is tracked (`open`),
+ * and the raw-row load and result write stubbed. Backoff sleeps run on fake timers.
+ */
+function serviceWith(handler: NormalizationHandler | null): {
+  service: NormalizationService;
+  inbox: { open: number; claims: number };
+} {
   const registry = new NormalizationHandlerRegistry();
-  registry.register(handler);
+  if (handler) registry.register(handler);
+  const inbox = { open: 0, claims: 0 };
+  const runOnce = async (
+    _delivery: unknown,
+    work: () => Promise<NormalizationResult>,
+  ): Promise<{ status: 'processed'; result: NormalizationResult }> => {
+    inbox.open += 1;
+    inbox.claims += 1;
+    try {
+      return { status: 'processed', result: await work() };
+    } finally {
+      inbox.open -= 1;
+    }
+  };
   const service = new NormalizationService(
     null as never,
     registry,
-    null as never,
+    { runOnce } as never,
     null as never,
   );
-  const pending = service.run(INPUT);
+  Object.assign(service as object, {
+    loadInput: jest.fn().mockResolvedValue({ ...INPUT, latestRawId: null }),
+    record: jest.fn().mockResolvedValue(undefined),
+  });
+  return { service, inbox };
+}
+
+async function run(
+  handler: NormalizationHandler,
+): Promise<NormalizationResult> {
+  const { service } = serviceWith(handler);
+  const pending = service.normalize(TICKET);
   await jest.runAllTimersAsync();
-  return pending;
+  const outcome = await pending;
+  if (outcome.status !== 'processed') throw new Error('duplicate');
+  return outcome.result;
 }
 
 /** I11: a transient failure is retried with backoff; anything else is quarantined at once. */
-describe('NormalizationService.run', () => {
+describe('NormalizationService.normalize', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -109,34 +148,43 @@ describe('NormalizationService.run', () => {
     expect(mixed.calls).toBe(2);
   });
 
-  it('waits backoffSeconds(attempt, 0.25, 4) between attempts', async () => {
+  it('waits backoffSeconds(attempt, 0.25, 4) between attempts, outside the inbox transaction', async () => {
     const flaky = handlerFailing([pgError('40P01'), pgError('40P01')]);
-    const registry = new NormalizationHandlerRegistry();
-    registry.register(flaky);
-    const service = new NormalizationService(
-      null as never,
-      registry,
-      null as never,
-      null as never,
-    );
-    const pending = service.run(INPUT);
+    const { service, inbox } = serviceWith(flaky);
+    const pending = service.normalize(TICKET);
     await jest.advanceTimersByTimeAsync(249);
     expect(flaky.calls).toBe(1);
+    expect(inbox.open).toBe(0);
     await jest.advanceTimersByTimeAsync(1);
     expect(flaky.calls).toBe(2);
     await jest.advanceTimersByTimeAsync(499);
     expect(flaky.calls).toBe(2);
+    expect(inbox.open).toBe(0);
     await jest.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toMatchObject({ status: 'applied' });
+    await expect(pending).resolves.toMatchObject({
+      status: 'processed',
+      result: { status: 'applied' },
+    });
+    expect(inbox.claims).toBe(3);
+  });
+
+  it('a duplicate delivery is not retried', async () => {
+    const registry = new NormalizationHandlerRegistry();
+    const runOnce = jest.fn().mockResolvedValue({ status: 'duplicate' });
+    const service = new NormalizationService(
+      null as never,
+      registry,
+      { runOnce } as never,
+      null as never,
+    );
+    await expect(service.normalize(TICKET)).resolves.toEqual({
+      status: 'duplicate',
+    });
+    expect(runOnce).toHaveBeenCalledTimes(1);
   });
 
   it('no handler is quarantined no_handler without an attempt', async () => {
-    const service = new NormalizationService(
-      null as never,
-      new NormalizationHandlerRegistry(),
-      null as never,
-      null as never,
-    );
+    const { service } = serviceWith(null);
     await expect(service.run(INPUT)).resolves.toMatchObject({
       status: 'quarantined',
       errorCode: 'no_handler',

@@ -36,13 +36,12 @@ describe('GatewayStatusHandler ordering guards', () => {
     } as unknown as Repository<GatewayStatus>);
   });
 
-  it('a heartbeat older than the stored one of the same boot never overwrites the row', async () => {
+  it('a heartbeat older than the stored one never overwrites the row, of the same boot or another (across boots)', async () => {
     const result = await handler.handle(inputOf(10, '2026-11-03T12:06:01Z'));
     expect(result).toMatchObject({ outcome: 'gateway_online' });
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain(
-      `WHERE NOT (s."boot_id" = EXCLUDED."boot_id" AND EXCLUDED."published_at" < s."published_at")`,
-    );
+    expect(sql).toContain(`WHERE EXCLUDED."published_at" >= s."published_at"`);
+    expect(sql).not.toContain('s."boot_id" = EXCLUDED."boot_id" AND');
     expect(params.slice(2, 5)).toEqual([
       'mrn-hdpe-pi2mqtt-gw01',
       '20261101T043512Z',

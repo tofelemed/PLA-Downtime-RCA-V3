@@ -12,15 +12,19 @@ export type FeedAlertKind = (typeof FEED_ALERT_KINDS)[number];
 /**
  * One feed condition of a gateway connection (migration GatewayFeedMonitoring, P3 3.7): raised once per
  * `dedupe_key` by the feed monitor (the unique key makes a rerun add nothing), cleared (`cleared_at`) when the
- * condition is gone. `unit_code` is '' for a gateway alert; `production_date` / `shift_name` name the shift of a
+ * condition is gone or aged out of the look-back (`detail.clearedReason`: `condition_gone` / `aged_out`), re-opened
+ * when the condition recurs. `unit_code` is '' for a gateway alert; `production_date` / `shift_name` name the shift of a
  * missing PLA (and of an unconfirmed one when its source facts carry them); `event_id` is the unconfirmed PLA event;
  * `gateway_id` the offline gateway.
  */
 @Entity('gateway_feed_alerts')
 @Unique('UQ_gateway_feed_alerts_key', ['tenantId', 'connectionId', 'dedupeKey'])
-@Index('IDX_gateway_feed_alerts_open', ['tenantId', 'connectionId'], {
-  where: `"cleared_at" IS NULL`,
-})
+/** open alerts of a connection, newest raised first (keyset; migration OpenQuarantineAndAlertIndexes) */
+@Index(
+  'IDX_gateway_feed_alerts_open_raised',
+  ['tenantId', 'connectionId', 'raisedAt', 'id'],
+  { where: `"cleared_at" IS NULL` },
+)
 @Check(
   'CHK_gateway_feed_alerts_kind',
   `"kind" IN ('gateway_offline', 'pla_missing', 'pla_unconfirmed')`,

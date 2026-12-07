@@ -18,6 +18,8 @@ export interface AttributeMappingVersionView {
   connectionId: string | null;
   version: number;
   fieldRules: FieldRule[];
+  /** the event type this version gives the template; null = the catalog's or legacy mapping's */
+  eventType: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
 }
@@ -90,6 +92,7 @@ export class AttributeMappingsV2Service {
           connectionId: dto.connectionId ?? null,
           version: (latest?.version ?? 0) + 1,
           fieldRules: rules,
+          eventType: dto.eventType ?? null,
           effectiveFrom: dto.effectiveFrom
             ? new Date(dto.effectiveFrom)
             : new Date(),
@@ -126,6 +129,7 @@ function toVersionView(
     connectionId: row.connectionId,
     version: row.version,
     fieldRules: row.fieldRules,
+    eventType: row.eventType,
     effectiveFrom: row.effectiveFrom.toISOString(),
     effectiveTo: row.effectiveTo?.toISOString() ?? null,
   };

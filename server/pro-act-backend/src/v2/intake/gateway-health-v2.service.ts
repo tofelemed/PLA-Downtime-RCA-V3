@@ -9,7 +9,9 @@ import { GatewayFeedArrival } from '../../intake/adapters/mqtt/gateway/entities/
 import { GatewayPointIssue } from '../../intake/adapters/mqtt/gateway/entities/gateway-point-issue.entity';
 import { GatewayStatus } from '../../intake/adapters/mqtt/gateway/entities/gateway-status.entity';
 import { IntegrationConnectionService } from '../../intake/connections/integration-connection.service';
+import { keysetPage } from '../common/keyset-page';
 import {
+  GatewayHealthAlertPageV2View,
   GatewayHealthAlertV2View,
   GatewayHealthArrivalV2View,
   GatewayHealthGatewayV2View,
@@ -27,13 +29,15 @@ export const GATEWAY_HEALTH_ENTITIES = [
 
 /** A connection has a handful of gateways, types and units; the cap only bounds a runaway list. */
 const LIST_CAP = 200;
+/** Open feed alerts shown with the health read; older ones are paged through `alertsPage()`. */
+export const ALERT_PAGE_DEFAULT = 50;
 /** 06 §4.3: offline after 3 × `heartbeat_interval_s` without a heartbeat */
 const MISSED_HEARTBEATS = 3;
 
 /**
  * The gateway health of one MQTT connection (P3 3.7): its gateways (with "offline" judged at the time of the read),
- * the newest arrival per message type and unit, the point issues and the open feed alerts. Tenant-scoped reads; a
- * foreign connection is 404.
+ * the newest arrival per message type and unit, the point issues and the first page of open feed alerts (newest
+ * raised first; `alertsPage()` pages on). Tenant-scoped reads; a foreign connection is 404.
  */
 @Injectable()
 export class GatewayHealthV2Service {
@@ -45,7 +49,7 @@ export class GatewayHealthV2Service {
     @InjectRepository(GatewayPointIssue)
     private readonly issues: Repository<GatewayPointIssue>,
     @InjectRepository(GatewayFeedAlert)
-    private readonly alerts: Repository<GatewayFeedAlert>,
+    private readonly feedAlerts: Repository<GatewayFeedAlert>,
     private readonly connections: IntegrationConnectionService,
     private readonly clock: Clock,
   ) {}
@@ -60,7 +64,7 @@ export class GatewayHealthV2Service {
       scopedQuery(repo, alias, scope)
         .andWhere(`${alias}.connectionId = :connectionId`, { connectionId })
         .take(LIST_CAP);
-    const [gateways, arrivals, issues, alerts] = await Promise.all([
+    const [gateways, arrivals, issues, page] = await Promise.all([
       of(this.statuses, 's').orderBy('s.gatewayId', 'ASC').getMany(),
       of(this.arrivals, 'a')
         .orderBy('a.messageType', 'ASC')
@@ -70,18 +74,46 @@ export class GatewayHealthV2Service {
         .orderBy('p.point', 'ASC')
         .addOrderBy('p.issue', 'ASC')
         .getMany(),
-      of(this.alerts, 'f')
-        .andWhere('f.clearedAt IS NULL')
-        .orderBy('f.dueAt', 'ASC')
-        .addOrderBy('f.id', 'ASC')
-        .getMany(),
+      this.alertPage(context, connectionId, { limit: ALERT_PAGE_DEFAULT }),
     ]);
     const now = this.clock.now().getTime();
     return {
       gateways: gateways.map((gateway) => gatewayView(gateway, now)),
       arrivals: arrivals.map(arrivalView),
       pointIssues: issues.map(pointIssueView),
-      alerts: alerts.map(alertView),
+      alerts: page.items,
+      alertsNextCursor: page.nextCursor,
+    };
+  }
+
+  /** The open feed alerts of the connection, newest raised first, one keyset page at a time. */
+  async alertsPage(
+    context: RequestContext,
+    connectionId: string,
+    page: { cursor?: string; limit: number },
+  ): Promise<GatewayHealthAlertPageV2View> {
+    await this.connections.get(context, connectionId);
+    return this.alertPage(context, connectionId, page);
+  }
+
+  private async alertPage(
+    context: RequestContext,
+    connectionId: string,
+    page: { cursor?: string; limit: number },
+  ): Promise<GatewayHealthAlertPageV2View> {
+    const qb = scopedQuery(this.feedAlerts, 'f', { context })
+      .andWhere('f.connectionId = :connectionId', { connectionId })
+      .andWhere('f.clearedAt IS NULL');
+    const result = await keysetPage(qb, {
+      alias: 'f',
+      property: 'raisedAt',
+      direction: 'DESC',
+      cursor: page.cursor,
+      limit: page.limit,
+    });
+    return {
+      items: result.items.map(alertView),
+      nextCursor: result.nextCursor,
     };
   }
 }

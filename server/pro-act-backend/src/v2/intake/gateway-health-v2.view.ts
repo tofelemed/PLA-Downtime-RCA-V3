@@ -131,6 +131,27 @@ export class GatewayHealthV2View {
   @ApiProperty({ type: [GatewayHealthPointIssueV2View] })
   pointIssues: GatewayHealthPointIssueV2View[];
 
-  @ApiProperty({ type: [GatewayHealthAlertV2View] })
+  @ApiProperty({
+    type: [GatewayHealthAlertV2View],
+    description:
+      'The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts.',
+  })
   alerts: GatewayHealthAlertV2View[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Cursor of the next page of open alerts; null when all are shown.',
+  })
+  alertsNextCursor: string | null;
+}
+
+/** `GET /v2/connections/:id/gateway-health/alerts`: one page of open feed alerts, newest raised first. */
+export class GatewayHealthAlertPageV2View {
+  @ApiProperty({ type: [GatewayHealthAlertV2View] })
+  items: GatewayHealthAlertV2View[];
+
+  @ApiProperty({ nullable: true, type: String })
+  nextCursor: string | null;
 }

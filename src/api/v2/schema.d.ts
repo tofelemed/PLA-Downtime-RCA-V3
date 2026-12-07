@@ -1253,9 +1253,29 @@ export interface paths {
         };
         /**
          * The gateway health of a connection
-         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the open feed alerts (gateway offline, PLA missing for a shift, PLA left DETECTED). A foreign connection is 404.
+         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.
          */
         get: operations["GatewayHealthV2Controller_read_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/gateway-health/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The open feed alerts of a connection, newest raised first
+         * @description Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_alerts_v2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8721,6 +8741,11 @@ export interface components {
             /** @description Merged field by field over the catalog defaults (only the listed target fields change) */
             fieldRules: components["schemas"]["FieldRuleDto"][];
             /**
+             * @description Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names (quarantined unknown_template); replay the quarantined records afterwards.
+             * @enum {string}
+             */
+            eventType?: "ProductionLoss" | "IOW" | "SOL" | "APM" | "FailureWO" | "ProductionOutput";
+            /**
              * Format: date-time
              * @description Start of validity (default now)
              */
@@ -8991,7 +9016,14 @@ export interface components {
             gateways: components["schemas"]["GatewayHealthGatewayV2View"][];
             arrivals: components["schemas"]["GatewayHealthArrivalV2View"][];
             pointIssues: components["schemas"]["GatewayHealthPointIssueV2View"][];
+            /** @description The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts. */
             alerts: components["schemas"]["GatewayHealthAlertV2View"][];
+            /** @description Cursor of the next page of open alerts; null when all are shown. */
+            alertsNextCursor: string | null;
+        };
+        GatewayHealthAlertPageV2View: {
+            items: components["schemas"]["GatewayHealthAlertV2View"][];
+            nextCursor: string | null;
         };
         MqttPreviewV2Dto: {
             topic: string;
@@ -13776,6 +13808,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GatewayHealthV2View"];
+                };
+            };
+        };
+    };
+    GatewayHealthV2Controller_alerts_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as alertsNextCursor / nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthAlertPageV2View"];
                 };
             };
         };

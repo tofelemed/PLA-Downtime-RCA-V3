@@ -32,6 +32,13 @@ const CONSUMER = 'normalization';
 
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A transient handler failure on its way out of the inbox transaction, to be retried after a backoff. */
+class TransientRetry extends Error {
+  constructor(readonly failure: unknown) {
+    super(failure instanceof Error ? failure.message : String(failure));
+  }
+}
 /** Kinds whose every revision carries the complete value: only the newest revision is applied. */
 const SNAPSHOT_KINDS: ReadonlySet<EnvelopeKind> = new Set([
   'measurement',
@@ -70,20 +77,31 @@ export class NormalizationService implements OnModuleInit {
     this.bus.subscribe('RawAccepted', (message) => this.consume(message));
   }
 
-  /** Runs the request under its inbox key; `duplicate` when it already took effect. */
-  normalize(
+  /**
+   * Runs the request under its inbox key; `duplicate` when it already took effect. A transient handler failure
+   * leaves the inbox transaction (its claim rolls back) and the backoff sleep runs outside it, so no pooled
+   * connection is held while waiting; the next attempt claims the key again.
+   */
+  async normalize(
     ticket: NormalizationTicket,
     hints?: unknown,
   ): Promise<InboxOutcome<NormalizationResult>> {
-    return this.inbox.runOnce(
-      {
-        key: ticket.key,
-        tenantId: ticket.tenantId,
-        consumer: CONSUMER,
-        type: 'RawAccepted',
-      },
-      () => this.process(ticket, hints),
-    );
+    const delivery = {
+      key: ticket.key,
+      tenantId: ticket.tenantId,
+      consumer: CONSUMER,
+      type: 'RawAccepted',
+    };
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.inbox.runOnce(delivery, () =>
+          this.process(ticket, { hints, attempt }),
+        );
+      } catch (error) {
+        if (!(error instanceof TransientRetry)) throw error;
+        await delay(backoffSeconds(attempt - 1, 0.25, 4) * 1000);
+      }
+    }
   }
 
   private async consume(message: PublishedMessage): Promise<void> {
@@ -93,9 +111,12 @@ export class NormalizationService implements OnModuleInit {
 
   private async process(
     ticket: NormalizationTicket,
-    hints?: unknown,
+    request: { hints: unknown; attempt: number },
   ): Promise<NormalizationResult> {
-    const { latestRawId, ...input } = await this.loadInput(ticket, hints);
+    const { latestRawId, ...input } = await this.loadInput(
+      ticket,
+      request.hints,
+    );
     if (
       SNAPSHOT_KINDS.has(input.envelope.kind) &&
       latestRawId !== (input.raw.originalRawId ?? input.raw.id)
@@ -107,7 +128,7 @@ export class NormalizationService implements OnModuleInit {
         canonicalEventId: null,
       };
     }
-    const result = await this.run(input);
+    const result = await this.run(input, request.attempt);
     await this.record(ticket, input, result);
     return result;
   }
@@ -138,12 +159,16 @@ export class NormalizationService implements OnModuleInit {
   }
 
   /**
-   * Handler failures are quarantined (`processing_failed`), never lost; replay retries them. A transient failure (a
-   * deadlock, a lost connection: `isTransientError`) is retried first, after `backoffSeconds(attempt, 0.25, 4)`, up to
-   * `NORMALIZATION_RETRY_ATTEMPTS` attempts (I11); anything else is quarantined at once. Failures outside the handler
+   * One attempt of the handler. Handler failures are quarantined (`processing_failed`), never lost; replay retries
+   * them. A transient failure (a deadlock, a lost connection: `isTransientError`) before the last of
+   * `NORMALIZATION_RETRY_ATTEMPTS` attempts throws `TransientRetry`, which `normalize` retries after
+   * `backoffSeconds(attempt, 0.25, 4)` (I11); anything else is quarantined at once. Failures outside the handler
    * (loading the raw row, recording the result) are not caught here: they reach the outbox relay, which retries.
    */
-  async run(input: NormalizationInput): Promise<NormalizationResult> {
+  async run(
+    input: NormalizationInput,
+    attempt = 1,
+  ): Promise<NormalizationResult> {
     const handler = this.registry.find(input.envelope);
     if (!handler) {
       return {
@@ -155,20 +180,14 @@ export class NormalizationService implements OnModuleInit {
         },
       };
     }
-    const maxAttempts = appConfig().NORMALIZATION_RETRY_ATTEMPTS;
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        return await handler.handle(input);
-      } catch (error) {
-        const transient = isTransientError(error);
-        if (!transient || attempt >= maxAttempts) {
-          return this.failed(handler.name, input, error, {
-            attempt,
-            transient,
-          });
-        }
-        await delay(backoffSeconds(attempt - 1, 0.25, 4) * 1000);
+    try {
+      return await handler.handle(input);
+    } catch (error) {
+      const transient = isTransientError(error);
+      if (transient && attempt < appConfig().NORMALIZATION_RETRY_ATTEMPTS) {
+        throw new TransientRetry(error);
       }
+      return this.failed(handler.name, input, error, { attempt, transient });
     }
   }
 

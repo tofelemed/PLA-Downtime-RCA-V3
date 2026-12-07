@@ -24,6 +24,25 @@ describe('unknownTemplateQuarantine', () => {
     });
   });
 
+  it('names the screen that maps the template (an event type on a new attribute mapping version)', () => {
+    const result = unknownTemplateQuarantine(
+      {
+        outcome: 'unmapped',
+        reason: 'unknown_template',
+        templateName: 'V1 Loss',
+        diagnostics: [],
+      },
+      'path',
+    );
+    expect(result).toMatchObject({
+      detail: {
+        reason: expect.stringContaining(
+          "mapping editor of the connection's Discovery and mapping tab",
+        ) as unknown,
+      },
+    });
+  });
+
   it('leaves a placement failure and a stored frame to the handler', () => {
     expect(
       unknownTemplateQuarantine(

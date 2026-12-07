@@ -386,6 +386,8 @@ function versionOf(
     hash: contentHashOf(envelope),
     observedAt: new Date(envelope.observedAt),
     revision: envelope.sourceRevision ?? null,
+    revisionFirst:
+      typeof envelope.sourceControls?.mqtt?.contentHash === 'string',
     kind: envelope.kind,
     state: objectStateOf(envelope),
   };

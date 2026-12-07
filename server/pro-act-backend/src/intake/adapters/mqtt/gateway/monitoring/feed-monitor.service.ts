@@ -25,11 +25,15 @@ import {
 
 /** Who is told of a feed alert on a unit: the integration admins and production engineers of the unit. */
 const PLA_ROLES = ['integration_admin', 'production_engineer'] as const;
-/** Who is told a gateway is offline: the integration admins of every PLA unit of the connection. */
+/**
+ * Who is told a gateway is offline: the integration admins of every PLA unit of the connection; a connection with
+ * no PLA units tells the plant's integration admins (a grant on the whole plant).
+ */
 const GATEWAY_ROLES = ['integration_admin'] as const;
 
 export interface FeedMonitorRun {
   raised: number;
+  /** cleared because the condition is gone, or because the alert aged out of the look-back */
   cleared: number;
 }
 
@@ -37,7 +41,8 @@ export interface FeedMonitorRun {
  * The gateway feed monitor (I15): per active gateway connection it reads the gateways, the shifts of its PLA units
  * that ended within FEED_MONITOR_LOOKBACK_HOURS and its PLA events, raises each feed condition once
  * (`gateway_feed_alerts`, keyed), tells the role holders of the unit in-app (one notification per alert and user)
- * and clears the open alerts whose condition is gone. A connection that fails is logged and retried next run.
+ * and clears the open alerts whose condition is gone or that aged out of the look-back (their notifications are
+ * resolved; a recurring condition re-opens its alert). A connection that fails is logged and retried next run.
  */
 @Injectable()
 export class FeedMonitorService {
@@ -75,7 +80,10 @@ export class FeedMonitorService {
     const raised = await raiseAlerts(manager, connection, conditions, span.to);
     await this.notify(manager, connection, raised);
     const cleared = await clearAlerts(manager, connection, conditions, span);
-    return { raised: raised.length, cleared };
+    return {
+      raised: raised.length,
+      cleared: cleared.conditionGone + cleared.agedOut,
+    };
   }
 
   /** Active MQTT connections with a valid gateway profile (an invalid configuration is skipped). */
@@ -144,15 +152,20 @@ function monitoredOf(
   }
 }
 
-/** The users told of an alert: PLA alerts on its unit, a gateway alert on every PLA unit of the connection. */
-async function recipientsOf(
+/**
+ * The users told of an alert: PLA alerts on its unit; a gateway alert on every PLA unit of the connection, or on
+ * the plant (null: plant-wide grants only) when the connection has no PLA unit.
+ */
+export async function recipientsOf(
   holders: HolderCache,
   alert: RaisedAlert,
   units: ReadonlyMap<string, string>,
 ): Promise<string[]> {
   const gateway = alert.kind === 'gateway_offline';
-  const unitIds = gateway
-    ? [...units.values()]
+  const unitIds: Array<string | null> = gateway
+    ? units.size > 0
+      ? [...units.values()]
+      : [null]
     : [units.get(alert.unitCode)].filter((id): id is string => !!id);
   const roles = gateway ? GATEWAY_ROLES : PLA_ROLES;
   const users = new Set<string>();

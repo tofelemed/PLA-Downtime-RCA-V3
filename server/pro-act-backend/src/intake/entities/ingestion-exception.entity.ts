@@ -56,6 +56,10 @@ export type IngestionExceptionState =
   'state',
   'lastSeen',
 ])
+/** retention: the open rows of an expired raw message (migration OpenQuarantineAndAlertIndexes) */
+@Index('IDX_ingestion_exceptions_open_raw_received', ['rawReceivedAt'], {
+  where: `"state" = 'open'`,
+})
 export class IngestionException extends TenantScopedEntity {
   @Column({ name: 'connection_id', type: 'uuid' })
   connectionId: string;

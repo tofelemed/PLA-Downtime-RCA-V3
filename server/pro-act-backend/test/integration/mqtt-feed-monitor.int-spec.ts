@@ -8,6 +8,12 @@ interface HealthBody {
   arrivals: Array<Record<string, unknown>>;
   pointIssues: Array<Record<string, unknown>>;
   alerts: Array<Record<string, unknown>>;
+  alertsNextCursor: string | null;
+}
+
+interface AlertPage {
+  items: Array<Record<string, unknown>>;
+  nextCursor: string | null;
 }
 
 /**
@@ -74,5 +80,74 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
     expect(body.alerts).toHaveLength(
       open.filter((alert) => alert.cleared_at === null).length,
     );
+    const raised = body.alerts.map((alert) => String(alert.raisedAt));
+    expect([...raised].sort().reverse()).toEqual(raised);
+    expect(body.alertsNextCursor).toBeNull();
+  });
+
+  it('GET gateway-health/alerts pages the open alerts newest raised first', async () => {
+    const open = (await env.alerts('feed:')).filter((a) => !a.cleared_at);
+    expect(open.length).toBeGreaterThan(1);
+    const first = (
+      await env
+        .get(`connections/${env.connection}/gateway-health/alerts?limit=1`)
+        .expect(200)
+    ).body as AlertPage;
+    expect(first.items).toHaveLength(1);
+    expect(first.nextCursor).not.toBeNull();
+    const rest = (
+      await env
+        .get(
+          `connections/${env.connection}/gateway-health/alerts?limit=500&cursor=${String(first.nextCursor)}`,
+        )
+        .expect(200)
+    ).body as AlertPage;
+    expect(rest.items).toHaveLength(open.length - 1);
+    expect(rest.nextCursor).toBeNull();
+  });
+
+  it('a cleared alert whose condition recurs is re-opened and notifies again', async () => {
+    const [alert] = (await env.alerts('feed:pla_missing')).filter(
+      (row) => row.cleared_at === null,
+    );
+    await env.rows(
+      `UPDATE "gateway_feed_alerts" SET "cleared_at" = now() WHERE "dedupe_key" = $1`,
+      [alert.dedupe_key],
+    );
+    await env.rows(
+      `UPDATE "user_notifications" SET "resolved_at" = now(), "resolution" = 'completed'
+        WHERE "dedupe_key" = $1`,
+      [alert.dedupe_key],
+    );
+    await monitor.runOnce(new Date('2026-11-03T15:04:00Z'));
+    const [reopened] = await env.alerts(alert.dedupe_key);
+    expect(reopened.cleared_at).toBeNull();
+    expect(reopened.raised_at.toISOString()).toBe('2026-11-03T15:04:00.000Z');
+    const notifications = await env.rows<{ resolved_at: Date | null }>(
+      `SELECT "resolved_at" FROM "user_notifications" WHERE "dedupe_key" = $1`,
+      [alert.dedupe_key],
+    );
+    for (const row of notifications) expect(row.resolved_at).toBeNull();
+  });
+
+  it('open PLA alerts older than the look-back are cleared as aged_out, their notifications resolved', async () => {
+    await monitor.runOnce(new Date('2026-11-20T00:00:00Z'));
+    const pla = await env.rows<{
+      cleared_at: Date | null;
+      detail: Record<string, unknown>;
+    }>(
+      `SELECT "cleared_at", "detail" FROM "gateway_feed_alerts"
+        WHERE "tenant_id" = $1 AND "kind" IN ('pla_missing', 'pla_unconfirmed')`,
+      [env.world.tenantA],
+    );
+    expect(pla.length).toBeGreaterThan(0);
+    for (const row of pla) expect(row.cleared_at).not.toBeNull();
+    expect(pla.map((row) => row.detail.clearedReason)).toContain('aged_out');
+    const open = await env.rows<{ id: string }>(
+      `SELECT "id" FROM "user_notifications"
+        WHERE "tenant_id" = $1 AND "kind" IN ('feed_pla_missing', 'feed_pla_unconfirmed') AND "resolved_at" IS NULL`,
+      [env.world.tenantA],
+    );
+    expect(open).toEqual([]);
   });
 });

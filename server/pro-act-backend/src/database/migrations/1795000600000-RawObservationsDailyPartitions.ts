@@ -76,25 +76,30 @@ export class RawObservationsDailyPartitions1795000600000
 {
   name = 'RawObservationsDailyPartitions1795000600000';
 
+  /**
+   * The pruning indexes are built first (P3 phase fix wave): the partition drops lock `raw_observations`, and the
+   * pruning at the same window must find its indexes as soon as the first daily partition exists.
+   */
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(DAILY_FUNCTION);
-    await this.dropEmptyFuture(queryRunner, MONTHLY_NAME);
-    await queryRunner.query(
-      `SELECT "raw_observations_ensure_partition"(now() + make_interval(days => d)) FROM generate_series(0, 7) AS d`,
-    );
     await queryRunner.query(
       `CREATE INDEX "IDX_raw_identities_received_at" ON "raw_identities" ("received_at") `,
     );
     await queryRunner.query(
       `CREATE INDEX "IDX_source_objects_last_seen" ON "source_objects" ("last_seen") `,
     );
+    await queryRunner.query(DAILY_FUNCTION);
+    await this.dropEmptyFuture(queryRunner, MONTHLY_NAME);
+    await queryRunner.query(
+      `SELECT "raw_observations_ensure_partition"(now() + make_interval(days => d)) FROM generate_series(0, 7) AS d`,
+    );
   }
 
+  /** The reverse of `up`: partitions and function first, the indexes last. */
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP INDEX "IDX_source_objects_last_seen"`);
-    await queryRunner.query(`DROP INDEX "IDX_raw_identities_received_at"`);
     await this.dropEmptyFuture(queryRunner, DAILY_NAME);
     await queryRunner.query(MONTHLY_FUNCTION);
+    await queryRunner.query(`DROP INDEX "IDX_source_objects_last_seen"`);
+    await queryRunner.query(`DROP INDEX "IDX_raw_identities_received_at"`);
   }
 
   /** Drops the future partitions named like `pattern` that hold no row (a row is never thrown away). */

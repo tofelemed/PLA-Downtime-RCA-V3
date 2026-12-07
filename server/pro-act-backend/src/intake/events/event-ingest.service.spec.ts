@@ -80,17 +80,48 @@ describe('EventIngestService source identity', () => {
       sourceContentHash: 'sha256:c',
       retractedAt: new Date('2026-11-03T13:00:00Z'),
     });
+    query.mockResolvedValue([{ actor_kind: 'connector' }]);
     await expect(service.findSourceEvent(mqtt, 'pla:X')).resolves.toEqual({
       id: 'e1',
       sourceEventRevision: 3,
       sourceContentHash: 'sha256:c',
       retracted: true,
+      retractedBy: 'source',
     });
     expect(findOne).toHaveBeenCalledWith(
       expect.objectContaining({
         select: expect.objectContaining({ retractedAt: true }) as unknown,
       }),
     );
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining(`"kind" = 'retraction'`),
+      ['e1'],
+    );
+  });
+
+  it.each([
+    ['user', 'person'],
+    ['system', 'person'],
+    ['connector', 'source'],
+  ])(
+    'tells who retracted the event from the latest retraction revision (%s → %s)',
+    async (actorKind, by) => {
+      findOne.mockResolvedValue({
+        id: 'e1',
+        sourceEventRevision: 3,
+        retractedAt: new Date('2026-11-03T13:00:00Z'),
+      });
+      query.mockResolvedValue([{ actor_kind: actorKind }]);
+      await expect(
+        service.findSourceEvent(mqtt, 'pla:X'),
+      ).resolves.toMatchObject({ retracted: true, retractedBy: by });
+    },
+  );
+
+  it('reads no retraction revision for an event that is not retracted', async () => {
+    findOne.mockResolvedValue({ id: 'e1', sourceEventRevision: 2 });
+    await service.findSourceEvent(mqtt, 'pla:X');
+    expect(query).not.toHaveBeenCalled();
   });
 
   it.each<[string, SourceEventContext]>([

@@ -17,7 +17,7 @@ export function unknownTemplateQuarantine(
     outcome: 'unmapped',
     errorCode: 'unknown_template',
     detail: {
-      reason: `No mapping names template "${templateName ?? '—'}"; map it to an event type, then replay`,
+      reason: `No mapping names template "${templateName ?? '—'}"; give it an event type in the mapping editor of the connection's Discovery and mapping tab (a new attribute mapping version), then replay`,
       templateName,
       sourcePath,
       diagnostics: result.diagnostics,

@@ -14,7 +14,7 @@ export interface MonitoredConnection {
   monitoring: GatewayProfile['monitoring'];
 }
 
-/** The span the monitor reads: shifts ending in `[from, to]`. */
+/** The span the monitor reads: shifts ending in `[from, to)` (half-open). */
 export interface FeedSpan {
   from: Date;
   to: Date;
@@ -24,7 +24,7 @@ const SHIFTS_SQL = `SELECT n."code" AS "unitCode", to_char(s."local_date", 'YYYY
        s."shift_name" AS "shiftName", s."utc_start" AS "utcStart", s."utc_end" AS "utcEnd"
   FROM "shift_instances" s JOIN "units" n ON n."id" = s."unit_id"
  WHERE s."tenant_id" = $1 AND n."tenant_id" = $1 AND n."code" = ANY($2::text[])
-   AND s."is_excluded" = false AND s."utc_end" >= $3 AND s."utc_end" <= $4
+   AND s."is_excluded" = false AND s."utc_end" >= $3 AND s."utc_end" < $4
  ORDER BY s."utc_end", n."code"`;
 
 /** The connection's PLA events of the units, with the production date and shift of their newest source revision. */
