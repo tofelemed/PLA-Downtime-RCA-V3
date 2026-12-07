@@ -232,8 +232,8 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
         unitId: env.world.unitA2,
         headerTarget: '100',
         slices: [
-          { productId: env.products.p1, profileId: pe, stream: 'independent' },
-          { productId: env.products.p2, profileId: pp, stream: 'independent' },
+          { productId: env.products.p1, profileId: pe, stream: 'shared' },
+          { productId: env.products.p2, profileId: pp, stream: 'shared' },
         ],
       });
       const response = await env

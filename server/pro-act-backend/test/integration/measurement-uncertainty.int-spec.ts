@@ -397,20 +397,22 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
           .get(`uncertainty-budgets/tolerance-in-force?unitId=${unitId}`)
           .expect(200)
       ).body as ToleranceInForceBody;
-    expect((await read(env.world.unitA1)).uom).toBe('t');
-    expect((await read(env.world.unitA3)).uom).toBeNull();
+    const set = (id: string | undefined, assignment: string) =>
+      env.rows(`UPDATE production_profiles SET ${assignment} WHERE id = $1`, [
+        id,
+      ]);
+    const a3 = env.profiles.get(`${env.world.unitA3}:${env.products.p1}`);
     const second = env.profiles.get(`${env.world.unitA1}:${env.products.p2}`);
-    await env.rows(
-      `UPDATE production_profiles SET quantity_uom = 'kg' WHERE id = $1`,
-      [second],
-    );
+    expect((await read(env.world.unitA1)).uom).toBe('t');
+    expect((await read(env.world.unitA3)).uom).toBe('t'); // A3's one approved profile (A3 × P1)
+    await set(a3, "state = 'draft'"); // none: no approved profile of A3 in force
+    await set(second, "quantity_uom = 'kg'"); // several: A1's profiles disagree
     try {
+      expect((await read(env.world.unitA3)).uom).toBeNull();
       expect((await read(env.world.unitA1)).uom).toBeNull();
     } finally {
-      await env.rows(
-        `UPDATE production_profiles SET quantity_uom = 't' WHERE id = $1`,
-        [second],
-      );
+      await set(a3, "state = 'approved'");
+      await set(second, "quantity_uom = 't'");
     }
   });
 

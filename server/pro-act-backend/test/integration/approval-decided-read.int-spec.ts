@@ -60,8 +60,8 @@ describe('decided approval records (isolated proact_test)', () => {
   afterAll(() => env.stop());
 
   it('runs the decided read of every workflow and answers an unknown record with 404, never a failure', async () => {
-    // 27 since page 53's rate-import workflow (owner D24, 53.2)
-    expect(APPROVAL_DEFINITIONS).toHaveLength(27);
+    // 27 since page 53's rate-import workflow (owner D24, 53.2); 34 since P6 gives each of the 7 plant rules a workflow
+    expect(APPROVAL_DEFINITIONS).toHaveLength(34);
     const service = env.app.get(ApprovalInboxService);
     const context: RequestContext = {
       ...anonymousContext('decided-read'),

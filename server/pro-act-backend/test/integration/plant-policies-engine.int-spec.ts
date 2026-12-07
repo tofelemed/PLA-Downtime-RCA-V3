@@ -35,10 +35,10 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
 
   const policies = () => env.app.get(AccountingPoliciesService);
   const manager = () => env.app.get(DataSource).manager;
-  const engine = () =>
+  const engine = (unitId = extruder1) =>
     policies().resolveEngine(
       manager(),
-      { tenantId: env.world.tenantA, unitId: extruder1 },
+      { tenantId: env.world.tenantA, unitId },
       new Date(),
     );
 
@@ -76,6 +76,17 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
     );
   };
 
+  /** A tolerance (mode `zero`) whose bridge limit of 2.4 t is justified by the uncertainty budget. */
+  const budgetedTolerance = () => ({
+    ...RECONCILIATION_TOLERANCE_DEFAULT,
+    bridgeLimits: {
+      absolute: 2.4,
+      relative: null,
+      overLimit: 'second_review',
+      uncertaintyBudgetId: budgetId,
+    },
+  });
+
   beforeAll(async () => {
     await env.start();
     extruder1 = env.world.unitA3;
@@ -83,15 +94,7 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
     reza = await env.scopedUser('manager_approver');
     reza2 = await env.scopedUser('manager_approver');
     await extruderOeePolicy();
-    await env.tolerancePolicy(extruder1, {
-      ...RECONCILIATION_TOLERANCE_DEFAULT,
-      bridgeLimits: {
-        absolute: 2.4,
-        relative: null,
-        overLimit: 'second_review',
-        uncertaintyBudgetId: budgetId,
-      },
-    });
+    await env.tolerancePolicy(extruder1, budgetedTolerance());
   });
   afterAll(() => env.stop());
 
@@ -115,11 +118,14 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
   });
 
   it('a drafted tolerance keeps the bridge-limit budget while absolute stays set, and drops it when absolute is cleared', async () => {
+    // Poly1 (A2), not Extruder1: the case above already replaced Extruder1's budgeted version
+    const poly1 = env.world.unitA2;
+    await env.tolerancePolicy(poly1, budgetedTolerance());
     await approveDraft(
       'reconciliation-tolerance-policies',
       {
         ...HDPE_TOLERANCE,
-        unitId: extruder1,
+        unitId: poly1,
         bridgeLimits: {
           absolute: 3,
           relative: null,
@@ -128,8 +134,8 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
       },
       { by: sara, approver: reza },
     );
-    // the world's in-force Extruder1 tolerance carried bridgeLimits.uncertaintyBudgetId = budgetId
-    expect((await engine()).tolerance.bridgeLimits).toMatchObject({
+    // Poly1's in-force tolerance carried bridgeLimits.uncertaintyBudgetId = budgetId
+    expect((await engine(poly1)).tolerance.bridgeLimits).toMatchObject({
       absolute: 3,
       uncertaintyBudgetId: budgetId,
     });
@@ -137,12 +143,12 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
       'reconciliation-tolerance-policies',
       {
         ...HDPE_TOLERANCE,
-        unitId: extruder1,
+        unitId: poly1,
         bridgeLimits: { absolute: null, relative: 0.01, overLimit: 'refuse' },
       },
       { by: sara, approver: reza },
     );
-    expect((await engine()).tolerance.bridgeLimits).not.toHaveProperty(
+    expect((await engine(poly1)).tolerance.bridgeLimits).not.toHaveProperty(
       'uncertaintyBudgetId',
     );
   });

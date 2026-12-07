@@ -67,6 +67,7 @@ describe('equipment setup automatic readiness', () => {
     'coverage_gate',
     'reconciliation_tolerance',
     'rca_policy',
+    'work_reminders',
     'loss_accounting',
   ];
   beforeAll(async () => {
@@ -94,7 +95,7 @@ describe('equipment setup automatic readiness', () => {
       status: 'missing',
     });
     expect(item(snapshot, 'policy_signoff').detail).toContain(
-      'Not configured: Month close, Reconciliation deadlines, Coverage gate, Tolerance and coding gates, OEE rules, RCA triggers, Loss accounting, Source priority',
+      'Not configured: Month close, Reconciliation deadlines, Coverage gate, Tolerance and coding gates, OEE rules, RCA triggers, Work reminders, Loss accounting, Source priority',
     );
     expect(
       await env.rows(

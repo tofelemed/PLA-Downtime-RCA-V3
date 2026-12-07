@@ -183,6 +183,11 @@ describe('plant rules: maker-checker write path (C01, D-P6-1)', () => {
 
   beforeAll(async () => {
     await env.start();
+    // since Task 1.6 the plant owns the month calendar: tenant A closes Persian months (Saturday weeks, Thu–Fri weekend)
+    await env.rows(
+      `UPDATE tenants SET calendar_system = 'persian', week_start = 'saturday', weekend_days = '{4,5}' WHERE id = $1`,
+      [env.world.tenantA],
+    );
     reason = await env.reasonCode('FEED');
     await env.lossEvent(env.world.unitA1, plus(A, HOUR), 0.25);
     await env.settle();
@@ -235,8 +240,8 @@ describe('plant rules: maker-checker write path (C01, D-P6-1)', () => {
           await env
             .get(`production-periods/${env.periodA1}/sla`, sara.token)
             .expect(200)
-        ).body as { submitDueAt: string }
-      ).submitDueAt;
+        ).body as { sla: { submitDueAt: string } }
+      ).sla.submitDueAt;
     const before = await due();
     await approveDraft('reconciliation-sla-policies', HDPE_SLA, {
       by: sara,
@@ -282,7 +287,7 @@ describe('plant rules: maker-checker write path (C01, D-P6-1)', () => {
     expect((stale.body as ApiError).code).toBe('STALE_DRAFT');
     const c = await draft(
       'month-close-policies',
-      { ...HDPE_MONTH_CLOSE, quantitiesCloseWorkingDay: 6 },
+      { ...HDPE_MONTH_CLOSE, quantitiesCloseWorkingDay: 3 }, // valid: finance (5) still signs off after
       sara,
     );
     await env
@@ -331,7 +336,7 @@ describe('plant rules: maker-checker write path (C01, D-P6-1)', () => {
         { ...HDPE_MONTH_CLOSE, unitId: env.world.unitA3 },
         sara.token,
       )
-      .expect(400); // unitId is not a field of the month-close DTO
+      .expect(422); // unitId is not a field of the month-close DTO: 422 VALIDATION_FAILED on /api/v2
     const invalid = await env
       .post(
         'month-close-policies',
