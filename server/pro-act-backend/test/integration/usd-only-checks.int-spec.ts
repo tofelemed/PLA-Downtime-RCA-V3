@@ -23,6 +23,8 @@ const USD_CHECKS = [
 const CURRENCY_TABLES = [...VALUATION_TABLES, 'valuation_rates'];
 /** A draft copy of the world's approved 300 USD/t margin, priced in IRR (test data). */
 const IRR_DRAFT_RATE = { currency: 'IRR', state: 'draft' };
+/** The row that copy is made from: the approved 300 USD/t contribution margin of `approvedValuation`. */
+const APPROVED_MARGIN = `x."basis" = 'contribution_margin' AND x."state" = 'approved' AND x."value" = 300 AND x."currency" = 'USD'`;
 /** Setup hooks on the shared, CPU-bound test machine: `start()` alone has exceeded the 300 s default. */
 const SETUP_HOOK_MS = 900_000;
 
@@ -31,8 +33,9 @@ const SETUP_HOOK_MS = 900_000;
  * USD — the four valuation tables, valuation rates and RCA claims — while a null currency (a rework yield, an
  * action without a claim) still passes. World: the RCA world of Task 2.6 (a 1 h stop on A1, approved
  * valuation); before period A1 is approved its run's stored context lists IRR again (review focus 2), so
- * the approval must write USD rows only under the CHECKs. A database holding IRR rows migrates from before
- * `UsdOnlyData` through the CHECKs in one batch; `down` drops the CHECKs with the rows in place.
+ * the approval must write USD rows only under the CHECKs. `down` drops the CHECKs with the rows in place. (A
+ * database holding IRR rows migrating from before `UsdOnlyData` through the CHECKs in one batch is proven by
+ * `usd-only-data.int-spec.ts`, "up deletes IRR values and FX rates and leaves every USD row as it was".)
  */
 describe('UsdOnlyCurrencyChecks migration', () => {
   const env = new RcaWorld();
@@ -61,12 +64,16 @@ describe('UsdOnlyCurrencyChecks migration', () => {
          FROM pg_constraint WHERE contype = 'c' AND conname = ANY($1) ORDER BY conname COLLATE "C"`,
       [USD_CHECKS.map((check) => check.name)],
     );
-  /** One existing USD row of `table`, copied with a new id and the overrides. */
-  const insertCopy = (table: string, overrides: Record<string, unknown>) =>
+  /** The first row of `table` matching `where` (default: any USD row), copied with a new id and the overrides. */
+  const insertCopy = (
+    table: string,
+    overrides: Record<string, unknown>,
+    where = `x."currency" = 'USD'`,
+  ) =>
     q(
       `INSERT INTO "${table}"
        SELECT (jsonb_populate_record(NULL::"${table}", to_jsonb(x) || $1::jsonb)).*
-         FROM "${table}" x WHERE x."currency" = 'USD' LIMIT 1`,
+         FROM "${table}" x WHERE ${where} ORDER BY x."id" LIMIT 1`,
       [JSON.stringify({ id: randomUUID(), ...overrides })],
     );
   const claimOf = (id: string) =>
@@ -167,31 +174,6 @@ describe('UsdOnlyCurrencyChecks migration', () => {
     expect(await currencies('approved_valuation_totals')).toEqual(['USD']);
   });
 
-  it('a database holding IRR rows migrates from before UsdOnlyData through the CHECKs in one batch', async () => {
-    while (await executed(DATA_MIGRATION))
-      await env.harness.dataSource.undoLastMigration({ transaction: 'all' });
-    expect(await executed(CHECKS_MIGRATION)).toBe(false);
-    expect(await usdChecks()).toEqual([]);
-    for (const table of VALUATION_TABLES)
-      await insertCopy(table, { currency: 'IRR' });
-    await insertCopy('valuation_rates', IRR_DRAFT_RATE);
-    await q(
-      `UPDATE "rca_actions" SET "claimed_avoided_loss" = 15000000000, "claimed_currency" = 'IRR' WHERE "id" = $1`,
-      [actionId],
-    );
-    for (const table of CURRENCY_TABLES)
-      expect(await currencies(table)).toEqual(['IRR', 'USD']);
-    // UsdOnlyData, then UsdOnlyCurrencyChecks: one runMigrations call, transaction 'all' (as on boot)
-    expect(await env.harness.runMigrations()).toBe(2);
-    expect(await executed(DATA_MIGRATION)).toBe(true);
-    expect(await executed(CHECKS_MIGRATION)).toBe(true);
-    for (const table of CURRENCY_TABLES)
-      expect(await currencies(table)).toEqual(['USD']);
-    expect(await claimOf(actionId)).toEqual({ claimed: null, currency: null });
-    expect(await usdChecks()).toEqual(USD_CHECKS);
-    expect(await enabledValuationTriggers()).toBe(4);
-  });
-
   it.each([
     'loss_line_valuations',
     'period_valuation_totals',
@@ -204,9 +186,9 @@ describe('UsdOnlyCurrencyChecks migration', () => {
   });
 
   it('a draft valuation rate in IRR and an IRR claim are refused; a rework yield without currency passes', async () => {
-    await expect(insertCopy('valuation_rates', IRR_DRAFT_RATE)).rejects.toThrow(
-      'CHK_valuation_rates_currency_usd',
-    );
+    await expect(
+      insertCopy('valuation_rates', IRR_DRAFT_RATE, APPROVED_MARGIN),
+    ).rejects.toThrow('CHK_valuation_rates_currency_usd');
     await expect(
       q(
         `UPDATE "rca_actions" SET "claimed_avoided_loss" = 15000000000, "claimed_currency" = 'IRR' WHERE "id" = $1`,
@@ -232,19 +214,22 @@ describe('UsdOnlyCurrencyChecks migration', () => {
   });
 
   it('down drops the six CHECKs with the rows in place; up adds them again', async () => {
+    expect(await usdChecks()).toEqual(USD_CHECKS);
     const before = await rowCounts();
     expect(Object.values(before).every((n) => n > 0)).toBe(true);
-    await env.harness.dataSource.undoLastMigration({ transaction: 'all' });
-    expect(await executed(CHECKS_MIGRATION)).toBe(false);
+    while (await executed(CHECKS_MIGRATION))
+      await env.harness.dataSource.undoLastMigration({ transaction: 'all' });
     expect(await executed(DATA_MIGRATION)).toBe(true);
     expect(await usdChecks()).toEqual([]);
     expect(await rowCounts()).toEqual(before);
     // without its CHECK an IRR rate is stored again; removed before up, which would refuse it
-    await insertCopy('valuation_rates', IRR_DRAFT_RATE);
+    await insertCopy('valuation_rates', IRR_DRAFT_RATE, APPROVED_MARGIN);
     expect(await currencies('valuation_rates')).toEqual(['IRR', 'USD']);
     await q(`DELETE FROM "valuation_rates" WHERE "currency" = 'IRR'`);
-    expect(await env.harness.runMigrations()).toBe(1);
+    await env.harness.runMigrations();
+    expect(await executed(CHECKS_MIGRATION)).toBe(true);
     expect(await usdChecks()).toEqual(USD_CHECKS);
     expect(await rowCounts()).toEqual(before);
+    expect(await enabledValuationTriggers()).toBe(4);
   });
 });

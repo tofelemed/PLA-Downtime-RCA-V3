@@ -11,6 +11,8 @@ import { approvedValuation } from './support/approved-valuation';
 import { RcaWorld } from './support/rca-world';
 
 const MIGRATION = 'UsdOnlyData1794900000000';
+/** Task 2.5: its CHECKs run after this migration, in the same batch (undone with it by the legacy hook). */
+const CHECKS_MIGRATION = 'UsdOnlyCurrencyChecks1794900100000';
 /** The FX keys of a pre-USD valuation policy body (v3 contract default), test data. */
 const LEGACY_FX_KEYS = {
   fxPolicy: 'snapshot',
@@ -275,6 +277,7 @@ describe('UsdOnlyData migration', () => {
 
   it('the legacy data is in place before up: an IRR twin of every USD valuation row, FX rate, IRR content', async () => {
     expect(await executed(MIGRATION)).toBe(false);
+    expect(await executed(CHECKS_MIGRATION)).toBe(false);
     for (const table of VALUATION_TABLES) {
       expect(seeded[table].USD).toBeGreaterThan(0);
       expect(seeded[table]).toEqual({
@@ -295,6 +298,9 @@ describe('UsdOnlyData migration', () => {
 
   it('up deletes IRR values and FX rates and leaves every USD row as it was', async () => {
     await env.harness.runMigrations();
+    // one batch (transaction 'all', as on boot): the USD-only CHECKs validated the rows this migration left
+    expect(await executed(MIGRATION)).toBe(true);
+    expect(await executed(CHECKS_MIGRATION)).toBe(true);
     for (const table of VALUATION_TABLES)
       expect(await currencies(table)).toEqual(['USD']);
     expect(await currencyCounts()).toEqual(

@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /** One USD-only CHECK per currency column: table, column and constraint name (`CHK_<table>_<column>_usd`). */
-export const USD_ONLY_CHECKS = [
+const USD_ONLY_CHECKS = [
   ['valuation_rates', 'currency'],
   ['loss_line_valuations', 'currency'],
   ['period_valuation_totals', 'currency'],
