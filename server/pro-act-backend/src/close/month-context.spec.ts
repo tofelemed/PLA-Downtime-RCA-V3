@@ -14,6 +14,8 @@ interface Plant {
   calendarSystem: 'persian' | 'gregorian';
   /** published site calendar from 06:00 (HDPE); false = none published */
   calendar?: boolean;
+  /** the month's stored month_closes row, if it was acted on */
+  row?: Record<string, unknown>;
 }
 
 const DAY_START_06 = {
@@ -52,7 +54,7 @@ function managerOf(plant: Plant) {
   };
   const manager = {
     query,
-    findOneBy: () => Promise.resolve(null),
+    findOneBy: () => Promise.resolve(plant.row ?? null),
     getRepository: () => ({ createQueryBuilder: () => chain }),
   };
   return { manager: manager as unknown as EntityManager, reads };
@@ -61,8 +63,10 @@ function managerOf(plant: Plant) {
 /** The `month_close` version in force: the pilot body, plus whatever legacy keys a stored body carries. */
 function policiesOf(body: Record<string, unknown> = {}) {
   const policy = { ...monthCloseDefault(), ...body };
+  const inForce = { policy, id: 'pol-1', version: 1 };
   return {
-    monthClose: () => Promise.resolve({ policy, id: 'pol-1', version: 1 }),
+    monthClose: () => Promise.resolve(inForce),
+    monthCloseVersion: () => Promise.resolve(inForce),
   } as unknown as WorkflowPoliciesService;
 }
 
@@ -147,5 +151,30 @@ describe('the current month is the month of the production day (Task 1.7, T14)',
     await expect(context(plant, 'current')).rejects.toMatchObject({
       code: 'NO_PUBLISHED_CALENDAR',
     });
+  });
+});
+
+describe('a month close row keeps the weekend days it was created under (1.9 review fix)', () => {
+  const abanRow = (weekendDays: number[] | null) => ({
+    calendar: 'persian',
+    monthKey: '1405-08',
+    firstDate: '2026-10-23',
+    endDate: '2026-11-22',
+    policyId: 'pol-1',
+    weekendDays,
+  });
+
+  it('a later weekend edit does not move the deadlines of a month already acted on', async () => {
+    const plant = { ...persian([6, 7]), row: abanRow([4, 5]) };
+    const { result } = await context(plant, ABAN_1405);
+    expect(result.calendar.working.weekendDays).toEqual([4, 5]);
+    expect(result.deadlines.quantitiesDue).toBe('2026-11-24');
+  });
+
+  it('a row without a snapshot counts on the plant setting', async () => {
+    const plant = { ...persian([6, 7]), row: abanRow(null) };
+    const { result } = await context(plant, ABAN_1405);
+    expect(result.calendar.working.weekendDays).toEqual([6, 7]);
+    expect(result.deadlines.quantitiesDue).toBe('2026-11-25');
   });
 });

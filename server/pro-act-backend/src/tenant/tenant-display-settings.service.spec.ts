@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { rolesForLegacyRole } from '../auth/roles/role-model';
 import { RequestContext } from '../common/context/request-context';
@@ -43,11 +47,12 @@ function tenantRow(id: string): Tenant {
   };
 }
 
-function setup() {
+function setup(openMonths: Array<{ month_key: string }> = []) {
   const rows = new Map([TENANT_A, TENANT_B].map((id) => [id, tenantRow(id)]));
   const outbox = jest.fn(() => Promise.resolve({ identifiers: [] }));
+  const query = jest.fn(() => Promise.resolve(openMonths));
   const repository = {
-    manager: { insert: outbox },
+    manager: { insert: outbox, query },
     findOneBy: jest.fn(({ id }: { id: string }) => {
       const row = rows.get(id);
       return Promise.resolve(row ? { ...row } : null);
@@ -65,7 +70,7 @@ function setup() {
     gateway as unknown as RealtimeGateway,
     auditLog as never,
   );
-  return { service, repository, gateway, auditLog, outbox };
+  return { service, repository, gateway, auditLog, outbox, query };
 }
 
 const PERSIAN = { calendarSystem: 'persian', digits: 'persian' } as const;
@@ -242,5 +247,45 @@ describe('TenantService.updateDisplaySettings', () => {
     });
     expect(repository.update).not.toHaveBeenCalled();
     expect(gateway.broadcastEntityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('TenantService.updateDisplaySettings: month calendar while a month close is open (1.9 review fix)', () => {
+  it('refuses a calendar change with 409 MONTH_CLOSE_OPEN while a month close row is not locked', async () => {
+    const { service, repository, query } = setup([{ month_key: '2026-11' }]);
+    const error = await errorOf(
+      service.updateDisplaySettings(caller('TenantAdmin'), TENANT_A, {
+        calendarSystem: 'persian',
+      }),
+    );
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).getResponse()).toMatchObject({
+      code: 'MONTH_CLOSE_OPEN',
+      details: { months: ['2026-11'] },
+    });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('locked'), [
+      TENANT_A,
+    ]);
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('allows the calendar change once every month close row is locked', async () => {
+    const { service, repository } = setup([]);
+    await service.updateDisplaySettings(caller('TenantAdmin'), TENANT_A, {
+      calendarSystem: 'persian',
+    });
+    expect(repository.update).toHaveBeenCalledWith(TENANT_A, {
+      calendarSystem: 'persian',
+    });
+  });
+
+  it('does not check month closes when the calendar is unchanged or not sent', async () => {
+    const { service, query, repository } = setup([{ month_key: '2026-11' }]);
+    await service.updateDisplaySettings(caller('TenantAdmin'), TENANT_A, {
+      calendarSystem: 'gregorian',
+      digits: 'persian',
+    });
+    expect(query).not.toHaveBeenCalled();
+    expect(repository.update).toHaveBeenCalled();
   });
 });

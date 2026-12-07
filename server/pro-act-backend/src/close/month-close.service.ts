@@ -210,6 +210,7 @@ export class MonthCloseService {
           state: 'open',
           policyId: context.policy.id,
           policyVersion: context.policy.version,
+          weekendDays: [...context.clock.settings.weekendDays],
           createdBy: actor,
         })
         .orIgnore()

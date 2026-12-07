@@ -8,8 +8,10 @@ import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { LossValueReportView } from './loss-value-report';
 import { LossValueReportQueryDto } from './loss-value-v2.dto';
 import { LossValueReportV2Service } from './loss-value-v2.service';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 /** Valuation report of plan 2.6 (VAL01–VAL03): loss value per view, reporting currency and group. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · Valuation')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

@@ -119,9 +119,11 @@ export class PlantsV2Controller {
   @Patch(':id/display-settings')
   @SkipAudit()
   @ApiOperation({
-    summary: 'Calendar system and digits of a plant',
+    summary: 'Calendar system, digits, week start and weekend days of a plant',
     description:
-      'Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE).',
+      'Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE). ' +
+      'A calendarSystem change is 409 MONTH_CLOSE_OPEN while a month close of the plant is not locked ' +
+      '(`details.months`).',
   })
   updateDisplaySettings(
     @Ctx() ctx: RequestContext,

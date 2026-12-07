@@ -26,6 +26,7 @@ import {
   ReconciliationStatusView,
 } from './reconciliation-status';
 import { ReconciliationTrendView } from './reconciliation-trend';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 const SCOPE_NOTE =
   'Read-only, never computes on read from anything but the stored runs, ledgers, decisions and actuals. Periods ' +
@@ -34,6 +35,7 @@ const SCOPE_NOTE =
   'approved revision, else the open draft (provisional); approvedOnly = approved revisions only.';
 
 /** PLA analytics of plan 3.6 (AN02, AN03): window waterfall, loss tree, reconciliation trend / status, actuals quality. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · PLA analytics')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

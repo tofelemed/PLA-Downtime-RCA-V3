@@ -110,6 +110,11 @@ export class TenantController {
   })
   @ApiResponse({ status: 403, description: 'FORBIDDEN_ROLE' })
   @ApiResponse({ status: 404, description: 'NOT_FOUND (tenant not visible)' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'MONTH_CLOSE_OPEN: calendarSystem cannot change while a month close is not locked',
+  })
   updateDisplaySettings(
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,

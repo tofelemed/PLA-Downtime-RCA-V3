@@ -9,8 +9,10 @@ import {
   LossStatementReportView,
   LossStatementV2Service,
 } from './loss-statement-v2.service';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 /** PLA "Accounting statement" page (Task 13, owner requirement 27 Oct 2026). */
+@ApiPlantClockResponses()
 @ApiTags('v2 · PLA analytics')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

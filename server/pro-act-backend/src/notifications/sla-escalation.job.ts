@@ -33,11 +33,11 @@ export class SlaEscalationJob {
   }
 
   async sweep(now: Date = new Date()): Promise<number> {
-    // a superset of every plant's window (a production day is at most a day behind the UTC date); each
-    // plant's notifier applies its exact window from its production day (Task 1.7)
+    // a superset of every plant's window: west of UTC with a late day start, a production day can be two
+    // days behind the UTC date; each plant's notifier applies its exact window from its production day (Task 1.7)
     const since = addDays(
       now.toISOString().slice(0, 10),
-      -QUEUE_WINDOW_DAYS - 1,
+      -QUEUE_WINDOW_DAYS - 2,
     );
     const tenants: Array<{ tenant_id: string }> = await this.dataSource.query(
       `SELECT t."id" AS "tenant_id" FROM "tenants" t

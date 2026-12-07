@@ -120,4 +120,30 @@ describe('tenant display settings', () => {
       .send({ digits: 'latin' })
       .expect(422);
   });
+
+  it('refuses a month calendar change with 409 MONTH_CLOSE_OPEN while a month close is not locked (1.9)', async () => {
+    const [close] = await harness.dataSource.query<Array<{ id: string }>>(
+      `INSERT INTO month_closes (tenant_id, row_version, calendar, month_key, first_date, end_date, state,
+         policy_id, policy_version)
+       VALUES ($1, 1, 'gregorian', '2026-11', '2026-11-01', '2026-12-01', 'quantities_closed', $2, 1)
+       RETURNING id`,
+      [world.tenantB, randomUUID()],
+    );
+    const refused = await put(tokens.adminB, world.tenantB, {
+      calendarSystem: 'persian',
+    }).expect(409);
+    expect(refused.body).toMatchObject({
+      code: 'MONTH_CLOSE_OPEN',
+      details: { months: ['2026-11'] },
+    });
+    await put(tokens.adminB, world.tenantB, { digits: 'persian' }).expect(200);
+    await harness.dataSource.query(
+      `UPDATE month_closes SET state = 'locked', locked_at = now() WHERE id = $1`,
+      [close.id],
+    );
+    const saved = await put(tokens.adminB, world.tenantB, {
+      calendarSystem: 'persian',
+    }).expect(200);
+    expect(saved.body).toMatchObject({ calendarSystem: 'persian' });
+  });
 });

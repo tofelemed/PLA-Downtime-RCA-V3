@@ -389,9 +389,10 @@ describe('shared work-item notifications', () => {
     it('the backlog reminder of 2 Nov resolves once that stop is coded', async () => {
       expect(await workItemState('2026-11-02')).toBe('open');
       expect(await resolver.resolve(hdpe.tenantId)).toBe(0);
+      // the HDPE plant has no reason codes of its own; the resolution reads only coding_state
       await sql(
-        `UPDATE production_events SET coding_state = 'coded', reason_code_id = $2 WHERE id = $1`,
-        [stopId, world.reasonR1],
+        `UPDATE production_events SET coding_state = 'coded', reason_code_id = NULL WHERE id = $1`,
+        [stopId],
       );
       expect(await resolver.resolve(hdpe.tenantId)).toBe(1);
       expect(await workItemState('2026-11-02')).toBe('resolved');

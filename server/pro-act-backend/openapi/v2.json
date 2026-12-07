@@ -10653,6 +10653,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -13181,6 +13184,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -13352,6 +13358,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -13496,6 +13505,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -13572,6 +13584,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14509,6 +14524,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14606,6 +14624,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14756,6 +14777,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14820,6 +14844,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14875,6 +14902,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -14939,6 +14969,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15003,6 +15036,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15067,6 +15103,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15143,6 +15182,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15220,6 +15262,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15284,6 +15329,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15348,6 +15396,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15412,6 +15463,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15476,6 +15530,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -15540,6 +15597,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19193,6 +19253,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19338,6 +19401,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19436,6 +19502,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19515,6 +19584,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19589,6 +19661,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -19653,6 +19728,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -21993,7 +22071,7 @@
     },
     "/api/v2/tenants/{id}/display-settings": {
       "patch": {
-        "description": "Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE).",
+        "description": "Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE). A calendarSystem change is 409 MONTH_CLOSE_OPEN while a month close of the plant is not locked (`details.months`).",
         "operationId": "PlantsV2Controller_updateDisplaySettings_v2",
         "parameters": [
           {
@@ -22025,7 +22103,7 @@
             "bearer": []
           }
         ],
-        "summary": "Calendar system and digits of a plant",
+        "summary": "Calendar system, digits, week start and weekend days of a plant",
         "tags": [
           "v2 · Plants"
         ]
@@ -25848,6 +25926,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -25855,7 +25936,7 @@
             "bearer": []
           }
         ],
-        "summary": "The month close of the month containing today (plant time)",
+        "summary": "The month close of the month containing the current production day (plant clock)",
         "tags": [
           "v2 · Month close"
         ]
@@ -25880,6 +25961,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -25930,6 +26014,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -25980,6 +26067,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -26030,6 +26120,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -26080,6 +26173,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -26130,6 +26226,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -26297,6 +26396,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [
@@ -26787,6 +26889,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "422": {
+            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
           }
         },
         "security": [

@@ -33,6 +33,7 @@ import {
   MonthParamDto,
 } from './month-close-v2.dto';
 import { MonthCloseV2View, toMonthCloseView } from './month-close-v2.view';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 const STEP =
   'Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 INVALID_TRANSITION ' +
@@ -43,6 +44,7 @@ const STEP =
  * calendar and holidays, prerequisites, two independent sign-offs, materiality review and lock. Every
  * step answers the month view.
  */
+@ApiPlantClockResponses()
 @ApiTags('v2 · Month close')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -52,7 +54,8 @@ export class MonthCloseV2Controller {
 
   @Get('current')
   @ApiOperation({
-    summary: 'The month close of the month containing today (plant time)',
+    summary:
+      'The month close of the month containing the current production day (plant clock)',
   })
   async current(@Ctx() ctx: RequestContext): Promise<MonthCloseV2View> {
     return toMonthCloseView(await this.closes.snapshot(ctx, 'current'));

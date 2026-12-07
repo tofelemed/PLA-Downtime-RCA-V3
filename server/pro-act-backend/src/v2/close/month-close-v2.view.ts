@@ -56,7 +56,7 @@ export interface MonthCloseV2View {
     version: number;
     quantitiesCloseWorkingDay: number;
     financeSignOffWorkingDay: number;
-    /** the plant weekend days (Plant settings, Task 1.6); no longer part of the policy body */
+    /** the weekend days the deadlines count past: the month row's snapshot once acted on, else the plant's (1.9) */
     weekendDays: number[];
     blockOnOpenProposals: boolean;
     requireCertifiedDays: boolean;

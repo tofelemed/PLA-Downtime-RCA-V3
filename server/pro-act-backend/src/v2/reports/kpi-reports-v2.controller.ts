@@ -17,6 +17,7 @@ import {
   OeeReportView,
   ReliabilityReportView,
 } from './kpi-reports-v2.view';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 const SCOPE_NOTE =
   'Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never ' +
@@ -24,6 +25,7 @@ const SCOPE_NOTE =
   'omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.';
 
 /** KPI reports of plan 2.7 (KPI01–KPI08, AN03, API03): OEE, downtime and reliability read models. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · KPI reports')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

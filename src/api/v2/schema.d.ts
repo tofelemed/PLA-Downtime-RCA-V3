@@ -6369,8 +6369,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Calendar system and digits of a plant
-         * @description Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE).
+         * Calendar system, digits, week start and weekend days of a plant
+         * @description Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE). A calendarSystem change is 409 MONTH_CLOSE_OPEN while a month close of the plant is not locked (`details.months`).
          */
         patch: operations["PlantsV2Controller_updateDisplaySettings_v2"];
         trace?: never;
@@ -7575,7 +7575,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The month close of the month containing today (plant time) */
+        /** The month close of the month containing the current production day (plant clock) */
         get: operations["MonthCloseV2Controller_current_v2"];
         put?: never;
         post?: never;
@@ -16625,6 +16625,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     SourceAuthorityV2Controller_current_v2: {
@@ -17770,6 +17777,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     KpiReportsV2Controller_downtime_v2: {
@@ -17806,6 +17820,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17849,6 +17870,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     KpiReportsV2Controller_reliability_v2: {
@@ -17872,6 +17900,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18307,6 +18342,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     BadActorReportV2Controller_badActors_v2: {
@@ -18330,6 +18372,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18389,6 +18438,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_eventStatus_v2: {
@@ -18415,6 +18471,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_shiftHandover_v2: {
@@ -18434,6 +18497,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18465,6 +18535,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_qualityDispositions_v2: {
@@ -18491,6 +18568,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_transitionPerformance_v2: {
@@ -18512,6 +18596,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18545,6 +18636,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_chronicSporadic_v2: {
@@ -18567,6 +18665,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18598,6 +18703,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_codingCompliance_v2: {
@@ -18619,6 +18731,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18650,6 +18769,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_planAdherence_v2: {
@@ -18676,6 +18802,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_monthlyScorecard_v2: {
@@ -18697,6 +18830,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20396,6 +20536,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_lossTree_v2: {
@@ -20429,6 +20576,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_linesWithoutEvent_v2: {
@@ -20457,6 +20611,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_reconciliationTrend_v2: {
@@ -20479,6 +20640,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20512,6 +20680,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_actualsQuality_v2: {
@@ -20533,6 +20708,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23440,6 +23622,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_get_v2: {
@@ -23455,6 +23644,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23486,6 +23682,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_reviewMateriality_v2: {
@@ -23507,6 +23710,13 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23538,6 +23748,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_lock_v2: {
@@ -23564,6 +23781,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_reopen_v2: {
@@ -23585,6 +23809,13 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23675,6 +23906,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23910,6 +24148,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
