@@ -73,7 +73,8 @@ export class MqttSubscriberWorld {
   world!: EventWorld;
   host!: MqttSubscriberHost;
   admin!: string;
-  private publisher!: mqtt.MqttClient;
+  /** unset when `start()` failed before the publisher connected (no broker) */
+  private publisher?: mqtt.MqttClient;
   private readonly retainedTopics = new Set<string>();
 
   async start(): Promise<void> {
@@ -96,13 +97,23 @@ export class MqttSubscriberWorld {
     this.publisher = await connectPublisher();
   }
 
+  /** Clears the retained topics and ends the publisher when it connected; the app and harness always close. */
   async stop(): Promise<void> {
-    for (const topic of this.retainedTopics) {
-      await this.publisher.publishAsync(topic, '', { qos: 1, retain: true });
+    try {
+      await this.stopPublisher();
+    } finally {
+      await this.app?.close();
+      await this.harness.stop();
     }
-    await this.publisher.endAsync();
-    await this.app?.close();
-    await this.harness.stop();
+  }
+
+  private async stopPublisher(): Promise<void> {
+    const publisher = this.publisher;
+    if (!publisher) return;
+    for (const topic of this.retainedTopics) {
+      await publisher.publishAsync(topic, '', { qos: 1, retain: true });
+    }
+    await publisher.endAsync();
   }
 
   rows<T>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -231,6 +242,7 @@ export class MqttSubscriberWorld {
       typeof payload === 'string' || Buffer.isBuffer(payload)
         ? payload
         : JSON.stringify(payload);
+    if (!this.publisher) throw new Error('the publisher is not connected');
     if (options.retain) this.retainedTopics.add(topic);
     await this.publisher.publishAsync(topic, body, {
       qos: 1,
