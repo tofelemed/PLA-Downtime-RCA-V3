@@ -25,6 +25,7 @@ import {
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { ExternalReportDraft } from '../../domain/actuals/period/external-report';
 import { ActualsJobsService } from '../../periods/actuals-jobs.service';
+import { LegacyIntakeGuard } from '../../intake/legacy-intake.guard';
 import { ExternalReportsService } from '../../periods/external-reports.service';
 import { JobAccepted, ListResponse, listResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
@@ -33,10 +34,10 @@ import { ExternalReportCreateDto, ExternalReportCsvDto } from './period-v2.dto';
 import { REPORT_IMPORTERS } from './period-roles';
 import { ExternalReportV2View, toReportView } from './period-v2.view';
 
-/** External daily-production records, e.g. Maximo (plan 2.4 step 4, ACT08). */
+/** External daily-production records, e.g. Maximo (plan 2.4 step 4, ACT08); 404 LEGACY_INTAKE_OFF while LEGACY_INTAKE_ENABLED is off. */
 @ApiTags('v2 · Production periods')
 @ApiBearerAuth()
-@UseGuards(TenantQueryParamGuard)
+@UseGuards(TenantQueryParamGuard, LegacyIntakeGuard)
 @Controller({ path: 'external-production-reports', version: '2' })
 export class ExternalReportsV2Controller {
   constructor(

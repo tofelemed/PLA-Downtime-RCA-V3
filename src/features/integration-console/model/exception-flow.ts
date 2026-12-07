@@ -6,9 +6,12 @@ export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; sugges
   unknown_unit: {
     label: 'Source not mapped to a unit',
     suggestion:
-      'Bind the source element to a unit ("Bind source to a unit" below, or the connection → Discovery and mapping → Sample records → Bind element), or add a rule under Connectivity → Source mappings; then replay this record. If the element is not accounted in Traverse Forge, mark it irrecoverable.',
+      'Bind the source element to a unit ("Bind source to a unit" below, or the connection → Discovery and mapping → Sample records → Bind element), or add a rule under Connectivity → Source mappings; for an MQTT gateway connection, add a unit alias to the connection (the code it sends → the unit code). Then replay this record. If the element is not accounted in Traverse Forge, mark it irrecoverable.',
   },
-  unknown_template: { label: 'Unknown template', suggestion: 'Map the template in the attribute mapping editor, then replay.' },
+  unknown_template: {
+    label: 'Unknown template',
+    suggestion: "Give the template an event type in the mapping editor of the connection's Discovery and mapping tab (saved as a new mapping version), then replay this record.",
+  },
   unknown_code: {
     label: 'Unknown reason / impact code',
     suggestion:
@@ -32,7 +35,27 @@ export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; sugges
   future_timestamp: { label: 'Timestamp in the future', suggestion: 'Beyond Max future skew: ask the data engineering team to fix the gateway clock (NTP), or change the profile time settings; mark irrecoverable.' },
   stale_timestamp: { label: 'Timestamp too old', suggestion: 'Older than Max age: raise Max age on the profile if the data is wanted; the data engineering team then publishes it again.' },
   topic_not_allowed: { label: 'Topic outside the filters', suggestion: 'The broker delivered a topic the connection does not allow; narrow the broker ACL or the subscription.' },
-  unmapped_value: { label: 'Unmapped state / reason token', suggestion: 'Add the raw token to the value map on the Message profile tab (no silent default), then replay.' },
+  unmapped_value: {
+    label: 'Unmapped state / reason token',
+    suggestion: "The message carried a state or reason token the connection's value map does not list (no silent default). Value maps are not edited in Connectivity: ask the data engineering team to send a contract value, then replay this record or mark it irrecoverable.",
+  },
+  // MQTT gateway code mapping (P3 3.4): the event was stored; the row shows what the plant must fix
+  unknown_equipment: {
+    label: 'Equipment code not in the plant',
+    suggestion: 'The stop was kept on its unit without equipment. Add an equipment alias to the connection (the code it sends → the asset code) so later stops land on the equipment.',
+  },
+  unknown_product: {
+    label: 'Product code not in the plant',
+    suggestion: 'The declared loss was stored with the product code as sent. Add the product to the plant, or a product alias to the connection (the code it sends → the product code).',
+  },
+  reason_split_invalid: {
+    label: 'Reason split cannot be applied',
+    suggestion: 'The declared loss was stored uncoded with the split kept as sent (it mixes quantities and shares, exceeds the shortfall, or repeats a reason). Code the loss in the Event Hub, and ask the data engineering team to correct the split at the gateway.',
+  },
+  uom_mismatch: {
+    label: 'Unit of measure differs from the production profile',
+    suggestion: "The declared figures were stored unconverted and are held out of the declared ledger. Align the unit's production profile quantity unit with the gateway, or ask the data engineering team to send the profile's unit.",
+  },
 };
 
 export const ERROR_CODES = Object.keys(ERROR_CODE_INFO) as IngestionErrorCode[];

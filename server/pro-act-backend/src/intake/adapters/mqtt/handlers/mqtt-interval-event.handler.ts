@@ -1,10 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { AttributeMappingService } from '../../../../attribute-mapping/attribute-mapping.service';
-import {
-  FrameContext,
-  FrameResult,
-  PiFrameIngestService,
-} from '../../../../integration/pi-frame-ingest.service';
 import { SourceMappingService } from '../../../../source-mapping/source-mapping.service';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
 import { IngestionErrorCode } from '../../../entities/ingestion-exception.entity';
@@ -14,7 +9,13 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from '../../../normalization/normalization-handler';
-import { unresolvedReason } from '../../../../integration/unresolved-reason';
+import { FrameIngestService } from '../../../events/frame-ingest.service';
+import { FrameContext, FrameResult } from '../../../events/frame-types';
+import {
+  deliveredReasonOf,
+  unresolvedReason,
+} from '../../../events/unresolved-reason';
+import { unknownTemplateQuarantine } from '../../../events/unknown-template';
 import { mqttFrameOf } from './mqtt-frame';
 
 /** Source system of the mappings this handler resolves against (`source_mappings.source_system`). */
@@ -36,10 +37,11 @@ function isFeedMessage(envelope: CanonicalEnvelope): boolean {
 
 /**
  * Normaliser of MQTT interval events (plan 1.8 WP3 step 3, design §5 `DowntimeEventHandler`): the
- * retained contract event goes through the PI frame path — typed attribute mapping by template →
- * `MasterDataCodeResolverService` → placement by `source_mappings` (`source_system = MQTT`) →
- * `ProductionEventService.create` or `EventRevisionService.applySourceRevision` (end time, attribute
- * changes; an older revision was already refused by intake). Deletes are `RetractionHandler`'s.
+ * retained contract event goes through the shared frame path (`FrameIngestService`) — typed attribute
+ * mapping by template → `MasterDataCodeResolverService` → placement by `source_mappings`
+ * (`source_system = MQTT`) → `ProductionEventService.create` or `EventRevisionService.applySourceRevision`
+ * (end time, attribute changes; an older revision was already refused by intake). Deletes are
+ * `RetractionHandler`'s.
  * An unmapped reason the profile kept (`reasonUnmapped: keep`) creates the event uncoded and leaves an
  * `unknown_code` row linked to it, so the stop is never lost.
  */
@@ -51,7 +53,7 @@ export class MqttIntervalEventHandler
 
   constructor(
     private readonly registry: NormalizationHandlerRegistry,
-    private readonly ingest: PiFrameIngestService,
+    private readonly ingest: FrameIngestService,
     private readonly attributeMappings: AttributeMappingService,
     private readonly sourceMappings: SourceMappingService,
   ) {}
@@ -66,7 +68,9 @@ export class MqttIntervalEventHandler
       envelope.kind === 'interval_event' &&
       envelope.operation !== 'retract' &&
       // feed messages have their own handlers: stops by unit code, PLA days as production loss events
-      !isFeedMessage(envelope)
+      !isFeedMessage(envelope) &&
+      // so have gateway messages (contract 1.0)
+      envelope.sourceControls?.mqtt?.messageType === undefined
     );
   }
 
@@ -75,6 +79,11 @@ export class MqttIntervalEventHandler
     const context = await this.contextFor(envelope);
     const { frame, attributes } = mqttFrameOf(envelope);
     const result = await this.ingest.ingest(context, frame, attributes);
+    const unknown = unknownTemplateQuarantine(
+      result,
+      envelope.location.sourcePath,
+    );
+    if (unknown) return unknown;
     if (result.outcome === 'unmapped' && result.placement) {
       return {
         status: 'quarantined',
@@ -89,13 +98,16 @@ export class MqttIntervalEventHandler
         },
       };
     }
-    const quarantine = unresolvedReason(result, attributes);
+    const quarantine = unresolvedReason(
+      result.diagnostics,
+      deliveredReasonOf(attributes),
+    );
     return {
       status: 'applied',
       outcome: result.outcome,
       canonicalEventId: result.eventId ?? null,
       detail: { diagnostics: result.diagnostics },
-      ...(quarantine ? { quarantine } : {}),
+      ...(quarantine ? { quarantines: [quarantine] } : {}),
     };
   }
 

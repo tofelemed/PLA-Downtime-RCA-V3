@@ -32,6 +32,13 @@ export class AttributeMappingVersion extends TenantScopedEntity {
   @Column({ name: 'field_rules', type: 'jsonb' })
   fieldRules: FieldRule[];
 
+  /**
+   * The event type this version gives the template (a catalog event type), null = the catalog's or the legacy
+   * mapping's: lets a person map a template no mapping names (`unknown_template`, D13), then replay
+   */
+  @Column({ name: 'event_type', type: 'varchar', length: 64, nullable: true })
+  eventType: string | null;
+
   @Column({ name: 'effective_from', type: 'timestamptz' })
   effectiveFrom: Date;
 

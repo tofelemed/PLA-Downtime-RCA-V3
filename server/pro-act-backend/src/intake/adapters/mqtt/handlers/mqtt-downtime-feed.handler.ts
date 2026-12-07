@@ -2,11 +2,6 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AttributeMappingService } from '../../../../attribute-mapping/attribute-mapping.service';
-import {
-  FrameContext,
-  PiFrameIngestService,
-} from '../../../../integration/pi-frame-ingest.service';
-import { unresolvedReason } from '../../../../integration/unresolved-reason';
 import { SourceMappingService } from '../../../../source-mapping/source-mapping.service';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
 import {
@@ -15,6 +10,13 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from '../../../normalization/normalization-handler';
+import { FrameIngestService } from '../../../events/frame-ingest.service';
+import { FrameContext } from '../../../events/frame-types';
+import {
+  deliveredReasonOf,
+  unresolvedReason,
+} from '../../../events/unresolved-reason';
+import { unknownTemplateQuarantine } from '../../../events/unknown-template';
 import { DowntimePlacement } from '../feeds/downtime-placement';
 import { mqttFrameOf } from './mqtt-frame';
 import { MQTT_SOURCE_SYSTEM } from './mqtt-interval-event.handler';
@@ -46,7 +48,7 @@ export class MqttDowntimeFeedHandler
 
   constructor(
     private readonly registry: NormalizationHandlerRegistry,
-    private readonly ingest: PiFrameIngestService,
+    private readonly ingest: FrameIngestService,
     private readonly attributeMappings: AttributeMappingService,
     private readonly sourceMappings: SourceMappingService,
     @InjectDataSource() private readonly dataSource: DataSource,
@@ -70,6 +72,11 @@ export class MqttDowntimeFeedHandler
     const context = await this.contextFor(envelope);
     const { frame, attributes } = mqttFrameOf(envelope);
     const result = await this.ingest.ingest(context, frame, attributes);
+    const unknown = unknownTemplateQuarantine(
+      result,
+      envelope.location.sourcePath,
+    );
+    if (unknown) return unknown;
     if (result.outcome === 'unmapped' && result.placement) {
       return {
         status: 'quarantined',
@@ -88,13 +95,16 @@ export class MqttDowntimeFeedHandler
         },
       };
     }
-    const quarantine = unresolvedReason(result, attributes);
+    const quarantine = unresolvedReason(
+      result.diagnostics,
+      deliveredReasonOf(attributes),
+    );
     return {
       status: 'applied',
       outcome: result.outcome,
       canonicalEventId: result.eventId ?? null,
       detail: { diagnostics: result.diagnostics },
-      ...(quarantine ? { quarantine } : {}),
+      ...(quarantine ? { quarantines: [quarantine] } : {}),
     };
   }
 

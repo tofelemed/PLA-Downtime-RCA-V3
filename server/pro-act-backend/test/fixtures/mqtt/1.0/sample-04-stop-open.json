@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0", "message_type": "downtime_stop",
+  "event_id": "MRN-HDPE-EXT1-DT-20261103T1205Z", "event_revision": 1,
+  "published_at": "2026-11-03T12:05:21Z", "unit_code": "Extruder1", "production_date": "2026-11-03",
+  "status": "OPEN", "start_time": "2026-11-03T12:05:03Z",
+  "equipment_code": "EXT1-GP", "reason_code": "MECH-VIBRATION",
+  "schedule_class": "unplanned", "impact": "full_stop",
+  "description": "Melt gear pump trip, first-out VSHH-1012 high vibration",
+  "pi_source": {
+    "data_archive": "PIDA-MARUN", "af_server": "PIAF-MARUN", "af_database": "HDPE",
+    "element_path": "\\\\PIAF-MARUN\\HDPE\\Marun\\Polymer\\Line1\\Extruder1\\Melt Gear Pump",
+    "event_frame_template": "Downtime",
+    "event_frame_id": "a71c0d52-4e9b-4c3a-8f16-2b7e93d0c58a",
+    "points": ["MRN.HDPE.EXT1.YS1001.ST", "MRN.HDPE.EXT1.VSHH1012.ST"]
+  }
+}

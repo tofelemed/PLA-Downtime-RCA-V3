@@ -20,6 +20,11 @@ import { insertConnection } from './support/intake-fixtures';
 import { usePiTestTimings } from './support/pi-certification';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /** A past day that can never be today (quarantined test frame). */
 const PAST = (minute: number) => new Date(Date.UTC(2026, 2, 2, 6, minute));

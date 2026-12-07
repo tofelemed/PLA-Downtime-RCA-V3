@@ -86,6 +86,9 @@ export function declaredFiguresOf(
       shortfall,
       uom: find(attributes, 'Shortfall')?.unit ?? DEFAULT_UOM,
       measurementQuality: textOf(attributes, 'MeasurementQuality'),
+      // the legacy feed contract carries neither (the gateway's `measurement_quality` does, P3 3.3b)
+      weigherFault: null,
+      qualityNote: null,
       sourceStatus: textOf(attributes, 'Status') ?? DEFAULT_STATUS,
       plan: planOf(attributes),
       piSource: piSourceOf(attributes),

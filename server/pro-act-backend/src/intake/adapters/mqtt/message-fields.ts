@@ -47,6 +47,8 @@ export const FIELD_DEFAULTS: Record<
   },
   // a feeds profile reads its fields with FeedReader (feeds/feed-templates.ts)
   feeds: {},
+  // a gateway profile reads typed messages (gateway/message-types)
+  gateway: {},
 };
 
 /** Reads named fields of one message under a profile's field map. */

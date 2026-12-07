@@ -1,0 +1,83 @@
+import type { CodeField } from './alias-map';
+
+/** What the look-ups need: a plain query (a `DataSource` or an `EntityManager`). */
+export interface Queryable {
+  query<T = unknown>(sql: string, parameters?: unknown[]): Promise<T>;
+}
+
+/** One row of a code table. */
+export interface CodeRow {
+  id: string;
+  code: string;
+}
+
+/**
+ * The unit of `code` (`units.code`, case-insensitive, the exact spelling first); null when unknown. `ORDER BY` puts
+ * the exact spelling among the two rows `LIMIT 2` keeps, however many case variants the plant has.
+ */
+export async function unitByCode(
+  db: Queryable,
+  tenantId: string,
+  code: string,
+): Promise<CodeRow | null> {
+  const rows = await db.query<CodeRow[]>(
+    `SELECT "id", "code" FROM "units" WHERE "tenant_id" = $1 AND lower("code") = lower($2) ORDER BY ("code" = $2) DESC LIMIT 2`,
+    [tenantId, code],
+  );
+  return pickCode(rows, code);
+}
+
+/** The asset of `code` under the unit (`assets.code`, case-insensitive, the exact spelling first); null when unknown. */
+export async function assetByCode(
+  db: Queryable,
+  scope: { tenantId: string; unitId: string },
+  code: string,
+): Promise<CodeRow | null> {
+  const rows = await db.query<CodeRow[]>(
+    `SELECT "id", "code" FROM "assets" WHERE "tenant_id" = $1 AND "unit_id" = $2 AND lower("code") = lower($3) ORDER BY ("code" = $3) DESC LIMIT 2`,
+    [scope.tenantId, scope.unitId, code],
+  );
+  return pickCode(rows, code);
+}
+
+/** The product of `code` (`products.code`, case-insensitive, the exact spelling first); null when unknown. */
+export async function productByCode(
+  db: Queryable,
+  tenantId: string,
+  code: string,
+): Promise<CodeRow | null> {
+  const rows = await db.query<CodeRow[]>(
+    `SELECT "id", "code" FROM "products" WHERE "tenant_id" = $1 AND lower("code") = lower($2) ORDER BY ("code" = $2) DESC LIMIT 2`,
+    [tenantId, code],
+  );
+  return pickCode(rows, code);
+}
+
+/** The table an alias target of each checked field must exist in (a shift is checked against the calendar in 4.7). */
+const TARGET_TABLES: Readonly<Record<Exclude<CodeField, 'shift'>, string>> = {
+  unit: 'units',
+  equipment: 'assets',
+  reason: 'reason_codes',
+  product: 'products',
+};
+
+/** True when the plant has a code `code` (case-insensitive) of `field`; a shift name is always accepted. */
+export async function targetCodeExists(
+  db: Queryable,
+  tenantId: string,
+  target: { field: CodeField; code: string },
+): Promise<boolean> {
+  if (target.field === 'shift') return true;
+  const rows = await db.query<unknown[]>(
+    `SELECT 1 AS "found" FROM "${TARGET_TABLES[target.field]}" WHERE "tenant_id" = $1 AND lower("code") = lower($2) LIMIT 1`,
+    [tenantId, target.code],
+  );
+  return rows.length > 0;
+}
+
+/** One match, or the exact spelling among two that differ only in case; otherwise none. */
+function pickCode(rows: readonly CodeRow[], code: string): CodeRow | null {
+  const exact = rows.find((row) => row.code === code);
+  if (exact) return exact;
+  return rows.length === 1 ? rows[0] : null;
+}

@@ -41,6 +41,8 @@ describe('DataRetentionJob', () => {
       auditTrail: 3,
       rawPartitions: [],
       samplePartitions: [],
+      rawIdentities: 0,
+      sourceObjects: 0,
     });
   });
 
@@ -65,11 +67,12 @@ describe('DataRetentionJob', () => {
     });
     expect(log).toHaveBeenCalledWith(
       'Retention (request log 30 d, audit trail 30 d, raw 30 d, samples 90 d) deleted 12 request-log ' +
-        'and 3 audit-trail row(s); dropped raw partitions: none; dropped sample partitions: none',
+        'and 3 audit-trail row(s); dropped raw partitions: none; pruned 0 raw identity row(s) and 0 source ' +
+        'object(s); dropped sample partitions: none',
     );
   });
 
-  it('applies configured windows and logs the dropped partitions', async () => {
+  it('applies configured windows and logs the dropped partitions and the pruned identities and source objects', async () => {
     process.env.AUDIT_TRAIL_RETENTION_DAYS = '60';
     process.env.RAW_RETENTION_DAYS = '365';
     process.env.RETENTION_BATCH = '500';
@@ -77,7 +80,12 @@ describe('DataRetentionJob', () => {
     apply.mockResolvedValue({
       requestLog: 0,
       auditTrail: 0,
-      rawPartitions: ['raw_observations_y2026m01'],
+      rawPartitions: [
+        'raw_observations_y2026m01',
+        'raw_observations_d20260201',
+      ],
+      rawIdentities: 4210,
+      sourceObjects: 37,
       samplePartitions: [
         'measurement_samples_y2026m06',
         'measurement_samples_y2026m07',
@@ -95,7 +103,8 @@ describe('DataRetentionJob', () => {
     });
     expect(log).toHaveBeenCalledWith(
       'Retention (request log 30 d, audit trail 60 d, raw 365 d, samples 90 d) deleted 0 request-log ' +
-        'and 0 audit-trail row(s); dropped raw partitions: raw_observations_y2026m01; dropped sample ' +
+        'and 0 audit-trail row(s); dropped raw partitions: raw_observations_y2026m01, raw_observations_d20260201; ' +
+        'pruned 4210 raw identity row(s) and 37 source object(s); dropped sample ' +
         'partitions: measurement_samples_y2026m06, measurement_samples_y2026m07',
     );
   });

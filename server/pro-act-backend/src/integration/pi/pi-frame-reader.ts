@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { legacyEnvInt } from '../../config/legacy-env';
 import { IntegrationConnection } from '../../intake/entities/integration-connection.entity';
 import { PiFramePayload } from '../pi-envelope';
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { readAttributes } from './pi-attribute-reader';
 import { assertAnswer, getMany } from './pi-batch';
 import { ElementContext, PiAncestorResolver } from './pi-element-ancestors';

@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0", "message_type": "downtime_stop",
+  "event_id": "MRN-HDPE-POLY1-DT-20261104T0550Z", "event_revision": 1,
+  "published_at": "2026-11-04T05:50:40Z", "unit_code": "POLY1", "production_date": "2026-11-04",
+  "status": "OPEN", "start_time": "2026-11-04T05:50:12Z",
+  "description": "Reactor production rate below 2 t/h; cause not yet classified by AF analysis"
+}

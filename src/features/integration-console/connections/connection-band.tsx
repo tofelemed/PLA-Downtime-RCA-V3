@@ -13,10 +13,9 @@ import { ConsoleRefusal } from '../components/console-refusal';
 import { useBackTarget } from '../hooks/use-back-target';
 import { endpointSummary } from '../model/endpoint-summary';
 import { isSourceSupported } from '../model/source-types';
-import { feedsOfEndpoint } from '../mqtt/model/feeds';
-import { productionLossEventsHref } from '../mqtt/production-loss-events-tab';
 import { connectionPath, consolePath, editConnectionPath } from '../paths';
 import { ConnectionStateBadge } from './connection-cells';
+import { ProductionLossEventsExit } from './production-loss-events-exit';
 
 export interface ConnectionBandProps {
   connectionId: string;
@@ -59,20 +58,7 @@ function ConnectionCommands({ connection }: { connection: ConnectionView }) {
   );
 }
 
-/** "Production loss events ↗" for a connection with PLA feeds: the Event Hub list of their units' events (ruling 7). */
-function ProductionLossEventsExit({ connection }: { connection: ConnectionView }) {
-  const plaUnits = (feedsOfEndpoint(connection.endpointConfig) ?? []).filter((feed) => feed.purpose === 'pla').map((feed) => feed.unitId);
-  if (plaUnits.length === 0) return null;
-  const units = [...new Set(plaUnits.filter(Boolean))].join(',');
-  return (
-    <Link to={productionLossEventsHref(units)} className={FLAT_EXIT} data-testid="production-loss-events-link">
-      Production loss events
-      <ExitGlyph />
-    </Link>
-  );
-}
-
-/** "MQTT 5 · mqtt://… · 2 feeds (PLA, downtime) · Settings version 1 · Credential stored (write-only)". */
+/** "MQTT 5 · mqtt://… · 1 topic filter · Settings version 1 · Credential stored (write-only)". */
 function ConnectionFacts({ connection }: { connection: ConnectionView }) {
   return (
     <BandFacts>

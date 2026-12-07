@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { appConfig } from '../../config/app-config';
+import { backoffSeconds } from '../../common/helpers/time-bounds';
 import { InProcessEventBus } from '../../common/outbox/in-process-event-bus';
 import { InboxOutcome, InboxService } from '../../common/outbox/inbox.service';
 import { PublishedMessage } from '../../common/outbox/outbox-transport';
@@ -24,8 +26,19 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from './normalization-handler';
+import { isTransientError } from './transient-error';
 
 const CONSUMER = 'normalization';
+
+const delay = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A transient handler failure on its way out of the inbox transaction, to be retried after a backoff. */
+class TransientRetry extends Error {
+  constructor(readonly failure: unknown) {
+    super(failure instanceof Error ? failure.message : String(failure));
+  }
+}
 /** Kinds whose every revision carries the complete value: only the newest revision is applied. */
 const SNAPSHOT_KINDS: ReadonlySet<EnvelopeKind> = new Set([
   'measurement',
@@ -37,9 +50,9 @@ const SNAPSHOT_KINDS: ReadonlySet<EnvelopeKind> = new Set([
  * Consumer of `RawAccepted` (plan 1.5 step 6): loads the retained raw row, routes it by kind/source to
  * a registered handler, then records the result on the source object — applied (canonical event linked,
  * open exceptions resolved) or quarantined (`ingestion_exceptions` with the handler's error code), or
- * applied with one linked quarantine row kept open (an event created uncoded, plan 1.8). The inbox key
- * makes each request take effect once, whether it arrives inline (PI pull, replay) or through the
- * outbox relay. A quarantined record still counts as accepted for cursor purposes.
+ * applied with linked quarantine rows kept open (an event created uncoded, plan 1.8; a gateway stop's unknown
+ * equipment and reason, P3 3.4). The inbox key makes each request take effect once, whether it arrives inline
+ * (PI pull, replay) or through the outbox relay. A quarantined record still counts as accepted for cursor purposes.
  *
  * Revisions of an interval event (and its retraction) are normalised in order (design §4.2 stage 13):
  * intake only requests normalisation for provably newer versions, and the outbox relay publishes the
@@ -64,20 +77,31 @@ export class NormalizationService implements OnModuleInit {
     this.bus.subscribe('RawAccepted', (message) => this.consume(message));
   }
 
-  /** Runs the request under its inbox key; `duplicate` when it already took effect. */
-  normalize(
+  /**
+   * Runs the request under its inbox key; `duplicate` when it already took effect. A transient handler failure
+   * leaves the inbox transaction (its claim rolls back) and the backoff sleep runs outside it, so no pooled
+   * connection is held while waiting; the next attempt claims the key again.
+   */
+  async normalize(
     ticket: NormalizationTicket,
     hints?: unknown,
   ): Promise<InboxOutcome<NormalizationResult>> {
-    return this.inbox.runOnce(
-      {
-        key: ticket.key,
-        tenantId: ticket.tenantId,
-        consumer: CONSUMER,
-        type: 'RawAccepted',
-      },
-      () => this.process(ticket, hints),
-    );
+    const delivery = {
+      key: ticket.key,
+      tenantId: ticket.tenantId,
+      consumer: CONSUMER,
+      type: 'RawAccepted',
+    };
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.inbox.runOnce(delivery, () =>
+          this.process(ticket, { hints, attempt }),
+        );
+      } catch (error) {
+        if (!(error instanceof TransientRetry)) throw error;
+        await delay(backoffSeconds(attempt - 1, 0.25, 4) * 1000);
+      }
+    }
   }
 
   private async consume(message: PublishedMessage): Promise<void> {
@@ -87,9 +111,12 @@ export class NormalizationService implements OnModuleInit {
 
   private async process(
     ticket: NormalizationTicket,
-    hints?: unknown,
+    request: { hints: unknown; attempt: number },
   ): Promise<NormalizationResult> {
-    const { latestRawId, ...input } = await this.loadInput(ticket, hints);
+    const { latestRawId, ...input } = await this.loadInput(
+      ticket,
+      request.hints,
+    );
     if (
       SNAPSHOT_KINDS.has(input.envelope.kind) &&
       latestRawId !== (input.raw.originalRawId ?? input.raw.id)
@@ -101,7 +128,7 @@ export class NormalizationService implements OnModuleInit {
         canonicalEventId: null,
       };
     }
-    const result = await this.run(input);
+    const result = await this.run(input, request.attempt);
     await this.record(ticket, input, result);
     return result;
   }
@@ -131,8 +158,17 @@ export class NormalizationService implements OnModuleInit {
     };
   }
 
-  /** Handler failures are quarantined (`processing_failed`), never lost; replay retries them. */
-  private async run(input: NormalizationInput): Promise<NormalizationResult> {
+  /**
+   * One attempt of the handler. Handler failures are quarantined (`processing_failed`), never lost; replay retries
+   * them. A transient failure (a deadlock, a lost connection: `isTransientError`) before the last of
+   * `NORMALIZATION_RETRY_ATTEMPTS` attempts throws `TransientRetry`, which `normalize` retries after
+   * `backoffSeconds(attempt, 0.25, 4)` (I11); anything else is quarantined at once. Failures outside the handler
+   * (loading the raw row, recording the result) are not caught here: they reach the outbox relay, which retries.
+   */
+  async run(
+    input: NormalizationInput,
+    attempt = 1,
+  ): Promise<NormalizationResult> {
     const handler = this.registry.find(input.envelope);
     if (!handler) {
       return {
@@ -147,17 +183,35 @@ export class NormalizationService implements OnModuleInit {
     try {
       return await handler.handle(input);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `${handler.name} failed on raw ${input.raw.id}: ${message}`,
-      );
-      return {
-        status: 'quarantined',
-        outcome: 'failed',
-        errorCode: 'processing_failed',
-        detail: { reason: message.slice(0, 2000), handler: handler.name },
-      };
+      const transient = isTransientError(error);
+      if (transient && attempt < appConfig().NORMALIZATION_RETRY_ATTEMPTS) {
+        throw new TransientRetry(error);
+      }
+      return this.failed(handler.name, input, error, { attempt, transient });
     }
+  }
+
+  private failed(
+    handler: string,
+    input: NormalizationInput,
+    error: unknown,
+    tries: { attempt: number; transient: boolean },
+  ): NormalizationResult {
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.warn(
+      `${handler} failed on raw ${input.raw.id} (attempt ${tries.attempt}${tries.transient ? ', transient' : ''}): ${message}`,
+    );
+    return {
+      status: 'quarantined',
+      outcome: 'failed',
+      errorCode: 'processing_failed',
+      detail: {
+        reason: message.slice(0, 2000),
+        handler,
+        attempts: tries.attempt,
+        ...(tries.transient ? { transient: true } : {}),
+      },
+    };
   }
 
   private async record(
@@ -167,7 +221,7 @@ export class NormalizationService implements OnModuleInit {
   ): Promise<void> {
     const key = keyOf(ticket);
     const rawId = input.raw.originalRawId ?? input.raw.id;
-    const quarantine = quarantineOf(result);
+    const quarantines = quarantinesOf(result);
     await this.dataSource.transaction(async (manager) => {
       if (result.status === 'applied') {
         await markNormalized(manager, key, {
@@ -182,34 +236,31 @@ export class NormalizationService implements OnModuleInit {
             replayRunId: ticket.replayRunId,
             outcome: result.outcome,
           },
-          quarantine?.errorCode ?? null,
+          quarantines.map((entry) => entry.errorCode),
         );
       }
-      if (!quarantine) return;
-      await recordException(manager, {
-        ...key,
-        rawId: input.raw.id,
-        rawReceivedAt: input.raw.receivedAt,
-        errorCode: quarantine.errorCode,
-        detail: { ...quarantine.detail, replayRunId: ticket.replayRunId },
-      });
+      for (const quarantine of quarantines) {
+        await recordException(manager, {
+          ...key,
+          rawId: input.raw.id,
+          rawReceivedAt: input.raw.receivedAt,
+          errorCode: quarantine.errorCode,
+          detail: { ...quarantine.detail, replayRunId: ticket.replayRunId },
+        });
+      }
     });
   }
 }
 
-/** The row to park: the handler's quarantine, or the one linked to an applied record (with its event). */
-function quarantineOf(result: NormalizationResult): LinkedQuarantine | null {
+/** The rows to park: the handler's quarantine, or those linked to an applied record (each with its event). */
+export function quarantinesOf(result: NormalizationResult): LinkedQuarantine[] {
   if (result.status === 'quarantined') {
-    return { errorCode: result.errorCode, detail: result.detail };
+    return [{ errorCode: result.errorCode, detail: result.detail }];
   }
-  if (!result.quarantine) return null;
-  return {
-    errorCode: result.quarantine.errorCode,
-    detail: {
-      ...result.quarantine.detail,
-      canonicalEventId: result.canonicalEventId,
-    },
-  };
+  return (result.quarantines ?? []).map((entry) => ({
+    errorCode: entry.errorCode,
+    detail: { ...entry.detail, canonicalEventId: result.canonicalEventId },
+  }));
 }
 
 function keyOf(ticket: NormalizationTicket): ObjectKey {

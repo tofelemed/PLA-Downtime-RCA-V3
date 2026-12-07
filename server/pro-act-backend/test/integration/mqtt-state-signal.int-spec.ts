@@ -10,6 +10,11 @@ import { exampleMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config.ex
 import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
 import { AccountingWorld, plus } from './support/accounting-world';
 import { A, MINUTE, SignalSpec } from './support/actuals-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /** Isolated proact_test only: real intake → normalizer → samples → derived preview, plus read-only validation. */
 describe('MQTT machine state signal workflow', () => {

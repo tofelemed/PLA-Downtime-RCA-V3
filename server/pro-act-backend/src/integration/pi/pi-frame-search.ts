@@ -1,4 +1,4 @@
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { normalizeFrame } from './pi-frame-shape';
 import { PiHttpClient, PiRequestError } from './pi-http-client';
 

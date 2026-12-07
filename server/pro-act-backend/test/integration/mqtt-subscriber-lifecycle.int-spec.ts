@@ -7,6 +7,11 @@ import {
   sleep,
   waitFor,
 } from './support/mqtt-subscriber-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 1.8 WP3 step 3 (e) duplicate-feed park (R8), (f) pause / resume / drain / stop transitions,

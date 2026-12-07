@@ -3,7 +3,8 @@ import { Dec } from '../actuals/decimal';
 /**
  * Declared mode: the figures an OT system declares for a production loss event (planned, actual and the
  * shortfall between them, in the event's unit of measure) with their provenance. The shortfall is the
- * event's quantity; the identity `planned − actual = shortfall` is checked, never forced.
+ * event's quantity (0 for a negative shortfall, P3-7); the identity `planned − actual = shortfall` is checked,
+ * never forced.
  */
 export interface DeclaredFigures {
   planned: number | null;
@@ -11,7 +12,11 @@ export interface DeclaredFigures {
   shortfall: number;
   uom: string;
   measurementQuality: string | null;
-  /** OT status, e.g. 'DETECTED' | 'CONFIRMED' */
+  /** the plant's weigher was faulty, so the actual is an estimate (gateway `measurement_quality.weigher_fault`) */
+  weigherFault: boolean | null;
+  /** the plant's note on how the actual was measured or substituted (gateway `measurement_quality.note`) */
+  qualityNote: string | null;
+  /** OT status, e.g. 'DETECTED' | 'CONFIRMED' | 'CORRECTED' */
   sourceStatus: string | null;
   plan: {
     source: string | null;
@@ -22,8 +27,17 @@ export interface DeclaredFigures {
   piSource: { actualTag: string | null; eventFrameId: string | null } | null;
 }
 
-export const DECLARED_CONFIRMED_STATUS = 'CONFIRMED';
+/** OT statuses that confirm the figures (06 §3.1): `CORRECTED` = changed after confirmation and acknowledged again (I18). */
+export const DECLARED_CONFIRMED_STATUSES = ['CONFIRMED', 'CORRECTED'] as const;
 export const DECLARED_DEFAULT_UOM = 't';
+
+/** True for a status of `DECLARED_CONFIRMED_STATUSES`. */
+export function isConfirmedStatus(status: string | null): boolean {
+  return (
+    status !== null &&
+    (DECLARED_CONFIRMED_STATUSES as readonly string[]).includes(status)
+  );
+}
 
 /** Scale of the declared figures (the DTO's 8 places): binary float noise below it is no gap. */
 const GAP_SCALE = 8;
@@ -78,6 +92,8 @@ export function parseDeclaredFigures(raw: unknown): DeclaredFigures | null {
     shortfall,
     uom: textOrNull(value.uom) ?? DECLARED_DEFAULT_UOM,
     measurementQuality: textOrNull(value.measurementQuality),
+    weigherFault: booleanOrNull(value.weigherFault),
+    qualityNote: textOrNull(value.qualityNote),
     sourceStatus: textOrNull(value.sourceStatus),
     plan: parsePlan(value.plan),
     piSource: parsePiSource(value.piSource),
@@ -102,7 +118,7 @@ export function declaredIdentityGap(figures: DeclaredFigures): number {
     .toNumber();
 }
 
-/** True when the OT system confirmed the figures (the day's accounting waits for this). */
+/** True when the OT system confirmed the figures, also after a correction (the day's accounting waits for this). */
 export function isDeclaredConfirmed(figures: DeclaredFigures | null): boolean {
-  return figures?.sourceStatus === DECLARED_CONFIRMED_STATUS;
+  return isConfirmedStatus(figures?.sourceStatus ?? null);
 }

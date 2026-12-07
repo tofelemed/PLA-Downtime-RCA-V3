@@ -18,6 +18,7 @@ describe('MQTT decode stages shared by every profile (plan 1.8 WP3 step 2, desig
     expect(Object.keys(PROFILE_DECODERS).sort()).toEqual([
       'availability',
       'feeds',
+      'gateway',
       'interval_event_json',
       'measurement_json',
       'state_json',

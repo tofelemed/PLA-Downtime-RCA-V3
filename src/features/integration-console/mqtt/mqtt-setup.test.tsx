@@ -7,7 +7,6 @@ import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import { MQTT_CONNECTION } from './mqtt-test-fixtures';
 import { MqttConnectionPanel } from './mqtt-connection-panel';
 import { MqttSamplePreview } from './mqtt-sample-preview';
-import { newFeed } from './model/feeds';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/ux-kit/date-inputs', async (original) => ({ ...(await original<Record<string, unknown>>()), DateTimeInput: ({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string) => void }) => <label>{label}<input value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></label> }));
@@ -38,27 +37,22 @@ describe('MQTT setup navigation and sample validation', () => {
     expect(screen.queryByText(/does not prove live delivery/)).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Validate a sample message' })).toBeInTheDocument();
   });
-  it('fills the topic and example from a feed and shows how the feed read it', async () => {
-    const calls = stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'output_event', bindingStatus: 'production_loss_event', feed: { id: 'pla', purpose: 'pla' }, values: {}, feedFacts: { declared: { planned: 240, actual: 208, shortfall: 32, uom: 't', status: 'DETECTED', identityGap: 0 } } }));
-    const feeds = [{ ...newFeed('pla'), topic: 'marun/+/pla' }, { ...newFeed('downtime'), topic: 'marun/hdpe/downtime' }];
-    show(<MqttSamplePreview connectionId="c1" timezone="Asia/Dubai" feeds={feeds} />);
-    fireEvent.change(screen.getByTestId('sample-feed'), { target: { value: 'pla' } });
-    expect(screen.getByLabelText('Topic')).toHaveValue('marun/sample/pla');
-    expect((screen.getByLabelText('Message JSON') as HTMLTextAreaElement).value).toContain('"event_id": "MARUN-HDPE-20261025"');
-    fireEvent.change(screen.getByLabelText('Sample receive time'), { target: { value: '2026-10-26T00:00:00Z' } });
+  it('shows the message type and what the gateway decoder identified, with no quarantine warning for a PLA declaration', async () => {
+    stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'interval_event', messageType: 'pla_declared', bindingStatus: 'pla_declaration', gateway: { eventId: 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY', revision: '1', contentHash: 'abc' }, feed: null, feedFacts: null, values: {} }));
+    show(<MqttSamplePreview connectionId="c1" timezone="Asia/Tehran" />);
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'proact/marun/hdpe/pla' } });
+    fireEvent.change(screen.getByLabelText('Message JSON'), { target: { value: '{}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Validate sample (no writes)' }));
-    await waitFor(() => expect(screen.getByText('Decoded feed pla: Read as a production loss event')).toBeInTheDocument());
-    expect(screen.getByTestId('sample-figures')).toHaveTextContent('OT planned240');
-    expect(calls[0].body).toMatchObject({ topic: 'marun/sample/pla' });
-    expect(screen.getByTestId('sample-figures')).toHaveTextContent('Identity gap');
-    expect(screen.queryByTestId('sample-declared-warning')).toBeNull();
+    expect(await screen.findByText('Decoded PLA declaration: Read as a PLA declaration')).toBeInTheDocument();
+    expect(screen.getByTestId('sample-gateway-facts')).toHaveTextContent('Event id MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY, revision 1');
+    expect(screen.queryByText(/quarantined/)).toBeNull();
   });
-  it('warns that a PLA message without declared figures will be quarantined', async () => {
-    stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'output_event', bindingStatus: 'production_loss_event', feed: { id: 'pla', purpose: 'pla' }, values: {}, feedFacts: { declared: null } }));
-    const feeds = [{ ...newFeed('pla'), topic: 'marun/+/pla' }];
-    show(<MqttSamplePreview connectionId="c1" timezone="Asia/Dubai" feeds={feeds} />);
-    fireEvent.change(screen.getByTestId('sample-feed'), { target: { value: 'pla' } });
+  it('reads a measurement batch in words', async () => {
+    stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'measurement_batch', messageType: 'measurement', bindingStatus: 'measurement_batch', gateway: { eventId: 'MRN-HDPE-DRY1-M-1', revision: null, contentHash: 'x' }, values: {} }));
+    show(<MqttSamplePreview connectionId="c1" timezone="Asia/Tehran" />);
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'proact/marun/hdpe/measurement/DRY1' } });
+    fireEvent.change(screen.getByLabelText('Message JSON'), { target: { value: '{}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Validate sample (no writes)' }));
-    expect(await screen.findByTestId('sample-declared-warning')).toHaveTextContent('will be quarantined');
+    expect(await screen.findByText('Decoded Measurement batch: Read as a measurement batch')).toBeInTheDocument();
   });
 });

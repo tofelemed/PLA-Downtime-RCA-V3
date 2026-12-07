@@ -64,6 +64,12 @@ describe('integration console hygiene (plan 3.7)', () => {
     expect(offences).toEqual([]);
   });
 
+  it('no deleted MQTT profile module is imported', () => {
+    const deleted = [/mqtt\/feeds\//, /use-feeds-draft/, /profile-draft/, /value-map-/, /feed-templates/, /coverage-text/, /production-loss-events-tab/, /PROFILE_PRESETS/];
+    const offenders = sourceFiles(ROOT).filter((file) => deleted.some((pattern) => pattern.test(readFileSync(file, 'utf8'))));
+    expect(offenders.map((file) => relative(ROOT, file))).toEqual([]);
+  });
+
   it('uses the v2 API only: no browser storage, legacy connector stores, fabricated data or console.log', () => {
     const offences = sourceFiles(ROOT).flatMap((file) => {
       const text = readFileSync(file, 'utf8');

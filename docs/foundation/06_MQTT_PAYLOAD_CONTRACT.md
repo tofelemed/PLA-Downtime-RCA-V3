@@ -577,7 +577,7 @@ It never closes open stops because the gateway is offline.
 | `state` | `ONLINE` \| `OFFLINE` | ✓ | |
 | `heartbeat_interval_s` | integer 10–300 | ✓ | 60 recommended |
 | `pi_connected` | boolean | opt | Whether the gateway can read PI (Data Archive and AF) |
-| `buffered_messages` | integer ≥ 0 | opt | Messages waiting in the gateway's store-and-forward buffer |
+| `buffered_messages` | integer 0 – 2 147 483 647 | opt | Messages waiting in the gateway's store-and-forward buffer |
 
 ```json
 {
@@ -594,7 +594,7 @@ It never closes open stops because the gateway is offline.
     "published_at": { "$ref": "common.schema.json#/$defs/instant" },
     "heartbeat_interval_s": { "type": "integer", "minimum": 10, "maximum": 300 },
     "pi_connected": { "type": "boolean" },
-    "buffered_messages": { "type": "integer", "minimum": 0 }
+    "buffered_messages": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
   }
 }
 ```

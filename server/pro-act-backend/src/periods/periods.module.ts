@@ -16,6 +16,7 @@ import { ActualsResult } from './entities/actuals-result.entity';
 import { ActualsRun } from './entities/actuals-run.entity';
 import { ExternalProductionReport } from './entities/external-production-report.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
+import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { BaselineRecalcConsumer } from './baseline-recalc.consumer';
 import { ExternalReportsService } from './external-reports.service';
@@ -27,6 +28,7 @@ import { PeriodRecomputePort } from './period-recompute.port';
 import { PeriodRestatementPort } from './period-restatement.port';
 import { PeriodSweepJob } from './period-sweep.job';
 import { PeriodsService } from './periods.service';
+import { SignalSummaryBackfillJob } from './signal-summary-backfill.job';
 import { SliceResolverService } from './slice-resolver.service';
 
 /**
@@ -40,6 +42,7 @@ import { SliceResolverService } from './slice-resolver.service';
       AccountingPolicy,
       ProductionPeriod,
       PeriodProductSlice,
+      PeriodSignalSummary,
       ActualsRun,
       ActualsResult,
       ActualsAdjustment,
@@ -66,6 +69,7 @@ import { SliceResolverService } from './slice-resolver.service';
     BaselineRecalcConsumer,
     ActualsProcessor,
     PeriodSweepJob,
+    SignalSummaryBackfillJob,
     PeriodRecomputePort,
     PeriodRestatementPort,
   ],

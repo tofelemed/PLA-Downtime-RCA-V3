@@ -1200,6 +1200,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/connections/{id}/code-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The aliases of a connection
+         * @description Any member of the tenant. Ordered by field and source code. A foreign connection is 404.
+         */
+        get: operations["CodeAliasesV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Bind a code the gateway sends to a code of the plant
+         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
+         */
+        post: operations["CodeAliasesV2Controller_create_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an alias
+         * @description Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.
+         */
+        delete: operations["CodeAliasesV2Controller_remove_v2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/gateway-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gateway health of a connection
+         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_read_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/gateway-health/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The open feed alerts of a connection, newest raised first
+         * @description Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_alerts_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/connections/{id}/mqtt-preview": {
         parameters: {
             query?: never;
@@ -1214,6 +1298,26 @@ export interface paths {
          * @description Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.
          */
         post: operations["MqttPreviewV2Controller_preview_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/intake/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which intake paths this deployment runs (any plant member)
+         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
+         */
+        get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1383,7 +1487,7 @@ export interface paths {
         put?: never;
         /**
          * Create a signal (or the next version of the signal of the same source key)
-         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a next version starts after the current one.
+         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed issues of the point resolved; a next version starts after the current one.
          */
         post: operations["SignalsV2Controller_create_v2"];
         delete?: never;
@@ -8194,6 +8298,10 @@ export interface components {
              */
             uom?: string;
             measurementQuality?: Record<string, never> | null;
+            /** @description The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault) */
+            weigherFault?: boolean | null;
+            /** @description The plant's note on how the actual was measured or substituted (MQTT gateway measurement_quality.note) */
+            qualityNote?: string | null;
             /**
              * @description OT status, e.g. DETECTED or CONFIRMED
              * @example CONFIRMED
@@ -8561,6 +8669,11 @@ export interface components {
             /** @description Merged field by field over the catalog defaults (only the listed target fields change) */
             fieldRules: components["schemas"]["FieldRuleDto"][];
             /**
+             * @description Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names (quarantined unknown_template); replay the quarantined records afterwards.
+             * @enum {string}
+             */
+            eventType?: "ProductionLoss" | "IOW" | "SOL" | "APM" | "FailureWO" | "ProductionOutput";
+            /**
              * Format: date-time
              * @description Start of validity (default now)
              */
@@ -8739,6 +8852,113 @@ export interface components {
              */
             dryRun: boolean;
         };
+        CodeAliasV2View: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /** @description The code the gateway sends. */
+            sourceCode: string;
+            /** @description The plant's code it stands for. */
+            targetCode: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string | null;
+        };
+        CodeAliasListV2View: {
+            items: components["schemas"]["CodeAliasV2View"][];
+        };
+        CreateCodeAliasV2Dto: {
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /**
+             * @description The code the gateway sends (matched ignoring case).
+             * @example EXT1
+             */
+            sourceCode: string;
+            /**
+             * @description The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).
+             * @example Extruder1
+             */
+            targetCode: string;
+        };
+        GatewayHealthGatewayV2View: {
+            gatewayId: string;
+            bootId: string;
+            /** @enum {string} */
+            state: "ONLINE" | "OFFLINE";
+            /**
+             * Format: date-time
+             * @description The last heartbeat's published_at.
+             */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description The last heartbeat's receive time.
+             */
+            receivedAt: string;
+            heartbeatIntervalS: number;
+            piConnected: boolean | null;
+            bufferedMessages: number | null;
+            /** @description OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read. */
+            offline: boolean;
+            /** Format: date-time */
+            offlineSince: string | null;
+        };
+        GatewayHealthArrivalV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description '' for gateway_status. */
+            unitCode: string;
+            /** Format: date-time */
+            lastReceivedAt: string;
+            /** Format: date-time */
+            lastPublishedAt: string;
+            /** @description The event_id of the newest message (gateway_status: the gateway id). */
+            lastEventId: string;
+            /** @description Accepted messages of this type and unit so far. */
+            messages: number;
+        };
+        GatewayHealthPointIssueV2View: {
+            point: string;
+            unitCode: string;
+            /** @enum {string} */
+            issue: "unmapped" | "uom_mismatch";
+            deliveredUom: string | null;
+            /** Format: date-time */
+            lastSeen: string;
+            samples: number;
+        };
+        GatewayHealthAlertV2View: {
+            /** @enum {string} */
+            kind: "gateway_offline" | "pla_missing" | "pla_unconfirmed";
+            /** @description '' for a gateway alert. */
+            unitCode: string;
+            /**
+             * Format: date
+             * @description Plant date of the shift.
+             */
+            productionDate: string | null;
+            shiftName: string | null;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            raisedAt: string;
+        };
+        GatewayHealthV2View: {
+            gateways: components["schemas"]["GatewayHealthGatewayV2View"][];
+            arrivals: components["schemas"]["GatewayHealthArrivalV2View"][];
+            pointIssues: components["schemas"]["GatewayHealthPointIssueV2View"][];
+            /** @description The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts. */
+            alerts: components["schemas"]["GatewayHealthAlertV2View"][];
+            /** @description Cursor of the next page of open alerts; null when all are shown. */
+            alertsNextCursor: string | null;
+        };
+        GatewayHealthAlertPageV2View: {
+            items: components["schemas"]["GatewayHealthAlertV2View"][];
+            nextCursor: string | null;
+        };
         MqttPreviewV2Dto: {
             topic: string;
             /** @description Raw JSON payload text; decoded by the saved profile */
@@ -8750,6 +8970,26 @@ export interface components {
             receivedAt: string;
             /** @default false */
             retained: boolean;
+        };
+        GatewayMessageTypeV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/measurement/{unit_code}`). */
+            topic: string;
+            /** @description Published retained (gateway_status only). */
+            retained: boolean;
+            /** @description `$id` of its closed JSON Schema. */
+            schemaId: string;
+        };
+        GatewayCapabilitiesV2View: {
+            /** @enum {string} */
+            schemaVersion: "1.0";
+            messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
+        };
+        IntakeCapabilitiesV2View: {
+            /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
+            legacyIntakeEnabled: boolean;
+            gateway: components["schemas"]["GatewayCapabilitiesV2View"];
         };
         JobCommandV2Dto: {
             reason?: string;
@@ -9961,7 +10201,7 @@ export interface components {
              */
             boundary: string;
             /** @description When a lower rank may replace a better one */
-            conditions: ("primary_stale" | "primary_bad_quality" | "primary_missing" | "primary_conflict")[];
+            conditions: ("primary_bad_quality" | "primary_missing" | "primary_conflict")[];
             entries: components["schemas"]["HierarchyEntryDto"][];
         };
         SourceAuthorityVersionDto: {
@@ -13673,6 +13913,118 @@ export interface operations {
             };
         };
     };
+    CodeAliasesV2Controller_list_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasListV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_create_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCodeAliasV2Dto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_remove_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                aliasId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GatewayHealthV2Controller_read_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthV2View"];
+                };
+            };
+        };
+    };
+    GatewayHealthV2Controller_alerts_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as alertsNextCursor / nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthAlertPageV2View"];
+                };
+            };
+        };
+    };
     MqttPreviewV2Controller_preview_v2: {
         parameters: {
             query?: never;
@@ -13693,6 +14045,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    IntakeCapabilitiesV2Controller_capabilities_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeCapabilitiesV2View"];
+                };
             };
         };
     };
@@ -13802,7 +14173,7 @@ export interface operations {
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
                 state?: "open" | "resolved" | "irrecoverable";
-                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value";
+                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value" | "unknown_equipment" | "unknown_product" | "reason_split_invalid" | "uom_mismatch";
                 connectionId?: string;
                 sourceObjectId?: string;
             };

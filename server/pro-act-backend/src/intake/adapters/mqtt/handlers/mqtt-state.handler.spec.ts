@@ -3,7 +3,7 @@ import { RawObservation } from '../../../entities/raw-observation.entity';
 import { NormalizationHandlerRegistry } from '../../../normalization/normalization-handler';
 import { decodeMqttMessage } from '../profiles';
 import { exampleDecodeConnection, examplePacket } from '../mqtt-decode.example';
-import { MqttStateHandler, SOURCE_HEALTH_CHANGED } from './mqtt-state.handler';
+import { MqttStateHandler } from './mqtt-state.handler';
 
 /** A manager that records SQL and entity inserts instead of touching a database. */
 function fakeManager(): {
@@ -133,7 +133,7 @@ describe('MqttStateHandler (plan 1.8 step 3, design §4.5)', () => {
     expect(queries).toHaveLength(0);
   });
 
-  it('turns a Last Will OFFLINE into source health (job health merge + SourceHealthChanged), never a stop', async () => {
+  it('turns a Last Will OFFLINE into source health (job health merge, no outbox event), never a stop', async () => {
     const offline = envelopeOf(
       'proact/v1/HDPE/gateway/availability',
       {
@@ -162,19 +162,6 @@ describe('MqttStateHandler (plan 1.8 step 3, design §4.5)', () => {
       lastAvailabilityAt: '2026-10-11T06:09:59.000Z',
       sourcePiConnected: false,
     });
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0]).toMatchObject({
-      type: SOURCE_HEALTH_CHANGED,
-      aggregateType: 'integration_connection',
-      aggregateId: offline.connectionId,
-      tenantId: offline.tenantId,
-      payload: {
-        connectionId: offline.connectionId,
-        available: false,
-        piConnected: false,
-        retained: true,
-        topic: 'proact/v1/HDPE/gateway/availability',
-      },
-    });
+    expect(inserted).toHaveLength(0);
   });
 });

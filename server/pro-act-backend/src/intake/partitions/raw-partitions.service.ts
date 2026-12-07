@@ -4,14 +4,15 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ShutdownCoordinator } from '../../common/scheduling/shutdown-coordinator.service';
 
-/** Months created ahead of time by the daily maintenance run. */
-const MONTHS_AHEAD = 2;
+/** Days created ahead of time by the daily maintenance run (today … today + 7). */
+const DAYS_AHEAD = 7;
 
 /**
- * Monthly partitions of `raw_observations` (plan 1.5 step 2). The worker creates the current and the
- * next two months every day; intake also ensures the month of a write once per process and month, so a
- * missed maintenance run never makes an insert fail. Creation is `raw_observations_ensure_partition()`
- * (migration IntakeCore), idempotent. Retention (dropping old partitions) is a later decision.
+ * UTC-day partitions `raw_observations_dYYYYMMDD` of `raw_observations` (P3 3.8a, I16: raw MQTT kept 30 days,
+ * dropped a day at a time by `DataRetentionService`). The worker creates today and the next seven days every day;
+ * intake also ensures the day of a write once per process and day, so a missed maintenance run never makes an insert
+ * fail. Creation is `raw_observations_ensure_partition()` (migration RawObservationsDailyPartitions), idempotent; it
+ * returns the monthly partition of an older month that still has one.
  */
 @Injectable()
 export class RawPartitionsService {
@@ -23,15 +24,15 @@ export class RawPartitionsService {
     private readonly shutdown: ShutdownCoordinator,
   ) {}
 
-  /** Makes sure the partition holding `at` exists (one query per process and month). */
+  /** Makes sure the partition holding `at` exists (one query per process and UTC day). */
   async ensureFor(at: Date): Promise<void> {
-    const month = at.toISOString().slice(0, 7);
-    if (this.ensured.has(month)) return;
+    const day = at.toISOString().slice(0, 10);
+    if (this.ensured.has(day)) return;
     await this.dataSource.query(
       `SELECT "raw_observations_ensure_partition"($1::timestamptz)`,
       [at],
     );
-    this.ensured.add(month);
+    this.ensured.add(day);
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_1AM)
@@ -39,12 +40,12 @@ export class RawPartitionsService {
     if (this.shutdown.isShuttingDown) return [];
     const rows: Array<{ name: string }> = await this.shutdown.track(
       this.dataSource.query(
-        `SELECT "raw_observations_ensure_partition"(now() + make_interval(months => m)) AS "name"
-           FROM generate_series(0, $1) AS m`,
-        [MONTHS_AHEAD],
+        `SELECT "raw_observations_ensure_partition"(now() + make_interval(days => d)) AS "name"
+           FROM generate_series(0, $1) AS d`,
+        [DAYS_AHEAD],
       ),
     );
-    const names = rows.map((row) => row.name);
+    const names = [...new Set(rows.map((row) => row.name))];
     this.logger.log(`Raw observation partitions present: ${names.join(', ')}`);
     return names;
   }

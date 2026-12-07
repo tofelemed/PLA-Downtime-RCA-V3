@@ -112,6 +112,14 @@ export async function jobCommand(page: Page, action: 'pause' | 'resume', reason:
   await page.getByTestId('job-command-confirm').click();
 }
 
+/** The stored gateway profile of a connection (contract 1.0, P3 3.10). */
+export interface GatewayProfileRow {
+  kind?: string;
+  topicPrefix?: string;
+  eventIdPrefix?: string;
+  monitoring?: { plaUnits?: string[]; plaDueMinutes?: number; confirmDueMinutes?: number };
+}
+
 export interface ConnectionRow {
   id: string;
   displayName: string;
@@ -120,7 +128,7 @@ export interface ConnectionRow {
   configVersion: number;
   isActive: boolean;
   hasSecret: boolean;
-  endpointConfig: { mqtt?: { topics: string[]; brokerUrl: string; tls?: { mode: string } }; payloadProfile?: { valueMaps?: { state?: Record<string, string> } } };
+  endpointConfig: { mqtt?: { topics: string[]; brokerUrl: string; tls?: { mode: string } }; payloadProfile?: GatewayProfileRow };
 }
 
 export async function connections(token: string, tenantId?: string): Promise<ConnectionRow[]> {
@@ -259,8 +267,10 @@ export interface IntState {
   namespace: string;
   connectionId: string;
   connectionName: string;
-  /** the open → closed → changed → deleted lifecycle published while the subscription was paused (INT-04b) */
-  lifecycleEventId?: string;
+  /** the gateway's event-id prefix of the connection (P3 3.11) */
+  eventIdPrefix?: string;
+  /** the measurement point published only while the subscription was paused (INT-04b) */
+  queuedPoint?: string;
 }
 
 const stateScope = process.env.HDPE_UI_RUN?.replace(/[^a-z0-9-]/gi, '');

@@ -7,7 +7,7 @@ const one = (heading: string, text: string, title?: string): CardHelpContent => 
 /** "About sample validation" (page 56 ruling 9): today's ⓘ. */
 export const SAMPLE_HELP = one(
   'What it checks',
-  'Paste a real message and its receive time. This checks the saved profile, time, quality, identity and effective signal binding; it writes no samples or events. Edit the message profile first if your source uses other field paths. Sample decoding does not prove live delivery, event mappings, unit-state rules, source priority or period accounting.',
+  'Paste a real gateway message, its topic and its receive time. This checks it against contract 1.0 as the saved connection reads it: message type, event id prefix, time and identity; it writes no samples or events. Sample decoding does not prove live delivery, code aliases, unit-state rules, source priority or period accounting.',
   'About sample validation',
 );
 

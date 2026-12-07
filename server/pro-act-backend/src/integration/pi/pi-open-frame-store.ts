@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { isOpenEndTime } from './pi-time';
 
 /** The connection a tracker change belongs to. */

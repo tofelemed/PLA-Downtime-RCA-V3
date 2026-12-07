@@ -13,6 +13,7 @@ import {
   parseLossAccounting,
 } from './loss-accounting-policy';
 import { policyBodiesInForce } from './policy-bodies-in-force';
+import { carrySignalSummaries } from './slice-summary-carry';
 import {
   BaselinePlanRow,
   DesiredSlice,
@@ -22,6 +23,9 @@ import {
   SlicePlan,
 } from './slice-plan';
 import { planDeclaredSlice } from './slice-plan-declared';
+
+/** A slice the resolver just inserted, with its id. */
+type InsertedSlice = DesiredSlice & { id: string };
 
 /** Bounds of a group of periods (one load of plan rows and profiles for all of them). */
 interface Span {
@@ -69,32 +73,35 @@ export class SliceResolverService {
           ? planSlices(period, planRows, profiles)
           : planDeclaredSlice(period, planRows, profiles, product);
       const current = active.filter((slice) => slice.periodId === period.id);
-      if (await this.apply(manager, period, plan.slices, current)) {
-        changed.push(period.id);
-      }
+      const applied = await this.apply(manager, period, plan.slices, current);
+      if (applied.changed) changed.push(period.id);
+      const warnings = [...plan.warnings, ...applied.warnings];
       await manager.update(ProductionPeriod, period.id, {
         selectedPlanVersionId: plan.planVersionId,
         // jsonb column: TypeORM's deep-partial type cannot express open records
-        warnings: plan.warnings as QueryDeepPartialEntity<PeriodWarning>[],
+        warnings: warnings as QueryDeepPartialEntity<PeriodWarning>[],
         slicesResolvedAt: new Date(),
       });
     }
     return changed;
   }
 
+  /** Whether the slice set changed, and the warnings of summary rows that could not follow a new slice. */
   private async apply(
     manager: EntityManager,
     period: ProductionPeriod,
     desired: readonly DesiredSlice[],
     current: readonly PeriodProductSlice[],
-  ): Promise<boolean> {
+  ): Promise<{ changed: boolean; warnings: PeriodWarning[] }> {
     const stale = current.filter(
       (slice) => !desired.some((d) => sameSlice(d, slice)),
     );
     const fresh = desired.filter(
       (d) => !current.some((slice) => sameSlice(d, slice)),
     );
-    if (stale.length === 0 && fresh.length === 0) return false;
+    if (stale.length === 0 && fresh.length === 0) {
+      return { changed: false, warnings: [] };
+    }
     if (stale.length > 0) {
       await manager.update(
         PeriodProductSlice,
@@ -102,12 +109,14 @@ export class SliceResolverService {
         { supersededAt: new Date() },
       );
     }
-    const inserted = new Map<string, string>();
+    const inserted = new Map<string, InsertedSlice>();
     for (const slice of fresh) {
-      inserted.set(slice.productId, await this.insert(manager, period, slice));
+      const id = await this.insert(manager, period, slice);
+      inserted.set(slice.productId, { ...slice, id });
     }
     await this.carryAdjustments(manager, stale, inserted);
-    return true;
+    const warnings = await carrySignalSummaries(manager, stale, inserted);
+    return { changed: true, warnings };
   }
 
   private async insert(
@@ -143,7 +152,7 @@ export class SliceResolverService {
   private async carryAdjustments(
     manager: EntityManager,
     stale: readonly PeriodProductSlice[],
-    inserted: ReadonlyMap<string, string>,
+    inserted: ReadonlyMap<string, InsertedSlice>,
   ): Promise<void> {
     for (const slice of stale) {
       const successor = inserted.get(slice.productId);
@@ -151,7 +160,7 @@ export class SliceResolverService {
       await manager.update(
         ActualsAdjustment,
         { sliceId: slice.id },
-        { sliceId: successor },
+        { sliceId: successor.id },
       );
     }
   }

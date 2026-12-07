@@ -5,6 +5,11 @@ import {
   recentIso,
   waitFor,
 } from './support/mqtt-subscriber-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * INT-04c (integration admin persona): a whole event lifecycle delivered in one burst — the broker

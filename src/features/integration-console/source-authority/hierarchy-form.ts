@@ -14,11 +14,11 @@ export const SOURCE_OPTIONS = ['pi_counter', 'pi_output_ef', 'pi_rate', 'mqtt', 
   label: ACTUALS_SOURCE_LABELS[value] ?? value,
 }));
 
+/** Step-down conditions (3.9, I07: no "Stale" — a source without data in the window is "No data"). */
 export const FALLBACK_CONDITIONS = [
-  { value: 'primary_missing', label: 'Missing' },
-  { value: 'primary_stale', label: 'Stale' },
-  { value: 'primary_bad_quality', label: 'Incomplete / bad quality' },
-  { value: 'primary_conflict', label: 'In conflict with another source' },
+  { value: 'primary_missing', label: 'No data' },
+  { value: 'primary_bad_quality', label: 'Bad quality' },
+  { value: 'primary_conflict', label: 'Conflict' },
 ] as const;
 
 /** The server's boundary pattern (`source-authority-v2.dto.ts`). */

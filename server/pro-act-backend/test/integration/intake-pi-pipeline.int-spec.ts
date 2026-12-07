@@ -8,7 +8,7 @@ import { IntakeBinding } from '../../src/intake/intake.types';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
 import { piFrameEnvelope } from '../../src/integration/pi-envelope';
-import { PiEventFrame } from '../../src/integration/pi-frame-ingest.service';
+import { PiEventFrame } from '../../src/intake/events/frame-types';
 import {
   PiIntakeBridge,
   PiPullScope,
@@ -20,6 +20,11 @@ import { IntegrationHarness } from './harness';
 import { countRows, insertConnection } from './support/intake-fixtures';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { createIntegrationApp } from './support/test-app';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const minute = (value: number) => new Date(Date.UTC(2026, 9, 8, 6, value));
 

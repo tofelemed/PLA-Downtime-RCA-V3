@@ -1,4 +1,4 @@
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { PiHttpClient, PiRequestError } from './pi-http-client';
 
 const DEFAULT_TTL_MS = 10 * 60_000;

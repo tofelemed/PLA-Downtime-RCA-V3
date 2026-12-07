@@ -2,16 +2,19 @@ import {
   ACTUALS_SOURCES,
   ActualsSource,
   CoverageGatePolicy,
-  FallbackCondition,
   SourceAuthorityPolicy,
 } from '../domain/actuals/period/period-actuals.types';
-import { parseMeasurementHierarchy } from './measurement-hierarchy-body';
+import {
+  parseConditions,
+  parseMeasurementHierarchy,
+} from './measurement-hierarchy-body';
 import { PolicyBodyError } from './policy-body-error';
 
 export { PolicyBodyError };
 
 /**
- * D05 defaults recorded 2026-10-07 — the bodies of `contracts/policies/defaults/coverage_gate.default.json`
+ * D05 defaults recorded 2026-10-07, source authority revised by 3.9 (I06: one MQTT source per unit, no
+ * fallback; manual is an explicit override) — the bodies of `contracts/policies/defaults/coverage_gate.default.json`
  * and `source_authority.default.json` (kept equal by `policy-bodies.spec.ts`). Used to seed a tenant's
  * first policy version, never as a silent fallback for a stored policy.
  */
@@ -24,22 +27,12 @@ export const COVERAGE_GATE_DEFAULT: CoverageGatePolicy = {
 export const SOURCE_AUTHORITY_DEFAULT: SourceAuthorityPolicy = {
   measurement: 'output',
   productId: null,
-  primarySource: 'pi_output_ef',
-  fallback: {
-    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
-    source: 'pi_counter',
-  },
+  primarySource: 'mqtt',
+  fallback: null,
   cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 };
-
-const CONDITIONS: readonly FallbackCondition[] = [
-  'primary_stale',
-  'primary_bad_quality',
-  'primary_missing',
-  'primary_conflict',
-];
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -99,15 +92,10 @@ export function parseSourceAuthority(body: unknown): SourceAuthorityPolicy {
     value.fallback === null || value.fallback === undefined
       ? null
       : record(value.fallback);
-  const conditions = fallback ? fallback.conditions : [];
-  if (
-    !Array.isArray(conditions) ||
-    conditions.some((c) => !CONDITIONS.includes(c as FallbackCondition))
-  ) {
-    throw new PolicyBodyError(
-      `fallback.conditions must be a subset of ${CONDITIONS.join(', ')}`,
-    );
-  }
+  const conditions = parseConditions(
+    fallback ? fallback.conditions : [],
+    'fallback.conditions',
+  );
   const primarySource = source(value.primarySource, 'primarySource');
   const measurementHierarchy = parseMeasurementHierarchy(
     value.measurementHierarchy,
@@ -119,7 +107,7 @@ export function parseSourceAuthority(body: unknown): SourceAuthorityPolicy {
     primarySource,
     fallback: fallback
       ? {
-          conditions: conditions as FallbackCondition[],
+          conditions,
           source: source(fallback.source, 'fallback.source'),
         }
       : null,

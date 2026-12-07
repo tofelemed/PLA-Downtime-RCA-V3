@@ -12,11 +12,12 @@ export function legacyRolesFor(role: string): string[] {
  * Active users who hold `role` for a unit of the plant: a scope grant of the role on the plant, the unit's
  * site or the unit, a legacy home-plant role that maps to it (only while the user holds no own grant in the plant), or a delegation of it in force (SME R1 / R6). Global roles (SuperAdmin / OrgAdmin)
  * satisfy every role for access but are not addressees of a role's work (they would get every
- * notification of every plant).
+ * notification of every plant). A null `unitId` asks for the plant's holders: tenant grants, legacy home-plant roles
+ * and plant-wide delegations only.
  */
 export async function roleHoldersOf(
   manager: EntityManager,
-  input: { tenantId: string; role: string; unitId: string },
+  input: { tenantId: string; role: string; unitId: string | null },
 ): Promise<string[]> {
   const rows: Array<{ id: string }> = await manager.query(
     `SELECT u."id"::text AS "id" FROM "users" u

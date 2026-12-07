@@ -4,10 +4,10 @@ import {
   SourceObjectState,
 } from './entities/source-object.entity';
 import { ObjectKey } from './exceptions/exception-store';
-import { StoredVersion } from './source-object-ordering';
+import { IncomingVersion } from './source-object-ordering';
 
 /** The version a delivery would make the latest one. */
-export interface VersionRow extends StoredVersion {
+export interface VersionRow extends IncomingVersion {
   rawId: string;
   receivedAt: Date;
   kind: string;

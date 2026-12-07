@@ -2,6 +2,11 @@ import { ConflictException } from '@nestjs/common';
 import { ExternalReportDraft } from '../../src/domain/actuals/period/external-report';
 import { ExternalReportsService } from '../../src/periods/external-reports.service';
 import { ActualsWorld } from './support/actuals-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 interface ReportView {
   id: string;

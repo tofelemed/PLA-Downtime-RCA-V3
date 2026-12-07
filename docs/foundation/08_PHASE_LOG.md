@@ -1539,3 +1539,392 @@ The owner decided: baseline only now. Steps 5 and 6 are not done yet (see the en
 
 - **Step 5** e2e (`finance-valuation`, `manager-4-finance-flags`, `masterdata-4-finance-refusals`, `reliability-rca-case`): not run.
 - **Step 6** role check on screen and dev-stack rebuild: not done. The dev stack was untouched.
+
+## P3 start (Task 3.0, lane C)
+
+- **Date:** 2026-11-29, runs 19:05–21:14 UTC. **Commit:** `6734965f` (0.5b), branch `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`. No source change in the worktree; `node_modules` (root and backend) are junctions to the main checkout's.
+- **Phase 0 present (Step 2):** `RAW_RETENTION_DAYS|MQTT_MAX_PAST_DAYS|MQTT_SESSION_EXPIRY_SECONDS` in `src/config/schema/*.ts`: 3 (`mqtt.config.ts` 2, `retention.config.ts` 1). `resetAppConfigForTests` in `src/config/app-config.ts`: 1. `npx jest src/config --selectProjects unit`: pass, 4 suites, 25 tests.
+- **Database:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`. The container is shared with the P2 lane (`proact_p2_test`, `proact_baseline`); its CPU read 47–180 % during the runs. `testdb:up` was not run; `proact-postgres` was not used.
+- **Integration command** (from `server/pro-act-backend`): `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest <files> --selectProjects integration --runInBand`. Chunks 01–07 ran the same jest through `npm run test:int:ci -- <files>` with the same five variables exported.
+- **No MQTT broker:** nothing listened on `localhost:1884` (anonymous), `1885` (password) or `8885` (TLS); the Compose `mqtt` service (`proact-mqtt-1`) is exited.
+
+### Unit and Vitest
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P3-U1 | `npx jest src/intake src/integration --selectProjects unit` | pass | 40 suites, 482 tests |
+| P3-U2 | `npx jest src/signals src/periods src/domain/actuals --selectProjects unit` | pass | 25 suites, 182 tests |
+| P3-V1 | `npx vitest run src/features/integration-console` (working directory `D:\HMI_Project_Usama\wt\proact-p3`) | pass after a load re-run | 30 files, 239 tests; 1 failed in the folder run and passed when its file ran alone (7 of 7) |
+
+P3-V1 load-sensitive test (not counted): `src/features/integration-console/page56-connection.test.tsx > page 56 — one connection > tabs: five links in work order, no Production loss events tab; the old tab opens Subscription` (5245 ms in the folder run).
+
+### Integration
+
+The specs that the P3 plan names in a Step 2 or Step 4 and that exist today (`mqtt-*`, `intake-*`, `connections-feed`, `pi-*`, `migrations`, `declared-*`, `data-retention`, `actuals*`, `source-authority-maker-checker`, `api-contract`: 31 files), plus the 8 other files on the Task 3.2 flag list (`grep -ln "pi_web_api\|external-production-reports\|attribute-mappings\|kind: 'feeds'\|_json'" test/integration`; chunks 10–11). Files the plan creates later (`mqtt-gateway-*`, `legacy-intake-off`, `mqtt-feed-monitor`, `raw-retention`, `actuals-sample-horizon`) do not exist yet.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| 01 | migrations api-contract source-authority-maker-checker | **fail** (hook timeout) | 3 (1 failed) | 19 (4 failed) | 789s |
+| 02 | intake-api intake-core intake-jobs intake-pi-pipeline | pass | 4 (0 failed) | 26 (0 failed) | 730s |
+| 03 | intake-replay connections-feed data-retention | pass | 3 (0 failed) | 11 (0 failed) | 292s |
+| 04 | declared-accounting declared-reconciliation actuals-role-scope actuals-running-split | pass | 4 (0 failed) | 31 (0 failed) | 973s |
+| 05 | mqtt-adapter mqtt-adapter-auth mqtt-feeds mqtt-persist-before-ack-spike | **fail** (no broker) | 4 (3 failed) | 34 (14 failed) | 325s |
+| 06 | mqtt-state-signal mqtt-subscriber-burst mqtt-subscriber-e2e mqtt-subscriber-lifecycle | **fail** (no broker) | 4 (3 failed) | 15 (13 failed) | 476s |
+| 07 | mqtt-subscriber-recovery mqtt-subscriber-redelivery pi-certified-connection | **fail** (no broker) | 3 (2 failed) | 11 (6 failed) | 259s |
+| 08 | pi-certified-deletes pi-certified-frames pi-certified-paging pi-real-shape | pass | 4 (0 failed) | 15 (0 failed) | 494s |
+| 09 | pi-signal-updates pi-signals | pass | 2 (0 failed) | 11 (0 failed) | 343s |
+| 10 | external-report-source-figures integration-console periods-adjustments periods-scope | pass | 4 (0 failed) | 34 (0 failed) | 991s |
+| 11 | restatement-source-status security-limits signals-crosswalk typed-attribute-mapping | **fail** (hook timeout) | 4 (1 failed) | 13 (1 failed) | 1121s |
+| 12 | source-authority-maker-checker (alone, re-run of 01) | pass | 1 (0 failed) | 4 (0 failed) | 204s |
+| 13 | signals-crosswalk (alone, re-run of 11) | **fail** (hook timeout) | 1 (1 failed) | 1 (1 failed) | 322s |
+
+Chunk 08 started twice before the run shown: the first attempt was stopped by hand, and the second overlapped a stray chunk-09 run on `proact_p3_test` for about two minutes. Both were discarded; 08 to 13 then ran one at a time.
+
+### P3 start: failures not in the green-start list
+
+**No code regression found.** Every failure is an environment failure (no broker, with its teardown follow-on in `support/mqtt-subscriber-world.ts`, see below) or a `beforeAll` timeout at 300 s; one of the timeouts (`signals-crosswalk`) also failed alone and stays unclassified.
+
+**Hook timeouts.** `beforeAll` (schema reset + all migrations) ran out at 300 s while the P2 lane was migrating on the same container:
+
+| File | Test | First error line | Alone |
+|---|---|---|---|
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a draft is not in force; only production accounting other than the author approves it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a rejection records the reason and keeps the version in force | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › the next approved version of the unit ends the one before it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a plant-wide draft is listed with the unit and approved by plant-wide production accounting | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `signals-crosswalk.int-spec.ts` | SignalsAndSamples crosswalk from historian_tags › seeds exactly the tag bound to one unit, as an unconfigured signal | thrown: "Exceeded timeout of 300000 ms for a hook. | **fail** again, same first error line (chunk 13): unclassified (not in green-start run) |
+
+`signals-crosswalk` (on the Task 3.2 flag list): its `beforeAll` applies all 155 migrations, undoes them back to `SignalsAndSamples1792102400000` (the 10th) and applies them again, about three times the migration work of an ordinary file (about 2.7 min per pass at green start), so it may time out on this machine whatever the code. Task 3.2 re-runs it on an idle container, or on `6734965f` beside its change, before counting it.
+
+**No broker (environment; unclassified, not in green-start run).** 31 tests in 7 files (4 + 8 + 6 + 5 + 2 + 3 + 3), plus 7 suite-level failures in 6 of those files (rows "(suite)"); the two `mqtt-adapter` broker tests are already on the green-start list and failed the same way. Every test-level failure refuses at connect (`ECONNREFUSED` on 1884, 1885 or 8885, or the adapter's `Broker unreachable: …`). The suite-level failures are not all connect refusals: the two in `mqtt-persist-before-ack-spike` are (`AggregateError`), but the five in `mqtt-subscriber-e2e`, `-lifecycle`, `-burst`, `-redelivery` and `-recovery` are a null dereference in teardown: `MqttSubscriberWorld.stop` (`support/mqtt-subscriber-world.ts:103:26`) calls `this.publisher.endAsync()` on a publisher that never connected and throws before `this.app?.close()` and `this.harness.stop()`, so that file's Nest app and harness stay running for the rest of the `--runInBand` chunk. Re-running them on the green-start commit cannot classify them without a broker either; the broker re-run is in "P3 start — with broker" below.
+
+| File | Test | First error line |
+|---|---|---|
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › redelivers exactly the messages whose callback never ran | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › redelivers exactly the messages whose callback never ran | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | (suite) ● Test suite failed to run (1 of 2) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | (suite) ● Test suite failed to run (2 of 2) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › connects with the right password | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 5) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 4) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › the read-only subscriber user may subscribe but not publish (ACL) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1885 — connect ECONNREFUSED 127.0.0.1:1885 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects with the CA (tls.mode caPem) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails without the CA (tls.mode system) and points at the SAN / servername / CA settings | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails with the CA when tls.servername is not in the SAN (IP broker URL: for a DNS host mqtt.js verifies the host itself) | expect(received).toContain(expected) // indexOf — Received string: "Broker unreachable: Error: connect ECONNREFUSED 127.0.0.1:8885" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects without verification in tls.mode insecure (dev only) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › creates one running subscribe job per active connection, never due, and connects with the derived client id | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › open event → created; end_ts revision → closed; delete → retracted (one event, source MQTT) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › parks an unplaceable element as unknown_template and an unresolved reason as a linked unknown_code | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › stores a measurement for a registered signal and quarantines unknown_signal otherwise | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › availability ONLINE / OFFLINE updates the source health and publishes SourceHealthChanged, never a stop | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (g) the pull runner never claims a subscribe job, even when it looks due | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (e) a later overlapping connection of the tenant is parked as a duplicate-feed loser; deactivating it retires the subscription | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) pause keeps the session (the broker queues), resume drains it, stop drops the session | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) drain unsubscribes, finishes the message in flight and stops the job (audited drained) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › a configuration change restarts the client at the new version with the new filters | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close → attribute update → delete in one burst: one event, four revisions, retracted | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close in one burst: one closed event with two revisions | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (b) a persist failure is not acknowledged: the client disconnects, reconnects and the broker redelivers dup=1; accepted once | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (c) a retained re-send is a duplicate and a late older revision is stale: one event, end time kept | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (d) poison messages are quarantined with the decode code and acknowledged; the next message still flows | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a wrong password fails the job at config version 1 and later sweeps leave it failed | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › correcting the secret (config version 2) restarts the job: running and connected, audited config_changed | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a job that fails again at the current version stays failed until an operator starts it | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+
+`mqtt-subscriber-e2e` and `mqtt-subscriber-redelivery` are Step 4 checks of Tasks 3.7 and 3.5: those steps need the Compose broker (`proact-mqtt-1`, ports 1884/1885/8885) running first, or they cannot show green.
+
+Of the four green-start integration failures only the two `mqtt-adapter` tests are in these files; both failed again, same cause (no broker).
+
+## P3 start — with broker (Task 3.1, first step)
+
+- **Date:** 2026-11-30, runs 21:21–21:49 UTC, on the source of `6f1cfb9f` (Task 3.0; the Task 3.1 change was not yet applied). Branch `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`.
+- **Broker:** the throwaway `proact-mqtt-test` container with the repository's `docker/mosquitto` configuration and no persistence volume, on the Compose ports `1884` (anonymous), `1885` (password), `8885` (TLS) and `8884` (websocket). The dev broker `proact-mqtt-1` was not started or used.
+- **Database and command:** as in "P3 start" (`proact_p3_test` on proact-test-postgres 127.0.0.1:5434, `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest <files> --selectProjects integration --runInBand`). The seven broker-dependent files of the "no broker" table plus `mqtt-adapter`, at most three files per chunk, so a Nest app left running by the `MqttSubscriberWorld.stop` teardown bug cannot reach more than its own chunk. proact-test-postgres CPU read about 245 % during B2 (other lanes).
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| B1 | mqtt-persist-before-ack-spike mqtt-adapter-auth mqtt-adapter | **fail** (hook timeout) | 3 (1 failed) | 29 (8 failed) | 593s |
+| B2 | mqtt-subscriber-e2e mqtt-subscriber-lifecycle mqtt-subscriber-burst | pass | 3 (0 failed) | 13 (0 failed) | 548s |
+| B3 | mqtt-subscriber-redelivery mqtt-subscriber-recovery | **fail** (out of shared memory) | 2 (1 failed) | 6 (3 failed) | 177s |
+| B4 | mqtt-adapter-auth (alone, re-run of B1) | pass | 1 (0 failed) | 8 (0 failed) | 156s |
+| B5 | mqtt-subscriber-recovery (alone, re-run of B3) | pass | 1 (0 failed) | 3 (0 failed) | 168s |
+
+Per file with the broker: `mqtt-persist-before-ack-spike` 4 of 4, `mqtt-adapter` 17 of 17 (with the two green-start broker tests), `mqtt-subscriber-e2e` 6 of 6, `mqtt-subscriber-lifecycle` 5 of 5, `mqtt-subscriber-burst` 2 of 2, `mqtt-subscriber-redelivery` 3 of 3, `mqtt-adapter-auth` 8 of 8 alone, `mqtt-subscriber-recovery` 3 of 3 alone.
+
+**Result:** once a broker listens, all 31 tests of the "no broker" table and the two green-start `mqtt-adapter` broker tests pass, and its 7 suite-level failures do not recur (apart from the B3 load case below): they were environment failures, none is a code failure. The two chunk failures are load failures in `beforeAll` (schema reset or migrations while other lanes used the container) and pass alone, so they are not counted:
+
+| File | Test | First error line | Alone |
+|---|---|---|---|
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › connects with the right password | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 5) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 4) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › the read-only subscriber user may subscribe but not publish (ACL) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects with the CA (tls.mode caPem) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails without the CA (tls.mode system) and points at the SAN / servername / CA settings | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails with the CA when tls.servername is not in the SAN (IP broker URL: for a DNS host mqtt.js verifies the host itself) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects without verification in tls.mode insecure (dev only) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a wrong password fails the job at config version 1 and later sweeps leave it failed | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › correcting the secret (config version 2) restarts the job: running and connected, audited config_changed | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a job that fails again at the current version stays failed until an operator starts it | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) | pass (B5) |
+
+The B3 suite row shows the teardown bug once more: when `beforeAll` fails before the publisher connects, `MqttSubscriberWorld.stop` throws on `this.publisher.endAsync()` and never reaches `this.app?.close()` / `this.harness.stop()`. It was not fixed in Task 3.1 (no Step 4 run was blocked by it); it only shows after an earlier `beforeAll` failure.
+
+**Start state for Task 3.1:** with the broker running, every broker-dependent file is green; the remaining unclassified start failure is `signals-crosswalk` (hook timeout, "P3 start").
+
+## e2e to update in 3.11 (P3, from Task 3.2)
+
+Task 3.2 switches PI Web API, external reports, attribute mappings and the five legacy MQTT profile kinds off by default (`LEGACY_INTAKE_ENABLED=false`). With the default, the console hides the PI source type and the "Source mappings" tab, `external-production-reports*` / `attribute-mappings*` / `field-catalog` answer 404 `LEGACY_INTAKE_OFF`, saving a legacy MQTT profile is 422 `INVALID_ENDPOINT_CONFIG` (problem `PROFILE_KIND_SWITCHED_OFF`), and the subscriber host parks every stored legacy-kind connection (`legacy_profile_switched_off`, "Parked: legacy profile switched off"). The e2e specs below were not run or edited in 3.2 (owner-gated); each needs the change named, or a stack started with `LEGACY_INTAKE_ENABLED=true` until Phase 8 deletes the path.
+
+| File:line | Why it fails with the flag off | Change needed |
+|---|---|---|
+| `e2e/integration-console-ux06.spec.ts:78` | clicks `source-type-pi_web_api`, which is not rendered; the whole UX06 journey (configure, diagnose, discover, map, jobs, quarantine, replay) is a PI journey | run on a flag-on stack, or rewrite as the gateway journey after 3.10 (PI is deleted in P8) |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:57` | same PI wizard click (`source-type-pi_web_api`) | as above |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:188` | opens `?tab=mappings` to find the rule bound during the PI journey; the journey cannot run, and the tab link is hidden (the deep link still opens it) | goes with the PI journey above |
+| `e2e/personas/integration-01-access.spec.ts:32` | expects the "Source mappings" tab link to be visible; it is hidden | expect only Connections and Quarantine (flag off), or run flag-on |
+| `e2e/personas/integration-01-access.spec.ts:84-95` | the wizard saves an MQTT connection with a legacy profile (the default kind / contract template) → 422 `PROFILE_KIND_SWITCHED_OFF`, so `connection-detail` never shows | save a `gateway` profile with the 3.10 wizard |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:74` | clicks `tab-mappings`, which is hidden | open `/connectivity?tab=mappings` directly or run flag-on |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:99,103` | `POST` / `GET /v2/attribute-mappings` → 404 `LEGACY_INTAKE_OFF` | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:148,152` | `POST` / `GET /v2/external-production-reports` → 404 `LEGACY_INTAKE_OFF` (INT-10, and the CSV import after it) | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/mqtt-console.spec.ts:94` (save at :111) | selects `interval_event_json` → save is 422; the `connected` checks at :126 and :138 then have no connection | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-03-mqtt-wizard.spec.ts:31` (save at :44) | `createMqtt` selects `interval_event_json` → 422; :97 expects `connected`; INT-03b (:116) and INT-03c (:142) also start with `createMqtt`, so their edit-and-save steps (:128, :158) never run | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:153-154` | `payloadProfilePatch` on the legacy kind is 422, but with `PROFILE_KIND_SWITCHED_OFF` instead of the value-map problem ("running or stopped") the spec reads | patch a gateway connection, or run flag-on |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:159` | the stale-`If-Match` check itself still answers 412 (the revision check runs before validation), but the connection the spec works on is the legacy-kind one integration-03 creates, so the spec cannot reach it; :37, :82, :97 and :165 expect `connected` and :123 expects `data-kind interval_event_json` | follow the integration-03 change (gateway connection) |
+| `e2e/personas/integration-05-quarantine.spec.ts:47` | expects the persona connection (integration-03's legacy kind) `connected`; it cannot be created, and a stored one is parked | follow the integration-03 change |
+| `e2e/personas/manager-5-users-mqtt.spec.ts:118` | expects the demo MQTT connection (a legacy kind) `connected` after resume; it is parked (`data-status parked`) | expect parked with the flag off, or use a gateway connection |
+| `e2e/downtime-mqtt-journey.spec.ts:213-227` | HDPE-TRAIN's downtime connection is a legacy `feeds` profile: the host parks it, so the page reads "Parked: legacy profile switched off" instead of "Connected" (:227); :217 and :223 read the job and its topics | move the HDPE connection to the gateway profile (3.10 / 3.11), then expect Connected on it |
+
+Checked and expected to stay green (verify in the 3.11 run):
+
+- `e2e/personas/engineer-refusals.spec.ts:57`: the engineer's `POST /v2/connections` with `pi_web_api` is refused 403 `FORBIDDEN_ROLE` by the role guard, which runs before the source-type check.
+- `e2e/personas/integration-01-access.spec.ts:62-72`: the engineer's legacy-kind create is refused 403 `FORBIDDEN_ROLE` by the role guard, before validation.
+- `e2e/hdpe-route-surface.spec.ts:30`: only allowlists `attribute-mappings/preview` as a read-only POST; no static route calls a guarded endpoint (the attribute-mapping editor sits on a PI connection's discovery tab, not on a static route).
+
+
+## P3 exit — Part A (Task 3.11)
+
+- **Date:** 2026-12-07. **Branch:** `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`, from `3868f1c9`. **Fix-wave commits:** `08d3574b` (ingestion and gateway health, contract change), `7dd7a0a5` (actuals), `11f3d779` (connectivity, contract text change), `14607dc5` (e2e for the gateway tabs), `b4ca5687` (lint fix in a new spec), `5e3fa52e` (Vitest hygiene fix).
+- **Scope of Part A:** the P3 fix wave items 1–23 and the checks below, without Docker. Integration, Playwright, the baseline compare and the role checks were not run (Part B).
+- **Engine:** `ACTUALS_ENGINE_VERSION` 2.4.5 → 2.4.6 (items 13–16, one bump).
+- **New migrations (each with `down`):** `1795000800000-AttributeMappingEventType`, `1795000900000-OpenQuarantineAndAlertIndexes`, `1795001000000-SignalSummaryLagAndLabel`, `1795001100000-PointIssueResolvedAt`. `1795000600000-RawObservationsDailyPartitions` was edited in place (item 9: indexes before the partition drops). It is new in this branch and has been applied nowhere. No migration that exists on `fix/foundation` was edited.
+- **Contract changes:**
+  - `08d3574b`:
+    - attribute mapping versions take `eventType`;
+    - gateway health returns `alertsNextCursor`;
+    - new route `GET /v2/connections/:id/gateway-health/alerts`.
+  - `11f3d779`: the text of the `POST /v2/signals` description changed.
+  - Both commits regenerated `openapi/v2.json` and `src/api/v2/schema.d.ts`.
+  - The MQTT payload contract (`contracts/mqtt/1.0`, the in-code schemas, doc 06) is unchanged.
+
+### Part A checks
+
+| # | Command | Result | Counts | Against the green start |
+|---|---|---|---|---|
+| X1 | `npx eslint "{src,test,scripts}/**/*.ts"` (backend) | **fail** (already failing) | 452 problems: 298 errors, 154 warnings | same 298 errors in the same 39 files as B1 (one new error in `gateway-point-binding.spec.ts` was fixed in `b4ca5687`); 2 fewer warnings |
+| X2 | `npx tsc --noEmit -p tsconfig.json` (backend) | pass | 0 errors | — |
+| X3 | `npx jest src/domain --selectProjects unit --maxWorkers=2` | pass | 94 suites, 1351 tests | — |
+| X4 | `npx jest src/v2 --selectProjects unit --maxWorkers=2` | pass | 104 suites, 485 tests | — |
+| X5 | `npx jest src/calendar src/close src/notifications src/periods src/accounting --selectProjects unit --maxWorkers=2` | pass | 26 suites, 176 tests | — |
+| X6 | `npx jest src/intake src/integration src/signals --selectProjects unit --maxWorkers=2` | pass | 77 suites, 925 tests | — |
+| X7 | `npx jest src/common src/rca-case src/exports src/auth src/config src/database --selectProjects unit --maxWorkers=2` | pass | 67 suites, 386 tests | — |
+| X8 | `npx jest <every other src folder> src/app.module src/main src/worker src/realtime.gateway --selectProjects unit --maxWorkers=2` | pass | 66 suites, 446 tests | — |
+| X9 | `npx jest scripts --selectProjects unit --maxWorkers=2` | pass | 7 suites, 39 tests | — |
+| X10 | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 35 suites, 475 tests | B10 475 |
+| X11 | `npm run lint` (root) | pass | 0 errors, 216 warnings | F1: 222 warnings |
+| X12 | `npm run typecheck` (root: app, node, e2e) | pass | 0 errors | — |
+| X13 | `npx vitest run src/features/<folder> --maxWorkers=2`, one folder per run (36 folders, working directory `D:\HMI_Project_Usama\wt\proact-p3`) | **fail** (already failing) | 757 files (5 failed), 5532 tests (16 failed); after the rename fix (`5e3fa52e`) 4 files, 15 tests fail | all 15 remaining failures are on the green-start list (F4/F5); see below |
+| X14 | `npx vitest run src/api --maxWorkers=2` | pass | 14 files, 91 tests | — |
+| X15 | `npx vitest run src/lib --maxWorkers=2` | pass | 6 files, 29 tests | F3 (with src/api): 20 files, 120 tests |
+| X16 | `npx vitest run src/test --maxWorkers=2` | pass | 1 file, 3 tests | — |
+
+**About the X3–X9 groups.** The groups together cover all 426 unit suites (`npx jest --selectProjects unit --listTests`). Jest reads each path as a pattern, so `src/rca` in X8 also matches `src/rca-case`, and a few suites ran twice. That is why the groups add up to 441 suites.
+
+**Vitest failures (X13).**
+
+Caused by P3 and fixed:
+- `integration-console-hygiene.test.ts > no deleted MQTT profile module is imported` failed because item 21 restored `coverageSummaryText` as `mqtt/model/coverage-text.ts`, a file name on the 3.10 deleted-module list.
+- The file was renamed `mqtt/model/state-coverage-summary.ts` (`5e3fa52e`).
+- Re-run of `src/features/integration-console`: 30 files, 213 tests, pass. That is 239 at the green start; 3.10 deleted the profile-editor tests.
+
+Already failing (verbatim on the green-start list; not changed by P3):
+
+| Folder | Failing tests |
+|---|---|
+| `auth` | `navigation-items.test.ts`: 9 tests (every item is still listed, in section order; the seven "a legacy … user in its home plant sees the same menu as before"; every item has its own icon). `page-names.test.ts`: the h1 of /equipment-setup is its menu name. |
+| `delegations` | `page61-delegations.test.tsx`: phone rows …; revoke: a reason is required … |
+| `pla-analytics` | `pla-analytics-model.test.ts`: falls back to the last 7 days …; U2c: a rolling window key …; the dashboard window rolls with the clock … |
+
+The green start's load-sensitive and time-out failures did not recur:
+- `admin`, `downtime-analysis`, `plan-dashboard`, `rca` and `shell` all passed;
+- `pla-analytics` failed only its 3 assertion tests.
+
+**Folder filter.** The folder filter had no trailing `/`, so:
+- `rca` also ran `rca-knowledge` (90 files);
+- `event-hub` also ran `event-hub-v1` (68 files);
+- `src/features/login` has no test file.
+
+Those files are counted twice in the totals.
+
+### Item 5: worker metrics are not public
+
+The worker's health and metrics port `:4005` (`/health`, `/metrics`) is not routed publicly:
+- `docker-compose.yml` and `deploy/docker-compose.forge.yml` publish no `ports:` for the worker service;
+- `docker/nginx/default.conf.template` proxies only `/api` and `/socket.io` (to the backend) and `/piwebapi`.
+
+The port is therefore reachable only inside the Compose network.
+
+### Item 22: checked, not changed
+
+The MQTT connection form already enforces the gateway transport limits:
+- `INT_RANGES` in `mqtt-validation.ts` keeps the session expiry at 86400 seconds or more (tested in `mqtt-model.test.ts`);
+- `transportBlock` in `mqtt-form.ts` never sends an `availabilityTopic`.
+
+### Owner-visible notes
+
+- **Dev HDPE gateway connection.** A stored gateway connection whose `mqtt.sessionExpirySeconds` is below 86400, or that has an `availabilityTopic`, is parked `config_invalid` by the subscriber host (3.8a). Before the deploy, check the dev HDPE gateway connection. If it is affected, it needs the owner-approved re-save in the console (the connection form writes 86400 and no availability topic). `e2e/personas/hdpe-mqtt-workspace.spec.ts` now expects that connection to be a gateway connection: its tabs are Gateway health, Message types and Code aliases.
+- **Source authority body.** Existing tenants keep their stored `source_authority` body (D05: PI event frames primary). The new MQTT default of 3.9 applies only to tenants seeded after it. The schema description now says so (item 19).
+- **Signal summary backfill.** About a minute after a worker starts, the one-time `SignalSummaryBackfillJob` writes the signal summaries of every computed period that has none and whose samples are still kept. It creates no runs. A period that is already past the sample horizon without summaries keeps its current run, and its recompute returns the finding `signal_summaries_missing`.
+- **Point issues.** Binding a gateway point now marks its issues resolved instead of deleting them. Re-binding an already-bound point to a signal of another unit is refused with 422 `POINT_UNIT_MISMATCH`, and the message names the plant unit.
+
+### Part B
+
+**Pending — test server / owner go.** Part B covers:
+- the integration files of the fix wave, one at a time;
+- the e2e specs rewritten in item 23 (`mqtt-console`, `personas/integration-03`, `-04`, `-07`, `personas/hdpe-mqtt-workspace`) and the rest of the 3.2 carry list above;
+- the baseline compare;
+- the role checks.
+
+Integration specs written in Part A and not yet run:
+- `actuals-sample-horizon`;
+- `mqtt-feed-monitor`;
+- `mqtt-gateway-status`;
+- `mqtt-gateway-measurement`;
+- `raw-retention`;
+- `typed-attribute-mapping`.
+
+## P3 exit — Part B integration (Task 3.11)
+
+- **Database and command:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`; this was the only lane on the server. From `server/pro-act-backend`, one file per command, strictly in sequence:
+  `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest test/integration/<file> --selectProjects integration --runInBand`.
+- **Not used:** `proact-postgres` (:5432), the dev stack, docker compose, `npm run test:int`, `testdb:*`, Playwright, seeding and the baseline.
+- **No MQTT broker:** nothing listens on 1884, 1885 or 8885, and the broker may not be started under the Part B rules. The nine broker files run last; a connect refusal there is environmental (as in "P3 start").
+- **Scope:** 59 files, from four sources:
+  - the "not run" lists of the 3.x reports;
+  - the carry lines in progress.md;
+  - the new integration cases of 3.11;
+  - the specs found by grep on mqtt, gateway, intake/ingestion, quarantine, signals, actuals, periods/slices/summaries, source authority, feed monitor, connectivity and retention; plus `migrations`, `api-contract`, `route-guard-coverage` and `write-access-coverage`.
+
+  Files, in run order: `migrations`, `periods-migration`, `legacy-intake-off`, `intake-core`, `intake-api`, `intake-jobs`, `intake-replay`, `intake-pi-pipeline`, `connections-feed`, `mqtt-feeds`, `mqtt-gateway-codes`, `mqtt-gateway-events`, `mqtt-gateway-measurement`, `mqtt-gateway-ordering`, `mqtt-gateway-status`, `mqtt-gateway-subscriber`, `mqtt-feed-monitor`, `raw-retention`, `data-retention`, `typed-attribute-mapping`, `signals-crosswalk`, `pi-signals`, `pi-signal-updates`, `pi-certified-connection`, `pi-certified-frames`, `pi-certified-paging`, `pi-certified-deletes`, `actuals-sample-horizon`, `actuals-role-scope`, `actuals-running-split`, `periods-actuals`, `periods-adjustments`, `periods-adjustment-guard`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `m1-vertical-slice`, `accounting-runs`, `declared-accounting`, `declared-reconciliation`, `source-authority-maker-checker`, `policy-commissioning-backdate`, `equipment-readiness`, `unit-state`, `measurement-uncertainty`, `event-span-index`, `approval-inbox`, `api-contract`, `route-guard-coverage`, `write-access-coverage`, `mqtt-state-signal`, `mqtt-adapter`, `mqtt-adapter-auth`, `mqtt-persist-before-ack-spike`, `mqtt-subscriber-e2e`, `mqtt-subscriber-lifecycle`, `mqtt-subscriber-burst`, `mqtt-subscriber-redelivery`, `mqtt-subscriber-recovery`.
+
+
+### P3 exit — Part B results
+
+**First run:** 59 files, 331 tests. 41 files passed; 18 failed. 285 tests passed, 46 failed.
+
+**Failures caused by P3, fixed** (each file then re-run alone):
+- **Code:** `actuals-sample-horizon`, in commit `41a785ea`.
+  - The actuals input hash serialised the stored summary columns in the order the object's keys came in. jsonb hands `segments` back in its own key order, so a period past the sample horizon hashed differently from its sample-based run. It made a new run (`reused: false`) where the 3.11 ruling I-2 says the run is kept.
+  - The stored columns now enter the hash as key-sorted JSON (`canonicalJson`). A unit case was added (`period-signal-summaries.spec.ts`).
+  - The same spec also deleted `measurement_samples` rows, which the immutability trigger refuses. It now drops the sample partitions, as retention does.
+- **Specs**, in commit `d1c8dcd8`. These assertions were stale after P3 code changes, or wrong:
+  - `mqtt-gateway-events`: 3.5 revision-first ordering.
+  - `mqtt-gateway-ordering`: a CANCELLED stop keeps the `end_time` of revision 1.
+  - `mqtt-feed-monitor`: it counted connection B's alerts; the aged-out case did not allow for the 20 Nov run raising the 17–19 Nov shifts again.
+  - `raw-retention`: revision 3 resolves the earlier conflict.
+  - `data-retention`: the irrecoverable cutoff is now the bound of a dropped partition.
+  - `typed-attribute-mapping`: v2 validation is 422.
+  - `measurement-uncertainty`: engine 2.4.6.
+- **Re-run after the hash fix:** `periods-actuals`, `actuals-running-split`, `actuals-role-scope`, `period-settle-recompute`, `m1-vertical-slice`, `accounting-runs` and `measurement-uncertainty`. All green.
+
+**Already failing, recorded, not fixed:**
+- `write-access-coverage` › "marks only the reviewed routes @ReadOnlyAllowed()": unexpected `ReportExportsV2Controller.create`. This is on the integration green-start list.
+- `mqtt-adapter`: 2 broker tests, "connects with MQTT protocol version 5/4 using a throwaway client id". These are on the green-start list.
+
+**Environment (no MQTT broker):**
+- The seven broker files fail with the same counts as the P3-start "no broker" table: `mqtt-adapter-auth` 8, `mqtt-persist-before-ack-spike` 4, `mqtt-subscriber-e2e` 6, `-lifecycle` 5, `-burst` 2, `-redelivery` 3 and `-recovery` 3, 31 tests in all. Every one is `ECONNREFUSED`, and there is the same `MqttSubscriberWorld.stop` teardown dereference.
+- `mqtt-gateway-subscriber` (P3 3.3a) also needs the broker: 2 tests fail with `ECONNREFUSED` on 1884, plus the same teardown dereference. It was not in the P3-start table because the file is new in P3. It cannot be classified without a broker.
+
+**After the fixes, without a broker:** every failure left was one already there or environmental: 1 + 2 + 31 + 2 = 36 tests.
+
+**Broker follow-up:**
+- **Broker:** broker specs run against the dev broker `proact-mqtt-1` (the Compose `mqtt` service; host ports 1884, 1885, 8885 and 8884; the repository `mosquitto.conf`, passwd, acl and certs), on the owner's instruction.
+  - The throwaway `proact-mqtt-test` was used briefly and then stopped by the coordinator. All nine files were re-run, each alone, after `proact-mqtt-1` was healthy.
+  - No broker container was started, stopped or created by this lane.
+- **Teardown fix:** `MqttSubscriberWorld.stop` ends only a connected publisher and always closes the app and harness (`f2f37340`).
+- **Results:** `mqtt-adapter` (17), `mqtt-adapter-auth` (8), `mqtt-persist-before-ack-spike` (4), `mqtt-subscriber-e2e` (6), `-lifecycle` (5), `-burst` (2), `-redelivery` (3), `-recovery` (3) and `mqtt-gateway-subscriber` (2): 50 of 50 pass.
+  - The two `mqtt-adapter` green-start broker tests pass with the dev broker.
+- **Left failing:** only `write-access-coverage` (1, green-start list).
+
+**Ruling (coordinator, concern 1):** a CANCELLED stop is retracted and keeps its last `end_time`; the content of the cancel message is not applied. The handler and the `mqtt-gateway-ordering` spec stay as they are.
+
+**Per file** (time = wall clock of the single-file command):
+
+| File | First run | Time | Re-run after fixes | Note |
+|---|---|---|---|---|
+| `migrations` | pass 6 passed, 6 total | 60s | — |  |
+| `periods-migration` | pass 3 passed, 3 total | 62s | — |  |
+| `legacy-intake-off` | pass 9 passed, 9 total | 34s | — |  |
+| `intake-core` | pass 11 passed, 11 total | 12s | — |  |
+| `intake-api` | pass 4 passed, 4 total | 16s | — |  |
+| `intake-jobs` | pass 7 passed, 7 total | 10s | — |  |
+| `intake-replay` | pass 4 passed, 4 total | 18s | — |  |
+| `intake-pi-pipeline` | pass 4 passed, 4 total | 14s | — |  |
+| `connections-feed` | pass 2 passed, 2 total | 18s | — |  |
+| `mqtt-feeds` | pass 6 passed, 6 total | 33s | — |  |
+| `mqtt-gateway-codes` | pass 11 passed, 11 total | 27s | — |  |
+| `mqtt-gateway-events` | FAIL 1 failed, 7 passed, 8 total | 37s | pass 8 passed, 8 total (21s) | P3 spec stale after 3.5; fixed d1c8dcd8 |
+| `mqtt-gateway-measurement` | pass 5 passed, 5 total | 19s | — |  |
+| `mqtt-gateway-ordering` | FAIL 1 failed, 5 passed, 6 total | 22s | pass 6 passed, 6 total (39s) | P3 spec: CANCELLED end_time; fixed d1c8dcd8 |
+| `mqtt-gateway-status` | pass 5 passed, 5 total | 20s | — |  |
+| `mqtt-gateway-subscriber` | FAIL 2 failed, 2 total | 25s | pass 2 passed, 2 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-feed-monitor` | FAIL 3 failed, 2 passed, 5 total | 23s | pass 5 passed, 5 total (33s) | P3 spec: connection B alerts counted; aged-out case; fixed d1c8dcd8 |
+| `raw-retention` | FAIL 1 failed, 2 passed, 3 total | 27s | pass 3 passed, 3 total (22s) | P3 spec: conflict resolved by revision 3; fixed d1c8dcd8 |
+| `data-retention` | FAIL 1 failed, 5 passed, 6 total | 15s | pass 6 passed, 6 total (9s) | P3 spec: no raw partition to drop; fixed d1c8dcd8 |
+| `typed-attribute-mapping` | FAIL 1 failed, 4 passed, 5 total | 17s | pass 5 passed, 5 total (16s) | P3 spec (3.11): v2 validation is 422; fixed d1c8dcd8 |
+| `signals-crosswalk` | pass 1 passed, 1 total | 29s | — |  |
+| `pi-signals` | pass 7 passed, 7 total | 30s | — |  |
+| `pi-signal-updates` | pass 4 passed, 4 total | 22s | — |  |
+| `pi-certified-connection` | pass 5 passed, 5 total | 12s | — |  |
+| `pi-certified-frames` | pass 5 passed, 5 total | 13s | — |  |
+| `pi-certified-paging` | pass 3 passed, 3 total | 24s | — |  |
+| `pi-certified-deletes` | pass 3 passed, 3 total | 31s | — |  |
+| `actuals-sample-horizon` | FAIL 1 failed, 1 total | 23s | FAIL 1 failed, 1 total (29s); pass 1 passed, 1 total (19s) | P3 code: hash key order (41a785ea) + spec DELETE on immutable samples |
+| `actuals-role-scope` | pass 14 passed, 14 total | 28s | pass 14 passed, 14 total (55s) |  |
+| `actuals-running-split` | pass 1 passed, 1 total | 32s | pass 1 passed, 1 total (17s) |  |
+| `periods-actuals` | pass 10 passed, 10 total | 21s | pass 10 passed, 10 total (20s) |  |
+| `periods-adjustments` | pass 11 passed, 11 total | 20s | — |  |
+| `periods-adjustment-guard` | pass 3 passed, 3 total | 17s | — |  |
+| `periods-scope` | pass 7 passed, 7 total | 19s | — |  |
+| `period-settle-recompute` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (27s) |  |
+| `period-plan-link` | pass 8 passed, 8 total | 17s | — |  |
+| `m1-vertical-slice` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (36s) |  |
+| `accounting-runs` | pass 11 passed, 11 total | 20s | pass 11 passed, 11 total (27s) |  |
+| `declared-accounting` | pass 7 passed, 7 total | 31s | — |  |
+| `declared-reconciliation` | pass 9 passed, 9 total | 24s | — |  |
+| `source-authority-maker-checker` | pass 4 passed, 4 total | 17s | — |  |
+| `policy-commissioning-backdate` | pass 3 passed, 3 total | 16s | — |  |
+| `equipment-readiness` | pass 9 passed, 9 total | 18s | — |  |
+| `unit-state` | pass 4 passed, 4 total | 27s | — |  |
+| `measurement-uncertainty` | FAIL 1 failed, 6 passed, 7 total | 29s | pass 7 passed, 7 total (25s); pass 7 passed, 7 total (22s) | P3 spec: engine version 2.4.6; fixed d1c8dcd8 |
+| `event-span-index` | pass 3 passed, 3 total | 14s | — |  |
+| `approval-inbox` | pass 11 passed, 11 total | 22s | — |  |
+| `api-contract` | pass 9 passed, 9 total | 20s | — |  |
+| `route-guard-coverage` | pass 4 passed, 4 total | 16s | — |  |
+| `write-access-coverage` | FAIL 1 failed, 2 passed, 3 total | 19s | — | already failing (green-start list) |
+| `mqtt-state-signal` | pass 2 passed, 2 total | 17s | — |  |
+| `mqtt-adapter` | FAIL 2 failed, 15 passed, 17 total | 17s | pass 17 passed, 17 total (18s, dev broker proact-mqtt-1) | green-start broker tests pass with the dev broker |
+| `mqtt-adapter-auth` | FAIL 8 failed, 8 total | 20s | pass 8 passed, 8 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-persist-before-ack-spike` | FAIL 4 failed, 4 total | 6s | pass 4 passed, 4 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-e2e` | FAIL 6 failed, 6 total | 25s | pass 6 passed, 6 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-lifecycle` | FAIL 5 failed, 5 total | 24s | pass 5 passed, 5 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | pass 2 passed, 2 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | pass 3 passed, 3 total (24s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | pass 3 passed, 3 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |

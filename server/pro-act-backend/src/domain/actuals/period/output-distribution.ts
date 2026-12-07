@@ -1,3 +1,4 @@
+import type { SourceKind } from '../../events/event-classification';
 import { Dec, formatDec, toDec, ZERO } from '../decimal';
 import {
   PeriodFinding,
@@ -26,6 +27,8 @@ export interface PeriodOutputEvent {
   }> | null;
   /** SME E6: a piece of an output split by time across a stream's product change (booked as estimated) */
   estimated?: boolean;
+  /** 3.9 (I06): `manual` = entered by people (the manual candidate); absent / null = unknown */
+  sourceKind?: SourceKind | null;
 }
 
 interface Share {

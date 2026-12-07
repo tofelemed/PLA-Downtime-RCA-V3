@@ -7,7 +7,7 @@ import { decodeTiming, failureOf, isFailure } from './profile-support';
 /**
  * Contract §3.5 gateway availability → `kind = state` with `stateRef` = the topic, value ONLINE |
  * OFFLINE and `sourceControls.mqtt.availability = true` (design §4.5: the step-3/5 handler turns it
- * into `SourceHealthChanged`, never into a stop, T11). A Last Will is registered before any sequence
+ * into the subscription's source health, never into a stop, T11). A Last Will is registered before any sequence
  * exists, so `seq` is optional here: without it the delivery identity falls back to the payload hash
  * plus event time.
  */

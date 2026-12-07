@@ -3,7 +3,7 @@ import {
   SampleRequest,
   SourceSample,
 } from '../../intake/adapters/adapter.interface';
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { readAttributes } from './pi-attribute-reader';
 import { searchFramePage } from './pi-frame-search';
 import { withElementPath } from './pi-frame-shape';

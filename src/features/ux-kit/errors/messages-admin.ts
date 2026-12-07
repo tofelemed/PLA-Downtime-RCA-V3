@@ -59,5 +59,11 @@ export const ADMIN_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   PI_PROXY_HOST_NOT_ALLOWED: { title: 'This historian (PI) address is not allowed' },
   PI_PROXY_CONNECTION_NOT_ALLOWED: { title: 'This PI connection is not allowed for your plant' },
   PI_PROXY_PATH_NOT_ALLOWED: { title: 'This PI request is not allowed' },
+  // P3 3.10 gateway setup: the server reason of POINT_UNIT_MISMATCH names the plant unit, so no fixed text
+  ALIAS_CONNECTION_NOT_GATEWAY: {
+    title: 'Code aliases apply only to MQTT gateway connections',
+    text: 'Open the plant gateway connection and add the alias there.',
+  },
+  POINT_UNIT_MISMATCH: { title: 'The gateway sends this point for another plant unit' },
   PI_PROXY_AMBIGUOUS_TARGET: { title: 'More than one PI connection matches', text: 'Choose the connection to use.' },
 };

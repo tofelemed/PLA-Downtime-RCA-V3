@@ -6,7 +6,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { nextTabOf } from '../components/tab-links';
 import { ConnectionsList } from '../connections/connections-list';
 import { ConsoleTabRow } from '../console/console-tab-row';
-import { CONSOLE_TABS } from '../console/console-tabs';
+import { useConsoleTabs } from '../console/console-tabs';
 import { useUrlParam } from '../hooks/use-url-param';
 import { SourceMappingsTab } from '../mapping/source-mappings-tab';
 import type { ConsoleTab } from '../paths';
@@ -28,7 +28,8 @@ export function ConsolePage() {
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
   const [tab] = useUrlParam('tab', TABS, 'connections');
-  const next = nextTabOf(CONSOLE_TABS, tab);
+  const tabs = useConsoleTabs();
+  const next = nextTabOf(tabs, tab);
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="integration-console">

@@ -30,6 +30,7 @@ const STALE_DEFAULT_BY_KIND: Record<PayloadProfileKind, StaleHandling> = {
   state_json: 'flag',
   availability: 'flag',
   feeds: 'flag',
+  gateway: 'flag',
 };
 
 /** RFC 3339 `date-time` with `T` and an explicit offset or `Z` (no local time, no space separator). */

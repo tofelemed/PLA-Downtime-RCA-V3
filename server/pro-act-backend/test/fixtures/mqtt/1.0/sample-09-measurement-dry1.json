@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "message_type": "measurement",
+  "event_id": "MRN-HDPE-DRY1-MEAS-20261104T081300Z",
+  "event_revision": 1,
+  "published_at": "2026-11-04T08:13:01Z",
+  "unit_code": "DRY1",
+  "samples": [
+    { "point": "MRN.HDPE.DRY1.FI3001.PV", "value": null, "uom": "t/h", "timestamp": "2026-11-04T08:12:12Z", "quality": { "good": false }, "system_state": "I/O Timeout" },
+    { "point": "MRN.HDPE.DRY1.FQ3001.TOT", "value": 96211.40, "uom": "t", "timestamp": "2026-11-04T08:13:00Z", "quality": { "good": true, "questionable": true, "substituted": true } },
+    { "point": "MRN.HDPE.DRY1.YS3001.ST", "value": "RUN", "uom": null, "timestamp": "2026-11-04T08:13:00Z", "quality": { "good": true } }
+  ]
+}
