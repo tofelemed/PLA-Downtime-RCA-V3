@@ -2,7 +2,7 @@ import type { components, operations } from '../schema';
 
 /**
  * Plant rules of the generic maker-checker module (backend `src/policies/`, `src/v2/plant-policies/`, D-P6-1): month
- * close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules and RCA triggers. A draft comes
+ * close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers and work reminders. A draft comes
  * into force only once another approver approves it (a SuperAdmin may approve its own, shown as `selfDecided`).
  */
 export type PlantPolicyKind = operations['PolicyVersionsV2Controller_current_v2']['parameters']['query']['kind'];
@@ -55,6 +55,7 @@ export type SlaPolicyBody = components['schemas']['ReconciliationSlaPolicyCreate
 export type CoverageGatePolicyBody = components['schemas']['CoverageGatePolicyCreateDto'];
 export type TolerancePolicyBody = components['schemas']['ToleranceCreateDto'];
 export type OeeCorePolicyBody = components['schemas']['OeeCoreCreateDto'];
+export type WorkReminderPolicyBody = components['schemas']['WorkReminderPolicyCreateDto'];
 export type PolicyRejectBody = components['schemas']['PolicyVersionRejectDto'];
 
 export interface PolicyDecisionInput {

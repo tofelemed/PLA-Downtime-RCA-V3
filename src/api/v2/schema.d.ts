@@ -3157,6 +3157,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/work-reminder-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s work reminders: due-soon lead and overdue escalation of RCA actions and tasks, uncoded-stop and long-stop hours
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until a manager_approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless TenantAdmin or manager_approver; 403 TENANT_SCOPE_REQUIRED without a plant-wide grant; 422 INVALID_POLICY when an escalation does not come after its first reminder; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate). The reminder sweep skips a plant with no approved version.
+         */
+        post: operations["WorkReminderPoliciesV2Controller_workReminders_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/reconciliation-tolerance-policies": {
         parameters: {
             query?: never;
@@ -9239,7 +9259,7 @@ export interface components {
              */
             rateTimebase: "s" | "min" | "h" | "d";
             /**
-             * @description shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)
+             * @description shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)
              * @default single_stream
              * @enum {string}
              */
@@ -9281,7 +9301,7 @@ export interface components {
              */
             rateTimebase?: "s" | "min" | "h" | "d";
             /**
-             * @description shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)
+             * @description shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)
              * @default single_stream
              * @enum {string}
              */
@@ -9475,7 +9495,7 @@ export interface components {
              */
             target?: Record<string, never> | null;
             /**
-             * @description independent / shared need CONCURRENT_PRODUCTS (D14); all slices of a version share one kind
+             * @description independent / shared need the unit’s approved profile capacity model (independent_streams / shared_capacity) for every slice product, else 422 CONCURRENT_PRODUCTS_DISABLED; all slices of a version share one kind
              * @default sequential
              * @enum {string}
              */
@@ -10171,6 +10191,29 @@ export interface components {
              * @description A unit’s own version; absent = the plant-wide version
              */
             unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        WorkReminderPolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description An RCA action or task is reminded as due this many days before its due date */
+            dueLeadDays: number;
+            /** @description Overdue this many days → the case team lead or task assigner is told too */
+            overdueEscalateDays: number;
+            /** @description An uncoded unplanned stop that ended this many hours ago is reminded to the unit’s operators and production engineers */
+            uncodedAgeHours: number;
+            /** @description The uncoded-stop reminder escalates after this many hours; after uncodedAgeHours (else 422 INVALID_POLICY) */
+            uncodedEscalateHours: number;
+            /** @description An open unplanned stop running this many hours is a long stop: production engineering and plant management of the unit are told */
+            longStopHours: number;
+            /** @description The long-stop reminder escalates after this many hours; after longStopHours (else 422 INVALID_POLICY) */
+            longStopEscalateHours: number;
             /** @description Why this version (shown in the version history) */
             notes?: string;
         };
@@ -16707,7 +16750,7 @@ export interface operations {
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
                 /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
-                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy";
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
                 /** @description Versions of this unit only; absent = every scope the caller sees */
                 unitId?: string;
                 state?: "proposed" | "approved" | "rejected";
@@ -16730,7 +16773,7 @@ export interface operations {
         parameters: {
             query: {
                 /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
-                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy";
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
                 /** @description A unit of the plant; absent = the plant-wide versions */
                 unitId?: string;
             };
@@ -16875,6 +16918,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CoverageGatePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkReminderPoliciesV2Controller_workReminders_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkReminderPolicyCreateDto"];
             };
         };
         responses: {

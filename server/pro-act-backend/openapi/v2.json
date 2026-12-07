@@ -10577,7 +10577,8 @@
                 "coverage_gate",
                 "reconciliation_tolerance",
                 "oee_policy",
-                "rca_policy"
+                "rca_policy",
+                "work_reminders"
               ],
               "type": "string"
             }
@@ -10639,7 +10640,8 @@
                 "coverage_gate",
                 "reconciliation_tolerance",
                 "oee_policy",
-                "rca_policy"
+                "rca_policy",
+                "work_reminders"
               ],
               "type": "string"
             }
@@ -10911,6 +10913,46 @@
           }
         ],
         "summary": "Draft the coverage gate of the plant, or of one unit (`unitId`): required measurement coverage and its estimate rules",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/work-reminder-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until a manager_approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless TenantAdmin or manager_approver; 403 TENANT_SCOPE_REQUIRED without a plant-wide grant; 422 INVALID_POLICY when an escalation does not come after its first reminder; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate). The reminder sweep skips a plant with no approved version.",
+        "operationId": "WorkReminderPoliciesV2Controller_workReminders_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkReminderPolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s work reminders: due-soon lead and overdue escalation of RCA actions and tasks, uncoded-stop and long-stop hours",
         "tags": [
           "v2 · Plant rules"
         ]
@@ -29433,7 +29475,7 @@
               "independent_streams"
             ],
             "default": "single_stream",
-            "description": "shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)"
+            "description": "shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)"
           },
           "productMixConstraints": {
             "type": "object",
@@ -29501,7 +29543,7 @@
               "independent_streams"
             ],
             "default": "single_stream",
-            "description": "shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)"
+            "description": "shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)"
           },
           "productMixConstraints": {
             "type": "object",
@@ -29849,7 +29891,7 @@
               "shared"
             ],
             "default": "sequential",
-            "description": "independent / shared need CONCURRENT_PRODUCTS (D14); all slices of a version share one kind"
+            "description": "independent / shared need the unit’s approved profile capacity model (independent_streams / shared_capacity) for every slice product, else 422 CONCURRENT_PRODUCTS_DISABLED; all slices of a version share one kind"
           }
         },
         "required": [
@@ -31297,6 +31339,70 @@
           "requiredCoverageRatio",
           "allowProportionalEstimate",
           "countApprovedSubstitutionsAsAccepted"
+        ]
+      },
+      "WorkReminderPolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "dueLeadDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "An RCA action or task is reminded as due this many days before its due date"
+          },
+          "overdueEscalateDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Overdue this many days → the case team lead or task assigner is told too"
+          },
+          "uncodedAgeHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "An uncoded unplanned stop that ended this many hours ago is reminded to the unit’s operators and production engineers"
+          },
+          "uncodedEscalateHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "The uncoded-stop reminder escalates after this many hours; after uncodedAgeHours (else 422 INVALID_POLICY)"
+          },
+          "longStopHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "An open unplanned stop running this many hours is a long stop: production engineering and plant management of the unit are told"
+          },
+          "longStopEscalateHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "The long-stop reminder escalates after this many hours; after longStopHours (else 422 INVALID_POLICY)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "dueLeadDays",
+          "overdueEscalateDays",
+          "uncodedAgeHours",
+          "uncodedEscalateHours",
+          "longStopHours",
+          "longStopEscalateHours"
         ]
       },
       "GateDto": {

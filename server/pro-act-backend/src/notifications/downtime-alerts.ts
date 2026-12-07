@@ -5,7 +5,7 @@ import {
   uncodedBacklogKey,
 } from '../domain/notifications/work-reminders';
 import { HolderCache, NotificationRow } from './notification-rows';
-import { WorkReminderConfig } from './work-reminder-config';
+import { WorkReminderPolicy } from '../domain/notifications/work-reminder-policy';
 import { plural } from '../common/helpers/plural';
 
 /** Item 6: who codes stops of a unit, and who is told about a stop that keeps running. */
@@ -76,26 +76,41 @@ async function rowsForHolders(
   return [...users].sort().map((userId) => ({ user_id: userId, ...row }));
 }
 
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** The plant's reminder timings and how far back stops are looked at (`NOTIFY_LOOKBACK_DAYS`). */
+export type DowntimeAlertTimings = WorkReminderPolicy & {
+  lookbackDays: number;
+};
+
 interface AlertInput {
   tenantId: string;
   asOf: Date;
-  config: WorkReminderConfig;
+  timings: DowntimeAlertTimings;
   holders: HolderCache;
 }
 
+const hoursMs = (first: number, second: number): [number, number] => [
+  first * HOUR_MS,
+  second * HOUR_MS,
+];
+
 /**
- * `long_open_stop`: an open unplanned stop running past 2 h, then 8 h (defaults) tells production
- * engineering and plant management of its unit once per event and level — the highest level reached only.
+ * `long_open_stop`: an open unplanned stop running past the plant's long-stop hours, then its escalation hours
+ * (`work_reminders`), tells production engineering and plant management of its unit once per event and level —
+ * the highest level reached only.
  */
 export async function longStopRows(
   manager: EntityManager,
   input: AlertInput,
 ): Promise<NotificationRow[]> {
   const now = input.asOf.getTime();
-  const levels = input.config.longStopLevelsMs;
+  const { timings } = input;
+  const levels = hoursMs(timings.longStopHours, timings.longStopEscalateHours);
   const stops: OpenStopRow[] = await manager.query(OPEN_STOPS_SQL, [
     input.tenantId,
-    new Date(now - input.config.lookbackMs),
+    new Date(now - timings.lookbackDays * DAY_MS),
     new Date(now - Math.min(...levels)),
   ]);
   const rows: NotificationRow[] = [];
@@ -146,19 +161,20 @@ function backlogDetail(
 }
 
 /**
- * `uncoded_backlog`: a unit and production day with an uncoded unplanned stop that ended 4 h ago, then 24 h
- * (defaults), tells the operators and production engineers of the unit once per unit, day and level — the
- * highest level its oldest uncoded stop reached.
+ * `uncoded_backlog`: a unit and production day with an uncoded unplanned stop that ended the plant's uncoded
+ * age ago, then its escalation hours (`work_reminders`), tells the operators and production engineers of the
+ * unit once per unit, day and level — the highest level its oldest uncoded stop reached.
  */
 export async function uncodedBacklogRows(
   manager: EntityManager,
   input: AlertInput,
 ): Promise<NotificationRow[]> {
   const now = input.asOf.getTime();
-  const levels = input.config.uncodedLevelsMs;
+  const { timings } = input;
+  const levels = hoursMs(timings.uncodedAgeHours, timings.uncodedEscalateHours);
   const days: BacklogRow[] = await manager.query(BACKLOG_SQL, [
     input.tenantId,
-    new Date(now - input.config.lookbackMs),
+    new Date(now - timings.lookbackDays * DAY_MS),
     new Date(now - Math.min(...levels)),
   ]);
   const rows: NotificationRow[] = [];

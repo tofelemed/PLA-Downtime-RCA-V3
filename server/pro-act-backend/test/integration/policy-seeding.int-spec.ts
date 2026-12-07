@@ -154,6 +154,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       'reconciliation_sla',
       'reconciliation_tolerance',
       'source_authority',
+      'work_reminders',
     ]);
     for (const row of rows) {
       expect(row).toMatchObject({
@@ -289,6 +290,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       'rca_policy',
       'reconciliation_sla',
       'reconciliation_tolerance',
+      'work_reminders',
     ]) {
       await env
         .post(`policy-versions/${seeded(kind)}/approve`, {}, managerOfHdpe2)

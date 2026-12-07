@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { V2ApiError } from '@/api/v2/errors';
 import { Button } from '@/components/ui/button';
 
-const PLANT_RULE_CARDS = new Set(['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy']);
+const PLANT_RULE_CARDS = new Set(['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy', 'work_reminders']);
 
 /** Where a rule that is not configured is signed off: its Plant rules card, else Plant settings (owner N4). */
 function plantRuleHref(error: unknown): string | null {

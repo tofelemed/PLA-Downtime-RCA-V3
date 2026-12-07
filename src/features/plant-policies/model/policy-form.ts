@@ -89,6 +89,26 @@ const COVERAGE_GATE_FORM: KindForm = {
   errors: (fields) => ({ requiredCoveragePercent: percentProblem(numberIn(fields, 'requiredCoveragePercent')) }),
 };
 
+const REMINDER_KEYS = ['dueLeadDays', 'overdueEscalateDays', 'uncodedAgeHours', 'uncodedEscalateHours', 'longStopHours', 'longStopEscalateHours'] as const;
+const wholeProblem = (value: number) => (Number.isInteger(value) && value >= 1 ? null : 'Enter a whole number of 1 or more');
+const escalationProblem = (first: number, then: number) => wholeProblem(then) ?? (then <= first ? 'Escalate after the first reminder' : null);
+
+const WORK_REMINDER_FORM: KindForm = {
+  init: (base) => Object.fromEntries(REMINDER_KEYS.map((key) => [key, String(numberAt(base, key) ?? '')])),
+  body: (fields) => Object.fromEntries(REMINDER_KEYS.map((key) => [key, numberIn(fields, key)])),
+  errors: (fields) => {
+    const value = (key: (typeof REMINDER_KEYS)[number]) => numberIn(fields, key);
+    return {
+      dueLeadDays: wholeProblem(value('dueLeadDays')),
+      overdueEscalateDays: wholeProblem(value('overdueEscalateDays')),
+      uncodedAgeHours: wholeProblem(value('uncodedAgeHours')),
+      uncodedEscalateHours: escalationProblem(value('uncodedAgeHours'), value('uncodedEscalateHours')),
+      longStopHours: wholeProblem(value('longStopHours')),
+      longStopEscalateHours: escalationProblem(value('longStopHours'), value('longStopEscalateHours')),
+    };
+  },
+};
+
 /** The form of each kind drafted from Plant settings (RCA triggers have their own page). */
 const KIND_FORMS: Readonly<Partial<Record<PlantPolicyKind, KindForm>>> = {
   month_close: MONTH_CLOSE_FORM,
@@ -96,6 +116,7 @@ const KIND_FORMS: Readonly<Partial<Record<PlantPolicyKind, KindForm>>> = {
   coverage_gate: COVERAGE_GATE_FORM,
   reconciliation_tolerance: TOLERANCE_FORM,
   oee_policy: OEE_CORE_FORM,
+  work_reminders: WORK_REMINDER_FORM,
 };
 
 function kindForm(kind: PlantPolicyKind): KindForm {

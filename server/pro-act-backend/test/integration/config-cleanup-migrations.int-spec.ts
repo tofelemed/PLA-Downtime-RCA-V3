@@ -1,4 +1,6 @@
 import { randomUUID } from 'crypto';
+import { REMINDER_SEED_NOTE } from '../../src/database/migrations/1795300600000-WorkReminderPolicy';
+import { WORK_REMINDER_DEFAULT } from '../../src/domain/notifications/work-reminder-policy';
 import { IntegrationHarness } from './harness';
 import { revertThrough } from './support/migration-steps';
 
@@ -282,5 +284,100 @@ describe('P6 config cleanup migrations', () => {
     expect(await rowCount('code_mapping_rules', ruleId)).toBe(0);
     expect(await costColumns()).toEqual([false, false, false]);
     expect(await enumValues('code_mapping_rule_kind')).toEqual(kept);
+  });
+
+  const REMINDERS = 'WorkReminderPolicy1795300600000';
+
+  async function insertTenant(code: string): Promise<string> {
+    const [organizationId, tenantId] = [randomUUID(), randomUUID()];
+    await query(
+      `INSERT INTO organizations (id, code, name, is_active) VALUES ($1, $2, 'Org', true)`,
+      [organizationId, `ORG-${organizationId.slice(0, 8)}`],
+    );
+    await query(
+      `INSERT INTO tenants (id, code, name, organization_id, is_active, timezone, calendar_system, week_start, weekend_days)
+       VALUES ($1, $2, $2, $3, true, 'Asia/Tehran', 'persian', 'saturday', '{4,5}')`,
+      [tenantId, `${code}-${tenantId.slice(0, 8)}`, organizationId],
+    );
+    return tenantId;
+  }
+
+  const policyRows = (tenantId: string, kind: string) =>
+    query<{
+      id: string;
+      version: number;
+      approved_by: string | null;
+      approved_at: Date | null;
+      notes: string | null;
+      body: unknown;
+    }>(
+      `SELECT "id", "version", "approved_by", "approved_at", "notes", "body" FROM "accounting_policies"
+        WHERE "tenant_id" = $1 AND "policy_kind"::text = $2 ORDER BY "version"`,
+      [tenantId, kind],
+    );
+
+  const historyOf = (id: string) =>
+    query<{
+      actor_id: string | null;
+      service: string | null;
+      action: string;
+      detail: unknown;
+    }>(
+      `SELECT "actor_id", "service", "action", "detail" FROM "audit_log"
+        WHERE "entity_type" = 'accounting_policy' AND "entity_id" = $1 ORDER BY "at"`,
+      [id],
+    );
+
+  it('WorkReminderPolicy runs on a database whose kind enum was committed earlier; down removes the kind and its rows (F03)', async () => {
+    await revertThrough(harness, REMINDERS); // now at 1795300500000, committed
+    expect(await enumValues('accounting_policy_kind')).not.toContain(
+      'work_reminders',
+    );
+    const tenantId = await insertTenant('HDPE-REM');
+    await harness.runMigrations(); // the rest in one transaction, as on boot
+    expect(await enumValues('accounting_policy_kind')).toContain(
+      'work_reminders',
+    );
+    const rows = await policyRows(tenantId, 'work_reminders');
+    expect(
+      rows.map(({ version, approved_by, notes, body }) => ({
+        version,
+        approved_by,
+        notes,
+        body,
+      })),
+    ).toEqual([
+      {
+        version: 1,
+        approved_by: null,
+        notes: REMINDER_SEED_NOTE,
+        body: WORK_REMINDER_DEFAULT,
+      },
+    ]);
+    const [seed] = rows;
+    expect(seed.approved_at).toBeInstanceOf(Date);
+    const history = await historyOf(seed.id);
+    expect(
+      history.map((entry) => ({
+        actor_id: entry.actor_id,
+        service: entry.service,
+        action: entry.action,
+        migration: (entry.detail as { migration?: unknown }).migration,
+      })),
+    ).toEqual([
+      {
+        actor_id: null,
+        service: 'migration',
+        action: 'policy.work_reminders.approved',
+        migration: REMINDERS,
+      },
+    ]); // N2: "System (migration)"
+    await revertThrough(harness, REMINDERS);
+    expect(await enumValues('accounting_policy_kind')).not.toContain(
+      'work_reminders',
+    );
+    expect(await historyOf(seed.id)).toEqual([]);
+    expect(await rowCount('accounting_policies', seed.id)).toBe(0);
+    await harness.runMigrations();
   });
 });

@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { CalendarService } from '../calendar/calendar.service';
 import { ShiftInstance } from '../calendar/entities/shift-instance.entity';
 import { LeafRates, PlanLeaf, SliceInput } from '../domain/plans/plan.types';
-import { VersionRef } from '../domain/profiles/profile.types';
+import { CapacityModel, VersionRef } from '../domain/profiles/profile.types';
 import { ratePerSecond } from '../domain/profiles/rate-math';
 import { versionAt } from '../domain/profiles/version-window';
 import { ProductionProfile } from '../profiles/entities/production-profile.entity';
@@ -83,6 +83,30 @@ export class PlanInputsLoader {
       const loaded = bySlice.get(slice.key);
       return loaded ? leafRates(loaded, slice.productId, leaf) : noRates();
     };
+  }
+
+  /**
+   * Product id → the capacity model of the unit's approved profiles of the slice over the window (D-P6-5): the
+   * model they share, `single_stream` when they disagree (concurrency needs one model over the whole window), no
+   * entry when the product has no approved profile.
+   */
+  async capacityModels(
+    tenantId: string,
+    unitId: string,
+    slices: readonly PlanProductSlice[],
+    window: PlanWindow,
+  ): Promise<Map<string, CapacityModel>> {
+    const models = new Map<string, CapacityModel>();
+    for (const slice of slices) {
+      const rows = await this.approvedProfiles(tenantId, unitId, slice, window);
+      const found = new Set(rows.map((row) => row.capacityModel));
+      if (found.size === 0) continue;
+      models.set(
+        slice.productId,
+        found.size === 1 ? [...found][0] : 'single_stream',
+      );
+    }
+    return models;
   }
 
   private async loadSlice(

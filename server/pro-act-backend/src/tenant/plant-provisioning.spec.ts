@@ -91,6 +91,7 @@ describe('provisionPlant', () => {
       'reconciliation_sla',
       'reconciliation_tolerance',
       'source_authority',
+      'work_reminders',
     ]);
     // approved_at is the literal NULL of every row: a draft, never in force
     expect(sql).toMatch(/\$2, NULL, \$3, \$4, \$4\)/);

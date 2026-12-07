@@ -1,4 +1,8 @@
 import { monthCloseDefault } from '../../../src/domain/close/month-close-policy';
+import {
+  WORK_REMINDER_DEFAULT,
+  WorkReminderPolicy,
+} from '../../../src/domain/notifications/work-reminder-policy';
 import { RECONCILIATION_SLA_DEFAULT } from '../../../src/domain/close/sla-policy';
 import { RECONCILIATION_TOLERANCE_DEFAULT } from '../../../src/periods/engine-policy-bodies';
 import { COVERAGE_GATE_DEFAULT } from '../../../src/periods/policy-bodies';
@@ -31,4 +35,9 @@ export const HDPE_OEE_CORE: EditableOeeCore = {
   plannedStopsInsideScheduleReduceAvailability: true,
   derateComponent: 'availability',
   overlapAllocation: 'first_out',
+};
+// 6.6: HDPE-TRAIN tells production engineering of a long stop after 3 h, not the 2 h default
+export const HDPE_REMINDERS: WorkReminderPolicy = {
+  ...WORK_REMINDER_DEFAULT,
+  longStopHours: 3,
 };

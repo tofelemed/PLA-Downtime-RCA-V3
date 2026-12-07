@@ -3,6 +3,7 @@ import {
   ALL_PLANT_RULE_APPROVERS,
   OEE_RCA_RULE_ROLES,
   PLANT_RULE_APPROVERS,
+  WORK_REMINDER_APPROVERS,
 } from '../../policies/plant-policy-roles';
 import { PolicyVersionsV2Controller } from '../plant-policies/policy-versions-v2.controller';
 import { APPROVAL_OUTCOMES } from './approval-outcomes';
@@ -17,10 +18,11 @@ const INBOX_KINDS = [
   'tolerance-policy',
   'oee-policy',
   'rca-policy',
+  'work-reminder-policy',
 ];
 
 describe('plant-rule approval inbox definitions (D-P6-1, F12)', () => {
-  it('lists the drafts of the six plant rules to their approvers, decided through policy-versions', () => {
+  it('lists the drafts of the seven plant rules to their approvers, decided through policy-versions', () => {
     expect(POLICY_APPROVALS.map((item) => item.kind)).toEqual(INBOX_KINDS);
     for (const kind of INBOX_KINDS)
       expect(WORKFLOW_APPROVALS.some((item) => item.kind === kind)).toBe(true);
@@ -38,6 +40,11 @@ describe('plant-rule approval inbox definitions (D-P6-1, F12)', () => {
     );
     expect(month.title).toBe("concat('Month close · version ', r.version)");
     expect(POLICY_APPROVALS[4].roles).toBe(OEE_RCA_RULE_ROLES);
+    expect(POLICY_APPROVALS[6]).toMatchObject({
+      label: 'Work reminders',
+      roles: WORK_REMINDER_APPROVERS,
+      href: "CASE WHEN r.unitId IS NULL THEN '/admin?tab=settings#plant-rule-work_reminders' ELSE replace('/admin?tab=settings#plant-rule-work_reminders', '{unitId}', (r.unitId)::text) END",
+    });
   });
 
   it('links each draft to its rule’s page, a unit’s own where the page takes one', () => {

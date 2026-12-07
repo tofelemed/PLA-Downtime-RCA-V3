@@ -1,6 +1,6 @@
 import { POLICY_CREATE_PATHS } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind } from '@/api/v2/types/plant-policies';
-import { OEE_RCA_RULE_ROLES, PLANT_RULE_APPROVERS, PLANT_RULE_WRITERS, READ_ONLY_ROLES, satisfiesAnyRole } from '@/features/auth/server-role-sets';
+import { OEE_RCA_RULE_ROLES, PLANT_RULE_APPROVERS, PLANT_RULE_WRITERS, READ_ONLY_ROLES, satisfiesAnyRole, WORK_REMINDER_APPROVERS, WORK_REMINDER_WRITERS } from '@/features/auth/server-role-sets';
 
 /** One plant-rule kind on screen (backend registry `src/policies/plant-policy-kinds.ts`). */
 export interface PolicyKindDefinition {
@@ -66,10 +66,17 @@ export const POLICY_KINDS: Readonly<Record<PlantPolicyKind, PolicyKindDefinition
     ...MANAGEMENT,
     editHref: '/events/rca-triggers',
   }),
+  work_reminders: def('work_reminders', {
+    label: 'Work reminders',
+    editableKeys: ['dueLeadDays', 'overdueEscalateDays', 'uncodedAgeHours', 'uncodedEscalateHours', 'longStopHours', 'longStopEscalateHours'],
+    scope: 'plant',
+    writers: WORK_REMINDER_WRITERS,
+    approvers: WORK_REMINDER_APPROVERS,
+  }),
 };
 
 /** The cards of Plant settings, in reading order. */
-export const PLANT_RULE_ORDER: readonly PlantPolicyKind[] = ['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy'];
+export const PLANT_RULE_ORDER: readonly PlantPolicyKind[] = ['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy', 'work_reminders'];
 
 /** "Applies to" choices of a kind: the whole plant, and one unit where the kind allows a unit's own version. */
 export function appliesToOptions(kind: PlantPolicyKind): ReadonlyArray<{ value: 'plant' | 'unit'; label: string }> {

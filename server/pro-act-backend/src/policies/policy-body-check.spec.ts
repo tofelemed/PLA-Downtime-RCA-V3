@@ -3,6 +3,7 @@ import {
   HDPE_MONTH_CLOSE,
   HDPE_SLA,
 } from '../../test/fixtures/policies/hdpe-plant-rules';
+import { WORK_REMINDER_DEFAULT } from '../domain/notifications/work-reminder-policy';
 import { RCA_POLICY_DEFAULT } from '../domain/rca/rca-policy';
 import { checkedBody } from './policy-body-check';
 
@@ -25,6 +26,28 @@ function thrownCode(work: () => unknown): string | null {
 }
 
 describe('plant-rule body check (F04)', () => {
+  it('a reminders body whose escalation comes before its age is 422 INVALID_POLICY (6.6)', () => {
+    expect(
+      thrownCode(() =>
+        checkedBody('work_reminders', {
+          ...WORK_REMINDER_DEFAULT,
+          longStopEscalateHours: 1,
+        }),
+      ), // long stop at 2 h
+    ).toBe('INVALID_POLICY');
+    expect(
+      thrownCode(() =>
+        checkedBody('work_reminders', {
+          ...WORK_REMINDER_DEFAULT,
+          uncodedEscalateHours: 4,
+        }),
+      ), // uncoded age 4 h: an escalation at the same hour is no second step
+    ).toBe('INVALID_POLICY');
+    expect(checkedBody('work_reminders', WORK_REMINDER_DEFAULT)).toEqual(
+      WORK_REMINDER_DEFAULT,
+    );
+  });
+
   it('finance signing off before quantities close is 422 INVALID_POLICY, not 500', () => {
     expect(
       thrownCode(() =>

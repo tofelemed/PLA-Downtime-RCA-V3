@@ -37,6 +37,8 @@ const PINS: ReadonlyArray<[mirror: readonly string[], file: string, name: string
   [Mirror.PLANT_RULE_WRITERS, 'policies/plant-policy-roles.ts', 'PLANT_RULE_WRITERS'],
   [Mirror.PLANT_RULE_APPROVERS, 'policies/plant-policy-roles.ts', 'PLANT_RULE_APPROVERS'],
   [Mirror.OEE_RCA_RULE_ROLES, 'policies/plant-policy-roles.ts', 'OEE_RCA_RULE_ROLES'],
+  [Mirror.WORK_REMINDER_WRITERS, 'policies/plant-policy-roles.ts', 'WORK_REMINDER_WRITERS'],
+  [Mirror.WORK_REMINDER_APPROVERS, 'policies/plant-policy-roles.ts', 'WORK_REMINDER_APPROVERS'],
   [Mirror.DELEGATION_WRITERS, 'v2/administration/administration-roles.ts', 'DELEGATION_WRITERS'],
   [Mirror.UNIT_IMPACT_RULE_WRITERS, 'v2/plant-model/unit-impact-roles.ts', 'UNIT_IMPACT_RULE_WRITERS'],
   [Mirror.UNIT_IMPACT_RULE_APPROVERS, 'v2/plant-model/unit-impact-roles.ts', 'UNIT_IMPACT_RULE_APPROVERS'],

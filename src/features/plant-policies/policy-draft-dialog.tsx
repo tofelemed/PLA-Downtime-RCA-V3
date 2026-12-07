@@ -16,6 +16,7 @@ import { MonthCloseFields } from './fields/month-close-fields';
 import { OeeCoreFields } from './fields/oee-core-fields';
 import { SlaFields } from './fields/sla-fields';
 import { ToleranceFields } from './fields/tolerance-fields';
+import { WorkReminderFields } from './fields/work-reminder-fields';
 import type { Body } from './model/policy-body';
 import { initialPolicyForm, policyCreateBody, policyFormErrors, type FormErrors } from './model/policy-form';
 import { POLICY_KINDS } from './model/policy-kinds';
@@ -34,6 +35,8 @@ function KindFields({ kind, form }: { kind: PlantPolicyKind; form: FormBinding }
       return <OeeCoreFields form={form} />;
     case 'rca_policy':
       return null;
+    case 'work_reminders':
+      return <WorkReminderFields form={form} />;
   }
 }
 

@@ -15,6 +15,11 @@ import {
   RcaPolicy,
 } from '../domain/rca/rca-policy';
 import {
+  parseWorkReminderPolicy,
+  WORK_REMINDER_DEFAULT,
+  WorkReminderPolicy,
+} from '../domain/notifications/work-reminder-policy';
+import {
   OEE_POLICY_DEFAULT,
   OeePolicy,
   parseOeePolicy,
@@ -30,6 +35,8 @@ import {
   OEE_RCA_RULE_ROLES,
   PLANT_RULE_APPROVERS,
   PLANT_RULE_WRITERS,
+  WORK_REMINDER_APPROVERS,
+  WORK_REMINDER_WRITERS,
 } from './plant-policy-roles';
 
 /** The plant rules of the generic maker-checker module (D-P6-1); loss accounting and source authority keep their own. */
@@ -40,6 +47,7 @@ export const PLANT_POLICY_KINDS = [
   'reconciliation_tolerance',
   'oee_policy',
   'rca_policy',
+  'work_reminders',
 ] as const;
 export type PlantPolicyKind = (typeof PLANT_POLICY_KINDS)[number];
 
@@ -51,6 +59,7 @@ interface PlantPolicyBodies {
   reconciliation_tolerance: ReconciliationTolerance;
   oee_policy: OeePolicy;
   rca_policy: RcaPolicy;
+  work_reminders: WorkReminderPolicy;
 }
 export type PlantPolicyBody<K extends PlantPolicyKind> = PlantPolicyBodies[K];
 
@@ -142,6 +151,16 @@ const DEFINITIONS: PlantPolicyDefinitions = {
     writers: OEE_RCA_RULE_ROLES,
     approvers: OEE_RCA_RULE_ROLES,
     href: () => '/events/rca-triggers',
+  },
+  work_reminders: {
+    kind: 'work_reminders',
+    label: 'Work reminders',
+    scope: 'plant',
+    parse: parseWorkReminderPolicy,
+    template: copy(WORK_REMINDER_DEFAULT),
+    writers: WORK_REMINDER_WRITERS,
+    approvers: WORK_REMINDER_APPROVERS,
+    href: settingsHref('work_reminders'),
   },
 };
 

@@ -21,6 +21,7 @@ export const WORKSPACE_LABELS: Readonly<Record<string, string>> = {
   'tolerance-policy': 'Plant settings',
   'oee-policy': 'Stop policy',
   'rca-policy': 'RCA triggers',
+  'work-reminder-policy': 'Plant settings',
   'source-status': 'Source status rules',
   adjustment: 'Period actuals',
   disposition: 'Period actuals',

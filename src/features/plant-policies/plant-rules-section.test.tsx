@@ -35,6 +35,7 @@ const BODIES: Readonly<Record<PlantPolicyKind, Record<string, unknown>>> = {
   reconciliation_tolerance: { mode: 'zero', value: 0, epsilon: 0.000001, allowUnaccountedClassification: false, unaccountedTargetOfShortfall: 0.02 },
   oee_policy: { plannedStopsInsideScheduleReduceAvailability: true, derateComponent: 'performance', overlapAllocation: 'first_out', microStopSeconds: 60 },
   rca_policy: { durationThresholdSeconds: 7200, lostQuantityShareOfDailyPlan: 0.01, repeatCount: 3, repeatWindowDays: 30, autoCreate: 'recommend' },
+  work_reminders: { dueLeadDays: 2, overdueEscalateDays: 7, uncodedAgeHours: 4, uncodedEscalateHours: 24, longStopHours: 2, longStopEscalateHours: 8 },
 };
 
 const version = (kind: PlantPolicyKind, over: Partial<PolicyVersionView> = {}): PolicyVersionView => ({
@@ -76,6 +77,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       current.month_close = { ...current.month_close, drafts: [draft] };
       return jsonResponse(201, draft);
     }
+    if (call.method === 'POST' && path.endsWith('/work-reminder-policies')) return jsonResponse(201, version('work_reminders', { id: 'wr-2', version: 2, state: 'proposed', body: call.body ?? {} }));
     if (call.method === 'POST' && path.endsWith('/approve')) return approveReply();
     return undefined;
   }
@@ -97,10 +99,10 @@ describe('Plant settings: Plant rules (6.1c)', () => {
   });
 
   describe('sara on Plant settings', () => {
-    it('sees the six plant-rule cards', async () => {
+    it('sees the seven plant-rule cards', async () => {
       actAs('production_accountant', 'sara-1');
       renderSection();
-      for (const title of ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers']) {
+      for (const title of ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders']) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
       }
     });
@@ -168,7 +170,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       actAs('operator', 'omid-1');
       renderSection();
       expect(await within(card('month_close')).findByTestId('policy-facts')).toBeInTheDocument();
-      await waitFor(() => expect(screen.getAllByTestId('policy-facts')).toHaveLength(6));
+      await waitFor(() => expect(screen.getAllByTestId('policy-facts')).toHaveLength(7));
       expect(screen.queryByTestId('policy-new-version')).toBeNull();
     });
   });
@@ -180,6 +182,35 @@ describe('Plant settings: Plant rules (6.1c)', () => {
       await within(card('oee_policy')).findByTestId('policy-facts');
       expect(within(card('oee_policy')).queryByTestId('policy-new-version')).toBeNull();
       expect(within(card('coverage_gate')).getByTestId('policy-new-version')).toBeInTheDocument();
+    });
+
+    it('Work reminders shows its timings; sara sees no "New version" there (writers: plant administrator and plant management)', async () => {
+      actAs('production_accountant', 'sara-1');
+      renderSection();
+      const facts = await within(card('work_reminders')).findByTestId('policy-facts');
+      const lines = factLines(facts).join('\n');
+      expect(lines).toMatch(/Long stop — after 2 h, escalate after 8 h/i);
+      expect(lines).toMatch(/Uncoded stop — after 4 h, escalate after 24 h/i);
+      expect(lines).toMatch(/Due soon — 2 days before the due date/i);
+      expect(within(card('work_reminders')).queryByTestId('policy-new-version')).toBeNull();
+    });
+
+    it('reza drafts work reminders: the POST carries exactly the six timings; an escalation before its reminder is refused here', async () => {
+      actAs('manager_approver', 'reza-1');
+      renderSection();
+      fireEvent.click(await within(card('work_reminders')).findByTestId('policy-new-version'));
+      const sheet = await screen.findByRole('dialog');
+      fireEvent.change(within(sheet).getByTestId('policy-longStopEscalateHours'), { target: { value: '2' } });
+      fireEvent.click(within(sheet).getByTestId('policy-save'));
+      expect(await within(sheet).findByText('Escalate after the first reminder')).toBeInTheDocument();
+      expect(calls.some((c) => c.method === 'POST')).toBe(false);
+      fireEvent.change(within(sheet).getByTestId('policy-longStopHours'), { target: { value: '3' } });
+      fireEvent.change(within(sheet).getByTestId('policy-longStopEscalateHours'), { target: { value: '8' } });
+      fireEvent.click(within(sheet).getByTestId('policy-save'));
+      await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+      const post = calls.find((c) => c.method === 'POST');
+      expect(post?.url.pathname).toBe('/api/v2/work-reminder-policies');
+      expect(post?.body).toEqual({ dueLeadDays: 2, overdueEscalateDays: 7, uncodedAgeHours: 4, uncodedEscalateHours: 24, longStopHours: 3, longStopEscalateHours: 8 });
     });
 
     it('reza drafts OEE rules with the three core fields only', async () => {

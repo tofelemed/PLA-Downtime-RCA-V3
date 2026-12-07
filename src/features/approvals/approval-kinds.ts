@@ -13,13 +13,14 @@ export const APPROVAL_KINDS: ReadonlyArray<readonly [string, string]> = [
   ['demand-status', 'Demand statuses'],
   ['source-authority', 'Source priority'],
   ['loss-accounting', 'Loss accounting'],
-  // plant rules (D-P6-1): the server generates these six from its plant-rule registry
+  // plant rules (D-P6-1): the server generates these seven from its plant-rule registry
   ['month-close-policy', 'Month close'],
   ['reconciliation-sla-policy', 'Reconciliation deadlines'],
   ['coverage-gate-policy', 'Coverage gate'],
   ['tolerance-policy', 'Tolerance and coding gates'],
   ['oee-policy', 'OEE rules'],
   ['rca-policy', 'RCA triggers'],
+  ['work-reminder-policy', 'Work reminders'],
   ['source-status', 'Source status rules'],
   ['adjustment', 'Actuals adjustments'],
   ['disposition', 'Quality dispositions'],

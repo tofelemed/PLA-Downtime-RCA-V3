@@ -8,8 +8,8 @@ const REVALUED = 'Approved periods are revalued only through a change proposal.'
 const AUTHOR_RETIRES = 'The author of a draft cannot approve it, but may retire it.';
 const PROPOSER = 'The person who proposed it cannot decide it.';
 const PLANT_RULE = 'Approve puts the plant rule in force from its effective date. Reject keeps the rule in force and records your reason.';
-/** The plant rules (D-P6-1): one decision effect and one duty for all six. */
-const PLANT_RULE_KINDS = ['month-close-policy', 'reconciliation-sla-policy', 'coverage-gate-policy', 'tolerance-policy', 'oee-policy', 'rca-policy'];
+/** The plant rules (D-P6-1): one decision effect and one duty for all seven. */
+const PLANT_RULE_KINDS = ['month-close-policy', 'reconciliation-sla-policy', 'coverage-gate-policy', 'tolerance-policy', 'oee-policy', 'rca-policy', 'work-reminder-policy'];
 
 /** "What your decision does" per workflow (page 42 ruling 18), worded from each workflow's own page help. */
 export const DECISION_EFFECTS: Readonly<Record<string, string>> = {

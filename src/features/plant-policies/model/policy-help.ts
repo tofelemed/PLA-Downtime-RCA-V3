@@ -11,6 +11,8 @@ const WHAT: Readonly<Record<PlantPolicyKind, string>> = {
     'How far an approved period may leave loss unexplained, how much stopped time must be coded before a shift is submitted or a day certified, and when a bridge line needs a second reviewer. A percent tolerance is a percent of the plan target (0.5 = 0.5 %).',
   oee_policy: 'Whether planned stops inside the schedule reduce availability, which OEE component a rate derate counts against, and how overlapping stops share time. Micro-stops, stop events and transition allowance are set on the Stop policy page.',
   rca_policy: 'Which stops open or recommend a root cause investigation. They are changed on the RCA triggers page.',
+  work_reminders:
+    'When people are reminded of their work and of stops: how many days before its due date an RCA action or task is due soon and how long it may stay overdue before the case lead or assigner is told, after how many hours an uncoded stop is reminded and escalated, and after how many hours an open stop counts as a long stop and is escalated.',
 };
 
 const WHO: Readonly<Record<PlantPolicyKind, string>> = {
@@ -20,6 +22,7 @@ const WHO: Readonly<Record<PlantPolicyKind, string>> = {
   reconciliation_tolerance: 'A production accountant or the plant manager drafts a version; another of them approves it.',
   oee_policy: 'The plant manager drafts a version; another plant manager approves it.',
   rca_policy: 'The plant manager drafts a version; another plant manager approves it.',
+  work_reminders: 'The plant administrator or the plant manager drafts a version; a plant manager who did not draft it approves it.',
 };
 
 /** The one help of a plant-rule card: what the rule decides, who changes it, when a version applies. */

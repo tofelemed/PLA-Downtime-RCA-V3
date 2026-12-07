@@ -12,6 +12,7 @@ export const POLICY_LABELS: Readonly<Record<string, string>> = {
   coverage_gate: 'Data coverage rule',
   source_authority: 'Source priority',
   rca_policy: 'RCA policy',
+  work_reminders: 'Work reminders',
 };
 
 const POLICY_REF = /^\s*([A-Za-z][\w.-]*)@(\d+)\s*$/;

@@ -16,6 +16,7 @@ const INBOX_KINDS: Readonly<Record<PlantPolicyKind, string>> = {
   reconciliation_tolerance: 'tolerance-policy',
   oee_policy: 'oee-policy',
   rca_policy: 'rca-policy',
+  work_reminders: 'work-reminder-policy',
 };
 
 /** Stands for the unit id in a rule's page address. */
@@ -50,7 +51,7 @@ function definitionOf(kind: PlantPolicyKind): ApprovalDefinition {
   };
 }
 
-/** The inbox definitions of the six plant rules (D-P6-1), generated from the registry. */
+/** The inbox definitions of the seven plant rules (D-P6-1), generated from the registry. */
 export const POLICY_APPROVALS: ApprovalDefinition[] =
   PLANT_POLICY_KINDS.map(definitionOf);
 

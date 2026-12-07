@@ -65,7 +65,7 @@ export class ProfileContentDto extends EffectiveDto {
     enum: CAPACITY_MODELS,
     default: 'single_stream',
     description:
-      'shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)',
+      'shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)',
   })
   @IsOptional()
   @IsIn(CAPACITY_MODELS)

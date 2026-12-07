@@ -18,6 +18,7 @@ export const POLICY_CREATE_PATHS: Readonly<Record<PlantPolicyKind, string | null
   reconciliation_tolerance: '/reconciliation-tolerance-policies',
   oee_policy: '/oee-core-policies',
   rca_policy: null,
+  work_reminders: '/work-reminder-policies',
 };
 
 /**

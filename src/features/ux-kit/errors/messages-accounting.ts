@@ -13,7 +13,7 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   REVIEW_ITEM_RESOLVED: { title: 'Someone already resolved this item', text: 'Reload to see the decision.' },
   FUTURE_TIMESTAMP: { title: 'The time is in the future', text: 'Enter a time up to now.' },
   STALE_TIMESTAMP: { title: 'The time is too far in the past', text: 'Enter a more recent time.' },
-  CONCURRENT_PRODUCTS_DISABLED: { title: 'Only one product can run at a time on this unit' },
+  CONCURRENT_PRODUCTS_DISABLED: { title: 'Only one product can run at a time on this unit: its production profile is single-stream' },
   SOURCE_CONFLICT: { title: 'Two sources report different values', text: 'Review the conflict before saving.' },
   NEGATIVE_LOSS: { title: 'A loss cannot be negative' },
   NEGATIVE_GROSS: { title: 'Gross production cannot be negative' },

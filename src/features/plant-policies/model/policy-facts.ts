@@ -100,6 +100,22 @@ function rcaFacts(body: Body, num: NumberText): PolicyFact[] {
   ];
 }
 
+const days = (n: number, num: NumberText) => `${num(n)} ${n === 1 ? 'day' : 'days'}`;
+const daysOr = (n: number | null, num: NumberText, text: (d: string) => string) => (n === null ? 'Not set' : text(days(n, num)));
+/** "After 2 h, escalate after 8 h": a reminder level and its escalation. */
+function levelsText(first: number | null, then: number | null, num: NumberText): string {
+  return first === null || then === null ? 'Not set' : `After ${num(first)} h, escalate after ${num(then)} h`;
+}
+
+function reminderFacts(body: Body, num: NumberText): PolicyFact[] {
+  return [
+    ['Due soon', daysOr(numberAt(body, 'dueLeadDays'), num, (d) => `${d} before the due date`)],
+    ['Overdue escalation', daysOr(numberAt(body, 'overdueEscalateDays'), num, (d) => `After ${d} overdue`)],
+    ['Uncoded stop', levelsText(numberAt(body, 'uncodedAgeHours'), numberAt(body, 'uncodedEscalateHours'), num)],
+    ['Long stop', levelsText(numberAt(body, 'longStopHours'), numberAt(body, 'longStopEscalateHours'), num)],
+  ];
+}
+
 /** A rule body as facts in plain words; each fact once, nothing worked out here. */
 export function policyFacts(kind: PlantPolicyKind, body: Body, num: NumberText): PolicyFact[] {
   switch (kind) {
@@ -115,5 +131,7 @@ export function policyFacts(kind: PlantPolicyKind, body: Body, num: NumberText):
       return oeeFacts(body);
     case 'rca_policy':
       return rcaFacts(body, num);
+    case 'work_reminders':
+      return reminderFacts(body, num);
   }
 }

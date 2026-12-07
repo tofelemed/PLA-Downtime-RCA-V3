@@ -1,3 +1,5 @@
+import { CapacityModel } from '../profiles/profile.types';
+
 /**
  * Vocabulary of plan versions and plan periods (plan 2.3, PLAN02–PLAN05, spec §14.2 `plan_versions`,
  * `plan_product_slices`, `plan_periods`). A plan header owns versions; the approved version's periods are
@@ -27,7 +29,7 @@ export type ApprovalState = (typeof APPROVAL_STATES)[number];
 /** Versions whose content may still change (at most one per plan). */
 export const OPEN_STATES: readonly ApprovalState[] = ['draft', 'submitted'];
 
-/** sequential = campaigns one after another (D14 default); the others need CONCURRENT_PRODUCTS. */
+/** sequential = campaigns one after another (D14 default); the others need the unit's approved profile capacity model. */
 export const SLICE_STREAMS = ['sequential', 'independent', 'shared'] as const;
 export type SliceStream = (typeof SLICE_STREAMS)[number];
 
@@ -110,7 +112,8 @@ export interface GenerationInput {
   /** pre-resolved rates of a slice at a leaf (pure lookup, no I/O) */
   ratesAt: (slice: SliceInput, leaf: PlanLeaf) => LeafRates;
   manualTargets: readonly ManualTarget[];
-  concurrentProductsEnabled: boolean;
+  /** product id → the capacity model of the unit's approved profile over the window (concurrent streams, D-P6-5) */
+  capacityModels: ReadonlyMap<string, CapacityModel>;
   window: { start: Date; end: Date };
 }
 

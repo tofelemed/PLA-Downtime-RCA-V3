@@ -8,6 +8,10 @@ import {
   parseReconciliationSla,
   ReconciliationSlaPolicy,
 } from '../domain/close/sla-policy';
+import {
+  parseWorkReminderPolicy,
+  WorkReminderPolicy,
+} from '../domain/notifications/work-reminder-policy';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 import { policyNotApproved } from '../policies/policy-errors';
 
@@ -17,7 +21,7 @@ export interface PolicyInForce<T> {
   version: number;
 }
 
-type WorkflowKind = 'month_close' | 'reconciliation_sla';
+type WorkflowKind = 'month_close' | 'reconciliation_sla' | 'work_reminders';
 
 const toPolicy = <T>(
   row: AccountingPolicy,
@@ -29,7 +33,8 @@ const toPolicy = <T>(
 });
 
 /**
- * Plant-wide workflow policies of Area 3 — `month_close` (SME R1 / R4) and `reconciliation_sla` (R3 / R6):
+ * Plant-wide workflow policies — `month_close` (SME R1 / R4), `reconciliation_sla` (R3 / R6) and `work_reminders`
+ * (decision 26):
  * the approved tenant-wide version in force at an instant, else 422 POLICY_NOT_APPROVED (owner N4; a read never
  * seeds, C04). The month close month calendar and weekend are plant settings, not policy (Task 1.6, A25).
  */
@@ -60,6 +65,16 @@ export class WorkflowPoliciesService {
   ): Promise<PolicyInForce<ReconciliationSlaPolicy>> {
     const row = await this.inForce(manager, tenantId, 'reconciliation_sla', at);
     return toPolicy(row, parseReconciliationSla);
+  }
+
+  /** The reminder timings of the plant at `at` (decision 26). */
+  async reminders(
+    manager: EntityManager,
+    tenantId: string,
+    at: Date,
+  ): Promise<PolicyInForce<WorkReminderPolicy>> {
+    const row = await this.inForce(manager, tenantId, 'work_reminders', at);
+    return toPolicy(row, parseWorkReminderPolicy);
   }
 
   private async inForce(
