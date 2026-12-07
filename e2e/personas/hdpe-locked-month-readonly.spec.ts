@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { openPeriodSection } from '../test-utils/period-sections';
 import type { MonthCloseView } from '../../src/api/v2/types/month-close';
-import { apiLogin, call, signIn } from './support/admin-helpers';
-import { ACCOUNTING_USERS, readReconciliation, reviseThroughUi } from './support/hdpe-accounting-world';
+import { apiLogin, call, command, signIn } from './support/admin-helpers';
+import { ACCOUNTING_USERS, readReconciliation } from './support/hdpe-accounting-world';
 
 /** Final HDPE acceptance only: no fixture creation; the sole command must be refused without a write. */
-test('the final locked month shows independent sign-offs and refuses a direct UI revision', async ({ page }) => {
+test('the final locked month shows independent sign-offs and refuses a direct revision', async ({ page }) => {
   test.skip(process.env.HDPE_ONLY !== '1', 'Requires the completed final HDPE seed, including its locked previous month.');
   test.setTimeout(120_000);
   const author = await apiLogin(ACCOUNTING_USERS.author);
@@ -30,8 +30,11 @@ test('the final locked month shows independent sign-offs and refuses a direct UI
   const before = await readReconciliation(author.token, proposal!.periodId);
   await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'approved');
   await openPeriodSection(page, 'Review & close');
-  expect(await reviseThroughUi(page, 'Demo: verify the locked month refuses direct revision')).toBe(409);
-  await expect(page.getByRole('alertdialog').getByTestId('workflow-problem')).toHaveAttribute('data-code', 'MONTH_LOCKED');
+  // the page offers no Unlock on a locked month and says why; the server still refuses a direct revision
+  await expect(page.getByText('The month is locked: approved figures change only through a correction proposal')).toBeVisible();
+  await expect(page.getByTestId('wf-revise')).toHaveCount(0);
+  const revise = await command<{ code?: string }>(author.token, `/v2/production-periods/${proposal!.periodId}/revise`, { approvedRevision: before.revision.revision, reason: 'Demo: verify the locked month refuses direct revision' });
+  expect([revise.status, revise.body.code], JSON.stringify(revise.body)).toEqual([409, 'MONTH_LOCKED']);
   const after = await readReconciliation(author.token, proposal!.periodId);
   expect(after.revision).toMatchObject({ revision: before.revision.revision, lifecycle: 'approved' });
   expect(after.publishedRevision).toBe(before.publishedRevision);
